@@ -1,0 +1,27 @@
+{
+  "name": "@homefy/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Banco: migrações SQL, esquema Drizzle, matriz de papéis e harness de teste (Postgres 17 real)",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/harness.ts",
+    "./testing/global-setup": "./src/testing/global-setup.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@homefy/core": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.0",
+    "@types/pg": "^8.23.1",
+    "testcontainers": "^12.2.0"
+  }
+}

@@ -21,7 +21,7 @@ invariants:
       qualquer escrita em actions, approvals, limits, autonomy_levels e killswitch.
     source: ["BLUEPRINT.md Anexo A #1", "BLUEPRINT.md §3.2 princípio 2", "IMPLEMENTATION.md §4.2 e §5.6"]
     mechanisms:
-      - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: planned }
+      - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/security/write-credentials.test.ts, milestone: M0, status: planned }
       - { kind: lint, path: eslint.config.js, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/security/agents-env.test.ts, milestone: M2, status: planned }
@@ -34,7 +34,7 @@ invariants:
       mark_proposal().
     source: ["BLUEPRINT.md Anexo A #2", "IMPLEMENTATION.md §9.4 e §10.1"]
     mechanisms:
-      - { kind: db, path: packages/db/test/governance.test.ts, milestone: M0, status: planned }
+      - { kind: db, path: packages/db/test/governance.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/executors/loop.test.ts, milestone: M3, status: planned }
 
   - id: INV-003
@@ -44,7 +44,7 @@ invariants:
       Repetir a mesma chave nunca escreve duas vezes.
     source: ["BLUEPRINT.md Anexo A #3", "IMPLEMENTATION.md §5.4 e §10.1"]
     mechanisms:
-      - { kind: db, path: packages/db/test/governance.test.ts, milestone: M0, status: planned }
+      - { kind: db, path: packages/db/test/governance.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/executors/loop.test.ts, milestone: M3, status: planned }
 
   - id: INV-004
@@ -65,7 +65,7 @@ invariants:
     source: ["BLUEPRINT.md Anexo A #5", "IMPLEMENTATION.md §6.3 e §8.3", "ADR-009"]
     mechanisms:
       - { kind: test, path: packages/contracts/test/catalog.test.ts, milestone: M0, status: planned }
-      - { kind: db, path: packages/db/test/ledger.test.ts, milestone: M0, status: planned }
+      - { kind: db, path: packages/db/test/ledger.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/agents/output-validation.test.ts, milestone: M2, status: planned }
 
   - id: INV-006
@@ -75,7 +75,7 @@ invariants:
       domínio, e a política nega apagar produtos, campanhas ou dados.
     source: ["BLUEPRINT.md Anexo A #6", "IMPLEMENTATION.md §10.3 e §9"]
     mechanisms:
-      - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: planned }
+      - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/executors/x2-paused.test.ts, milestone: M6, status: planned }
 
   - id: INV-007
@@ -106,7 +106,7 @@ invariants:
       no Ledger, não aconteceu.
     source: ["BLUEPRINT.md §3.2 princípio 3", "IMPLEMENTATION.md §5.1 e §6"]
     mechanisms:
-      - { kind: db, path: packages/db/test/ledger.test.ts, milestone: M0, status: planned }
+      - { kind: db, path: packages/db/test/ledger.test.ts, milestone: M0, status: present }
 
   - id: INV-010
     title: Dinheiro é inteiro em centavos; tempo é UTC e só vira fuso na borda
@@ -118,7 +118,7 @@ invariants:
     mechanisms:
       - { kind: test, path: packages/core/test/money.test.ts, milestone: M0, status: present }
       - { kind: test, path: packages/core/test/time.test.ts, milestone: M0, status: present }
-      - { kind: db, path: packages/db/test/money-columns.test.ts, milestone: M0, status: planned }
+      - { kind: db, path: packages/db/test/money-columns.test.ts, milestone: M0, status: present }
 
   - id: INV-011
     title: O padrão seguro é parar
@@ -127,7 +127,7 @@ invariants:
       nenhum teto financeiro é semeado com valor inventado (sem teto, ação que gasta é negada).
     source: ["BLUEPRINT.md §3.2 princípio 6", "IMPLEMENTATION.md §9.1 e §9.4", "RECONCILIATION.md P-08"]
     mechanisms:
-      - { kind: db, path: packages/db/test/limits-seed.test.ts, milestone: M0, status: planned }
+      - { kind: db, path: packages/db/test/limits-seed.test.ts, milestone: M0, status: present }
       - { kind: test, path: packages/policy/test/evaluate.test.ts, milestone: M2, status: planned }
 
   - id: INV-012
@@ -138,7 +138,7 @@ invariants:
     source: ["IMPLEMENTATION.md §2 ADR-022", "ADR-026"]
     mechanisms:
       - { kind: lint, path: eslint.config.js, milestone: M0, status: present }
-      - { kind: test, path: packages/testing/test/harness.test.ts, milestone: M0, status: planned }
+      - { kind: test, path: packages/db/test/harness.test.ts, milestone: M0, status: present }
 
   - id: INV-013
     title: Desenvolvimento e testes nunca tocam plataformas reais
@@ -166,7 +166,7 @@ invariants:
       exige confirmação forte (passkey nos últimos 5 minutos). Nem WhatsApp nem voz baixam.
     source: ["IMPLEMENTATION.md §10.4, §10.5, §11.2 e §14.3", "RECONCILIATION.md C-11"]
     mechanisms:
-      - { kind: db, path: packages/db/test/killswitch.test.ts, milestone: M0, status: planned }
+      - { kind: db, path: packages/db/test/killswitch.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/http/killswitch.test.ts, milestone: M0, status: planned }
       - { kind: test, path: apps/alfred/test/channels/whatsapp-commands.test.ts, milestone: M4, status: planned }
 
@@ -221,4 +221,4 @@ invariants:
       papéis. Tabela sem decisão quebra o teste. O padrão é negar.
     source: ["IMPLEMENTATION.md §5.6", "RECONCILIATION.md G-02", "ADR-027"]
     mechanisms:
-      - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: planned }
+      - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: present }

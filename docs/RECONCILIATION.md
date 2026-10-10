@@ -37,7 +37,7 @@ Integridade: os três documentos em `docs/` são cópias byte a byte dos arquivo
 | C-07 | Nomes de tabelas e colunas | Blueprint §6.1 (`limits(scope, metric, value, window)`, `evidence_packs`, `events.subject`) | Especificação §5 (`limits(key, value, …)`, `evidence`, `events.subject_type/subject_id`) | A Especificação vence | Resolvida |
 | C-08 | Catálogo de eventos | Blueprint §6.2 (`audit.passed`, `page.staged`, `ad.launched.paused`…) | Especificação §6.3 (`audit.verdict`, `ad.created_paused`…) | A Especificação vence (35 tipos) | Resolvida |
 | C-09 | Formato das políticas | Blueprint, Anexo D (`allow_if` em mapa, `else`) | Especificação §9.2 (`fact`/`op`/`value`, `min_level_for_auto`, `approval`) | A Especificação vence | Resolvida |
-| C-10 | Em que processo roda o motor de políticas (E3) | Especificação §4.2: `alfred-agents` executa "agentes A1–A8 e motores E1–E3" | Especificação §5.6: `agents_rw` **não** lê `limits`, `autonomy_levels`, `killswitch`; nenhum papel recebe `INSERT` em `policy_decisions` | O E3 decide dinheiro e não deve morar no processo que lê conteúdo não confiável (princípio 2). Recomendação: **E3 roda no `alfred-api`** (plano de controle, sem LLM); E1 e E2, que só propõem, ficam no `alfred-agents`. No M0, `api_rw` já recebe `INSERT` em `policy_decisions`. **ADR-028 (proposta)** | **Aguarda o dono** (decide no M2, T-212) |
+| C-10 | Em que processo rodam os motores determinísticos (E1, E2, E3) | Especificação §4.2: `alfred-agents` executa "agentes A1–A8 e motores E1–E3" | Especificação §5.6: `agents_rw` **não** lê `limits`, `autonomy_levels`, nem toca `approvals` e `actions`; nenhum papel recebe `INSERT` em `policy_decisions`. Mas E2 precisa dos tetos, E1 das regras de mídia e E3 dos níveis de autonomia | Os motores lidam com dinheiro e não devem morar no processo que lê conteúdo não confiável (princípio 2). Recomendação: **E1, E2 e E3 rodam no `alfred-api`** (plano de controle, sem LLM); o `alfred-agents` roda só LLM e lê o envelope de verba já calculado. No M0, `api_rw` já recebe `INSERT` em `policy_decisions` e pode emitir como `engine:E1..E3`; `agents_rw` lê apenas o `killswitch`. **ADR-028 (proposta)** | **Aguarda o dono** (decide no M2, T-212) |
 | C-11 | Quem pode subir o kill switch | Especificação §5.6: só `api_rw` muda o kill switch | Especificação §10.3 (`tools.lock.json` diferente → nível 1, no executor) e §17.4 (sem métricas por 6 h → nível 1, no scheduler) | Função `raise_killswitch` (**só sobe**) para `api_rw`, `executor_rw`, `scheduler_rw` (processos sem LLM). `lower_killswitch` só para `api_rw`, e o API exige passkey recente. `agents_rw` nunca toca. Subir reduz risco, então é sempre permitido | Resolvida (M0) |
 | C-12 | Gatilho de fadiga | Blueprint §9.3: CTR cai ≥ 30% do pico e a frequência sobe | Manual §15 e `limits.yaml`: CTR ≥ 20% abaixo da própria linha de base **e** frequência 7 d > 2,5 | O Manual vence (mais recente, com fonte). É parâmetro em `limits`, ajustável | Resolvida |
 | C-13 | Contagem de páginas sem HTML | Blueprint M1/M3: "26 sem HTML" | Especificação §10.2: "origem dos números 26 e 29 do blueprint" (o Blueprint só traz o 26) | Dado a conferir. O M1 mede na loja e reporta o número real; nenhum teste fixa 26 ou 29 contra dados reais | Aberta (M1) |
@@ -76,7 +76,7 @@ Parâmetros vivem na tabela `limits`, nunca no código. Quando duas fontes dão 
 | --- | --- | --- | --- |
 | Q-01 | O repositório GitHub `vinymelow/homefyaios` está **público**; o Blueprint (§11) pede privado, e os documentos têm dados da loja e achados de conformidade do catálogo | Qualquer `git push` | Tornar privado em *Settings → Danger Zone → Change visibility*. Nada foi publicado até lá |
 | Q-02 | C-03: `settingSources` | M2 | Injeção explícita com `[]` |
-| Q-03 | C-10: E3 no `alfred-api` | M2 (T-212) | Aceitar |
+| Q-03 | C-10: motores E1, E2 e E3 no `alfred-api` | M2 (T-212) | Aceitar |
 | Q-04 | P-01 a P-07 | M4 a M6 | Confirmar ou ajustar os valores iniciais |
 | Q-05 | Pré-requisitos de contas, acessos e dados (Especificação §1.2, §1.3 e P1–P9) | Portões de cada marco | Ver `docs/ROADMAP.md` |
 
@@ -86,7 +86,7 @@ Nenhuma até aqui. Quando o código obrigar a mudar um nome contratado, a altera
 
 | Commit | Documento | Mudança | Motivo |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| T-003 | `IMPLEMENTATION.md` | Novo §5.7 "Adendos de implementação (M0)": tabelas auxiliares, retorno de `append_event`, funções do kill switch, gatilhos de proposta e ação, matriz de privilégios | Registrar o que o código acrescentou ao contrato, sem renomear nada |
 
 ## 7. Diagramas reconstruídos
 

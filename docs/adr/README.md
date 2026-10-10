@@ -33,6 +33,6 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [025](ADR-025-registro-de-invariantes-executavel.md) | Registro de invariantes executável | Aceita |
 | [026](ADR-026-banco-de-dados-nos-testes.md) | Banco de dados nos testes | Aceita |
 | [027](ADR-027-migracoes-sql-first-runner-proprio-e-grants-declarativos.md) | Migrações SQL-first, runner próprio e grants declarativos | Aceita |
-| [028](ADR-028-motor-de-politicas-e3-no-alfred-api.md) | Motor de políticas (E3) no alfred-api | Proposta |
+| [028](ADR-028-motores-deterministicos-no-alfred-api.md) | Motores determinísticos (E1, E2 e E3) no alfred-api | Proposta |
 | [029](ADR-029-settingsources-e-injecao-explicita-de-skills-e-conhecimento.md) | settingSources e injeção explícita de skills e conhecimento | Proposta |
 | [030](ADR-030-dinheiro-e-tempo-em-typescript.md) | Dinheiro e tempo em TypeScript | Aceita |

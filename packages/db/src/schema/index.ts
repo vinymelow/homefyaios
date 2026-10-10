@@ -1,0 +1,268 @@
+/**
+ * Esquema Drizzle: tipos de acesso em TypeScript. A FONTE DA VERDADE é o SQL das migrações (ADR-027);
+ * o teste `drift.test.ts` compara este arquivo com o banco real e falha se divergirem.
+ */
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  bigserial,
+  boolean,
+  customType,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+const tstz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType() {
+    return 'bytea';
+  },
+});
+
+// --- Ledger ------------------------------------------------------------------------------------
+export const eventTypes = pgTable('event_types', {
+  type: text('type').primaryKey(),
+  schemaVersion: smallint('schema_version').notNull().default(1),
+  addedIn: text('added_in').notNull(),
+});
+
+export const events = pgTable(
+  'events',
+  {
+    seq: bigserial('seq', { mode: 'number' }).primaryKey(),
+    id: uuid('id').notNull().unique(),
+    ts: tstz('ts').notNull().defaultNow(),
+    type: text('type')
+      .notNull()
+      .references(() => eventTypes.type),
+    schemaVersion: smallint('schema_version').notNull().default(1),
+    subjectType: text('subject_type').notNull(),
+    subjectId: text('subject_id').notNull(),
+    actor: text('actor').notNull(),
+    correlationId: uuid('correlation_id').notNull(),
+    causationId: uuid('causation_id'),
+    idempotencyKey: text('idempotency_key').unique(),
+    payload: jsonb('payload').notNull().$type<Record<string, unknown>>(),
+  },
+  (t) => [
+    index('events_subject_idx').on(t.subjectType, t.subjectId, t.seq),
+    index('events_type_ts_idx').on(t.type, t.ts),
+    index('events_corr_idx').on(t.correlationId, t.seq),
+  ],
+);
+
+export const eventDispatch = pgTable('event_dispatch', {
+  eventSeq: bigint('event_seq', { mode: 'number' })
+    .primaryKey()
+    .references(() => events.seq),
+  dispatchedAt: tstz('dispatched_at').notNull().defaultNow(),
+});
+
+export const webhookReceipts = pgTable('webhook_receipts', {
+  source: text('source').notNull(),
+  deliveryId: text('delivery_id').notNull(),
+  topic: text('topic').notNull(),
+  receivedAt: tstz('received_at').notNull().defaultNow(),
+  eventSeq: bigint('event_seq', { mode: 'number' }).references(() => events.seq),
+});
+
+// --- Governança --------------------------------------------------------------------------------
+export const proposalStatus = pgEnum('proposal_status', [
+  'pending_policy',
+  'allowed',
+  'awaiting_approval',
+  'approved',
+  'denied',
+  'rejected',
+  'expired',
+  'executing',
+  'executed',
+  'failed',
+  'rolled_back',
+]);
+
+export const proposals = pgTable('proposals', {
+  id: uuid('id').primaryKey(),
+  runId: uuid('run_id'),
+  agentTaskId: uuid('agent_task_id'),
+  proposedBy: text('proposed_by').notNull(),
+  actionType: text('action_type').notNull(),
+  target: jsonb('target').notNull().$type<Record<string, unknown>>(),
+  payload: jsonb('payload').notNull().$type<Record<string, unknown>>(),
+  rationale: text('rationale').notNull(),
+  risk: text('risk').notNull().$type<'low' | 'medium' | 'high'>(),
+  moneyAtRiskCents: bigint('money_at_risk_cents', { mode: 'number' }).notNull().default(0),
+  status: proposalStatus('status').notNull().default('pending_policy'),
+  expiresAt: tstz('expires_at').notNull(),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+});
+
+export const policyDecisions = pgTable('policy_decisions', {
+  id: uuid('id').primaryKey(),
+  proposalId: uuid('proposal_id')
+    .notNull()
+    .references(() => proposals.id),
+  decision: text('decision').notNull().$type<'ALLOW' | 'REQUIRE_APPROVAL' | 'DENY'>(),
+  ruleIds: text('rule_ids').array().notNull(),
+  policyVersion: text('policy_version').notNull(),
+  facts: jsonb('facts').notNull().$type<Record<string, unknown>>(),
+  evaluatedAt: tstz('evaluated_at').notNull().defaultNow(),
+});
+
+export const approvals = pgTable('approvals', {
+  id: uuid('id').primaryKey(),
+  proposalId: uuid('proposal_id')
+    .notNull()
+    .unique()
+    .references(() => proposals.id),
+  shortCode: integer('short_code')
+    .notNull()
+    .unique()
+    .default(sql`nextval('approval_code_seq')`),
+  requestedAt: tstz('requested_at').notNull().defaultNow(),
+  expiresAt: tstz('expires_at').notNull(),
+  decision: text('decision').$type<'approve' | 'reject' | 'defer'>(),
+  decidedAt: tstz('decided_at'),
+  decidedVia: text('decided_via').$type<'whatsapp' | 'jarvis' | 'voice'>(),
+  note: text('note'),
+});
+
+export const actions = pgTable('actions', {
+  id: uuid('id').primaryKey(),
+  proposalId: uuid('proposal_id')
+    .notNull()
+    .unique()
+    .references(() => proposals.id),
+  executor: text('executor').notNull(),
+  idempotencyKey: text('idempotency_key').notNull().unique(),
+  status: text('status').notNull().$type<'started' | 'succeeded' | 'failed' | 'rolled_back'>(),
+  request: jsonb('request').notNull().$type<Record<string, unknown>>(),
+  response: jsonb('response').$type<Record<string, unknown>>(),
+  externalRef: text('external_ref'),
+  rollback: jsonb('rollback').$type<Record<string, unknown>>(),
+  startedAt: tstz('started_at').notNull().defaultNow(),
+  finishedAt: tstz('finished_at'),
+  error: text('error'),
+});
+
+export const limits = pgTable('limits', {
+  key: text('key').primaryKey(),
+  value: numeric('value', { mode: 'number' }).notNull(),
+  updatedBy: text('updated_by').notNull(),
+  updatedAt: tstz('updated_at').notNull().defaultNow(),
+});
+
+export const autonomyLevels = pgTable('autonomy_levels', {
+  actionType: text('action_type').primaryKey(),
+  level: smallint('level').notNull(),
+  unlockedAt: tstz('unlocked_at'),
+  unlockedBy: text('unlocked_by'),
+  evidence: jsonb('evidence').$type<Record<string, unknown>>(),
+});
+
+export const killswitch = pgTable('killswitch', {
+  id: smallint('id').primaryKey(),
+  level: smallint('level').notNull().default(0).$type<0 | 1 | 2 | 3>(),
+  changedAt: tstz('changed_at').notNull().defaultNow(),
+  changedBy: text('changed_by').notNull(),
+  reason: text('reason'),
+});
+
+// --- Identidade --------------------------------------------------------------------------------
+export const operator = pgTable('operator', {
+  id: smallint('id').primaryKey(),
+  displayName: text('display_name').notNull(),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+});
+
+export const passkeys = pgTable('passkeys', {
+  id: uuid('id').primaryKey(),
+  operatorId: smallint('operator_id')
+    .notNull()
+    .references(() => operator.id),
+  credentialId: bytea('credential_id').notNull().unique(),
+  publicKey: bytea('public_key').notNull(),
+  counter: bigint('counter', { mode: 'number' }).notNull().default(0),
+  transports: text('transports')
+    .array()
+    .notNull()
+    .default(sql`'{}'`),
+  deviceType: text('device_type').notNull().$type<'singleDevice' | 'multiDevice'>(),
+  backedUp: boolean('backed_up').notNull(),
+  label: text('label'),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+  lastUsedAt: tstz('last_used_at'),
+  revokedAt: tstz('revoked_at'),
+});
+
+export const sessions = pgTable('sessions', {
+  id: uuid('id').primaryKey(),
+  operatorId: smallint('operator_id')
+    .notNull()
+    .references(() => operator.id),
+  tokenHash: bytea('token_hash').notNull().unique(),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+  lastSeenAt: tstz('last_seen_at').notNull().defaultNow(),
+  absoluteExpiresAt: tstz('absolute_expires_at').notNull(),
+  lastStrongAt: tstz('last_strong_at'),
+  userAgent: text('user_agent'),
+  ip: text('ip'),
+  revokedAt: tstz('revoked_at'),
+});
+
+export const bootstrapCodes = pgTable('bootstrap_codes', {
+  id: uuid('id').primaryKey(),
+  codeHash: bytea('code_hash').notNull(),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+  expiresAt: tstz('expires_at').notNull(),
+  usedAt: tstz('used_at'),
+});
+
+export const webauthnChallenges = pgTable('webauthn_challenges', {
+  id: uuid('id').primaryKey(),
+  purpose: text('purpose').notNull().$type<'register' | 'login' | 'reauth'>(),
+  challenge: text('challenge').notNull(),
+  sessionId: uuid('session_id').references(() => sessions.id, { onDelete: 'cascade' }),
+  bootstrapCodeId: uuid('bootstrap_code_id').references(() => bootstrapCodes.id),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+  expiresAt: tstz('expires_at').notNull(),
+});
+
+export const apiIdempotency = pgTable('api_idempotency', {
+  key: text('key').primaryKey(),
+  route: text('route').notNull(),
+  requestHash: text('request_hash').notNull(),
+  status: integer('status').notNull(),
+  body: jsonb('body').$type<unknown>(),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+  expiresAt: tstz('expires_at').notNull(),
+});
+
+/** Todas as tabelas de domínio descritas aqui (o teste de deriva percorre esta lista). */
+export const allTables = {
+  eventTypes,
+  events,
+  eventDispatch,
+  webhookReceipts,
+  proposals,
+  policyDecisions,
+  approvals,
+  actions,
+  limits,
+  autonomyLevels,
+  killswitch,
+  operator,
+  passkeys,
+  sessions,
+  bootstrapCodes,
+  webauthnChallenges,
+  apiIdempotency,
+};

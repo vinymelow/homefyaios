@@ -458,6 +458,19 @@ Cada processo conecta com um papel próprio, e as permissões reforçam no banco
 
 Eventos são inseridos apenas pela função `append_event(...)`, que valida o tipo contra o catálogo de eventos (seção 6) e devolve o `seq`.
 
+### 5.7 Adendos de implementação (M0)
+
+Acrescentado pelo T-003, sem renomear nada do que está acima. Cada item tem a sua origem em `docs/RECONCILIATION.md`.
+
+- **Tabelas auxiliares** (G-01): `event_types` (catálogo validado por `append_event`, com chave estrangeira de `events.type`), `api_idempotency` (resposta guardada por 24 h, §11.1), `bootstrap_codes` e `webauthn_challenges` (§11.4) e `schema_migrations` (controle do runner). As 32 tabelas de domínio não mudam.
+- **`append_event`** devolve `(out_seq, out_inserted)` em vez de só o `seq`: `inserted = false` quando a chave de idempotência já existia (devolve o evento original). Além do tipo, valida a **identidade do emissor** contra o papel de banco que chama (`api_rw` não emite como `agent:*`; `agents_rw` só como `agent:A0` a `agent:A9`; `executor_rw` só como `executor:X1` a `X5`; `scheduler_rw` só como `system`).
+- **Kill switch** (C-11): as funções `raise_killswitch` (só sobe; `api_rw`, `executor_rw` e `scheduler_rw`) e `lower_killswitch` (só desce; só `api_rw`) mudam a tabela e gravam `killswitch.changed` na mesma transação. Nenhum papel tem `UPDATE` direto em `killswitch`; o `agents_rw` só lê o nível.
+- **Proposta**: nasce sempre `pending_policy` e só declara origem compatível com o papel que a insere; depois de criada só `status` e `expires_at` (apenas para a frente) mudam; a máquina de estados é imposta por gatilho. `mark_proposal()` confere decisão `ALLOW` ou aprovação registrada, prazo, ausência de `DENY` e kill switch abaixo do nível 3.
+- **Ação**: nasce `started`; `succeeded` e `rolled_back` exigem `rollback` preenchido (use `{"kind":"none","reason":"…"}` para o irreversível); `request` e `idempotency_key` são imutáveis.
+- **Imutáveis por gatilho**: `events`, `policy_decisions` (somente-inserção); `approvals` aprovada ou rejeitada não muda.
+- **Privilégios** (G-02): a matriz declarativa fica em `packages/db/src/roles/matrix.ts` e é reaplicada após cada migração; `scheduler_rw` recebe `INSERT` em `event_dispatch` (o despachante roda no scheduler) e acesso ao esquema do pg-boss; `agents_rw` lê o `killswitch`. `verifyGrants()` compara o banco com a matriz e alimenta o `/readyz`.
+- **Sequência** `approval_code_seq` (começa em 100) gera o código curto do cartão ("#214").
+
 ## 6. Ledger, outbox e catálogo de eventos
 
 Toda mudança de estado acontece numa única transação que grava a mudança de domínio e o evento correspondente. Nada é enfileirado diretamente: um despachante lê os eventos novos e cria os jobs. Assim, se o processo cair entre gravar e enfileirar, nenhum evento se perde e nenhum job nasce sem evento.
