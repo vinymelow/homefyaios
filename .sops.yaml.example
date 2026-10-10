@@ -1,0 +1,10 @@
+# Copie para `.sops.yaml` na raiz do repositório e troque o destinatário pela SUA chave pública age:
+#   age-keygen -o ~/.config/sops/age/keys.txt        (guarde esse arquivo FORA do repositório; ele é a chave privada)
+#   age-keygen -y ~/.config/sops/age/keys.txt        (imprime a chave pública: age1…)
+# Cada servidor que precisa ler os segredos recebe a sua própria chave e entra como destinatário adicional.
+creation_rules:
+  # O sops casa a regra com o arquivo de ENTRADA (infra/secrets/api.env), não com o de saída (.enc).
+  - path_regex: infra/secrets/.*\.env$
+    age: >-
+      <age1-chave-publica-do-dono>,
+      <age1-chave-publica-do-servidor>

@@ -1,6 +1,7 @@
 /**
  * Utilitários dos testes da Alfred. Tudo roda contra o Postgres 17 real do harness do pacote de banco (INV-012).
  */
+import { spawn, type ChildProcess } from 'node:child_process';
 import { EVENTS, type EventType } from '@homefy/contracts';
 import { createPool, installQueueSchema, type Pool, type Queryable } from '@homefy/db';
 import type { TestDatabase } from '@homefy/db/testing';
@@ -24,6 +25,61 @@ export function captureLogger(): Logger & { entries: CapturedLog[] } {
       entries.push({ level, obj, msg });
     };
   return { entries, debug: at('debug'), info: at('info'), warn: at('warn'), error: at('error') };
+}
+
+export interface CliRun {
+  code: number | null;
+  out: string;
+  err: string;
+}
+
+/** Roda o CLI (`src/cli.ts` ou o `dist/cli.js` empacotado) como um processo, com ambiente mínimo e explícito. */
+export function runCli(
+  entry: string,
+  args: string[],
+  env: Record<string, string>,
+): Promise<CliRun> {
+  return new Promise((resolve) => {
+    const isTypeScript = entry.endsWith('.ts');
+    const child = spawn(
+      process.execPath,
+      [...(isTypeScript ? ['--import', 'tsx'] : []), entry, ...args],
+      {
+        env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', ...env },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (c: Buffer) => (out += c.toString()));
+    child.stderr.on('data', (c: Buffer) => (err += c.toString()));
+    child.once('exit', (code) => resolve({ code, out, err }));
+  });
+}
+
+export interface Started {
+  child: ChildProcess;
+  stdout: () => string;
+  stderr: () => string;
+  exit: Promise<number | null>;
+}
+
+/** Sobe um ponto de entrada (`.ts` via tsx, ou o `.js` empacotado) como processo, com ambiente mínimo e explícito. */
+export function startProcess(entry: string, env: Record<string, string>): Started {
+  let out = '';
+  let err = '';
+  const child = spawn(
+    process.execPath,
+    [...(entry.endsWith('.ts') ? ['--import', 'tsx'] : []), entry],
+    {
+      env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', ...env },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  );
+  child.stdout?.on('data', (c: Buffer) => (out += c.toString()));
+  child.stderr?.on('data', (c: Buffer) => (err += c.toString()));
+  const exit = new Promise<number | null>((resolve) => child.once('exit', (code) => resolve(code)));
+  return { child, stdout: () => out, stderr: () => err, exit };
 }
 
 export const sleep = (ms: number): Promise<void> =>

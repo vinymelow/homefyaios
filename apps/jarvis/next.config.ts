@@ -20,6 +20,9 @@ const config: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: join(import.meta.dirname, '..', '..'),
   transpilePackages: ['@homefy/contracts', '@homefy/core', '@homefy/ui-tokens'],
+  // O Jarvis não usa `next/image`. Sem otimizador, se um dia alguém usar, a imagem sai como está em vez de quebrar:
+  // o `sharp` (libvips) nem existe na imagem de produção (apps/jarvis/Dockerfile).
+  images: { unoptimized: true },
   async rewrites() {
     return [
       { source: '/api/:path*', destination: `${alfred}/api/:path*` },

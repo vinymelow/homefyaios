@@ -1,4 +1,11 @@
 /** Portas e variáveis da pilha de teste. Os padrões servem à máquina de quem desenvolve e ao CI. */
+/**
+ * `native` (padrão): processos Node + Postgres de Testcontainers. `compose`: as IMAGENS de produção em Docker Compose
+ * (infra/compose.yml + compose.e2e.yml), a pilha que o CI promove (IMPLEMENTATION.md §15.4, passo 6).
+ */
+export const COMPOSE = process.env.E2E_STACK === 'compose';
+export const COMPOSE_PROJECT = 'homefy-e2e';
+export const POSTGRES_PORT = Number(process.env.E2E_POSTGRES_PORT ?? 55432);
 export const JARVIS_PORT = Number(process.env.E2E_JARVIS_PORT ?? 3100);
 export const ALFRED_PORT = Number(process.env.E2E_ALFRED_PORT ?? 3101);
 /** O navegador usa `localhost` (e não 127.0.0.1): é o que a passkey (RP ID `localhost`) e o cookie `Secure` aceitam. */

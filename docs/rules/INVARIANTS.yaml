@@ -9,8 +9,8 @@
 # Mudou o comportamento de uma regra? Altere este arquivo no mesmo PR.
 
 version: 1
-current_milestone: M0 # marco em construção. Mecanismos planejados para marcos <= ao ÚLTIMO ACEITO viram erro.
-last_accepted_milestone: null # preenchido quando o critério de aceitação do marco é demonstrado
+current_milestone: M1 # marco em construção. Mecanismos planejados para marcos <= ao ÚLTIMO ACEITO viram erro.
+last_accepted_milestone: M0 # aceito em falso (conectores falsos); o aceite no real depende do dono (docs/ROADMAP.md)
 
 invariants:
   - id: INV-001
@@ -259,3 +259,15 @@ invariants:
       - { kind: lint, path: eslint.config.js, milestone: M0, status: present }
       - { kind: test, path: tools/test/eslint-barriers.test.ts, milestone: M0, status: present }
       - { kind: test, path: e2e/tests/m0.spec.ts, milestone: M0, status: present }
+
+  - id: INV-024
+    title: A infraestrutura é mínima por construção
+    statement: >
+      Toda imagem de terceiros é fixada por digest; as imagens rodam como o usuário node, com sistema de arquivos só
+      de leitura, sem capacidades e sem novos privilégios; o banco não tem porta publicada; toda porta publicada
+      escuta só em 127.0.0.1, e só o Caddy (que na internet expõe apenas /webhooks/shopify/*, /webhooks/evolution/* e
+      /voice/tools/*) recebe tráfego de fora. Cada processo recebe só o arquivo de segredos dele.
+    source: ["IMPLEMENTATION.md §4.2, §4.4 e §16.1", "ADR-020"]
+    mechanisms:
+      - { kind: test, path: tools/test/infra.test.ts, milestone: M0, status: present }
+      - { kind: test, path: tools/test/edge-routing.test.ts, milestone: M0, status: present }

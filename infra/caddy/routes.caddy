@@ -1,0 +1,57 @@
+# Rotas da borda (T-009, IMPLEMENTATION.md §4.4 e §16.1). Ficam em trechos reutilizáveis para que o teste de roteamento
+# (tools/test/edge-routing.test.ts) exercite EXATAMENTE as regras de produção, só trocando o endereço dos sites.
+
+# SSE sem buffer (`flush_interval -1`): o Jarvis precisa do evento na hora, não quando o buffer encher.
+(to_alfred) {
+	reverse_proxy {$ALFRED_UPSTREAM:127.0.0.1:3001} {
+		flush_interval -1
+	}
+}
+
+(to_jarvis) {
+	reverse_proxy {$JARVIS_UPSTREAM:127.0.0.1:3000}
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+}
+
+# PÚBLICO (internet): SÓ os três prefixos que as plataformas precisam alcançar. Todo o resto é 404, sem chegar à Alfred.
+#   /webhooks/shopify/*    Shopify  (HMAC + deduplicação)
+#   /webhooks/evolution/*  Evolution API / WhatsApp (cabeçalho secreto + remetente único)
+#   /voice/tools/*         ferramentas de voz da Ultravox (token por chamada)
+(public_site) {
+	import security_headers
+	request_body {
+		max_size 2MB
+	}
+	@public path /webhooks/shopify/* /webhooks/evolution/* /voice/tools/*
+	handle @public {
+		import to_alfred
+	}
+	handle {
+		respond "Not Found" 404
+	}
+}
+
+# INTERNO (Tailscale): a API do Jarvis, o SSE e o próprio Jarvis. Duas travas: o site só escuta no IP da Tailscale
+# (`bind`, no Caddyfile) e, além disso, só atende origens da faixa da Tailscale (CGNAT 100.64.0.0/10 e fd7a:115c:a1e0::/48).
+(internal_site) {
+	import security_headers
+	@tailnet remote_ip {$TAILNET_RANGES:100.64.0.0/10 fd7a:115c:a1e0::/48}
+	handle @tailnet {
+		@alfred path /api/* /auth/*
+		handle @alfred {
+			import to_alfred
+		}
+		handle {
+			import to_jarvis
+		}
+	}
+	handle {
+		respond "Forbidden" 403
+	}
+}

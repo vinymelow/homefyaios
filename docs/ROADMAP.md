@@ -17,7 +17,7 @@ Ordem de leitura do estado atual: seção 2 (marcos), seção 3 (tickets), seç�
 
 | Marco | Entrega | Critério de aceitação | Em falso | No real |
 | --- | --- | --- | --- | --- |
-| **M0** Fundação | Monorepo, Ledger, autenticação, SSE, Jarvis mínimo, kill switch, infra | `docker compose up` sobe do zero e um evento de teste entra, é gravado e aparece no Jarvis | Em andamento | Depende de VPS (opcional) |
+| **M0** Fundação | Monorepo, Ledger, autenticação, SSE, Jarvis mínimo, kill switch, infra | `docker compose up` sobe do zero e um evento de teste entra, é gravado e aparece no Jarvis | **Aceito** | Depende de VPS e do teste de passkey em aparelhos reais (você) |
 | **M1** Catálogo | Leitura da Shopify, webhooks com HMAC, reconciliação noturna, tela Pipeline | Jarvis lista os 68 produtos com as pendências corretas e a reconciliação dá diferença zero | A fazer | A fazer |
 | **M2** Product Engine | Agentes A1 a A5, orquestrador, política, telas Pipeline e Decisões | 10 produtos reescritos em rascunho, ≥ 90% com Auditor PASS em até 2 rodadas, < 10 min do dono por produto, nenhum claim sem fato | A fazer | A fazer |
 | **M3** Publicação | Executor X1 com snapshot e reversão | Páginas pendentes publicadas, 3 reversões testadas, nenhum arquivo de tema alterado | A fazer | A fazer |
@@ -45,8 +45,10 @@ Fonte: `docs/IMPLEMENTATION.md` §18. Status: `A fazer`, `Em andamento`, `Pronto
 | T-006 | Autenticação: bootstrap, passkey, sessão, confirmação forte | T-005 | Login por passkey; ação sensível pede biometria | Pronto |
 | T-007 | SSE `/api/stream` com `Last-Event-ID` e batimento | T-004, T-005 | Derrubar 30 s e reconectar recupera todos os eventos do intervalo | Pronto |
 | T-008 | Jarvis: casca, tokens, `StatusStrip`, Núcleo mínimo com feed | T-006, T-007 | Evento de teste aparece no feed em menos de 2 s | Pronto |
-| T-009 | Infra: Compose, Caddy interno e público, sops, build e push no GHCR | T-005 | `docker compose up` do zero sobe tudo | A fazer |
+| T-009 | Infra: Compose, Caddy interno e público, sops, build e push no GHCR | T-005 | `docker compose up` do zero sobe tudo | Pronto (em falso) |
 | T-010 | Kill switch: tabela, rota, `KillSwitchControl`, checagem nos processos | T-008 | Nível 3 impede qualquer avanço e execução em teste | Pronto |
+
+T-009: `docker compose up` do zero (Postgres 17, `migrate`, `alfred-api`, `alfred-scheduler`, Jarvis) sobe saudável a partir das imagens construídas do lockfile, e os mesmos 15 fluxos do Playwright passam contra elas (inclusive parar e religar o contêiner da API com o Jarvis aberto). O Caddy real é testado com as regras de produção (a internet só alcança os 3 prefixos), e o fluxo do sops/age foi exercitado. **Falta o que só o dono tem**: o VPS com Tailscale e DNS (pendência P9), a chave age do servidor e o repositório privado (Q-01) para o push no GHCR; o procedimento está em `docs/runbooks/deploy.md`.
 
 T-008 e T-010: provados em navegador real (`pnpm e2e`, 15 fluxos contra Postgres 17, Alfred e Jarvis em build de produção): o evento injetado aparece no Núcleo em ~0,1 s (barra: 2 s); o kill switch sobe sem passkey, desce só com ela (e é recusado se o aparelho não verifica o dono, ou se um gatilho mudou o nível enquanto o dono decidia); a guarda de workers (`defineWorker`, INV-014) trava o nível 3. Ficam fora de propósito, sem mudar a interface quando entrarem: anel 3D do HUD, PWA/modo offline e voz (M4/M5). A aceitação do T-006 num celular e num notebook **reais** continua sendo sua (ver pré-requisitos do M0).
 

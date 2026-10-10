@@ -6,7 +6,8 @@
  */
 import { createServer as createHttpServer, type Server as HttpServer } from 'node:http';
 import net from 'node:net';
-import { GATE_CONTROL_PORT, GATE_PORT } from './env';
+import { startApi, stopApi } from './compose';
+import { COMPOSE, GATE_CONTROL_PORT, GATE_PORT } from './env';
 
 const LOOPBACK = '127.0.0.1';
 
@@ -86,7 +87,10 @@ async function command(action: 'sever' | 'restore'): Promise<void> {
   if (response.status !== 204) throw new Error(`o controle da porta respondeu ${response.status}`);
 }
 
-/** Corta o caminho Jarvis → Alfred: o fluxo ao vivo cai e novas conexões são recusadas. */
-export const partition = (): Promise<void> => command('sever');
-/** Religa o caminho. */
-export const heal = (): Promise<void> => command('restore');
+/**
+ * A Alfred some do caminho do Jarvis: o fluxo ao vivo cai e novas conexões falham. Na pilha nativa é a "porta" que se
+ * fecha; na pilha de imagens é o contêiner da API que para de verdade.
+ */
+export const partition = (): Promise<void> => (COMPOSE ? stopApi() : command('sever'));
+/** A Alfred volta. */
+export const heal = (): Promise<void> => (COMPOSE ? startApi() : command('restore'));

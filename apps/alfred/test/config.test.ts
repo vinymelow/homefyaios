@@ -10,7 +10,9 @@ import {
   describeConfig,
   LOCAL_SESSION_SECRET,
   loadApiConfig,
+  loadMigrateConfig,
   loadSchedulerConfig,
+  rolePasswordVariable,
 } from '../src/config';
 
 const DB = 'postgres://api_rw:senha-do-banco@db:5432/homefy';
@@ -312,6 +314,20 @@ describe('alfred-scheduler', () => {
     ).toBe('https://hc-ping.com/abc');
   });
 
+  it('o sinal de vida sai a cada 300 s por padrão e o intervalo é configuração (10 a 3600 s)', () => {
+    expect(loadSchedulerConfig({ DATABASE_URL: SCHED_DB }).heartbeatIntervalSeconds).toBe(300);
+    expect(
+      loadSchedulerConfig({ DATABASE_URL: SCHED_DB, HEARTBEAT_INTERVAL_SECONDS: '60' })
+        .heartbeatIntervalSeconds,
+    ).toBe(60);
+    for (const bad of ['5', '3601', 'abc', '1.5', '-1']) {
+      expect(
+        schedulerProblems({ DATABASE_URL: SCHED_DB, HEARTBEAT_INTERVAL_SECONDS: bad }),
+        bad,
+      ).toEqual(['HEARTBEAT_INTERVAL_SECONDS deve ser um inteiro entre 10 e 3600']);
+    }
+  });
+
   it('INV-001 · credencial de escrita no ambiente derruba o boot', () => {
     expect(schedulerProblems({ DATABASE_URL: SCHED_DB, SHOPIFY_TOKEN_WRITE: 'x' })).toEqual([
       'credencial de escrita no ambiente do alfred-scheduler (INV-001): SHOPIFY_TOKEN_WRITE. Só o alfred-executor recebe variáveis terminadas em _WRITE',
@@ -325,5 +341,78 @@ describe('alfred-scheduler', () => {
     });
     expect(problems.join('\n')).not.toContain('SENHA-SECRETA');
     expect(problems).toContain('TZ_STORE deve ser um fuso IANA válido (ex.: America/Denver)');
+  });
+});
+
+describe('alfred migrate', () => {
+  const ADMIN = 'postgres://postgres:senha-do-admin@db:5432/homefy';
+  const passwords = {
+    DB_PASSWORD_API_RW: 'api-rw-senha-longa',
+    DB_PASSWORD_AGENTS_RW: 'agents-rw-senha-longa',
+    DB_PASSWORD_EXECUTOR_RW: 'executor-rw-senha-longa',
+    DB_PASSWORD_SCHEDULER_RW: 'scheduler-rw-senha-longa',
+  };
+  const migrateProblems = (env: Record<string, string | undefined>): readonly string[] => {
+    try {
+      loadMigrateConfig(env);
+    } catch (error) {
+      if (error instanceof ConfigError) return error.problems;
+      throw error;
+    }
+    return [];
+  };
+
+  it('a variável de cada papel é DB_PASSWORD_<PAPEL>', () => {
+    expect(rolePasswordVariable('api_rw')).toBe('DB_PASSWORD_API_RW');
+    expect(rolePasswordVariable('scheduler_rw')).toBe('DB_PASSWORD_SCHEDULER_RW');
+  });
+
+  it('com a conexão do administrador e as quatro senhas, carrega', () => {
+    const config = loadMigrateConfig({ MIGRATE_DATABASE_URL: ADMIN, ...passwords });
+    expect(config.databaseUrl).toBe(ADMIN);
+    expect(config.rolePasswords).toEqual({
+      api_rw: 'api-rw-senha-longa',
+      agents_rw: 'agents-rw-senha-longa',
+      executor_rw: 'executor-rw-senha-longa',
+      scheduler_rw: 'scheduler-rw-senha-longa',
+    });
+  });
+
+  it('lista TUDO o que falta, sem repetir valor algum', () => {
+    const problems = migrateProblems({
+      MIGRATE_DATABASE_URL: 'mysql://root:SENHA-SECRETA@h/d',
+      DB_PASSWORD_API_RW: 'curta',
+    });
+    expect(problems).toEqual([
+      'MIGRATE_DATABASE_URL deve ser uma URL postgres://… válida',
+      'DB_PASSWORD_API_RW deve ter ao menos 12 caracteres',
+      'DB_PASSWORD_AGENTS_RW é obrigatória (senha do papel agents_rw)',
+      'DB_PASSWORD_EXECUTOR_RW é obrigatória (senha do papel executor_rw)',
+      'DB_PASSWORD_SCHEDULER_RW é obrigatória (senha do papel scheduler_rw)',
+    ]);
+    expect(problems.join('\n')).not.toContain('SENHA-SECRETA');
+    expect(problems.join('\n')).not.toContain('curta');
+  });
+
+  it('a conexão do administrador é obrigatória (e não se confunde com DATABASE_URL, que é de um papel)', () => {
+    expect(migrateProblems({ ...passwords, DATABASE_URL: ADMIN })).toEqual([
+      'MIGRATE_DATABASE_URL é obrigatória (conexão do administrador do banco)',
+    ]);
+  });
+
+  it('INV-001 · credencial de escrita no ambiente da migração derruba o boot', () => {
+    expect(
+      migrateProblems({ MIGRATE_DATABASE_URL: ADMIN, ...passwords, SHOPIFY_TOKEN_WRITE: 'x' }),
+    ).toEqual([
+      'credencial de escrita no ambiente do alfred-migrate (INV-001): SHOPIFY_TOKEN_WRITE. Só o alfred-executor recebe variáveis terminadas em _WRITE',
+    ]);
+  });
+
+  it('NODE_ENV=production exige ALFRED_ENV declarado, como nos outros processos', () => {
+    expect(
+      migrateProblems({ NODE_ENV: 'production', MIGRATE_DATABASE_URL: ADMIN, ...passwords }),
+    ).toEqual([
+      'ALFRED_ENV é obrigatória quando NODE_ENV=production (local, staging ou production)',
+    ]);
   });
 });

@@ -3,33 +3,14 @@
  * despacha de verdade os eventos do Ledger (INV-022, ponta a ponta) e encerra limpo. Recusa o papel errado e
  * credencial de escrita (INV-001).
  */
-import { spawn, type ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { emitSample, waitFor } from './helpers';
+import { emitSample, startProcess, waitFor } from './helpers';
 
 const ENTRY = fileURLToPath(new URL('../src/main.scheduler.ts', import.meta.url));
 
-interface Run {
-  child: ChildProcess;
-  stdout: () => string;
-  stderr: () => string;
-  exit: Promise<number | null>;
-}
-
-function run(env: Record<string, string>): Run {
-  let out = '';
-  let err = '';
-  const child = spawn(process.execPath, ['--import', 'tsx', ENTRY], {
-    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', ...env },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  child.stdout?.on('data', (c: Buffer) => (out += c.toString()));
-  child.stderr?.on('data', (c: Buffer) => (err += c.toString()));
-  const exit = new Promise<number | null>((resolve) => child.once('exit', (code) => resolve(code)));
-  return { child, stdout: () => out, stderr: () => err, exit };
-}
+const run = (env: Record<string, string>) => startProcess(ENTRY, env);
 
 describe('boot do alfred-scheduler', () => {
   let db: TestDatabase;

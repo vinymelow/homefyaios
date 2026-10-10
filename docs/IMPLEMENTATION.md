@@ -121,11 +121,14 @@ homefy-ai-os/
 │  │     ├─ channels/             # whatsapp (parser de comandos, cartões), voice, briefing
 │  │     ├─ jobs/                 # metrics-ingest, reconcile, briefing, retro, heartbeat
 │  │     └─ lib/                  # db, log, money, time, idempotency, hmac, errors
+│  │  ├─ build.ts                 # esbuild: cada main.*.ts e o cli.ts viram dist/*.js (ESM, com as dependências embutidas)
+│  │  └─ Dockerfile               # UMA imagem para os processos e para a CLI (contexto: a raiz do repositório)
 │  └─ jarvis/
 │     ├─ app/                     # rotas Next.js (seção 13)
 │     ├─ components/              # hud/, pipeline/, decisions/, ads/, creatives/, ops/,
 │     │                           # costs/, governance/, ui/ (shadcn)
-│     └─ lib/                     # api-client, sse, auth, voice, format
+│     ├─ lib/                     # api-client, sse, auth, voice, format
+│     └─ Dockerfile               # Next em modo standalone
 ├─ e2e/                           # Playwright: Postgres + Alfred + Jarvis (build de produção) + Chromium
 ├─ packages/
 │  ├─ contracts/                  # zod: eventos, propostas, IO de agentes, DTOs da API
@@ -140,7 +143,8 @@ homefy-ai-os/
 │  ├─ components/                 # fragmentos HTML aprovados para descriptionHtml
 │  └─ categories/                 # regras por categoria (iluminação, organização…)
 ├─ evals/                         # conjuntos de avaliação por agente (seção 15)
-├─ infra/                         # compose.yml, compose.prod.yml, Caddyfile, backup/, secrets/*.enc
+├─ infra/                         # compose.yml (+ .local, .e2e, .prod), Caddyfile e caddy/, scripts/, secrets/ (*.env.example e *.env.enc)
+├─ renovate.json                  # atualização de dependências e de digests de imagem, sempre por pull request
 └─ docs/                          # BLUEPRINT.md, IMPLEMENTATION.md, adr/, runbooks/
 ```
 
@@ -179,7 +183,11 @@ Regra de implementação crítica: o Agent SDK inicia um subprocesso e, por padr
 | `APIFY_TOKEN_READ` | agents | coleta |
 | `VIDEO_PROVIDER`, `KLING_API_KEY_WRITE`, `VEO_API_KEY_WRITE` | executor | adaptador escolhido no M5 |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_KEY_WRITE` | executor | mídia |
-| `HEALTHCHECKS_PING_URL` | scheduler | sinal de vida externo |
+| `HEALTHCHECKS_PING_URL` | scheduler | sinal de vida externo (obrigatório em produção) |
+| `HEARTBEAT_INTERVAL_SECONDS` | scheduler | intervalo do sinal de vida; padrão 300 (10 a 3600) |
+| `MIGRATE_DATABASE_URL`, `DB_PASSWORD_API_RW` … `DB_PASSWORD_SCHEDULER_RW` | migrate | só o contêiner `alfred migrate` tem a credencial de administrador e define a senha de cada papel |
+| `ALFRED_INTERNAL_URL` | jarvis | endereço interno da Alfred (variável de servidor; o navegador nunca a vê) |
+| `PUBLIC_HOST`, `INTERNAL_HOST`, `TAILSCALE_IP`, `ACME_EMAIL` | caddy | nomes de host e IP da Tailscale (não são segredos) |
 
 ### 4.4 Composição local e de produção
 
@@ -215,6 +223,8 @@ services:
     env_file: [secrets/evolution.env]
 volumes: { pgdata: {} }
 ```
+
+Os arquivos reais (T-009) detalham o resumo acima. `infra/compose.yml` é a base e as camadas por cima só acrescentam: `compose.local.yml` publica o Jarvis em `127.0.0.1:3000`; `compose.e2e.yml` (porta de teste e injeção de eventos de teste, só local e CI); `compose.prod.yml` (Caddy, reinício automático, limites de memória). O serviço `migrate` é um contêiner avulso (`node dist/cli.js migrate`) que roda antes da API e do scheduler (`depends_on: service_completed_successfully`); é o único com a credencial de administrador do banco. As imagens ficam em `apps/alfred/Dockerfile` e `apps/jarvis/Dockerfile` (contexto: a raiz do repositório), instalam do lockfile dentro do build e rodam como o usuário `node`, com sistema de arquivos só de leitura, sem capacidades e sem novos privilégios. Imagens de terceiros ficam fixadas por digest. Os segredos vêm de `infra/secrets/` (`SECRETS_DIR` troca a pasta); `node infra/scripts/init-secrets.mjs` gera os de desenvolvimento.
 
 Na borda, o Caddy publica na internet **apenas** três prefixos: `/webhooks/shopify/*`, `/webhooks/evolution/*` e `/voice/tools/*`. Todo o resto (API do Jarvis, SSE, painel da Evolution) só responde dentro da rede Tailscale. A imagem da Evolution deve ser conferida contra o repositório oficial antes do primeiro deploy, porque o projeto já mudou de organização no GitHub.
 
@@ -481,6 +491,8 @@ Acrescentado pelo T-003, sem renomear nada do que está acima. Cada item tem a s
 - **Jarvis** (T-008, T-010): Next 16 (App Router) com rewrites de `/api` e `/auth` para `ALFRED_INTERNAL_URL` (variável só de servidor; o navegador nunca a vê). CSP com nonce por requisição e `strict-dynamic` em `proxy.ts`; páginas dinâmicas; a sessão é conferida no servidor em `(hq)/layout.tsx`. Uma única conexão `EventSource` com reconexão exponencial (1, 2, 4, 8, 16, 30 s) levando o último id na URL; **depois de qualquer queda o Jarvis relê todos os dados** (sem `Last-Event-ID` guardado a Alfred não tem de onde reenviar, e mesmo com ele o reenvio só cobre eventos). O SSE só invalida consultas. O anel do HUD é o fallback em SVG/CSS (o anel 3D e o PWA ficam para depois; a interface não muda quando entrarem). Quem perdeu todas as passkeys gera um código com `alfred bootstrap` e o usa em "Perdeu o acesso?" na tela de login (o mesmo mecanismo do primeiro acesso). Mensagens de erro de passkey escritas para o dono (`UserFacingError`) aparecem; qualquer outro erro técnico aparece só como "Algo deu errado". Em tela de toque (`pointer: coarse`) todo controle tem ao menos 44 px de altura.
 - **Pacotes isomórficos** (T-008, INV-023): `core`, `contracts`, `ui-tokens` e `policy` não importam `node:*` (regra de lint). Foi um `node:crypto` em `core/ids.ts` que levou o empacotador a embutir ~140 KB (gzip) de polyfills no Jarvis; o UUID v7 usa agora a Web Crypto. Medido no e2e (gzip, primeira carga): `/login` 183 KB, `/` 206 KB, `/settings` 204 KB, contra o orçamento de 250 KB.
 - **Testes de ponta a ponta** (T-008): ficam em `e2e/` na raiz, **não** em `apps/jarvis/e2e` como o §4.1 original previa, porque precisam subir o Postgres e a Alfred, e o Jarvis nunca toca o banco (a barreira de lint vale também para os testes dele). O `global-setup` sobe Postgres 17 (Testcontainers ou `TEST_DATABASE_URL`), migrações e papéis reais, `alfred-api` e `alfred-scheduler` como processos separados (cada um com o seu papel de banco), e o Jarvis em **build de produção** atrás de uma "porta" TCP (`e2e/stack/gate.ts`) que o teste corta e religa para simular a queda do caminho Jarvis → Alfred. O navegador é o Chromium com autenticador de passkey virtual (CDP); eventos entram pela rota de teste (INV-017). Conferem: o critério do T-008 (evento no feed em menos de 2 s; medido ~0,1 s), CSP e ausência do endereço interno no HTML, kill switch (subir livre; descer só com a passkey, e recusado se o aparelho não verifica o dono; 409 se o nível mudou), queda e volta do fluxo ao vivo, configurações e logout, WCAG 2.2 AA (axe, nos dois temas), orçamento de JavaScript, celular (sem rolagem lateral e alvos de toque) e nenhum erro de console ou violação de CSP.
+
+- **Infra** (T-009, INV-024): `alfred migrate` (em `apps/alfred/src/cli.ts`) sobe as migrações, instala as filas, reaplica a matriz de privilégios, define a senha de cada papel a partir de `DB_PASSWORD_*` e confere o resultado com `verifyGrants()`; é idempotente e nunca repete segredo na saída. O código é empacotado com esbuild (`apps/alfred/build.ts`) em `dist/*.js` com as dependências embutidas e as migrações em `dist/migrations`; a imagem final é só isso, sem `node_modules`. O Caddy usa trechos reaproveitáveis (`infra/caddy/routes.caddy`) para que um teste suba o Caddy real com as MESMAS regras de produção: o site público só encaminha `/webhooks/shopify/*`, `/webhooks/evolution/*` e `/voice/tools/*` (o resto é 404, e corpo acima de 2 MB é cortado), o interno só atende a faixa da Tailscale e escuta só no IP dela, e o SSE passa sem buffer. O `alfred-scheduler` envia o sinal de vida ao healthchecks.io a cada `HEARTBEAT_INTERVAL_SECONDS`, e **só** diz "vivo" se o banco responde e o despachante varreu o Ledger há menos de 60 s; checagem ruim manda `/fail` com o motivo, e a URL do check (segredo de fato) nunca vai ao log. O CI constrói as imagens, roda os testes de ponta a ponta CONTRA elas (`E2E_STACK=compose`) e, no main, publica no GHCR com a tag do commit. Segredos de homologação e produção: sops + age (`infra/secrets/README.md`); o fluxo de cifrar e decifrar foi exercitado de ponta a ponta. Deploy: `docs/runbooks/deploy.md`.
 
 ## 6. Ledger, outbox e catálogo de eventos
 
@@ -1172,7 +1184,7 @@ Código determinístico é testado como qualquer software. Agentes são avaliado
 | Unitário | Vitest | `@homefy/policy` (todas as ramificações), money e time, parser de comandos do WhatsApp, sanitizador de HTML (com um corpus de HTML malicioso), resolvedor de playbook | 100% de ramificações em `policy` e no sanitizador; 80% no resto |
 | Integração | Vitest + Testcontainers (Postgres 17 real) | Ledger somente-inserção, permissões de cada papel (por exemplo, `agents_rw` **não** consegue inserir em `actions`), idempotência do despachante, `advance` com dois workers concorrentes, reavaliação na aprovação | todos passam |
 | Contrato | Fixtures gravadas + schema | Queries Shopify validadas contra o schema introspectado da versão `2026-10`; payloads de webhook Shopify e Evolution; respostas da Ultravox; `tools.lock.json` da Meta | todos passam; em produção, o mesmo teste roda diariamente contra as plataformas reais em modo leitura |
-| Ponta a ponta | Playwright + Alfred com conectores falsos | Enviar produto → ver no pipeline → decisão → execução → evento no HUD; kill switch; reconexão do SSE | fluxos do marco atual passam |
+| Ponta a ponta | Playwright + Alfred com conectores falsos, em duas pilhas: processos nativos (`pnpm e2e`, o dia a dia) e as imagens em Docker Compose (`E2E_STACK=compose`, o que o CI promove) | Enviar produto → ver no pipeline → decisão → execução → evento no HUD; kill switch; reconexão do SSE; acessibilidade e orçamento de JS | fluxos do marco atual passam nas duas pilhas |
 | Segurança | Vitest | Nenhuma variável `*_WRITE` no processo de agentes; HMAC inválido rejeitado; mensagem de número estranho ignorada; corpus de injeção de prompt (seção 15.3) | todos passam |
 
 ### 15.2 Conectores falsos

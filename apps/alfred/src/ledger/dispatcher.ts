@@ -65,6 +65,8 @@ export class Dispatcher {
   #deepTimer: NodeJS.Timeout | null = null;
   #reconnectTimer: NodeJS.Timeout | null = null;
   #running = false;
+  /** Quando a última passada terminou (com ou sem eventos): prova de que as varreduras estão rodando. */
+  #lastPassAt: number | null = null;
   #inFlight: Promise<number> | null = null;
   /** Pedido que chegou enquanto uma passada rodava: a passada seguinte o atende. */
   #again: { deep: boolean } | null = null;
@@ -80,6 +82,21 @@ export class Dispatcher {
     this.#sweepMs = options.sweepMs ?? 2_000;
     this.#windowSeqs = options.windowSeqs ?? 5_000;
     this.#deepSweepMs = options.deepSweepMs ?? 600_000;
+  }
+
+  /**
+   * Está despachando? As varreduras rápidas rodam a cada `sweepMs`; se a última passada terminou há mais de
+   * `maxSilenceMs` (ou nunca terminou), algo está travado (banco inalcançável, fila fora). Alimenta o sinal de vida
+   * externo (§17.4): ele não pode dizer "vivo" enquanto o Ledger deixa de ser roteado.
+   */
+  health(maxSilenceMs = 60_000): { healthy: boolean; reason: string | null } {
+    if (!this.#running) return { healthy: false, reason: 'o despachante está parado' };
+    if (this.#lastPassAt === null)
+      return { healthy: false, reason: 'o despachante ainda não terminou uma varredura' };
+    const silence = Date.now() - this.#lastPassAt;
+    return silence > maxSilenceMs
+      ? { healthy: false, reason: `sem varredura do Ledger há ${Math.round(silence / 1000)} s` }
+      : { healthy: true, reason: null };
   }
 
   /** Confere as filas, escuta o NOTIFY e agenda as varreduras. Faz uma varredura profunda de recuperação. */
@@ -153,6 +170,7 @@ export class Dispatcher {
       // Síncrono com a decisão de parar: nenhum pedido novo cai entre "acabei" e "estou livre".
       this.#inFlight = null;
       this.#again = null;
+      this.#lastPassAt = Date.now();
     }
   }
 

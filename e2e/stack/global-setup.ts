@@ -1,116 +1,21 @@
 /**
- * Pilha de ponta a ponta (IMPLEMENTATION.md §15.1): Postgres 17 REAL (a imagem de produção, via Testcontainers, ou o
- * servidor de `TEST_DATABASE_URL`), as migrações e os papéis de verdade, a Alfred (API e agendador) como processos
- * separados, cada um com o seu papel de banco, e o Jarvis em BUILD DE PRODUÇÃO. Conectores falsos (INV-013).
+ * Sobe a pilha escolhida por `E2E_STACK` e devolve o desligamento (IMPLEMENTATION.md §15.1 e §15.4):
+ *   native   (padrão)  processos Node + Postgres 17 de Testcontainers; rápida, serve ao dia a dia;
+ *   compose            as IMAGENS de produção em Docker Compose; é a que o CI promove.
+ * Os mesmos testes rodam nas duas.
  */
-import { execFileSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
-import { join } from 'node:path';
-import { migrateAll, provisionRoles, ROLE_NAMES, type RoleName } from '@homefy/db';
-import { IMAGE } from '../../packages/db/src/testing/constants';
-import { PostgreSqlContainer } from '@testcontainers/postgresql';
-import pg from 'pg';
-import { ALFRED_PORT, ALFRED_URL, ALFRED_VIA_GATE, apiEnv, JARVIS_PORT } from './env';
-import { startGate } from './gate';
-import { REPO, RUN_DIR, start, stop, waitForUrl, type Proc } from './processes';
-
-const NODE = process.execPath;
-const PASSWORD = (role: string): string => `e2e-password-${role}`;
+import { composeDown, composeUp } from './compose';
+import { COMPOSE } from './env';
+import { setupNative } from './native';
+import { RUN_DIR } from './processes';
 
 export default async function globalSetup(): Promise<() => Promise<void>> {
+  if (!COMPOSE) return setupNative();
+
   rmSync(RUN_DIR, { recursive: true, force: true });
-
-  // --- Banco ---------------------------------------------------------------------------------------
-  let adminUrl = process.env.TEST_DATABASE_URL;
-  let stopContainer: () => Promise<void> = async () => undefined;
-  if (!adminUrl) {
-    const container = await new PostgreSqlContainer(IMAGE)
-      .withUsername('postgres')
-      .withPassword('postgres')
-      .withDatabase('postgres')
-      .start();
-    adminUrl = container.getConnectionUri();
-    stopContainer = async () => {
-      await container.stop();
-    };
-  }
-  const dbName = `e2e_${Date.now().toString(36)}`;
-  const server = new pg.Pool({ connectionString: adminUrl, max: 1 });
-  await server.query(`CREATE DATABASE ${dbName}`);
-  await server.end();
-  const url = new URL(adminUrl);
-  url.pathname = `/${dbName}`;
-  const admin = new pg.Pool({ connectionString: url.toString(), max: 2 });
-  await migrateAll(admin);
-  await provisionRoles(
-    admin,
-    Object.fromEntries(ROLE_NAMES.map((r) => [r, PASSWORD(r)])) as Record<RoleName, string>,
-  );
-  await admin.end();
-
+  const { adminUrl, dbName } = composeUp();
   process.env.E2E_ADMIN_DB_URL = adminUrl;
   process.env.E2E_DB_NAME = dbName;
-  const roleUrl = (role: RoleName): string => {
-    const u = new URL(adminUrl as string);
-    u.pathname = `/${dbName}`;
-    u.username = role;
-    u.password = PASSWORD(role);
-    return u.toString();
-  };
-
-  // --- Alfred ---------------------------------------------------------------------------------------
-  const api = start(
-    'alfred-api',
-    NODE,
-    ['--import', 'tsx', 'apps/alfred/src/main.api.ts'],
-    apiEnv(roleUrl('api_rw')),
-  );
-  const scheduler = start(
-    'alfred-scheduler',
-    NODE,
-    ['--import', 'tsx', 'apps/alfred/src/main.scheduler.ts'],
-    {
-      NODE_ENV: 'development',
-      ALFRED_ENV: 'local',
-      LOG_LEVEL: 'info',
-      CONNECTORS_MODE: 'fake',
-      DATABASE_URL: roleUrl('scheduler_rw'),
-    },
-  );
-
-  // --- Jarvis (build de produção) -------------------------------------------------------------------
-  const gate = await startGate(ALFRED_PORT);
-  const jarvisEnv = { NEXT_TELEMETRY_DISABLED: '1', ALFRED_INTERNAL_URL: ALFRED_VIA_GATE };
-  execFileSync('pnpm', ['--filter', '@homefy/jarvis', 'build'], {
-    cwd: REPO,
-    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', ...jarvisEnv },
-    stdio: 'ignore',
-    timeout: 300_000,
-  });
-  const jarvis = start(
-    'jarvis',
-    NODE,
-    [join('node_modules', 'next', 'dist', 'bin', 'next'), 'start', '-p', String(JARVIS_PORT)],
-    jarvisEnv,
-    join(REPO, 'apps', 'jarvis'),
-  );
-
-  const procs: Proc[] = [api, scheduler, jarvis];
-  try {
-    await waitForUrl('alfred-api', `${ALFRED_URL}/readyz`, api);
-    await waitForUrl('jarvis', `http://127.0.0.1:${JARVIS_PORT}/login`, jarvis);
-  } catch (error) {
-    await Promise.all(procs.map((p) => stop(p)));
-    await gate.stop();
-    throw error;
-  }
-
-  return async () => {
-    await Promise.all(procs.map((p) => stop(p)));
-    await gate.stop();
-    const cleanup = new pg.Pool({ connectionString: adminUrl, max: 1 });
-    await cleanup.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`).catch(() => undefined);
-    await cleanup.end();
-    await stopContainer();
-  };
+  return async () => composeDown();
 }

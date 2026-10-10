@@ -1,0 +1,32 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":pinAllExceptPeerDependencies"],
+  "timezone": "Europe/Lisbon",
+  "schedule": ["before 9am on monday"],
+  "labels": ["dependencias"],
+  "prConcurrentLimit": 5,
+  "lockFileMaintenance": { "enabled": true },
+  "packageRules": [
+    {
+      "description": "Imagens de terceiros ficam fixadas por digest (IMPLEMENTATION.md §16.1); atualizar é um pull request revisado.",
+      "matchDatasources": ["docker"],
+      "pinDigests": true
+    },
+    {
+      "description": "Mudança de versão principal nunca entra sozinha.",
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Imagens referenciadas em ARG de Dockerfile e em ${VAR:-padrão} do Compose",
+      "fileMatch": ["^apps/[^/]+/Dockerfile$", "^infra/compose[^/]*\\.yml$"],
+      "matchStrings": [
+        "(?:ARG [A-Z_]+=|:-)(?<depName>[a-z0-9./_-]+):(?<currentValue>[A-Za-z0-9._-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ]
+}

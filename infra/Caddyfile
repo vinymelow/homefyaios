@@ -1,0 +1,28 @@
+# Caddy de borda do Homefy AI OS (T-009). A configuração das rotas está em caddy/routes.caddy.
+#
+# Variáveis (infra/secrets/caddy.env; não são segredos, mas mudam por ambiente):
+#   PUBLIC_HOST     alfred.homefyshop.online   (DNS público; só os 3 prefixos de webhook e voz)
+#   INTERNAL_HOST   hq.<sua-tailnet>.ts.net    (só resolve DENTRO da Tailscale; certificado vem da própria Tailscale)
+#   TAILSCALE_IP    100.x.y.z                  (o site interno escuta apenas nesse endereço)
+#   ACME_EMAIL      contato para o Let's Encrypt do site público
+{
+	email {$ACME_EMAIL}
+	# Fluxos SSE ficam abertos por horas: sem limite de tempo de resposta.
+	servers {
+		timeouts {
+			read_header 10s
+			idle 5m
+		}
+	}
+}
+
+import caddy/routes.caddy
+
+{$PUBLIC_HOST} {
+	import public_site
+}
+
+{$INTERNAL_HOST} {
+	bind {$TAILSCALE_IP}
+	import internal_site
+}

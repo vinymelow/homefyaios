@@ -12,6 +12,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
     "@homefy/contracts": "workspace:*",
+    "@homefy/core": "workspace:*",
     "@homefy/db": "workspace:*",
     "@playwright/test": "1.64.0",
     "@testcontainers/postgresql": "^12.2.0",

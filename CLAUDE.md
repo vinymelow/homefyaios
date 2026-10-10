@@ -59,7 +59,9 @@ pnpm typecheck && pnpm lint
 pnpm test               # unitário + integração (precisa de Docker para o Postgres de teste)
 pnpm test:contract      # testes de contrato
 pnpm check:rules        # invariantes, ADRs, pacote de agentes
-docker compose -f infra/compose.yml up
+pnpm e2e                # Playwright (Chromium + passkey virtual) contra Postgres, Alfred e Jarvis; E2E_STACK=compose usa as imagens
+pnpm infra:init         # segredos locais aleatórios em infra/secrets/*.env (nunca versionados)
+pnpm infra:up           # a pilha toda em Docker Compose: http://localhost:3000
 ```
 
 ## Dois modos de trabalho

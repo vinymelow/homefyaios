@@ -2,12 +2,11 @@
  * O ponto de entrada REAL (`main.api.ts`), como processo: recusa configuração inválida, sobe com a válida e
  * encerra limpo com SIGTERM. Cobre a ponta que `buildServer` sozinho não cobre (INV-013, INV-017: "o boot recusa").
  */
-import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { waitFor } from './helpers';
+import { startProcess, waitFor } from './helpers';
 
 const ENTRY = fileURLToPath(new URL('../src/main.api.ts', import.meta.url));
 
@@ -22,26 +21,7 @@ const freePort = (): Promise<number> =>
     });
   });
 
-interface Run {
-  child: ChildProcess;
-  stdout: () => string;
-  stderr: () => string;
-  exit: Promise<number | null>;
-}
-
-function run(env: Record<string, string>): Run {
-  let out = '';
-  let err = '';
-  const child = spawn(process.execPath, ['--import', 'tsx', ENTRY], {
-    // Ambiente mínimo e explícito: nada herdado do processo de teste.
-    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', ...env },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  child.stdout?.on('data', (c: Buffer) => (out += c.toString()));
-  child.stderr?.on('data', (c: Buffer) => (err += c.toString()));
-  const exit = new Promise<number | null>((resolve) => child.once('exit', (code) => resolve(code)));
-  return { child, stdout: () => out, stderr: () => err, exit };
-}
+const run = (env: Record<string, string>) => startProcess(ENTRY, env);
 
 describe('boot do alfred-api', () => {
   let db: TestDatabase;

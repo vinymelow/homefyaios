@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Alfred: o cérebro. API, despachante do Ledger, orquestrador, agentes, motores e executores (processos separados)",
   "scripts": {
+    "build": "tsx build.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run"
@@ -22,6 +23,8 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@types/pg": "^8.23.1"
+    "@testcontainers/postgresql": "^12.2.0",
+    "@types/pg": "^8.23.1",
+    "esbuild": "0.28.2"
   }
 }

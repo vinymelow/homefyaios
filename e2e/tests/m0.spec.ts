@@ -22,7 +22,7 @@ import {
 } from '../stack/db';
 import { ALFRED_URL, JARVIS_ORIGIN } from '../stack/env';
 import { heal, partition } from '../stack/gate';
-import { injectOrderPaid } from '../stack/inject';
+import { injectOrderPaid, injectOrderPaidViaLedger } from '../stack/inject';
 import {
   addVirtualAuthenticator,
   expectAccessible,
@@ -253,6 +253,7 @@ test('a Alfred some do caminho: o Jarvis avisa que os dados podem estar atrasado
   await tab.goto('/');
   const badge = tab.getByTestId('connection-badge');
   await expect(badge).toHaveAttribute('data-status', 'live');
+  await expect(tab.getByTestId('event-feed')).toBeVisible(); // o feed carregou: só então dá para contar
   const before = await orderItems(tab).count();
 
   // Um evento chega ao vivo: a página passa a guardar o último id e a levá-lo na reconexão.
@@ -262,7 +263,7 @@ test('a Alfred some do caminho: o Jarvis avisa que os dados podem estar atrasado
   // O caminho Jarvis → Alfred cai (rede, reinício): o fluxo ao vivo morre. Três eventos entram no Ledger nesse intervalo.
   await partition();
   await expect(badge).toHaveAttribute('data-status', 'reconnecting');
-  for (const n of [101, 102, 103]) await injectOrderPaid(context, n);
+  for (const n of [101, 102, 103]) await injectOrderPaidViaLedger(n);
   await tab.clock.fastForward(31_000);
   await expect(badge).toHaveAttribute('data-status', 'stale');
   await expect(tab.getByTestId('stale-banner')).toBeVisible();

@@ -6,6 +6,7 @@
  */
 import { createPool } from '@homefy/db';
 import { ConfigError, loadSchedulerConfig } from './config';
+import { Heartbeat } from './jobs/heartbeat';
 import { Dispatcher } from './ledger/dispatcher';
 import { SUBSCRIPTIONS } from './ledger/subscriptions';
 import { createLogger } from './lib/log';
@@ -45,12 +46,34 @@ async function main(): Promise<void> {
     logger,
   });
   await dispatcher.start();
+
+  // Sinal de vida externo: só diz "vivo" se o banco responde e o Ledger está sendo despachado (§17.4).
+  const heartbeat =
+    config.healthchecksPingUrl === null
+      ? null
+      : new Heartbeat({
+          url: config.healthchecksPingUrl,
+          intervalMs: config.heartbeatIntervalSeconds * 1000,
+          logger,
+          check: async () => {
+            await pool.query('SELECT 1');
+            return dispatcher.health().reason;
+          },
+        });
+  heartbeat?.start();
+
   logger.info(
-    { env: config.env, nodeEnv: config.nodeEnv, timeZones: config.timeZones },
+    {
+      env: config.env,
+      nodeEnv: config.nodeEnv,
+      timeZones: config.timeZones,
+      heartbeat: heartbeat ? `a cada ${config.heartbeatIntervalSeconds} s` : 'desligado',
+    },
     'alfred-scheduler no ar',
   );
 
   shutdown.arm(async () => {
+    await heartbeat?.stop();
     await dispatcher.stop();
     await queue.stop();
     await pool.end();

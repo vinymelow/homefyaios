@@ -16,6 +16,7 @@ import {
   DEFAULT_STORE_TZ,
   ValidationError,
 } from '@homefy/core';
+import { ROLE_NAMES, type RoleName } from '@homefy/db';
 import type { LogLevel } from './lib/log';
 import { findWriteCredentials } from './security/write-credentials';
 
@@ -310,8 +311,10 @@ export interface SchedulerConfig {
   /** Conexão do papel `scheduler_rw`. Contém senha: nunca registrar. */
   databaseUrl: string;
   timeZones: { store: string; operator: string };
-  /** Sinal de vida externo (healthchecks.io), a cada 5 minutos (§17.4). Opcional fora de produção. */
+  /** Sinal de vida externo (healthchecks.io) (§17.4). Opcional fora de produção. */
   healthchecksPingUrl: string | null;
+  /** De quanto em quanto tempo o sinal de vida sai. Padrão: 300 s (§17.4). */
+  heartbeatIntervalSeconds: number;
   logLevel: LogLevel;
 }
 
@@ -348,6 +351,17 @@ export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
     );
   }
 
+  const heartbeatIntervalSeconds = ((): number => {
+    const raw = base.get('HEARTBEAT_INTERVAL_SECONDS');
+    if (raw === undefined) return DEFAULT_HEARTBEAT_SECONDS;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 10 || n > 3600) {
+      problems.push('HEARTBEAT_INTERVAL_SECONDS deve ser um inteiro entre 10 e 3600');
+      return DEFAULT_HEARTBEAT_SECONDS;
+    }
+    return n;
+  })();
+
   if (problems.length > 0) throw new ConfigError(problems);
   return Object.freeze({
     env: base.env,
@@ -355,7 +369,65 @@ export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
     databaseUrl: databaseUrl as string,
     timeZones: Object.freeze(timeZones),
     healthchecksPingUrl: ping ?? null,
+    heartbeatIntervalSeconds,
     logLevel: base.logLevel,
+  });
+}
+
+export interface MigrateConfig {
+  nodeEnv: NodeEnv;
+  env: AlfredEnv;
+  /** Conexão do ADMINISTRADOR do banco (dono do esquema). Contém senha: nunca registrar. */
+  databaseUrl: string;
+  /** Senha que cada papel de aplicação passa a ter. Vem do cofre de segredos: nunca registrar. */
+  rolePasswords: Readonly<Record<RoleName, string>>;
+}
+
+/** Nome da variável com a senha de um papel: `api_rw` → `DB_PASSWORD_API_RW`. */
+export const rolePasswordVariable = (role: RoleName): string => `DB_PASSWORD_${role.toUpperCase()}`;
+
+const MIN_ROLE_PASSWORD = 12;
+const DEFAULT_HEARTBEAT_SECONDS = 300;
+
+/**
+ * Configuração do `alfred migrate`, o contêiner avulso que roda ANTES de subir os processos (§17.2): sobe as
+ * migrações como administrador e define a senha de cada papel de aplicação. É o único lugar com a credencial de
+ * administrador; os processos de aplicação só recebem a do próprio papel.
+ */
+export function loadMigrateConfig(env: Env = process.env): MigrateConfig {
+  const problems: string[] = [];
+  const base = readEnvironment(env, 'alfred-migrate', problems);
+
+  const raw = base.get('MIGRATE_DATABASE_URL');
+  let databaseUrl: string | undefined;
+  if (raw === undefined) {
+    problems.push('MIGRATE_DATABASE_URL é obrigatória (conexão do administrador do banco)');
+  } else {
+    try {
+      const protocol = new URL(raw).protocol;
+      if (protocol !== 'postgres:' && protocol !== 'postgresql:') throw new Error();
+      databaseUrl = raw;
+    } catch {
+      problems.push('MIGRATE_DATABASE_URL deve ser uma URL postgres://… válida');
+    }
+  }
+
+  const rolePasswords = {} as Record<RoleName, string>;
+  for (const role of ROLE_NAMES) {
+    const name = rolePasswordVariable(role);
+    const value = base.get(name);
+    if (value === undefined) problems.push(`${name} é obrigatória (senha do papel ${role})`);
+    else if (value.length < MIN_ROLE_PASSWORD) {
+      problems.push(`${name} deve ter ao menos ${MIN_ROLE_PASSWORD} caracteres`);
+    } else rolePasswords[role] = value;
+  }
+
+  if (problems.length > 0) throw new ConfigError(problems);
+  return Object.freeze({
+    nodeEnv: base.nodeEnv,
+    env: base.env,
+    databaseUrl: databaseUrl as string,
+    rolePasswords: Object.freeze(rolePasswords),
   });
 }
 

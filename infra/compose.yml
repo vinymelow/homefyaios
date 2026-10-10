@@ -1,0 +1,99 @@
+# Composição base do Homefy AI OS (T-009, IMPLEMENTATION.md §4.4). Local, testes e produção usam estas MESMAS imagens;
+# o que muda são as camadas por cima:
+#   compose.local.yml  publica o Jarvis em 127.0.0.1:3000 (desenvolvimento)
+#   compose.e2e.yml    portas de teste + injeção de eventos de teste (só local e CI)
+#   compose.prod.yml   Caddy (interno e público), reinício automático e limites de recursos
+#
+# Do zero:
+#   node infra/scripts/init-secrets.mjs
+#   docker compose -f infra/compose.yml -f infra/compose.local.yml up --build
+#
+# Cada processo recebe SÓ os segredos dele (§4.2). Nenhum recebe credencial de escrita de plataforma: o `alfred-executor`
+# (único que terá) entra no M3, e o `alfred-agents` (leitura + Anthropic) no M2.
+name: homefy
+
+x-alfred: &alfred
+  image: ${ALFRED_IMAGE:-homefy/alfred:local}
+  build:
+    context: ..
+    dockerfile: apps/alfred/Dockerfile
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  stop_grace_period: 30s
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: '5' }
+
+services:
+  postgres:
+    # Mesma imagem dos testes (ADR-004), fixada por digest.
+    image: ${POSTGRES_IMAGE:-pgvector/pgvector:pg17@sha256:ac08538c6f8b9904c33c8224c5e5706dbe760aca29db1d096972b4052c22a75d}
+    env_file: [{ path: '${SECRETS_DIR:-secrets}/postgres.env' }]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    logging: *logging
+
+  # Contêiner avulso: sobe as migrações e as filas, reaplica os privilégios e define as senhas dos papéis (§17.2).
+  # É o único com a credencial de administrador do banco, e termina quando acaba.
+  migrate:
+    <<: *alfred
+    command: ['node', 'dist/cli.js', 'migrate']
+    env_file: [{ path: '${SECRETS_DIR:-secrets}/migrate.env' }]
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: 'no'
+
+  alfred-api:
+    <<: *alfred
+    command: ['node', 'dist/main.api.js']
+    env_file: [{ path: '${SECRETS_DIR:-secrets}/api.env' }]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/readyz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+  alfred-scheduler:
+    <<: *alfred
+    command: ['node', 'dist/main.scheduler.js']
+    env_file: [{ path: '${SECRETS_DIR:-secrets}/scheduler.env' }]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  jarvis:
+    image: ${JARVIS_IMAGE:-homefy/jarvis:local}
+    build:
+      context: ..
+      dockerfile: apps/jarvis/Dockerfile
+    init: true
+    read_only: true
+    tmpfs: [/tmp, /app/apps/jarvis/.next/cache]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    env_file: [{ path: '${SECRETS_DIR:-secrets}/jarvis.env' }]
+    depends_on: { alfred-api: { condition: service_healthy } }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+    logging: *logging
+
+volumes:
+  pgdata: {}

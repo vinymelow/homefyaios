@@ -1,0 +1,25 @@
+# Contexto de build enxuto e sem segredos: só o que as imagens precisam (o contexto é a RAIZ do repositório).
+.git
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/.turbo
+**/*.tsbuildinfo
+e2e/.run
+e2e/test-results
+e2e/playwright-report
+docs
+knowledge
+evals
+logs
+work
+.claude
+.github
+# Segredos nunca entram numa imagem (INV-008).
+.env
+.env.*
+infra/secrets/*.env
+infra/secrets/*.key
+*.age-key
+keys.txt

@@ -2,31 +2,14 @@
  * `alfred bootstrap`, como processo: o código impresso no terminal precisa funcionar no registro real da API, e
  * nunca pode aparecer em log nenhum.
  */
-import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from './http/app';
 import { SoftwareAuthenticator } from './auth/authenticator';
 import { post, registerFirstPasskey } from './auth/flows';
+import { runCli } from './helpers';
 
 const CLI = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
-
-function runCli(
-  args: string[],
-  env: Record<string, string>,
-): Promise<{ code: number | null; out: string; err: string }> {
-  return new Promise((resolve) => {
-    const child = spawn(process.execPath, ['--import', 'tsx', CLI, ...args], {
-      env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', ...env },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let out = '';
-    let err = '';
-    child.stdout.on('data', (c: Buffer) => (out += c.toString()));
-    child.stderr.on('data', (c: Buffer) => (err += c.toString()));
-    child.once('exit', (code) => resolve({ code, out, err }));
-  });
-}
 
 describe('alfred bootstrap', () => {
   let t: TestApp;
@@ -44,7 +27,7 @@ describe('alfred bootstrap', () => {
   };
 
   it('imprime um código que registra a primeira passkey de verdade', async () => {
-    const run = await runCli(['bootstrap'], env());
+    const run = await runCli(CLI, ['bootstrap'], env());
 
     expect(run.code).toBe(0);
     const code = codeIn(run.out);
@@ -61,9 +44,9 @@ describe('alfred bootstrap', () => {
   });
 
   it('com passkey já registrada, avisa que é recuperação de acesso e invalida o código anterior', async () => {
-    const previous = codeIn((await runCli(['bootstrap'], env())).out);
+    const previous = codeIn((await runCli(CLI, ['bootstrap'], env())).out);
 
-    const run = await runCli(['bootstrap'], env());
+    const run = await runCli(CLI, ['bootstrap'], env());
 
     expect(run.code).toBe(0);
     expect(run.out).toContain('ATENÇÃO');
@@ -76,20 +59,20 @@ describe('alfred bootstrap', () => {
   });
 
   it('o código não vai para o log do servidor', async () => {
-    const code = codeIn((await runCli(['bootstrap'], env())).out);
+    const code = codeIn((await runCli(CLI, ['bootstrap'], env())).out);
     await post(t, '/auth/register/options', { bootstrapCode: code });
     expect(t.log.text()).not.toContain(code);
   });
 
   it('comando desconhecido: uso e código 2; sem comando: só o uso', async () => {
-    const unknown = await runCli(['voar'], env());
+    const unknown = await runCli(CLI, ['voar'], env());
     expect(unknown.code).toBe(2);
     expect(unknown.err).toContain('uso: alfred');
-    expect((await runCli([], env())).code).toBe(0);
+    expect((await runCli(CLI, [], env())).code).toBe(0);
   });
 
   it('configuração inválida: não imprime código nenhum', async () => {
-    const run = await runCli(['bootstrap'], { NODE_ENV: 'test' });
+    const run = await runCli(CLI, ['bootstrap'], { NODE_ENV: 'test' });
     expect(run.code).toBe(1);
     expect(run.out).toBe('');
     expect(run.err).toContain('DATABASE_URL é obrigatória');

@@ -1,0 +1,350 @@
+/**
+ * A infraestrutura como código (T-009) também obedece às regras do registro de invariantes. Estes testes leem os
+ * arquivos REAIS de `infra/` e das imagens e falham se alguém afrouxar uma delas:
+ *   INV-001  só o executor recebe variáveis *_WRITE (hoje: nenhum processo);
+ *   INV-008  segredos só em modelos com <placeholders>; o gerador local nunca imprime um valor;
+ *   INV-013  local usa conectores falsos;
+ *   INV-017  a injeção de eventos de teste só existe na camada de testes de ponta a ponta;
+ *   INV-024  imagens fixadas por digest, contêineres sem root e sem capacidades, banco sem porta publicada.
+ */
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parse } from 'yaml';
+import { afterAll, describe, expect, it } from 'vitest';
+import { REPO_ROOT } from './helpers';
+
+const INFRA = join(REPO_ROOT, 'infra');
+const read = (path: string): string => readFileSync(join(REPO_ROOT, path), 'utf8');
+
+interface Service {
+  image?: string;
+  ports?: string[];
+  environment?: Record<string, string>;
+  env_file?: ({ path: string } | string)[];
+  read_only?: boolean;
+  cap_drop?: string[];
+  security_opt?: string[];
+  network_mode?: string;
+  [key: string]: unknown;
+}
+const compose = (file: string): { services: Record<string, Service> } =>
+  parse(read(`infra/${file}`), { merge: true }) as { services: Record<string, Service> };
+
+const COMPOSE_FILES = ['compose.yml', 'compose.local.yml', 'compose.e2e.yml', 'compose.prod.yml'];
+const DOCKERFILES = ['apps/alfred/Dockerfile', 'apps/jarvis/Dockerfile'];
+const EXAMPLES = readdirSync(join(INFRA, 'secrets')).filter((f) => f.endsWith('.env.example'));
+
+const hasDocker = (): boolean => {
+  try {
+    execFileSync('docker', ['compose', 'version'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
+  it('nenhum arquivo de infra nem Dockerfile define variável terminada em _WRITE (o executor entra no M3, com o seu arquivo)', () => {
+    const files = [
+      ...COMPOSE_FILES.map((f) => `infra/${f}`),
+      ...EXAMPLES.map((f) => `infra/secrets/${f}`),
+      ...DOCKERFILES,
+      'infra/scripts/init-secrets.mjs',
+      'infra/Caddyfile',
+    ];
+    for (const file of files) {
+      expect(read(file), file).not.toMatch(/\b[A-Z][A-Z0-9_]*_WRITE\b/);
+    }
+  });
+
+  it('cada processo recebe só o seu arquivo de segredos (o api não vê a senha do administrador)', () => {
+    const { services } = compose('compose.yml');
+    const envFiles = (name: string): string[] =>
+      (services[name]?.env_file ?? []).map((e) => (typeof e === 'string' ? e : e.path));
+    expect(envFiles('alfred-api')).toEqual(['${SECRETS_DIR:-secrets}/api.env']);
+    expect(envFiles('alfred-scheduler')).toEqual(['${SECRETS_DIR:-secrets}/scheduler.env']);
+    expect(envFiles('jarvis')).toEqual(['${SECRETS_DIR:-secrets}/jarvis.env']);
+    expect(envFiles('migrate')).toEqual(['${SECRETS_DIR:-secrets}/migrate.env']);
+    expect(envFiles('postgres')).toEqual(['${SECRETS_DIR:-secrets}/postgres.env']);
+  });
+
+  it('os modelos de segredo não vazam variáveis de um processo para o outro', () => {
+    const vars = (name: string): string[] =>
+      read(`infra/secrets/${name}.env.example`)
+        .split('\n')
+        .filter((l) => /^[A-Z][A-Z0-9_]*=/.test(l))
+        .map((l) => l.split('=')[0] as string);
+
+    expect(vars('jarvis')).toEqual(['ALFRED_INTERNAL_URL']);
+    for (const name of ['api', 'scheduler']) {
+      for (const v of vars(name)) {
+        expect(v, `${name}.env.example`).not.toMatch(
+          /^(MIGRATE_DATABASE_URL|DB_PASSWORD_|POSTGRES_)/,
+        );
+      }
+    }
+    expect(vars('scheduler')).not.toContain('SESSION_SECRET');
+    expect(vars('migrate')).toEqual(
+      expect.arrayContaining([
+        'MIGRATE_DATABASE_URL',
+        'DB_PASSWORD_API_RW',
+        'DB_PASSWORD_AGENTS_RW',
+        'DB_PASSWORD_EXECUTOR_RW',
+        'DB_PASSWORD_SCHEDULER_RW',
+      ]),
+    );
+    // o api conecta como api_rw e o scheduler como scheduler_rw, nunca como administrador
+    expect(read('infra/secrets/api.env.example')).toMatch(/DATABASE_URL=postgres:\/\/api_rw:/);
+    expect(read('infra/secrets/scheduler.env.example')).toMatch(
+      /DATABASE_URL=postgres:\/\/scheduler_rw:/,
+    );
+  });
+});
+
+describe('INV-013 e INV-017 · ambientes', () => {
+  it('a injeção de eventos de teste só existe em compose.e2e.yml', () => {
+    for (const file of COMPOSE_FILES) {
+      const mentions = /ALLOW_TEST_INJECTION/.test(read(`infra/${file}`));
+      expect(mentions, file).toBe(file === 'compose.e2e.yml');
+    }
+    for (const file of EXAMPLES) {
+      expect(read(`infra/secrets/${file}`), file).not.toMatch(/ALLOW_TEST_INJECTION/);
+    }
+    expect(
+      compose('compose.e2e.yml').services['alfred-api']?.environment?.ALLOW_TEST_INJECTION,
+    ).toBe('1');
+  });
+
+  it('os modelos de produção pedem conectores reais e ambiente de produção (nada de local)', () => {
+    const api = read('infra/secrets/api.env.example');
+    expect(api).toMatch(/^CONNECTORS_MODE=real$/m);
+    expect(api).toMatch(/^ALFRED_ENV=production$/m);
+    expect(read('infra/secrets/scheduler.env.example')).toMatch(
+      /^HEALTHCHECKS_PING_URL=https:\/\//m,
+    );
+  });
+});
+
+describe('INV-024 · cadeia de suprimentos e superfície mínima', () => {
+  const digest = /@sha256:[0-9a-f]{64}/;
+
+  it('toda imagem de terceiros é fixada por digest (as nossas vêm da tag do commit)', () => {
+    for (const file of COMPOSE_FILES) {
+      for (const [name, service] of Object.entries(compose(file).services)) {
+        if (!service.image) continue;
+        const fallback = /\$\{[A-Z_]+:-([^}]+)\}$/.exec(service.image)?.[1] ?? service.image;
+        if (fallback.startsWith('homefy/')) continue;
+        expect(fallback, `${file} → ${name}`).toMatch(digest);
+      }
+    }
+    for (const file of DOCKERFILES) {
+      expect(read(file), file).toMatch(new RegExp(`ARG NODE_IMAGE=node:[^\\s@]+${digest.source}`));
+    }
+  });
+
+  it('as imagens rodam como o usuário node, nunca como root', () => {
+    for (const file of DOCKERFILES) {
+      const runtime = read(file).split(/^FROM .* AS runtime$/m)[1] ?? '';
+      expect(runtime, file).toMatch(/^USER node$/m);
+    }
+  });
+
+  it('os contêineres da aplicação: sistema de arquivos só de leitura, sem capacidades, sem novos privilégios', () => {
+    const { services } = compose('compose.yml');
+    for (const name of ['migrate', 'alfred-api', 'alfred-scheduler', 'jarvis']) {
+      const s = services[name] as Service;
+      expect(s.read_only, name).toBe(true);
+      expect(s.cap_drop, name).toEqual(['ALL']);
+      expect(s.security_opt, name).toContain('no-new-privileges:true');
+    }
+  });
+
+  it('o banco nunca tem porta publicada, exceto a porta de teste em 127.0.0.1', () => {
+    for (const file of ['compose.yml', 'compose.local.yml', 'compose.prod.yml']) {
+      expect(compose(file).services.postgres?.ports, file).toBeUndefined();
+    }
+    for (const port of compose('compose.e2e.yml').services.postgres?.ports ?? []) {
+      expect(port).toMatch(/^127\.0\.0\.1:/);
+    }
+  });
+
+  it('toda porta publicada escuta só em 127.0.0.1 (a internet chega pelo Caddy)', () => {
+    for (const file of COMPOSE_FILES) {
+      for (const [name, service] of Object.entries(compose(file).services)) {
+        for (const port of service.ports ?? []) {
+          expect(port, `${file} → ${name}`).toMatch(/^127\.0\.0\.1:/);
+        }
+      }
+    }
+  });
+
+  it('o Caddy é o único em rede do host e só ele recebe NET_BIND_SERVICE', () => {
+    const { services } = compose('compose.prod.yml');
+    expect(services.caddy?.network_mode).toBe('host');
+    expect(services.caddy?.cap_drop).toEqual(['ALL']);
+    expect(services.caddy?.cap_add).toEqual(['NET_BIND_SERVICE']);
+    for (const [name, service] of Object.entries(services)) {
+      if (name !== 'caddy') expect(service.network_mode, name).toBeUndefined();
+    }
+  });
+});
+
+describe('Caddyfile', () => {
+  it('o site público lista exatamente os três prefixos (webhooks Shopify e Evolution, ferramentas de voz) e responde 404 ao resto', () => {
+    const routes = read('infra/caddy/routes.caddy');
+    const publicSite = /\(public_site\) \{([\s\S]*?)\n\}\n/.exec(routes)?.[1] ?? '';
+    expect(publicSite).toContain(
+      '@public path /webhooks/shopify/* /webhooks/evolution/* /voice/tools/*',
+    );
+    expect(publicSite).toContain('respond "Not Found" 404');
+    expect(publicSite).not.toMatch(/\/api|\/auth/);
+  });
+
+  it('o site interno escuta só no IP da Tailscale e só atende origens da faixa da Tailscale', () => {
+    expect(read('infra/Caddyfile')).toMatch(/\{\$INTERNAL_HOST\} \{\s+bind \{\$TAILSCALE_IP\}/);
+    expect(read('infra/caddy/routes.caddy')).toContain(
+      '{$TAILNET_RANGES:100.64.0.0/10 fd7a:115c:a1e0::/48}',
+    );
+  });
+});
+
+describe('infra/scripts/init-secrets.mjs', () => {
+  const dirs: string[] = [];
+  const fresh = (): string => {
+    const dir = mkdtempSync(join(tmpdir(), 'homefy-secrets-'));
+    dirs.push(dir);
+    return dir;
+  };
+  afterAll(() => {
+    for (const d of dirs) rmSync(d, { recursive: true, force: true });
+  });
+  const run = (dir: string, ...extra: string[]) =>
+    spawnSync(
+      process.execPath,
+      [join(INFRA, 'scripts', 'init-secrets.mjs'), '--dir', dir, ...extra],
+      {
+        encoding: 'utf8',
+      },
+    );
+  const envOf = (dir: string, file: string): Record<string, string> =>
+    Object.fromEntries(
+      readFileSync(join(dir, file), 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
+    );
+
+  it('cria um arquivo por processo, em modo 0600, sem imprimir nenhum valor', () => {
+    const dir = fresh();
+    const r = run(dir);
+    expect(r.status).toBe(0);
+    expect(readdirSync(dir).sort()).toEqual([
+      'api.env',
+      'jarvis.env',
+      'migrate.env',
+      'postgres.env',
+      'scheduler.env',
+    ]);
+    for (const file of readdirSync(dir)) {
+      expect(statSync(join(dir, file)).mode & 0o777, file).toBe(0o600);
+      for (const value of Object.values(envOf(dir, file))) {
+        if (value.length >= 20) expect(r.stdout + r.stderr, file).not.toContain(value);
+      }
+    }
+  });
+
+  it('as senhas combinam entre os arquivos: a do administrador no migrate e no postgres; a de cada papel no migrate e no processo', () => {
+    const dir = fresh();
+    run(dir);
+    const pg = envOf(dir, 'postgres.env');
+    const migrate = envOf(dir, 'migrate.env');
+    const api = envOf(dir, 'api.env');
+    const scheduler = envOf(dir, 'scheduler.env');
+
+    expect(migrate.MIGRATE_DATABASE_URL).toBe(
+      `postgres://postgres:${pg.POSTGRES_PASSWORD}@postgres:5432/${pg.POSTGRES_DB}`,
+    );
+    expect(api.DATABASE_URL).toBe(
+      `postgres://api_rw:${migrate.DB_PASSWORD_API_RW}@postgres:5432/${pg.POSTGRES_DB}`,
+    );
+    expect(scheduler.DATABASE_URL).toBe(
+      `postgres://scheduler_rw:${migrate.DB_PASSWORD_SCHEDULER_RW}@postgres:5432/${pg.POSTGRES_DB}`,
+    );
+    // senhas diferentes entre si, e fortes
+    const passwords = [
+      pg.POSTGRES_PASSWORD,
+      migrate.DB_PASSWORD_API_RW,
+      migrate.DB_PASSWORD_AGENTS_RW,
+      migrate.DB_PASSWORD_EXECUTOR_RW,
+      migrate.DB_PASSWORD_SCHEDULER_RW,
+      api.SESSION_SECRET,
+    ];
+    expect(new Set(passwords).size).toBe(passwords.length);
+    for (const p of passwords) expect(p?.length).toBeGreaterThanOrEqual(43);
+    // local = conectores falsos (INV-013), sem injeção de teste (INV-017)
+    expect(api).toMatchObject({ ALFRED_ENV: 'local', CONNECTORS_MODE: 'fake' });
+    expect(api).not.toHaveProperty('ALLOW_TEST_INJECTION');
+  });
+
+  it('não sobrescreve o que já existe; --force recria tudo com senhas novas', () => {
+    const dir = fresh();
+    run(dir);
+    const before = envOf(dir, 'api.env').SESSION_SECRET;
+
+    const again = run(dir);
+    expect(again.status).toBe(0);
+    expect(again.stdout).toContain('Mantidos');
+    expect(envOf(dir, 'api.env').SESSION_SECRET).toBe(before);
+
+    const forced = run(dir, '--force');
+    expect(forced.status).toBe(0);
+    expect(envOf(dir, 'api.env').SESSION_SECRET).not.toBe(before);
+  });
+
+  it('pasta com parte dos arquivos: cria os que faltam mas avisa e sai com 1 (as senhas não combinariam)', () => {
+    const dir = fresh();
+    run(dir);
+    rmSync(join(dir, 'jarvis.env'));
+    const r = run(dir);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('não combinam');
+  });
+});
+
+describe.skipIf(!hasDocker())('docker compose config', () => {
+  const dirs: string[] = [];
+  afterAll(() => {
+    for (const d of dirs) rmSync(d, { recursive: true, force: true });
+  });
+
+  /** Gera os segredos locais numa pasta temporária (mais o caddy.env a partir do modelo) e valida a composição. */
+  const config = (...files: string[]) => {
+    const secrets = mkdtempSync(join(tmpdir(), 'homefy-compose-'));
+    dirs.push(secrets);
+    execFileSync(process.execPath, [join(INFRA, 'scripts', 'init-secrets.mjs'), '--dir', secrets]);
+    execFileSync('cp', [join(INFRA, 'secrets', 'caddy.env.example'), join(secrets, 'caddy.env')]);
+    return spawnSync(
+      'docker',
+      ['compose', ...files.flatMap((f) => ['-f', join(INFRA, f)]), 'config', '--quiet'],
+      { encoding: 'utf8', env: { ...process.env, SECRETS_DIR: secrets } },
+    );
+  };
+
+  it.each([
+    [['compose.yml']],
+    [['compose.yml', 'compose.local.yml']],
+    [['compose.yml', 'compose.e2e.yml']],
+    [['compose.yml', 'compose.prod.yml']],
+  ])('%j é uma composição válida', (files) => {
+    const r = config(...files);
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+  });
+
+  it('existem os arquivos que o Compose referencia', () => {
+    expect(existsSync(join(INFRA, 'Caddyfile'))).toBe(true);
+    expect(existsSync(join(INFRA, 'caddy', 'routes.caddy'))).toBe(true);
+  });
+});

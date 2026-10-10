@@ -2,17 +2,27 @@
  * Ferramentas de operação, executadas NO SERVIDOR (não existe rota HTTP para nada disto):
  *
  *   docker compose exec alfred-api node dist/cli.js bootstrap
+ *   docker compose run --rm migrate            (node dist/cli.js migrate)
  *
  * `bootstrap` imprime o código de uso único que autoriza o registro de passkey. O código vai só para a saída
  * padrão do terminal, nunca para o logger, e o banco guarda apenas o HMAC dele.
+ * `migrate` sobe as migrações, instala as filas, reaplica a matriz de privilégios e define a senha de cada papel
+ * (§17.2). Roda como administrador do banco, em contêiner avulso, antes de subir os processos.
  */
-import { createPool } from '@homefy/db';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { createPool, migrateAll, provisionRoles, ROLE_NAMES, verifyGrants } from '@homefy/db';
 import { issueBootstrapCode, BOOTSTRAP_TTL_MINUTES } from './auth/bootstrap';
 import { activePasskeys } from './auth/passkeys';
-import { loadApiConfig } from './config';
+import { loadApiConfig, loadMigrateConfig } from './config';
+import { createScrubber } from './lib/redact';
 
-const USAGE =
-  'uso: alfred <bootstrap>\n  bootstrap   imprime o código de uso único para registrar a primeira passkey\n';
+const USAGE = [
+  'uso: alfred <comando>',
+  '  bootstrap   imprime o código de uso único para registrar a primeira passkey',
+  '  migrate     sobe as migrações e as filas, reaplica os privilégios e define as senhas dos papéis',
+  '',
+].join('\n');
 
 async function bootstrap(): Promise<void> {
   const config = loadApiConfig();
@@ -41,7 +51,59 @@ async function bootstrap(): Promise<void> {
   }
 }
 
-const commands: Record<string, () => Promise<void>> = { bootstrap };
+/**
+ * Onde estão as migrações SQL: `MIGRATIONS_DIR`, ou a pasta `migrations/` ao lado do código empacotado (a imagem a
+ * traz junto do `dist/`), ou, rodando do código-fonte, a do pacote `@homefy/db`.
+ */
+function migrationsDir(): string | undefined {
+  const fromEnv = process.env.MIGRATIONS_DIR?.trim();
+  if (fromEnv) return fromEnv;
+  const bundled = join(import.meta.dirname, 'migrations');
+  return existsSync(bundled) ? bundled : undefined;
+}
+
+async function migrate(): Promise<void> {
+  const config = loadMigrateConfig();
+  const admin = createPool(config.databaseUrl, { max: 2, applicationName: 'alfred-migrate' });
+  try {
+    const dir = migrationsDir();
+    const applied = await migrateAll(admin, dir === undefined ? {} : { dir });
+    await provisionRoles(admin, { ...config.rolePasswords });
+    // A prova de que o banco ficou como a matriz manda: o que o /readyz vai conferir a cada requisição.
+    const drift = await verifyGrants(admin);
+    if (drift.length > 0) {
+      throw new Error(
+        `privilégios fora da matriz depois da migração:\n  - ${drift.join('\n  - ')}`,
+      );
+    }
+    process.stdout.write(
+      `${applied.length === 0 ? 'Nenhuma migração pendente.' : `Migrações aplicadas: ${applied.join(', ')}.`}\n` +
+        `Papéis prontos: ${ROLE_NAMES.join(', ')}.\n`,
+    );
+  } finally {
+    await admin.end();
+  }
+}
+
+const commands: Record<string, () => Promise<void>> = { bootstrap, migrate };
+
+/** Os segredos que este processo conhece, para nenhuma mensagem de erro (de biblioteca, do banco) os repetir. */
+function knownSecrets(): string[] {
+  const secrets: string[] = [];
+  for (const [key, value] of Object.entries(process.env)) {
+    if (!value) continue;
+    if (key === 'SESSION_SECRET' || key.startsWith('DB_PASSWORD_')) secrets.push(value);
+    if (key === 'DATABASE_URL' || key === 'MIGRATE_DATABASE_URL') {
+      try {
+        const { password } = new URL(value);
+        if (password) secrets.push(decodeURIComponent(password));
+      } catch {
+        /* URL inválida: a validação da configuração é quem reclama */
+      }
+    }
+  }
+  return secrets;
+}
 
 const name = process.argv[2];
 const command = name ? commands[name] : undefined;
@@ -50,9 +112,8 @@ if (!command) {
   process.exit(name ? 2 : 0);
 } else {
   command().catch((error: unknown) => {
-    process.stderr.write(
-      `alfred ${name}: ${error instanceof Error ? error.message : String(error)}\n`,
-    );
+    const text = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`alfred ${name}: ${createScrubber(knownSecrets()).text(text)}\n`);
     process.exit(1);
   });
 }

@@ -1,12 +1,18 @@
 /** O CLI `alfred bootstrap`, como um operador o rodaria no servidor: o código sai na saída padrão. */
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
-import { apiEnv, ROLE_DB_URL } from './env';
+import { bootstrapInContainer } from './compose';
+import { apiEnv, COMPOSE, ROLE_DB_URL } from './env';
 import { REPO } from './processes';
 
 const CODE = /([0-9A-Z]{5}(?:-[0-9A-Z]{5}){3})/;
 
-export function bootstrapCode(): Promise<string> {
+export async function bootstrapCode(): Promise<string> {
+  if (COMPOSE) {
+    const found = CODE.exec(await bootstrapInContainer())?.[1];
+    if (!found) throw new Error('alfred bootstrap (no contêiner) não imprimiu um código');
+    return found;
+  }
   return new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,

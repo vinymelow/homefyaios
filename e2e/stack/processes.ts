@@ -67,3 +67,21 @@ export async function waitForUrl(
     await new Promise((r) => setTimeout(r, 250));
   }
 }
+
+/** Espera uma condição ficar verdadeira (erros contam como "ainda não"), ou falha com o nome. */
+export async function waitUntil(
+  name: string,
+  check: () => Promise<boolean>,
+  timeoutMs = 60_000,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    try {
+      if (await check()) return;
+    } catch {
+      /* ainda não */
+    }
+    if (Date.now() > deadline) throw new Error(`${name} não ficou pronto em ${timeoutMs} ms`);
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}

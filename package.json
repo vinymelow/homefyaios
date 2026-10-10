@@ -19,7 +19,10 @@
     "test:contract": "turbo run test:contract",
     "check:rules": "pnpm --filter @homefy/tools run check:rules",
     "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm check:rules && pnpm test && pnpm test:contract",
-    "e2e": "pnpm --filter @homefy/e2e run e2e"
+    "e2e": "pnpm --filter @homefy/e2e run e2e",
+    "infra:init": "node infra/scripts/init-secrets.mjs",
+    "infra:up": "docker compose -f infra/compose.yml -f infra/compose.local.yml up --build",
+    "infra:down": "docker compose -f infra/compose.yml -f infra/compose.local.yml down"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

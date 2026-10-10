@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+/**
+ * Gera segredos ALEATÓRIOS para o ambiente LOCAL e de testes (nunca para staging ou produção, que usam sops/age:
+ * veja infra/secrets/README.md). Cria um arquivo .env por processo, cada um com SÓ o que aquele processo recebe
+ * (IMPLEMENTATION.md §4.2): o api não vê a senha do administrador, o scheduler não vê a do api, e nenhum deles
+ * recebe credencial de escrita de plataforma (INV-001).
+ *
+ *   node infra/scripts/init-secrets.mjs                    # cria infra/secrets/*.env (não sobrescreve nada)
+ *   node infra/scripts/init-secrets.mjs --dir /tmp/x       # em outra pasta
+ *   node infra/scripts/init-secrets.mjs --force            # recria tudo (troca as senhas: apague o volume do banco)
+ */
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+
+const { values } = parseArgs({
+  options: {
+    dir: { type: 'string', default: join(import.meta.dirname, '..', 'secrets') },
+    force: { type: 'boolean', default: false },
+  },
+});
+
+const dir = resolve(values.dir);
+mkdirSync(dir, { recursive: true });
+
+/** base64url: só letras, números, "-" e "_", então cabe numa URL de conexão sem escape. */
+const secret = (bytes = 32) => randomBytes(bytes).toString('base64url');
+
+const roles = ['api_rw', 'agents_rw', 'executor_rw', 'scheduler_rw'];
+const password = Object.fromEntries(roles.map((role) => [role, secret()]));
+const adminPassword = secret();
+const database = 'homefy';
+const url = (user, pass) => `postgres://${user}:${pass}@postgres:5432/${database}`;
+
+const common = [
+  'NODE_ENV=production',
+  'ALFRED_ENV=local',
+  'CONNECTORS_MODE=fake',
+  'LOG_LEVEL=info',
+];
+
+/** nome do arquivo → linhas. Cada processo recebe só o que usa. */
+const files = {
+  'postgres.env': [
+    'POSTGRES_USER=postgres',
+    `POSTGRES_PASSWORD=${adminPassword}`,
+    `POSTGRES_DB=${database}`,
+  ],
+  'migrate.env': [
+    ...common.filter((line) => !line.startsWith('CONNECTORS_MODE')),
+    `MIGRATE_DATABASE_URL=${url('postgres', adminPassword)}`,
+    ...roles.map((role) => `DB_PASSWORD_${role.toUpperCase()}=${password[role]}`),
+  ],
+  'api.env': [
+    ...common,
+    'HOST=0.0.0.0',
+    'PORT=3001',
+    `DATABASE_URL=${url('api_rw', password.api_rw)}`,
+    'ALFRED_PUBLIC_URL=http://localhost:3001',
+    'JARVIS_ORIGIN=http://localhost:3000',
+    'WEBAUTHN_RP_ID=localhost',
+    `SESSION_SECRET=${secret(48)}`,
+  ],
+  'scheduler.env': [...common, `DATABASE_URL=${url('scheduler_rw', password.scheduler_rw)}`],
+  'jarvis.env': ['ALFRED_INTERNAL_URL=http://alfred-api:3001'],
+};
+
+const created = [];
+const kept = [];
+for (const [name, lines] of Object.entries(files)) {
+  const path = join(dir, name);
+  if (existsSync(path) && !values.force) {
+    kept.push(name);
+    continue;
+  }
+  // 0600: segredo só do dono do arquivo.
+  writeFileSync(path, `${lines.join('\n')}\n`, { mode: 0o600 });
+  created.push(name);
+}
+
+// Nunca imprime valores.
+if (created.length > 0) process.stdout.write(`Criados em ${dir}: ${created.join(', ')}\n`);
+if (kept.length > 0) {
+  process.stdout.write(
+    `Mantidos (já existiam): ${kept.join(', ')}. Use --force para recriar todos de uma vez.\n`,
+  );
+}
+if (kept.length > 0 && created.length > 0) {
+  process.stderr.write(
+    'ATENÇÃO: arquivos novos e antigos misturados têm senhas que não combinam entre si. Apague a pasta ou use --force.\n',
+  );
+  process.exitCode = 1;
+}
