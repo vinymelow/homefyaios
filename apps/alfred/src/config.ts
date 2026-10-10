@@ -17,6 +17,7 @@ import {
   ValidationError,
 } from '@homefy/core';
 import type { LogLevel } from './lib/log';
+import { findWriteCredentials } from './security/write-credentials';
 
 export const ALFRED_ENVS = ['local', 'staging', 'production'] as const;
 export type AlfredEnv = (typeof ALFRED_ENVS)[number];
@@ -92,6 +93,15 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     problems.push(`${name} deve ser um de: ${allowed.join(', ')}`);
     return undefined;
   };
+
+  // --- INV-001: este processo nunca recebe credencial de escrita ----------------------------------
+  const writeCredentials = findWriteCredentials(env);
+  if (writeCredentials.length > 0) {
+    problems.push(
+      `credencial de escrita no ambiente do alfred-api (INV-001): ${writeCredentials.join(', ')}. ` +
+        'Só o alfred-executor recebe variáveis terminadas em _WRITE',
+    );
+  }
 
   // --- Ambiente ----------------------------------------------------------------------------------
   const nodeEnv = oneOf('NODE_ENV', NODE_ENVS) ?? 'development';

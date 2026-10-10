@@ -42,7 +42,7 @@ Fonte: `docs/IMPLEMENTATION.md` §18. Status: `A fazer`, `Em andamento`, `Pronto
 | T-003 | `packages/db`: migrações do ledger (§5.1) e papéis (§5.6) | T-001 | UPDATE em `events` falha; `agents_rw` não insere em `actions` | Pronto |
 | T-004 | `append_event` e despachante (LISTEN/NOTIFY + varredura) | T-003 | 1.000 eventos, dois despachantes em paralelo: zero jobs duplicados, zero perdidos | Pronto |
 | T-005 | `alfred-api`: Fastify, `/healthz`, `/readyz`, `problem+json`, logger com redação | T-002 | `authorization` e `apikey` nunca aparecem no log | Pronto |
-| T-006 | Autenticação: bootstrap, passkey, sessão, confirmação forte | T-005 | Login por passkey; ação sensível pede biometria | A fazer |
+| T-006 | Autenticação: bootstrap, passkey, sessão, confirmação forte | T-005 | Login por passkey; ação sensível pede biometria | Pronto |
 | T-007 | SSE `/api/stream` com `Last-Event-ID` e batimento | T-004, T-005 | Derrubar 30 s e reconectar recupera todos os eventos do intervalo | A fazer |
 | T-008 | Jarvis: casca, tokens, `StatusStrip`, Núcleo mínimo com feed | T-006, T-007 | Evento de teste aparece no feed em menos de 2 s | A fazer |
 | T-009 | Infra: Compose, Caddy interno e público, sops, build e push no GHCR | T-005 | `docker compose up` do zero sobe tudo | A fazer |
@@ -102,7 +102,7 @@ Fonte: Especificação §1.2, §1.3, §19 e a lista de pendências P1 a P9.
 
 | Marco | Pré-requisitos (só o dono pode) |
 | --- | --- |
-| M0 | Nenhum para construir. Para o deploy real: VPS (4 vCPU, 8 GB, 160 GB) com Docker e Tailscale |
+| M0 | Nenhum para construir. Para o deploy real: VPS (4 vCPU, 8 GB, 160 GB) com Docker e Tailscale. Para aceitar o T-006 no real: registrar e entrar com passkey em um **celular e um notebook reais** (os testes usam um autenticador de software que assina de verdade, e o navegador do T-008 usa o autenticador virtual do Chromium) |
 | M1 | App Shopify (Dev Dashboard) com `read_products`, `read_inventory`, `read_orders`, `read_themes`; client secret no cofre; DNS `alfred.homefyshop.online` (**P9**) |
 | M2 | Chave da Anthropic com limite mensal; revisar `voice.md` e `forbidden_claims.md`; garantia real (**P7**); planilha de custo, frete e prazo dos 68 produtos; decisões **Q-02** e **Q-03** |
 | M3 | Escopo `write_products` e dev store; consulta jurídica de privacidade (**P6**); cópia de segurança restaurada; alerta do healthchecks.io testado; kill switch acionado pelos três canais (go-live §19.1) |

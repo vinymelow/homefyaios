@@ -5,10 +5,16 @@
  */
 import { uuidv7 } from '@homefy/core';
 import type { Pool } from '@homefy/db';
+import cookie from '@fastify/cookie';
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify';
+import { SessionStore } from '../auth/sessions';
 import type { ApiConfig } from '../config';
+import { createAuthHooks } from './auth-hooks';
+import { registerCsrfGuard } from './csrf';
 import { registerHealthRoutes } from './health';
 import { registerProblemHandlers } from './problem';
+import { createRateLimiter, type RateLimiter } from './rate-limit';
+import { registerAuthRoutes } from './routes/auth';
 
 export interface ServerDeps {
   config: ApiConfig;
@@ -18,6 +24,8 @@ export interface ServerDeps {
   logger: FastifyBaseLogger;
   /** Por quanto tempo o `/readyz` reaproveita a conferência da matriz de privilégios (ms). */
   grantsCacheMs?: number;
+  /** Limitador das rotas de autenticação sem sessão (padrão: 20 por minuto por IP). Os testes injetam o seu. */
+  authLimiter?: RateLimiter;
   /** Gancho para registrar rotas a mais antes de a aplicação ficar pronta (usado pelos testes). */
   configure?: (app: FastifyInstance) => void | Promise<void>;
 }
@@ -47,6 +55,25 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   app.removeContentTypeParser('text/plain');
 
   registerProblemHandlers(app);
+  await app.register(cookie);
+  app.decorateRequest('auth', null);
+  registerCsrfGuard(app, deps.config.jarvisOrigin);
+
+  const sessions = new SessionStore(deps.pool, deps.config.sessionSecret);
+  const hooks = createAuthHooks(sessions);
+  registerAuthRoutes(app, {
+    pool: deps.pool,
+    sessions,
+    hooks,
+    sessionSecret: deps.config.sessionSecret,
+    webauthn: {
+      rpId: deps.config.webauthn.rpId,
+      rpName: deps.config.webauthn.rpName,
+      origin: deps.config.jarvisOrigin,
+    },
+    limiter: deps.authLimiter ?? createRateLimiter({ windowMs: 60_000, max: 20 }),
+  });
+
   registerHealthRoutes(app, {
     pool: deps.pool,
     expectedRole: 'api_rw',

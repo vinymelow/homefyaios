@@ -22,7 +22,7 @@ invariants:
     source: ["BLUEPRINT.md Anexo A #1", "BLUEPRINT.md §3.2 princípio 2", "IMPLEMENTATION.md §4.2 e §5.6"]
     mechanisms:
       - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: present }
-      - { kind: test, path: apps/alfred/test/security/write-credentials.test.ts, milestone: M0, status: planned }
+      - { kind: test, path: apps/alfred/test/security/write-credentials.test.ts, milestone: M0, status: present }
       - { kind: lint, path: eslint.config.js, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/security/agents-env.test.ts, milestone: M2, status: planned }
 
@@ -177,10 +177,12 @@ invariants:
     statement: >
       Cookie hfy_session HttpOnly, Secure e SameSite=Strict; sessão expira em 12 h sem uso e 7 dias no total; rotas que
       mudam estado conferem Origin e exigem X-Jarvis; ações sensíveis exigem asserção de passkey dos últimos 5 minutos.
+      São sensíveis: baixar o kill switch, registrar ou revogar passkey e as demais marcadas em IMPLEMENTATION.md §11.2.
+      O banco guarda só o HMAC do token da sessão e do código de bootstrap.
     source: ["IMPLEMENTATION.md §11.4", "ADR-016"]
     mechanisms:
-      - { kind: test, path: apps/alfred/test/auth/session.test.ts, milestone: M0, status: planned }
-      - { kind: test, path: apps/alfred/test/auth/csrf.test.ts, milestone: M0, status: planned }
+      - { kind: test, path: apps/alfred/test/auth/session.test.ts, milestone: M0, status: present }
+      - { kind: test, path: apps/alfred/test/auth/csrf.test.ts, milestone: M0, status: present }
 
   - id: INV-017
     title: A rota de injeção de eventos de teste jamais existe em produção

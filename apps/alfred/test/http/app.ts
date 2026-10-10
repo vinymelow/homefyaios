@@ -6,6 +6,7 @@ import { createPool, type Pool } from '@homefy/db';
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
 import type { FastifyInstance } from 'fastify';
 import { loadApiConfig, type ApiConfig } from '../../src/config';
+import { createRateLimiter } from '../../src/http/rate-limit';
 import { buildServer, type ServerDeps } from '../../src/http/server';
 import { createLogger } from '../../src/lib/log';
 
@@ -45,7 +46,7 @@ export interface TestAppOptions {
   env?: Record<string, string>;
   /** Banco já existente (para compartilhar entre aplicações do mesmo teste). Padrão: cria um novo. */
   db?: TestDatabase;
-  extra?: Pick<ServerDeps, 'grantsCacheMs' | 'configure'>;
+  extra?: Pick<ServerDeps, 'grantsCacheMs' | 'configure' | 'authLimiter'>;
 }
 
 export const TEST_ORIGIN = 'http://localhost:3000';
@@ -66,7 +67,14 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     service: 'api-test',
   });
   const pool = createPool(config.databaseUrl, { max: 6, applicationName: 'test-api' });
-  const app = await buildServer({ config, pool, logger, ...options.extra });
+  const app = await buildServer({
+    config,
+    pool,
+    logger,
+    // Limite folgado por padrão: os fluxos de teste fazem muitas chamadas seguidas do mesmo IP.
+    authLimiter: createRateLimiter({ windowMs: 60_000, max: 10_000 }),
+    ...options.extra,
+  });
   return {
     app,
     db,
