@@ -1,0 +1,301 @@
+/**
+ * Configuração do processo alfred-api, lida do ambiente UMA vez no boot e validada INTEIRA: se algo estiver
+ * errado, o processo não sobe e a mensagem lista todos os problemas de uma vez.
+ *
+ * Regras que protegem o dinheiro (IMPLEMENTATION.md §4.3, §15.2, §17.1):
+ *  - INV-013: `CONNECTORS_MODE` padrão é `fake`. `real` só em staging e produção; produção EXIGE `real` e todas as
+ *    variáveis explícitas (nada de padrão de desenvolvimento em produção).
+ *  - INV-017: `ALLOW_TEST_INJECTION=1` jamais vale em produção; o boot recusa a combinação.
+ *  - O ambiente é declarado em `ALFRED_ENV`. `NODE_ENV=production` sem `ALFRED_ENV` é erro: é impossível "cair" em
+ *    desenvolvimento por esquecimento, e staging usa imagens de produção (`NODE_ENV=production`).
+ * Mensagens de erro nunca repetem o valor recebido (podem ser segredos).
+ */
+import {
+  assertTimeZone,
+  DEFAULT_OPERATOR_TZ,
+  DEFAULT_STORE_TZ,
+  ValidationError,
+} from '@homefy/core';
+import type { LogLevel } from './lib/log';
+
+export const ALFRED_ENVS = ['local', 'staging', 'production'] as const;
+export type AlfredEnv = (typeof ALFRED_ENVS)[number];
+
+export const CONNECTORS_MODES = ['fake', 'record', 'real'] as const;
+export type ConnectorsMode = (typeof CONNECTORS_MODES)[number];
+
+const NODE_ENVS = ['development', 'test', 'production'] as const;
+type NodeEnv = (typeof NODE_ENVS)[number];
+
+const LOG_LEVELS: readonly LogLevel[] = [
+  'fatal',
+  'error',
+  'warn',
+  'info',
+  'debug',
+  'trace',
+  'silent',
+];
+
+/** Segredo de sessão de desenvolvimento: só vale em `ALFRED_ENV=local`. Nunca em staging ou produção. */
+export const LOCAL_SESSION_SECRET = 'local-development-only-session-secret-do-not-use-elsewhere';
+
+export interface ApiConfig {
+  env: AlfredEnv;
+  nodeEnv: NodeEnv;
+  host: string;
+  port: number;
+  /** Conexão do papel `api_rw`. Contém senha: nunca registrar. */
+  databaseUrl: string;
+  /** `ALFRED_PUBLIC_URL`, sem barra final. */
+  publicUrl: string;
+  /** Única origem aceita pelo CSRF e pelo WebAuthn (`https://hq.<tailnet>.ts.net`). */
+  jarvisOrigin: string;
+  webauthn: { rpId: string; rpName: string };
+  sessionSecret: string;
+  timeZones: { store: string; operator: string };
+  connectorsMode: ConnectorsMode;
+  allowTestInjection: boolean;
+  logLevel: LogLevel;
+}
+
+export class ConfigError extends ValidationError {
+  readonly problems: readonly string[];
+
+  constructor(problems: readonly string[]) {
+    super(
+      'config.invalid',
+      `Configuração inválida:\n${problems.map((p) => `  - ${p}`).join('\n')}`,
+      {
+        details: { problems: [...problems] },
+      },
+    );
+    this.problems = problems;
+  }
+}
+
+type Env = Readonly<Record<string, string | undefined>>;
+
+const HOSTNAME = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/;
+const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
+
+export function loadApiConfig(env: Env = process.env): ApiConfig {
+  const problems: string[] = [];
+  const get = (name: string): string | undefined => {
+    const value = env[name]?.trim();
+    return value ? value : undefined;
+  };
+  const oneOf = <T extends string>(name: string, allowed: readonly T[]): T | undefined => {
+    const value = get(name);
+    if (value === undefined) return undefined;
+    if ((allowed as readonly string[]).includes(value)) return value as T;
+    problems.push(`${name} deve ser um de: ${allowed.join(', ')}`);
+    return undefined;
+  };
+
+  // --- Ambiente ----------------------------------------------------------------------------------
+  const nodeEnv = oneOf('NODE_ENV', NODE_ENVS) ?? 'development';
+  const declaredEnv = oneOf('ALFRED_ENV', ALFRED_ENVS);
+  // Um valor inválido encerra aqui: o resto da validação depende do ambiente e só geraria ruído.
+  if (declaredEnv === undefined && get('ALFRED_ENV') !== undefined) throw new ConfigError(problems);
+  if (declaredEnv === undefined && nodeEnv === 'production') {
+    problems.push(
+      'ALFRED_ENV é obrigatória quando NODE_ENV=production (local, staging ou production)',
+    );
+  }
+  const env_: AlfredEnv = declaredEnv ?? 'local';
+  const isLocal = env_ === 'local';
+  const isProduction = env_ === 'production';
+
+  const required = (name: string, localDefault: string | undefined): string | undefined => {
+    const value = get(name) ?? (isLocal ? localDefault : undefined);
+    if (value === undefined) problems.push(`${name} é obrigatória em ALFRED_ENV=${env_}`);
+    return value;
+  };
+
+  // --- Rede --------------------------------------------------------------------------------------
+  const port = ((): number => {
+    const raw = get('PORT');
+    if (raw === undefined) return 3001;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 65535) {
+      problems.push('PORT deve ser um inteiro entre 1 e 65535');
+      return 3001;
+    }
+    return n;
+  })();
+  const host = get('HOST') ?? (isLocal ? '127.0.0.1' : '0.0.0.0');
+
+  const parseOrigin = (
+    name: string,
+    value: string | undefined,
+    allowPath: boolean,
+  ): string | undefined => {
+    if (value === undefined) return undefined;
+    let url: URL;
+    try {
+      url = new URL(value);
+    } catch {
+      problems.push(`${name} não é uma URL válida`);
+      return undefined;
+    }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+      problems.push(`${name} deve começar com http:// ou https://`);
+      return undefined;
+    }
+    if (!isLocal && url.protocol !== 'https:') {
+      problems.push(`${name} deve usar https:// em ALFRED_ENV=${env_}`);
+      return undefined;
+    }
+    if (url.username || url.password) {
+      problems.push(`${name} não pode conter usuário nem senha`);
+      return undefined;
+    }
+    if (!allowPath && (url.pathname !== '/' || url.search || url.hash)) {
+      problems.push(`${name} deve ser só a origem (esquema, host e porta), sem caminho`);
+      return undefined;
+    }
+    return allowPath ? value.replace(/\/+$/, '') : url.origin;
+  };
+
+  const jarvisOrigin = parseOrigin(
+    'JARVIS_ORIGIN',
+    required('JARVIS_ORIGIN', 'http://localhost:3000'),
+    false,
+  );
+  const publicUrl = parseOrigin(
+    'ALFRED_PUBLIC_URL',
+    required('ALFRED_PUBLIC_URL', 'http://localhost:3001'),
+    true,
+  );
+
+  // --- Banco -------------------------------------------------------------------------------------
+  const databaseUrl = ((): string | undefined => {
+    const value = get('DATABASE_URL');
+    if (value === undefined) {
+      problems.push('DATABASE_URL é obrigatória');
+      return undefined;
+    }
+    try {
+      const protocol = new URL(value).protocol;
+      if (protocol !== 'postgres:' && protocol !== 'postgresql:') throw new Error();
+    } catch {
+      problems.push('DATABASE_URL deve ser uma URL postgres://… válida');
+      return undefined;
+    }
+    return value;
+  })();
+
+  // --- WebAuthn e sessão -------------------------------------------------------------------------
+  const rpId = ((): string | undefined => {
+    const value = required('WEBAUTHN_RP_ID', 'localhost');
+    if (value === undefined) return undefined;
+    if (!HOSTNAME.test(value) || IPV4.test(value)) {
+      problems.push(
+        'WEBAUTHN_RP_ID deve ser um domínio em minúsculas, sem esquema, porta nem caminho',
+      );
+      return undefined;
+    }
+    if (jarvisOrigin !== undefined) {
+      const originHost = new URL(jarvisOrigin).hostname;
+      if (originHost !== value && !originHost.endsWith(`.${value}`)) {
+        problems.push(
+          'WEBAUTHN_RP_ID precisa ser o domínio de JARVIS_ORIGIN (ou um domínio-pai dele)',
+        );
+        return undefined;
+      }
+    }
+    return value;
+  })();
+
+  const sessionSecret = ((): string | undefined => {
+    const value = required('SESSION_SECRET', LOCAL_SESSION_SECRET);
+    if (value === undefined) return undefined;
+    if (value.length < 32) {
+      problems.push('SESSION_SECRET deve ter ao menos 32 caracteres');
+      return undefined;
+    }
+    if (!isLocal && value === LOCAL_SESSION_SECRET) {
+      problems.push(`SESSION_SECRET de desenvolvimento não vale em ALFRED_ENV=${env_}`);
+      return undefined;
+    }
+    return value;
+  })();
+
+  // --- Fusos -------------------------------------------------------------------------------------
+  const zone = (name: string, fallback: string): string => {
+    const value = get(name) ?? fallback;
+    try {
+      return assertTimeZone(value);
+    } catch {
+      problems.push(`${name} deve ser um fuso IANA válido (ex.: ${fallback})`);
+      return fallback;
+    }
+  };
+  const timeZones = {
+    store: zone('TZ_STORE', DEFAULT_STORE_TZ),
+    operator: zone('TZ_OPERATOR', DEFAULT_OPERATOR_TZ),
+  };
+
+  // --- Conectores e injeção de teste (INV-013, INV-017) -------------------------------------------
+  const connectorsMode = oneOf('CONNECTORS_MODE', CONNECTORS_MODES) ?? 'fake';
+  if (connectorsMode === 'real' && (isLocal || nodeEnv === 'test')) {
+    problems.push('CONNECTORS_MODE=real não é permitido em ambiente local nem em testes (INV-013)');
+  }
+  if (isProduction && connectorsMode !== 'real') {
+    problems.push('ALFRED_ENV=production exige CONNECTORS_MODE=real explícito (INV-013)');
+  }
+
+  const allowTestInjection = ((): boolean => {
+    const raw = get('ALLOW_TEST_INJECTION');
+    if (raw === undefined || raw === '0') return false;
+    if (raw !== '1') {
+      problems.push('ALLOW_TEST_INJECTION deve ser 1 ou 0');
+      return false;
+    }
+    if (isProduction) {
+      problems.push('ALLOW_TEST_INJECTION=1 é proibido em ALFRED_ENV=production (INV-017)');
+      return false;
+    }
+    return true;
+  })();
+
+  const logLevel = oneOf('LOG_LEVEL', LOG_LEVELS) ?? (nodeEnv === 'test' ? 'silent' : 'info');
+
+  if (problems.length > 0) throw new ConfigError(problems);
+
+  return Object.freeze({
+    env: env_,
+    nodeEnv,
+    host,
+    port,
+    databaseUrl: databaseUrl as string,
+    publicUrl: publicUrl as string,
+    jarvisOrigin: jarvisOrigin as string,
+    webauthn: Object.freeze({
+      rpId: rpId as string,
+      rpName: get('WEBAUTHN_RP_NAME') ?? 'Homefy HQ',
+    }),
+    sessionSecret: sessionSecret as string,
+    timeZones: Object.freeze(timeZones),
+    connectorsMode,
+    allowTestInjection,
+    logLevel,
+  });
+}
+
+/** Resumo para o log de partida: sem segredos, sem a URL do banco. */
+export function describeConfig(config: ApiConfig): Record<string, unknown> {
+  return {
+    env: config.env,
+    nodeEnv: config.nodeEnv,
+    listen: `${config.host}:${config.port}`,
+    publicUrl: config.publicUrl,
+    jarvisOrigin: config.jarvisOrigin,
+    rpId: config.webauthn.rpId,
+    timeZones: config.timeZones,
+    connectorsMode: config.connectorsMode,
+    allowTestInjection: config.allowTestInjection,
+    logLevel: config.logLevel,
+  };
+}

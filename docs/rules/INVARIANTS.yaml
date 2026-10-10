@@ -96,7 +96,7 @@ invariants:
     source: ["BLUEPRINT.md Anexo A #8", "IMPLEMENTATION.md §16.3", "ADR-020"]
     mechanisms:
       - { kind: test, path: tools/test/secrets-scan.test.ts, milestone: M0, status: present }
-      - { kind: test, path: apps/alfred/test/log-redaction.test.ts, milestone: M0, status: planned }
+      - { kind: test, path: apps/alfred/test/log-redaction.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/jarvis/test/public-env.test.ts, milestone: M0, status: planned }
 
   - id: INV-009
@@ -143,10 +143,12 @@ invariants:
   - id: INV-013
     title: Desenvolvimento e testes nunca tocam plataformas reais
     statement: >
-      CONNECTORS_MODE padrão é "fake". Conectores reais exigem modo explícito, e produção exige configuração completa.
+      CONNECTORS_MODE padrão é "fake". "real" só vale em staging e produção (nunca em ambiente local nem em testes);
+      produção exige "real" explícito e configuração completa, sem nenhum padrão de desenvolvimento. O ambiente vem
+      de ALFRED_ENV, que é obrigatória quando NODE_ENV=production.
     source: ["IMPLEMENTATION.md §15.2, §1.4"]
     mechanisms:
-      - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M0, status: planned }
+      - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M0, status: present }
 
   - id: INV-014
     title: O kill switch nível 3 congela todo processamento
@@ -186,7 +188,7 @@ invariants:
       POST /api/test/events só é registrada com ALLOW_TEST_INJECTION=1, e o boot recusa essa combinação em produção.
     source: ["RECONCILIATION.md G-03"]
     mechanisms:
-      - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M0, status: planned }
+      - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M0, status: present }
 
   - id: INV-018
     title: Os agentes do pacote são somente-leitura

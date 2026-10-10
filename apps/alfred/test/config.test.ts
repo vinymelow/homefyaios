@@ -1,0 +1,261 @@
+/**
+ * Configuração do alfred-api. Protege duas regras do registro de invariantes:
+ *  - INV-013: desenvolvimento e testes nunca tocam plataformas reais (`CONNECTORS_MODE` padrão é `fake`; produção
+ *    exige `real` e configuração completa);
+ *  - INV-017: a injeção de eventos de teste jamais existe em produção (o boot recusa).
+ */
+import { describe, expect, it } from 'vitest';
+import { ConfigError, describeConfig, LOCAL_SESSION_SECRET, loadApiConfig } from '../src/config';
+
+const DB = 'postgres://api_rw:senha-do-banco@db:5432/homefy';
+const SECRET = 'x'.repeat(48);
+
+/** Ambiente mínimo de produção: tudo explícito. */
+const production = {
+  NODE_ENV: 'production',
+  ALFRED_ENV: 'production',
+  DATABASE_URL: DB,
+  ALFRED_PUBLIC_URL: 'https://alfred.homefyshop.online',
+  JARVIS_ORIGIN: 'https://hq.example.ts.net',
+  WEBAUTHN_RP_ID: 'hq.example.ts.net',
+  SESSION_SECRET: SECRET,
+  CONNECTORS_MODE: 'real',
+};
+
+const stagingBits = {
+  ALFRED_PUBLIC_URL: 'https://alfred-staging.example.com',
+  JARVIS_ORIGIN: 'https://hq-staging.example.ts.net',
+  WEBAUTHN_RP_ID: 'hq-staging.example.ts.net',
+  SESSION_SECRET: SECRET,
+};
+
+const problemsOf = (env: Record<string, string | undefined>): readonly string[] => {
+  try {
+    loadApiConfig(env);
+  } catch (error) {
+    if (error instanceof ConfigError) return error.problems;
+    throw error;
+  }
+  return [];
+};
+
+describe('desenvolvimento local', () => {
+  it('só o banco é obrigatório; o resto tem padrão seguro (conectores falsos, sem injeção de teste)', () => {
+    const config = loadApiConfig({ DATABASE_URL: DB });
+
+    expect(config).toMatchObject({
+      env: 'local',
+      host: '127.0.0.1',
+      port: 3001,
+      jarvisOrigin: 'http://localhost:3000',
+      publicUrl: 'http://localhost:3001',
+      webauthn: { rpId: 'localhost', rpName: 'Homefy HQ' },
+      timeZones: { store: 'America/Denver', operator: 'Europe/Lisbon' },
+      connectorsMode: 'fake',
+      allowTestInjection: false,
+      logLevel: 'info',
+      sessionSecret: LOCAL_SESSION_SECRET,
+    });
+  });
+
+  it('INV-013 · conectores reais nunca em ambiente local', () => {
+    expect(problemsOf({ DATABASE_URL: DB, CONNECTORS_MODE: 'real' })).toEqual([
+      'CONNECTORS_MODE=real não é permitido em ambiente local nem em testes (INV-013)',
+    ]);
+    expect(loadApiConfig({ DATABASE_URL: DB, CONNECTORS_MODE: 'record' }).connectorsMode).toBe(
+      'record',
+    );
+  });
+
+  it('INV-013 · testes (NODE_ENV=test) também não aceitam conectores reais', () => {
+    expect(
+      problemsOf({
+        DATABASE_URL: DB,
+        NODE_ENV: 'test',
+        ALFRED_ENV: 'staging',
+        ...stagingBits,
+        CONNECTORS_MODE: 'real',
+      }),
+    ).toEqual(['CONNECTORS_MODE=real não é permitido em ambiente local nem em testes (INV-013)']);
+  });
+
+  it('em testes o log fica em silêncio por padrão', () => {
+    expect(loadApiConfig({ DATABASE_URL: DB, NODE_ENV: 'test' }).logLevel).toBe('silent');
+  });
+
+  it('INV-017 · a injeção de eventos de teste só liga com ALLOW_TEST_INJECTION=1', () => {
+    expect(loadApiConfig({ DATABASE_URL: DB }).allowTestInjection).toBe(false);
+    expect(loadApiConfig({ DATABASE_URL: DB, ALLOW_TEST_INJECTION: '0' }).allowTestInjection).toBe(
+      false,
+    );
+    expect(loadApiConfig({ DATABASE_URL: DB, ALLOW_TEST_INJECTION: '1' }).allowTestInjection).toBe(
+      true,
+    );
+    expect(problemsOf({ DATABASE_URL: DB, ALLOW_TEST_INJECTION: 'true' })).toEqual([
+      'ALLOW_TEST_INJECTION deve ser 1 ou 0',
+    ]);
+  });
+});
+
+describe('homologação', () => {
+  it('aceita conectores reais (dev store) e a injeção de teste, mas exige tudo explícito', () => {
+    const config = loadApiConfig({
+      NODE_ENV: 'production',
+      ALFRED_ENV: 'staging',
+      DATABASE_URL: DB,
+      ...stagingBits,
+      CONNECTORS_MODE: 'real',
+      ALLOW_TEST_INJECTION: '1',
+    });
+    expect(config).toMatchObject({
+      env: 'staging',
+      host: '0.0.0.0',
+      connectorsMode: 'real',
+      allowTestInjection: true,
+    });
+  });
+
+  it('sem as variáveis explícitas não sobe, e a mensagem lista todas de uma vez', () => {
+    const problems = problemsOf({
+      NODE_ENV: 'production',
+      ALFRED_ENV: 'staging',
+      DATABASE_URL: DB,
+    });
+    expect(problems).toEqual(
+      expect.arrayContaining([
+        'JARVIS_ORIGIN é obrigatória em ALFRED_ENV=staging',
+        'ALFRED_PUBLIC_URL é obrigatória em ALFRED_ENV=staging',
+        'WEBAUTHN_RP_ID é obrigatória em ALFRED_ENV=staging',
+        'SESSION_SECRET é obrigatória em ALFRED_ENV=staging',
+      ]),
+    );
+  });
+});
+
+describe('produção', () => {
+  it('a configuração completa e explícita sobe', () => {
+    const config = loadApiConfig(production);
+    expect(config).toMatchObject({
+      env: 'production',
+      connectorsMode: 'real',
+      allowTestInjection: false,
+      jarvisOrigin: 'https://hq.example.ts.net',
+      publicUrl: 'https://alfred.homefyshop.online',
+      webauthn: { rpId: 'hq.example.ts.net' },
+    });
+  });
+
+  it('INV-017 · ALLOW_TEST_INJECTION=1 em produção derruba o boot', () => {
+    expect(problemsOf({ ...production, ALLOW_TEST_INJECTION: '1' })).toEqual([
+      'ALLOW_TEST_INJECTION=1 é proibido em ALFRED_ENV=production (INV-017)',
+    ]);
+  });
+
+  it('INV-013 · produção exige CONNECTORS_MODE=real explícito (nunca cai em fake por esquecimento)', () => {
+    const { CONNECTORS_MODE: _omitted, ...withoutMode } = production;
+    expect(problemsOf(withoutMode)).toEqual([
+      'ALFRED_ENV=production exige CONNECTORS_MODE=real explícito (INV-013)',
+    ]);
+    expect(problemsOf({ ...production, CONNECTORS_MODE: 'fake' })).toEqual([
+      'ALFRED_ENV=production exige CONNECTORS_MODE=real explícito (INV-013)',
+    ]);
+  });
+
+  it('NODE_ENV=production sem ALFRED_ENV é erro: nunca se cai em "local" por esquecimento', () => {
+    const { ALFRED_ENV: _omitted, ...withoutEnv } = production;
+    expect(problemsOf(withoutEnv)).toContain(
+      'ALFRED_ENV é obrigatória quando NODE_ENV=production (local, staging ou production)',
+    );
+  });
+
+  it('o segredo de sessão de desenvolvimento e os segredos curtos são recusados', () => {
+    expect(problemsOf({ ...production, SESSION_SECRET: LOCAL_SESSION_SECRET })).toEqual([
+      'SESSION_SECRET de desenvolvimento não vale em ALFRED_ENV=production',
+    ]);
+    expect(problemsOf({ ...production, SESSION_SECRET: 'curto' })).toEqual([
+      'SESSION_SECRET deve ter ao menos 32 caracteres',
+    ]);
+  });
+
+  it('produção só aceita https', () => {
+    expect(problemsOf({ ...production, JARVIS_ORIGIN: 'http://hq.example.ts.net' })).toEqual(
+      expect.arrayContaining(['JARVIS_ORIGIN deve usar https:// em ALFRED_ENV=production']),
+    );
+  });
+});
+
+describe('validações de formato', () => {
+  it('JARVIS_ORIGIN é só a origem: caminho, usuário e senha são recusados', () => {
+    expect(problemsOf({ DATABASE_URL: DB, JARVIS_ORIGIN: 'http://localhost:3000/app' })).toEqual([
+      'JARVIS_ORIGIN deve ser só a origem (esquema, host e porta), sem caminho',
+    ]);
+    expect(problemsOf({ DATABASE_URL: DB, JARVIS_ORIGIN: 'http://op:pw@localhost:3000' })).toEqual([
+      'JARVIS_ORIGIN não pode conter usuário nem senha',
+    ]);
+  });
+
+  it('WEBAUTHN_RP_ID precisa ser o domínio da origem (ou um domínio-pai dela)', () => {
+    const base = { DATABASE_URL: DB, JARVIS_ORIGIN: 'https://hq.example.ts.net' };
+    expect(loadApiConfig({ ...base, WEBAUTHN_RP_ID: 'example.ts.net' }).webauthn.rpId).toBe(
+      'example.ts.net',
+    );
+    expect(problemsOf({ ...base, WEBAUTHN_RP_ID: 'outro.com' })).toEqual([
+      'WEBAUTHN_RP_ID precisa ser o domínio de JARVIS_ORIGIN (ou um domínio-pai dele)',
+    ]);
+    expect(problemsOf({ ...base, WEBAUTHN_RP_ID: 'https://hq.example.ts.net' })).toEqual([
+      'WEBAUTHN_RP_ID deve ser um domínio em minúsculas, sem esquema, porta nem caminho',
+    ]);
+  });
+
+  it('DATABASE_URL é obrigatória e precisa ser postgres://', () => {
+    expect(problemsOf({})).toEqual(['DATABASE_URL é obrigatória']);
+    expect(problemsOf({ DATABASE_URL: 'mysql://x' })).toEqual([
+      'DATABASE_URL deve ser uma URL postgres://… válida',
+    ]);
+  });
+
+  it('as mensagens de erro nunca repetem o valor recebido (podem ser segredos)', () => {
+    const bad = 'mysql://usuario:SENHA-SECRETA@host/db';
+    const text = problemsOf({
+      DATABASE_URL: bad,
+      SESSION_SECRET: 'segredo-curto',
+      PORT: 'abc',
+    }).join('\n');
+    expect(text).not.toContain('SENHA-SECRETA');
+    expect(text).not.toContain('segredo-curto');
+  });
+
+  it('PORT e fusos horários são validados', () => {
+    expect(problemsOf({ DATABASE_URL: DB, PORT: '70000' })).toEqual([
+      'PORT deve ser um inteiro entre 1 e 65535',
+    ]);
+    expect(problemsOf({ DATABASE_URL: DB, TZ_STORE: 'Marte/Olympus' })).toEqual([
+      'TZ_STORE deve ser um fuso IANA válido (ex.: America/Denver)',
+    ]);
+    expect(
+      loadApiConfig({ DATABASE_URL: DB, PORT: '8080', TZ_OPERATOR: 'America/Sao_Paulo' }),
+    ).toMatchObject({
+      port: 8080,
+      timeZones: { operator: 'America/Sao_Paulo' },
+    });
+  });
+
+  it('ALFRED_ENV inválido encerra logo, sem ruído de outras regras', () => {
+    expect(problemsOf({ ALFRED_ENV: 'prod', CONNECTORS_MODE: 'real' })).toEqual([
+      'ALFRED_ENV deve ser um de: local, staging, production',
+    ]);
+  });
+
+  it('a configuração é imutável', () => {
+    const config = loadApiConfig({ DATABASE_URL: DB });
+    expect(() => {
+      (config as { port: number }).port = 1;
+    }).toThrow();
+  });
+
+  it('o resumo de partida não contém segredos nem a URL do banco', () => {
+    const summary = JSON.stringify(describeConfig(loadApiConfig({ ...production })));
+    expect(summary).not.toContain('senha-do-banco');
+    expect(summary).not.toContain(SECRET);
+  });
+});
