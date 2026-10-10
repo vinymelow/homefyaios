@@ -9,10 +9,12 @@ import { ConfigError, describeConfig, loadApiConfig } from './config';
 import { buildServer } from './http/server';
 import { createLogger } from './lib/log';
 import { createScrubber } from './lib/redact';
+import { installShutdown } from './lib/shutdown';
 
 const SHUTDOWN_GRACE_MS = 15_000;
 
 async function main(): Promise<void> {
+  const shutdown = installShutdown({ graceMs: SHUTDOWN_GRACE_MS }); // antes de tudo: um sinal no boot não mata sem limpeza
   const config = loadApiConfig(); // lança ConfigError com TODOS os problemas
 
   const logger = createLogger({
@@ -20,6 +22,7 @@ async function main(): Promise<void> {
     service: 'api',
     secrets: [config.sessionSecret, ...secretsOf(config.databaseUrl)],
   });
+  shutdown.useLogger(logger);
   const pool = createPool(config.databaseUrl, { applicationName: 'alfred-api' });
 
   const { rows } = await pool.query<{ role: string }>('SELECT session_user::text AS role');
@@ -33,27 +36,10 @@ async function main(): Promise<void> {
   await app.listen({ host: config.host, port: config.port });
   logger.info(describeConfig(config), 'alfred-api no ar');
 
-  let stopping = false;
-  const shutdown = (signal: string): void => {
-    if (stopping) return;
-    stopping = true;
-    logger.info({ signal }, 'encerrando');
-    const force = setTimeout(() => {
-      logger.error({}, 'encerramento passou do prazo; saindo à força');
-      process.exit(1);
-    }, SHUTDOWN_GRACE_MS);
-    force.unref();
-    app
-      .close()
-      .then(() => pool.end())
-      .then(() => process.exit(0))
-      .catch((err: unknown) => {
-        logger.error({ err }, 'falha ao encerrar');
-        process.exit(1);
-      });
-  };
-  process.once('SIGTERM', () => shutdown('SIGTERM'));
-  process.once('SIGINT', () => shutdown('SIGINT'));
+  shutdown.arm(async () => {
+    await app.close();
+    await pool.end();
+  });
 }
 
 /** A senha da URL de conexão, para o logger removê-la de qualquer mensagem de erro. */

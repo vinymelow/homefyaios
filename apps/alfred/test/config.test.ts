@@ -5,7 +5,13 @@
  *  - INV-017: a injeção de eventos de teste jamais existe em produção (o boot recusa).
  */
 import { describe, expect, it } from 'vitest';
-import { ConfigError, describeConfig, LOCAL_SESSION_SECRET, loadApiConfig } from '../src/config';
+import {
+  ConfigError,
+  describeConfig,
+  LOCAL_SESSION_SECRET,
+  loadApiConfig,
+  loadSchedulerConfig,
+} from '../src/config';
 
 const DB = 'postgres://api_rw:senha-do-banco@db:5432/homefy';
 const SECRET = 'x'.repeat(48);
@@ -257,5 +263,67 @@ describe('validações de formato', () => {
     const summary = JSON.stringify(describeConfig(loadApiConfig({ ...production })));
     expect(summary).not.toContain('senha-do-banco');
     expect(summary).not.toContain(SECRET);
+  });
+});
+
+describe('alfred-scheduler', () => {
+  const SCHED_DB = 'postgres://scheduler_rw:senha@db:5432/homefy';
+  const schedulerProblems = (env: Record<string, string | undefined>): readonly string[] => {
+    try {
+      loadSchedulerConfig(env);
+    } catch (error) {
+      if (error instanceof ConfigError) return error.problems;
+      throw error;
+    }
+    return [];
+  };
+
+  it('só o banco é obrigatório fora de produção', () => {
+    expect(loadSchedulerConfig({ DATABASE_URL: SCHED_DB })).toMatchObject({
+      env: 'local',
+      timeZones: { store: 'America/Denver', operator: 'Europe/Lisbon' },
+      healthchecksPingUrl: null,
+      logLevel: 'info',
+    });
+    expect(schedulerProblems({})).toEqual(['DATABASE_URL é obrigatória']);
+  });
+
+  it('produção exige o sinal de vida externo (https) e ALFRED_ENV explícito', () => {
+    const base = { NODE_ENV: 'production', DATABASE_URL: SCHED_DB };
+    expect(schedulerProblems(base)).toContain(
+      'ALFRED_ENV é obrigatória quando NODE_ENV=production (local, staging ou production)',
+    );
+    expect(schedulerProblems({ ...base, ALFRED_ENV: 'production' })).toEqual([
+      'HEALTHCHECKS_PING_URL é obrigatória em ALFRED_ENV=production (sinal de vida externo, §17.4)',
+    ]);
+    expect(
+      schedulerProblems({
+        ...base,
+        ALFRED_ENV: 'production',
+        HEALTHCHECKS_PING_URL: 'http://hc.example/abc',
+      }),
+    ).toEqual(['HEALTHCHECKS_PING_URL deve ser uma URL https://… válida']);
+    expect(
+      loadSchedulerConfig({
+        ...base,
+        ALFRED_ENV: 'production',
+        HEALTHCHECKS_PING_URL: 'https://hc-ping.com/abc',
+      }).healthchecksPingUrl,
+    ).toBe('https://hc-ping.com/abc');
+  });
+
+  it('INV-001 · credencial de escrita no ambiente derruba o boot', () => {
+    expect(schedulerProblems({ DATABASE_URL: SCHED_DB, SHOPIFY_TOKEN_WRITE: 'x' })).toEqual([
+      'credencial de escrita no ambiente do alfred-scheduler (INV-001): SHOPIFY_TOKEN_WRITE. Só o alfred-executor recebe variáveis terminadas em _WRITE',
+    ]);
+  });
+
+  it('fuso inválido e senha do banco: a mensagem nunca repete o valor', () => {
+    const problems = schedulerProblems({
+      DATABASE_URL: 'mysql://u:SENHA-SECRETA@h/d',
+      TZ_STORE: 'Marte/Olimpo',
+    });
+    expect(problems.join('\n')).not.toContain('SENHA-SECRETA');
+    expect(problems).toContain('TZ_STORE deve ser um fuso IANA válido (ex.: America/Denver)');
   });
 });

@@ -24,6 +24,7 @@ invariants:
       - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/security/write-credentials.test.ts, milestone: M0, status: present }
       - { kind: lint, path: eslint.config.js, milestone: M0, status: present }
+      - { kind: test, path: tools/test/eslint-barriers.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/security/agents-env.test.ts, milestone: M2, status: planned }
 
   - id: INV-002
@@ -157,7 +158,9 @@ invariants:
       avanço de workflow e nenhuma execução de ação acontece.
     source: ["BLUEPRINT.md §10.2", "IMPLEMENTATION.md §7.3, §14.3"]
     mechanisms:
-      - { kind: test, path: apps/alfred/test/worker-guard.test.ts, milestone: M0, status: planned }
+      - { kind: test, path: apps/alfred/test/worker-guard.test.ts, milestone: M0, status: present }
+      - { kind: lint, path: eslint.config.js, milestone: M0, status: present }
+      - { kind: test, path: tools/test/eslint-barriers.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/orchestrator/advance.test.ts, milestone: M2, status: planned }
       - { kind: test, path: apps/alfred/test/executors/loop.test.ts, milestone: M3, status: planned }
 
@@ -169,7 +172,7 @@ invariants:
     source: ["IMPLEMENTATION.md §10.4, §10.5, §11.2 e §14.3", "RECONCILIATION.md C-11"]
     mechanisms:
       - { kind: db, path: packages/db/test/killswitch.test.ts, milestone: M0, status: present }
-      - { kind: test, path: apps/alfred/test/http/killswitch.test.ts, milestone: M0, status: planned }
+      - { kind: test, path: apps/alfred/test/http/killswitch.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/channels/whatsapp-commands.test.ts, milestone: M4, status: planned }
 
   - id: INV-016
@@ -191,6 +194,7 @@ invariants:
     source: ["RECONCILIATION.md G-03"]
     mechanisms:
       - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M0, status: present }
+      - { kind: test, path: apps/alfred/test/http/test-events.test.ts, milestone: M0, status: present }
 
   - id: INV-018
     title: Os agentes do pacote são somente-leitura

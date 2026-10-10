@@ -20,9 +20,9 @@ export async function installQueueSchema(
   const boss = new PgBoss({
     // Reaproveita a conexão do administrador: o pg-boss não abre pool próprio nem fecha o nosso.
     db: {
-      executeSql: async (text, values) => ({
-        rows: (await pool.query(text, values as unknown[])).rows,
-      }),
+      // Resultado do `pg` como está: consultas com várias instruções voltam como lista, e o pg-boss conta com isso.
+      executeSql: async (text, values) =>
+        (await pool.query(text, values as unknown[] | undefined)) as unknown as { rows: unknown[] },
     },
     schema: QUEUE_SCHEMA,
     migrate: true,

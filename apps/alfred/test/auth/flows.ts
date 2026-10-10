@@ -112,3 +112,24 @@ export async function reauth(
     { cookie },
   );
 }
+
+let keyCounter = 0;
+/** Chave de idempotência única, como o Jarvis gera uma por ação do usuário. */
+export const newKey = (): string => `test-key-${Date.now().toString(36)}-${(keyCounter += 1)}`;
+
+/** POST em /api/* como o Jarvis faz: sessão, CSRF e Idempotency-Key. */
+export function apiPost(
+  t: TestApp,
+  url: string,
+  body: unknown,
+  opts: {
+    cookie?: string | undefined;
+    key?: string | undefined;
+    headers?: Record<string, string>;
+  } = {},
+): Promise<LightMyRequestResponse> {
+  return post(t, url, body, {
+    cookie: opts.cookie,
+    headers: { 'idempotency-key': opts.key ?? newKey(), ...opts.headers },
+  });
+}

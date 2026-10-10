@@ -46,7 +46,7 @@ export interface TestAppOptions {
   env?: Record<string, string>;
   /** Banco já existente (para compartilhar entre aplicações do mesmo teste). Padrão: cria um novo. */
   db?: TestDatabase;
-  extra?: Pick<ServerDeps, 'grantsCacheMs' | 'configure' | 'authLimiter'>;
+  extra?: Pick<ServerDeps, 'grantsCacheMs' | 'configure' | 'authLimiter' | 'stream'>;
 }
 
 export const TEST_ORIGIN = 'http://localhost:3000';

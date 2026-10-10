@@ -8,6 +8,7 @@
  */
 import type { Pool, Queryable } from '@homefy/db';
 import { PgBoss, type Db } from 'pg-boss';
+import { noopLogger, type Logger } from './logger';
 
 export interface QueuedJob<T = unknown> {
   id: string;
@@ -20,6 +21,8 @@ export interface SendOptions {
   singletonKey?: string;
   /** Conexão com a transação aberta de quem chama; sem ela, o job é enfileirado numa transação própria. */
   tx?: Queryable;
+  /** Só fica disponível para processamento depois deste atraso, em segundos. */
+  startAfterSeconds?: number;
 }
 
 export interface WorkOptions {
@@ -47,16 +50,26 @@ export interface PgBossQueueOptions {
   pool: Pool;
   /** Apenas UM processo supervisiona a fila (expira, arquiva, limpa): o alfred-scheduler. */
   supervise?: boolean;
+  /** Os erros internos do pg-boss (supervisão, polling) vão para o log; sem isto seriam engolidos. */
+  logger?: Logger;
+  /** Intervalos da supervisão, em segundos (padrão do pg-boss: 60). Os testes os encurtam. */
+  superviseIntervalSeconds?: number;
 }
 
+/**
+ * Liga o pg-boss a uma conexão nossa. Devolve o resultado do `pg` COMO ESTÁ: consultas com várias instruções voltam
+ * como uma lista de resultados, e o pg-boss conta com esse formato (achatar para `{ rows }` quebra a supervisão).
+ */
 const asDb = (db: Queryable): Db => ({
-  executeSql: async (text, values) => ({ rows: (await db.query(text, values as unknown[])).rows }),
+  executeSql: async (text, values) =>
+    (await db.query(text, values as unknown[] | undefined)) as unknown as { rows: unknown[] },
 });
 
 export class PgBossQueue implements JobQueue {
   readonly #boss: PgBoss;
 
   constructor(options: PgBossQueueOptions) {
+    const log = options.logger ?? noopLogger;
     this.#boss = new PgBoss({
       db: asDb(options.pool),
       schema: 'pgboss',
@@ -65,9 +78,21 @@ export class PgBossQueue implements JobQueue {
       createSchema: false,
       supervise: options.supervise ?? false,
       schedule: false,
+      // A supervisão roda com o papel da aplicação, que NÃO é dono do esquema: nada de reconstruir índices nem de
+      // inspecionar o vacuum do servidor (exigem dono ou superusuário). O que sobra é expirar, arquivar e limpar.
+      reindex: false,
+      monitorVacuum: false,
+      persistWarnings: false,
+      ...(options.superviseIntervalSeconds === undefined
+        ? {}
+        : {
+            superviseIntervalSeconds: options.superviseIntervalSeconds,
+            maintenanceIntervalSeconds: options.superviseIntervalSeconds,
+            monitorIntervalSeconds: options.superviseIntervalSeconds,
+          }),
     });
-    // Sem ouvinte, um 'error' do EventEmitter derrubaria o processo; quem monitora é o /readyz (T-005).
-    this.#boss.on('error', () => undefined);
+    // Sem ouvinte, um 'error' do EventEmitter derrubaria o processo.
+    this.#boss.on('error', (err: unknown) => log.error({ err }, 'erro interno da fila (pg-boss)'));
   }
 
   async start(): Promise<void> {
@@ -94,6 +119,7 @@ export class PgBossQueue implements JobQueue {
     return this.#boss.send(queue, data, {
       ...(options.singletonKey === undefined ? {} : { singletonKey: options.singletonKey }),
       ...(options.tx === undefined ? {} : { db: asDb(options.tx) }),
+      ...(options.startAfterSeconds === undefined ? {} : { startAfter: options.startAfterSeconds }),
     });
   }
 

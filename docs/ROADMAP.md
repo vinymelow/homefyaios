@@ -43,10 +43,12 @@ Fonte: `docs/IMPLEMENTATION.md` §18. Status: `A fazer`, `Em andamento`, `Pronto
 | T-004 | `append_event` e despachante (LISTEN/NOTIFY + varredura) | T-003 | 1.000 eventos, dois despachantes em paralelo: zero jobs duplicados, zero perdidos | Pronto |
 | T-005 | `alfred-api`: Fastify, `/healthz`, `/readyz`, `problem+json`, logger com redação | T-002 | `authorization` e `apikey` nunca aparecem no log | Pronto |
 | T-006 | Autenticação: bootstrap, passkey, sessão, confirmação forte | T-005 | Login por passkey; ação sensível pede biometria | Pronto |
-| T-007 | SSE `/api/stream` com `Last-Event-ID` e batimento | T-004, T-005 | Derrubar 30 s e reconectar recupera todos os eventos do intervalo | A fazer |
+| T-007 | SSE `/api/stream` com `Last-Event-ID` e batimento | T-004, T-005 | Derrubar 30 s e reconectar recupera todos os eventos do intervalo | Pronto |
 | T-008 | Jarvis: casca, tokens, `StatusStrip`, Núcleo mínimo com feed | T-006, T-007 | Evento de teste aparece no feed em menos de 2 s | A fazer |
 | T-009 | Infra: Compose, Caddy interno e público, sops, build e push no GHCR | T-005 | `docker compose up` do zero sobe tudo | A fazer |
-| T-010 | Kill switch: tabela, rota, `KillSwitchControl`, checagem nos processos | T-008 | Nível 3 impede qualquer avanço e execução em teste | A fazer |
+| T-010 | Kill switch: tabela, rota, `KillSwitchControl`, checagem nos processos | T-008 | Nível 3 impede qualquer avanço e execução em teste | Em andamento |
+
+T-010: a tabela, a rota HTTP (subir livre, baixar com passkey recente) e a guarda de workers (`defineWorker`, INV-014) estão prontas e testadas; falta o `KillSwitchControl` no Jarvis, que nasce no T-008.
 
 ### M1 — Catálogo e leitura da Shopify
 

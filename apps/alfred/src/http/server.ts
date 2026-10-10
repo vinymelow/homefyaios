@@ -3,18 +3,29 @@
  * ponto de entrada (`main.api.ts`) e os testes usam `inject()`/`listen(0)`. Assim o mesmo código roda em produção e
  * no teste, sem versão "de teste" do servidor.
  */
-import { uuidv7 } from '@homefy/core';
+import { InvariantError, uuidv7 } from '@homefy/core';
 import type { Pool } from '@homefy/db';
 import cookie from '@fastify/cookie';
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify';
 import { SessionStore } from '../auth/sessions';
 import type { ApiConfig } from '../config';
+import { EventHub } from '../stream/hub';
 import { createAuthHooks } from './auth-hooks';
 import { registerCsrfGuard } from './csrf';
 import { registerHealthRoutes } from './health';
 import { registerProblemHandlers } from './problem';
 import { createRateLimiter, type RateLimiter } from './rate-limit';
 import { registerAuthRoutes } from './routes/auth';
+import { registerKillswitchRoutes } from './routes/killswitch';
+import { registerStreamRoutes, type StreamRouteDeps } from './routes/stream';
+import { registerTestEventRoutes } from './routes/test-events';
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** Hub do SSE: um LISTEN por processo, repartido entre as conexões abertas. */
+    eventHub: EventHub;
+  }
+}
 
 export interface ServerDeps {
   config: ApiConfig;
@@ -26,11 +37,26 @@ export interface ServerDeps {
   grantsCacheMs?: number;
   /** Limitador das rotas de autenticação sem sessão (padrão: 20 por minuto por IP). Os testes injetam o seu. */
   authLimiter?: RateLimiter;
+  /** Ajustes do SSE (os testes encurtam os tempos; em produção valem os padrões da Especificação). */
+  stream?: Pick<
+    StreamRouteDeps,
+    'heartbeatMs' | 'sessionCheckMs' | 'replayLimit' | 'maxBufferedBytes'
+  > & {
+    hubSweepMs?: number;
+    hubOverlapSeqs?: number;
+  };
   /** Gancho para registrar rotas a mais antes de a aplicação ficar pronta (usado pelos testes). */
   configure?: (app: FastifyInstance) => void | Promise<void>;
 }
 
 export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
+  // INV-017, também aqui: uma configuração montada à mão nunca liga a injeção de testes em produção.
+  if (deps.config.allowTestInjection && deps.config.env === 'production') {
+    throw new InvariantError(
+      'a injeção de eventos de teste não pode existir em produção (INV-017)',
+    );
+  }
+
   const app = Fastify({
     loggerInstance: deps.logger,
     // Id gerado aqui, nunca aceito do cliente (evita injeção de linhas de log) e devolvido em X-Request-Id.
@@ -72,6 +98,49 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       origin: deps.config.jarvisOrigin,
     },
     limiter: deps.authLimiter ?? createRateLimiter({ windowMs: 60_000, max: 20 }),
+  });
+
+  // Tudo em /api exige sessão. O CSRF (global, acima) já rodou antes deste gancho.
+  const hub = new EventHub({
+    pool: deps.pool,
+    listenUrl: deps.config.databaseUrl,
+    logger: deps.logger,
+    ...(deps.stream?.hubSweepMs === undefined ? {} : { sweepMs: deps.stream.hubSweepMs }),
+    ...(deps.stream?.hubOverlapSeqs === undefined
+      ? {}
+      : { overlapSeqs: deps.stream.hubOverlapSeqs }),
+  });
+  app.decorate('eventHub', hub);
+  let streams: ReturnType<typeof registerStreamRoutes> | undefined;
+  await app.register(
+    (api, _options, done) => {
+      api.addHook('onRequest', hooks.requireSession);
+      registerKillswitchRoutes(api, { pool: deps.pool, hooks });
+      streams = registerStreamRoutes(api, {
+        pool: deps.pool,
+        hub,
+        sessions,
+        ...(deps.stream?.heartbeatMs === undefined ? {} : { heartbeatMs: deps.stream.heartbeatMs }),
+        ...(deps.stream?.sessionCheckMs === undefined
+          ? {}
+          : { sessionCheckMs: deps.stream.sessionCheckMs }),
+        ...(deps.stream?.replayLimit === undefined ? {} : { replayLimit: deps.stream.replayLimit }),
+        ...(deps.stream?.maxBufferedBytes === undefined
+          ? {}
+          : { maxBufferedBytes: deps.stream.maxBufferedBytes }),
+      });
+      // INV-017: sem ALLOW_TEST_INJECTION=1 a rota nem é registrada (404).
+      if (deps.config.allowTestInjection) registerTestEventRoutes(api, { pool: deps.pool });
+      done();
+    },
+    { prefix: '/api' },
+  );
+  // Streams abertos seguram o desligamento: encerra-os antes de fechar o servidor, e depois o hub.
+  app.addHook('preClose', async () => {
+    streams?.closeAll();
+  });
+  app.addHook('onClose', async () => {
+    await hub.stop();
   });
 
   registerHealthRoutes(app, {

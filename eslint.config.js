@@ -3,6 +3,7 @@
 // (docs/rules/INVARIANTS.yaml) por barreiras de importação:
 //   INV-001  agentes/motores/política não importam executores (único lugar com credencial de escrita);
 //   INV-012  nenhum banco falso ou em memória nos testes.
+//   INV-014  todo worker nasce de defineWorker(), que lê o kill switch antes de cada tarefa.
 // Mudou uma barreira? Atualize o registro no mesmo PR.
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
@@ -109,6 +110,21 @@ export default tseslint.config(
         },
       ],
     ),
+  },
+  {
+    // INV-014: `queue.work(...)` só existe dentro de defineWorker() (lib/worker.ts) e do adaptador da fila.
+    files: ['apps/alfred/src/**/*.ts'],
+    ignores: ['apps/alfred/src/lib/worker.ts', 'apps/alfred/src/lib/queue.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.property.name='work']",
+          message:
+            'INV-014: workers são registrados por defineWorker() (lib/worker.ts), que lê o kill switch antes de cada tarefa.',
+        },
+      ],
+    },
   },
   {
     // O Jarvis é só interface: sem banco, sem fila, sem servidor, sem código da Alfred.

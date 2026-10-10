@@ -3,8 +3,7 @@
  * ANTES do banco; o banco confirma a identidade pelo papel de conexão. INV-009: se não está no Ledger, não aconteceu.
  */
 import { EVENTS } from '@homefy/contracts';
-import { isUuidV7, uuidv7, ValidationError } from '@homefy/core';
-import { parseDbError, PG } from '@homefy/db';
+import { ForbiddenError, isUuidV7, uuidv7, ValidationError } from '@homefy/core';
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { emit } from '../../src/ledger/emit';
@@ -159,15 +158,19 @@ describe('emit', () => {
     await expect(attempt).rejects.toMatchObject({ code: 'event.bad_actor' });
   });
 
-  it('o banco confirma a identidade pelo papel: um agente não emite como o sistema', async () => {
+  it('o banco confirma a identidade pelo papel: um agente não emite como o sistema (403 tipado)', async () => {
     const attempt = emit(db.pool('agents_rw'), {
       type: 'catalog.synced',
       subject: { type: 'catalog', id: 'c-1' },
       actor: 'system', // permitido pelo catálogo para o tipo, mas não para o papel agents_rw
       payload: EVENTS['catalog.synced'].example,
     });
-    const error = await attempt.catch((e: unknown) => parseDbError(e));
-    expect(error).toMatchObject({ sqlstate: PG.insufficientPrivilege });
+    await expect(attempt).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(attempt).rejects.toMatchObject({ code: 'event.actor_forbidden' });
+    const { rows } = await db.admin.query(
+      "SELECT 1 FROM events WHERE type = 'catalog.synced' AND subject_id = 'c-1'",
+    );
+    expect(rows).toHaveLength(0);
   });
 
   it('dentro de uma transação: se ela desfaz, o evento desfaz junto', async () => {

@@ -77,11 +77,8 @@ export class ConfigError extends ValidationError {
 
 type Env = Readonly<Record<string, string | undefined>>;
 
-const HOSTNAME = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/;
-const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
-
-export function loadApiConfig(env: Env = process.env): ApiConfig {
-  const problems: string[] = [];
+/** Leitura tipada do ambiente, acumulando os problemas em vez de parar no primeiro. */
+function createReader(env: Env, problems: string[]) {
   const get = (name: string): string | undefined => {
     const value = env[name]?.trim();
     return value ? value : undefined;
@@ -93,17 +90,19 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     problems.push(`${name} deve ser um de: ${allowed.join(', ')}`);
     return undefined;
   };
+  return { get, oneOf };
+}
 
-  // --- INV-001: este processo nunca recebe credencial de escrita ----------------------------------
+/** Ambiente declarado (`ALFRED_ENV`/`NODE_ENV`) e a regra do INV-001, iguais em todos os processos. */
+function readEnvironment(env: Env, processName: string, problems: string[]) {
+  const { get, oneOf } = createReader(env, problems);
   const writeCredentials = findWriteCredentials(env);
   if (writeCredentials.length > 0) {
     problems.push(
-      `credencial de escrita no ambiente do alfred-api (INV-001): ${writeCredentials.join(', ')}. ` +
+      `credencial de escrita no ambiente do ${processName} (INV-001): ${writeCredentials.join(', ')}. ` +
         'Só o alfred-executor recebe variáveis terminadas em _WRITE',
     );
   }
-
-  // --- Ambiente ----------------------------------------------------------------------------------
   const nodeEnv = oneOf('NODE_ENV', NODE_ENVS) ?? 'development';
   const declaredEnv = oneOf('ALFRED_ENV', ALFRED_ENVS);
   // Um valor inválido encerra aqui: o resto da validação depende do ambiente e só geraria ruído.
@@ -113,8 +112,35 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
       'ALFRED_ENV é obrigatória quando NODE_ENV=production (local, staging ou production)',
     );
   }
-  const env_: AlfredEnv = declaredEnv ?? 'local';
-  const isLocal = env_ === 'local';
+  const alfredEnv: AlfredEnv = declaredEnv ?? 'local';
+  const logLevel = oneOf('LOG_LEVEL', LOG_LEVELS) ?? (nodeEnv === 'test' ? 'silent' : 'info');
+  return { get, oneOf, nodeEnv, env: alfredEnv, isLocal: alfredEnv === 'local', logLevel };
+}
+
+const databaseUrlOf = (env: Env, problems: string[]): string | undefined => {
+  const value = env.DATABASE_URL?.trim();
+  if (!value) {
+    problems.push('DATABASE_URL é obrigatória');
+    return undefined;
+  }
+  try {
+    const protocol = new URL(value).protocol;
+    if (protocol !== 'postgres:' && protocol !== 'postgresql:') throw new Error();
+  } catch {
+    problems.push('DATABASE_URL deve ser uma URL postgres://… válida');
+    return undefined;
+  }
+  return value;
+};
+
+const HOSTNAME = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/;
+const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
+
+export function loadApiConfig(env: Env = process.env): ApiConfig {
+  const problems: string[] = [];
+  const base = readEnvironment(env, 'alfred-api', problems);
+  const { get, oneOf, nodeEnv, isLocal, logLevel } = base;
+  const env_ = base.env;
   const isProduction = env_ === 'production';
 
   const required = (name: string, localDefault: string | undefined): string | undefined => {
@@ -180,21 +206,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
   );
 
   // --- Banco -------------------------------------------------------------------------------------
-  const databaseUrl = ((): string | undefined => {
-    const value = get('DATABASE_URL');
-    if (value === undefined) {
-      problems.push('DATABASE_URL é obrigatória');
-      return undefined;
-    }
-    try {
-      const protocol = new URL(value).protocol;
-      if (protocol !== 'postgres:' && protocol !== 'postgresql:') throw new Error();
-    } catch {
-      problems.push('DATABASE_URL deve ser uma URL postgres://… válida');
-      return undefined;
-    }
-    return value;
-  })();
+  const databaseUrl = databaseUrlOf(env, problems);
 
   // --- WebAuthn e sessão -------------------------------------------------------------------------
   const rpId = ((): string | undefined => {
@@ -270,8 +282,6 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     return true;
   })();
 
-  const logLevel = oneOf('LOG_LEVEL', LOG_LEVELS) ?? (nodeEnv === 'test' ? 'silent' : 'info');
-
   if (problems.length > 0) throw new ConfigError(problems);
 
   return Object.freeze({
@@ -291,6 +301,61 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     connectorsMode,
     allowTestInjection,
     logLevel,
+  });
+}
+
+export interface SchedulerConfig {
+  env: AlfredEnv;
+  nodeEnv: NodeEnv;
+  /** Conexão do papel `scheduler_rw`. Contém senha: nunca registrar. */
+  databaseUrl: string;
+  timeZones: { store: string; operator: string };
+  /** Sinal de vida externo (healthchecks.io), a cada 5 minutos (§17.4). Opcional fora de produção. */
+  healthchecksPingUrl: string | null;
+  logLevel: LogLevel;
+}
+
+/** Configuração do `alfred-scheduler`: despachante do Ledger, supervisão da fila e (depois) agendamentos. */
+export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
+  const problems: string[] = [];
+  const base = readEnvironment(env, 'alfred-scheduler', problems);
+  const databaseUrl = databaseUrlOf(env, problems);
+
+  const zone = (name: string, fallback: string): string => {
+    const value = base.get(name) ?? fallback;
+    try {
+      return assertTimeZone(value);
+    } catch {
+      problems.push(`${name} deve ser um fuso IANA válido (ex.: ${fallback})`);
+      return fallback;
+    }
+  };
+  const timeZones = {
+    store: zone('TZ_STORE', DEFAULT_STORE_TZ),
+    operator: zone('TZ_OPERATOR', DEFAULT_OPERATOR_TZ),
+  };
+
+  const ping = base.get('HEALTHCHECKS_PING_URL');
+  if (ping !== undefined) {
+    try {
+      if (new URL(ping).protocol !== 'https:') throw new Error();
+    } catch {
+      problems.push('HEALTHCHECKS_PING_URL deve ser uma URL https://… válida');
+    }
+  } else if (base.env === 'production') {
+    problems.push(
+      'HEALTHCHECKS_PING_URL é obrigatória em ALFRED_ENV=production (sinal de vida externo, §17.4)',
+    );
+  }
+
+  if (problems.length > 0) throw new ConfigError(problems);
+  return Object.freeze({
+    env: base.env,
+    nodeEnv: base.nodeEnv,
+    databaseUrl: databaseUrl as string,
+    timeZones: Object.freeze(timeZones),
+    healthchecksPingUrl: ping ?? null,
+    logLevel: base.logLevel,
   });
 }
 
