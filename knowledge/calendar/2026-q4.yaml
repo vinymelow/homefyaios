@@ -1,0 +1,60 @@
+# Homefy Q4 2026 calendar. Owner: you. Loaded by A0, A3, A6, A7, A9, E1, E2.
+# Dates are store dates (America/Denver) unless noted.
+
+phases:
+  - id: halloween
+    from: 2026-10-08
+    to: 2026-10-31
+    notes: "Halloween offer only if active in offers/active.yaml; ends exactly Oct 31."
+  - id: learning
+    from: 2026-10-08
+    to: 2026-10-15
+    notes: "Meta guidance: holiday ads running by mid-October so delivery learns before peak."
+  - id: build
+    from: 2026-10-16
+    to: 2026-11-19
+    notes: "2-4 new concepts/week; pick BF heroes; early-access list growth; flows live before Nov 1."
+  - id: presale
+    from: 2026-11-01
+    to: 2026-11-26
+    notes: "Early access (VIP first). Real early prices only per offers file."
+  - id: bf_ready
+    date: 2026-11-20
+    notes: "BF version ads live (new ads) at least 7 days before Nov 27; Auditor PASS by Nov 18."
+  - id: freeze
+    from: 2026-11-20
+    to: 2026-12-01
+    notes: "No structural changes, no edits to live ads; only pauses and budget changes within policy. CPM multiplier 1.3."
+  - id: black_friday
+    date: 2026-11-27
+  - id: cyber_monday
+    date: 2026-11-30
+    notes: "Own creative and message; CM ads created before Nov 29."
+  - id: december_gifting
+    from: 2026-12-02
+    to: 2026-12-24
+    notes: "Gift angle; per-product Christmas cutoffs; stop Christmas promises at each cutoff."
+  - id: post_bfcm_review
+    from: 2026-12-01
+    to: 2026-12-10
+  - id: post_cutoff
+    from: 2026-12-18
+    to: 2026-12-31
+    notes: "Arrives after the holidays / gift cards / New Year organization."
+
+milestones:
+  - { date: 2026-10-15, label: "BFCM hero concepts learning in Meta" }
+  - { date: 2026-10-31, label: "Halloween offer ends" }
+  - { date: 2026-11-01, label: "Klaviyo flows live; DST ends in the US (Denver UTC-7)" }
+  - { date: 2026-11-18, label: "All BF/CM creatives audited" }
+  - { date: 2026-11-20, label: "Freeze starts; BF ads live" }
+  - { date: 2026-11-26, label: "Thanksgiving (US)" }
+  - { date: 2026-11-27, label: "Black Friday" }
+  - { date: 2026-11-30, label: "Cyber Monday" }
+  - { date: 2026-12-01, label: "Freeze ends" }
+  - { date: 2026-12-17, label: "USPS Ground Advantage last recommended ship date for Christmas (contiguous US)" }
+  - { date: 2026-12-25, label: "Christmas" }
+
+rituals:
+  weekly_retro: "Sunday (store time), A8 → Alfred's Monday briefing"
+  briefings: "08:30 and 20:00 Europe/Lisbon"

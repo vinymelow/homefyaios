@@ -1,0 +1,68 @@
+# THE ONLY SOURCE OF OFFERS AND URGENCY.
+# No agent may write a discount, code, deadline, "last chance", countdown or bundle
+# price that is not here and active now. Owner: you. Update at every campaign.
+#
+# Rules:
+# - starts/ends in the store time zone (America/Denver, -06:00 in Oct, -07:00 after Nov 1 DST end).
+#   2026 DST ends Sun Nov 1, so Denver is UTC-6 until then and UTC-7 after.
+# - ends: null  => no urgency allowed at all.
+# - urgency_allowed: the exact phrases agents may use, and only these.
+# - shopify: how the offer is implemented at checkout (code or automatic discount). If it
+#   is not implemented in Shopify, the offer does not exist.
+#
+# TODO(owner): the entries below are EXAMPLES from the agent manual. Replace them with the
+# Halloween offer that is live now, and add the BF/CM offers as soon as they are decided.
+
+offers:
+  - id: OFF-HALLOWEEN-2026
+    status: EXAMPLE                      # change to ACTIVE when real
+    label: "Halloween — 15% off home organization"
+    products: { collection: storage-org }
+    discount: { type: percentage, value: 15 }
+    shopify: { code: SPOOKY15 }
+    starts: 2026-10-08T00:00:00-06:00
+    ends:   2026-10-31T23:59:59-06:00
+    urgency_allowed: ["ends Oct 31"]
+
+  - id: OFF-BOGO-SLEEPFY
+    status: EXAMPLE
+    label: "Buy 1, get 1 free — Sleepfy mask"
+    products: { handles: [sleepfy-bluetooth-comfort-mask] }
+    discount: { type: bxgy, buy: 1, get: 1 }
+    shopify: { automatic: true }
+    starts: 2026-10-01T00:00:00-06:00
+    ends: null
+    urgency_allowed: []
+
+  - id: OFF-EARLY-ACCESS-2026
+    status: TODO                          # decide: dates, products, discount
+    label: "Black Friday early access (VIP and list)"
+    products: { collection: TODO }
+    discount: { type: TODO, value: TODO }
+    shopify: { code: TODO }
+    starts: TODO
+    ends: TODO
+    audience: "customers + early-access list (Klaviyo segment)"
+    urgency_allowed: []
+
+  - id: OFF-BF-2026
+    status: TODO
+    label: "Black Friday"
+    products: { collection: TODO }
+    discount: { type: TODO, value: TODO }
+    shopify: { automatic: TODO }
+    starts: 2026-11-27T00:00:00-07:00
+    ends:   TODO
+    urgency_allowed: []                   # e.g. ["ends Sunday at midnight ET"] once ends is set
+
+  - id: OFF-CM-2026
+    status: TODO
+    label: "Cyber Monday (different products or offer from BF)"
+    products: { collection: TODO }
+    discount: { type: TODO, value: TODO }
+    shopify: { code: TODO }
+    starts: 2026-11-30T00:00:00-07:00
+    ends:   TODO
+    urgency_allowed: []
+
+# Agents: treat status EXAMPLE or TODO as NOT ACTIVE.
