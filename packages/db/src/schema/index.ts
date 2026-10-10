@@ -320,6 +320,7 @@ export const products = pgTable(
     shopifyUpdatedAt: tstz('shopify_updated_at'),
     syncedAt: tstz('synced_at'),
     removedAt: tstz('removed_at'),
+    notes: text('notes'),
   },
   (t) => [index('products_created_idx').on(t.createdAt, t.id)],
 );
@@ -377,6 +378,159 @@ export const scheduledRuns = pgTable(
   (t) => [primaryKey({ columns: [t.name, t.dueAt] })],
 );
 
+// --- Product Engine (M2) -----------------------------------------------------------------------
+export const factClass = pgEnum('fact_class', ['FACT', 'INFERENCE', 'CLAIM', 'UNVERIFIED']);
+
+export const playbookVersions = pgTable(
+  'playbook_versions',
+  {
+    playbookId: text('playbook_id').notNull(),
+    hash: text('hash').notNull(),
+    version: text('version').notNull(),
+    definition: jsonb('definition').notNull().$type<Record<string, unknown>>(),
+    firstSeenAt: tstz('first_seen_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.playbookId, t.hash] })],
+);
+
+export const workflowRuns = pgTable('workflow_runs', {
+  id: uuid('id').primaryKey(),
+  playbookId: text('playbook_id').notNull(),
+  playbookVersion: text('playbook_version').notNull(),
+  playbookHash: text('playbook_hash').notNull(),
+  subjectType: text('subject_type').notNull(),
+  subjectId: text('subject_id').notNull(),
+  state: text('state')
+    .notNull()
+    .$type<'running' | 'waiting' | 'blocked' | 'done' | 'failed' | 'cancelled'>(),
+  currentStep: text('current_step'),
+  context: jsonb('context')
+    .notNull()
+    .default(sql`'{}'`)
+    .$type<Record<string, unknown>>(),
+  blockReason: text('block_reason'),
+  correlationId: uuid('correlation_id').notNull(),
+  slaDueAt: tstz('sla_due_at'),
+  startedAt: tstz('started_at').notNull().defaultNow(),
+  endedAt: tstz('ended_at'),
+});
+
+export const workflowSteps = pgTable(
+  'workflow_steps',
+  {
+    id: uuid('id').primaryKey(),
+    runId: uuid('run_id')
+      .notNull()
+      .references(() => workflowRuns.id),
+    stepKey: text('step_key').notNull(),
+    attempt: integer('attempt').notNull().default(1),
+    seq: integer('seq').notNull(),
+    status: text('status')
+      .notNull()
+      .$type<'queued' | 'running' | 'succeeded' | 'failed' | 'waiting'>(),
+    outputArtifact: uuid('output_artifact'),
+    outcome: jsonb('outcome').$type<Record<string, unknown>>(),
+    error: jsonb('error').$type<Record<string, unknown>>(),
+    startedAt: tstz('started_at'),
+    endedAt: tstz('ended_at'),
+  },
+  (t) => [index('workflow_steps_run_idx').on(t.runId, t.seq)],
+);
+
+export const agentTasks = pgTable('agent_tasks', {
+  id: uuid('id').primaryKey(),
+  stepId: uuid('step_id').references(() => workflowSteps.id),
+  productId: uuid('product_id').references(() => products.id),
+  agent: text('agent').notNull(),
+  model: text('model').notNull(),
+  promptVersion: text('prompt_version').notNull(),
+  input: jsonb('input').notNull().$type<Record<string, unknown>>(),
+  output: jsonb('output').$type<Record<string, unknown>>(),
+  status: text('status')
+    .notNull()
+    .$type<'running' | 'succeeded' | 'invalid_output' | 'budget_exceeded' | 'error'>(),
+  numTurns: integer('num_turns'),
+  inputTokens: integer('input_tokens'),
+  outputTokens: integer('output_tokens'),
+  costUsdMicros: bigint('cost_usd_micros', { mode: 'number' }),
+  durationMs: integer('duration_ms'),
+  sdkSessionId: text('sdk_session_id'),
+  error: text('error'),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+  finishedAt: tstz('finished_at'),
+});
+
+export const artifacts = pgTable('artifacts', {
+  id: uuid('id').primaryKey(),
+  productId: uuid('product_id')
+    .notNull()
+    .references(() => products.id),
+  kind: text('kind')
+    .notNull()
+    .$type<'intel_brief' | 'evidence_pack' | 'strategy' | 'copy' | 'html' | 'creative_brief'>(),
+  version: integer('version').notNull(),
+  status: text('status').notNull().$type<'draft' | 'audited' | 'rejected' | 'published'>(),
+  content: jsonb('content').$type<unknown>(),
+  uri: text('uri'),
+  contentHash: text('content_hash').notNull(),
+  producedByTask: uuid('produced_by_task').references(() => agentTasks.id),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+});
+
+export const evidence = pgTable('evidence', {
+  id: uuid('id').primaryKey(),
+  productId: uuid('product_id').references(() => products.id),
+  kind: text('kind')
+    .notNull()
+    .$type<'supplier_page' | 'competitor' | 'ad_library' | 'review' | 'shopify_product'>(),
+  url: text('url'),
+  fetchedAt: tstz('fetched_at').notNull(),
+  contentHash: text('content_hash').notNull(),
+  extracted: jsonb('extracted').notNull().$type<Record<string, unknown>>(),
+  rawUri: text('raw_uri'),
+});
+
+export const productFacts = pgTable('product_facts', {
+  id: uuid('id').primaryKey(),
+  productId: uuid('product_id')
+    .notNull()
+    .references(() => products.id),
+  key: text('key').notNull(),
+  value: text('value').notNull(),
+  unit: text('unit'),
+  class: factClass('class').notNull(),
+  evidenceId: uuid('evidence_id').references(() => evidence.id),
+  verifiedBy: text('verified_by').$type<'operator'>(),
+  verifiedAt: tstz('verified_at'),
+  supersededBy: uuid('superseded_by'),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+});
+
+export const copyClaims = pgTable(
+  'copy_claims',
+  {
+    artifactId: uuid('artifact_id')
+      .notNull()
+      .references(() => artifacts.id),
+    claimId: text('claim_id').notNull(),
+    text: text('text').notNull(),
+    factIds: uuid('fact_ids').array().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.artifactId, t.claimId] })],
+);
+
+export const costLedger = pgTable('cost_ledger', {
+  id: uuid('id').primaryKey(),
+  ts: tstz('ts').notNull().defaultNow(),
+  provider: text('provider').notNull(),
+  kind: text('kind').notNull(),
+  units: bigint('units', { mode: 'number' }).notNull().default(0),
+  costUsdMicros: bigint('cost_usd_micros', { mode: 'number' }).notNull(),
+  productId: uuid('product_id').references(() => products.id),
+  refType: text('ref_type'),
+  refId: text('ref_id'),
+});
+
 /** Todas as tabelas de domínio descritas aqui (o teste de deriva percorre esta lista). */
 export const allTables = {
   eventTypes,
@@ -402,4 +556,13 @@ export const allTables = {
   shopifySnapshots,
   catalogSyncs,
   scheduledRuns,
+  playbookVersions,
+  workflowRuns,
+  workflowSteps,
+  agentTasks,
+  artifacts,
+  evidence,
+  productFacts,
+  copyClaims,
+  costLedger,
 };

@@ -24,9 +24,11 @@ const TYPE_MAP: Record<string, string> = {
   boolean: 'boolean',
   bytea: 'bytea',
   'text[]': 'ARRAY',
+  'uuid[]': 'ARRAY',
   numeric: 'numeric',
   proposal_status: 'USER-DEFINED',
   product_stage: 'USER-DEFINED',
+  fact_class: 'USER-DEFINED',
 };
 
 interface DbColumn {

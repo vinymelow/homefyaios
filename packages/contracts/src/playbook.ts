@@ -1,0 +1,89 @@
+/**
+ * Formato do playbook (IMPLEMENTATION.md §7.1): YAML versionado que diz, passo a passo, o que o orquestrador faz. Este
+ * arquivo é só a FORMA; as verificações que dependem do conjunto (passos e agentes que existem, ciclos, ordem) são do
+ * carregador (`apps/alfred/src/orchestrator/playbook-loader.ts`). Fora do índice principal: o Jarvis não precisa dele.
+ * Uso: `import { Playbook } from '@homefy/contracts/playbook'`.
+ */
+import { z } from 'zod';
+import { ArtifactKind } from './agents/common';
+import { EVENT_TYPES } from './events/catalog';
+import { AgentId, ProductStage } from './primitives';
+
+const strict = z.strictObject;
+
+export const StepKey = z
+  .string()
+  .regex(/^[a-z][a-z0-9_]*$/, 'chave de passo inválida (minúsculas, números e _)');
+const Semver = z.string().regex(/^\d+\.\d+\.\d+$/, 'versão deve ser major.minor.patch');
+const ProposalAction = z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/);
+
+/** Para onde ir conforme o veredicto: um passo, ou voltar (`goto`) até `max` vezes e então `then`. */
+export const Branch = z.union([
+  StepKey,
+  strict({ goto: StepKey, max: z.number().int().min(1).max(5), then: StepKey }),
+]);
+export type Branch = z.infer<typeof Branch>;
+
+export const VERDICTS = ['PASS', 'REWORK', 'BLOCK'] as const;
+
+/** O que fazer quando o passo de agente falha (§7.4). O que não está escrito segue o padrão da Especificação. */
+export const AgentFailureHandlers = strict({
+  invalid_output: z.enum(['retry_once', 'block']),
+  budget_exceeded: z.literal('block'),
+  error: z.enum(['retry', 'block']),
+}).partial();
+
+export const AgentStep = strict({
+  key: StepKey,
+  kind: z.literal('agent'),
+  agent: AgentId,
+  stage: ProductStage,
+  output: ArtifactKind.nullable().optional(),
+  needs: z.array(StepKey).default([]),
+  branches: strict({
+    PASS: Branch.optional(),
+    REWORK: Branch.optional(),
+    BLOCK: Branch.optional(),
+  }).optional(),
+  on: AgentFailureHandlers.optional(),
+});
+
+export const ProposalStep = strict({
+  key: StepKey,
+  kind: z.literal('proposal'),
+  action: ProposalAction,
+  stage: ProductStage,
+  needs: z.array(StepKey).default([]),
+  /** Espera durável até a política liberar ou o dono decidir. */
+  wait: z.literal('approval_or_allow'),
+  /** Quando o executor (M3) conclui: o estágio seguinte e o evento a emitir. */
+  on_executed: strict({
+    stage: ProductStage,
+    emit: z.enum(['page.published']).optional(),
+  }).optional(),
+});
+
+export const TerminalStep = strict({
+  key: StepKey,
+  kind: z.literal('terminal'),
+  stage: ProductStage,
+  notify: z.enum(['operator']).optional(),
+});
+
+/** Tipos de passo que o orquestrador do M2 executa. `engine`, `wait_event` e `fanout` chegam com os marcos que os usam. */
+export const PlaybookStep = z.discriminatedUnion('kind', [AgentStep, ProposalStep, TerminalStep]);
+export type PlaybookStep = z.infer<typeof PlaybookStep>;
+export const SUPPORTED_STEP_KINDS = ['agent', 'proposal', 'terminal'] as const;
+export const FUTURE_STEP_KINDS = ['engine', 'wait_event', 'fanout'] as const;
+
+export const Playbook = strict({
+  id: z.string().regex(/^PLB-[A-Z]+-\d{3}$/, 'id deve ser PLB-<ÁREA>-<nnn>'),
+  version: Semver,
+  subject: z.literal('product'),
+  trigger: strict({ event: z.enum(EVENT_TYPES) }),
+  sla_minutes: z.number().int().min(1).max(10_000),
+  /** Teto de IA do fluxo inteiro, em dólares (o carregador converte para micro-dólares sem passar por float). */
+  max_cost_usd: z.number().positive().max(1000),
+  steps: z.array(PlaybookStep).min(1).max(40),
+});
+export type Playbook = z.infer<typeof Playbook>;

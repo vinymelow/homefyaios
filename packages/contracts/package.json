@@ -5,7 +5,9 @@
   "type": "module",
   "description": "Contratos zod: eventos, propostas, políticas e DTOs. Uma fonte de verdade para validar e para gerar JSON Schema (ADR-009)",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./agents": "./src/agents/index.ts",
+    "./playbook": "./src/playbook.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

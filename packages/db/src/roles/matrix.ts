@@ -42,11 +42,13 @@ export const TABLE_GRANTS: Record<string, Grants> = {
   // --- Governança e execução --------------------------------------------------------------------
   // A API (motor de políticas, ADR-028) cria propostas do operador e anda com o status; o executor só muda
   // status por mark_proposal(). Agentes inserem propostas e nunca as alteram.
+  // O orquestrador propõe como `system` (só ele consegue declarar essa origem, ADR-033); quem avalia e anda com o status
+  // é o motor de políticas no API.
   proposals: {
     api_rw: ['SELECT', 'INSERT', 'UPDATE(status,expires_at)'],
     agents_rw: ['SELECT', 'INSERT'],
     executor_rw: ['SELECT'],
-    scheduler_rw: ['SELECT'],
+    scheduler_rw: ['SELECT', 'INSERT'],
   },
   policy_decisions: {
     api_rw: ['SELECT', 'INSERT'],
@@ -76,17 +78,25 @@ export const TABLE_GRANTS: Record<string, Grants> = {
   killswitch: everyoneReads,
 
   // --- Catálogo (M1) ----------------------------------------------------------------------------
-  suppliers: everyoneReads, // quem escreve entra com o M2 (envio de produto)
+  // O envio de um produto (M2) acha ou cria o fornecedor pelo nome: só o dono, pela API.
+  suppliers: { ...everyoneReads, api_rw: ['SELECT', 'INSERT'] },
   // O sincronizador (ADR-032) escreve só o ESPELHO da Shopify: custo, fornecedor, categoria, mercado e ESTÁGIO não
   // estão na lista de colunas, então um erro de código não consegue sobrescrever o que é do dono e do orquestrador.
+  // M2: o dono (api_rw) envia produtos (nascem em SUBMITTED, por gatilho) e preenche os campos dele; o orquestrador
+  // (scheduler_rw, ADR-033) é quem muda o ESTÁGIO e grava a categoria que o A1 identificou. Ninguém mais escreve aqui.
   products: {
-    api_rw: ['SELECT'],
+    api_rw: [
+      'SELECT',
+      'INSERT(id,title,stage,category,market,source_url,supplier_id,unit_cost_cents,shipping_cost_cents,regulated,notes,created_at,updated_at)',
+      'UPDATE(supplier_id,unit_cost_cents,shipping_cost_cents,category,market,source_url,regulated,notes,updated_at)',
+    ],
     agents_rw: ['SELECT'],
     executor_rw: ['SELECT'],
     scheduler_rw: [
       'SELECT',
       'INSERT',
       'UPDATE(handle,title,price_cents,shopify_status,product_type,vendor,tags,seo_title,seo_description,has_text,has_html,media_count,content_hash,shopify_created_at,shopify_updated_at,synced_at,removed_at,updated_at)',
+      'UPDATE(stage,category)',
     ],
   },
   product_variants: {
@@ -104,6 +114,55 @@ export const TABLE_GRANTS: Record<string, Grants> = {
   },
   catalog_syncs: { api_rw: ['SELECT'], scheduler_rw: ['SELECT', 'INSERT', 'UPDATE'] },
   scheduled_runs: { scheduler_rw: ['SELECT', 'INSERT'] },
+
+  // --- Product Engine (M2; ADR-033, ADR-034) ----------------------------------------------------
+  // O orquestrador (scheduler_rw) é dono da execução; os agentes (agents_rw) produzem artefatos, fatos, evidências e
+  // custos e nunca leem nem escrevem parâmetro financeiro, execução de playbook, política ou aprovação.
+  playbook_versions: { ...everyoneReads, scheduler_rw: ['SELECT', 'INSERT'] },
+  workflow_runs: {
+    ...everyoneReads,
+    scheduler_rw: [
+      'SELECT',
+      'INSERT',
+      'UPDATE(state,current_step,context,block_reason,sla_due_at,ended_at)',
+    ],
+  },
+  workflow_steps: {
+    ...everyoneReads,
+    scheduler_rw: [
+      'SELECT',
+      'INSERT',
+      'UPDATE(status,output_artifact,outcome,error,started_at,ended_at)',
+    ],
+  },
+  agent_tasks: {
+    ...everyoneReads,
+    agents_rw: [
+      'SELECT',
+      'INSERT',
+      'UPDATE(output,status,num_turns,input_tokens,output_tokens,cost_usd_micros,duration_ms,sdk_session_id,error,finished_at)',
+    ],
+  },
+  // O conteúdo é imutável; o orquestrador anda com o status depois do veredicto (rascunho → auditado ou rejeitado).
+  artifacts: {
+    ...everyoneReads,
+    agents_rw: ['SELECT', 'INSERT'],
+    scheduler_rw: ['SELECT', 'UPDATE(status)'],
+  },
+  evidence: { ...everyoneReads, agents_rw: ['SELECT', 'INSERT'] },
+  // Um fato não se edita: ele é substituído. A confirmação do dono (api_rw) é uma linha nova com `verified_by`.
+  product_facts: {
+    ...everyoneReads,
+    api_rw: ['SELECT', 'INSERT', 'UPDATE(superseded_by)'],
+    agents_rw: ['SELECT', 'INSERT', 'UPDATE(superseded_by)'],
+  },
+  copy_claims: { ...everyoneReads, agents_rw: ['SELECT', 'INSERT'] },
+  // Dinheiro (custo de IA): o processo de agentes só INSERE; não lê o que já foi gasto (ADR-028).
+  cost_ledger: {
+    api_rw: ['SELECT'],
+    agents_rw: ['INSERT'],
+    scheduler_rw: ['SELECT'],
+  },
 
   // --- Identidade (só a API toca) ---------------------------------------------------------------
   operator: { api_rw: ['SELECT', 'INSERT', 'UPDATE'] },
@@ -140,10 +199,21 @@ export const FUNCTION_GRANTS: Record<string, readonly RoleName[]> = {
   approvals_guard: [],
   actions_guard: [],
   actions_insert_guard: [],
+  products_insert_guard: [],
+  workflow_runs_guard: [],
+  workflow_steps_guard: [],
+  agent_tasks_guard: [],
+  artifacts_guard: [],
+  product_facts_insert_guard: [],
+  product_facts_guard: [],
+  copy_claims_guard: [],
 };
 
-/** Esquema do pg-boss: o despachante enfileira a partir do `alfred-scheduler`. Outros papéis entram com os consumidores. */
-export const PGBOSS_ROLES: readonly RoleName[] = ['scheduler_rw'];
+/**
+ * Esquema do pg-boss: quem enfileira ou consome. O scheduler despacha e supervisiona (M0/M1); a API consome
+ * `policy.evaluate` e os agentes consomem `agents.run` (M2, ADR-033). O executor entra com o M3.
+ */
+export const PGBOSS_ROLES: readonly RoleName[] = ['scheduler_rw', 'api_rw', 'agents_rw'];
 
 export const parsePrivilege = (p: TablePrivilege): { kind: string; columns: string[] } => {
   const m = /^(SELECT|INSERT|UPDATE|DELETE)(?:\(([a-z0-9_,]+)\))?$/.exec(p);

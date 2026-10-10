@@ -263,7 +263,8 @@ export const EVENTS = {
   'proposal.created': defineEvent({
     payload: strict({ proposalId: Uuid, actionType: ProposalAction, risk: Risk }),
     subjects: ['proposal'],
-    actors: ['agent:A7', 'engine:E1', 'operator'],
+    // `system`: o orquestrador (sem LLM) propõe o passo `proposal` de um playbook (ADR-033).
+    actors: ['agent:A7', 'engine:E1', 'operator', 'system'],
     consumers: ['motor de políticas'],
     example: { proposalId: ids.corr, actionType: 'shopify.publish_page', risk: 'low' },
   }),

@@ -71,10 +71,8 @@ describe('products: o sincronizador escreve só o espelho (INV-021)', () => {
   });
 
   it.each([
-    ['stage', "'PUBLISHED'"],
     ['unit_cost_cents', '500'],
     ['shipping_cost_cents', '300'],
-    ['category', "'iluminação'"],
     ['market', "'PT'"],
     ['source_url', "'https://fornecedor.example/x'"],
     ['regulated', 'true'],
@@ -87,8 +85,8 @@ describe('products: o sincronizador escreve só o espelho (INV-021)', () => {
     );
   });
 
-  it('nenhum outro papel escreve em products (a API só ganha escrita com o envio de produtos, no M2)', async () => {
-    for (const role of ['api_rw', 'agents_rw', 'executor_rw'] as const) {
+  it('os agentes e o executor não escrevem em products; a API só escreve os campos do dono (M2, ADR-033)', async () => {
+    for (const role of ['agents_rw', 'executor_rw'] as const) {
       await expectDenied(
         db
           .pool(role)
@@ -96,6 +94,29 @@ describe('products: o sincronizador escreve só o espelho (INV-021)', () => {
       );
       await expectDenied(db.pool(role).query(`UPDATE products SET title = 'x'`));
     }
+    const api = db.pool('api_rw');
+    // O espelho da Shopify e o estágio não são da API.
+    await expectDenied(api.query(`UPDATE products SET title = 'x'`));
+    await expectDenied(api.query(`UPDATE products SET stage = 'PUBLISHED'`));
+    await expectDenied(api.query(`UPDATE products SET has_html = true`));
+    await expectDenied(
+      api.query(
+        `INSERT INTO products (id, title, stage, has_html) VALUES ($1, 'x', 'SUBMITTED', true)`,
+        [uuidv7()],
+      ),
+    );
+  });
+
+  it('o orquestrador (scheduler_rw) muda o estágio e a categoria, e nada do que é do dono', async () => {
+    const id = await newProduct();
+    await scheduler().query(
+      `UPDATE products SET stage = 'INTELLIGENCE', category = 'kitchen' WHERE id = $1`,
+      [id],
+    );
+    const { rows } = await db.admin.query('SELECT stage, category FROM products WHERE id = $1', [
+      id,
+    ]);
+    expect(rows[0]).toEqual({ stage: 'INTELLIGENCE', category: 'kitchen' });
   });
 
   it('INV-006 · ninguém apaga produto, variante ou snapshot', async () => {

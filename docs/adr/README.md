@@ -38,3 +38,6 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [030](ADR-030-dinheiro-e-tempo-em-typescript.md) | Dinheiro e tempo em TypeScript | Aceita |
 | [031](ADR-031-pg-boss-12-atras-de-uma-porta-jobqueue.md) | pg-boss 12 atrás de uma porta JobQueue | Proposta |
 | [032](ADR-032-ingestao-e-orquestracao-no-alfred-scheduler.md) | Sincronização, ingestão e reconciliação no alfred-scheduler | Proposta |
+| [033](ADR-033-propostas-politica-e-aprovacoes-entre-os-processos.md) | Propostas, política e aprovações entre os processos | Proposta |
+| [034](ADR-034-runtime-de-agentes-porta-agentrunner-e-modo-falso.md) | Runtime de agentes: porta AgentRunner, modo falso e prompt por injeção explícita | Proposta |
+| [035](ADR-035-html-por-lista-fechada-com-parse5.md) | HTML por lista fechada, com parse5 | Aceita |

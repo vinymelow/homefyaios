@@ -248,7 +248,7 @@ invariants:
       Toda afirmação da página cita ao menos um fato; copy_claims exige cardinalidade de fact_ids maior que zero.
     source: ["BLUEPRINT.md §6.1 (espinha anti-alucinação)", "IMPLEMENTATION.md §5.2 e §8.3"]
     mechanisms:
-      - { kind: db, path: packages/db/test/catalog.test.ts, milestone: M2, status: planned }
+      - { kind: db, path: packages/db/test/product-engine.test.ts, milestone: M2, status: present }
 
   - id: INV-021
     title: Privilégio mínimo, com decisão explícita por tabela e por papel
