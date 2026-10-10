@@ -1,0 +1,21 @@
+# Publicar a página de um produto na loja (shopify.publish_page, X1). IMPLEMENTATION.md §9.2 e §10.2.
+# Hoje a ação está no nível 1 de autonomia (a tabela autonomy_levels nasce vazia, INV-011): TODA página passa por você.
+# Só chega a liberar sozinha depois de o job de subida de nível provar 20 publicações seguidas com Auditor PASS e nenhuma
+# edição sua depois (§9.5), e mesmo assim cada condição abaixo precisa valer no instante da execução.
+id: POL-PAGE-001
+version: 1.0.0
+action: shopify.publish_page
+min_level_for_auto: 3
+allow_if:
+  - { fact: audit.verdict, op: eq, value: PASS }
+  - { fact: audit.issue_count, op: eq, value: 0 }
+  - { fact: audit.claims_ok, op: eq, value: true }
+  - { fact: audit.html_valid, op: eq, value: true }
+  - { fact: audit.html_bytes, op: lte, value: 61440 }
+  - { fact: audit.legal_review_suggested, op: eq, value: false }
+  - { fact: product.regulated, op: eq, value: false }
+  - { fact: product.page_matches_shopify, op: eq, value: true } # preço e variantes batem com a Shopify agora (C2)
+approval:
+  expires_in: 2d
+  max_defers: 2
+  push: jarvis # não gasta a cota de 5 cartões por dia no WhatsApp; aparece no briefing

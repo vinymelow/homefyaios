@@ -1,0 +1,63 @@
+/**
+ * O catálogo de fatos que uma regra pode citar (IMPLEMENTATION.md §9.2): `proposal.*`, `entity.*`, `product.*`,
+ * `account.*`, `data.*`, `audit.*` e `creative.*`. Uma regra que cita um fato fora desta lista (ou compara com o tipo errado)
+ * falha NO CARREGAMENTO, não em produção. Fato novo entra aqui, com o tipo, e o adaptador do Alfred passa a fornecê-lo.
+ */
+import type { FactValue } from './types';
+
+export type FactType = 'number' | 'string' | 'boolean';
+
+export const FACT_CATALOG = {
+  // A proposta (o motor preenche a partir da própria proposta)
+  'proposal.action_type': 'string',
+  'proposal.risk': 'string',
+  'proposal.money_at_risk_cents': 'number',
+  'proposal.delta_pct': 'number',
+  // A entidade-alvo (campanha, conjunto, anúncio)
+  'entity.budget_changes_today': 'number',
+  'entity.age_days': 'number',
+  // O produto
+  'product.stage': 'string',
+  'product.regulated': 'boolean',
+  'product.margin_ok': 'boolean',
+  'product.stock_cover_days': 'number',
+  'product.has_unit_cost': 'boolean',
+  'product.page_matches_shopify': 'boolean',
+  // A conta de anúncios e o dia
+  'account.spend_today_cents': 'number',
+  'account.spend_after_cents': 'number',
+  // Qualidade dos dados
+  'data.tracking_divergence_pct': 'number',
+  'data.metrics_age_hours': 'number',
+  // O resultado da auditoria do que vai ser publicado
+  'audit.verdict': 'string',
+  'audit.issue_count': 'number',
+  'audit.blocking_issue_count': 'number',
+  'audit.claims_ok': 'boolean',
+  'audit.html_valid': 'boolean',
+  'audit.html_bytes': 'number',
+  'audit.legal_review_suggested': 'boolean',
+  // Criativos
+  'creative.audit_passed': 'boolean',
+  'creative.ai_disclosure_ok': 'boolean',
+} as const satisfies Record<string, FactType>;
+
+export type FactPath = keyof typeof FACT_CATALOG;
+
+export const isFactPath = (path: string): path is FactPath => Object.hasOwn(FACT_CATALOG, path);
+
+/** Os tetos que a tabela `limits` conhece. Valor nunca fixo no código; só o NOME é contrato (IMPLEMENTATION.md §5.4). */
+export const LIMIT_CATALOG = {
+  'ads.daily_spend_cap_cents': 'cents',
+  'ads.max_test_budget_per_concept_cents': 'cents',
+  'ads.min_daily_budget_per_adset_cents': 'cents',
+  'ads.changes_per_adset_per_day': 'count',
+  'ai.cost_per_product_cap_micros': 'micros',
+  'ai.daily_cap_cents': 'cents',
+  'agents.concurrency': 'count',
+} as const;
+export type LimitKey = keyof typeof LIMIT_CATALOG;
+export const isLimitKey = (key: string): key is LimitKey => Object.hasOwn(LIMIT_CATALOG, key);
+
+export const typeOfValue = (value: FactValue): FactType | 'null' =>
+  value === null ? 'null' : (typeof value as FactType);

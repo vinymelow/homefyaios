@@ -153,7 +153,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/jobs/daily.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/http/webhooks.test.ts, milestone: M1, status: present }
       - { kind: test, path: e2e/tests/m1.spec.ts, milestone: M1, status: present }
-      - { kind: test, path: packages/policy/test/evaluate.test.ts, milestone: M2, status: planned }
+      - { kind: test, path: packages/policy/test/evaluate.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/policy/loader.test.ts, milestone: M2, status: present }
 
   - id: INV-012
     title: Testes de banco usam Postgres real

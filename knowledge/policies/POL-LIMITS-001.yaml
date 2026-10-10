@@ -1,0 +1,10 @@
+# Tetos da tabela `limits` (§9.1 etapa 3). O VALOR nunca vem daqui nem do código: é seu (P8) e mora no banco. Sem o teto
+# definido, a ação que gasta é NEGADA (INV-011): por isso nenhum anúncio ativa nem muda verba antes de você definir o teto.
+id: POL-LIMITS-001
+version: 1.0.0
+limits:
+  - id: LIM-ADS-DAILY
+    key: ads.daily_spend_cap_cents
+    applies_to: [ads.activate, ads.budget_change, ads.create_paused]
+    observed: account.spend_after_cents # o gasto do dia, já somada a mudança proposta
+    when_undefined: deny

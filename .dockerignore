@@ -10,11 +10,11 @@ e2e/.run
 e2e/test-results
 e2e/playwright-report
 docs
-knowledge
 evals
 logs
 work
-.claude
+.claude/hooks
+.claude/settings.json
 .github
 # Segredos nunca entram numa imagem (INV-008).
 .env

@@ -1,0 +1,13 @@
+# Proibições absolutas (§9.1, etapa 2): negam sem exceção, antes de olhar limite, nível ou condição. Nenhum agente, motor ou
+# aprovação as contorna. Nada é apagado (INV-006), e o Blueprint (§11) deixa fora da V1 a mudança de preço, o reembolso e a
+# edição de tema automáticos.
+id: POL-DENY-001
+version: 1.0.0
+deny:
+  - { id: DENY-DELETE, action: "*.delete", reason: "Apagar dados, produtos ou campanhas nunca é automático (INV-006): pausar e arquivar, nunca apagar." }
+  - { id: DENY-DELETE-ALL, action: "*.delete_*", reason: "Apagar dados, produtos ou campanhas nunca é automático (INV-006): pausar e arquivar, nunca apagar." }
+  - { id: DENY-PAYMENTS, action: "payments.*", reason: "Pagamentos e cartões nunca passam pelo Alfred." }
+  - { id: DENY-CREDENTIALS, action: "credentials.*", reason: "Credenciais e acessos nunca são mudados pelo Alfred." }
+  - { id: DENY-PRICE, action: "shopify.change_price", reason: "Mudança de preço automática está fora da V1 (Blueprint §11)." }
+  - { id: DENY-REFUND, action: "orders.refund", reason: "Reembolso automático está fora da V1 (Blueprint §11)." }
+  - { id: DENY-THEME, action: "shopify.update_theme", reason: "O Alfred nunca edita o tema da loja (Blueprint §11): tudo vive dentro da descrição do produto." }

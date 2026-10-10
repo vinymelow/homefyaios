@@ -58,6 +58,16 @@ describe('o pacote de produção', () => {
     expect(existsSync(join(dist, 'migrations', '0001_foundation.up.sql'))).toBe(true);
   });
 
+  it('leva junto o que o Alfred lê em tempo de execução: políticas, conhecimento, agentes e skills', () => {
+    const resources = join(dist, 'resources');
+    expect(existsSync(join(resources, 'knowledge', 'policies', 'POL-PAGE-001.yaml'))).toBe(true);
+    expect(existsSync(join(resources, 'knowledge', 'brand', 'forbidden_claims.md'))).toBe(true);
+    expect(existsSync(join(resources, '.claude', 'agents', 'a5-auditor.md'))).toBe(true);
+    expect(existsSync(join(resources, '.claude', 'skills', 'pdp-assembly', 'SKILL.md'))).toBe(true);
+    // O que é do modo manual (hooks, configurações) não entra no pacote.
+    expect(existsSync(join(resources, '.claude', 'settings.json'))).toBe(false);
+  });
+
   it('o CLI empacotado explica os comandos', async () => {
     const run = await runCli(join(dist, 'cli.js'), [], {});
     expect(run.code).toBe(0);

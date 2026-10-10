@@ -65,6 +65,9 @@ importers:
       '@homefy/html':
         specifier: workspace:*
         version: link:../../packages/html
+      '@homefy/policy':
+        specifier: workspace:*
+        version: link:../../packages/policy
       '@shopify/admin-api-client':
         specifier: 2.0.1
         version: 2.0.1
@@ -86,6 +89,9 @@ importers:
       pino:
         specifier: 10.4.0
         version: 10.4.0
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
       zod:
         specifier: ^4.6.5
         version: 4.6.5
@@ -254,6 +260,12 @@ importers:
       parse5:
         specifier: 8.0.1
         version: 8.0.1
+
+  packages/policy:
+    dependencies:
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
 
   packages/ui-tokens: {}
 

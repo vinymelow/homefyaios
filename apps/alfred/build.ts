@@ -2,7 +2,7 @@
  * Empacota o Alfred para produção (T-009). Cada ponto de entrada (`src/main.*.ts` e `src/cli.ts`) vira um arquivo
  * ESM em `dist/`, com os pacotes do monorepo (@homefy/*) E as dependências de npm embutidos: a imagem final não tem
  * `node_modules`, só o que o lockfile resolveu, congelado na hora do build. As migrações SQL vão junto, em
- * `dist/migrations`, que é onde `alfred migrate` as procura.
+ * `dist/migrations`, que é onde `alfred migrate` as procura, e o conhecimento, os agentes e as skills em `dist/resources`.
  *
  * Rodar: `pnpm --filter @homefy/alfred build`. Os testes chamam `buildAlfred(outdir)` para provar que o pacote sobe.
  */
@@ -13,6 +13,9 @@ import { pathToFileURL } from 'node:url';
 
 const APP = import.meta.dirname;
 const MIGRATIONS = join(APP, '..', '..', 'packages', 'db', 'migrations');
+const REPO = join(APP, '..', '..');
+/** O que o Alfred lê em tempo de execução vai junto do código (`dist/resources`), com o mesmo desenho de pastas do repositório. */
+const RESOURCES: readonly string[] = ['knowledge', '.claude/agents', '.claude/skills'];
 
 /** Todo `main.<processo>.ts` é um processo; `cli.ts` são as ferramentas de operação. */
 export function entryPoints(): string[] {
@@ -47,6 +50,9 @@ export async function buildAlfred(outdir: string = join(APP, 'dist')): Promise<M
     logLevel: 'warning',
   });
   cpSync(MIGRATIONS, join(outdir, 'migrations'), { recursive: true });
+  for (const dir of RESOURCES) {
+    cpSync(join(REPO, dir), join(outdir, 'resources', dir), { recursive: true });
+  }
   return result.metafile;
 }
 

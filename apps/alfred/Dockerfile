@@ -27,6 +27,7 @@ COPY packages/contracts/package.json packages/contracts/
 COPY packages/core/package.json packages/core/
 COPY packages/db/package.json packages/db/
 COPY packages/html/package.json packages/html/
+COPY packages/policy/package.json packages/policy/
 COPY packages/ui-tokens/package.json packages/ui-tokens/
 COPY tools/package.json tools/
 COPY e2e/package.json e2e/
