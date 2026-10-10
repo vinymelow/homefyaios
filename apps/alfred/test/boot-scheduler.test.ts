@@ -4,8 +4,10 @@
  * credencial de escrita (INV-001).
  */
 import { fileURLToPath } from 'node:url';
+import { installQueueSchema } from '@homefy/db';
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { allQueueSpecs } from '../src/queues';
 import { emitSample, startProcess, waitFor } from './helpers';
 
 const ENTRY = fileURLToPath(new URL('../src/main.scheduler.ts', import.meta.url));
@@ -16,6 +18,7 @@ describe('boot do alfred-scheduler', () => {
   let db: TestDatabase;
   beforeAll(async () => {
     db = await createTestDatabase();
+    await installQueueSchema(db.admin, { queues: allQueueSpecs() }); // o migrador cria as filas; aqui, o teste
   });
   afterAll(async () => {
     await db.close();

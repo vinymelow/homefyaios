@@ -20,7 +20,7 @@ async function main(): Promise<void> {
   const logger = createLogger({
     level: config.logLevel,
     service: 'api',
-    secrets: [config.sessionSecret, ...secretsOf(config.databaseUrl)],
+    secrets: [config.sessionSecret, config.shopify.clientSecret, ...secretsOf(config.databaseUrl)],
   });
   shutdown.useLogger(logger);
   const pool = createPool(config.databaseUrl, { applicationName: 'alfred-api' });

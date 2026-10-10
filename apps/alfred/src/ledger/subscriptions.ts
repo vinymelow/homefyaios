@@ -1,8 +1,9 @@
 /**
  * Quem recebe cada tipo de evento (IMPLEMENTATION.md §6.1, passo 4). O despachante cria um job por assinante.
- * Cada milestone registra os seus consumidores aqui; no M0 não há nenhum, só a infraestrutura.
+ * Cada milestone registra os seus consumidores aqui: no M0 não havia nenhum; o M1 acrescenta o sincronizador de catálogo.
  */
 import { EVENT_TYPES, type EventType } from '@homefy/contracts';
+import { CATALOG_QUEUES } from '../jobs/catalog/queues';
 
 export interface Subscriber {
   /** Nome estável do consumidor: entra na `singletonKey` (`<id do evento>:<nome>`). */
@@ -27,4 +28,15 @@ export function queuesOf(subscriptions: Subscriptions): string[] {
   ].sort();
 }
 
-export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({});
+const productSync: Subscriber = { name: 'catalog-product-sync', queue: CATALOG_QUEUES.product };
+const inventorySync: Subscriber = {
+  name: 'catalog-inventory-sync',
+  queue: CATALOG_QUEUES.inventory,
+};
+
+export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
+  // M1: a Shopify avisou que um produto nasceu, mudou ou teve o estoque alterado. O worker relê o produto na loja.
+  'shopify.product.created': [productSync],
+  'shopify.product.updated': [productSync],
+  'shopify.inventory.updated': [inventorySync],
+});

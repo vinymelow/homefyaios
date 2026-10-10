@@ -4,6 +4,7 @@ import {
   assertTimeZone,
   dayBoundsUtc,
   isQuietHours,
+  latestLocalTime,
   localDate,
   localToUtc,
   nextLocalTime,
@@ -271,5 +272,45 @@ describe('INV-010 — próximo horário agendado (briefing às 08:30 de Lisboa)'
 
   it('um horário que cai no salto da primavera avança para depois dele', () => {
     expect(iso(nextLocalTime('02:30', D, at('2026-03-08T00:00:00Z')))).toBe('2026-03-08T09:30:00Z');
+  });
+});
+
+describe('INV-010 — ocorrência mais recente de um horário (reconciliação das 03:00 de Denver)', () => {
+  it('antes do horário de hoje: a mais recente é a de ontem', () => {
+    // 03:00 em Denver (MDT, −6 h) é 09:00Z.
+    expect(iso(latestLocalTime('03:00', D, at('2026-10-10T08:59:59Z')))).toBe(
+      '2026-10-09T09:00:00Z',
+    );
+  });
+
+  it('no instante exato (inclusive) ou depois: é a de hoje', () => {
+    expect(iso(latestLocalTime('03:00', D, at('2026-10-10T09:00:00Z')))).toBe(
+      '2026-10-10T09:00:00Z',
+    );
+    expect(iso(latestLocalTime('03:00', D, at('2026-10-10T20:00:00Z')))).toBe(
+      '2026-10-10T09:00:00Z',
+    );
+  });
+
+  it('atravessa a volta do horário de verão: 03:00 passa de 09:00Z a 10:00Z', () => {
+    // Em 01/11 Denver volta para MST (−7 h): às 09:30Z são 02:30 locais, ainda antes das 03:00.
+    expect(iso(latestLocalTime('03:00', D, at('2026-11-01T09:30:00Z')))).toBe(
+      '2026-10-31T09:00:00Z',
+    );
+    expect(iso(latestLocalTime('03:00', D, at('2026-11-01T10:00:00Z')))).toBe(
+      '2026-11-01T10:00:00Z',
+    );
+  });
+
+  it('um horário que cai no salto da primavera vale depois dele', () => {
+    expect(iso(latestLocalTime('02:30', D, at('2026-03-08T12:00:00Z')))).toBe(
+      '2026-03-08T09:30:00Z',
+    );
+  });
+
+  it('hora inválida é recusada', () => {
+    expect(code(() => latestLocalTime('3am', D, at('2026-10-10T12:00:00Z')))).toBe(
+      'time.invalid_time',
+    );
   });
 });

@@ -1,0 +1,20 @@
+/**
+ * Todas as filas da Alfred num lugar só: o `alfred migrate` as cria (com a política de tentativas) e cada processo confere,
+ * ao subir, que elas existem. Fila nova = uma linha aqui; sem isso o worker não sobe (`assertQueues`).
+ */
+import type { QueueSpec } from '@homefy/db';
+import { CATALOG_QUEUE_SPECS } from './jobs/catalog/queues';
+import { queuesOf, SUBSCRIPTIONS } from './ledger/subscriptions';
+
+/** Filas com política própria de tentativas (as de cada módulo). */
+const SPECS: readonly QueueSpec[] = [...CATALOG_QUEUE_SPECS];
+
+/**
+ * Toda fila que existe: as dos módulos acima e as citadas nas assinaturas do Ledger (as que não têm política própria
+ * ficam com o padrão do pg-boss). Em ordem alfabética, para a saída do migrador ser estável.
+ */
+export function allQueueSpecs(): QueueSpec[] {
+  const byName = new Map<string, QueueSpec>(SPECS.map((q) => [q.name, q]));
+  for (const name of queuesOf(SUBSCRIPTIONS)) if (!byName.has(name)) byName.set(name, { name });
+  return [...byName.values()].sort((a, b) => (a.name < b.name ? -1 : 1));
+}

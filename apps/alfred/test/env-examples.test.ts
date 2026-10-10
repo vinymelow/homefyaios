@@ -49,6 +49,9 @@ describe('modelos de produção (infra/secrets/*.env.example)', () => {
     expect(config.env).toBe('production');
     expect(new URL(config.databaseUrl).username).toBe('scheduler_rw');
     expect(config.healthchecksPingUrl).toMatch(/^https:\/\/hc-ping\.com\//);
+    // Em produção o scheduler lê a Shopify DE VERDADE, na versão fixada, com o token de LEITURA (ADR-032).
+    expect(config.connectorsMode).toBe('real');
+    expect(config.shopify).toMatchObject({ mode: 'real', apiVersion: '2026-10' });
   });
 
   it('migrate.env.example passa pelo validador do alfred migrate', () => {
@@ -95,7 +98,12 @@ describe('segredos locais gerados por init-secrets.mjs', () => {
     const api = loadApiConfig(load('api'));
     expect(api).toMatchObject({ env: 'local', connectorsMode: 'fake', allowTestInjection: false });
     expect(api.host).toBe('0.0.0.0');
-    expect(loadSchedulerConfig(load('scheduler')).env).toBe('local');
+    const scheduler = loadSchedulerConfig(load('scheduler'));
+    expect(scheduler).toMatchObject({
+      env: 'local',
+      connectorsMode: 'fake',
+      shopify: { mode: 'fake' },
+    });
     expect(loadMigrateConfig(load('migrate')).rolePasswords.api_rw.length).toBeGreaterThanOrEqual(
       43,
     );

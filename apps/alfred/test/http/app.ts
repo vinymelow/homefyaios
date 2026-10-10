@@ -46,7 +46,10 @@ export interface TestAppOptions {
   env?: Record<string, string>;
   /** Banco já existente (para compartilhar entre aplicações do mesmo teste). Padrão: cria um novo. */
   db?: TestDatabase;
-  extra?: Pick<ServerDeps, 'grantsCacheMs' | 'configure' | 'authLimiter' | 'stream'>;
+  extra?: Pick<
+    ServerDeps,
+    'grantsCacheMs' | 'configure' | 'authLimiter' | 'webhookLimiter' | 'stream'
+  >;
 }
 
 export const TEST_ORIGIN = 'http://localhost:3000';
@@ -63,7 +66,11 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const logger = createLogger({
     level: config.logLevel,
     destination: log,
-    secrets: [config.sessionSecret, ...passwordsOf(config.databaseUrl)],
+    secrets: [
+      config.sessionSecret,
+      config.shopify.clientSecret,
+      ...passwordsOf(config.databaseUrl),
+    ],
     service: 'api-test',
   });
   const pool = createPool(config.databaseUrl, { max: 6, applicationName: 'test-api' });
@@ -73,6 +80,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     logger,
     // Limite folgado por padrão: os fluxos de teste fazem muitas chamadas seguidas do mesmo IP.
     authLimiter: createRateLimiter({ windowMs: 60_000, max: 10_000 }),
+    webhookLimiter: createRateLimiter({ windowMs: 60_000, max: 10_000 }),
     ...options.extra,
   });
   return {

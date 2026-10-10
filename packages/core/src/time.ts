@@ -203,3 +203,18 @@ export function nextLocalTime(hm: string, tz: string, after: Date): Date {
   if (candidate.getTime() > after.getTime()) return candidate;
   return localToUtc({ ...parseLocalDate(addDays(today, 1)), hour, minute }, tz);
 }
+
+/**
+ * Ocorrência mais recente, no instante `upTo` ou antes (inclusive), do horário `HH:MM` no relógio de `tz`. É a outra
+ * metade de `nextLocalTime`: o agendador diário usa esta para saber qual execução já venceu, mesmo que o processo tenha
+ * ficado fora do ar na hora marcada.
+ */
+export function latestLocalTime(hm: string, tz: string, upTo: Date): Date {
+  const minutes = parseHm(hm);
+  const hour = Math.floor(minutes / 60);
+  const minute = minutes % 60;
+  const today = localDate(upTo, tz);
+  const candidate = localToUtc({ ...parseLocalDate(today), hour, minute }, tz);
+  if (candidate.getTime() <= upTo.getTime()) return candidate;
+  return localToUtc({ ...parseLocalDate(addDays(today, -1)), hour, minute }, tz);
+}

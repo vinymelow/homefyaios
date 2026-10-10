@@ -61,6 +61,8 @@ const files = {
     'JARVIS_ORIGIN=http://localhost:3000',
     'WEBAUTHN_RP_ID=localhost',
     `SESSION_SECRET=${secret(48)}`,
+    // Assina os webhooks da Shopify FALSA nos testes (a loja real tem o dela, cifrado com sops).
+    `SHOPIFY_CLIENT_SECRET=${secret(32)}`,
   ],
   'scheduler.env': [...common, `DATABASE_URL=${url('scheduler_rw', password.scheduler_rw)}`],
   'jarvis.env': ['ALFRED_INTERNAL_URL=http://alfred-api:3001'],

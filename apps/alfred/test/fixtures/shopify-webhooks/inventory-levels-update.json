@@ -1,0 +1,7 @@
+{
+  "inventory_item_id": 43000000000800,
+  "location_id": 71000000000001,
+  "available": 36,
+  "updated_at": "2026-10-10T08:20:00-06:00",
+  "admin_graphql_api_id": "gid://shopify/InventoryLevel/90000000000001?inventory_item_id=43000000000800"
+}

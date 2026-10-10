@@ -17,6 +17,7 @@ import {
   ValidationError,
 } from '@homefy/core';
 import { ROLE_NAMES, type RoleName } from '@homefy/db';
+import { SHOP_DOMAIN_PATTERN, SHOPIFY_API_VERSION } from './connectors/shopify/version';
 import type { LogLevel } from './lib/log';
 import { findWriteCredentials } from './security/write-credentials';
 
@@ -42,6 +43,12 @@ const LOG_LEVELS: readonly LogLevel[] = [
 /** Segredo de sessão de desenvolvimento: só vale em `ALFRED_ENV=local`. Nunca em staging ou produção. */
 export const LOCAL_SESSION_SECRET = 'local-development-only-session-secret-do-not-use-elsewhere';
 
+/** O client secret da Shopify de desenvolvimento (assina os webhooks de teste): só vale em `ALFRED_ENV=local`. */
+export const LOCAL_SHOPIFY_CLIENT_SECRET = 'local-development-only-shopify-client-secret-not-real';
+
+/** A loja da Shopify FALSA (68 produtos sintéticos): de quem os webhooks locais dizem vir. */
+export const FAKE_SHOP_DOMAIN_DEFAULT = 'homefy-fixture.myshopify.com';
+
 export interface ApiConfig {
   env: AlfredEnv;
   nodeEnv: NodeEnv;
@@ -57,8 +64,17 @@ export interface ApiConfig {
   sessionSecret: string;
   timeZones: { store: string; operator: string };
   connectorsMode: ConnectorsMode;
+  /** Como a API confere os webhooks da Shopify (T-103). */
+  shopify: ShopifyWebhookConfig;
   allowTestInjection: boolean;
   logLevel: LogLevel;
+}
+
+export interface ShopifyWebhookConfig {
+  /** O client secret do app: com ele a Shopify assina cada webhook (HMAC-SHA256). Contém segredo: nunca registrar. */
+  clientSecret: string;
+  /** Só webhooks desta loja (`X-Shopify-Shop-Domain`) são aceitos. */
+  shopDomain: string;
 }
 
 export class ConfigError extends ValidationError {
@@ -134,13 +150,70 @@ const databaseUrlOf = (env: Env, problems: string[]): string | undefined => {
   return value;
 };
 
+type EnvironmentBase = ReturnType<typeof readEnvironment>;
+
+/** INV-013, igual em todos os processos: padrão `fake`; `real` só em staging e produção; produção EXIGE `real`. */
+function readConnectorsMode(base: EnvironmentBase, problems: string[]): ConnectorsMode {
+  const mode = base.oneOf('CONNECTORS_MODE', CONNECTORS_MODES) ?? 'fake';
+  if (mode === 'real' && (base.isLocal || base.nodeEnv === 'test')) {
+    problems.push('CONNECTORS_MODE=real não é permitido em ambiente local nem em testes (INV-013)');
+  }
+  if (base.env === 'production' && mode !== 'real') {
+    problems.push('ALFRED_ENV=production exige CONNECTORS_MODE=real explícito (INV-013)');
+  }
+  return mode;
+}
+
+/**
+ * Webhooks da Shopify na API (T-103). Com conectores reais, o client secret e a loja são obrigatórios e explícitos (um
+ * webhook sem verificação é uma porta aberta na internet); em desenvolvimento valem o segredo local e a loja falsa.
+ */
+function readShopifyWebhooks(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  problems: string[],
+): ShopifyWebhookConfig {
+  const configuredDomain = base.get('SHOPIFY_SHOP_DOMAIN');
+  const configuredSecret = base.get('SHOPIFY_CLIENT_SECRET');
+  // Modo real num ambiente que não o admite já foi recusado por `readConnectorsMode`: não empilha problemas por cima.
+  const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
+
+  let shopDomain = configuredDomain ?? (real ? undefined : FAKE_SHOP_DOMAIN_DEFAULT);
+  if (shopDomain === undefined) {
+    problems.push('SHOPIFY_SHOP_DOMAIN é obrigatória com CONNECTORS_MODE=real');
+  } else if (!SHOP_DOMAIN_PATTERN.test(shopDomain)) {
+    problems.push('SHOPIFY_SHOP_DOMAIN deve ser <loja>.myshopify.com');
+    shopDomain = FAKE_SHOP_DOMAIN_DEFAULT;
+  }
+
+  if (real) {
+    const version = base.get('SHOPIFY_API_VERSION');
+    if (version === undefined) {
+      problems.push('SHOPIFY_API_VERSION é obrigatória com CONNECTORS_MODE=real');
+    } else if (version !== SHOPIFY_API_VERSION) {
+      problems.push(`SHOPIFY_API_VERSION deve ser ${SHOPIFY_API_VERSION} (versão fixada, ADR-010)`);
+    }
+  }
+
+  let clientSecret = configuredSecret ?? (base.isLocal ? LOCAL_SHOPIFY_CLIENT_SECRET : undefined);
+  if (clientSecret === undefined) {
+    problems.push(`SHOPIFY_CLIENT_SECRET é obrigatória em ALFRED_ENV=${base.env}`);
+    clientSecret = '';
+  } else if (clientSecret.length < 16) {
+    problems.push('SHOPIFY_CLIENT_SECRET deve ter ao menos 16 caracteres');
+  } else if (!base.isLocal && clientSecret === LOCAL_SHOPIFY_CLIENT_SECRET) {
+    problems.push(`SHOPIFY_CLIENT_SECRET de desenvolvimento não vale em ALFRED_ENV=${base.env}`);
+  }
+  return { clientSecret, shopDomain: shopDomain ?? FAKE_SHOP_DOMAIN_DEFAULT };
+}
+
 const HOSTNAME = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/;
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
 export function loadApiConfig(env: Env = process.env): ApiConfig {
   const problems: string[] = [];
   const base = readEnvironment(env, 'alfred-api', problems);
-  const { get, oneOf, nodeEnv, isLocal, logLevel } = base;
+  const { get, nodeEnv, isLocal, logLevel } = base;
   const env_ = base.env;
   const isProduction = env_ === 'production';
 
@@ -261,13 +334,8 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
   };
 
   // --- Conectores e injeção de teste (INV-013, INV-017) -------------------------------------------
-  const connectorsMode = oneOf('CONNECTORS_MODE', CONNECTORS_MODES) ?? 'fake';
-  if (connectorsMode === 'real' && (isLocal || nodeEnv === 'test')) {
-    problems.push('CONNECTORS_MODE=real não é permitido em ambiente local nem em testes (INV-013)');
-  }
-  if (isProduction && connectorsMode !== 'real') {
-    problems.push('ALFRED_ENV=production exige CONNECTORS_MODE=real explícito (INV-013)');
-  }
+  const connectorsMode = readConnectorsMode(base, problems);
+  const shopify = readShopifyWebhooks(base, connectorsMode, problems);
 
   const allowTestInjection = ((): boolean => {
     const raw = get('ALLOW_TEST_INJECTION');
@@ -300,6 +368,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     sessionSecret: sessionSecret as string,
     timeZones: Object.freeze(timeZones),
     connectorsMode,
+    shopify: Object.freeze(shopify),
     allowTestInjection,
     logLevel,
   });
@@ -315,7 +384,106 @@ export interface SchedulerConfig {
   healthchecksPingUrl: string | null;
   /** De quanto em quanto tempo o sinal de vida sai. Padrão: 300 s (§17.4). */
   heartbeatIntervalSeconds: number;
+  /** INV-013: `fake` por padrão; `real` só em staging e produção. */
+  connectorsMode: ConnectorsMode;
+  shopify: ShopifyReadConfig;
+  catalog: CatalogConfig;
   logLevel: LogLevel;
+}
+
+/**
+ * O que o scheduler precisa para LER a Shopify (ADR-032, IMPLEMENTATION.md §4.2). Só o token de LEITURA: uma variável
+ * terminada em `_WRITE` derruba o boot (INV-001), e o leitor ainda confere os escopos do token a cada sincronização.
+ */
+export type ShopifyReadConfig =
+  | { mode: 'fake' }
+  | {
+      mode: 'real';
+      shopDomain: string;
+      apiVersion: typeof SHOPIFY_API_VERSION;
+      /** Contém segredo: nunca registrar. */
+      tokenRead: string;
+    };
+
+export interface CatalogConfig {
+  /** Produtos por página na leitura do catálogo (a Shopify limita o custo por consulta; ver `queries.ts`). */
+  pageSize: number;
+  /** Hora local da LOJA (`HH:MM`) em que a reconciliação noturna roda. */
+  reconcileAt: string;
+  /**
+   * Acima desta fração de produtos sumindo de uma vez, a sincronização RECUSA marcar remoções: uma lista truncada da
+   * Shopify não pode "remover" a loja inteira do espelho (INV-011).
+   */
+  maxRemovedRatio: number;
+}
+
+export const DEFAULT_CATALOG_CONFIG: CatalogConfig = Object.freeze({
+  pageSize: 25,
+  reconcileAt: '03:00',
+  maxRemovedRatio: 0.5,
+});
+
+function readShopifyRead(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  problems: string[],
+): ShopifyReadConfig {
+  if (mode !== 'real' || base.isLocal || base.nodeEnv === 'test') return { mode: 'fake' };
+  const shopDomain = base.get('SHOPIFY_SHOP_DOMAIN');
+  if (shopDomain === undefined) {
+    problems.push('SHOPIFY_SHOP_DOMAIN é obrigatória com CONNECTORS_MODE=real');
+  } else if (!SHOP_DOMAIN_PATTERN.test(shopDomain)) {
+    problems.push('SHOPIFY_SHOP_DOMAIN deve ser <loja>.myshopify.com');
+  }
+  const version = base.get('SHOPIFY_API_VERSION');
+  if (version === undefined) {
+    problems.push('SHOPIFY_API_VERSION é obrigatória com CONNECTORS_MODE=real');
+  } else if (version !== SHOPIFY_API_VERSION) {
+    problems.push(`SHOPIFY_API_VERSION deve ser ${SHOPIFY_API_VERSION} (versão fixada, ADR-010)`);
+  }
+  const tokenRead = base.get('SHOPIFY_TOKEN_READ');
+  if (tokenRead === undefined) {
+    problems.push('SHOPIFY_TOKEN_READ é obrigatória com CONNECTORS_MODE=real');
+  }
+  return {
+    mode: 'real',
+    shopDomain: shopDomain ?? '',
+    apiVersion: SHOPIFY_API_VERSION,
+    tokenRead: tokenRead ?? '',
+  };
+}
+
+function readCatalog(base: EnvironmentBase, problems: string[]): CatalogConfig {
+  const pageSize = ((): number => {
+    const raw = base.get('CATALOG_PAGE_SIZE');
+    if (raw === undefined) return DEFAULT_CATALOG_CONFIG.pageSize;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 250) {
+      problems.push('CATALOG_PAGE_SIZE deve ser um inteiro entre 1 e 250');
+      return DEFAULT_CATALOG_CONFIG.pageSize;
+    }
+    return n;
+  })();
+  const reconcileAt = ((): string => {
+    const raw = base.get('CATALOG_RECONCILE_AT');
+    if (raw === undefined) return DEFAULT_CATALOG_CONFIG.reconcileAt;
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(raw)) {
+      problems.push('CATALOG_RECONCILE_AT deve ser HH:MM (24 h, fuso da loja)');
+      return DEFAULT_CATALOG_CONFIG.reconcileAt;
+    }
+    return raw;
+  })();
+  const maxRemovedRatio = ((): number => {
+    const raw = base.get('CATALOG_MAX_REMOVED_RATIO');
+    if (raw === undefined) return DEFAULT_CATALOG_CONFIG.maxRemovedRatio;
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n <= 0 || n > 1) {
+      problems.push('CATALOG_MAX_REMOVED_RATIO deve ser um número maior que 0 e até 1');
+      return DEFAULT_CATALOG_CONFIG.maxRemovedRatio;
+    }
+    return n;
+  })();
+  return { pageSize, reconcileAt, maxRemovedRatio };
 }
 
 /** Configuração do `alfred-scheduler`: despachante do Ledger, supervisão da fila e (depois) agendamentos. */
@@ -362,6 +530,16 @@ export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
     return n;
   })();
 
+  // --- Conectores e catálogo (INV-013, ADR-032) -----------------------------------------------------
+  const connectorsMode = readConnectorsMode(base, problems);
+  if (connectorsMode === 'record') {
+    problems.push(
+      'CONNECTORS_MODE=record ainda não é suportado pelo alfred-scheduler: o gravador de fixtures só existe a partir do M6',
+    );
+  }
+  const shopify = readShopifyRead(base, connectorsMode, problems);
+  const catalog = readCatalog(base, problems);
+
   if (problems.length > 0) throw new ConfigError(problems);
   return Object.freeze({
     env: base.env,
@@ -370,6 +548,9 @@ export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
     timeZones: Object.freeze(timeZones),
     healthchecksPingUrl: ping ?? null,
     heartbeatIntervalSeconds,
+    connectorsMode,
+    shopify: Object.freeze(shopify),
+    catalog: Object.freeze(catalog),
     logLevel: base.logLevel,
   });
 }
@@ -442,6 +623,7 @@ export function describeConfig(config: ApiConfig): Record<string, unknown> {
     rpId: config.webauthn.rpId,
     timeZones: config.timeZones,
     connectorsMode: config.connectorsMode,
+    shopifyShop: config.shopify.shopDomain,
     allowTestInjection: config.allowTestInjection,
     logLevel: config.logLevel,
   };

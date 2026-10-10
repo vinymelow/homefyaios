@@ -10,14 +10,14 @@ Nenhum segredo vive no repositório em texto puro (INV-008). Aqui há três tipo
 
 ## O que cada processo recebe (IMPLEMENTATION.md §4.2)
 
-| Arquivo         | Processo           | Recebe                                                                         | Nunca recebe                                              |
-| --------------- | ------------------ | ------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| `postgres.env`  | Postgres           | senha do administrador                                                         |                                                           |
-| `migrate.env`   | `alfred migrate`   | senha do administrador **e** a senha de cada papel (é quem as define)          | tokens de plataforma                                      |
-| `api.env`       | `alfred-api`       | senha do papel `api_rw`, segredo de sessão, segredos de verificação de webhook | credencial de escrita (`*_WRITE`), senha do administrador |
-| `scheduler.env` | `alfred-scheduler` | senha do papel `scheduler_rw`, URL do healthchecks.io                          | tokens externos                                           |
-| `jarvis.env`    | Jarvis             | endereço interno da Alfred                                                     | qualquer segredo                                          |
-| `caddy.env`     | Caddy              | nomes de host e IP da Tailscale (não são segredos)                             |                                                           |
+| Arquivo         | Processo           | Recebe                                                                                       | Nunca recebe                                              |
+| --------------- | ------------------ | -------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `postgres.env`  | Postgres           | senha do administrador                                                                       |                                                           |
+| `migrate.env`   | `alfred migrate`   | senha do administrador **e** a senha de cada papel (é quem as define)                        | tokens de plataforma                                      |
+| `api.env`       | `alfred-api`       | senha do papel `api_rw`, segredo de sessão, segredos de verificação de webhook               | credencial de escrita (`*_WRITE`), senha do administrador |
+| `scheduler.env` | `alfred-scheduler` | senha do papel `scheduler_rw`, URL do healthchecks.io, token de LEITURA da Shopify (ADR-032) | credencial de escrita (`*_WRITE`)                         |
+| `jarvis.env`    | Jarvis             | endereço interno da Alfred                                                                   | qualquer segredo                                          |
+| `caddy.env`     | Caddy              | nomes de host e IP da Tailscale (não são segredos)                                           |                                                           |
 
 Os arquivos de `alfred-agents` (M2) e `alfred-executor` (M3) entram com os marcos deles. **Só** o do executor terá
 variáveis terminadas em `_WRITE` (INV-001); o teste `tools/test/infra.test.ts` e o próprio boot de cada processo recusam

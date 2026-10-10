@@ -1,0 +1,29 @@
+{
+  "id": 8800000000001,
+  "order_id": 6200000000001,
+  "created_at": "2026-10-11T10:00:00-06:00",
+  "note": "cliente desistiu",
+  "user_id": 1,
+  "refund_line_items": [
+    { "id": 1, "quantity": 1, "line_item_id": 1, "subtotal": 24.99, "total_tax": 0 }
+  ],
+  "transactions": [
+    {
+      "id": 9900000000001,
+      "order_id": 6200000000001,
+      "kind": "refund",
+      "status": "success",
+      "amount": "24.99",
+      "currency": "USD"
+    },
+    {
+      "id": 9900000000002,
+      "order_id": 6200000000001,
+      "kind": "refund",
+      "status": "failure",
+      "amount": "10.00",
+      "currency": "USD"
+    }
+  ],
+  "admin_graphql_api_id": "gid://shopify/Refund/8800000000001"
+}

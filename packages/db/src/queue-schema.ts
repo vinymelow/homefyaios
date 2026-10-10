@@ -8,9 +8,43 @@ import type { Pool } from './client';
 
 export const QUEUE_SCHEMA = 'pgboss';
 
+/** Uma fila com a política de tentativas dos seus jobs (o que um job que falha faz: tenta de novo, quando, quantas vezes). */
+export interface QueueSpec {
+  name: string;
+  /**
+   * Quantos jobs a fila aceita ao mesmo tempo. `standard` (padrão): quantos chegarem. `short`: no máximo UM job esperando
+   * (um pedido novo, enquanto outro espera, é recusado: serve a "sincronize" repetido). `singleton`, `stately` e
+   * `exclusive` limitam também os ativos. NÃO muda depois que a fila existe: trocar exige recriá-la.
+   */
+  policy?: 'standard' | 'short' | 'singleton' | 'stately' | 'exclusive';
+  /** Quantas vezes um job que falhou é tentado de novo antes de ser dado como falho. Padrão do pg-boss: 2. */
+  retryLimit?: number;
+  /** Espera entre tentativas, em segundos (a base, quando há `retryBackoff`). Padrão: 0. */
+  retryDelaySeconds?: number;
+  /** Espera exponencial: `retryDelaySeconds` dobra a cada tentativa. */
+  retryBackoff?: boolean;
+  /** Teto da espera exponencial, em segundos. */
+  retryDelayMaxSeconds?: number;
+  /** Quanto um job pode ficar em execução antes de ser dado como falho e tentado de novo. Padrão: 900. */
+  expireInSeconds?: number;
+}
+
 export interface QueueSchemaOptions {
-  /** Filas a garantir (idempotente). Vêm das assinaturas e dos workers da Alfred. */
-  queues?: readonly string[];
+  /** Filas a garantir (idempotente), só pelo nome ou com a política de tentativas. Vêm das assinaturas e dos workers. */
+  queues?: readonly (string | QueueSpec)[];
+}
+
+/** Os nomes das opções do pg-boss; só o que foi informado vai (o resto fica no padrão dele). */
+function queueOptions(spec: QueueSpec) {
+  return {
+    ...(spec.retryLimit === undefined ? {} : { retryLimit: spec.retryLimit }),
+    ...(spec.retryDelaySeconds === undefined ? {} : { retryDelay: spec.retryDelaySeconds }),
+    ...(spec.retryBackoff === undefined ? {} : { retryBackoff: spec.retryBackoff }),
+    ...(spec.retryDelayMaxSeconds === undefined
+      ? {}
+      : { retryDelayMax: spec.retryDelayMaxSeconds }),
+    ...(spec.expireInSeconds === undefined ? {} : { expireInSeconds: spec.expireInSeconds }),
+  };
 }
 
 export async function installQueueSchema(
@@ -36,7 +70,16 @@ export async function installQueueSchema(
   });
   await boss.start();
   try {
-    for (const queue of options.queues ?? []) await boss.createQueue(queue);
+    for (const entry of options.queues ?? []) {
+      const spec: QueueSpec = typeof entry === 'string' ? { name: entry } : entry;
+      const queueOpts = queueOptions(spec);
+      await boss.createQueue(spec.name, {
+        ...queueOpts,
+        ...(spec.policy === undefined ? {} : { policy: spec.policy }),
+      });
+      // Criar não muda uma fila que já existe: reaplicar a política garante que o código e o banco concordam.
+      if (Object.keys(queueOpts).length > 0) await boss.updateQueue(spec.name, queueOpts);
+    }
   } finally {
     await boss.stop({ close: false, graceful: true });
   }

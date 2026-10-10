@@ -7,12 +7,19 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createPool, ROLE_NAMES, verifyGrants, type RoleName } from '@homefy/db';
+import {
+  createPool,
+  installQueueSchema,
+  ROLE_NAMES,
+  verifyGrants,
+  type RoleName,
+} from '@homefy/db';
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
 import { testRolePassword } from '@homefy/db/testing/constants';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildAlfred, entryPoints } from '../build';
 import { rolePasswordVariable } from '../src/config';
+import { allQueueSpecs } from '../src/queues';
 import { emitSample, runCli, startProcess, waitFor } from './helpers';
 
 let outdir: string;
@@ -24,6 +31,7 @@ beforeAll(async () => {
   dist = join(outdir, 'dist');
   await buildAlfred(dist);
   db = await createTestDatabase();
+  await installQueueSchema(db.admin, { queues: allQueueSpecs() }); // o migrador cria as filas; aqui, o teste
 }, 180_000);
 afterAll(async () => {
   await db?.close();

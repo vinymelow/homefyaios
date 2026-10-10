@@ -9,6 +9,7 @@ import {
   ConfigError,
   describeConfig,
   LOCAL_SESSION_SECRET,
+  LOCAL_SHOPIFY_CLIENT_SECRET,
   loadApiConfig,
   loadMigrateConfig,
   loadSchedulerConfig,
@@ -17,6 +18,13 @@ import {
 
 const DB = 'postgres://api_rw:senha-do-banco@db:5432/homefy';
 const SECRET = 'x'.repeat(48);
+
+/** O que a API precisa para verificar os webhooks da Shopify com conectores reais. */
+const SHOPIFY_REAL = {
+  SHOPIFY_SHOP_DOMAIN: 'homefy.myshopify.com',
+  SHOPIFY_API_VERSION: '2026-10',
+  SHOPIFY_CLIENT_SECRET: `shpss_${'k'.repeat(32)}`,
+};
 
 /** Ambiente mínimo de produção: tudo explícito. */
 const production = {
@@ -28,6 +36,7 @@ const production = {
   WEBAUTHN_RP_ID: 'hq.example.ts.net',
   SESSION_SECRET: SECRET,
   CONNECTORS_MODE: 'real',
+  ...SHOPIFY_REAL,
 };
 
 const stagingBits = {
@@ -35,6 +44,7 @@ const stagingBits = {
   JARVIS_ORIGIN: 'https://hq-staging.example.ts.net',
   WEBAUTHN_RP_ID: 'hq-staging.example.ts.net',
   SESSION_SECRET: SECRET,
+  ...SHOPIFY_REAL,
 };
 
 const problemsOf = (env: Record<string, string | undefined>): readonly string[] => {
@@ -135,8 +145,72 @@ describe('homologação', () => {
         'ALFRED_PUBLIC_URL é obrigatória em ALFRED_ENV=staging',
         'WEBAUTHN_RP_ID é obrigatória em ALFRED_ENV=staging',
         'SESSION_SECRET é obrigatória em ALFRED_ENV=staging',
+        'SHOPIFY_CLIENT_SECRET é obrigatória em ALFRED_ENV=staging',
       ]),
     );
+  });
+});
+
+describe('webhooks da Shopify na API (T-103)', () => {
+  it('em desenvolvimento: segredo local e a loja falsa, sem configurar nada', () => {
+    const config = loadApiConfig({ DATABASE_URL: DB });
+    expect(config.shopify).toEqual({
+      clientSecret: LOCAL_SHOPIFY_CLIENT_SECRET,
+      shopDomain: 'homefy-fixture.myshopify.com',
+    });
+  });
+
+  it('com conectores reais exige a loja, a versão FIXADA e o client secret (e nunca o de desenvolvimento)', () => {
+    const staging = { NODE_ENV: 'production', ALFRED_ENV: 'staging', DATABASE_URL: DB };
+    const {
+      SHOPIFY_SHOP_DOMAIN: _d,
+      SHOPIFY_API_VERSION: _v,
+      SHOPIFY_CLIENT_SECRET: _s,
+      ...bits
+    } = { ...stagingBits, ...SHOPIFY_REAL };
+    expect(problemsOf({ ...staging, ...bits, CONNECTORS_MODE: 'real' })).toEqual([
+      'SHOPIFY_SHOP_DOMAIN é obrigatória com CONNECTORS_MODE=real',
+      'SHOPIFY_API_VERSION é obrigatória com CONNECTORS_MODE=real',
+      'SHOPIFY_CLIENT_SECRET é obrigatória em ALFRED_ENV=staging',
+    ]);
+    expect(
+      problemsOf({
+        ...staging,
+        ...stagingBits,
+        CONNECTORS_MODE: 'real',
+        SHOPIFY_API_VERSION: '2025-07',
+      }),
+    ).toEqual(['SHOPIFY_API_VERSION deve ser 2026-10 (versão fixada, ADR-010)']);
+    expect(
+      problemsOf({
+        ...staging,
+        ...stagingBits,
+        CONNECTORS_MODE: 'real',
+        SHOPIFY_CLIENT_SECRET: LOCAL_SHOPIFY_CLIENT_SECRET,
+      }),
+    ).toEqual(['SHOPIFY_CLIENT_SECRET de desenvolvimento não vale em ALFRED_ENV=staging']);
+    expect(
+      problemsOf({
+        ...staging,
+        ...stagingBits,
+        CONNECTORS_MODE: 'real',
+        SHOPIFY_CLIENT_SECRET: 'curto',
+      }),
+    ).toEqual(['SHOPIFY_CLIENT_SECRET deve ter ao menos 16 caracteres']);
+    expect(
+      problemsOf({
+        ...staging,
+        ...stagingBits,
+        CONNECTORS_MODE: 'real',
+        SHOPIFY_SHOP_DOMAIN: 'x.evil.com',
+      }),
+    ).toEqual(['SHOPIFY_SHOP_DOMAIN deve ser <loja>.myshopify.com']);
+  });
+
+  it('o client secret nunca aparece no resumo de partida', () => {
+    const summary = JSON.stringify(describeConfig(loadApiConfig(production)));
+    expect(summary).not.toContain(SHOPIFY_REAL.SHOPIFY_CLIENT_SECRET);
+    expect(summary).toContain('homefy.myshopify.com');
   });
 });
 
@@ -270,6 +344,13 @@ describe('validações de formato', () => {
 
 describe('alfred-scheduler', () => {
   const SCHED_DB = 'postgres://scheduler_rw:senha@db:5432/homefy';
+  /** O que a produção precisa para o scheduler ler a Shopify de verdade (token de LEITURA). */
+  const REAL_SHOPIFY = {
+    CONNECTORS_MODE: 'real',
+    SHOPIFY_SHOP_DOMAIN: 'homefy.myshopify.com',
+    SHOPIFY_API_VERSION: '2026-10',
+    SHOPIFY_TOKEN_READ: 'shpat_token_de_leitura_longo_0123456789',
+  };
   const schedulerProblems = (env: Record<string, string | undefined>): readonly string[] => {
     try {
       loadSchedulerConfig(env);
@@ -285,13 +366,16 @@ describe('alfred-scheduler', () => {
       env: 'local',
       timeZones: { store: 'America/Denver', operator: 'Europe/Lisbon' },
       healthchecksPingUrl: null,
+      connectorsMode: 'fake',
+      shopify: { mode: 'fake' },
+      catalog: { pageSize: 25, reconcileAt: '03:00', maxRemovedRatio: 0.5 },
       logLevel: 'info',
     });
     expect(schedulerProblems({})).toEqual(['DATABASE_URL é obrigatória']);
   });
 
   it('produção exige o sinal de vida externo (https) e ALFRED_ENV explícito', () => {
-    const base = { NODE_ENV: 'production', DATABASE_URL: SCHED_DB };
+    const base = { NODE_ENV: 'production', DATABASE_URL: SCHED_DB, ...REAL_SHOPIFY };
     expect(schedulerProblems(base)).toContain(
       'ALFRED_ENV é obrigatória quando NODE_ENV=production (local, staging ou production)',
     );
@@ -325,6 +409,95 @@ describe('alfred-scheduler', () => {
         schedulerProblems({ DATABASE_URL: SCHED_DB, HEARTBEAT_INTERVAL_SECONDS: bad }),
         bad,
       ).toEqual(['HEARTBEAT_INTERVAL_SECONDS deve ser um inteiro entre 10 e 3600']);
+    }
+  });
+
+  it('INV-013 · padrão fake; real só em staging e produção; produção exige real explícito', () => {
+    expect(schedulerProblems({ DATABASE_URL: SCHED_DB, ...REAL_SHOPIFY })).toEqual([
+      'CONNECTORS_MODE=real não é permitido em ambiente local nem em testes (INV-013)',
+    ]);
+    expect(
+      schedulerProblems({
+        NODE_ENV: 'production',
+        ALFRED_ENV: 'production',
+        DATABASE_URL: SCHED_DB,
+        HEALTHCHECKS_PING_URL: 'https://hc-ping.com/abc',
+      }),
+    ).toEqual(['ALFRED_ENV=production exige CONNECTORS_MODE=real explícito (INV-013)']);
+    const staging = loadSchedulerConfig({
+      NODE_ENV: 'production',
+      ALFRED_ENV: 'staging',
+      DATABASE_URL: SCHED_DB,
+      ...REAL_SHOPIFY,
+    });
+    expect(staging.shopify).toEqual({
+      mode: 'real',
+      shopDomain: 'homefy.myshopify.com',
+      apiVersion: '2026-10',
+      tokenRead: REAL_SHOPIFY.SHOPIFY_TOKEN_READ,
+    });
+  });
+
+  it('modo real exige a loja, a versão FIXADA e o token de leitura (ADR-010, INV-007)', () => {
+    const staging = { NODE_ENV: 'production', ALFRED_ENV: 'staging', DATABASE_URL: SCHED_DB };
+    expect(schedulerProblems({ ...staging, CONNECTORS_MODE: 'real' })).toEqual([
+      'SHOPIFY_SHOP_DOMAIN é obrigatória com CONNECTORS_MODE=real',
+      'SHOPIFY_API_VERSION é obrigatória com CONNECTORS_MODE=real',
+      'SHOPIFY_TOKEN_READ é obrigatória com CONNECTORS_MODE=real',
+    ]);
+    expect(
+      schedulerProblems({ ...staging, ...REAL_SHOPIFY, SHOPIFY_API_VERSION: '2026-07' }),
+    ).toEqual(['SHOPIFY_API_VERSION deve ser 2026-10 (versão fixada, ADR-010)']);
+    for (const bad of [
+      'evil.example.com',
+      'homefy.myshopify.com.evil.com',
+      'https://homefy.myshopify.com',
+    ]) {
+      expect(
+        schedulerProblems({ ...staging, ...REAL_SHOPIFY, SHOPIFY_SHOP_DOMAIN: bad }),
+        bad,
+      ).toEqual(['SHOPIFY_SHOP_DOMAIN deve ser <loja>.myshopify.com']);
+    }
+  });
+
+  it('em modo fake as variáveis da Shopify são ignoradas (nada real é tocado)', () => {
+    const config = loadSchedulerConfig({
+      DATABASE_URL: SCHED_DB,
+      SHOPIFY_SHOP_DOMAIN: 'homefy.myshopify.com',
+      SHOPIFY_TOKEN_READ: 'shpat_token_de_leitura_longo_0123456789',
+    });
+    expect(config.shopify).toEqual({ mode: 'fake' });
+    expect(JSON.stringify(config)).not.toContain('shpat_');
+  });
+
+  it('o gravador de fixtures (record) ainda não existe no scheduler', () => {
+    expect(schedulerProblems({ DATABASE_URL: SCHED_DB, CONNECTORS_MODE: 'record' })).toEqual([
+      'CONNECTORS_MODE=record ainda não é suportado pelo alfred-scheduler: o gravador de fixtures só existe a partir do M6',
+    ]);
+  });
+
+  it('parâmetros do catálogo são configuração, com limites', () => {
+    expect(
+      loadSchedulerConfig({
+        DATABASE_URL: SCHED_DB,
+        CATALOG_PAGE_SIZE: '10',
+        CATALOG_RECONCILE_AT: '04:30',
+        CATALOG_MAX_REMOVED_RATIO: '0.2',
+      }).catalog,
+    ).toEqual({ pageSize: 10, reconcileAt: '04:30', maxRemovedRatio: 0.2 });
+    for (const [name, bad] of [
+      ['CATALOG_PAGE_SIZE', '0'],
+      ['CATALOG_PAGE_SIZE', '251'],
+      ['CATALOG_PAGE_SIZE', 'x'],
+      ['CATALOG_RECONCILE_AT', '3am'],
+      ['CATALOG_RECONCILE_AT', '24:00'],
+      ['CATALOG_MAX_REMOVED_RATIO', '0'],
+      ['CATALOG_MAX_REMOVED_RATIO', '1.5'],
+    ] as const) {
+      expect(
+        schedulerProblems({ DATABASE_URL: SCHED_DB, [name]: bad }),
+        `${name}=${bad}`,
+      ).toHaveLength(1);
     }
   });
 

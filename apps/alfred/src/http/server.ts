@@ -18,6 +18,7 @@ import { createRateLimiter, type RateLimiter } from './rate-limit';
 import { registerAuthRoutes } from './routes/auth';
 import { registerKillswitchRoutes } from './routes/killswitch';
 import { registerOverviewRoutes } from './routes/overview';
+import { registerShopifyWebhookRoutes } from './routes/shopify-webhooks';
 import { registerStreamRoutes, type StreamRouteDeps } from './routes/stream';
 import { registerTestEventRoutes } from './routes/test-events';
 
@@ -46,6 +47,8 @@ export interface ServerDeps {
     hubSweepMs?: number;
     hubOverlapSeqs?: number;
   };
+  /** Limitador por IP do webhook da Shopify (padrão: 300 por minuto por IP). Os testes injetam o seu. */
+  webhookLimiter?: RateLimiter;
   /** Gancho para registrar rotas a mais antes de a aplicação ficar pronta (usado pelos testes). */
   configure?: (app: FastifyInstance) => void | Promise<void>;
 }
@@ -99,6 +102,14 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       origin: deps.config.jarvisOrigin,
     },
     limiter: deps.authLimiter ?? createRateLimiter({ windowMs: 60_000, max: 20 }),
+  });
+
+  // Webhooks da Shopify (T-103): públicos pela borda, autenticados pela assinatura, FORA de /api (sem sessão nem CSRF).
+  registerShopifyWebhookRoutes(app, {
+    pool: deps.pool,
+    clientSecret: deps.config.shopify.clientSecret,
+    shopDomain: deps.config.shopify.shopDomain,
+    limiter: deps.webhookLimiter ?? createRateLimiter({ windowMs: 60_000, max: 300 }),
   });
 
   // Tudo em /api exige sessão. O CSRF (global, acima) já rodou antes deste gancho.

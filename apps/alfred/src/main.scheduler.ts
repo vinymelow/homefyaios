@@ -1,11 +1,19 @@
 /**
- * Ponto de entrada do processo `alfred-scheduler` (IMPLEMENTATION.md §4.1, §6.1, §17.4). No M0 ele faz duas coisas:
+ * Ponto de entrada do processo `alfred-scheduler` (IMPLEMENTATION.md §4.1, §6.1, §17.4; ADR-032). Ele:
  *  - DESPACHA o Ledger: lê os eventos novos (LISTEN/NOTIFY + varredura) e cria um job por assinante (INV-022);
- *  - SUPERVISIONA a fila (expira, arquiva e limpa jobs). Só um processo faz isto.
- * Não recebe nenhum token externo (§4.2) e conecta como `scheduler_rw`.
+ *  - SUPERVISIONA a fila (expira, arquiva e limpa jobs). Só um processo faz isto;
+ *  - (M1) SINCRONIZA o catálogo da Shopify: a carga inicial, os webhooks de produto e de estoque e a reconciliação
+ *    noturna, com o token de LEITURA. Nunca recebe uma variável terminada em `_WRITE` (INV-001).
+ * Conecta como `scheduler_rw`, que escreve só as colunas de espelho do catálogo.
  */
 import { createPool } from '@homefy/db';
 import { ConfigError, loadSchedulerConfig } from './config';
+import { createShopifyReaderFor } from './connectors/shopify';
+import { ensureInitialSync } from './jobs/catalog/boot';
+import { CATALOG_QUEUES } from './jobs/catalog/queues';
+import { CatalogSync } from './jobs/catalog/sync';
+import { registerCatalogWorkers } from './jobs/catalog/workers';
+import { DailyScheduler } from './jobs/daily';
 import { Heartbeat } from './jobs/heartbeat';
 import { Dispatcher } from './ledger/dispatcher';
 import { SUBSCRIPTIONS } from './ledger/subscriptions';
@@ -13,6 +21,7 @@ import { createLogger } from './lib/log';
 import { PgBossQueue } from './lib/queue';
 import { createScrubber } from './lib/redact';
 import { installShutdown } from './lib/shutdown';
+import { allQueueSpecs } from './queues';
 
 const SHUTDOWN_GRACE_MS = 20_000;
 
@@ -21,11 +30,12 @@ async function main(): Promise<void> {
   const config = loadSchedulerConfig(); // lança ConfigError com TODOS os problemas
 
   const { password } = new URL(config.databaseUrl);
-  const logger = createLogger({
-    level: config.logLevel,
-    service: 'scheduler',
-    secrets: password ? [decodeURIComponent(password)] : [],
-  });
+  // Tudo o que é segredo neste processo e não pode aparecer em nenhuma linha de log (INV-008).
+  const secrets = [
+    ...(password ? [decodeURIComponent(password)] : []),
+    ...(config.shopify.mode === 'real' ? [config.shopify.tokenRead] : []),
+  ];
+  const logger = createLogger({ level: config.logLevel, service: 'scheduler', secrets });
   shutdown.useLogger(logger);
   const pool = createPool(config.databaseUrl, { max: 8, applicationName: 'alfred-scheduler' });
 
@@ -38,6 +48,8 @@ async function main(): Promise<void> {
 
   const queue = new PgBossQueue({ pool, supervise: true, logger });
   await queue.start();
+  // Toda fila que este processo usa precisa existir (o migrador as cria): melhor recusar subir do que perder jobs.
+  await queue.assertQueues(allQueueSpecs().map((q) => q.name));
   const dispatcher = new Dispatcher({
     pool,
     listenUrl: config.databaseUrl,
@@ -46,6 +58,36 @@ async function main(): Promise<void> {
     logger,
   });
   await dispatcher.start();
+
+  // --- Catálogo (M1): lê a Shopify (a falsa, por padrão; INV-013) e mantém o espelho -----------------
+  const reader = createShopifyReaderFor(config.shopify, {
+    pageSize: config.catalog.pageSize,
+    logger,
+  });
+  const catalog = new CatalogSync({
+    pool,
+    reader,
+    logger,
+    maxRemovedRatio: config.catalog.maxRemovedRatio,
+    secrets,
+  });
+  await registerCatalogWorkers({ jobs: queue, db: pool, sync: catalog, logger });
+  const daily = new DailyScheduler({
+    pool,
+    jobs: queue,
+    logger,
+    schedules: [
+      {
+        name: 'catalog.reconcile',
+        at: config.catalog.reconcileAt,
+        timeZone: config.timeZones.store,
+        queue: CATALOG_QUEUES.sync,
+        data: { kind: 'reconcile', trigger: 'schedule' },
+      },
+    ],
+  });
+  daily.start();
+  await ensureInitialSync(pool, queue, logger);
 
   // Sinal de vida externo: só diz "vivo" se o banco responde e o Ledger está sendo despachado (§17.4).
   const heartbeat =
@@ -67,6 +109,12 @@ async function main(): Promise<void> {
       env: config.env,
       nodeEnv: config.nodeEnv,
       timeZones: config.timeZones,
+      conectores: config.connectorsMode,
+      loja:
+        config.shopify.mode === 'real'
+          ? config.shopify.shopDomain
+          : 'falsa (68 produtos sintéticos)',
+      reconciliacao: `${config.catalog.reconcileAt} (${config.timeZones.store})`,
       heartbeat: heartbeat ? `a cada ${config.heartbeatIntervalSeconds} s` : 'desligado',
     },
     'alfred-scheduler no ar',
@@ -74,6 +122,7 @@ async function main(): Promise<void> {
 
   shutdown.arm(async () => {
     await heartbeat?.stop();
+    await daily.stop();
     await dispatcher.stop();
     await queue.stop();
     await pool.end();

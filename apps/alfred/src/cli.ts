@@ -16,6 +16,7 @@ import { issueBootstrapCode, BOOTSTRAP_TTL_MINUTES } from './auth/bootstrap';
 import { activePasskeys } from './auth/passkeys';
 import { loadApiConfig, loadMigrateConfig } from './config';
 import { createScrubber } from './lib/redact';
+import { allQueueSpecs } from './queues';
 
 const USAGE = [
   'uso: alfred <comando>',
@@ -67,7 +68,10 @@ async function migrate(): Promise<void> {
   const admin = createPool(config.databaseUrl, { max: 2, applicationName: 'alfred-migrate' });
   try {
     const dir = migrationsDir();
-    const applied = await migrateAll(admin, dir === undefined ? {} : { dir });
+    // As filas (com a política de tentativas de cada uma) são DDL: só o administrador as cria. Fila nova no código
+    // exige migrar de novo, e o processo que depende dela recusa subir enquanto ela não existir.
+    const queues = allQueueSpecs();
+    const applied = await migrateAll(admin, { ...(dir === undefined ? {} : { dir }), queues });
     await provisionRoles(admin, { ...config.rolePasswords });
     // A prova de que o banco ficou como a matriz manda: o que o /readyz vai conferir a cada requisição.
     const drift = await verifyGrants(admin);
@@ -78,7 +82,8 @@ async function migrate(): Promise<void> {
     }
     process.stdout.write(
       `${applied.length === 0 ? 'Nenhuma migração pendente.' : `Migrações aplicadas: ${applied.join(', ')}.`}\n` +
-        `Papéis prontos: ${ROLE_NAMES.join(', ')}.\n`,
+        `Papéis prontos: ${ROLE_NAMES.join(', ')}.\n` +
+        `Filas prontas: ${queues.map((q) => q.name).join(', ')}.\n`,
     );
   } finally {
     await admin.end();
@@ -92,7 +97,14 @@ function knownSecrets(): string[] {
   const secrets: string[] = [];
   for (const [key, value] of Object.entries(process.env)) {
     if (!value) continue;
-    if (key === 'SESSION_SECRET' || key.startsWith('DB_PASSWORD_')) secrets.push(value);
+    if (
+      key === 'SESSION_SECRET' ||
+      key === 'SHOPIFY_CLIENT_SECRET' ||
+      key === 'SHOPIFY_TOKEN_READ' ||
+      key.startsWith('DB_PASSWORD_')
+    ) {
+      secrets.push(value);
+    }
     if (key === 'DATABASE_URL' || key === 'MIGRATE_DATABASE_URL') {
       try {
         const { password } = new URL(value);

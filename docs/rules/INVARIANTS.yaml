@@ -55,7 +55,8 @@ invariants:
       grava evento. Agentes que leem conteúdo externo não têm ferramenta de escrita.
     source: ["BLUEPRINT.md Anexo A #4", "BLUEPRINT.md §10.3", "IMPLEMENTATION.md §8.5 e §15.3"]
     mechanisms:
-      - { kind: test, path: apps/alfred/test/http/webhooks.test.ts, milestone: M1, status: planned }
+      - { kind: test, path: apps/alfred/test/http/webhooks.test.ts, milestone: M1, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/shopify-webhooks.contract.test.ts, milestone: M1, status: present }
       - { kind: eval, path: evals/a2-market-researcher/injection.yaml, milestone: M2, status: planned }
 
   - id: INV-005

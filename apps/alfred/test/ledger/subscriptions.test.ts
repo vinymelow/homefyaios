@@ -24,7 +24,16 @@ describe('assinaturas', () => {
     expect(queuesOf(subs)).toEqual(['q.a', 'q.b']);
   });
 
-  it('no M0 não há consumidores: só a infraestrutura', () => {
-    expect(queuesOf(SUBSCRIPTIONS)).toEqual([]);
+  it('no M1 os únicos consumidores são os do catálogo (webhooks de produto e de estoque)', () => {
+    expect(queuesOf(SUBSCRIPTIONS)).toEqual(['catalog.inventory.sync', 'catalog.product.sync']);
+    const withConsumers = Object.entries(SUBSCRIPTIONS)
+      .filter(([, subs]) => subs.length > 0)
+      .map(([type]) => type)
+      .sort();
+    expect(withConsumers).toEqual([
+      'shopify.inventory.updated',
+      'shopify.product.created',
+      'shopify.product.updated',
+    ]);
   });
 });
