@@ -38,7 +38,7 @@ Fonte: `docs/IMPLEMENTATION.md` §18. Status: `A fazer`, `Em andamento`, `Pronto
 | ID | Ticket | Depende de | Aceito quando | Status |
 | --- | --- | --- | --- | --- |
 | T-001 | Monorepo pnpm + Turborepo, TypeScript estrito, ESLint, Vitest, CI básico | — | `tsc` e lint verdes no CI | Pronto |
-| T-002 | `packages/core`: money, time, UUID v7, `Result`, erros tipados | T-001 | 100% de ramificações em money e time | A fazer |
+| T-002 | `packages/core`: money, time, UUID v7, `Result`, erros tipados | T-001 | 100% de ramificações em money e time | Pronto |
 | T-003 | `packages/db`: migrações do ledger (§5.1) e papéis (§5.6) | T-001 | UPDATE em `events` falha; `agents_rw` não insere em `actions` | A fazer |
 | T-004 | `append_event` e despachante (LISTEN/NOTIFY + varredura) | T-003 | 1.000 eventos, dois despachantes em paralelo: zero jobs duplicados, zero perdidos | A fazer |
 | T-005 | `alfred-api`: Fastify, `/healthz`, `/readyz`, `problem+json`, logger com redação | T-002 | `authorization` e `apikey` nunca aparecem no log | A fazer |

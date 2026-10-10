@@ -116,8 +116,8 @@ invariants:
       seguem Europe/Lisbon.
     source: ["IMPLEMENTATION.md §2 (convenções) e §5", "ADR-030"]
     mechanisms:
-      - { kind: test, path: packages/core/test/money.test.ts, milestone: M0, status: planned }
-      - { kind: test, path: packages/core/test/time.test.ts, milestone: M0, status: planned }
+      - { kind: test, path: packages/core/test/money.test.ts, milestone: M0, status: present }
+      - { kind: test, path: packages/core/test/time.test.ts, milestone: M0, status: present }
       - { kind: db, path: packages/db/test/money-columns.test.ts, milestone: M0, status: planned }
 
   - id: INV-011
