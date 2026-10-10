@@ -86,7 +86,7 @@ invariants:
       comparado no boot. Versão que muda em silêncio derruba a escrita.
     source: ["BLUEPRINT.md Anexo A #7", "IMPLEMENTATION.md §10.2, §10.3 e §15.1"]
     mechanisms:
-      - { kind: test, path: apps/alfred/test/connectors/shopify.contract.test.ts, milestone: M1, status: planned }
+      - { kind: test, path: apps/alfred/test/connectors/shopify.contract.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/connectors/meta-tools-lock.test.ts, milestone: M6, status: planned }
 
   - id: INV-008

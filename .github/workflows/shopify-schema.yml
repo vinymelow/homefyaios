@@ -1,0 +1,42 @@
+name: shopify-schema
+
+# INV-007: a Shopify encerra versões da Admin API em silêncio, e o subconjunto do schema que o teste de contrato usa no
+# dia a dia foi escrito à mão. Este job baixa a introspecção OFICIAL da versão fixada (apps/alfred/src/connectors/
+# shopify/version.ts) e roda a mesma suíte de contrato contra ela: acusa consulta inválida, campo que a Shopify mudou e
+# subconjunto que errou. Roda todo dia e em qualquer mudança no conector.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'apps/alfred/src/connectors/shopify/**'
+      - 'apps/alfred/test/connectors/**'
+      - '.github/workflows/shopify-schema.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Instala o pnpm fixado em package.json
+        run: npm install --global "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
+
+      - run: pnpm install --frozen-lockfile --filter "@homefy/alfred..."
+
+      - name: Baixa a introspecção oficial da versão fixada
+        run: pnpm --filter @homefy/alfred exec tsx fetch-shopify-schema.ts "$RUNNER_TEMP/shopify-schema.json"
+
+      - name: Consultas do conector × schema real
+        env:
+          SHOPIFY_SCHEMA_FILE: ${{ runner.temp }}/shopify-schema.json
+        run: pnpm --filter @homefy/alfred test:contract
