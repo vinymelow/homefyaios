@@ -1,0 +1,31 @@
+# Segredos: nada em texto puro no repositório (INV-008). Só *.enc (sops/age) é versionado.
+.env
+.env.*
+!.env.example
+infra/secrets/*.env
+infra/secrets/*.key
+*.age-key
+keys.txt
+
+# Saídas de pipeline com dados privados (modo manual)
+work/*
+!work/.gitkeep
+
+# Node / build
+node_modules/
+dist/
+build/
+.next/
+.turbo/
+coverage/
+*.tsbuildinfo
+.vitest-cache/
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+
+# Logs e sistema
+*.log
+.DS_Store

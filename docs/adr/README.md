@@ -1,0 +1,38 @@
+# Decisões de arquitetura (ADR)
+
+As ADR 001 a 022 são as **decisões travadas** de `docs/IMPLEMENTATION.md` §2. As seguintes nasceram da reconciliação das fontes (`docs/RECONCILIATION.md`) ou da construção. Mudar uma decisão aceita exige uma nova ADR que a **substitua**; a antiga passa a `Substituída por ADR-nnn`.
+
+Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `Substituída`.
+
+| ADR | Tema | Status |
+| --- | --- | --- |
+| [001](ADR-001-linguagem-e-runtime.md) | Linguagem e runtime | Aceita (travada) |
+| [002](ADR-002-monorepo.md) | Monorepo | Aceita (travada) |
+| [003](ADR-003-servidor-http.md) | Servidor HTTP | Aceita (travada) |
+| [004](ADR-004-banco.md) | Banco | Aceita (travada) |
+| [005](ADR-005-fila-e-agendamento.md) | Fila e agendamento | Aceita (travada) |
+| [006](ADR-006-workflows.md) | Workflows | Aceita (travada) |
+| [007](ADR-007-agentes.md) | Agentes | Aceita (travada) |
+| [008](ADR-008-modelos.md) | Modelos | Aceita (travada) |
+| [009](ADR-009-contratos.md) | Contratos | Aceita (travada) |
+| [010](ADR-010-shopify.md) | Shopify | Aceita (travada) |
+| [011](ADR-011-clientes-mcp.md) | Clientes MCP | Aceita (travada) |
+| [012](ADR-012-frontend.md) | Frontend | Aceita (travada) |
+| [013](ADR-013-estado-no-cliente.md) | Estado no cliente | Aceita (travada) |
+| [014](ADR-014-tempo-real.md) | Tempo real | Aceita (travada) |
+| [015](ADR-015-3d-e-graficos.md) | 3D e gráficos | Aceita (travada) |
+| [016](ADR-016-autenticacao.md) | Autenticação | Aceita (travada) |
+| [017](ADR-017-voz.md) | Voz | Aceita (travada) |
+| [018](ADR-018-whatsapp.md) | WhatsApp | Aceita (travada) |
+| [019](ADR-019-arquivos-de-midia.md) | Arquivos de mídia | Aceita (travada) |
+| [020](ADR-020-segredos.md) | Segredos | Aceita (travada) |
+| [021](ADR-021-deploy-e-saude.md) | Deploy e saúde | Aceita (travada) |
+| [022](ADR-022-testes.md) | Testes | Aceita (travada) |
+| [023](ADR-023-elenco-de-agentes-a0-a-a9.md) | Elenco de agentes A0 a A9 | Aceita |
+| [024](ADR-024-local-canonico-de-prompts-e-skills-e-versao-por-hash.md) | Local canônico de prompts e skills, e versão por hash | Aceita |
+| [025](ADR-025-registro-de-invariantes-executavel.md) | Registro de invariantes executável | Aceita |
+| [026](ADR-026-banco-de-dados-nos-testes.md) | Banco de dados nos testes | Aceita |
+| [027](ADR-027-migracoes-sql-first-runner-proprio-e-grants-declarativos.md) | Migrações SQL-first, runner próprio e grants declarativos | Aceita |
+| [028](ADR-028-motor-de-politicas-e3-no-alfred-api.md) | Motor de políticas (E3) no alfred-api | Proposta |
+| [029](ADR-029-settingsources-e-injecao-explicita-de-skills-e-conhecimento.md) | settingSources e injeção explícita de skills e conhecimento | Proposta |
+| [030](ADR-030-dinheiro-e-tempo-em-typescript.md) | Dinheiro e tempo em TypeScript | Aceita |

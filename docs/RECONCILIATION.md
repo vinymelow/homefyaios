@@ -1,0 +1,93 @@
+# Reconciliação das fontes
+
+Este documento existe porque a fundação não pode repousar em contradições silenciosas. As quatro fontes foram escritas em dias diferentes, por perspectivas diferentes, e **divergem em pontos que viram código**. Aqui cada divergência fica registrada com a decisão que vale, quem decidiu e em que marco ela passa a pesar.
+
+Regra de manutenção: toda contradição nova que aparecer durante a construção entra aqui **antes** de virar código. Decisão de produto ou de risco financeiro é do dono; o agente de código só recomenda.
+
+## 1. Fontes e precedência
+
+| Fonte | Data | O que governa |
+| --- | --- | --- |
+| `docs/adr/` | — | Decisões travadas. Só mudam por nova ADR. |
+| `docs/IMPLEMENTATION.md` (Especificação) | 8/10/2026 | **Contrato do código**: tabelas, rotas, eventos, tipos, variáveis, testes. |
+| `docs/AGENTS-MANUAL.md` (Manual) | 8/10/2026 | Os agentes: elenco, prompts, integrações, conhecimento, skills; parâmetros de mídia e do Q4. |
+| `docs/BLUEPRINT.md` | 7/10/2026 | Intenção: o quê e por quê. Não é contrato de código. |
+| `.claude/`, `knowledge/` (pacote `homefy-agents`) | 8/10/2026 | Implementa o Manual. Sua configuração de execução manual não é a da app. |
+
+**Regra de desempate.** Vence a fonte mais específica e mais recente sobre o assunto. Em empate, vence o valor que **reduz risco financeiro**. Dúvida real, que muda dinheiro, reputação ou conformidade: pergunta ao dono.
+
+Integridade: os três documentos em `docs/` são cópias byte a byte dos arquivos enviados.
+
+| Arquivo | SHA-256 |
+| --- | --- |
+| `BLUEPRINT.md` | `8a0d95cff3bf10f46490c4bdf32f9b6a2e24d17465fc6b58f648017800a1deab` |
+| `IMPLEMENTATION.md` | `26f9efc94eb7035e903df054ab7ebd5169e82bfdd838b3d530f52d034325b424` |
+| `AGENTS-MANUAL.md` | `b5f5ec647c5f4a65d15a40beca3670c12bbce3c2c36733d74b177090a99a6971` |
+
+## 2. Contradições
+
+| ID | Assunto | Fonte A | Fonte B | Decisão | Status |
+| --- | --- | --- | --- | --- | --- |
+| C-01 | Elenco de agentes | Especificação §4.2, §4.3, §6.2, §8.2: **A1–A8** (regex do ator `agent:A[1-8]`, `AGENT_MODEL_A1…A8`) | Manual: **A0–A9** (A0 Alfred como agente conversacional; A9 Redator de Retenção) | O Manual vence (mais recente, e declara que completa os outros). Regex do ator vira `agent:A[0-9]`; variáveis `AGENT_MODEL_A0…A9`; contrato `RetentionDraft` entra com o A9 (M7); A0 entra no runtime no M4. **ADR-023** | Resolvida |
+| C-02 | Onde vivem prompts e skills | Manual §1: `apps/alfred/src/agents/prompts/<id>@<versão>.md` e `knowledge/skills/<nome>/SKILL.md` | Manual §17.1 e pacote: `.claude/agents/*.md` e `.claude/skills/*/SKILL.md` | `.claude/` é a fonte canônica: um só conjunto de arquivos serve ao modo manual e à app (o Manual §17.1 diz isso). A "versão" do prompt exigida pela Especificação §8.4 é o **hash de conteúdo**, registrado em `prompts.lock.json` com a data da última avaliação aprovada (M2). **ADR-024** | Resolvida |
+| C-03 | `settingSources` do Agent SDK | Especificação §8.1: `[]` (sem configurações, `CLAUDE.md` ou skills do disco) | Pacote (`README`, `run-agent.ts`): `["project"]`, para as skills carregarem | Recomendação: a app **injeta explicitamente** prompt + skills do agente + arquivos de `knowledge/` da ficha dele e mantém `[]`, preservando o isolamento (nada do disco, nenhum hook no processo de agentes). O `run-agent.ts` fica como ferramenta do modo manual. **ADR-029 (proposta)** | **Aguarda o dono** (decide no M2; reversível) |
+| C-04 | Versão do Postgres | Blueprint §12: Postgres 16 | Especificação ADR-004: **PostgreSQL 17** + pgvector | 17. Testes rodam em `pgvector/pgvector:pg17` (Testcontainers) | Resolvida |
+| C-05 | Moeda | Blueprint §4.2 e §14: "euros", "€10 mil" | Especificação §1.1 e §2: **USD**, centavos; "US$ 10 mil" | USD. A métrica-norte é horas humanas por US$ 10 mil de receita | Resolvida |
+| C-06 | Onde existem credenciais de escrita | Blueprint, Anexo A: `packages/executors/*` | Especificação §4.1–4.2: `apps/alfred/src/executors/**` e `connectors/**`, só no processo `alfred-executor` | A Especificação vence. O `CLAUDE.md` já usa o caminho certo | Resolvida |
+| C-07 | Nomes de tabelas e colunas | Blueprint §6.1 (`limits(scope, metric, value, window)`, `evidence_packs`, `events.subject`) | Especificação §5 (`limits(key, value, …)`, `evidence`, `events.subject_type/subject_id`) | A Especificação vence | Resolvida |
+| C-08 | Catálogo de eventos | Blueprint §6.2 (`audit.passed`, `page.staged`, `ad.launched.paused`…) | Especificação §6.3 (`audit.verdict`, `ad.created_paused`…) | A Especificação vence (35 tipos) | Resolvida |
+| C-09 | Formato das políticas | Blueprint, Anexo D (`allow_if` em mapa, `else`) | Especificação §9.2 (`fact`/`op`/`value`, `min_level_for_auto`, `approval`) | A Especificação vence | Resolvida |
+| C-10 | Em que processo roda o motor de políticas (E3) | Especificação §4.2: `alfred-agents` executa "agentes A1–A8 e motores E1–E3" | Especificação §5.6: `agents_rw` **não** lê `limits`, `autonomy_levels`, `killswitch`; nenhum papel recebe `INSERT` em `policy_decisions` | O E3 decide dinheiro e não deve morar no processo que lê conteúdo não confiável (princípio 2). Recomendação: **E3 roda no `alfred-api`** (plano de controle, sem LLM); E1 e E2, que só propõem, ficam no `alfred-agents`. No M0, `api_rw` já recebe `INSERT` em `policy_decisions`. **ADR-028 (proposta)** | **Aguarda o dono** (decide no M2, T-212) |
+| C-11 | Quem pode subir o kill switch | Especificação §5.6: só `api_rw` muda o kill switch | Especificação §10.3 (`tools.lock.json` diferente → nível 1, no executor) e §17.4 (sem métricas por 6 h → nível 1, no scheduler) | Função `raise_killswitch` (**só sobe**) para `api_rw`, `executor_rw`, `scheduler_rw` (processos sem LLM). `lower_killswitch` só para `api_rw`, e o API exige passkey recente. `agents_rw` nunca toca. Subir reduz risco, então é sempre permitido | Resolvida (M0) |
+| C-12 | Gatilho de fadiga | Blueprint §9.3: CTR cai ≥ 30% do pico e a frequência sobe | Manual §15 e `limits.yaml`: CTR ≥ 20% abaixo da própria linha de base **e** frequência 7 d > 2,5 | O Manual vence (mais recente, com fonte). É parâmetro em `limits`, ajustável | Resolvida |
+| C-13 | Contagem de páginas sem HTML | Blueprint M1/M3: "26 sem HTML" | Especificação §10.2: "origem dos números 26 e 29 do blueprint" (o Blueprint só traz o 26) | Dado a conferir. O M1 mede na loja e reporta o número real; nenhum teste fixa 26 ou 29 contra dados reais | Aberta (M1) |
+
+## 3. Lacunas preenchidas
+
+O contrato é omisso ou incompleto nestes pontos. O preenchimento abaixo é a menor extensão que o faz funcionar, sem mudar nenhum nome já contratado.
+
+| ID | Lacuna | Preenchimento | Marco |
+| --- | --- | --- | --- |
+| G-01 | A Especificação prevê 32 tabelas, mas precisa de apoio que não lista: catálogo validado por `append_event` (§5.6), armazenamento de `Idempotency-Key` por 24 h (§11.1), bootstrap e desafios do WebAuthn (§11.4), controle de migrações | Tabelas auxiliares: `event_types`, `api_idempotency`, `bootstrap_codes`, `webauthn_challenges`, `schema_migrations`. As 32 tabelas de domínio não mudam | M0 |
+| G-02 | A matriz de papéis (§5.6) não cobre tabelas de infraestrutura (`event_dispatch`, `webhook_receipts`, esquema `pgboss`) | Matriz declarativa em `packages/db/src/roles/matrix.ts`. Um teste exige **decisão explícita por tabela × papel** (sem decisão, o teste falha). Padrão: negar | M0 |
+| G-03 | A Especificação §13.1 pressupõe um "servidor de testes injetando um `limit.breached`", e o Blueprint (Anexo B) pede `POST /events`, mas a tabela de rotas (§11.2) não tem rota de injeção | `POST /api/test/events`, registrada **só** com `ALLOW_TEST_INJECTION=1` e nunca em produção (o boot recusa a combinação) | M0 |
+| G-04 | A §5.5 resume criativos, anúncios, métricas, pedidos, experimentos, lições, custos, mensagens | Cada tabela é desenhada no marco que a usa, e a §5.5 é atualizada no mesmo PR | M1–M7 |
+| G-05 | Três diagramas se perderam na exportação ("embedded content"): arquitetura de runtime (Especificação §3), fluxo de 11 passos (§14.1) e calendário do Q4 (Manual §3.3) | Reconstruídos a partir do texto ao redor, em `docs/diagrams/`, **rotulados como reconstrução** | Fase 0 |
+| G-06 | Fuso e moeda da conta de anúncios da Meta (P1) desconhecidos | Nenhum código compara "dia da loja" com "dia da conta" sem conversão explícita (`@homefy/core`, `time`). O valor real bloqueia o M6 | M6 |
+
+## 4. Parâmetros em conflito
+
+Parâmetros vivem na tabela `limits`, nunca no código. Quando duas fontes dão valores diferentes, a coluna "Valor inicial" diz qual entra como semente. **Nenhum teto financeiro é semeado com valor inventado** (P8): sem teto definido pelo dono, ações que gastam são negadas (padrão seguro, INV-011).
+
+| ID | Parâmetro | Valores nas fontes | Valor inicial | Quem confirma |
+| --- | --- | --- | --- | --- |
+| P-01 | Horário silencioso (Lisboa) | 22:00–08:00 (Blueprint §5.3) · 23:00–08:00 (`limits.yaml`) | 23:00–08:00 (é o arquivo que os agentes leem) | Dono, no M4 |
+| P-02 | Matar sem nenhuma compra | gasto ≥ 2× o CPA de equilíbrio (Blueprint §9.3) · ≥ 1,5× (`limits.yaml`) | 1,5× (protege mais o dinheiro) | Dono, no M6 |
+| P-03 | Matar por CPA | CPA > 1,5× após gastar ≥ 3× o equilíbrio (Blueprint) · CPA > 1,3× após ≥ 3 compras por 3 dias (`limits.yaml`) | `limits.yaml` (o modo sombra mede) | Dono, no M6 |
+| P-04 | Divergência Shopify × plataforma | 20% (Especificação, `POL-BUDGET-001`) · 25% (`limits.yaml`) | 20% (mais restritivo). A política referencia a chave de `limits` em vez de repetir o número | Dono, no M6 |
+| P-05 | Fadiga: queda de CTR | 30% do pico (Blueprint) · 20% da linha de base (Manual) | 20% da linha de base | Dono, no M6 |
+| P-06 | Candidato a escalar | CPA ≤ 0,8× o equilíbrio e ≥ 5 compras em ≥ 3 dias (Blueprint) · razão-alvo 0,7 e mínimo de 3 compras (`limits.yaml`) | Não codificar antes do M6; o modo sombra decide | Dono, no M6 |
+| P-07 | Cobertura mínima de estoque para escalar | 14 dias (`POL-BUDGET-001`) | 14 dias | Dono, no M6 |
+| P-08 | Tetos financeiros (gasto diário, teste por produto, IA por produto) | Valores em `limits.yaml` estão marcados `TODO(owner)` | **Sem semente.** Ficam indefinidos até o dono decidir | Dono (pendência P8), antes do M5 |
+
+## 5. Decisões que aguardam o dono
+
+| ID | Decisão | Bloqueia | Recomendação |
+| --- | --- | --- | --- |
+| Q-01 | O repositório GitHub `vinymelow/homefyaios` está **público**; o Blueprint (§11) pede privado, e os documentos têm dados da loja e achados de conformidade do catálogo | Qualquer `git push` | Tornar privado em *Settings → Danger Zone → Change visibility*. Nada foi publicado até lá |
+| Q-02 | C-03: `settingSources` | M2 | Injeção explícita com `[]` |
+| Q-03 | C-10: E3 no `alfred-api` | M2 (T-212) | Aceitar |
+| Q-04 | P-01 a P-07 | M4 a M6 | Confirmar ou ajustar os valores iniciais |
+| Q-05 | Pré-requisitos de contas, acessos e dados (Especificação §1.2, §1.3 e P1–P9) | Portões de cada marco | Ver `docs/ROADMAP.md` |
+
+## 6. Alterações feitas nos documentos-fonte
+
+Nenhuma até aqui. Quando o código obrigar a mudar um nome contratado, a alteração é feita **no documento afetado, no mesmo commit**, e listada abaixo:
+
+| Commit | Documento | Mudança | Motivo |
+| --- | --- | --- | --- |
+| — | — | — | — |
+
+## 7. Diagramas reconstruídos
+
+A exportação dos documentos substituiu três diagramas por marcadores `[embedded content: …]`. Os arquivos em `docs/diagrams/` foram reconstruídos **a partir do texto** (não do original): servem para ler o sistema de relance e devem ser descartados se o diagrama original reaparecer.

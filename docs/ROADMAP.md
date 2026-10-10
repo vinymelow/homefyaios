@@ -1,0 +1,121 @@
+# Roteiro: marcos, portões e tickets
+
+Este arquivo é o painel de controle da construção. Cada marco tem um **critério de aceitação** (de `docs/BLUEPRINT.md` §11 e `docs/IMPLEMENTATION.md` §18), **pré-requisitos que só o dono pode fornecer** e dois níveis de "pronto". Ele é atualizado no mesmo commit que muda o estado de um ticket.
+
+## 1. Como lemos "pronto"
+
+| Nível | Significa | Quem demonstra |
+| --- | --- | --- |
+| **Aceito em falso** | Critério demonstrado por testes automatizados e pela app rodando contra **conectores falsos** (`CONNECTORS_MODE=fake`, Especificação §15.2). Nada toca loja, anúncio ou cliente reais. | O agente de código, com evidência no commit |
+| **Aceito no real** | O mesmo critério demonstrado com dados e contas reais. | O dono, com os pré-requisitos abaixo |
+
+**Regra de avanço adotada.** O marco seguinte pode ser *construído* contra conectores falsos quando o anterior está **aceito em falso**. Nenhum marco pode *tocar o mundo real* (loja, anúncios, WhatsApp, clientes) antes de estar aceito no real e de ter os pré-requisitos marcados. Isso respeita a Especificação §1.1 ("não pode tocar dados reais da loja") sem parar a engenharia à espera de contas. Decisão Q-05 do dono em `docs/RECONCILIATION.md`.
+
+Ordem de leitura do estado atual: seção 2 (marcos), seção 3 (tickets), seção 6 (pendências).
+
+## 2. Marcos
+
+| Marco | Entrega | Critério de aceitação | Em falso | No real |
+| --- | --- | --- | --- | --- |
+| **M0** Fundação | Monorepo, Ledger, autenticação, SSE, Jarvis mínimo, kill switch, infra | `docker compose up` sobe do zero e um evento de teste entra, é gravado e aparece no Jarvis | Em andamento | Depende de VPS (opcional) |
+| **M1** Catálogo | Leitura da Shopify, webhooks com HMAC, reconciliação noturna, tela Pipeline | Jarvis lista os 68 produtos com as pendências corretas e a reconciliação dá diferença zero | A fazer | A fazer |
+| **M2** Product Engine | Agentes A1 a A5, orquestrador, política, telas Pipeline e Decisões | 10 produtos reescritos em rascunho, ≥ 90% com Auditor PASS em até 2 rodadas, < 10 min do dono por produto, nenhum claim sem fato | A fazer | A fazer |
+| **M3** Publicação | Executor X1 com snapshot e reversão | Páginas pendentes publicadas, 3 reversões testadas, nenhum arquivo de tema alterado | A fazer | A fazer |
+| **M4** WhatsApp e voz | Cartões de decisão, briefing, kill switch por mensagem e por voz | 10 decisões reais só pelo celular; `PARAR` congela os executores em < 10 s | A fazer | A fazer |
+| **M5** Criativos UGC | A6, X5, checagens automáticas, revisão por amostragem, bake-off | 30 vídeos para 2 produtos, ≥ 70% passam nas checagens, custo médio por vídeo aprovado medido | A fazer | A fazer |
+| **M6** Anúncios (sombra) | X2 (Meta, tudo pausado), métricas, E1 e E2 propondo sem executar | 14 dias com ≥ 80% de concordância e zero violação de limite | A fazer | A fazer |
+| **M7** Autonomia limitada | L3 para pausar e ajustar orçamento dentro dos tetos; Klaviyo; retro semanal | 30 dias sem incidente de gasto; kill switch testado toda semana | A fazer | A fazer |
+| **M8** Operações e canais | Exceções de pedido e estoque, TikTok, Google (leitura) | Exceções chegam como cartões e o tempo de resolução é medido | A fazer | A fazer |
+
+Alguns critérios dependem de tempo (14 dias de modo sombra, 30 dias sem incidente) ou de dados reais. **Nenhum código os antecipa**, e este roteiro não os marca como aceitos até acontecerem.
+
+## 3. Tickets
+
+Fonte: `docs/IMPLEMENTATION.md` §18. Status: `A fazer`, `Em andamento`, `Pronto`.
+
+### M0 — Fundação
+
+| ID | Ticket | Depende de | Aceito quando | Status |
+| --- | --- | --- | --- | --- |
+| T-001 | Monorepo pnpm + Turborepo, TypeScript estrito, ESLint, Vitest, CI básico | — | `tsc` e lint verdes no CI | A fazer |
+| T-002 | `packages/core`: money, time, UUID v7, `Result`, erros tipados | T-001 | 100% de ramificações em money e time | A fazer |
+| T-003 | `packages/db`: migrações do ledger (§5.1) e papéis (§5.6) | T-001 | UPDATE em `events` falha; `agents_rw` não insere em `actions` | A fazer |
+| T-004 | `append_event` e despachante (LISTEN/NOTIFY + varredura) | T-003 | 1.000 eventos, dois despachantes em paralelo: zero jobs duplicados, zero perdidos | A fazer |
+| T-005 | `alfred-api`: Fastify, `/healthz`, `/readyz`, `problem+json`, logger com redação | T-002 | `authorization` e `apikey` nunca aparecem no log | A fazer |
+| T-006 | Autenticação: bootstrap, passkey, sessão, confirmação forte | T-005 | Login por passkey; ação sensível pede biometria | A fazer |
+| T-007 | SSE `/api/stream` com `Last-Event-ID` e batimento | T-004, T-005 | Derrubar 30 s e reconectar recupera todos os eventos do intervalo | A fazer |
+| T-008 | Jarvis: casca, tokens, `StatusStrip`, Núcleo mínimo com feed | T-006, T-007 | Evento de teste aparece no feed em menos de 2 s | A fazer |
+| T-009 | Infra: Compose, Caddy interno e público, sops, build e push no GHCR | T-005 | `docker compose up` do zero sobe tudo | A fazer |
+| T-010 | Kill switch: tabela, rota, `KillSwitchControl`, checagem nos processos | T-008 | Nível 3 impede qualquer avanço e execução em teste | A fazer |
+
+### M1 — Catálogo e leitura da Shopify
+
+| ID | Ticket | Depende de | Aceito quando | Status |
+| --- | --- | --- | --- | --- |
+| T-101 | Conector Shopify de leitura (`2026-10`, controle de custo, paginação) e validação das queries no CI | M0 | Query inválida quebra o CI | A fazer |
+| T-102 | Sincronizador, normalizador e snapshot inicial | T-101 | Banco mostra 68 produtos (66 ativos, 2 rascunhos) e a contagem sem HTML confere | A fazer |
+| T-103 | Rota de webhooks Shopify (HMAC, deduplicação) e registro das assinaturas | T-101 | HMAC errado devolve 401; entrega repetida não gera segundo evento | A fazer |
+| T-104 | Reconciliação noturna | T-102 | Três noites seguidas com diferença zero | A fazer |
+| T-105 | Tela Pipeline com o catálogo e pendências | T-102 | Filtro "sem HTML" lista exatamente os pendentes | A fazer |
+
+### M2 — Product Engine em rascunho
+
+| ID | Ticket | Depende de | Aceito quando | Status |
+| --- | --- | --- | --- | --- |
+| T-201 | Carregador de playbooks: validação, hash, detecção de ciclos | M1 | Playbook inválido impede o boot | A fazer |
+| T-202 | Orquestrador: `advance`, passos, retentativas, SLA | T-201 | Dois workers não criam passo duplicado | A fazer |
+| T-203 | Runtime de agentes: `query()` com env mínimo, orçamento, saída estruturada, custo | T-202 | Sem `*_WRITE` no ambiente; estouro de orçamento leva a BLOCKED | A fazer |
+| T-204 | Ferramentas em processo (leitura) e extrator de evidência | T-203 | Ferramentas só enxergam o produto da tarefa | A fazer |
+| T-205 | A1 Analista de Produto + avaliação | T-204 | Avaliação do A1 na barra | A fazer |
+| T-206 | A2 Pesquisador + atores Apify permitidos + avaliação | T-204 | Avaliação do A2; injeção passa | A fazer |
+| T-207 | A3 Estrategista e Redator + avaliação | T-205 | Avaliação do A3; zero frase sem fato | A fazer |
+| T-208 | Sanitizador de HTML e `validate_html` | T-001 | Corpus malicioso 100% neutralizado | A fazer |
+| T-209 | A4 Construtor de Página + componentes + avaliação | T-207, T-208 | HTML de 10 casos passa sem perdas | A fazer |
+| T-210 | `check_claims` e `copy_claims` | T-207 | Frase sem fato sempre detectada | A fazer |
+| T-211 | A5 Auditor + conjunto de violações plantadas | T-209, T-210 | ≥ 95% das violações, ≤ 10% de falsos alarmes | A fazer |
+| T-212 | `@homefy/policy`, adaptador de fatos, aprovações pelo Jarvis | T-202 | 100% de ramificações; reavaliação coberta | A fazer |
+| T-213 | Telas Decisões e detalhe do produto | T-212 | Ver a frase destacada e os fatos que a sustentam | A fazer |
+| T-214 | Rodada real: 10 produtos do catálogo em rascunho | todos | ≥ 90% PASS em até 2 rodadas; nada publicado | A fazer |
+
+### M3 — Publicação com reversão
+
+| ID | Ticket | Depende de | Aceito quando | Status |
+| --- | --- | --- | --- | --- |
+| T-301 | Laço do executor: `mark_proposal`, idempotência, verificação, reversão automática | M2 | Mesma chave nunca escreve duas vezes | A fazer |
+| T-302 | X1 `update_description` e `publish_page` com snapshot | T-301 | 10 escritas e 10 verificações corretas na dev store | A fazer |
+| T-303 | Reversão pelo Jarvis com confirmação forte | T-302 | 3 reversões devolvem o estado exato do snapshot | A fazer |
+| T-304 | Publicar as páginas pendentes na loja real, em lotes de 5, com aprovação | T-303 | Todas publicadas; nenhum arquivo de tema alterado | A fazer |
+
+### M4 a M8 — tickets principais
+
+Detalhados quando o marco anterior estiver aceito em falso (Especificação §18.5):
+
+- **M4:** conector Evolution (envio e webhook), parser de comandos, cartões com cota e horário silencioso, briefing 08:30 e 20:00, chamadas Ultravox, ferramentas de voz com token por chamada, `VoiceButton` e `HudCore` completos.
+- **M5:** A6 com matriz ângulo × gancho, interface de provedor de vídeo com dois adaptadores, checagens automáticas, tela Criativos, bake-off de 10 vídeos por caminho.
+- **M6:** conector MCP da Meta com `tools.lock.json`, ingestão de métricas a cada 3 h, E2, E1, X2 criando tudo pausado, tela Anúncios, relatório de concordância.
+- **M7:** nível 3 para pausar e ajustar orçamento, fluxos do Klaviyo, A8 com retro semanal, A9, job de subida de nível com evidência.
+- **M8:** exceções de pedido e estoque, TikTok com lock de ferramentas, leitura do Google Ads.
+
+## 4. Portões: o que o dono precisa fornecer antes de cada marco tocar o real
+
+Fonte: Especificação §1.2, §1.3, §19 e a lista de pendências P1 a P9.
+
+| Marco | Pré-requisitos (só o dono pode) |
+| --- | --- |
+| M0 | Nenhum para construir. Para o deploy real: VPS (4 vCPU, 8 GB, 160 GB) com Docker e Tailscale |
+| M1 | App Shopify (Dev Dashboard) com `read_products`, `read_inventory`, `read_orders`, `read_themes`; client secret no cofre; DNS `alfred.homefyshop.online` (**P9**) |
+| M2 | Chave da Anthropic com limite mensal; revisar `voice.md` e `forbidden_claims.md`; garantia real (**P7**); planilha de custo, frete e prazo dos 68 produtos; decisões **Q-02** e **Q-03** |
+| M3 | Escopo `write_products` e dev store; consulta jurídica de privacidade (**P6**); cópia de segurança restaurada; alerta do healthchecks.io testado; kill switch acionado pelos três canais (go-live §19.1) |
+| M4 | Número de WhatsApp dedicado; chave da Ultravox; Evolution API implantada |
+| M5 | Provedor de vídeo e licença comercial (**P3**); três tetos financeiros (**P8**); R2 |
+| M6 | Token Meta de leitura; fuso e moeda da conta (**P1**); limite de gasto na conta e regras do MCP; planilha de custos |
+| M7 | Go-live §19.2 inteiro; Klaviyo; revisão jurídica de UGC com IA; divulgação de IA no MCP (**P2**) |
+| M8 | App de fulfillment (**P4**); contas TikTok e Google |
+
+## 5. O que não construir agora
+
+Lista do Blueprint §11: os 16 agentes como LLMs separados; várias lojas; ligações telefônicas; mudança de preço ou reembolso automáticos; edição autônoma de tema; escrita no Google Ads; um clone do Paperclip.
+
+## 6. Pendências do dono
+
+Consolidadas em `docs/RECONCILIATION.md` §5 (decisões Q-01 a Q-05) e Especificação §19.3 (P1 a P9). A primeira, Q-01, **bloqueia qualquer publicação**: o repositório está público.
