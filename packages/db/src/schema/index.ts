@@ -14,6 +14,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -246,6 +247,136 @@ export const apiIdempotency = pgTable('api_idempotency', {
   expiresAt: tstz('expires_at').notNull(),
 });
 
+// --- Catálogo (M1) -----------------------------------------------------------------------------
+export const productStage = pgEnum('product_stage', [
+  'SUBMITTED',
+  'INTAKE',
+  'INTELLIGENCE',
+  'RESEARCH',
+  'STRATEGY',
+  'COPY',
+  'PAGE_BUILD',
+  'AUDIT',
+  'REWORK',
+  'BLOCKED',
+  'STAGED',
+  'PUBLISHED',
+  'CREATIVE_BRIEF',
+  'CREATIVES',
+  'CREATIVE_REVIEW',
+  'AD_TEST_READY',
+  'TESTING',
+  'LEARN',
+  'SCALING',
+  'FATIGUE',
+  'PAUSED_STOCK',
+  'KILLED',
+  'ARCHIVED',
+]);
+
+export const suppliers = pgTable('suppliers', {
+  id: uuid('id').primaryKey(),
+  name: text('name').notNull(),
+  url: text('url'),
+  channel: text('channel'),
+  leadTimeDaysMin: integer('lead_time_days_min'),
+  leadTimeDaysMax: integer('lead_time_days_max'),
+  notes: text('notes'),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+});
+
+export const products = pgTable(
+  'products',
+  {
+    id: uuid('id').primaryKey(),
+    shopifyGid: text('shopify_gid').unique(),
+    handle: text('handle'),
+    title: text('title').notNull(),
+    stage: productStage('stage').notNull(),
+    category: text('category'),
+    market: text('market').notNull().default('US'),
+    sourceUrl: text('source_url'),
+    supplierId: uuid('supplier_id').references(() => suppliers.id),
+    unitCostCents: bigint('unit_cost_cents', { mode: 'number' }),
+    shippingCostCents: bigint('shipping_cost_cents', { mode: 'number' }),
+    priceCents: bigint('price_cents', { mode: 'number' }),
+    regulated: boolean('regulated').notNull().default(false),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+    updatedAt: tstz('updated_at').notNull().defaultNow(),
+    shopifyStatus: text('shopify_status'),
+    productType: text('product_type'),
+    vendor: text('vendor'),
+    tags: text('tags')
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    seoTitle: text('seo_title'),
+    seoDescription: text('seo_description'),
+    hasText: boolean('has_text').notNull().default(false),
+    hasHtml: boolean('has_html').notNull().default(false),
+    mediaCount: integer('media_count').notNull().default(0),
+    contentHash: text('content_hash'),
+    shopifyCreatedAt: tstz('shopify_created_at'),
+    shopifyUpdatedAt: tstz('shopify_updated_at'),
+    syncedAt: tstz('synced_at'),
+    removedAt: tstz('removed_at'),
+  },
+  (t) => [index('products_created_idx').on(t.createdAt, t.id)],
+);
+
+export const productVariants = pgTable(
+  'product_variants',
+  {
+    shopifyGid: text('shopify_gid').primaryKey(),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id),
+    sku: text('sku'),
+    title: text('title'),
+    priceCents: bigint('price_cents', { mode: 'number' }),
+    inventoryQty: integer('inventory_qty'),
+    inventoryItemGid: text('inventory_item_gid').unique(),
+    syncedAt: tstz('synced_at').notNull(),
+    removedAt: tstz('removed_at'),
+  },
+  (t) => [index('product_variants_product_idx').on(t.productId)],
+);
+
+export const shopifySnapshots = pgTable('shopify_snapshots', {
+  id: uuid('id').primaryKey(),
+  productId: uuid('product_id')
+    .notNull()
+    .references(() => products.id),
+  takenAt: tstz('taken_at').notNull().defaultNow(),
+  reason: text('reason').notNull(),
+  payload: jsonb('payload').notNull().$type<Record<string, unknown>>(),
+  contentHash: text('content_hash').notNull(),
+});
+
+export const catalogSyncs = pgTable('catalog_syncs', {
+  id: uuid('id').primaryKey(),
+  kind: text('kind').notNull(),
+  status: text('status').notNull(),
+  startedAt: tstz('started_at').notNull().defaultNow(),
+  finishedAt: tstz('finished_at'),
+  productsSeen: integer('products_seen'),
+  created: integer('created'),
+  updated: integer('updated'),
+  removed: integer('removed'),
+  error: text('error'),
+  correlationId: uuid('correlation_id').notNull(),
+});
+
+export const scheduledRuns = pgTable(
+  'scheduled_runs',
+  {
+    name: text('name').notNull(),
+    dueAt: tstz('due_at').notNull(),
+    claimedAt: tstz('claimed_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.name, t.dueAt] })],
+);
+
 /** Todas as tabelas de domínio descritas aqui (o teste de deriva percorre esta lista). */
 export const allTables = {
   eventTypes,
@@ -265,4 +396,10 @@ export const allTables = {
   bootstrapCodes,
   webauthnChallenges,
   apiIdempotency,
+  suppliers,
+  products,
+  productVariants,
+  shopifySnapshots,
+  catalogSyncs,
+  scheduledRuns,
 };

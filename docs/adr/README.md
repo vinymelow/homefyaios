@@ -37,3 +37,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [029](ADR-029-settingsources-e-injecao-explicita-de-skills-e-conhecimento.md) | settingSources e injeção explícita de skills e conhecimento | Proposta |
 | [030](ADR-030-dinheiro-e-tempo-em-typescript.md) | Dinheiro e tempo em TypeScript | Aceita |
 | [031](ADR-031-pg-boss-12-atras-de-uma-porta-jobqueue.md) | pg-boss 12 atrás de uma porta JobQueue | Proposta |
+| [032](ADR-032-ingestao-e-orquestracao-no-alfred-scheduler.md) | Sincronização, ingestão e reconciliação no alfred-scheduler | Proposta |

@@ -26,6 +26,7 @@ const TYPE_MAP: Record<string, string> = {
   'text[]': 'ARRAY',
   numeric: 'numeric',
   proposal_status: 'USER-DEFINED',
+  product_stage: 'USER-DEFINED',
 };
 
 interface DbColumn {

@@ -75,6 +75,36 @@ export const TABLE_GRANTS: Record<string, Grants> = {
   // Todo worker lê o nível antes de cada tarefa (INV-014); só funções SECURITY DEFINER o alteram.
   killswitch: everyoneReads,
 
+  // --- Catálogo (M1) ----------------------------------------------------------------------------
+  suppliers: everyoneReads, // quem escreve entra com o M2 (envio de produto)
+  // O sincronizador (ADR-032) escreve só o ESPELHO da Shopify: custo, fornecedor, categoria, mercado e ESTÁGIO não
+  // estão na lista de colunas, então um erro de código não consegue sobrescrever o que é do dono e do orquestrador.
+  products: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT'],
+    executor_rw: ['SELECT'],
+    scheduler_rw: [
+      'SELECT',
+      'INSERT',
+      'UPDATE(handle,title,price_cents,shopify_status,product_type,vendor,tags,seo_title,seo_description,has_text,has_html,media_count,content_hash,shopify_created_at,shopify_updated_at,synced_at,removed_at,updated_at)',
+    ],
+  },
+  product_variants: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT'],
+    executor_rw: ['SELECT'],
+    scheduler_rw: ['SELECT', 'INSERT', 'UPDATE'],
+  },
+  // Imutável por gatilho; o executor ganha INSERT (reason = pre_write) com o M3.
+  shopify_snapshots: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT'],
+    executor_rw: ['SELECT'],
+    scheduler_rw: ['SELECT', 'INSERT'],
+  },
+  catalog_syncs: { api_rw: ['SELECT'], scheduler_rw: ['SELECT', 'INSERT', 'UPDATE'] },
+  scheduled_runs: { scheduler_rw: ['SELECT', 'INSERT'] },
+
   // --- Identidade (só a API toca) ---------------------------------------------------------------
   operator: { api_rw: ['SELECT', 'INSERT', 'UPDATE'] },
   passkeys: { api_rw: ['SELECT', 'INSERT', 'UPDATE'] },
