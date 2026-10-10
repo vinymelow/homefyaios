@@ -11,6 +11,7 @@ import {
   ledgerPage,
   mockApi,
   overview,
+  pipelineSummary,
   problem,
   renderWithQuery,
   resetStore,
@@ -20,10 +21,11 @@ import {
 beforeEach(resetStore);
 afterEach(() => vi.unstubAllGlobals());
 
-const serve = (data = overview(), feed = ledgerPage()) =>
+const serve = (data = overview(), feed = ledgerPage(), catalog = pipelineSummary()) =>
   mockApi({
     'GET /api/overview': () => json(200, data),
     'GET /api/ledger': () => json(200, feed),
+    'GET /api/products/summary': () => json(200, catalog),
   });
 
 describe('Núcleo', () => {
@@ -59,6 +61,26 @@ describe('Núcleo', () => {
       expect(ring).toHaveAccessibleName(new RegExp(`nível ${level}`));
     },
   );
+
+  it('M1: o bloco do catálogo mostra o total e quantos não têm HTML, e leva ao Pipeline', async () => {
+    serve();
+    renderWithQuery(<Nucleo />);
+
+    const block = await screen.findByRole('link', { name: /68 produtos/ });
+    expect(block).toHaveAttribute('href', '/pipeline');
+    expect(screen.getByTestId('nucleo-catalog')).toHaveTextContent('68 produtos · 26 sem HTML');
+  });
+
+  it('M1: sem resumo do catálogo (ainda carregando ou fora do ar) o bloco mostra travessão e o Núcleo segue', async () => {
+    mockApi({
+      'GET /api/overview': () => json(200, overview()),
+      'GET /api/ledger': () => json(200, ledgerPage()),
+      'GET /api/products/summary': () => problem(500, 'internal', 'falhou'),
+    });
+    renderWithQuery(<Nucleo />);
+    expect(await screen.findByRole('img')).toHaveAttribute('data-state', 'idle');
+    expect(screen.getByTestId('nucleo-catalog')).toHaveTextContent('—');
+  });
 
   it('mostra o feed do Ledger logo abaixo', async () => {
     serve(overview(), ledgerPage(ledgerEvent(1, 'catalog.synced')));

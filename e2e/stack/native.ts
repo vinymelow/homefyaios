@@ -5,10 +5,12 @@
  * É a pilha do dia a dia: sobe em segundos e não precisa de imagens.
  */
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { migrateAll, provisionRoles, ROLE_NAMES, type RoleName } from '@homefy/db';
 import { IMAGE } from '../../packages/db/src/testing/constants';
+import { allQueueSpecs } from '../../apps/alfred/src/queues';
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import pg from 'pg';
 import { ALFRED_PORT, ALFRED_URL, ALFRED_VIA_GATE, apiEnv, JARVIS_PORT } from './env';
@@ -20,6 +22,8 @@ const PASSWORD = (role: string): string => `e2e-password-${role}`;
 
 export async function setupNative(): Promise<() => Promise<void>> {
   rmSync(RUN_DIR, { recursive: true, force: true });
+  // O client secret dos webhooks da Shopify desta execução: a Alfred o confere e os testes assinam com ele.
+  process.env.E2E_SHOPIFY_CLIENT_SECRET = randomBytes(24).toString('base64url');
 
   // --- Banco ---------------------------------------------------------------------------------------
   let adminUrl = process.env.TEST_DATABASE_URL;
@@ -42,7 +46,8 @@ export async function setupNative(): Promise<() => Promise<void>> {
   const url = new URL(adminUrl);
   url.pathname = `/${dbName}`;
   const admin = new pg.Pool({ connectionString: url.toString(), max: 2 });
-  await migrateAll(admin);
+  // As filas do catálogo (e as de assinatura do Ledger) são DDL: o migrador as cria, como o `alfred migrate` faz.
+  await migrateAll(admin, { queues: allQueueSpecs() });
   await provisionRoles(
     admin,
     Object.fromEntries(ROLE_NAMES.map((r) => [r, PASSWORD(r)])) as Record<RoleName, string>,

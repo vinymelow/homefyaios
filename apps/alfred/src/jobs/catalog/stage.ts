@@ -1,5 +1,5 @@
 /**
- * Em que estágio do pipeline um produto IMPORTADO da Shopify entra (decisão do M1, RECONCILIATION.md G-13). O estágio é
+ * Em que estágio do pipeline um produto IMPORTADO da Shopify entra (decisão do M1, RECONCILIATION.md G-14). O estágio é
  * do orquestrador a partir daí: o sincronizador só o define na importação e não tem privilégio de coluna para mudá-lo
  * depois.
  *

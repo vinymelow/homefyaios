@@ -15,6 +15,11 @@ export const ALFRED_URL = `http://127.0.0.1:${ALFRED_PORT}`;
 export const GATE_PORT = Number(process.env.E2E_GATE_PORT ?? 3102);
 export const GATE_CONTROL_PORT = Number(process.env.E2E_GATE_CONTROL_PORT ?? 3103);
 export const ALFRED_VIA_GATE = `http://127.0.0.1:${GATE_PORT}`;
+/**
+ * A loja que a Shopify FALSA apresenta (CONNECTORS_MODE=fake): é o `X-Shopify-Shop-Domain` que a Alfred aceita nos
+ * webhooks de teste. Fixo de propósito: se o padrão do código mudar, o teste de webhook falha e avisa.
+ */
+export const FAKE_SHOP_DOMAIN = 'homefy-fixture.myshopify.com';
 /** Estado compartilhado entre o setup e os testes (processos de teste herdam o ambiente do setup). */
 export const ADMIN_DB_URL = (): string => required('E2E_ADMIN_DB_URL');
 export const ROLE_DB_URL = (role: string): string => {
@@ -24,6 +29,13 @@ export const ROLE_DB_URL = (role: string): string => {
   u.password = `e2e-password-${role}`;
   return u.toString();
 };
+
+/**
+ * O client secret com que a Alfred confere a assinatura dos webhooks da Shopify nesta execução. Na pilha nativa o setup
+ * sorteia um por execução; no Compose é o que `init-secrets.mjs` gerou em api.env. Os testes o usam para assinar, como a
+ * Shopify faria.
+ */
+export const SHOPIFY_CLIENT_SECRET = (): string => required('E2E_SHOPIFY_CLIENT_SECRET');
 
 function required(name: string): string {
   const value = process.env[name];
@@ -47,4 +59,5 @@ export const apiEnv = (databaseUrl: string): Record<string, string> => ({
   JARVIS_ORIGIN,
   WEBAUTHN_RP_ID: 'localhost',
   ALLOW_TEST_INJECTION: '1',
+  SHOPIFY_CLIENT_SECRET: SHOPIFY_CLIENT_SECRET(),
 });

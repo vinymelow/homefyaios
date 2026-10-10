@@ -18,6 +18,7 @@ import { createRateLimiter, type RateLimiter } from './rate-limit';
 import { registerAuthRoutes } from './routes/auth';
 import { registerKillswitchRoutes } from './routes/killswitch';
 import { registerOverviewRoutes } from './routes/overview';
+import { registerProductRoutes } from './routes/products';
 import { registerShopifyWebhookRoutes } from './routes/shopify-webhooks';
 import { registerStreamRoutes, type StreamRouteDeps } from './routes/stream';
 import { registerTestEventRoutes } from './routes/test-events';
@@ -129,6 +130,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       api.addHook('onRequest', hooks.requireSession);
       registerKillswitchRoutes(api, { pool: deps.pool, hooks });
       registerOverviewRoutes(api, { pool: deps.pool, config: deps.config });
+      registerProductRoutes(api, { pool: deps.pool });
       streams = registerStreamRoutes(api, {
         pool: deps.pool,
         hub,

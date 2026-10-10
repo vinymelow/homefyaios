@@ -40,6 +40,20 @@ describe('invalidationsFor (tabela da Especificação §11.3)', () => {
     expect(keys(type)).toEqual(expect.arrayContaining(['["ads"]', '["product","p-9"]']));
   });
 
+  it('o catálogo sincronizado relê o Pipeline e o detalhe de TODO produto (M1)', () => {
+    const k = keys('catalog.synced', { type: 'catalog', id: 'shopify:reconcile' });
+    expect(k).toEqual(expect.arrayContaining(['["products"]', '["product"]']));
+  });
+
+  it('a queda ou a recuperação de um componente relê o Pipeline (o estado da sincronização mora lá)', () => {
+    expect(keys('health.degraded', { type: 'component', id: 'catalog-sync' })).toContain(
+      '["products"]',
+    );
+    expect(keys('health.recovered', { type: 'component', id: 'catalog-sync' })).toContain(
+      '["products"]',
+    );
+  });
+
   it('métricas relêem anúncios; tarefa de agente relê custos', () => {
     expect(keys('metrics.ingested')).toContain('["ads"]');
     expect(keys('agent.task.finished')).toEqual(

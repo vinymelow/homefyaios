@@ -23,6 +23,20 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
   );
 }
 
+/** Faixa "dados podem estar atrasados" quando o tempo real caiu (§12.2): as decisões ficam desativadas até voltar. */
+export function StaleBanner() {
+  return (
+    <p
+      role="status"
+      data-testid="stale-banner"
+      className="rounded-(--radius-control) border border-border bg-surface-2 px-3 py-2 text-sm"
+    >
+      Os dados podem estar atrasados: a conexão em tempo real caiu. As decisões ficam desativadas
+      até ela voltar.
+    </p>
+  );
+}
+
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const message =
     error instanceof ApiError || error instanceof UserFacingError

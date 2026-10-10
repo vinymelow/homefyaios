@@ -81,7 +81,7 @@ const eventsWith = (webhookId: string) =>
     payload: Record<string, unknown>;
   }>(
     `SELECT type, subject_type, subject_id, actor, payload FROM events WHERE idempotency_key = $1`,
-    [`shopify:webhook:${webhookId}`],
+    [`shopify:wh:${webhookId}`],
   );
 const receipts = (webhookId: string) =>
   rows<{ topic: string; event_seq: number | null }>(

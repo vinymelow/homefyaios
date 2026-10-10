@@ -18,7 +18,7 @@ Ordem de leitura do estado atual: seção 2 (marcos), seção 3 (tickets), seç�
 | Marco | Entrega | Critério de aceitação | Em falso | No real |
 | --- | --- | --- | --- | --- |
 | **M0** Fundação | Monorepo, Ledger, autenticação, SSE, Jarvis mínimo, kill switch, infra | `docker compose up` sobe do zero e um evento de teste entra, é gravado e aparece no Jarvis | **Aceito** | Depende de VPS e do teste de passkey em aparelhos reais (você) |
-| **M1** Catálogo | Leitura da Shopify, webhooks com HMAC, reconciliação noturna, tela Pipeline | Jarvis lista os 68 produtos com as pendências corretas e a reconciliação dá diferença zero | A fazer | A fazer |
+| **M1** Catálogo | Leitura da Shopify, webhooks com HMAC, reconciliação noturna, tela Pipeline | Jarvis lista os 68 produtos com as pendências corretas e a reconciliação dá diferença zero | **Aceito** | Depende do app de leitura na loja real, do segredo no cofre e do DNS (você); a contagem real de páginas sem HTML só existe aí |
 | **M2** Product Engine | Agentes A1 a A5, orquestrador, política, telas Pipeline e Decisões | 10 produtos reescritos em rascunho, ≥ 90% com Auditor PASS em até 2 rodadas, < 10 min do dono por produto, nenhum claim sem fato | A fazer | A fazer |
 | **M3** Publicação | Executor X1 com snapshot e reversão | Páginas pendentes publicadas, 3 reversões testadas, nenhum arquivo de tema alterado | A fazer | A fazer |
 | **M4** WhatsApp e voz | Cartões de decisão, briefing, kill switch por mensagem e por voz | 10 decisões reais só pelo celular; `PARAR` congela os executores em < 10 s | A fazer | A fazer |
@@ -56,11 +56,13 @@ T-008 e T-010: provados em navegador real (`pnpm e2e`, 15 fluxos contra Postgres
 
 | ID | Ticket | Depende de | Aceito quando | Status |
 | --- | --- | --- | --- | --- |
-| T-101 | Conector Shopify de leitura (`2026-10`, controle de custo, paginação) e validação das queries no CI | M0 | Query inválida quebra o CI | A fazer |
-| T-102 | Sincronizador, normalizador e snapshot inicial | T-101 | Banco mostra 68 produtos (66 ativos, 2 rascunhos) e a contagem sem HTML confere | A fazer |
-| T-103 | Rota de webhooks Shopify (HMAC, deduplicação) e registro das assinaturas | T-101 | HMAC errado devolve 401; entrega repetida não gera segundo evento | A fazer |
-| T-104 | Reconciliação noturna | T-102 | Três noites seguidas com diferença zero | A fazer |
-| T-105 | Tela Pipeline com o catálogo e pendências | T-102 | Filtro "sem HTML" lista exatamente os pendentes | A fazer |
+| T-101 | Conector Shopify de leitura (`2026-10`, controle de custo, paginação) e validação das queries no CI | M0 | Query inválida quebra o CI | Pronto (em falso) |
+| T-102 | Sincronizador, normalizador e snapshot inicial | T-101 | Banco mostra 68 produtos (66 ativos, 2 rascunhos) e a contagem sem HTML confere | Pronto (em falso) |
+| T-103 | Rota de webhooks Shopify (HMAC, deduplicação) e registro das assinaturas | T-101 | HMAC errado devolve 401; entrega repetida não gera segundo evento | Pronto (em falso) |
+| T-104 | Reconciliação noturna | T-102 | Três noites seguidas com diferença zero | Pronto (em falso) |
+| T-105 | Tela Pipeline com o catálogo e pendências | T-102 | Filtro "sem HTML" lista exatamente os pendentes | Pronto (em falso) |
+
+T-101 a T-105: o leitor, o sincronizador, os webhooks, a reconciliação noturna e a tela Pipeline estão **prontos contra a Shopify falsa** (68 produtos sintéticos: 66 ativos, 2 rascunhos, 26 sem HTML, 29 sem texto, um com 12 variantes). O leitor executa as queries de verdade (graphql-js) contra um subconjunto do schema; o teste de contrato as valida a cada commit e, todo dia, contra a introspecção oficial da `2026-10` (`shopify-schema.yml`). Em navegador real (`pnpm e2e`, 25 fluxos nas duas pilhas, 10 deles do M1) o agendador importa o catálogo sozinho; o Pipeline mostra 68 produtos, o filtro "Sem HTML" lista exatamente os 26, um HMAC errado ou ausente, a loja errada e o tópico trocado são recusados sem gravar nada, a entrega repetida não gera segundo evento, e um webhook assinado corrige um espelho atrasado **sem recarregar a tela** em ~3 s (Shopify → Alfred → Ledger → agendador → SSE → Pipeline). A reconciliação noturna com três noites de diferença zero é demonstrada em teste, sem esperar três noites: três reconciliações seguidas com diferença zero e registradas no Ledger (`apps/alfred/test/jobs/catalog-sync.test.ts`), e o agendador que as dispara às 03:00 da loja, com relógio virtual (`daily.test.ts`). **Falta o que só o dono tem** (`docs/runbooks/shopify.md`): o app de leitura instalado na loja real, o token e o client secret no cofre, o DNS do webhook (P9) e a decisão Q-06 (dois apps). Só então se mede a loja real, e o número de páginas sem HTML que ela tiver é o que vale (C-13). O Alfred nunca tocou a loja real nesta construção.
 
 ### M2 — Product Engine em rascunho
 
@@ -107,7 +109,7 @@ Fonte: Especificação §1.2, §1.3, §19 e a lista de pendências P1 a P9.
 | Marco | Pré-requisitos (só o dono pode) |
 | --- | --- |
 | M0 | Nenhum para construir. Para o deploy real: VPS (4 vCPU, 8 GB, 160 GB) com Docker e Tailscale. Para aceitar o T-006 no real: registrar e entrar com passkey em um **celular e um notebook reais** (os testes usam um autenticador de software que assina de verdade, e o navegador do T-008 usa o autenticador virtual do Chromium) |
-| M1 | App Shopify (Dev Dashboard) com `read_products`, `read_inventory`, `read_orders`, `read_themes`; client secret no cofre; DNS `alfred.homefyshop.online` (**P9**) |
+| M1 | App Shopify **de leitura** (Dev Dashboard) com `read_products`, `read_inventory`, `read_orders`, `read_themes`, instalado na loja Homefy; token e client secret no cofre (sops); as cinco assinaturas de webhook na configuração do app; DNS `alfred.homefyshop.online` (**P9**); decisão **Q-06** (um segundo app, só de escrita, no M3). Conferir na loja real os números de páginas sem HTML e sem texto (C-13) |
 | M2 | Chave da Anthropic com limite mensal; revisar `voice.md` e `forbidden_claims.md`; garantia real (**P7**); planilha de custo, frete e prazo dos 68 produtos; decisões **Q-02** e **Q-03** |
 | M3 | Escopo `write_products` e dev store; consulta jurídica de privacidade (**P6**); cópia de segurança restaurada; alerta do healthchecks.io testado; kill switch acionado pelos três canais (go-live §19.1) |
 | M4 | Número de WhatsApp dedicado; chave da Ultravox; Evolution API implantada |
@@ -122,4 +124,4 @@ Lista do Blueprint §11: os 16 agentes como LLMs separados; várias lojas; liga�
 
 ## 6. Pendências do dono
 
-Consolidadas em `docs/RECONCILIATION.md` §5 (decisões Q-01 a Q-05) e Especificação §19.3 (P1 a P9). A primeira, Q-01, **bloqueia qualquer publicação**: o repositório está público.
+Consolidadas em `docs/RECONCILIATION.md` §5 (decisões Q-01 a Q-07) e Especificação §19.3 (P1 a P9). A primeira, Q-01, **bloqueia qualquer publicação**: o repositório está público.

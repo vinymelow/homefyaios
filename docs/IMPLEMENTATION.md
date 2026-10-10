@@ -155,7 +155,7 @@ homefy-ai-os/
 | `alfred-api` | Rotas HTTP, webhooks, SSE, auth, criação de chamadas de voz | Banco, client secret Shopify (HMAC), segredo do webhook Evolution, chave Ultravox, sessão | Tokens de escrita |
 | `alfred-agents` | Executa agentes A1–A8 e motores E1–E3 | Banco (papel `agents_rw` restrito), chave Anthropic, tokens **de leitura** (Shopify, Meta, Apify) | Qualquer token de escrita |
 | `alfred-executor` | Executa propostas aprovadas | Banco (papel `executor_rw`), tokens de escrita Shopify, Meta, TikTok, Klaviyo, Evolution, vídeo, R2 | Chave Anthropic (não roda LLM) |
-| `alfred-scheduler` | Dispara jobs agendados | Banco | Tokens externos |
+| `alfred-scheduler` | Despacha o Ledger, dispara jobs agendados e, desde o M1 (ADR-032), sincroniza o catálogo da Shopify e o reconcilia à noite | Banco (papel `scheduler_rw`), token **de leitura** da Shopify | Tokens de escrita (qualquer variável `*_WRITE` derruba o boot) |
 
 Regra de implementação crítica: o Agent SDK inicia um subprocesso e, por padrão, ele herda o ambiente do processo pai. Em `agents/runtime.ts`, toda chamada `query()` passa `env` explícito contendo só `PATH`, `HOME` e `ANTHROPIC_API_KEY`. Um teste automatizado falha o build se qualquer variável terminada em `_WRITE` existir no ambiente do processo de agentes.
 
@@ -168,11 +168,15 @@ Regra de implementação crítica: o Agent SDK inicia um subprocesso e, por padr
 | `JARVIS_ORIGIN` | api | origem permitida no CORS e no WebAuthn |
 | `SESSION_SECRET`, `WEBAUTHN_RP_ID` | api | sessão e passkey |
 | `TZ_STORE`, `TZ_OPERATOR` | todos | `America/Denver`, `Europe/Lisbon` |
+| `CONNECTORS_MODE` | todos | `fake` (padrão), `record` ou `real`; `real` só em staging e produção, e produção o exige (INV-013) |
 | `ANTHROPIC_API_KEY` | agents | nunca no executor |
 | `AGENT_MODEL_A1` … `AGENT_MODEL_A8` | agents | `haiku`, `sonnet` ou `opus` |
-| `SHOPIFY_SHOP_DOMAIN`, `SHOPIFY_API_VERSION` | api, agents, executor | `<loja>.myshopify.com`, `2026-10` |
-| `SHOPIFY_CLIENT_SECRET` | api | verificação HMAC |
-| `SHOPIFY_TOKEN_READ` / `SHOPIFY_TOKEN_WRITE` | agents / executor | escopos separados |
+| `SHOPIFY_SHOP_DOMAIN`, `SHOPIFY_API_VERSION` | api, scheduler, agents, executor | `<loja>.myshopify.com`, `2026-10`; com `CONNECTORS_MODE=real` as duas são obrigatórias e a versão só pode ser a fixada (INV-007) |
+| `SHOPIFY_CLIENT_SECRET` | api | verificação HMAC dos webhooks; fora do ambiente local é obrigatório, com 16 caracteres ou mais, e o segredo de desenvolvimento é recusado |
+| `SHOPIFY_TOKEN_READ` / `SHOPIFY_TOKEN_WRITE` | scheduler (e agents, a partir do M2) / executor | escopos separados, em **dois apps** da Shopify (Q-06): o leitor recusa um token com qualquer escopo `write_*` |
+| `CATALOG_PAGE_SIZE` | scheduler | produtos por página na leitura da Shopify, de 1 a 250; padrão 25 (com 10 variantes por produto, 50 passaria do teto de 1.000 pontos de custo por consulta, G-16) |
+| `CATALOG_RECONCILE_AT` | scheduler | `HH:MM` no fuso da loja em que a reconciliação noturna roda; padrão `03:00` |
+| `CATALOG_MAX_REMOVED_RATIO` | scheduler | fração de produtos que pode sumir de uma vez sem a sincronização recusar marcar remoções (INV-011); padrão `0.5` |
 | `META_AD_ACCOUNT_ID`, `META_MCP_TOKEN_READ` / `_WRITE` | agents / executor | servidor `https://mcp.facebook.com/ads` |
 | `TIKTOK_ADVERTISER_ID`, `TIKTOK_MCP_TOKEN_READ` / `_WRITE` | agents / executor | a partir do M8 |
 | `KLAVIYO_MCP_TOKEN_WRITE` | executor | a partir do M7 |
@@ -494,6 +498,23 @@ Acrescentado pelo T-003, sem renomear nada do que está acima. Cada item tem a s
 
 - **Infra** (T-009, INV-024): `alfred migrate` (em `apps/alfred/src/cli.ts`) sobe as migrações, instala as filas, reaplica a matriz de privilégios, define a senha de cada papel a partir de `DB_PASSWORD_*` e confere o resultado com `verifyGrants()`; é idempotente e nunca repete segredo na saída. O código é empacotado com esbuild (`apps/alfred/build.ts`) em `dist/*.js` com as dependências embutidas e as migrações em `dist/migrations`; a imagem final é só isso, sem `node_modules`. O Caddy usa trechos reaproveitáveis (`infra/caddy/routes.caddy`) para que um teste suba o Caddy real com as MESMAS regras de produção: o site público só encaminha `/webhooks/shopify/*`, `/webhooks/evolution/*` e `/voice/tools/*` (o resto é 404, e corpo acima de 2 MB é cortado), o interno só atende a faixa da Tailscale e escuta só no IP dela, e o SSE passa sem buffer. O `alfred-scheduler` envia o sinal de vida ao healthchecks.io a cada `HEARTBEAT_INTERVAL_SECONDS`, e **só** diz "vivo" se o banco responde e o despachante varreu o Ledger há menos de 60 s; checagem ruim manda `/fail` com o motivo, e a URL do check (segredo de fato) nunca vai ao log. O CI constrói as imagens, roda os testes de ponta a ponta CONTRA elas (`E2E_STACK=compose`) e, no main, publica no GHCR com a tag do commit. Segredos de homologação e produção: sops + age (`infra/secrets/README.md`); o fluxo de cifrar e decifrar foi exercitado de ponta a ponta. Deploy: `docs/runbooks/deploy.md`.
 
+### 5.8 Adendos de implementação (M1)
+
+Acrescentado pelos tickets T-101 a T-105, sem renomear nada do que está acima. Cada item tem a sua origem em `docs/RECONCILIATION.md`.
+
+- **Catálogo espelhado** (G-13, migração `0007`): `products` e `product_variants` ganham as colunas do espelho da Shopify (`shopify_status`, `product_type`, `vendor`, `tags`, `seo_title`, `seo_description`, `has_text`, `has_html`, `media_count`, `content_hash`, `shopify_created_at`, `shopify_updated_at`, `synced_at`, `removed_at`; na variante, `inventory_item_gid` e `removed_at`). `shopify_snapshots` é imutável por gatilho. Duas tabelas novas: `catalog_syncs` (o histórico de cada sincronização: tipo `full` ou `reconcile`, estado, contagens e o erro já sem segredos) e `scheduled_runs` (cada execução agendada é reivindicada pela chave primária `(name, due_at)`, a mesma técnica de `event_dispatch`). O tipo `product_stage` do banco tem exatamente os estágios de `@homefy/contracts`, na mesma ordem (um teste compara).
+- **Quem escreve o quê** (ADR-032, G-13): o `scheduler_rw` escreve **só as colunas de espelho** de `products` e `product_variants` (privilégio por coluna), insere em `shopify_snapshots` e escreve `catalog_syncs` e `scheduled_runs`. Nunca toca estágio, custo, fornecedor, categoria nem mercado, e não apaga nada. O estágio de um produto importado é definido uma só vez, no `INSERT` (G-14); depois ele é do orquestrador (M2). No M1 o `api_rw` só lê o catálogo.
+- **Nada é apagado** (INV-006): o produto que sumiu da Shopify ganha `removed_at`, e a variante idem; se voltar à loja, volta sozinho. As remoções só são marcadas depois de ler o catálogo **inteiro**, e uma sincronização que veria sumir mais de `CATALOG_MAX_REMOVED_RATIO` dos produtos recusa marcar qualquer uma (INV-011, G-19): uma lista truncada da Shopify não "remove" a loja do espelho.
+- **Leitura** (T-101, ADR-010, INV-007, G-16): `@shopify/admin-api-client` na versão `2026-10`. O transporte só fala com o domínio configurado (`^[a-z0-9][a-z0-9-]*\.myshopify\.com$`), não segue redirecionamentos e tem prazo. Um balde de custo (`CostBudget`) espera a reposição dos pontos antes de uma consulta cara; `THROTTLED` espera e repete, `MAX_COST_EXCEEDED` encolhe a página à metade. Toda resposta é validada por zod (INV-004). A cada sincronização o leitor lê os escopos do token e **recusa** o que tiver `write_*` (INV-001), e recusa uma loja que não seja em USD (INV-010; o dinheiro vira centavo inteiro por `parseUsd`).
+- **Shopify falsa** (INV-013, G-17): executa as consultas **de verdade** (graphql-js) contra um subconjunto do schema escrito à mão, com 68 produtos sintéticos e determinísticos (66 ativos, 2 rascunhos, 26 sem HTML, 29 sem texto e um produto com 12 variantes) e falhas injetáveis (erro HTTP, rede, limite de custo, erro GraphQL, resposta que não é JSON, resposta adulterada). O teste de contrato valida cada consulta contra o subconjunto a cada commit e contra a introspecção oficial da versão fixada todos os dias (`.github/workflows/shopify-schema.yml`). Os números 68/26/29 são propriedades **da fixture**, não da loja real (C-13).
+- **Sincronizador** (T-102, `apps/alfred/src/jobs/catalog/`): `CatalogSync.run('full' | 'reconcile')` (uma por vez, sob trava de sessão), `syncProduct` (um produto, pelo webhook) e `syncInventoryItem` (acha o produto dono do item de estoque e o relê). Cada produto é gravado numa transação própria **junto dos seus eventos** (`product.stage.changed` com `from: null` na importação; `catalog.synced` ao fim); um produto cujo `content_hash` não mudou só tem `synced_at` atualizado, e as sincronizações completa e noturna só guardam um instantâneo (`shopify_snapshots`) quando o conteúdo mudou (o webhook de produto não guarda). A primeira carga é enfileirada pelo boot do scheduler quando o espelho nunca foi sincronizado (fila `catalog.sync`, política `short`: um pedido repetido é recusado). Uma falha vira um `health.degraded` **por queda** e um `health.recovered` quando a sincronização volta.
+- **Webhooks** (T-103, G-18, G-20): `POST /webhooks/shopify/:slug` com `products-create`, `products-update`, `inventory-levels-update`, `orders-paid` e `refunds-create`. A rota lê o corpo bruto, confere o HMAC-SHA256 em tempo constante (401 sem gravar nada), a loja e o tópico, e grava **um evento mínimo** (só GID, data, quantidade, e linhas e total sem dados de cliente) junto de `webhook_receipts`, com a chave de idempotência `shopify:wh:<id da entrega>` (§6.2): a entrega repetida responde 200 sem segundo evento. O corpo assinado mas fora do contrato responde 200, vira recibo sem evento e um `health.degraded` por tópico por dia. Pedido em moeda que não seja USD é ignorado (INV-010). As assinaturas são **declarativas**, na configuração do app de leitura (`docs/runbooks/shopify.md`); a Alfred só as confere a cada sincronização.
+- **Agendador diário** (T-104, G-21): `DailyScheduler` no lugar do cron do pg-boss. Cada ocorrência (`catalog.reconcile`, 03:00 no relógio da loja, `CATALOG_RECONCILE_AT`) é reivindicada em `scheduled_runs` **na mesma transação** que enfileira o job; com duas instâncias ela acontece uma vez. Se o processo ficou fora do ar na hora marcada, a ocorrência perdida roda ao voltar, uma só vez. Na primeira vez que o agendamento existe, só a ocorrência atual é anotada (a carga inicial é do boot).
+- **Filas** (G-22): as três filas do catálogo (`catalog.sync`, `catalog.product.sync`, `catalog.inventory.sync`) têm política de tentativas própria (5 retentativas, a primeira após 1 minuto e dobrando) fixada pelo migrador (`QueueSpec`); `allQueueSpecs()` lista todas as filas e o `alfred migrate` as cria. A política da fila (`standard`, `short`) não muda depois de criada.
+- **API de produtos** (T-105, §11.2): `GET /api/products` (filtros `stage`, `macro`, `filter`, `q`; cursor por `(created_at, id)`; `limit` até 200), `GET /api/products/summary` e `GET /api/products/:id` (variantes, instantâneos e a linha do tempo do Ledger, até 50 eventos). Os DTOs e a regra "estágio → coluna do Pipeline" (`MACRO_STAGE_OF`, G-15) ficam em `packages/contracts/src/api/products.ts`.
+- **Jarvis: Pipeline** (T-105, §13.2): `/pipeline` (colunas por macroestágio, filtros por pendência guardados na URL, busca no cliente e a linha da última sincronização com a Shopify) e `/pipeline/[productId]` (espelho, pendências com explicação, variantes e a linha do tempo). Um evento `catalog.synced` ou `health.*` invalida `['products']` e `['product']`; o bloco do catálogo no Núcleo leva ao Pipeline. Medido no e2e (gzip, primeira carga): `/pipeline` 209 KB e `/pipeline/:id` 210 KB, contra o orçamento de 250 KB.
+- **Testes de ponta a ponta** (M1): `e2e/tests/m1.spec.ts` roda nas duas pilhas. O agendador, ao subir, importa a Shopify falsa sozinho, e o teste espera a tela mostrar os 68 produtos (conferidos contra o banco: 26 sem HTML, 29 sem texto, 68 eventos de importação); o filtro "Sem HTML" lista exatamente 26; o detalhe mostra as 12 variantes; entregas falsificadas são recusadas sem gravar nada; e um webhook assinado corrige um espelho atrasado **sem recarregar a tela** (Shopify → Alfred → Ledger → agendador → SSE → Pipeline, em ~3 s). A assinatura é calculada no próprio teste, não com o código da Alfred. O `global-setup` passa a criar as filas (`allQueueSpecs()`) e a entregar aos testes o client secret dos webhooks (sorteado na pilha nativa; o de `api.env` no Compose).
+
 ## 6. Ledger, outbox e catálogo de eventos
 
 Toda mudança de estado acontece numa única transação que grava a mudança de domínio e o evento correspondente. Nada é enfileirado diretamente: um despachante lê os eventos novos e cria os jobs. Assim, se o processo cair entre gravar e enfileirar, nenhum evento se perde e nenhum job nasce sem evento.
@@ -526,7 +547,7 @@ export const EventEnvelope = z.object({
 });
 ```
 
-Chaves de idempotência seguem formatos fixos: `shopify:wh:<X-Shopify-Webhook-Id>`, `evo:msg:<id da mensagem>`, `step:<run_id>:<step_key>:<attempt>`, `action:<proposal_id>`, `job:<nome>:<janela ISO>`.
+Chaves de idempotência seguem formatos fixos: `shopify:wh:<X-Shopify-Webhook-Id>`, `evo:msg:<id da mensagem>`, `step:<run_id>:<step_key>:<attempt>`, `action:<proposal_id>`, `job:<nome>:<janela ISO>`. Acrescentados no M1 (§5.8): `product:imported:<gid>` (a importação de um produto), `catalog:synced:<id da sincronização>` e `catalog:synced:product:<id do evento que a causou>`, `health:<componente>:<degraded|recovered>:<id da sincronização>` e `health:shopify-webhooks:<tópico ou missing>:<dia>` (no máximo um aviso por dia).
 
 ### 6.3 Catálogo de eventos (V1)
 
@@ -536,9 +557,9 @@ Chaves de idempotência seguem formatos fixos: `shopify:wh:<X-Shopify-Webhook-Id
 | `shopify.order.paid` | api (webhook) | `orderGid`, `lines[]`, `totalCents` | métricas, E2, X4 |
 | `shopify.refund.created` | api (webhook) | `orderGid`, `amountCents` | E2, Analista de Insights |
 | `shopify.inventory.updated` | api (webhook) | `inventoryItemGid`, `available` | E2 |
-| `catalog.synced` | sincronizador | `productsTotal`, `diff` | Jarvis |
+| `catalog.synced` | sincronizador (scheduler) | `productsTotal`, `diff {created, updated, removed}`; assunto `catalog` com id `shopify:full` (carga completa), `shopify:reconcile` (noturna) ou `shopify:product` (um produto, por webhook) | Jarvis |
 | `product.submitted` | api (Jarvis ou WhatsApp) | `sourceUrl`, `supplier`, `market`, `notes` | orquestrador |
-| `product.stage.changed` | orquestrador | `from`, `to`, `reason` | Jarvis, SLA |
+| `product.stage.changed` | orquestrador; na importação do catálogo (M1), o sincronizador, com `from: null` | `from`, `to`, `reason` | Jarvis, SLA |
 | `agent.task.started` / `.finished` | runtime de agentes | `agent`, `model`, `status`, `costUsdMicros` | Jarvis, custos |
 | `artifact.created` | runtime de agentes | `kind`, `version`, `artifactId` | orquestrador |
 | `audit.verdict` | A5 | `verdict`, `issues[]`, `artifactId` | orquestrador |
@@ -880,7 +901,7 @@ O laço do processo `alfred-executor` faz, para cada proposta liberada: (1) muda
 
 ### 10.2 X1 — Shopify
 
-**Leitura (sincronizador, no processo de agentes):** a consulta `products` pagina de 50 em 50 com `id`, `handle`, `title`, `status`, `productType`, `vendor`, `tags`, `description`, `descriptionHtml`, `seo { title description }`, variantes (`id`, `sku`, `price`, `inventoryQuantity`) e mídia. O cliente respeita o limite por custo da GraphQL Admin API lendo `extensions.cost.throttleStatus` e espera quando o saldo fica abaixo do custo da próxima consulta. O normalizador grava a distinção entre "tem texto" (`description` não vazio) e "tem HTML" (`descriptionHtml` não vazio), que é a origem dos números 26 e 29 do blueprint.
+**Leitura (sincronizador, no `alfred-scheduler`, ADR-032):** a consulta `products` pagina de 25 em 25 (G-16: 50 com 10 variantes por produto custariam ~1.250 pontos, acima do teto de 1.000 por consulta; o tamanho é `CATALOG_PAGE_SIZE`) com `id`, `handle`, `title`, `status`, `productType`, `vendor`, `tags`, `description`, `descriptionHtml`, `seo { title description }`, mídia, e variantes (`id`, `sku`, `price`, `inventoryQuantity`, item de estoque) de 10 em 10, com uma consulta extra por produto que tenha mais. O cliente respeita o limite por custo da GraphQL Admin API lendo `extensions.cost.throttleStatus` e espera quando o saldo fica abaixo do custo da próxima consulta. O normalizador grava a distinção entre "tem texto" (`description` não vazio) e "tem HTML" (`descriptionHtml` não vazio), que é a origem dos números 26 e 29 do blueprint (a loja real é que diz quantos são; C-13). O token é só de **leitura** e o leitor recusa um que tenha qualquer escopo `write_*`.
 
 **Escrita (executor):**
 
@@ -893,7 +914,7 @@ O laço do processo `alfred-executor` faz, para cada proposta liberada: (1) muda
 
 Antes de escrever, o HTML passa por um sanitizador com lista fechada de tags (`section`, `div`, `h2`, `h3`, `p`, `ul`, `ol`, `li`, `strong`, `em`, `img`, `figure`, `figcaption`, `table` e filhos, `details`, `summary`, `span`, `a`, `br`), atributos permitidos (`class`, `alt`, `src` só de `cdn.shopify.com`, `href` só `https`, `loading`, `width`, `height`) e uma lista fechada de propriedades CSS em `style`. Nenhum `<script>`, `<iframe>`, `<style>` ou manipulador de evento sobrevive. O tamanho máximo é 60 KB. A verificação relê o produto e compara o texto normalizado, porque a Shopify pode reformatar espaços do HTML. A reversão reaplica `descriptionHtml`, `seo` e `tags` do snapshot.
 
-**Webhooks:** assinaturas criadas por `webhookSubscriptionCreate` no boot (idempotente) para `PRODUCTS_CREATE`, `PRODUCTS_UPDATE`, `ORDERS_PAID`, `REFUNDS_CREATE` e `INVENTORY_LEVELS_UPDATE`, apontando para `/webhooks/shopify/<topic>`. A rota lê o corpo bruto, calcula HMAC-SHA256 com o client secret, compara em tempo constante com `X-Shopify-Hmac-SHA256` (lido sem diferenciar maiúsculas), deduplica por `X-Shopify-Webhook-Id` em `webhook_receipts`, grava o evento e responde 200 sem fazer mais nada. Todo processamento acontece depois, pelo despachante. A reconciliação noturna cobre webhooks perdidos.
+**Webhooks:** a Shopify entrega `PRODUCTS_CREATE`, `PRODUCTS_UPDATE`, `ORDERS_PAID`, `REFUNDS_CREATE` e `INVENTORY_LEVELS_UPDATE` em `/webhooks/shopify/<slug>` (`products-create`, `products-update`, `orders-paid`, `refunds-create`, `inventory-levels-update`). **As assinaturas são declarativas, na configuração do app de leitura (`shopify.app.toml`), e não criadas por `webhookSubscriptionCreate` no boot** (G-18): criar assinatura é uma escrita na loja, e escritas só existem no `alfred-executor`. A Alfred apenas lê `webhookSubscriptions` a cada sincronização e avisa (`health.degraded`, componente `shopify-webhooks`) se faltar alguma. A rota lê o corpo bruto, calcula HMAC-SHA256 com o client secret, compara em tempo constante com `X-Shopify-Hmac-SHA256` (lido sem diferenciar maiúsculas), confere a loja (`X-Shopify-Shop-Domain`) e que o tópico do cabeçalho é o do caminho, deduplica por `X-Shopify-Webhook-Id` em `webhook_receipts`, grava o evento mínimo e responde 200 sem fazer mais nada. Todo processamento acontece depois, pelo despachante. A reconciliação noturna cobre webhooks perdidos de produto e estoque; **pedidos e reembolsos só chegam por webhook**.
 
 ### 10.3 X2 — Anúncios (Meta primeiro)
 
@@ -972,7 +993,8 @@ O Jarvis e o Alfred são servidos na mesma origem interna (`https://hq.<sua-tail
 | --- | --- | --- |
 | `GET /api/overview` | Núcleo do HUD: saúde, gasto e vendas do dia, pipeline, cartões abertos, kill switch, custo de IA | — |
 | `GET /api/stream` | SSE de eventos (seção 11.3) | — |
-| `GET /api/products?stage=&q=&cursor=` | Lista do pipeline | — |
+| `GET /api/products?stage=&macro=&filter=&q=&cursor=&limit=` | Lista do pipeline (`filter`: `no_html`, `no_text`, `draft`, `no_cost`, `no_supplier`, `removed`) | — |
+| `GET /api/products/summary` | Contagens do Pipeline: por coluna, por pendência, removidos e a última sincronização | — |
 | `GET /api/products/:id` | Detalhe: linha do tempo de estágios, fatos, artefatos, execuções, custos, anúncios | — |
 | `POST /api/products` | Envia um produto novo (URL, fornecedor, mercado, notas, custo) | — |
 | `POST /api/products/:id/facts/:factId/verify` | Você confirma um fato (`verified_by = operator`) | — |
@@ -993,7 +1015,7 @@ O Jarvis e o Alfred são servidos na mesma origem interna (`https://hq.<sua-tail
 | `GET /api/ledger?subject=&type=&cursor=` | Auditoria do Ledger | — |
 | `POST /api/voice/session` | Cria chamada Ultravox; devolve `joinUrl` e `expiresAt` | — |
 | `POST /voice/tools/:name` | Ferramentas de voz (pública) | token de voz por chamada |
-| `POST /webhooks/shopify/:topic` | Webhooks Shopify (pública) | HMAC + deduplicação |
+| `POST /webhooks/shopify/:slug` | Webhooks Shopify (pública); `slug` é o tópico com `-` (`products-update`) | HMAC + loja + tópico + deduplicação |
 | `POST /webhooks/evolution` | Mensagens WhatsApp (pública) | cabeçalho secreto + remetente |
 | `GET /healthz` · `GET /readyz` | Vida do processo · prontidão (banco, fila, conectores) | só rede interna |
 
@@ -1117,6 +1139,7 @@ Responde em três segundos à pergunta "está tudo bem e precisa de mim?".
 - **Detalhe do produto, abas:** *Visão geral* (linha do tempo do Ledger e números de margem); *Página* (`PagePreview` em três larguras, diferença contra a versão atual da Shopify, e ao passar o mouse numa frase, os fatos que a sustentam); *Fatos* (chave, valor, classe, fonte, botão "confirmar"); *Artefatos* (todas as versões); *Execuções* (passos, tentativas, erros, modelo e custo); *Anúncios*; *Custos*.
 - **Novo produto (modal):** URL do fornecedor, fornecedor, mercado (EUA por padrão), custo unitário, frete, notas e restrições. Sem custo unitário, o envio é aceito, mas o produto fica marcado e não entrará em teste de anúncio.
 - **Aceito quando:** um produto enviado aparece em Entrada em menos de 2 segundos e muda de coluna sozinho à medida que os passos terminam.
+- **O que o M1 entrega** (T-105): o quadro com os 68 produtos importados da Shopify, em colunas por macroestágio (G-15 diz onde cai cada estágio que o texto acima não nomeia), a linha da última sincronização, os filtros por pendência (**Sem HTML**, Sem texto, Rascunho, Sem custo, Sem fornecedor, Removidos), a busca por título, e o detalhe com as pendências explicadas, as variantes com estoque e a linha do tempo do Ledger. Miniatura, custo de IA, próxima ação, o modal de novo produto e as demais abas do detalhe entram com os marcos que produzem esses dados (M2 em diante).
 
 ### 13.3 Decisões
 
@@ -1183,13 +1206,13 @@ Código determinístico é testado como qualquer software. Agentes são avaliado
 | --- | --- | --- | --- |
 | Unitário | Vitest | `@homefy/policy` (todas as ramificações), money e time, parser de comandos do WhatsApp, sanitizador de HTML (com um corpus de HTML malicioso), resolvedor de playbook | 100% de ramificações em `policy` e no sanitizador; 80% no resto |
 | Integração | Vitest + Testcontainers (Postgres 17 real) | Ledger somente-inserção, permissões de cada papel (por exemplo, `agents_rw` **não** consegue inserir em `actions`), idempotência do despachante, `advance` com dois workers concorrentes, reavaliação na aprovação | todos passam |
-| Contrato | Fixtures gravadas + schema | Queries Shopify validadas contra o schema introspectado da versão `2026-10`; payloads de webhook Shopify e Evolution; respostas da Ultravox; `tools.lock.json` da Meta | todos passam; em produção, o mesmo teste roda diariamente contra as plataformas reais em modo leitura |
+| Contrato | Fixtures gravadas + schema | Queries Shopify validadas contra o subconjunto do schema que a Shopify falsa executa (a cada commit) e contra o schema introspectado da versão `2026-10` (todo dia, `shopify-schema.yml`); payloads de webhook Shopify e Evolution; respostas da Ultravox; `tools.lock.json` da Meta | todos passam; em produção, o mesmo teste roda diariamente contra as plataformas reais em modo leitura |
 | Ponta a ponta | Playwright + Alfred com conectores falsos, em duas pilhas: processos nativos (`pnpm e2e`, o dia a dia) e as imagens em Docker Compose (`E2E_STACK=compose`, o que o CI promove) | Enviar produto → ver no pipeline → decisão → execução → evento no HUD; kill switch; reconexão do SSE; acessibilidade e orçamento de JS | fluxos do marco atual passam nas duas pilhas |
 | Segurança | Vitest | Nenhuma variável `*_WRITE` no processo de agentes; HMAC inválido rejeitado; mensagem de número estranho ignorada; corpus de injeção de prompt (seção 15.3) | todos passam |
 
 ### 15.2 Conectores falsos
 
-Com `CONNECTORS_MODE=fake`, cada conector é substituído por uma implementação determinística: uma "Shopify" com os 68 produtos anonimizados, uma "Meta" que aceita escritas e devolve métricas sintéticas, uma "Evolution" que grava mensagens num arquivo, uma "Ultravox" que devolve `joinUrl` falso e um provedor de vídeo que devolve um arquivo fixo. O modo `record` grava respostas reais (sem dados pessoais) para virar fixture. Desenvolvimento local e testes ponta a ponta nunca tocam plataformas reais.
+Com `CONNECTORS_MODE=fake`, cada conector é substituído por uma implementação determinística: uma "Shopify" que executa as consultas de verdade sobre 68 produtos sintéticos (M1), uma "Meta" que aceita escritas e devolve métricas sintéticas, uma "Evolution" que grava mensagens num arquivo, uma "Ultravox" que devolve `joinUrl` falso e um provedor de vídeo que devolve um arquivo fixo. O modo `record` grava respostas reais (sem dados pessoais) para virar fixture. Desenvolvimento local e testes ponta a ponta nunca tocam plataformas reais.
 
 ### 15.3 Avaliação de agentes
 
@@ -1316,11 +1339,11 @@ Os marcos M0 a M3 estão quebrados em 33 tickets prontos para entregar ao agente
 
 | ID | Ticket | Depende de | Tam. | Aceito quando | Status |
 | --- | --- | --- | --- | --- | --- |
-| T-101 | Conector Shopify de leitura (cliente `2026-10`, controle de custo, paginação) e validação das queries contra o schema no CI | M0 | M | Query inválida quebra o CI | A fazer |
-| T-102 | Sincronizador, normalizador e snapshot inicial | T-101 | M | Banco mostra 68 produtos (66 ativos, 2 rascunhos) e a contagem de páginas sem HTML confere com a loja | A fazer |
-| T-103 | Rota de webhooks Shopify (HMAC, deduplicação) e registro das assinaturas | T-101 | M | HMAC errado devolve 401; entrega repetida não gera segundo evento | A fazer |
-| T-104 | Reconciliação noturna | T-102 | P | Três noites seguidas com diferença zero | A fazer |
-| T-105 | Tela Pipeline com o catálogo e pendências | T-102 | P | Filtro "sem HTML" lista exatamente os produtos pendentes | A fazer |
+| T-101 | Conector Shopify de leitura (cliente `2026-10`, controle de custo, paginação) e validação das queries contra o schema no CI | M0 | M | Query inválida quebra o CI | Pronto (em falso) |
+| T-102 | Sincronizador, normalizador e snapshot inicial | T-101 | M | Banco mostra 68 produtos (66 ativos, 2 rascunhos) e a contagem de páginas sem HTML confere com a loja | Pronto (em falso) |
+| T-103 | Rota de webhooks Shopify (HMAC, deduplicação) e registro das assinaturas | T-101 | M | HMAC errado devolve 401; entrega repetida não gera segundo evento | Pronto (em falso) |
+| T-104 | Reconciliação noturna | T-102 | P | Três noites seguidas com diferença zero | Pronto (em falso) |
+| T-105 | Tela Pipeline com o catálogo e pendências | T-102 | P | Filtro "sem HTML" lista exatamente os produtos pendentes | Pronto (em falso) |
 
 ### 18.3 M2 — Product Engine em rascunho
 

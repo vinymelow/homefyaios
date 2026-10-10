@@ -84,7 +84,7 @@ describe('emit', () => {
       subject: order('o-300'),
       actor: 'shopify',
       payload: paid.example,
-      idempotencyKey: 'shopify:webhook:abc-300',
+      idempotencyKey: 'shopify:wh:abc-300',
     };
 
     const first = await emit(api, input);

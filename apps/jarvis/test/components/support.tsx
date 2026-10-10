@@ -1,5 +1,15 @@
 /** Peças dos testes de componente (jsdom): fetch simulado por rota, QueryClient limpo, e fixtures dos contratos. */
-import { EVENTS, type EventType, type OverviewResponse, type StreamEvent } from '@homefy/contracts';
+import {
+  EVENTS,
+  MACRO_STAGES,
+  type EventType,
+  type MacroStage,
+  type OverviewResponse,
+  type PipelineSummary,
+  type ProductDetail,
+  type ProductSummary,
+  type StreamEvent,
+} from '@homefy/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
@@ -121,3 +131,105 @@ export function ledgerEvent(
 }
 
 export const ledgerPage = (...items: StreamEvent[]) => ({ items, nextCursor: null });
+
+// --- Catálogo (M1) ---------------------------------------------------------------------------------
+
+let productSeq = 0;
+/** Um produto do catálogo com o que o espelho da Shopify traz; cada teste muda só o que quer provar. */
+export function productSummary(over: Partial<ProductSummary> = {}): ProductSummary {
+  productSeq += 1;
+  const n = String(productSeq).padStart(12, '0');
+  return {
+    id: `0197a5c0-0000-7000-8000-${n}`,
+    shopifyGid: `gid://shopify/Product/${8_100_000_000_000 + productSeq}`,
+    handle: `produto-${productSeq}`,
+    title: `Produto ${productSeq}`,
+    stage: 'PUBLISHED',
+    macroStage: 'PUBLISHED',
+    shopifyStatus: 'ACTIVE',
+    priceCents: 1299,
+    hasHtml: true,
+    hasText: true,
+    mediaCount: 2,
+    variantCount: 1,
+    inventoryTotal: 10,
+    unitCostCents: null,
+    hasSupplier: false,
+    removed: false,
+    stageSince: '2026-10-10T12:00:00.000Z',
+    syncedAt: '2026-10-10T12:00:00.000Z',
+    flags: ['no_cost', 'no_supplier'],
+    ...over,
+  };
+}
+
+/** Um produto sem página: entra em "Entrada" (INTAKE) e carrega as pendências de HTML e texto. */
+export const pendingProduct = (over: Partial<ProductSummary> = {}): ProductSummary =>
+  productSummary({
+    stage: 'INTAKE',
+    macroStage: 'ENTRY',
+    hasHtml: false,
+    hasText: false,
+    flags: ['no_html', 'no_text', 'no_cost', 'no_supplier'],
+    ...over,
+  });
+
+export const productPage = (items: ProductSummary[], nextCursor: string | null = null) => ({
+  items,
+  nextCursor,
+});
+
+const ZERO_COLUMNS = Object.fromEntries(MACRO_STAGES.map((m) => [m, 0])) as Record<
+  MacroStage,
+  number
+>;
+
+export function pipelineSummary(over: Partial<PipelineSummary> = {}): PipelineSummary {
+  return {
+    total: 68,
+    byMacro: { ...ZERO_COLUMNS, ENTRY: 26, PUBLISHED: 42 },
+    pending: { noHtml: 26, noText: 29, draft: 2, noCost: 68, noSupplier: 68 },
+    removed: 0,
+    lastSync: {
+      kind: 'full',
+      status: 'succeeded',
+      startedAt: '2026-10-10T12:00:00.000Z',
+      finishedAt: '2026-10-10T12:00:04.000Z',
+      created: 68,
+      updated: 0,
+      removed: 0,
+      error: null,
+    },
+    ...over,
+  };
+}
+
+export function productDetail(over: Partial<ProductDetail> = {}): ProductDetail {
+  return {
+    ...productSummary(),
+    vendor: 'Sample Supplier A',
+    productType: 'Kitchen',
+    tags: ['kitchen', 'bestseller'],
+    seoTitle: null,
+    seoDescription: null,
+    category: null,
+    market: 'US',
+    sourceUrl: null,
+    shippingCostCents: null,
+    regulated: false,
+    shopifyCreatedAt: '2025-11-01T15:00:00.000Z',
+    shopifyUpdatedAt: '2025-11-04T15:00:00.000Z',
+    variants: [
+      {
+        gid: 'gid://shopify/ProductVariant/1',
+        sku: 'SMP-001-1',
+        title: 'Default Title',
+        priceCents: 1299,
+        inventoryQty: 10,
+      },
+    ],
+    snapshots: { count: 1, lastAt: '2026-10-10T12:00:00.000Z' },
+    timeline: [],
+    ...over,
+  };
+}

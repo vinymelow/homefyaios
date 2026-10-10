@@ -7,7 +7,10 @@ import type { EventType, StreamEvent } from '@homefy/contracts';
 
 export type QueryKey = readonly unknown[];
 
+/** Em `BY_TYPE`, `'product'` quer dizer "o produto do evento" e `'product:*'`, "o detalhe de todo produto". */
 const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
+  // M1: o sincronizador mexeu no catálogo (carga, reconciliação noturna ou um produto): relê o Pipeline e os detalhes.
+  'catalog.synced': ['products', 'product:*'],
   'product.stage.changed': ['products', 'product'],
   'artifact.created': ['products', 'product'],
   'audit.verdict': ['products', 'product'],
@@ -25,8 +28,9 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   'agent.task.finished': ['costs', 'product'],
   'killswitch.changed': ['governance'],
   'limit.breached': ['governance'],
-  'health.degraded': ['governance'],
-  'health.recovered': ['governance'],
+  // O Pipeline mostra o estado da última sincronização: uma queda ou recuperação dela chega como `health.*`.
+  'health.degraded': ['governance', 'products'],
+  'health.recovered': ['governance', 'products'],
 };
 
 export function invalidationsFor(event: Pick<StreamEvent, 'type' | 'subject'>): QueryKey[] {
@@ -34,6 +38,8 @@ export function invalidationsFor(event: Pick<StreamEvent, 'type' | 'subject'>): 
   for (const name of BY_TYPE[event.type] ?? []) {
     if (name === 'product') {
       if (event.subject.type === 'product') keys.push(['product', event.subject.id]);
+    } else if (name === 'product:*') {
+      keys.push(['product']);
     } else {
       keys.push([name]);
     }

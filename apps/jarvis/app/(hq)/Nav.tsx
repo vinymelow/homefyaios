@@ -1,6 +1,6 @@
 'use client';
 
-import { Gauge, Settings } from 'lucide-react';
+import { Columns3, Gauge, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/cn';
@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 /** Trilho de navegação. Só lista as telas que já existem; as demais entram com os marcos que as alimentam. */
 const ITEMS = [
   { href: '/', label: 'Núcleo', icon: Gauge },
+  { href: '/pipeline', label: 'Pipeline', icon: Columns3 },
   { href: '/settings', label: 'Configurações', icon: Settings },
 ] as const;
 

@@ -10,6 +10,7 @@ import {
 } from '@homefy/contracts';
 import { formatCents, formatMicroUsd } from './format';
 import { LEVEL_LABEL } from './killswitch';
+import { STAGE_LABEL } from './pipeline';
 
 export type Tone = 'neutral' | 'warn' | 'alert';
 export interface EventDescription {
@@ -52,6 +53,16 @@ const POLICY: Record<string, string> = {
   DENY: 'negada',
 };
 
+/** O número que identifica o recurso numa GID da Shopify (`gid://shopify/Product/123` → `123`). */
+const gidTail = (gid: string): string => gid.split('/').at(-1) ?? gid;
+
+/** Quem sincronizou o catálogo, pelo assunto do evento `catalog.synced` (a Alfred grava `shopify:<tipo>`). */
+const SYNC_LABEL: Record<string, string> = {
+  'shopify:full': 'Carga do catálogo',
+  'shopify:reconcile': 'Reconciliação noturna',
+  'shopify:product': 'Produto sincronizado',
+};
+
 const level = (n: number): string => LEVEL_LABEL[n as keyof typeof LEVEL_LABEL] ?? String(n);
 const neutral = (text: string): EventDescription => ({ text, tone: 'neutral' });
 const warn = (text: string): EventDescription => ({ text, tone: 'warn' });
@@ -61,21 +72,30 @@ type Describer<T extends EventType> = (p: EventPayload<T>, e: StreamEvent) => Ev
 type Describers = { [T in EventType]: Describer<T> };
 
 const DESCRIBERS: Describers = {
-  'shopify.product.created': (_p, e) => neutral(`Shopify: produto novo (${e.subject.id})`),
-  'shopify.product.updated': (_p, e) => neutral(`Shopify: produto atualizado (${e.subject.id})`),
+  'shopify.product.created': (_p, e) =>
+    neutral(`Shopify: produto novo (#${gidTail(e.subject.id)})`),
+  'shopify.product.updated': (_p, e) =>
+    neutral(`Shopify: produto atualizado (#${gidTail(e.subject.id)})`),
   'shopify.order.paid': (p) =>
     neutral(
       `Pedido pago: ${formatCents(p.totalCents)} em ${p.lines.length} ${p.lines.length === 1 ? 'item' : 'itens'}`,
     ),
   'shopify.refund.created': (p) => warn(`Reembolso de ${formatCents(p.amountCents)} no pedido`),
   'shopify.inventory.updated': (p) => neutral(`Estoque atualizado: ${p.available} unidades`),
-  'catalog.synced': (p) =>
-    neutral(
-      `Catálogo sincronizado: ${p.productsTotal} produtos (${p.diff.created} novos, ${p.diff.updated} atualizados, ${p.diff.removed} removidos)`,
-    ),
+  'catalog.synced': (p, e) => {
+    const label = SYNC_LABEL[e.subject.id] ?? 'Catálogo sincronizado';
+    const { created, updated, removed } = p.diff;
+    return neutral(
+      created + updated + removed === 0
+        ? `${label}: ${p.productsTotal} produtos, nenhuma diferença`
+        : `${label}: ${p.productsTotal} produtos (${created} novos, ${updated} atualizados, ${removed} removidos)`,
+    );
+  },
   'product.submitted': (p) => neutral(`Você enviou um produto: ${p.supplier} (${p.market})`),
   'product.stage.changed': (p, e) =>
-    neutral(`Produto ${e.subject.id}: ${p.from ?? 'início'} → ${p.to} (${p.reason})`),
+    p.from === null
+      ? neutral(`Produto novo no pipeline (${STAGE_LABEL[p.to]}): ${p.reason}`)
+      : neutral(`Produto ${e.subject.id}: ${p.from} → ${p.to} (${p.reason})`),
   'agent.task.started': (p) => neutral(`${p.agent} começou uma tarefa (${p.model})`),
   'agent.task.finished': (p) => {
     const text = `${p.agent} terminou: ${TASK_STATUS[p.status] ?? p.status} · custo ${formatMicroUsd(p.costUsdMicros)}`;

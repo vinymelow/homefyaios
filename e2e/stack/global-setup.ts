@@ -14,8 +14,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   if (!COMPOSE) return setupNative();
 
   rmSync(RUN_DIR, { recursive: true, force: true });
-  const { adminUrl, dbName } = composeUp();
+  const { adminUrl, dbName, shopifyClientSecret } = composeUp();
   process.env.E2E_ADMIN_DB_URL = adminUrl;
   process.env.E2E_DB_NAME = dbName;
+  process.env.E2E_SHOPIFY_CLIENT_SECRET = shopifyClientSecret;
   return async () => composeDown();
 }

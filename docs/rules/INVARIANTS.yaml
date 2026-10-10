@@ -9,8 +9,8 @@
 # Mudou o comportamento de uma regra? Altere este arquivo no mesmo PR.
 
 version: 1
-current_milestone: M1 # marco em construção. Mecanismos planejados para marcos <= ao ÚLTIMO ACEITO viram erro.
-last_accepted_milestone: M0 # aceito em falso (conectores falsos); o aceite no real depende do dono (docs/ROADMAP.md)
+current_milestone: M2 # marco em construção. Mecanismos planejados para marcos <= ao ÚLTIMO ACEITO viram erro.
+last_accepted_milestone: M1 # aceito em falso (conectores falsos); o aceite no real depende do dono (docs/ROADMAP.md)
 
 invariants:
   - id: INV-001
@@ -25,6 +25,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/security/write-credentials.test.ts, milestone: M0, status: present }
       - { kind: lint, path: eslint.config.js, milestone: M0, status: present }
       - { kind: test, path: tools/test/eslint-barriers.test.ts, milestone: M0, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/shopify.reader.test.ts, milestone: M1, status: present }
+      - { kind: test, path: apps/alfred/test/boot-scheduler.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/security/agents-env.test.ts, milestone: M2, status: planned }
 
   - id: INV-002
@@ -57,6 +59,8 @@ invariants:
     mechanisms:
       - { kind: test, path: apps/alfred/test/http/webhooks.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/connectors/shopify-webhooks.contract.test.ts, milestone: M1, status: present }
+      - { kind: test, path: apps/alfred/test/jobs/catalog-sync.test.ts, milestone: M1, status: present }
+      - { kind: test, path: e2e/tests/m1.spec.ts, milestone: M1, status: present }
       - { kind: eval, path: evals/a2-market-researcher/injection.yaml, milestone: M2, status: planned }
 
   - id: INV-005
@@ -78,6 +82,8 @@ invariants:
     source: ["BLUEPRINT.md Anexo A #6", "IMPLEMENTATION.md §10.3 e §9"]
     mechanisms:
       - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: present }
+      - { kind: test, path: apps/alfred/test/jobs/catalog-sync.test.ts, milestone: M1, status: present }
+      - { kind: test, path: packages/db/test/catalog.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/executors/x2-paused.test.ts, milestone: M6, status: planned }
 
   - id: INV-007
@@ -88,6 +94,8 @@ invariants:
     source: ["BLUEPRINT.md Anexo A #7", "IMPLEMENTATION.md §10.2, §10.3 e §15.1"]
     mechanisms:
       - { kind: test, path: apps/alfred/test/connectors/shopify.contract.test.ts, milestone: M1, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/shopify-webhooks.contract.test.ts, milestone: M1, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/shopify.reader.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/connectors/meta-tools-lock.test.ts, milestone: M6, status: planned }
 
   - id: INV-008
@@ -109,6 +117,9 @@ invariants:
     source: ["BLUEPRINT.md §3.2 princípio 3", "IMPLEMENTATION.md §5.1 e §6"]
     mechanisms:
       - { kind: db, path: packages/db/test/ledger.test.ts, milestone: M0, status: present }
+      - { kind: test, path: apps/alfred/test/jobs/catalog-sync.test.ts, milestone: M1, status: present }
+      - { kind: test, path: apps/alfred/test/http/webhooks.test.ts, milestone: M1, status: present }
+      - { kind: test, path: e2e/tests/m1.spec.ts, milestone: M1, status: present }
 
   - id: INV-010
     title: Dinheiro é inteiro em centavos; tempo é UTC e só vira fuso na borda
@@ -121,6 +132,9 @@ invariants:
       - { kind: test, path: packages/core/test/money.test.ts, milestone: M0, status: present }
       - { kind: test, path: packages/core/test/time.test.ts, milestone: M0, status: present }
       - { kind: db, path: packages/db/test/money-columns.test.ts, milestone: M0, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/shopify.reader.test.ts, milestone: M1, status: present }
+      - { kind: test, path: packages/db/test/catalog.test.ts, milestone: M1, status: present }
+      - { kind: test, path: apps/alfred/test/http/products.test.ts, milestone: M1, status: present }
 
   - id: INV-011
     title: O padrão seguro é parar
@@ -134,6 +148,10 @@ invariants:
       - { kind: test, path: apps/jarvis/test/components/killswitch-control.test.tsx, milestone: M0, status: present }
       - { kind: test, path: e2e/tests/m0.spec.ts, milestone: M0, status: present }
       - { kind: db, path: packages/db/test/limits-seed.test.ts, milestone: M0, status: present }
+      - { kind: test, path: apps/alfred/test/jobs/catalog-sync.test.ts, milestone: M1, status: present }
+      - { kind: test, path: apps/alfred/test/jobs/daily.test.ts, milestone: M1, status: present }
+      - { kind: test, path: apps/alfred/test/http/webhooks.test.ts, milestone: M1, status: present }
+      - { kind: test, path: e2e/tests/m1.spec.ts, milestone: M1, status: present }
       - { kind: test, path: packages/policy/test/evaluate.test.ts, milestone: M2, status: planned }
 
   - id: INV-012
@@ -155,6 +173,7 @@ invariants:
     source: ["IMPLEMENTATION.md §15.2, §1.4"]
     mechanisms:
       - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M0, status: present }
+      - { kind: test, path: e2e/tests/m1.spec.ts, milestone: M1, status: present }
 
   - id: INV-014
     title: O kill switch nível 3 congela todo processamento
@@ -166,6 +185,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/worker-guard.test.ts, milestone: M0, status: present }
       - { kind: lint, path: eslint.config.js, milestone: M0, status: present }
       - { kind: test, path: tools/test/eslint-barriers.test.ts, milestone: M0, status: present }
+      - { kind: test, path: apps/alfred/test/jobs/catalog-workers.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/orchestrator/advance.test.ts, milestone: M2, status: planned }
       - { kind: test, path: apps/alfred/test/executors/loop.test.ts, milestone: M3, status: planned }
 
@@ -238,6 +258,7 @@ invariants:
     source: ["IMPLEMENTATION.md §5.6", "RECONCILIATION.md G-02", "ADR-027"]
     mechanisms:
       - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: present }
+      - { kind: test, path: packages/db/test/catalog.test.ts, milestone: M1, status: present }
 
   - id: INV-022
     title: Cada evento do Ledger é roteado a cada assinante exatamente uma vez
@@ -248,6 +269,8 @@ invariants:
     source: ["IMPLEMENTATION.md §6.1", "ADR-005", "ADR-031"]
     mechanisms:
       - { kind: test, path: apps/alfred/test/ledger/dispatcher.test.ts, milestone: M0, status: present }
+      - { kind: test, path: apps/alfred/test/jobs/catalog-workers.test.ts, milestone: M1, status: present }
+      - { kind: test, path: apps/alfred/test/jobs/daily.test.ts, milestone: M1, status: present }
 
   - id: INV-023
     title: Os pacotes que o navegador importa não usam módulos do Node e o JavaScript da primeira carga cabe no orçamento
@@ -260,6 +283,7 @@ invariants:
       - { kind: lint, path: eslint.config.js, milestone: M0, status: present }
       - { kind: test, path: tools/test/eslint-barriers.test.ts, milestone: M0, status: present }
       - { kind: test, path: e2e/tests/m0.spec.ts, milestone: M0, status: present }
+      - { kind: test, path: e2e/tests/m1.spec.ts, milestone: M1, status: present }
 
   - id: INV-024
     title: A infraestrutura é mínima por construção

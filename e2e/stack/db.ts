@@ -58,3 +58,123 @@ export function triggerKillswitch(level: number): Promise<void> {
     );
   });
 }
+
+/** Um evento do Ledger como o teste o lê: o suficiente para conferir tipo, assunto e a carga. */
+export interface LedgerRow {
+  seq: number;
+  type: string;
+  subjectType: string;
+  subjectId: string;
+  payload: Record<string, unknown>;
+}
+
+/** Os eventos do Ledger depois de `since`, em ordem, opcionalmente só de um tipo. */
+export function ledgerSince(since: number, type?: string): Promise<LedgerRow[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      seq: string;
+      type: string;
+      subject_type: string;
+      subject_id: string;
+      payload: Record<string, unknown>;
+    }>(
+      `SELECT seq::text, type, subject_type, subject_id, payload
+         FROM events
+        WHERE seq > $1 AND ($2::text IS NULL OR type = $2)
+        ORDER BY seq`,
+      [since, type ?? null],
+    );
+    return rows.map((r) => ({
+      seq: Number(r.seq),
+      type: r.type,
+      subjectType: r.subject_type,
+      subjectId: r.subject_id,
+      payload: r.payload,
+    }));
+  });
+}
+
+/** O espelho do catálogo contado direto no banco: a prova independente do que a tela mostra. */
+export function mirrorCounts(): Promise<{
+  total: number;
+  noHtml: number;
+  noText: number;
+  draft: number;
+  removed: number;
+  byStage: Record<string, number>;
+  importedEvents: number;
+}> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      total: number;
+      no_html: number;
+      no_text: number;
+      draft: number;
+      removed: number;
+    }>(
+      `SELECT count(*) FILTER (WHERE removed_at IS NULL)::int AS total,
+              count(*) FILTER (WHERE removed_at IS NULL AND NOT has_html)::int AS no_html,
+              count(*) FILTER (WHERE removed_at IS NULL AND NOT has_text)::int AS no_text,
+              count(*) FILTER (WHERE removed_at IS NULL AND shopify_status = 'DRAFT')::int AS draft,
+              count(*) FILTER (WHERE removed_at IS NOT NULL)::int AS removed
+         FROM products`,
+    );
+    const stages = await db.query<{ stage: string; n: number }>(
+      'SELECT stage, count(*)::int AS n FROM products WHERE removed_at IS NULL GROUP BY stage',
+    );
+    const imported = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM events WHERE type = 'product.stage.changed' AND payload->>'from' IS NULL`,
+    );
+    const row = rows[0];
+    if (!row) throw new Error('a contagem do espelho não devolveu linha');
+    return {
+      total: row.total,
+      noHtml: row.no_html,
+      noText: row.no_text,
+      draft: row.draft,
+      removed: row.removed,
+      byStage: Object.fromEntries(stages.rows.map((s) => [s.stage, s.n])),
+      importedEvents: imported.rows[0]?.n ?? 0,
+    };
+  });
+}
+
+/**
+ * Deixa o espelho de UM produto para trás, como se a loja tivesse mudado sem a Alfred perceber: um título velho e um hash
+ * de conteúdo que não bate com o da Shopify. É o que um webhook de produto perdido ou atrasado deixaria.
+ */
+export function makeMirrorStale(productId: string, staleTitle: string): Promise<void> {
+  return withAdminDb(async (db) => {
+    const { rowCount } = await db.query(
+      "UPDATE products SET title = $2, content_hash = 'e2e-stale' WHERE id = $1",
+      [productId, staleTitle],
+    );
+    if (rowCount !== 1) throw new Error(`produto ${productId} não existe no espelho`);
+  });
+}
+
+/** O número do item de estoque da primeira variante do produto (o que o webhook `inventory_levels/update` carrega). */
+export function inventoryItemIdOf(productId: string): Promise<number> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ inventory_item_gid: string }>(
+      `SELECT inventory_item_gid FROM product_variants
+        WHERE product_id = $1 AND inventory_item_gid IS NOT NULL AND removed_at IS NULL
+        ORDER BY shopify_gid LIMIT 1`,
+      [productId],
+    );
+    const gid = rows[0]?.inventory_item_gid;
+    const id = gid ? Number(gid.split('/').at(-1)) : Number.NaN;
+    if (!Number.isSafeInteger(id)) throw new Error(`produto ${productId} sem item de estoque`);
+    return id;
+  });
+}
+
+/** Quantas entregas de webhook da Shopify a Alfred já registrou (a deduplicação por entrega). */
+export function webhookReceiptCount(): Promise<number> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM webhook_receipts WHERE source = 'shopify'",
+    );
+    return rows[0]?.n ?? 0;
+  });
+}

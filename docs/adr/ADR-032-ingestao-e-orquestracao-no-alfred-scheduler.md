@@ -30,3 +30,7 @@ Proposta: **a alternativa 4**. Os workers de leitura (sincronizar o catálogo, r
 - A §4.2 muda: o scheduler recebe tokens de leitura. A §5.6 ganha a linha de escrita do `scheduler_rw` no catálogo. As duas alterações entram no mesmo commit (`IMPLEMENTATION.md`).
 - Se o dono preferir a alternativa 3 (processo próprio), os workers e os testes não mudam; só a fiação, o papel e o Compose.
 - Se o dono preferir a alternativa 2, mesma coisa: a fiação vai para o `main.api.ts` e o `api_rw` recebe os privilégios.
+
+## Estado da implementação
+
+Implementada **provisoriamente** no M1 (T-102 a T-104), enquanto o dono não decide (Q-07): o `alfred-scheduler` recebe `CONNECTORS_MODE` e `SHOPIFY_*` (só o token de **leitura**), sincroniza o catálogo, reconcilia à noite e despacha o Ledger; o `scheduler_rw` escreve apenas as colunas de espelho (migração `0007`, `packages/db/src/roles/matrix.ts`). O boot do scheduler recusa qualquer variável terminada em `_WRITE` (`apps/alfred/test/boot-scheduler.test.ts`, INV-001) e o leitor recusa um token com escopo de escrita (`apps/alfred/test/connectors/shopify.reader.test.ts`). Para trocar de processo (alternativas 2 ou 3), muda a fiação de `main.*.ts`, a matriz de privilégios e o Compose; os workers (`jobs/catalog/`) e os testes de comportamento não mudam.

@@ -7,7 +7,7 @@
  *  2. confere `X-Shopify-Hmac-SHA256` com o client secret, em tempo constante. Errada ou ausente: 401, e nada mais acontece;
  *  3. confere a loja (`X-Shopify-Shop-Domain`) e que o tópico do cabeçalho é o do caminho;
  *  4. traduz o corpo em UM evento mínimo (sem dados de cliente) e o grava no Ledger com a chave de idempotência
- *     `shopify:webhook:<id da entrega>`, junto da linha de `webhook_receipts` (a deduplicação), na mesma transação;
+ *     `shopify:wh:<id da entrega>` (§6.2), junto da linha de `webhook_receipts` (a deduplicação), na mesma transação;
  *  5. responde 200. Não lê a loja, não escreve no espelho, não decide nada: o processamento é do despachante (INV-022).
  * A Shopify reenvia a mesma entrega se não receber 200 a tempo; a chave de idempotência e a PK do recibo tornam isso
  * inofensivo: a entrega repetida responde 200 e não gera segundo evento.
@@ -117,7 +117,7 @@ export function registerShopifyWebhookRoutes(app: FastifyInstance, deps: Shopify
               subject: mapped.subject,
               actor: 'shopify',
               payload: mapped.payload,
-              idempotencyKey: `shopify:webhook:${webhookId}`,
+              idempotencyKey: `shopify:wh:${webhookId}`,
             });
             eventSeq = event.seq;
           } else if (drift !== null) {

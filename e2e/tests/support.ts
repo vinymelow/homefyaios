@@ -94,3 +94,29 @@ export async function firstLoadScriptBytes(
     await page.close();
   }
 }
+
+/**
+ * Abre uma sessão nova no Jarvis como o dono faria num aparelho novo: uma passkey virtual e o código de uso único que o
+ * servidor imprime (`alfred bootstrap`). Serve ao primeiro acesso e à recuperação (quando já há passkeys registradas, o
+ * código fica atrás do botão de recuperação).
+ */
+export async function registerNewDevice(
+  context: BrowserContext,
+  page: Page,
+  bootstrapCode: () => Promise<string>,
+): Promise<VirtualAuthenticator> {
+  const authenticator = await addVirtualAuthenticator(context, page);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/login$/);
+  // Sem passkey registrada a tela é "Primeiro acesso" (o código já está à mostra); com passkeys ela é "Entrar", e o
+  // código fica atrás do botão "Perdeu o acesso?".
+  await expect(
+    page.getByTestId('login-passkey').or(page.getByRole('heading', { name: 'Primeiro acesso' })),
+  ).toBeVisible();
+  const recovery = page.getByTestId('recovery-toggle');
+  if ((await recovery.count()) > 0) await recovery.click();
+  await page.getByTestId('bootstrap-code').fill(await bootstrapCode());
+  await page.getByTestId('register-passkey').click();
+  await expect(page.getByTestId('status-strip')).toBeVisible();
+  return authenticator;
+}

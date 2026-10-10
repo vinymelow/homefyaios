@@ -37,7 +37,7 @@ export async function composeAsync(rest: string[], timeoutMs = 120_000): Promise
 }
 
 /** Sobe tudo do zero: segredos novos, volume novo, e espera todos os serviços ficarem saudáveis. */
-export function composeUp(): { adminUrl: string; dbName: string } {
+export function composeUp(): { adminUrl: string; dbName: string; shopifyClientSecret: string } {
   rmSync(SECRETS_DIR, { recursive: true, force: true });
   execFileSync(
     process.execPath,
@@ -62,9 +62,14 @@ export function composeUp(): { adminUrl: string; dbName: string } {
   const password = /^POSTGRES_PASSWORD=(.+)$/m.exec(postgresEnv)?.[1];
   const dbName = /^POSTGRES_DB=(.+)$/m.exec(postgresEnv)?.[1];
   if (!password || !dbName) throw new Error('postgres.env sem senha ou banco');
+  // O client secret que o contêiner da API usa para conferir os webhooks da Shopify: os testes assinam com ele.
+  const apiEnv = readFileSync(join(SECRETS_DIR, 'api.env'), 'utf8');
+  const shopifyClientSecret = /^SHOPIFY_CLIENT_SECRET=(.+)$/m.exec(apiEnv)?.[1];
+  if (!shopifyClientSecret) throw new Error('api.env sem SHOPIFY_CLIENT_SECRET');
   return {
     adminUrl: `postgres://postgres:${password}@127.0.0.1:${POSTGRES_PORT}/${dbName}`,
     dbName,
+    shopifyClientSecret,
   };
 }
 

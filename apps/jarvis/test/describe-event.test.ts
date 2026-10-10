@@ -69,6 +69,43 @@ describe('describeEvent', () => {
     ).toBe('neutral');
   });
 
+  it('M1: o catálogo diz quem sincronizou e, sem diferença, diz isso', () => {
+    const synced = (id: string, diff: Record<string, number>) =>
+      describeEvent({
+        ...eventOf('catalog.synced', { productsTotal: 68, diff }),
+        subject: { type: 'catalog', id },
+      }).text;
+
+    expect(synced('shopify:full', { created: 68, updated: 0, removed: 0 })).toBe(
+      'Carga do catálogo: 68 produtos (68 novos, 0 atualizados, 0 removidos)',
+    );
+    expect(synced('shopify:reconcile', { created: 0, updated: 0, removed: 0 })).toBe(
+      'Reconciliação noturna: 68 produtos, nenhuma diferença',
+    );
+    expect(synced('shopify:reconcile', { created: 0, updated: 2, removed: 1 })).toBe(
+      'Reconciliação noturna: 68 produtos (0 novos, 2 atualizados, 1 removidos)',
+    );
+    expect(synced('shopify:product', { created: 0, updated: 1, removed: 0 })).toContain(
+      'Produto sincronizado',
+    );
+    expect(synced('c-1', { created: 0, updated: 0, removed: 0 })).toContain(
+      'Catálogo sincronizado',
+    );
+  });
+
+  it('M1: os avisos da Shopify mostram o número do recurso, não o GID inteiro', () => {
+    const e = {
+      ...eventOf('shopify.product.updated'),
+      subject: { type: 'product', id: 'gid://shopify/Product/8100000000008' },
+    };
+    expect(describeEvent(e).text).toBe('Shopify: produto atualizado (#8100000000008)');
+    const c = {
+      ...eventOf('shopify.product.created'),
+      subject: { type: 'product', id: 'gid://shopify/Product/9' },
+    };
+    expect(describeEvent(c).text).toBe('Shopify: produto novo (#9)');
+  });
+
   it('usa o assunto quando o payload não traz o nome', () => {
     expect(describeEvent(eventOf('product.stage.changed')).text).toBe(
       `Produto ${SUBJECT_ID}: SUBMITTED → INTAKE (playbook PLB-SALES-001 iniciado)`,
@@ -77,7 +114,7 @@ describe('describeEvent', () => {
       describeEvent(
         eventOf('product.stage.changed', { from: null, to: 'SUBMITTED', reason: 'envio' }),
       ).text,
-    ).toContain('início → SUBMITTED');
+    ).toContain('Produto novo no pipeline (Enviado): envio');
   });
 
   it('payload que não bate com o contrato cai numa linha genérica, nunca mostra o dado cru', () => {
