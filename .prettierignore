@@ -1,0 +1,13 @@
+# Documentos do dono e pacote de agentes: não reformatar.
+docs/
+knowledge/
+.claude/
+evals/
+logs/
+work/
+tools/manual-mode/
+pnpm-lock.yaml
+**/dist/
+**/.next/
+**/coverage/
+**/.turbo/

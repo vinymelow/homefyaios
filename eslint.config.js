@@ -1,0 +1,145 @@
+// @ts-check
+// Configuração única do monorepo. Além de estilo, este arquivo IMPÕE regras do registro de invariantes
+// (docs/rules/INVARIANTS.yaml) por barreiras de importação:
+//   INV-001  agentes/motores/política não importam executores (único lugar com credencial de escrita);
+//   INV-012  nenhum banco falso ou em memória nos testes.
+// Mudou uma barreira? Atualize o registro no mesmo PR.
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+import globals from 'globals';
+import prettier from 'eslint-config-prettier';
+
+const TS = ['**/*.ts', '**/*.tsx', '**/*.mts'];
+
+/** INV-012: bancos falsos são proibidos. O Postgres de teste é real (ADR-026). */
+const FAKE_DB = ['pg-mem', 'better-sqlite3', 'sqlite3', 'sql.js', 'mock-knex'].map((name) => ({
+  name,
+  message:
+    'INV-012: testes de banco usam Postgres real (ADR-026), nunca banco falso ou em memória.',
+}));
+
+/** Bibliotecas de I/O que código "puro" (core, contratos, política, tokens) não pode importar. */
+const IO_PATHS = [
+  'pg',
+  'pg-boss',
+  'fastify',
+  'node:fs',
+  'node:fs/promises',
+  'node:net',
+  'node:http',
+  'node:https',
+  'node:child_process',
+  'node:dns',
+].map((name) => ({
+  name,
+  message: 'Pacote puro: sem I/O. Mova a chamada para um adaptador em apps/alfred.',
+}));
+
+/**
+ * `no-restricted-imports` substitui (não soma) a configuração anterior para os mesmos arquivos;
+ * por isso cada grupo repete a lista base.
+ * @param {import('eslint').Linter.RulesRecord} extra
+ */
+const restrict = (paths = [], patterns = []) => ({
+  'no-restricted-imports': ['error', { paths: [...FAKE_DB, ...paths], patterns }],
+});
+
+export default tseslint.config(
+  {
+    ignores: [
+      '**/dist/**',
+      '**/.next/**',
+      '**/.turbo/**',
+      '**/node_modules/**',
+      '**/coverage/**',
+      '**/playwright-report/**',
+      '**/test-results/**',
+      'docs/**',
+      'knowledge/**',
+      '.claude/**',
+      'evals/**',
+      'work/**',
+      'tools/manual-mode/**',
+      '**/next-env.d.ts',
+    ],
+  },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    files: TS,
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+      globals: { ...globals.node },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@typescript-eslint/await-thenable': 'error',
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        { fixStyle: 'separate-type-imports' },
+      ],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
+      ],
+      eqeqeq: ['error', 'always'],
+      'no-console': 'off',
+      ...restrict(),
+    },
+  },
+  {
+    // INV-001: quem lê conteúdo não confiável (agentes, motores, política, orquestração) nunca importa
+    // executores nem o ponto de entrada do executor.
+    files: [
+      'apps/alfred/src/agents/**/*.ts',
+      'apps/alfred/src/engines/**/*.ts',
+      'apps/alfred/src/policy/**/*.ts',
+      'apps/alfred/src/orchestrator/**/*.ts',
+      'apps/alfred/src/jobs/**/*.ts',
+      'apps/alfred/src/channels/**/*.ts',
+    ],
+    rules: restrict(
+      [],
+      [
+        {
+          group: ['**/executors', '**/executors/**', '**/main.executor*'],
+          message:
+            'INV-001: credenciais de escrita vivem só no processo alfred-executor. Proponha, não execute.',
+        },
+      ],
+    ),
+  },
+  {
+    // O Jarvis é só interface: sem banco, sem fila, sem servidor, sem código da Alfred.
+    files: ['apps/jarvis/**/*.ts', 'apps/jarvis/**/*.tsx'],
+    rules: restrict(
+      [
+        ...IO_PATHS,
+        { name: '@homefy/db', message: 'O Jarvis nunca acessa o banco; use a API da Alfred.' },
+        { name: '@homefy/policy', message: 'Regra de negócio não mora no Jarvis.' },
+      ],
+      [
+        {
+          group: ['**/apps/alfred/**', '@homefy/db/*'],
+          message: 'O Jarvis só importa @homefy/contracts, @homefy/core e @homefy/ui-tokens.',
+        },
+      ],
+    ),
+  },
+  {
+    // Pacotes puros: sem I/O.
+    files: [
+      'packages/core/src/**/*.ts',
+      'packages/contracts/src/**/*.ts',
+      'packages/policy/src/**/*.ts',
+      'packages/ui-tokens/src/**/*.ts',
+    ],
+    rules: restrict(IO_PATHS.filter((p) => p.name !== 'node:fs')),
+  },
+  {
+    files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+  prettier,
+);

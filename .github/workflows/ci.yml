@@ -1,0 +1,50 @@
+name: ci
+
+# Pipeline do Especificação §15.4 (passos 1 a 3 no M0): tipos e lint, regras, testes unitários, de integração
+# (Postgres 17 real via Testcontainers, ADR-026) e de contrato. Passos de imagens, e2e e deploy entram com a infra (T-009).
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # pnpm instalado direto do npm na versão fixada em package.json (sem ação de terceiros: INV-008, cadeia de suprimentos).
+      - name: Instala o pnpm fixado em package.json
+        run: npm install --global "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Tipos
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Formatação
+        run: pnpm format:check
+
+      - name: Regras do projeto (invariantes, ADRs, pacote de agentes, segredos)
+        run: pnpm check:rules
+
+      - name: Testes (unitário e integração; o Docker do runner serve o Postgres 17)
+        run: pnpm test
+
+      - name: Testes de contrato
+        run: pnpm test:contract

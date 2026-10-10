@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+  - tools
+
+# pnpm 10 não roda scripts de instalação de dependências por padrão.
+# Só os pacotes abaixo, revisados, podem compilar binários nativos (INV-008: cadeia de suprimentos).
+onlyBuiltDependencies:
+  - esbuild

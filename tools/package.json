@@ -1,0 +1,17 @@
+{
+  "name": "@homefy/tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Verificadores do repositório: invariantes, ADRs, pacote de agentes, segredos (ADR-025)",
+  "scripts": {
+    "check:rules": "tsx check-rules.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1",
+    "zod": "^4.6.5"
+  }
+}

@@ -19,11 +19,11 @@ invariants:
       Tokens de escrita (Shopify, Meta, TikTok, Klaviyo, WhatsApp, vídeo, R2) existem só no processo
       alfred-executor. O processo de agentes não tem nenhuma variável *_WRITE e o banco nega a ele
       qualquer escrita em actions, approvals, limits, autonomy_levels e killswitch.
-    source: [BLUEPRINT.md Anexo A #1, BLUEPRINT.md §3.2 princípio 2, IMPLEMENTATION.md §4.2 e §5.6]
+    source: ["BLUEPRINT.md Anexo A #1", "BLUEPRINT.md §3.2 princípio 2", "IMPLEMENTATION.md §4.2 e §5.6"]
     mechanisms:
       - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: planned }
       - { kind: test, path: apps/alfred/test/security/write-credentials.test.ts, milestone: M0, status: planned }
-      - { kind: lint, path: eslint.config.js, milestone: M0, status: planned }
+      - { kind: lint, path: eslint.config.js, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/security/agents-env.test.ts, milestone: M2, status: planned }
 
   - id: INV-002
@@ -32,7 +32,7 @@ invariants:
       Um executor só age sobre um proposal_id com decisão ALLOW ou aprovação registrada, ainda não expirado,
       e reavalia a política no instante da execução. A transição para "executing" só ocorre pela função
       mark_proposal().
-    source: [BLUEPRINT.md Anexo A #2, IMPLEMENTATION.md §9.4 e §10.1]
+    source: ["BLUEPRINT.md Anexo A #2", "IMPLEMENTATION.md §9.4 e §10.1"]
     mechanisms:
       - { kind: db, path: packages/db/test/governance.test.ts, milestone: M0, status: planned }
       - { kind: test, path: apps/alfred/test/executors/loop.test.ts, milestone: M3, status: planned }
@@ -42,7 +42,7 @@ invariants:
     statement: >
       actions.idempotency_key é único; toda ação guarda como desfazer (rollback) e emite evento.
       Repetir a mesma chave nunca escreve duas vezes.
-    source: [BLUEPRINT.md Anexo A #3, IMPLEMENTATION.md §5.4 e §10.1]
+    source: ["BLUEPRINT.md Anexo A #3", "IMPLEMENTATION.md §5.4 e §10.1"]
     mechanisms:
       - { kind: db, path: packages/db/test/governance.test.ts, milestone: M0, status: planned }
       - { kind: test, path: apps/alfred/test/executors/loop.test.ts, milestone: M3, status: planned }
@@ -52,7 +52,7 @@ invariants:
     statement: >
       Web, reviews, mensagens, webhooks e saída da Apify são embrulhados como dado. O receptor de webhook só
       grava evento. Agentes que leem conteúdo externo não têm ferramenta de escrita.
-    source: [BLUEPRINT.md Anexo A #4, BLUEPRINT.md §10.3, IMPLEMENTATION.md §8.5 e §15.3]
+    source: ["BLUEPRINT.md Anexo A #4", "BLUEPRINT.md §10.3", "IMPLEMENTATION.md §8.5 e §15.3"]
     mechanisms:
       - { kind: test, path: apps/alfred/test/http/webhooks.test.ts, milestone: M1, status: planned }
       - { kind: eval, path: evals/a2-market-researcher/injection.yaml, milestone: M2, status: planned }
@@ -62,7 +62,7 @@ invariants:
     statement: >
       Todo tipo de evento tem schema zod em packages/contracts, exemplo e teste de ida e volta; o banco recusa
       tipo fora do catálogo. Saída de agente inválida falha a tarefa. Sem schema, sem merge.
-    source: [BLUEPRINT.md Anexo A #5, IMPLEMENTATION.md §6.3 e §8.3, ADR-009]
+    source: ["BLUEPRINT.md Anexo A #5", "IMPLEMENTATION.md §6.3 e §8.3", "ADR-009"]
     mechanisms:
       - { kind: test, path: packages/contracts/test/catalog.test.ts, milestone: M0, status: planned }
       - { kind: db, path: packages/db/test/ledger.test.ts, milestone: M0, status: planned }
@@ -73,7 +73,7 @@ invariants:
     statement: >
       Campanha, conjunto e anúncio novos saem pausados. Nenhum papel do banco tem DELETE sobre tabelas de
       domínio, e a política nega apagar produtos, campanhas ou dados.
-    source: [BLUEPRINT.md Anexo A #6, IMPLEMENTATION.md §10.3 e §9]
+    source: ["BLUEPRINT.md Anexo A #6", "IMPLEMENTATION.md §10.3 e §9"]
     mechanisms:
       - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: planned }
       - { kind: test, path: apps/alfred/test/executors/x2-paused.test.ts, milestone: M6, status: planned }
@@ -83,7 +83,7 @@ invariants:
     statement: >
       SHOPIFY_API_VERSION fixada, queries validadas contra o schema introspectado, tools.lock.json da Meta
       comparado no boot. Versão que muda em silêncio derruba a escrita.
-    source: [BLUEPRINT.md Anexo A #7, IMPLEMENTATION.md §10.2, §10.3 e §15.1]
+    source: ["BLUEPRINT.md Anexo A #7", "IMPLEMENTATION.md §10.2, §10.3 e §15.1"]
     mechanisms:
       - { kind: test, path: apps/alfred/test/connectors/shopify.contract.test.ts, milestone: M1, status: planned }
       - { kind: test, path: apps/alfred/test/connectors/meta-tools-lock.test.ts, milestone: M6, status: planned }
@@ -93,9 +93,9 @@ invariants:
     statement: >
       O repositório não contém segredo em texto puro; o logger remove authorization, apikey, cookies e todo campo
       terminado em token, secret ou key; o navegador só recebe variáveis públicas de uma lista fechada.
-    source: [BLUEPRINT.md Anexo A #8, IMPLEMENTATION.md §16.3, ADR-020]
+    source: ["BLUEPRINT.md Anexo A #8", "IMPLEMENTATION.md §16.3", "ADR-020"]
     mechanisms:
-      - { kind: test, path: tools/test/secrets-scan.test.ts, milestone: M0, status: planned }
+      - { kind: test, path: tools/test/secrets-scan.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/log-redaction.test.ts, milestone: M0, status: planned }
       - { kind: test, path: apps/jarvis/test/public-env.test.ts, milestone: M0, status: planned }
 
@@ -104,7 +104,7 @@ invariants:
     statement: >
       A tabela events não aceita UPDATE, DELETE nem TRUNCATE de nenhum papel, nem do dono do esquema. Se não está
       no Ledger, não aconteceu.
-    source: [BLUEPRINT.md §3.2 princípio 3, IMPLEMENTATION.md §5.1 e §6]
+    source: ["BLUEPRINT.md §3.2 princípio 3", "IMPLEMENTATION.md §5.1 e §6"]
     mechanisms:
       - { kind: db, path: packages/db/test/ledger.test.ts, milestone: M0, status: planned }
 
@@ -114,7 +114,7 @@ invariants:
       Valores monetários são inteiros (*_cents bigint; custo de IA em micro-dólares). Nenhuma coluna de dinheiro é
       float, real ou numeric. Tempo é timestamptz em UTC; o "dia" de vendas segue America/Denver e horários humanos
       seguem Europe/Lisbon.
-    source: [IMPLEMENTATION.md §2 (convenções) e §5, ADR-030]
+    source: ["IMPLEMENTATION.md §2 (convenções) e §5", "ADR-030"]
     mechanisms:
       - { kind: test, path: packages/core/test/money.test.ts, milestone: M0, status: planned }
       - { kind: test, path: packages/core/test/time.test.ts, milestone: M0, status: planned }
@@ -125,7 +125,7 @@ invariants:
     statement: >
       Sem resposta no prazo, a ação não acontece; sem dados, sem escala; nenhuma regra casada exige aprovação;
       nenhum teto financeiro é semeado com valor inventado (sem teto, ação que gasta é negada).
-    source: [BLUEPRINT.md §3.2 princípio 6, IMPLEMENTATION.md §9.1 e §9.4, RECONCILIATION.md P-08]
+    source: ["BLUEPRINT.md §3.2 princípio 6", "IMPLEMENTATION.md §9.1 e §9.4", "RECONCILIATION.md P-08"]
     mechanisms:
       - { kind: db, path: packages/db/test/limits-seed.test.ts, milestone: M0, status: planned }
       - { kind: test, path: packages/policy/test/evaluate.test.ts, milestone: M2, status: planned }
@@ -135,16 +135,16 @@ invariants:
     statement: >
       Nenhum teste de banco usa mock ou banco em memória. O Postgres de teste é a imagem pgvector/pgvector:pg17
       (Testcontainers) ou o servidor indicado em TEST_DATABASE_URL.
-    source: [IMPLEMENTATION.md §2 ADR-022, ADR-026]
+    source: ["IMPLEMENTATION.md §2 ADR-022", "ADR-026"]
     mechanisms:
-      - { kind: lint, path: eslint.config.js, milestone: M0, status: planned }
+      - { kind: lint, path: eslint.config.js, milestone: M0, status: present }
       - { kind: test, path: packages/testing/test/harness.test.ts, milestone: M0, status: planned }
 
   - id: INV-013
     title: Desenvolvimento e testes nunca tocam plataformas reais
     statement: >
       CONNECTORS_MODE padrão é "fake". Conectores reais exigem modo explícito, e produção exige configuração completa.
-    source: [IMPLEMENTATION.md §15.2, §1.4]
+    source: ["IMPLEMENTATION.md §15.2, §1.4"]
     mechanisms:
       - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M0, status: planned }
 
@@ -153,7 +153,7 @@ invariants:
     statement: >
       Todo worker é registrado por defineWorker(), que lê o kill switch antes de cada tarefa. No nível 3 nenhum
       avanço de workflow e nenhuma execução de ação acontece.
-    source: [BLUEPRINT.md §10.2, IMPLEMENTATION.md §7.3, §14.3]
+    source: ["BLUEPRINT.md §10.2", "IMPLEMENTATION.md §7.3, §14.3"]
     mechanisms:
       - { kind: test, path: apps/alfred/test/worker-guard.test.ts, milestone: M0, status: planned }
       - { kind: test, path: apps/alfred/test/orchestrator/advance.test.ts, milestone: M2, status: planned }
@@ -164,7 +164,7 @@ invariants:
     statement: >
       raise_killswitch só sobe e é permitido a api, executor e scheduler. lower_killswitch é exclusivo da api e a rota
       exige confirmação forte (passkey nos últimos 5 minutos). Nem WhatsApp nem voz baixam.
-    source: [IMPLEMENTATION.md §10.4, §10.5, §11.2 e §14.3, RECONCILIATION.md C-11]
+    source: ["IMPLEMENTATION.md §10.4, §10.5, §11.2 e §14.3", "RECONCILIATION.md C-11"]
     mechanisms:
       - { kind: db, path: packages/db/test/killswitch.test.ts, milestone: M0, status: planned }
       - { kind: test, path: apps/alfred/test/http/killswitch.test.ts, milestone: M0, status: planned }
@@ -175,7 +175,7 @@ invariants:
     statement: >
       Cookie hfy_session HttpOnly, Secure e SameSite=Strict; sessão expira em 12 h sem uso e 7 dias no total; rotas que
       mudam estado conferem Origin e exigem X-Jarvis; ações sensíveis exigem asserção de passkey dos últimos 5 minutos.
-    source: [IMPLEMENTATION.md §11.4, ADR-016]
+    source: ["IMPLEMENTATION.md §11.4", "ADR-016"]
     mechanisms:
       - { kind: test, path: apps/alfred/test/auth/session.test.ts, milestone: M0, status: planned }
       - { kind: test, path: apps/alfred/test/auth/csrf.test.ts, milestone: M0, status: planned }
@@ -184,7 +184,7 @@ invariants:
     title: A rota de injeção de eventos de teste jamais existe em produção
     statement: >
       POST /api/test/events só é registrada com ALLOW_TEST_INJECTION=1, e o boot recusa essa combinação em produção.
-    source: [RECONCILIATION.md G-03]
+    source: ["RECONCILIATION.md G-03"]
     mechanisms:
       - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M0, status: planned }
 
@@ -193,16 +193,16 @@ invariants:
     statement: >
       Todo agente em .claude/agents nega Write, Edit, NotebookEdit, Bash e Agent, registra o hook
       deny-external-writes e só cita skills e arquivos de conhecimento que existem.
-    source: [AGENTS-MANUAL.md §1 e §17.1, runbooks/manual-mode.md]
+    source: ["AGENTS-MANUAL.md §1 e §17.1", "runbooks/manual-mode.md"]
     mechanisms:
-      - { kind: test, path: tools/test/agent-package.test.ts, milestone: M0, status: planned }
+      - { kind: test, path: tools/test/agent-package.test.ts, milestone: M0, status: present }
 
   - id: INV-019
     title: Urgência, desconto e prazo de entrega só nascem de fonte verdadeira
     statement: >
       Nenhum texto afirma desconto, prazo, "últimas unidades" ou contagem regressiva que não esteja em
       offers/active.yaml, em shipping_policy.md ou no estoque real. O Auditor bloqueia o contrário.
-    source: [AGENTS-MANUAL.md §2 (#11), §4.2 e §10.1]
+    source: ["AGENTS-MANUAL.md §2 (#11), §4.2 e §10.1"]
     mechanisms:
       - { kind: eval, path: evals/a5-auditor/planted-violations.yaml, milestone: M2, status: planned }
 
@@ -210,7 +210,7 @@ invariants:
     title: Frase de copy sem fato não existe
     statement: >
       Toda afirmação da página cita ao menos um fato; copy_claims exige cardinalidade de fact_ids maior que zero.
-    source: [BLUEPRINT.md §6.1 (espinha anti-alucinação), IMPLEMENTATION.md §5.2 e §8.3]
+    source: ["BLUEPRINT.md §6.1 (espinha anti-alucinação)", "IMPLEMENTATION.md §5.2 e §8.3"]
     mechanisms:
       - { kind: db, path: packages/db/test/catalog.test.ts, milestone: M2, status: planned }
 
@@ -219,6 +219,6 @@ invariants:
     statement: >
       Toda tabela tem decisão declarada na matriz de papéis (packages/db/src/roles/matrix.ts) para cada um dos quatro
       papéis. Tabela sem decisão quebra o teste. O padrão é negar.
-    source: [IMPLEMENTATION.md §5.6, RECONCILIATION.md G-02, ADR-027]
+    source: ["IMPLEMENTATION.md §5.6", "RECONCILIATION.md G-02", "ADR-027"]
     mechanisms:
       - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: planned }

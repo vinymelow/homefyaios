@@ -1,0 +1,37 @@
+{
+  "name": "homefy-ai-os",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Homefy AI OS — Alfred (backend) + Jarvis (HUD)",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "turbo run test",
+    "test:contract": "turbo run test:contract",
+    "check:rules": "pnpm --filter @homefy/tools run check:rules",
+    "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm check:rules && pnpm test && pnpm test:contract"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.12.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.13.0",
+    "prettier": "^3.9.10",
+    "turbo": "^2.11.7",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.71.1",
+    "vitest": "^5.0.3",
+    "@vitest/coverage-v8": "^5.0.3",
+    "tsx": "^4.23.15"
+  }
+}
