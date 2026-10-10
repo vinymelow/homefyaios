@@ -142,6 +142,11 @@ export default tseslint.config(
         ...IO_PATHS,
         { name: '@homefy/db', message: 'O Jarvis nunca acessa o banco; use a API da Alfred.' },
         { name: '@homefy/policy', message: 'Regra de negócio não mora no Jarvis.' },
+        {
+          name: '@homefy/html',
+          message:
+            'O HTML é sanitizado na Alfred (ADR-035); o Jarvis recebe pronto e o exibe isolado.',
+        },
       ],
       [
         {

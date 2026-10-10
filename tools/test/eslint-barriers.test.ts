@@ -132,6 +132,19 @@ describe('isolamento do Jarvis e pureza dos pacotes de núcleo', () => {
     );
   });
 
+  it('o Jarvis não importa o sanitizador nem o motor de políticas (regra de negócio e HTML são da Alfred)', async () => {
+    await expectBlocked(
+      'apps/jarvis/lib/x.ts',
+      "import { sanitizeHtml } from '@homefy/html';\nexport const a = sanitizeHtml;\n",
+      'sanitizado na Alfred',
+    );
+    await expectBlocked(
+      'apps/jarvis/lib/x.ts',
+      "import { evaluate } from '@homefy/policy';\nexport const a = evaluate;\n",
+      'não mora no Jarvis',
+    );
+  });
+
   it.each([
     ['packages/core/src/x.ts', 'pg'],
     ['packages/contracts/src/x.ts', 'fastify'],
