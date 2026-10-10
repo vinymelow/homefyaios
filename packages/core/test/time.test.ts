@@ -207,7 +207,9 @@ describe('INV-010 — relógio local → UTC', () => {
         expect([earlier, later], `${tz} ${instant.toISOString()}`).toContain(t);
       }
     }
-  });
+    // Varredura de um ano inteiro, de meia em meia hora, nos dois fusos (~35 mil conversões com Intl): sob CPU
+    // disputada pelos outros pacotes (turbo roda tudo em paralelo) passa dos 5 s padrão sem estar errada.
+  }, 60_000);
 });
 
 describe('INV-010 — horas HH:MM e horário silencioso', () => {

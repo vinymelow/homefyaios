@@ -17,6 +17,7 @@ import { registerProblemHandlers } from './problem';
 import { createRateLimiter, type RateLimiter } from './rate-limit';
 import { registerAuthRoutes } from './routes/auth';
 import { registerKillswitchRoutes } from './routes/killswitch';
+import { registerOverviewRoutes } from './routes/overview';
 import { registerStreamRoutes, type StreamRouteDeps } from './routes/stream';
 import { registerTestEventRoutes } from './routes/test-events';
 
@@ -116,6 +117,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     (api, _options, done) => {
       api.addHook('onRequest', hooks.requireSession);
       registerKillswitchRoutes(api, { pool: deps.pool, hooks });
+      registerOverviewRoutes(api, { pool: deps.pool, config: deps.config });
       streams = registerStreamRoutes(api, {
         pool: deps.pool,
         hub,

@@ -1,0 +1,69 @@
+/** Sobe e derruba processos filhos da pilha (API, agendador, Jarvis), com o log de cada um num arquivo. */
+import { spawn, type ChildProcess } from 'node:child_process';
+import { createWriteStream, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+export const REPO = join(import.meta.dirname, '..', '..');
+export const RUN_DIR = join(import.meta.dirname, '..', '.run');
+
+export interface Proc {
+  name: string;
+  child: ChildProcess;
+  exited: Promise<number | null>;
+}
+
+export function start(
+  name: string,
+  command: string,
+  args: string[],
+  env: Record<string, string>,
+  cwd = REPO,
+): Proc {
+  mkdirSync(RUN_DIR, { recursive: true });
+  const log = createWriteStream(join(RUN_DIR, `${name}.log`));
+  const child = spawn(command, args, {
+    cwd,
+    // Ambiente mínimo e explícito: nada do processo de teste vaza para a pilha.
+    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', ...env },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  child.stdout?.pipe(log);
+  child.stderr?.pipe(log);
+  const exited = new Promise<number | null>((resolve) =>
+    child.once('exit', (code) => resolve(code)),
+  );
+  return { name, child, exited };
+}
+
+export async function stop(proc: Proc, graceMs = 8_000): Promise<void> {
+  if (proc.child.exitCode !== null) return;
+  proc.child.kill('SIGTERM');
+  const killer = setTimeout(() => proc.child.kill('SIGKILL'), graceMs);
+  await proc.exited;
+  clearTimeout(killer);
+}
+
+/** Espera uma URL responder 200, ou falha com o nome do serviço (o log do processo está em e2e/.run). */
+export async function waitForUrl(
+  name: string,
+  url: string,
+  proc: Proc,
+  timeoutMs = 90_000,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    if (proc.child.exitCode !== null)
+      throw new Error(
+        `${name} encerrou (código ${proc.child.exitCode}); veja e2e/.run/${name}.log`,
+      );
+    try {
+      const res = await fetch(url);
+      if (res.ok) return;
+    } catch {
+      /* ainda subindo */
+    }
+    if (Date.now() > deadline)
+      throw new Error(`${name} não respondeu em ${url} dentro do prazo; veja e2e/.run/${name}.log`);
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}

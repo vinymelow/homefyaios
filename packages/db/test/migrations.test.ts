@@ -10,6 +10,12 @@ import { loadMigrations, migrate, migrateAll, MIGRATIONS_DIR, rollback } from '.
 import { verifyGrants } from '../src/roles/verify';
 import { createTestDatabase, type TestDatabase } from '../src/testing/harness';
 
+/** As migrações de verdade. Os testes derivam contagens e nomes daqui: uma migração nova não quebra nenhum deles. */
+const ALL = loadMigrations();
+const COUNT = ALL.length;
+const LAST = ALL[COUNT - 1] as (typeof ALL)[number];
+const nextNumber = String(COUNT + 1).padStart(4, '0');
+
 const open: TestDatabase[] = [];
 const blank = async (): Promise<TestDatabase> => {
   const db = await createTestDatabase({ migrated: false });
@@ -50,7 +56,8 @@ async function fingerprint(pool: pg.Pool): Promise<string[]> {
 describe('runner de migrações (ADR-027): carregamento', () => {
   it('lê as migrações em ordem, sempre em par up/down, com checksum do up', () => {
     const all = loadMigrations();
-    expect(all.map((m) => m.id)).toEqual([
+    // As cinco primeiras são a base e não mudam de nome nem de ordem; as seguintes só se acrescentam ao fim.
+    expect(all.slice(0, 5).map((m) => m.id)).toEqual([
       '0001_foundation',
       '0002_ledger',
       '0003_event_types',
@@ -81,14 +88,14 @@ describe('runner de migrações (ADR-027): carregamento', () => {
   it('ignora arquivos que não são migrações', () => {
     const dir = copyOfMigrations();
     writeFileSync(join(dir, 'README.md'), 'notas');
-    expect(loadMigrations(dir)).toHaveLength(5);
+    expect(loadMigrations(dir)).toHaveLength(COUNT);
   });
 });
 
 describe('runner de migrações: aplicação', () => {
   it('aplica tudo num banco vazio e, na segunda vez, não faz nada (idempotente)', async () => {
     const db = await blank();
-    expect(await migrate(db.admin)).toHaveLength(5);
+    expect(await migrate(db.admin)).toHaveLength(COUNT);
     expect(await migrate(db.admin)).toEqual([]);
     const { rows } = await db.admin.query<{ id: string }>(
       'SELECT id FROM schema_migrations ORDER BY id',
@@ -116,8 +123,8 @@ describe('runner de migrações: aplicação', () => {
     const db = await blank();
     const dir = copyOfMigrations();
     await migrate(db.admin, { dir });
-    rmSync(join(dir, '0005_identity.up.sql'));
-    rmSync(join(dir, '0005_identity.down.sql'));
+    rmSync(join(dir, `${LAST.id}.up.sql`));
+    rmSync(join(dir, `${LAST.id}.down.sql`));
     await expect(migrate(db.admin, { dir })).rejects.toThrow(/não existe nesta versão do código/);
   });
 
@@ -125,14 +132,16 @@ describe('runner de migrações: aplicação', () => {
     const db = await blank();
     const dir = copyOfMigrations();
     writeFileSync(
-      join(dir, '0006_quebrada.up.sql'),
+      join(dir, `${nextNumber}_quebrada.up.sql`),
       'CREATE TABLE sera_desfeita (id int);\nSELECT coluna_que_nao_existe FROM events;\n',
     );
-    writeFileSync(join(dir, '0006_quebrada.down.sql'), 'DROP TABLE sera_desfeita;\n');
-    await expect(migrate(db.admin, { dir })).rejects.toThrow(/falha na migração 0006_quebrada/);
+    writeFileSync(join(dir, `${nextNumber}_quebrada.down.sql`), 'DROP TABLE sera_desfeita;\n');
+    await expect(migrate(db.admin, { dir })).rejects.toThrow(
+      new RegExp(`falha na migração ${nextNumber}_quebrada`),
+    );
 
     const { rows: applied } = await db.admin.query('SELECT id FROM schema_migrations');
-    expect(applied).toHaveLength(5);
+    expect(applied).toHaveLength(COUNT);
     const { rows: leftover } = await db.admin.query(`SELECT to_regclass('sera_desfeita') AS t`);
     expect(leftover[0]?.t).toBeNull();
   });
@@ -145,11 +154,11 @@ describe('runner de migrações: aplicação', () => {
     ];
     try {
       const [first, second] = await Promise.all([migrate(a), migrate(b)]);
-      expect(first.length + second.length).toBe(5);
+      expect(first.length + second.length).toBe(COUNT);
       const { rows } = await db.admin.query<{ n: number }>(
         'SELECT count(*)::int AS n FROM schema_migrations',
       );
-      expect(rows[0]?.n).toBe(5);
+      expect(rows[0]?.n).toBe(COUNT);
     } finally {
       await Promise.all([a.end(), b.end()]);
     }
@@ -185,14 +194,17 @@ describe('migrações reversíveis (definição de pronto, IMPLEMENTATION.md §1
   it('rollback de 1 passo desfaz só a última migração', async () => {
     const db = await blank();
     await migrate(db.admin);
-    expect(await rollback(db.admin)).toEqual(['0005_identity']);
-    expect(await rollback(db.admin, { steps: 2 })).toEqual(['0004_governance', '0003_event_types']);
+    expect(await rollback(db.admin)).toEqual([LAST.id]);
+    const nextTwo = ALL.slice(COUNT - 3, COUNT - 1)
+      .map((m) => m.id)
+      .reverse();
+    expect(await rollback(db.admin, { steps: 2 })).toEqual(nextTwo);
     const { rows } = await db.admin.query('SELECT id FROM schema_migrations ORDER BY id');
-    expect(rows.map((r) => r.id)).toEqual(['0001_foundation', '0002_ledger']);
+    expect(rows.map((r) => r.id)).toEqual(ALL.slice(0, COUNT - 3).map((m) => m.id));
   });
 
   it('cada migração, sozinha, sobe e desce limpa (up N, down N, up N)', async () => {
-    for (const steps of [1, 2, 3, 4, 5]) {
+    for (const steps of ALL.map((_, i) => i + 1)) {
       const db = await blank();
       const dir = copyOfMigrations();
       // mantém só as primeiras `steps` migrações

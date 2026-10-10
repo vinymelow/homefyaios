@@ -73,6 +73,11 @@ export interface KillswitchChange {
   /** Quem muda: 'operator', 'system' ou 'executor:X2'. Precisa ser compatível com o papel que chama. */
   actor: string;
   correlationId?: string;
+  /**
+   * Só vale ao DESCER: o nível que quem decide viu. Se o atual for outro, o banco recusa com
+   * `KILLSWITCH_LEVEL_CHANGED` (nada muda) em vez de limpar uma parada que a pessoa nunca viu (INV-011).
+   */
+  expectedLevel?: number;
 }
 
 export interface KillswitchChangeResult {
@@ -86,11 +91,19 @@ async function callKillswitch(
   db: Queryable,
   c: KillswitchChange,
 ): Promise<KillswitchChangeResult> {
-  const { rows } = await db.query<KillswitchChangeResult>(
-    `SELECT out_from AS "from", out_to AS "to", out_changed AS changed
-       FROM ${fn}($1::smallint, $2, $3, $4::uuid, $5::uuid)`,
-    [c.level, c.reason, c.actor, uuidv7(), c.correlationId ?? uuidv7()],
-  );
+  const common = [c.level, c.reason, c.actor, uuidv7(), c.correlationId ?? uuidv7()];
+  const { rows } =
+    fn === 'lower_killswitch'
+      ? await db.query<KillswitchChangeResult>(
+          `SELECT out_from AS "from", out_to AS "to", out_changed AS changed
+             FROM lower_killswitch($1::smallint, $2, $3, $4::uuid, $5::uuid, $6::smallint)`,
+          [...common, c.expectedLevel ?? null],
+        )
+      : await db.query<KillswitchChangeResult>(
+          `SELECT out_from AS "from", out_to AS "to", out_changed AS changed
+             FROM raise_killswitch($1::smallint, $2, $3, $4::uuid, $5::uuid)`,
+          common,
+        );
   return rows[0] as KillswitchChangeResult;
 }
 

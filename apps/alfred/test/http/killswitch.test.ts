@@ -157,6 +157,60 @@ describe('baixar (passkey recente)', () => {
   });
 });
 
+describe('baixar só a partir do nível que o dono viu (expectedLevel, INV-011)', () => {
+  const lower = (level: number, expectedLevel: number | undefined, reason = 'vi e liberei') =>
+    apiPost(
+      t,
+      '/api/killswitch',
+      { level, reason, ...(expectedLevel === undefined ? {} : { expectedLevel }) },
+      { cookie },
+    );
+
+  beforeEach(async () => {
+    await setLevel(1, 'o dono viu este nível');
+    await reauth(t, cookie, phone);
+  });
+
+  it('o nível visto é o atual: desce normalmente', async () => {
+    const res = await lower(0, 1);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ from: 1, to: 0, changed: true });
+  });
+
+  it('um gatilho subiu para 3 enquanto o dono decidia: 409, o nível continua 3 e nenhum evento nasce', async () => {
+    // O gatilho automático (scheduler) sobe de 1 para 3 depois que o dono viu o nível 1.
+    await t.db.admin.query(
+      `SELECT * FROM raise_killswitch(3::smallint, 'gasto por hora acima do teto', 'system', gen_random_uuid(), gen_random_uuid())`,
+    );
+    const eventsBefore = (await changeEvents()).length;
+
+    const res = await lower(0, 1);
+
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ code: 'killswitch.level_changed' });
+    expect(res.json<{ detail: string }>().detail).toContain('mudou');
+    expect((await state()).level).toBe(3);
+    expect(await changeEvents()).toHaveLength(eventsBefore);
+  });
+
+  it('omitir expectedLevel mantém o comportamento anterior (ferramentas internas)', async () => {
+    expect((await lower(0, undefined)).statusCode).toBe(200);
+  });
+
+  it('expectedLevel fora de 0 a 3 é recusado na validação', async () => {
+    expect((await lower(0, 4)).statusCode).toBe(400);
+  });
+
+  it('o 409 não é guardado como resposta da chave: refazer com o nível certo, com chave nova, funciona', async () => {
+    await t.db.admin.query(
+      `SELECT * FROM raise_killswitch(2::smallint, 'gatilho', 'system', gen_random_uuid(), gen_random_uuid())`,
+    );
+    expect((await lower(0, 1)).statusCode).toBe(409);
+    expect((await lower(0, 2)).statusCode).toBe(200); // o dono olhou de novo e viu 2
+    expect((await state()).level).toBe(0);
+  });
+});
+
 describe('validação', () => {
   it.each([4, -1, 1.5, '2', null])('nível %j é recusado', async (level) => {
     const res = await apiPost(t, '/api/killswitch', { level, reason: 'teste' }, { cookie });

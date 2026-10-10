@@ -1,0 +1,43 @@
+/** Portas e variáveis da pilha de teste. Os padrões servem à máquina de quem desenvolve e ao CI. */
+export const JARVIS_PORT = Number(process.env.E2E_JARVIS_PORT ?? 3100);
+export const ALFRED_PORT = Number(process.env.E2E_ALFRED_PORT ?? 3101);
+/** O navegador usa `localhost` (e não 127.0.0.1): é o que a passkey (RP ID `localhost`) e o cookie `Secure` aceitam. */
+export const JARVIS_ORIGIN = `http://localhost:${JARVIS_PORT}`;
+export const ALFRED_URL = `http://127.0.0.1:${ALFRED_PORT}`;
+/** O Jarvis enxerga a Alfred através da "porta" (stack/gate.ts), que o teste corta e religa. */
+export const GATE_PORT = Number(process.env.E2E_GATE_PORT ?? 3102);
+export const GATE_CONTROL_PORT = Number(process.env.E2E_GATE_CONTROL_PORT ?? 3103);
+export const ALFRED_VIA_GATE = `http://127.0.0.1:${GATE_PORT}`;
+/** Estado compartilhado entre o setup e os testes (processos de teste herdam o ambiente do setup). */
+export const ADMIN_DB_URL = (): string => required('E2E_ADMIN_DB_URL');
+export const ROLE_DB_URL = (role: string): string => {
+  const u = new URL(ADMIN_DB_URL());
+  u.pathname = `/${required('E2E_DB_NAME')}`;
+  u.username = role;
+  u.password = `e2e-password-${role}`;
+  return u.toString();
+};
+
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} não definida: o global-setup do Playwright não rodou`);
+  return value;
+}
+
+/**
+ * Ambiente do `alfred-api` e do CLI `alfred` (mesma configuração, para o segredo de sessão e a origem baterem: o
+ * código de bootstrap é um HMAC desse segredo). `ALFRED_ENV=local` usa o segredo de desenvolvimento.
+ */
+export const apiEnv = (databaseUrl: string): Record<string, string> => ({
+  NODE_ENV: 'development',
+  ALFRED_ENV: 'local',
+  LOG_LEVEL: 'info',
+  CONNECTORS_MODE: 'fake',
+  DATABASE_URL: databaseUrl,
+  HOST: '127.0.0.1',
+  PORT: String(ALFRED_PORT),
+  ALFRED_PUBLIC_URL: ALFRED_URL,
+  JARVIS_ORIGIN,
+  WEBAUTHN_RP_ID: 'localhost',
+  ALLOW_TEST_INJECTION: '1',
+});

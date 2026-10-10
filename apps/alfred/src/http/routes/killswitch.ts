@@ -2,7 +2,8 @@
  * Kill switch pela API (IMPLEMENTATION.md §10.4, §11.2, §14.3; INV-015).
  *
  *  - SUBIR é imediato: com a sessão aberta, sem biometria. Parar é sempre mais seguro que continuar.
- *  - DESCER exige confirmação forte (passkey nos últimos 5 minutos) e um motivo registrado.
+ *  - DESCER exige confirmação forte (passkey nos últimos 5 minutos) e um motivo registrado, e só vale a partir do
+ *    nível que o dono viu (`expectedLevel`): se um gatilho subiu o nível no meio-tempo, é 409 e nada muda.
  *  - Quem decide a direção é o banco: `raise_killswitch` só sobe e `lower_killswitch` só desce, e cada mudança grava
  *    `killswitch.changed` na MESMA transação. Aqui só escolhemos qual das duas chamar.
  */
@@ -11,7 +12,14 @@ import {
   KillswitchChangeResponse,
   KillswitchStateResponse,
 } from '@homefy/contracts';
-import { getKillswitch, lowerKillswitch, raiseKillswitch, type Pool } from '@homefy/db';
+import { ConflictError } from '@homefy/core';
+import {
+  getKillswitch,
+  lowerKillswitch,
+  parseDbError,
+  raiseKillswitch,
+  type Pool,
+} from '@homefy/db';
 import type { FastifyInstance } from 'fastify';
 import type { AuthHooks } from '../auth-hooks';
 import { runIdempotent } from '../idempotency';
@@ -48,11 +56,21 @@ export function registerKillswitchRoutes(api: FastifyInstance, deps: KillswitchR
         });
       } else if (body.level < current.level) {
         await hooks.requireStrong(request); // descer: só com passkey recente
-        result = await lowerKillswitch(tx, {
-          level: body.level,
-          reason: body.reason,
-          actor: 'operator',
-        });
+        try {
+          result = await lowerKillswitch(tx, {
+            level: body.level,
+            reason: body.reason,
+            actor: 'operator',
+            ...(body.expectedLevel === undefined ? {} : { expectedLevel: body.expectedLevel }),
+          });
+        } catch (error) {
+          // O banco conferiu o nível ATUAL sob a trava da linha; aqui só se traduz a recusa.
+          if (parseDbError(error).tag !== 'KILLSWITCH_LEVEL_CHANGED') throw error;
+          throw new ConflictError(
+            'killswitch.level_changed',
+            'O nível do kill switch mudou enquanto você decidia. Confira o nível atual e decida de novo.',
+          );
+        }
       } else {
         result = { from: current.level, to: current.level, changed: false };
       }

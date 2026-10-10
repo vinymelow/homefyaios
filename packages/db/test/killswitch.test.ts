@@ -225,6 +225,63 @@ describe('INV-015 — descer exige a API (e, na rota, passkey recente)', () => {
     ).toEqual({ from: 2, to: 2, changed: false });
   });
 
+  describe('INV-011 — só desce a partir do nível que o dono viu (expectedLevel)', () => {
+    it('com o nível esperado igual ao atual, desce normalmente', async () => {
+      expect(
+        await lowerKillswitch(db.pool('api_rw'), {
+          level: 0,
+          reason: 'vi o nível 3 e liberei',
+          actor: 'operator',
+          expectedLevel: 3,
+        }),
+      ).toEqual({ from: 3, to: 0, changed: true });
+    });
+
+    it('com o nível esperado diferente do atual, recusa: nada muda e nenhum evento nasce', async () => {
+      const before = await countKillswitchEvents();
+      const e = await dbError(
+        lowerKillswitch(db.pool('api_rw'), {
+          level: 0,
+          reason: 'achei que estava em 1',
+          actor: 'operator',
+          expectedLevel: 1, // o dono viu 1, mas um gatilho já subiu para 3
+        }),
+      );
+      expect(e.tag).toBe('KILLSWITCH_LEVEL_CHANGED');
+      expect(e.message).toContain('expected 1, current 3');
+      expect(await getKillswitch(db.admin)).toMatchObject({ level: 3 });
+      expect(await countKillswitchEvents()).toBe(before);
+    });
+
+    it('sem nível esperado o comportamento é o de sempre (chamadas internas)', async () => {
+      expect(
+        await lowerKillswitch(db.pool('api_rw'), {
+          level: 1,
+          reason: 'sem trava',
+          actor: 'operator',
+        }),
+      ).toEqual({ from: 3, to: 1, changed: true });
+    });
+
+    it('a conferência acontece sob a trava da linha: de duas descidas a partir do mesmo nível visto, só uma vale', async () => {
+      // Duas abas viram o nível 3 e pedem descidas diferentes ao mesmo tempo. A primeira a travar a linha desce; a
+      // outra encontra o nível já mudado e é recusada, em toda ordem possível (sem isso, a segunda desceria de 2 a 0
+      // sem que o dono tivesse visto o nível 2).
+      const api = db.pool('api_rw');
+      const results = await Promise.allSettled([
+        lowerKillswitch(api, { level: 2, reason: 'aba A', actor: 'operator', expectedLevel: 3 }),
+        lowerKillswitch(api, { level: 0, reason: 'aba B', actor: 'operator', expectedLevel: 3 }),
+      ]);
+      const ok = results.filter((r) => r.status === 'fulfilled' && r.value.changed);
+      const refused = results.filter((r) => r.status === 'rejected');
+      expect(ok).toHaveLength(1); // exatamente uma desce a partir de 3
+      expect(refused).toHaveLength(1); // a outra vê o nível já mudado e é recusada
+      expect(String((refused[0] as PromiseRejectedResult).reason)).toContain(
+        'KILLSWITCH_LEVEL_CHANGED',
+      );
+    });
+  });
+
   it('níveis inválidos e motivo vazio são recusados', async () => {
     for (const level of [3, 4, -1]) {
       expect(

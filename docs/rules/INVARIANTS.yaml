@@ -98,7 +98,7 @@ invariants:
     mechanisms:
       - { kind: test, path: tools/test/secrets-scan.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/log-redaction.test.ts, milestone: M0, status: present }
-      - { kind: test, path: apps/jarvis/test/public-env.test.ts, milestone: M0, status: planned }
+      - { kind: test, path: apps/jarvis/test/public-env.test.ts, milestone: M0, status: present }
 
   - id: INV-009
     title: O Ledger é somente-inserção
@@ -128,6 +128,10 @@ invariants:
       nenhum teto financeiro é semeado com valor inventado (sem teto, ação que gasta é negada).
     source: ["BLUEPRINT.md §3.2 princípio 6", "IMPLEMENTATION.md §9.1 e §9.4", "RECONCILIATION.md P-08"]
     mechanisms:
+      - { kind: db, path: packages/db/test/killswitch.test.ts, milestone: M0, status: present }
+      - { kind: test, path: apps/alfred/test/http/killswitch.test.ts, milestone: M0, status: present }
+      - { kind: test, path: apps/jarvis/test/components/killswitch-control.test.tsx, milestone: M0, status: present }
+      - { kind: test, path: e2e/tests/m0.spec.ts, milestone: M0, status: present }
       - { kind: db, path: packages/db/test/limits-seed.test.ts, milestone: M0, status: present }
       - { kind: test, path: packages/policy/test/evaluate.test.ts, milestone: M2, status: planned }
 
@@ -168,11 +172,14 @@ invariants:
     title: Subir o kill switch é livre; baixar exige o Jarvis com passkey recente
     statement: >
       raise_killswitch só sobe e é permitido a api, executor e scheduler. lower_killswitch é exclusivo da api e a rota
-      exige confirmação forte (passkey nos últimos 5 minutos). Nem WhatsApp nem voz baixam.
+      exige confirmação forte (passkey nos últimos 5 minutos). Nem WhatsApp nem voz baixam. Baixar parte do nível que
+      o dono viu (expectedLevel): se um gatilho subiu o nível no meio-tempo, a descida é recusada (409) e nada muda.
     source: ["IMPLEMENTATION.md §10.4, §10.5, §11.2 e §14.3", "RECONCILIATION.md C-11"]
     mechanisms:
       - { kind: db, path: packages/db/test/killswitch.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/http/killswitch.test.ts, milestone: M0, status: present }
+      - { kind: test, path: apps/jarvis/test/components/killswitch-control.test.tsx, milestone: M0, status: present }
+      - { kind: test, path: e2e/tests/m0.spec.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/channels/whatsapp-commands.test.ts, milestone: M4, status: planned }
 
   - id: INV-016
@@ -240,3 +247,15 @@ invariants:
     source: ["IMPLEMENTATION.md §6.1", "ADR-005", "ADR-031"]
     mechanisms:
       - { kind: test, path: apps/alfred/test/ledger/dispatcher.test.ts, milestone: M0, status: present }
+
+  - id: INV-023
+    title: Os pacotes que o navegador importa não usam módulos do Node e o JavaScript da primeira carga cabe no orçamento
+    statement: >
+      packages/core, contracts, ui-tokens e policy são isomórficos: nenhum import de node:* (Web Crypto, URL e
+      TextEncoder bastam). O empacotador troca cada módulo do Node por polyfills (um node:crypto custou ~140 KB gzip
+      ao Jarvis). O JavaScript da primeira carga de cada tela do Jarvis fica em até 250 KB gzip.
+    source: ["IMPLEMENTATION.md §12.1 (orçamento de JS)", "ADR-012"]
+    mechanisms:
+      - { kind: lint, path: eslint.config.js, milestone: M0, status: present }
+      - { kind: test, path: tools/test/eslint-barriers.test.ts, milestone: M0, status: present }
+      - { kind: test, path: e2e/tests/m0.spec.ts, milestone: M0, status: present }

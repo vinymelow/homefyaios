@@ -1,0 +1,66 @@
+/* GERADO por `pnpm --filter @homefy/ui-tokens generate` a partir de src/tokens.ts. Não edite à mão. */
+
+:root {
+  color-scheme: dark;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --motion-ui: 150ms;
+  --motion-ring: 600ms;
+}
+
+:root,
+:root[data-theme="dark"] {
+  --bg: #05080D;
+  --surface: #0B121B;
+  --surface-2: #111B27;
+  --border: #1C2A3A;
+  --text: #E6F1FA;
+  --text-dim: #8DA2B5;
+  --idle: #3CCBF4;
+  --working: #F5B544;
+  --speaking: #FFFFFF;
+  --ok: #3DDC97;
+  --attention: #FF4D5E;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #F6F8FA;
+    --surface: #FFFFFF;
+    --surface-2: #EEF2F6;
+    --border: #D5DDE5;
+    --text: #0B1620;
+    --text-dim: #4E6273;
+    --idle: #0A86B0;
+    --working: #B07400;
+    --speaking: #0B1620;
+    --ok: #13834F;
+    --attention: #C8102E;
+  }
+}
+
+:root[data-theme="light"] {
+  --bg: #F6F8FA;
+  --surface: #FFFFFF;
+  --surface-2: #EEF2F6;
+  --border: #D5DDE5;
+  --text: #0B1620;
+  --text-dim: #4E6273;
+  --idle: #0A86B0;
+  --working: #B07400;
+  --speaking: #0B1620;
+  --ok: #13834F;
+  --attention: #C8102E;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-ui: 0ms;
+    --motion-ring: 0ms;
+  }
+}

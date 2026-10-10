@@ -29,3 +29,6 @@ blob-report/
 # Logs e sistema
 *.log
 .DS_Store
+
+# Pilha de ponta a ponta (logs dos processos de teste)
+e2e/.run/

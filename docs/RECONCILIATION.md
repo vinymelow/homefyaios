@@ -55,6 +55,9 @@ O contrato é omisso ou incompleto nestes pontos. O preenchimento abaixo é a me
 | G-04 | A §5.5 resume criativos, anúncios, métricas, pedidos, experimentos, lições, custos, mensagens | Cada tabela é desenhada no marco que a usa, e a §5.5 é atualizada no mesmo PR | M1–M7 |
 | G-05 | Três diagramas se perderam na exportação ("embedded content"): arquitetura de runtime (Especificação §3), fluxo de 11 passos (§14.1) e calendário do Q4 (Manual §3.3) | Reconstruídos a partir do texto ao redor, em `docs/diagrams/`, **rotulados como reconstrução** | Fase 0 |
 | G-06 | Fuso e moeda da conta de anúncios da Meta (P1) desconhecidos | Nenhum código compara "dia da loja" com "dia da conta" sem conversão explícita (`@homefy/core`, `time`). O valor real bloqueia o M6 | M6 |
+| G-07 | O §4.1 coloca o Playwright em `apps/jarvis/e2e`, mas o teste de ponta a ponta precisa subir o Postgres, a API e o agendador, e o Jarvis **nunca** acessa o banco (barreira de lint também nos testes dele) | O pacote `e2e/` fica na raiz do repositório; o §4.1 foi corrigido no mesmo commit. O Jarvis continua só interface | M0 |
+| G-08 | A Especificação diz que descer o kill switch "exige passkey recente", mas não diz o que acontece se o nível mudou entre a leitura da tela e o clique (um gatilho automático pode subir o nível nesse intervalo) | `expectedLevel` opcional em `POST /api/killswitch`: ao descer, o banco confere o nível atual sob a trava da linha e recusa com 409 se for outro (migração `0006`). O Jarvis sempre envia e também desativa os botões de descer com os dados atrasados. Pela INV-011, na dúvida o sistema fica parado | M0 |
+| G-09 | O §12.5 pede o orçamento de 250 KB de JavaScript e contraste AA, mas nenhum teste os impunha, e um `node:crypto` em `packages/core` já havia inflado o Jarvis em ~140 KB sem ninguém ver | INV-023 (nova): pacotes isomórficos sem `node:*` (lint) e orçamento medido no e2e; contraste e WCAG 2.2 AA conferidos com axe nos dois temas | M0 |
 
 ## 4. Parâmetros em conflito
 
@@ -83,12 +86,13 @@ Parâmetros vivem na tabela `limits`, nunca no código. Quando duas fontes dão 
 
 ## 6. Alterações feitas nos documentos-fonte
 
-Nenhuma até aqui. Quando o código obrigar a mudar um nome contratado, a alteração é feita **no documento afetado, no mesmo commit**, e listada abaixo:
+Quando o código obriga a mudar um nome contratado ou a acrescentar ao contrato, a alteração é feita **no documento afetado, no mesmo commit**, e listada abaixo:
 
 | Commit | Documento | Mudança | Motivo |
 | --- | --- | --- | --- |
 | T-003 | `IMPLEMENTATION.md` | Novo §5.7 "Adendos de implementação (M0)": tabelas auxiliares, retorno de `append_event`, funções do kill switch, gatilhos de proposta e ação, matriz de privilégios | Registrar o que o código acrescentou ao contrato, sem renomear nada |
 | T-004 | `IMPLEMENTATION.md` | §6.1 passos 4 e 5 reescritos (a reivindicação em `event_dispatch` é que garante o exatamente-uma-vez; `singletonKey` só identifica o job em filas `standard`); §5.7 ganha os adendos de fila, despachante e `emit` | O texto original atribuía a idempotência à `singletonKey`, o que o pg-boss não faz em filas `standard` (conferido na tipagem da biblioteca) |
+| T-008/T-010 | `IMPLEMENTATION.md` | §4.1 (o `e2e/` sai de `apps/jarvis` e vai para a raiz), §11.2 (`expectedLevel` no `POST /api/killswitch`) e §5.7 (adendos do kill switch, do Jarvis, dos pacotes isomórficos e dos testes de ponta a ponta) | G-07, G-08 e G-09 |
 
 ## 7. Diagramas reconstruídos
 

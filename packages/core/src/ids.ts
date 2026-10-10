@@ -3,7 +3,12 @@
  * Ordenável por tempo, o que dá índices B-tree sem fragmentação. Dentro do mesmo milissegundo o contador
  * garante ordem estritamente crescente; se o relógio recuar, o gerador continua do último valor emitido.
  */
-import { randomBytes } from 'node:crypto';
+/**
+ * Aleatoriedade segura da Web Crypto, que existe no Node e em todo navegador. Este pacote é importado pelo Jarvis:
+ * nada de `node:crypto`, que o empacotador trocaria por centenas de KB de polyfills.
+ */
+const webRandom = (size: number): Uint8Array =>
+  globalThis.crypto.getRandomValues(new Uint8Array(size));
 
 export interface UuidV7Deps {
   now: () => number;
@@ -15,7 +20,7 @@ const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 
 /** Cria um gerador com estado próprio (testes injetam relógio e aleatoriedade). */
 export function createUuidV7(
-  deps: UuidV7Deps = { now: Date.now, random: (n) => randomBytes(n) },
+  deps: UuidV7Deps = { now: Date.now, random: webRandom },
 ): () => string {
   let lastMs = -1;
   let counter = 0;

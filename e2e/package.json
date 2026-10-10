@@ -1,0 +1,21 @@
+{
+  "name": "@homefy/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Testes de ponta a ponta: Postgres 17 real + Alfred + Jarvis (build de produção) + Chromium com autenticador de passkey virtual. Fica fora de apps/jarvis porque precisa subir banco e processos, e o Jarvis nunca acessa o banco",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@homefy/contracts": "workspace:*",
+    "@homefy/db": "workspace:*",
+    "@playwright/test": "1.64.0",
+    "@testcontainers/postgresql": "^12.2.0",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1"
+  }
+}

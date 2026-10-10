@@ -9,6 +9,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import globals from 'globals';
 import prettier from 'eslint-config-prettier';
+import reactHooks from 'eslint-plugin-react-hooks';
 
 const TS = ['**/*.ts', '**/*.tsx', '**/*.mts'];
 
@@ -127,8 +128,15 @@ export default tseslint.config(
     },
   },
   {
+    // Regras dos hooks do React (ordem, dependências, pureza) nos componentes do Jarvis.
+    files: ['apps/jarvis/**/*.ts', 'apps/jarvis/**/*.tsx'],
+    plugins: reactHooks.configs.flat.recommended.plugins,
+    rules: reactHooks.configs.flat.recommended.rules,
+  },
+  {
     // O Jarvis é só interface: sem banco, sem fila, sem servidor, sem código da Alfred.
     files: ['apps/jarvis/**/*.ts', 'apps/jarvis/**/*.tsx'],
+    ignores: ['apps/jarvis/test/**'], // os testes leem o código-fonte para conferir regras (INV-008)
     rules: restrict(
       [
         ...IO_PATHS,
@@ -144,13 +152,25 @@ export default tseslint.config(
     ),
   },
   {
-    // Pacotes puros: sem I/O.
+    // Pacotes puros: sem I/O e sem módulos do Node. O Jarvis importa core, contracts e ui-tokens; um `node:crypto`
+    // ali faz o empacotador embutir polyfills de centenas de KB e estoura o orçamento de JavaScript (§12.1).
     files: [
       'packages/core/src/**/*.ts',
       'packages/contracts/src/**/*.ts',
       'packages/policy/src/**/*.ts',
       'packages/ui-tokens/src/**/*.ts',
     ],
+    rules: restrict(IO_PATHS, [
+      {
+        group: ['node:*'],
+        message:
+          'INV-023: pacote puro/isomórfico, sem módulos do Node (use Web Crypto, URL, TextEncoder…). O navegador também importa este código.',
+      },
+    ]),
+  },
+  {
+    // O gerador de tokens roda no build (Node) e não é exportado pelo pacote: lê/escreve arquivo.
+    files: ['packages/ui-tokens/src/generate.ts'],
     rules: restrict(IO_PATHS.filter((p) => p.name !== 'node:fs')),
   },
   {

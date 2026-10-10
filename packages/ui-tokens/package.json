@@ -1,0 +1,17 @@
+{
+  "name": "@homefy/ui-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tokens de design do Jarvis (IMPLEMENTATION.md §12.3): cores, tipografia, espaço, raios e movimento, como constantes tipadas e variáveis CSS",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./tokens.css"
+  },
+  "scripts": {
+    "generate": "tsx src/generate.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  }
+}

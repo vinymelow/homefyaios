@@ -44,11 +44,11 @@ Fonte: `docs/IMPLEMENTATION.md` §18. Status: `A fazer`, `Em andamento`, `Pronto
 | T-005 | `alfred-api`: Fastify, `/healthz`, `/readyz`, `problem+json`, logger com redação | T-002 | `authorization` e `apikey` nunca aparecem no log | Pronto |
 | T-006 | Autenticação: bootstrap, passkey, sessão, confirmação forte | T-005 | Login por passkey; ação sensível pede biometria | Pronto |
 | T-007 | SSE `/api/stream` com `Last-Event-ID` e batimento | T-004, T-005 | Derrubar 30 s e reconectar recupera todos os eventos do intervalo | Pronto |
-| T-008 | Jarvis: casca, tokens, `StatusStrip`, Núcleo mínimo com feed | T-006, T-007 | Evento de teste aparece no feed em menos de 2 s | A fazer |
+| T-008 | Jarvis: casca, tokens, `StatusStrip`, Núcleo mínimo com feed | T-006, T-007 | Evento de teste aparece no feed em menos de 2 s | Pronto |
 | T-009 | Infra: Compose, Caddy interno e público, sops, build e push no GHCR | T-005 | `docker compose up` do zero sobe tudo | A fazer |
-| T-010 | Kill switch: tabela, rota, `KillSwitchControl`, checagem nos processos | T-008 | Nível 3 impede qualquer avanço e execução em teste | Em andamento |
+| T-010 | Kill switch: tabela, rota, `KillSwitchControl`, checagem nos processos | T-008 | Nível 3 impede qualquer avanço e execução em teste | Pronto |
 
-T-010: a tabela, a rota HTTP (subir livre, baixar com passkey recente) e a guarda de workers (`defineWorker`, INV-014) estão prontas e testadas; falta o `KillSwitchControl` no Jarvis, que nasce no T-008.
+T-008 e T-010: provados em navegador real (`pnpm e2e`, 15 fluxos contra Postgres 17, Alfred e Jarvis em build de produção): o evento injetado aparece no Núcleo em ~0,1 s (barra: 2 s); o kill switch sobe sem passkey, desce só com ela (e é recusado se o aparelho não verifica o dono, ou se um gatilho mudou o nível enquanto o dono decidia); a guarda de workers (`defineWorker`, INV-014) trava o nível 3. Ficam fora de propósito, sem mudar a interface quando entrarem: anel 3D do HUD, PWA/modo offline e voz (M4/M5). A aceitação do T-006 num celular e num notebook **reais** continua sendo sua (ver pré-requisitos do M0).
 
 ### M1 — Catálogo e leitura da Shopify
 

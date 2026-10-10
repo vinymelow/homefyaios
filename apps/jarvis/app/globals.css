@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+@import '@homefy/ui-tokens/tokens.css';
+
+/* As cores do Tailwind são os tokens de design: `bg-surface`, `text-dim`, `border-border`, `text-attention`… */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-dim: var(--text-dim);
+  --color-idle: var(--idle);
+  --color-working: var(--working);
+  --color-speaking: var(--speaking);
+  --color-ok: var(--ok);
+  --color-attention: var(--attention);
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--bg);
+}
+
+/* Números sempre tabulares: colunas de dinheiro não dançam (§12.3). */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Foco visível em tudo (§12.5). */
+:focus-visible {
+  outline: 2px solid var(--idle);
+  outline-offset: 2px;
+}
+
+/* O anel: gira devagar quando há trabalho; com movimento reduzido, só muda de cor (§12.3). */
+@keyframes ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ring-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ring-working {
+    animation: ring-spin 6s linear infinite;
+  }
+  .ring-alert {
+    animation: ring-pulse 1.6s ease-in-out infinite;
+  }
+}

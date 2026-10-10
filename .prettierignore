@@ -11,3 +11,8 @@ pnpm-lock.yaml
 **/.next/
 **/coverage/
 **/.turbo/
+packages/ui-tokens/tokens.css
+
+# Reescritos pelo Next a cada build/dev, com a formatação dele
+apps/jarvis/next-env.d.ts
+apps/jarvis/tsconfig.json

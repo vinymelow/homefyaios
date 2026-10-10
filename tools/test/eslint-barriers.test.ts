@@ -4,7 +4,8 @@
  * reclame, citando a regra:
  *   INV-001  quem lê conteúdo não confiável nunca importa executores (únicos com credencial de escrita);
  *   INV-012  nenhum banco falso ou em memória;
- *   INV-014  todo worker nasce de defineWorker().
+ *   INV-014  todo worker nasce de defineWorker();
+ *   INV-023  os pacotes que o navegador importa não usam módulos do Node.
  * Mais o isolamento do Jarvis e a pureza dos pacotes de núcleo.
  */
 import { fileURLToPath } from 'node:url';
@@ -137,5 +138,31 @@ describe('isolamento do Jarvis e pureza dos pacotes de núcleo', () => {
     ['packages/core/src/y.ts', 'node:http'],
   ])('%s não importa %s', async (file, lib) => {
     await expectBlocked(file, `import x from '${lib}';\nexport const a = x;\n`, 'sem I/O');
+  });
+});
+
+describe('INV-023 · pacotes que o navegador importa não usam módulos do Node', () => {
+  // Foi um `node:crypto` em packages/core que fez o empacotador embutir ~140 KB (gzip) de polyfills no Jarvis.
+  it.each([
+    ['packages/core/src/ids.ts', 'node:crypto'],
+    ['packages/contracts/src/x.ts', 'node:buffer'],
+    ['packages/ui-tokens/src/x.ts', 'node:path'],
+    ['packages/policy/src/x.ts', 'node:util'],
+  ])('%s não importa %s', async (file, lib) => {
+    await expectBlocked(file, `import x from '${lib}';\nexport const a = x;\n`, 'INV-023');
+  });
+
+  it('o gerador de tokens roda no build (nunca vai ao navegador) e pode escrever arquivo', async () => {
+    await expectClean(
+      'packages/ui-tokens/src/generate.ts',
+      "import { writeFileSync } from 'node:fs';\nexport const a = writeFileSync;\n",
+    );
+  });
+
+  it('a Alfred, que roda no servidor, continua livre para usar o Node', async () => {
+    await expectClean(
+      'apps/alfred/src/lib/crypto.ts',
+      "import { randomBytes } from 'node:crypto';\nexport const a = randomBytes;\n",
+    );
   });
 });

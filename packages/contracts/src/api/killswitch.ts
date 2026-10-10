@@ -14,6 +14,12 @@ export const KillswitchChangeRequest = z.strictObject({
   level: KillswitchLevel,
   /** Obrigatório e registrado: voltar ao normal só depois de ver o motivo (§14.3). */
   reason: z.string().trim().min(3).max(500),
+  /**
+   * O nível que quem decide está vendo. Ao DESCER, a Alfred só cumpre se o nível atual ainda for este; se um gatilho
+   * subiu o nível no meio-tempo, responde 409 `killswitch.level_changed` e nada muda (INV-011: o dono não limpa uma
+   * parada que nunca viu). O Jarvis sempre envia; quem omitir (ferramentas internas) abre mão dessa proteção.
+   */
+  expectedLevel: KillswitchLevel.optional(),
 });
 export type KillswitchChangeRequest = z.infer<typeof KillswitchChangeRequest>;
 

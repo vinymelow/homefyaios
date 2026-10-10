@@ -18,20 +18,22 @@
     "test": "turbo run test",
     "test:contract": "turbo run test:contract",
     "check:rules": "pnpm --filter @homefy/tools run check:rules",
-    "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm check:rules && pnpm test && pnpm test:contract"
+    "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm check:rules && pnpm test && pnpm test:contract",
+    "e2e": "pnpm --filter @homefy/e2e run e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "^5.0.3",
     "eslint": "^10.12.0",
     "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "7.1.1",
     "globals": "^17.13.0",
     "prettier": "^3.9.10",
+    "tsx": "^4.23.15",
     "turbo": "^2.11.7",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.71.1",
-    "vitest": "^5.0.3",
-    "@vitest/coverage-v8": "^5.0.3",
-    "tsx": "^4.23.15"
+    "vitest": "^5.0.3"
   }
 }

@@ -1,0 +1,130 @@
+/**
+ * Evento do Ledger em linguagem natural (IMPLEMENTATION.md §13.1, rodapé do Núcleo). O payload é conferido contra o
+ * schema do tipo (o mesmo contrato da Alfred); se não bater, cai numa linha genérica em vez de mostrar dado cru.
+ */
+import {
+  parsePayload,
+  type EventPayload,
+  type EventType,
+  type StreamEvent,
+} from '@homefy/contracts';
+import { formatCents, formatMicroUsd } from './format';
+import { LEVEL_LABEL } from './killswitch';
+
+export type Tone = 'neutral' | 'warn' | 'alert';
+export interface EventDescription {
+  text: string;
+  tone: Tone;
+}
+
+const ACTOR: Record<string, string> = {
+  operator: 'Você',
+  system: 'Sistema',
+  shopify: 'Shopify',
+  meta: 'Meta',
+  tiktok: 'TikTok',
+};
+export const actorLabel = (actor: string): string =>
+  ACTOR[actor] ?? actor.replace(/^(agent|engine|executor):/, '');
+
+const DECISION: Record<string, string> = {
+  approve: 'aprovada',
+  reject: 'rejeitada',
+  defer: 'adiada',
+};
+const TASK_STATUS: Record<string, string> = {
+  succeeded: 'concluída',
+  invalid_output: 'saída inválida',
+  budget_exceeded: 'estourou o orçamento',
+  error: 'erro',
+};
+const ARTIFACT: Record<string, string> = {
+  intel_brief: 'relatório de inteligência',
+  evidence_pack: 'pacote de evidências',
+  strategy: 'estratégia',
+  copy: 'texto',
+  html: 'página (HTML)',
+  creative_brief: 'briefing de criativo',
+};
+const POLICY: Record<string, string> = {
+  ALLOW: 'liberada',
+  REQUIRE_APPROVAL: 'pede a sua aprovação',
+  DENY: 'negada',
+};
+
+const level = (n: number): string => LEVEL_LABEL[n as keyof typeof LEVEL_LABEL] ?? String(n);
+const neutral = (text: string): EventDescription => ({ text, tone: 'neutral' });
+const warn = (text: string): EventDescription => ({ text, tone: 'warn' });
+const alert = (text: string): EventDescription => ({ text, tone: 'alert' });
+
+type Describer<T extends EventType> = (p: EventPayload<T>, e: StreamEvent) => EventDescription;
+type Describers = { [T in EventType]: Describer<T> };
+
+const DESCRIBERS: Describers = {
+  'shopify.product.created': (_p, e) => neutral(`Shopify: produto novo (${e.subject.id})`),
+  'shopify.product.updated': (_p, e) => neutral(`Shopify: produto atualizado (${e.subject.id})`),
+  'shopify.order.paid': (p) =>
+    neutral(
+      `Pedido pago: ${formatCents(p.totalCents)} em ${p.lines.length} ${p.lines.length === 1 ? 'item' : 'itens'}`,
+    ),
+  'shopify.refund.created': (p) => warn(`Reembolso de ${formatCents(p.amountCents)} no pedido`),
+  'shopify.inventory.updated': (p) => neutral(`Estoque atualizado: ${p.available} unidades`),
+  'catalog.synced': (p) =>
+    neutral(
+      `Catálogo sincronizado: ${p.productsTotal} produtos (${p.diff.created} novos, ${p.diff.updated} atualizados, ${p.diff.removed} removidos)`,
+    ),
+  'product.submitted': (p) => neutral(`Você enviou um produto: ${p.supplier} (${p.market})`),
+  'product.stage.changed': (p, e) =>
+    neutral(`Produto ${e.subject.id}: ${p.from ?? 'início'} → ${p.to} (${p.reason})`),
+  'agent.task.started': (p) => neutral(`${p.agent} começou uma tarefa (${p.model})`),
+  'agent.task.finished': (p) => {
+    const text = `${p.agent} terminou: ${TASK_STATUS[p.status] ?? p.status} · custo ${formatMicroUsd(p.costUsdMicros)}`;
+    return p.status === 'succeeded' ? neutral(text) : warn(text);
+  },
+  'artifact.created': (p) => neutral(`Novo ${ARTIFACT[p.kind] ?? p.kind}, versão ${p.version}`),
+  'audit.verdict': (p) => {
+    const text = `Auditor: ${p.verdict} (${p.issues.length} ${p.issues.length === 1 ? 'problema' : 'problemas'})`;
+    return p.verdict === 'PASS' ? neutral(text) : warn(text);
+  },
+  'proposal.created': (p) => neutral(`Proposta: ${p.actionType} (risco ${p.risk})`),
+  'policy.decided': (p) => {
+    const text = `Política: proposta ${POLICY[p.decision] ?? p.decision} (${p.ruleIds.join(', ')})`;
+    return p.decision === 'DENY' ? warn(text) : neutral(text);
+  },
+  'approval.requested': (p) => warn(`Aprovação #${p.shortCode} espera por você`),
+  'approval.decided': (p) =>
+    neutral(`Aprovação #${p.shortCode} ${DECISION[p.decision] ?? p.decision} (${p.via})`),
+  'approval.expired': (p) => warn(`Aprovação #${p.shortCode} expirou sem resposta`),
+  'action.started': (p) => neutral(`Ação iniciada (${p.executor})`),
+  'action.succeeded': () => neutral('Ação concluída'),
+  'action.failed': (p) => alert(`Ação falhou: ${p.error}`),
+  'action.rolled_back': () => warn('Ação revertida'),
+  'page.published': (_p, e) => neutral(`Página publicada (produto ${e.subject.id})`),
+  'creative.ready': (p) => neutral(`Criativo pronto · custo ${formatCents(p.costCents)}`),
+  'ad.created_paused': (p) => neutral(`Anúncio criado pausado (${p.platform}, ${p.level})`),
+  'ad.activated': (p) => warn(`Anúncio ativado (${p.platform}, ${p.level})`),
+  'ad.paused': (p) => neutral(`Anúncio pausado (${p.platform}, ${p.level})`),
+  'metrics.ingested': (p) => neutral(`Métricas de ${p.platform} em ${p.date}: ${p.rows} linhas`),
+  'rule.fired': (p) => warn(`Regra ${p.rule} disparou em ${p.entity}`),
+  'killswitch.changed': (p) => {
+    const text = `Kill switch: ${level(p.from)} → ${level(p.to)} · ${p.reason}`;
+    return p.to > p.from ? alert(text) : neutral(text);
+  },
+  'limit.breached': (p) => alert(`Limite ${p.limitKey} estourado: ${p.observed} (teto ${p.value})`),
+  'message.received': (p) => neutral(`Mensagem recebida (${p.channel})`),
+  'message.sent': (p) => neutral(`Mensagem enviada (${p.channel})`),
+  'health.degraded': (p) => warn(`${p.component} degradado: ${p.detail}`),
+  'health.recovered': (p) => neutral(`${p.component} recuperado: ${p.detail}`),
+  'briefing.sent': (p) =>
+    neutral(`Briefing ${p.kind === 'morning' ? 'da manhã' : 'da noite'} enviado (${p.period})`),
+};
+
+export function describeEvent(event: StreamEvent): EventDescription {
+  try {
+    const payload = parsePayload(event.type, event.payload);
+    const describe = DESCRIBERS[event.type] as (p: unknown, e: StreamEvent) => EventDescription;
+    return describe(payload, event);
+  } catch {
+    return neutral(`Evento ${event.type} (${event.subject.type}:${event.subject.id})`);
+  }
+}

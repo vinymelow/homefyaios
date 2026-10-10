@@ -1,0 +1,32 @@
+/**
+ * Conferência de sessão no SERVIDOR do Next (§12.1: "Componentes de servidor só montam a casca e conferem a sessão").
+ * Repassa o cookie do navegador à Alfred por uma chamada servidor-a-servidor; o endereço interno nunca vai ao cliente.
+ * Este arquivo não pode ser importado por componente de cliente (conferido em test/public-env.test.ts).
+ */
+import { AuthSessionResponse } from '@homefy/contracts';
+import { cookies } from 'next/headers';
+
+const alfredUrl = (): string => process.env.ALFRED_INTERNAL_URL ?? 'http://127.0.0.1:3001';
+
+export type SessionCheck =
+  | { kind: 'ok'; session: Extract<AuthSessionResponse, { authenticated: true }> }
+  | { kind: 'anonymous'; bootstrapRequired: boolean }
+  | { kind: 'unreachable' };
+
+export async function checkSession(): Promise<SessionCheck> {
+  const cookie = (await cookies()).toString();
+  try {
+    const res = await fetch(`${alfredUrl()}/auth/session`, {
+      headers: { cookie },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!res.ok) return { kind: 'unreachable' };
+    const body = AuthSessionResponse.parse(await res.json());
+    return body.authenticated
+      ? { kind: 'ok', session: body }
+      : { kind: 'anonymous', bootstrapRequired: body.bootstrapRequired };
+  } catch {
+    return { kind: 'unreachable' };
+  }
+}
