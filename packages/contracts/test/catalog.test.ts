@@ -1,0 +1,196 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import {
+  ACTOR_PATTERN,
+  EVENT_TYPES,
+  EVENTS,
+  EventEnvelope,
+  isEventType,
+  parseEnvelope,
+  parsePayload,
+  type EventType,
+} from '../src';
+
+const SPEC = readFileSync(join(import.meta.dirname, '../../../docs/IMPLEMENTATION.md'), 'utf8');
+
+/**
+ * Tipos de evento da tabela §6.3 da Especificação. A primeira célula pode abreviar:
+ * "`action.started` / `.succeeded` / `.failed`" vira action.started, action.succeeded, action.failed.
+ */
+function typesFromSpec(markdown: string): string[] {
+  const section = markdown.split('### 6.3 Catálogo de eventos (V1)')[1]?.split('### 6.4')[0] ?? '';
+  const out: string[] = [];
+  for (const row of section.split('\n').filter((l) => l.startsWith('| `'))) {
+    let previous = '';
+    for (const m of (row.split('|')[1] ?? '').matchAll(/`([^`]+)`/g)) {
+      const token = m[1] as string;
+      const full = token.startsWith('.')
+        ? previous.slice(0, previous.lastIndexOf('.')) + token
+        : token;
+      out.push(full);
+      previous = full;
+    }
+  }
+  return out;
+}
+
+const envelopeFor = (type: EventType, payload: unknown) => ({
+  id: '019a0000-0000-7000-8000-0000000000aa',
+  ts: '2026-10-10T12:00:00Z',
+  type,
+  schemaVersion: 1,
+  subject: { type: EVENTS[type].subjects[0], id: 'subject-1' },
+  actor: EVENTS[type].actors[0],
+  correlationId: '019a0000-0000-7000-8000-0000000000bb',
+  causationId: null,
+  idempotencyKey: null,
+  payload,
+});
+
+describe('INV-005 — o catálogo de eventos é o contrato do Ledger', () => {
+  it('tem os 35 tipos da V1', () => {
+    expect(EVENT_TYPES).toHaveLength(35);
+    expect(new Set(EVENT_TYPES).size).toBe(35);
+  });
+
+  it('bate, tipo a tipo, com a tabela §6.3 de docs/IMPLEMENTATION.md (código e documento não divergem)', () => {
+    const fromSpec = typesFromSpec(SPEC);
+    expect(fromSpec.length).toBeGreaterThan(30); // o leitor da tabela achou as linhas
+    expect(new Set(fromSpec).size).toBe(fromSpec.length); // nenhum tipo repetido no documento
+    expect([...fromSpec].sort()).toEqual([...EVENT_TYPES].sort());
+  });
+
+  it('isEventType reconhece só os tipos do catálogo', () => {
+    expect(isEventType('page.published')).toBe(true);
+    expect(isEventType('ninguem.conhece')).toBe(false);
+    expect(isEventType('toString')).toBe(false); // nada vindo do protótipo do Object
+  });
+
+  it.each(EVENT_TYPES)('%s: o exemplo é válido e sobrevive à ida e volta em JSON', (type) => {
+    const def = EVENTS[type];
+    const parsed = def.payload.parse(def.example);
+    const wire = JSON.parse(JSON.stringify(parsed));
+    expect(def.payload.parse(wire)).toEqual(parsed);
+    expect(parsePayload(type, wire)).toEqual(parsed);
+  });
+
+  it.each(EVENT_TYPES)('%s: o schema é estrito (campo desconhecido é erro)', (type) => {
+    const result = EVENTS[type].payload.safeParse({
+      ...(EVENTS[type].example as object),
+      campoIntruso: 1,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it.each(EVENT_TYPES)('%s: todo campo do exemplo é obrigatório', (type) => {
+    const example = EVENTS[type].example as Record<string, unknown>;
+    for (const key of Object.keys(example)) {
+      const { [key]: _removed, ...rest } = example;
+      expect(EVENTS[type].payload.safeParse(rest).success, `${type} sem "${key}"`).toBe(false);
+    }
+  });
+
+  it.each(EVENT_TYPES)(
+    '%s: converte para JSON Schema fechado (o que o LLM e o Jarvis leem)',
+    (type) => {
+      const schema = z.toJSONSchema(EVENTS[type].payload) as {
+        type: string;
+        additionalProperties?: unknown;
+      };
+      expect(schema.type).toBe('object');
+      expect(schema.additionalProperties).toBe(false);
+    },
+  );
+
+  it.each(EVENT_TYPES)(
+    '%s: declara assunto, ator representativo e consumidores coerentes',
+    (type) => {
+      const def = EVENTS[type];
+      expect(def.subjects.length).toBeGreaterThan(0);
+      expect(def.actors.length).toBeGreaterThan(0);
+      for (const actor of def.actors) expect(actor).toMatch(new RegExp(ACTOR_PATTERN));
+    },
+  );
+
+  it('IDs e instantes inválidos são recusados', () => {
+    expect(
+      EVENTS['shopify.order.paid'].payload.safeParse({
+        ...EVENTS['shopify.order.paid'].example,
+        orderGid: 'gid://shopify/Product/1',
+      }).success,
+    ).toBe(false);
+    expect(
+      EVENTS['approval.requested'].payload.safeParse({
+        ...EVENTS['approval.requested'].example,
+        expiresAt: 'amanhã',
+      }).success,
+    ).toBe(false);
+    expect(
+      EVENTS['creative.ready'].payload.safeParse({
+        ...EVENTS['creative.ready'].example,
+        costCents: 1.5,
+      }).success,
+    ).toBe(false);
+    expect(
+      EVENTS['agent.task.finished'].payload.safeParse({
+        ...EVENTS['agent.task.finished'].example,
+        agent: 'A10',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('dinheiro no payload é inteiro seguro: float e NaN são recusados (INV-010)', () => {
+    const schema = EVENTS['shopify.refund.created'].payload;
+    for (const bad of [1.5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 60, '15']) {
+      expect(
+        schema.safeParse({ orderGid: 'gid://shopify/Order/1', amountCents: bad }).success,
+        String(bad),
+      ).toBe(false);
+    }
+  });
+});
+
+describe('INV-005 — envelope do evento', () => {
+  const type: EventType = 'page.published';
+  const good = () => envelopeFor(type, EVENTS[type].example);
+
+  it('aceita um envelope completo e válido', () => {
+    expect(parseEnvelope(good()).type).toBe(type);
+    expect(EventEnvelope.safeParse({ ...good(), seq: 42 }).success).toBe(true);
+  });
+
+  it.each([
+    ['ator desconhecido', { actor: 'hacker' }],
+    ['ator agent:A10', { actor: 'agent:A10' }],
+    ['tipo fora do catálogo', { type: 'ninguem.conhece' }],
+    ['id que não é UUID', { id: 'abc' }],
+    ['instante sem fuso', { ts: '2026-10-10T12:00:00' }],
+    ['schemaVersion zero', { schemaVersion: 0 }],
+    ['chave de idempotência gigante', { idempotencyKey: 'k'.repeat(201) }],
+    ['campo extra', { extra: true }],
+  ])('recusa %s', (_nome, patch) => {
+    expect(() => parseEnvelope({ ...good(), ...patch })).toThrow();
+  });
+
+  it('recusa um assunto que o tipo não aceita', () => {
+    const e = { ...good(), subject: { type: 'order', id: 'o-1' } };
+    let issue: string | undefined;
+    try {
+      parseEnvelope(e);
+    } catch (err) {
+      issue = (err as z.ZodError).issues[0]?.message; // ZodError.message serializa em JSON; a issue é o que importa
+    }
+    expect(issue).toContain('page.published não aceita assunto "order" (aceita: product)');
+  });
+
+  it('recusa payload que não bate com o schema do tipo', () => {
+    expect(() => parseEnvelope(envelopeFor(type, { productId: 'não-uuid' }))).toThrow();
+  });
+
+  it('todo tipo do catálogo produz um envelope válido com o seu exemplo', () => {
+    for (const t of EVENT_TYPES)
+      expect(() => parseEnvelope(envelopeFor(t, EVENTS[t].example)), t).not.toThrow();
+  });
+});

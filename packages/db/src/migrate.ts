@@ -11,6 +11,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ConflictError, InvariantError } from '@homefy/core';
 import type { Pool, PoolClient } from 'pg';
+import { installQueueSchema, type QueueSchemaOptions } from './queue-schema';
 import { applyGrants } from './roles/apply';
 
 export const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'migrations');
@@ -167,9 +168,16 @@ export async function rollback(
   });
 }
 
-/** Sobe as migrações e reaplica a matriz de privilégios (idempotente). É o que `alfred migrate` executa. */
-export async function migrateAll(pool: Pool, options: { dir?: string } = {}): Promise<string[]> {
-  const done = await migrate(pool, options);
+/**
+ * É o que `alfred migrate` executa: sobe as migrações SQL, instala o esquema da fila com as filas conhecidas
+ * e reaplica a matriz de privilégios (idempotente). Tudo como administrador.
+ */
+export async function migrateAll(
+  pool: Pool,
+  options: { dir?: string } & QueueSchemaOptions = {},
+): Promise<string[]> {
+  const done = await migrate(pool, options.dir === undefined ? {} : { dir: options.dir });
+  await installQueueSchema(pool, options.queues === undefined ? {} : { queues: options.queues });
   await applyGrants(pool);
   return done;
 }

@@ -1,0 +1,22 @@
+{
+  "name": "@homefy/alfred",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Alfred: o cérebro. API, despachante do Ledger, orquestrador, agentes, motores e executores (processos separados)",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@homefy/contracts": "workspace:*",
+    "@homefy/core": "workspace:*",
+    "@homefy/db": "workspace:*",
+    "pg": "^8.23.1",
+    "pg-boss": "^12.37.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
+  }
+}

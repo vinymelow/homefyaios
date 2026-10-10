@@ -36,3 +36,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [028](ADR-028-motores-deterministicos-no-alfred-api.md) | Motores determinísticos (E1, E2 e E3) no alfred-api | Proposta |
 | [029](ADR-029-settingsources-e-injecao-explicita-de-skills-e-conhecimento.md) | settingSources e injeção explícita de skills e conhecimento | Proposta |
 | [030](ADR-030-dinheiro-e-tempo-em-typescript.md) | Dinheiro e tempo em TypeScript | Aceita |
+| [031](ADR-031-pg-boss-12-atras-de-uma-porta-jobqueue.md) | pg-boss 12 atrás de uma porta JobQueue | Proposta |

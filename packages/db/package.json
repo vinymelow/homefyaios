@@ -17,9 +17,11 @@
   "dependencies": {
     "@homefy/core": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "pg-boss": "^12.37.1"
   },
   "devDependencies": {
+    "@homefy/contracts": "workspace:*",
     "@testcontainers/postgresql": "^12.2.0",
     "@types/pg": "^8.23.1",
     "testcontainers": "^12.2.0"

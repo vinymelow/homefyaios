@@ -11,6 +11,7 @@ import { inject } from 'vitest';
 import { createPool, installTypeParsers, type Pool } from '../client';
 import type { RoleName } from '../roles/matrix';
 import { testRolePassword } from './constants';
+import './provided-context';
 
 export interface TestDatabase {
   name: string;

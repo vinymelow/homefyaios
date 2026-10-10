@@ -1,0 +1,70 @@
+/**
+ * Primitivas compartilhadas dos contratos. Dinheiro é inteiro (INV-010, ADR-030): em JSON, `number`
+ * inteiro seguro. O `bigint` do banco só existe do lado do banco.
+ */
+import { z } from 'zod';
+
+export const Uuid = z.uuid();
+export const IsoDateTime = z.iso.datetime({ offset: true });
+export const IsoDate = z.iso.date();
+
+/** Centavos de USD (inteiro seguro; pode ser negativo, ex.: estorno). */
+export const Cents = z.number().int().safe();
+/** Centavos não negativos (preços, tetos, valor em risco). */
+export const NonNegativeCents = Cents.min(0);
+/** Micro-dólares (custo de IA). */
+export const MicroUsd = z.number().int().safe().min(0);
+
+export const ShopifyGid = (resource: string) =>
+  z.string().regex(new RegExp(`^gid://shopify/${resource}/\\d+$`), `GID de ${resource} inválido`);
+
+export const AGENT_IDS = ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9'] as const;
+export const AgentId = z.enum(AGENT_IDS);
+export const ModelAlias = z.enum(['haiku', 'sonnet', 'opus']);
+
+export const Channel = z.enum(['whatsapp', 'jarvis', 'voice']);
+export type Channel = z.infer<typeof Channel>;
+
+export const Platform = z.enum(['meta', 'tiktok', 'google']);
+export type Platform = z.infer<typeof Platform>;
+
+export const Risk = z.enum(['low', 'medium', 'high']);
+export type Risk = z.infer<typeof Risk>;
+
+/** Estágios do produto (IMPLEMENTATION.md §5.2). */
+export const PRODUCT_STAGES = [
+  'SUBMITTED',
+  'INTAKE',
+  'INTELLIGENCE',
+  'RESEARCH',
+  'STRATEGY',
+  'COPY',
+  'PAGE_BUILD',
+  'AUDIT',
+  'REWORK',
+  'BLOCKED',
+  'STAGED',
+  'PUBLISHED',
+  'CREATIVE_BRIEF',
+  'CREATIVES',
+  'CREATIVE_REVIEW',
+  'AD_TEST_READY',
+  'TESTING',
+  'LEARN',
+  'SCALING',
+  'FATIGUE',
+  'PAUSED_STOCK',
+  'KILLED',
+  'ARCHIVED',
+] as const;
+export const ProductStage = z.enum(PRODUCT_STAGES);
+export type ProductStage = z.infer<typeof ProductStage>;
+
+export const KillswitchLevel = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
+export type KillswitchLevel = z.infer<typeof KillswitchLevel>;
+
+/** Mesma expressão do CHECK de `events.actor` no banco; um teste confere que não divergem. */
+export const ACTOR_PATTERN =
+  '^(agent:A[0-9]|engine:E[1-3]|executor:X[1-5]|operator|shopify|meta|tiktok|system)$';
+export const Actor = z.string().regex(new RegExp(ACTOR_PATTERN), 'ator inválido');
+export type Actor = z.infer<typeof Actor>;

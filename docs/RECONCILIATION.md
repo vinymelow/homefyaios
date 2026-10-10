@@ -41,6 +41,7 @@ Integridade: os três documentos em `docs/` são cópias byte a byte dos arquivo
 | C-11 | Quem pode subir o kill switch | Especificação §5.6: só `api_rw` muda o kill switch | Especificação §10.3 (`tools.lock.json` diferente → nível 1, no executor) e §17.4 (sem métricas por 6 h → nível 1, no scheduler) | Função `raise_killswitch` (**só sobe**) para `api_rw`, `executor_rw`, `scheduler_rw` (processos sem LLM). `lower_killswitch` só para `api_rw`, e o API exige passkey recente. `agents_rw` nunca toca. Subir reduz risco, então é sempre permitido | Resolvida (M0) |
 | C-12 | Gatilho de fadiga | Blueprint §9.3: CTR cai ≥ 30% do pico e a frequência sobe | Manual §15 e `limits.yaml`: CTR ≥ 20% abaixo da própria linha de base **e** frequência 7 d > 2,5 | O Manual vence (mais recente, com fonte). É parâmetro em `limits`, ajustável | Resolvida |
 | C-13 | Contagem de páginas sem HTML | Blueprint M1/M3: "26 sem HTML" | Especificação §10.2: "origem dos números 26 e 29 do blueprint" (o Blueprint só traz o 26) | Dado a conferir. O M1 mede na loja e reporta o número real; nenhum teste fixa 26 ou 29 contra dados reais | Aberta (M1) |
+| C-14 | Em que processo rodam o sincronizador de catálogo, a ingestão de métricas, a reconciliação e o orquestrador | Especificação §4.2: `alfred-scheduler` só "dispara jobs agendados" e nunca recebe tokens externos; os tokens de **leitura** (Shopify, Meta, Apify) ficam no `alfred-agents` | Especificação §5.6 e §6.3: `agents_rw` só emite `agent:*` e não escreve em tabelas de domínio; `catalog.synced`, `metrics.ingested` e `product.stage.changed` têm emissor `system`, que só `api_rw` e `scheduler_rw` podem usar | Recomendação: o orquestrador roda no `alfred-scheduler` (só banco, sem token); os workers de leitura (sincronizar, ingerir, reconciliar) rodam no `alfred-api` com tokens **de leitura**, `api_rw` ganha escrita nas tabelas de catálogo e métricas, e o esquema do pg-boss passa a valer também para `api_rw`. Nada disso dá a um processo com LLM um token ou um papel novo. **ADR-032 a escrever antes do T-101** | **Aberta** (decide no M1) |
 
 ## 3. Lacunas preenchidas
 
@@ -87,6 +88,7 @@ Nenhuma até aqui. Quando o código obrigar a mudar um nome contratado, a altera
 | Commit | Documento | Mudança | Motivo |
 | --- | --- | --- | --- |
 | T-003 | `IMPLEMENTATION.md` | Novo §5.7 "Adendos de implementação (M0)": tabelas auxiliares, retorno de `append_event`, funções do kill switch, gatilhos de proposta e ação, matriz de privilégios | Registrar o que o código acrescentou ao contrato, sem renomear nada |
+| T-004 | `IMPLEMENTATION.md` | §6.1 passos 4 e 5 reescritos (a reivindicação em `event_dispatch` é que garante o exatamente-uma-vez; `singletonKey` só identifica o job em filas `standard`); §5.7 ganha os adendos de fila, despachante e `emit` | O texto original atribuía a idempotência à `singletonKey`, o que o pg-boss não faz em filas `standard` (conferido na tipagem da biblioteca) |
 
 ## 7. Diagramas reconstruídos
 

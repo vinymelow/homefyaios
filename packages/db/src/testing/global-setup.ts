@@ -11,13 +11,7 @@ import { migrateAll } from '../migrate';
 import { provisionRoles } from '../roles/apply';
 import { ROLE_NAMES, type RoleName } from '../roles/matrix';
 import { IMAGE, testRolePassword } from './constants';
-
-declare module 'vitest' {
-  export interface ProvidedContext {
-    pgAdminUrl: string;
-    pgTemplateDb: string;
-  }
-}
+import './provided-context';
 
 export default async function setup(project: TestProject): Promise<() => Promise<void>> {
   let adminUrl = process.env.TEST_DATABASE_URL;

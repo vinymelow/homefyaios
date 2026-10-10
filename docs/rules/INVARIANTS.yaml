@@ -64,7 +64,7 @@ invariants:
       tipo fora do catálogo. Saída de agente inválida falha a tarefa. Sem schema, sem merge.
     source: ["BLUEPRINT.md Anexo A #5", "IMPLEMENTATION.md §6.3 e §8.3", "ADR-009"]
     mechanisms:
-      - { kind: test, path: packages/contracts/test/catalog.test.ts, milestone: M0, status: planned }
+      - { kind: test, path: packages/contracts/test/catalog.test.ts, milestone: M0, status: present }
       - { kind: db, path: packages/db/test/ledger.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/agents/output-validation.test.ts, milestone: M2, status: planned }
 
@@ -222,3 +222,13 @@ invariants:
     source: ["IMPLEMENTATION.md §5.6", "RECONCILIATION.md G-02", "ADR-027"]
     mechanisms:
       - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: present }
+
+  - id: INV-022
+    title: Cada evento do Ledger é roteado a cada assinante exatamente uma vez
+    statement: >
+      O despachante reivindica eventos pela chave primária de event_dispatch e enfileira os jobs na MESMA transação
+      da reivindicação. Com várias instâncias, queda no meio do caminho, notificação perdida ou fila que falha,
+      cada (evento, assinante) vira exatamente um job: nem perdido, nem duplicado.
+    source: ["IMPLEMENTATION.md §6.1", "ADR-005", "ADR-031"]
+    mechanisms:
+      - { kind: test, path: apps/alfred/test/ledger/dispatcher.test.ts, milestone: M0, status: present }

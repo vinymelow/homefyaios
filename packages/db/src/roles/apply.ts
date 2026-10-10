@@ -67,6 +67,13 @@ export async function applyPgBossGrants(db: Db): Promise<void> {
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA pgboss TO ${to}`);
   await db.query(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA pgboss TO ${to}`);
   await db.query(`GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pgboss TO ${to}`);
+  // Filas criadas depois (cada uma é uma partição nova) já nascem com o acesso certo.
+  await db.query(
+    `ALTER DEFAULT PRIVILEGES IN SCHEMA pgboss GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ${to}`,
+  );
+  await db.query(
+    `ALTER DEFAULT PRIVILEGES IN SCHEMA pgboss GRANT USAGE, SELECT ON SEQUENCES TO ${to}`,
+  );
 }
 
 /**

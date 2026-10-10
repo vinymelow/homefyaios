@@ -1,0 +1,492 @@
+/**
+ * Catálogo de eventos da V1 (IMPLEMENTATION.md §6.3, 35 tipos): o idioma do Ledger.
+ *
+ * Adicionar um tipo exige, no MESMO pull request: (1) o schema do payload aqui, com um exemplo;
+ * (2) a linha na tabela da §6.3; (3) uma migração que insere o tipo em `event_types`. Três testes fecham o
+ * ciclo: este catálogo × a tabela do documento × o banco (INV-005).
+ *
+ * Os payloads são `strictObject`: campo desconhecido é erro. Mudar um contrato exige nova `schemaVersion`.
+ */
+import { z } from 'zod';
+import {
+  AgentId,
+  Cents,
+  Channel,
+  IsoDate,
+  IsoDateTime,
+  KillswitchLevel,
+  MicroUsd,
+  ModelAlias,
+  NonNegativeCents,
+  Platform,
+  ProductStage,
+  Risk,
+  ShopifyGid,
+  Uuid,
+} from '../primitives';
+
+export const SUBJECT_TYPES = [
+  'product',
+  'order',
+  'inventory_item',
+  'catalog',
+  'agent_task',
+  'artifact',
+  'proposal',
+  'approval',
+  'action',
+  'creative',
+  'ad_entity',
+  'metrics',
+  'rule',
+  'killswitch',
+  'limit',
+  'message',
+  'component',
+  'briefing',
+] as const;
+export const SubjectType = z.enum(SUBJECT_TYPES);
+export type SubjectType = z.infer<typeof SubjectType>;
+
+export interface EventDef<S extends z.ZodType = z.ZodType> {
+  /** Schema do payload (estrito). */
+  payload: S;
+  /** Tipos de assunto (`subject.type`) com que este evento pode ser emitido. */
+  subjects: readonly SubjectType[];
+  /** Atores representativos que o emitem; ao menos um precisa ser permitido a algum papel do banco. */
+  actors: readonly string[];
+  /** Quem consome (informativo; o roteamento real está em `subscriptions.ts` da Alfred). */
+  consumers: readonly string[];
+  /** Payload válido de exemplo: base do teste de ida e volta. */
+  example: z.input<S>;
+}
+
+const defineEvent = <S extends z.ZodType>(def: EventDef<S>): EventDef<S> => def;
+const strict = <T extends z.ZodRawShape>(shape: T) => z.strictObject(shape);
+
+const Executor = z.enum(['X1', 'X2', 'X3', 'X4', 'X5']);
+const ProposalAction = z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/);
+const Component = z.string().min(1).max(60);
+
+const AuditIssue = strict({
+  ruleId: z.string().min(1),
+  check: z.string().regex(/^C(10|[1-9])$/),
+  severity: z.enum(['low', 'medium', 'high', 'block']),
+  location: z.string().min(1),
+  quote: z.string().max(200).optional(),
+  fix: z.string().min(1),
+});
+
+const AdRef = strict({
+  platform: Platform,
+  externalId: z.string().min(1),
+  level: z.enum(['campaign', 'adset', 'ad']),
+});
+
+const ids = {
+  product: 'gid://shopify/Product/9001',
+  order: 'gid://shopify/Order/5001',
+  corr: '019a0000-0000-7000-8000-000000000001',
+};
+
+export const EVENTS = {
+  // --- Shopify (webhooks, atores: shopify) --------------------------------------------------------
+  'shopify.product.created': defineEvent({
+    payload: strict({
+      gid: ShopifyGid('Product'),
+      updatedAt: IsoDateTime,
+      webhookId: z.string().min(1),
+    }),
+    subjects: ['product'],
+    actors: ['shopify'],
+    consumers: ['sincronizador de catálogo'],
+    example: { gid: ids.product, updatedAt: '2026-10-10T12:00:00Z', webhookId: 'wh-1' },
+  }),
+  'shopify.product.updated': defineEvent({
+    payload: strict({
+      gid: ShopifyGid('Product'),
+      updatedAt: IsoDateTime,
+      webhookId: z.string().min(1),
+    }),
+    subjects: ['product'],
+    actors: ['shopify'],
+    consumers: ['sincronizador de catálogo'],
+    example: { gid: ids.product, updatedAt: '2026-10-10T12:05:00Z', webhookId: 'wh-2' },
+  }),
+  'shopify.order.paid': defineEvent({
+    payload: strict({
+      orderGid: ShopifyGid('Order'),
+      // Sem nome, e-mail, telefone ou endereço do cliente: o Alfred guarda o mínimo (§16.2).
+      lines: z
+        .array(
+          strict({
+            variantGid: ShopifyGid('ProductVariant'),
+            quantity: z.number().int().positive(),
+            unitPriceCents: NonNegativeCents,
+          }),
+        )
+        .min(1),
+      totalCents: NonNegativeCents,
+    }),
+    subjects: ['order'],
+    actors: ['shopify'],
+    consumers: ['métricas', 'E2', 'X4'],
+    example: {
+      orderGid: ids.order,
+      lines: [
+        { variantGid: 'gid://shopify/ProductVariant/7001', quantity: 2, unitPriceCents: 2499 },
+      ],
+      totalCents: 4998,
+    },
+  }),
+  'shopify.refund.created': defineEvent({
+    payload: strict({ orderGid: ShopifyGid('Order'), amountCents: NonNegativeCents }),
+    subjects: ['order'],
+    actors: ['shopify'],
+    consumers: ['E2', 'A8'],
+    example: { orderGid: ids.order, amountCents: 1500 },
+  }),
+  'shopify.inventory.updated': defineEvent({
+    payload: strict({ inventoryItemGid: ShopifyGid('InventoryItem'), available: z.number().int() }),
+    subjects: ['inventory_item'],
+    actors: ['shopify'],
+    consumers: ['E2'],
+    example: { inventoryItemGid: 'gid://shopify/InventoryItem/3001', available: 42 },
+  }),
+
+  // --- Catálogo e produto -------------------------------------------------------------------------
+  'catalog.synced': defineEvent({
+    payload: strict({
+      productsTotal: z.number().int().min(0),
+      diff: strict({
+        created: z.number().int().min(0),
+        updated: z.number().int().min(0),
+        removed: z.number().int().min(0),
+      }),
+    }),
+    subjects: ['catalog'],
+    actors: ['system'],
+    consumers: ['Jarvis'],
+    example: { productsTotal: 68, diff: { created: 0, updated: 2, removed: 0 } },
+  }),
+  'product.submitted': defineEvent({
+    payload: strict({
+      sourceUrl: z.url(),
+      supplier: z.string().min(1),
+      market: z.string().min(2).max(8),
+      notes: z.string().max(2000),
+      unitCostCents: NonNegativeCents.nullable(),
+    }),
+    subjects: ['product'],
+    actors: ['operator'],
+    consumers: ['orquestrador'],
+    example: {
+      sourceUrl: 'https://supplier.example/item/1',
+      supplier: 'cj',
+      market: 'US',
+      notes: 'herói do Q4',
+      unitCostCents: 620,
+    },
+  }),
+  'product.stage.changed': defineEvent({
+    payload: strict({ from: ProductStage.nullable(), to: ProductStage, reason: z.string().min(1) }),
+    subjects: ['product'],
+    actors: ['system'],
+    consumers: ['Jarvis', 'SLA'],
+    example: { from: 'SUBMITTED', to: 'INTAKE', reason: 'playbook PLB-SALES-001 iniciado' },
+  }),
+
+  // --- Agentes ------------------------------------------------------------------------------------
+  'agent.task.started': defineEvent({
+    payload: strict({ taskId: Uuid, agent: AgentId, model: ModelAlias }),
+    subjects: ['agent_task'],
+    actors: ['agent:A1'],
+    consumers: ['Jarvis'],
+    example: { taskId: ids.corr, agent: 'A1', model: 'sonnet' },
+  }),
+  'agent.task.finished': defineEvent({
+    payload: strict({
+      taskId: Uuid,
+      agent: AgentId,
+      model: ModelAlias,
+      status: z.enum(['succeeded', 'invalid_output', 'budget_exceeded', 'error']),
+      costUsdMicros: MicroUsd,
+    }),
+    subjects: ['agent_task'],
+    actors: ['agent:A1'],
+    consumers: ['Jarvis', 'custos'],
+    example: {
+      taskId: ids.corr,
+      agent: 'A1',
+      model: 'sonnet',
+      status: 'succeeded',
+      costUsdMicros: 84_500,
+    },
+  }),
+  'artifact.created': defineEvent({
+    payload: strict({
+      kind: z.enum(['intel_brief', 'evidence_pack', 'strategy', 'copy', 'html', 'creative_brief']),
+      version: z.number().int().positive(),
+      artifactId: Uuid,
+    }),
+    subjects: ['artifact'],
+    actors: ['agent:A3'],
+    consumers: ['orquestrador'],
+    example: { kind: 'copy', version: 1, artifactId: ids.corr },
+  }),
+  'audit.verdict': defineEvent({
+    payload: strict({
+      verdict: z.enum(['PASS', 'REWORK', 'BLOCK']),
+      issues: z.array(AuditIssue),
+      artifactId: Uuid,
+    }),
+    subjects: ['artifact'],
+    actors: ['agent:A5'],
+    consumers: ['orquestrador'],
+    example: {
+      verdict: 'BLOCK',
+      issues: [
+        {
+          ruleId: 'C3',
+          check: 'C3',
+          severity: 'block',
+          location: 'vendor',
+          quote: 'Only 18 left in stock!',
+          fix: 'Voltar o vendor para "Homefy"',
+        },
+      ],
+      artifactId: ids.corr,
+    },
+  }),
+
+  // --- Propostas, política e aprovações -----------------------------------------------------------
+  'proposal.created': defineEvent({
+    payload: strict({ proposalId: Uuid, actionType: ProposalAction, risk: Risk }),
+    subjects: ['proposal'],
+    actors: ['agent:A7', 'engine:E1', 'operator'],
+    consumers: ['motor de políticas'],
+    example: { proposalId: ids.corr, actionType: 'shopify.publish_page', risk: 'low' },
+  }),
+  'policy.decided': defineEvent({
+    payload: strict({
+      proposalId: Uuid,
+      decision: z.enum(['ALLOW', 'REQUIRE_APPROVAL', 'DENY']),
+      ruleIds: z.array(z.string().min(1)).min(1),
+    }),
+    subjects: ['proposal'],
+    actors: ['engine:E3'],
+    consumers: ['executor', 'aprovações'],
+    example: { proposalId: ids.corr, decision: 'REQUIRE_APPROVAL', ruleIds: ['POL-PUBLISH-001'] },
+  }),
+  'approval.requested': defineEvent({
+    payload: strict({
+      proposalId: Uuid,
+      shortCode: z.number().int().positive(),
+      expiresAt: IsoDateTime,
+      channels: z.array(Channel).min(1),
+    }),
+    subjects: ['approval'],
+    actors: ['system'],
+    consumers: ['WhatsApp', 'Jarvis'],
+    example: {
+      proposalId: ids.corr,
+      shortCode: 214,
+      expiresAt: '2026-10-10T20:00:00Z',
+      channels: ['whatsapp', 'jarvis'],
+    },
+  }),
+  'approval.decided': defineEvent({
+    payload: strict({
+      proposalId: Uuid,
+      shortCode: z.number().int().positive(),
+      decision: z.enum(['approve', 'reject', 'defer']),
+      via: Channel,
+    }),
+    subjects: ['approval'],
+    actors: ['operator'],
+    consumers: ['executor'],
+    example: { proposalId: ids.corr, shortCode: 214, decision: 'approve', via: 'jarvis' },
+  }),
+  'approval.expired': defineEvent({
+    payload: strict({ proposalId: Uuid, shortCode: z.number().int().positive() }),
+    subjects: ['approval'],
+    actors: ['system'],
+    consumers: ['orquestrador'],
+    example: { proposalId: ids.corr, shortCode: 214 },
+  }),
+
+  // --- Execução (executores) ----------------------------------------------------------------------
+  'action.started': defineEvent({
+    payload: strict({ actionId: Uuid, proposalId: Uuid, executor: Executor }),
+    subjects: ['action'],
+    actors: ['executor:X1'],
+    consumers: ['Jarvis'],
+    example: { actionId: ids.corr, proposalId: ids.corr, executor: 'X1' },
+  }),
+  'action.succeeded': defineEvent({
+    payload: strict({ actionId: Uuid, externalRef: z.string().nullable() }),
+    subjects: ['action'],
+    actors: ['executor:X1'],
+    consumers: ['orquestrador', 'Jarvis'],
+    example: { actionId: ids.corr, externalRef: ids.product },
+  }),
+  'action.failed': defineEvent({
+    payload: strict({ actionId: Uuid, error: z.string().min(1).max(1000) }),
+    subjects: ['action'],
+    actors: ['executor:X1'],
+    consumers: ['orquestrador', 'Jarvis'],
+    example: { actionId: ids.corr, error: 'Shopify userErrors: título inválido' },
+  }),
+  'action.rolled_back': defineEvent({
+    payload: strict({ actionId: Uuid, snapshotId: z.string().min(1) }),
+    subjects: ['action'],
+    actors: ['executor:X1'],
+    consumers: ['Jarvis'],
+    example: { actionId: ids.corr, snapshotId: ids.corr },
+  }),
+  'page.published': defineEvent({
+    payload: strict({ productId: Uuid, artifactId: Uuid, snapshotId: z.string().min(1) }),
+    subjects: ['product'],
+    actors: ['executor:X1'],
+    consumers: ['orquestrador'],
+    example: { productId: ids.corr, artifactId: ids.corr, snapshotId: ids.corr },
+  }),
+  'creative.ready': defineEvent({
+    payload: strict({ creativeId: Uuid, costCents: NonNegativeCents }),
+    subjects: ['creative'],
+    actors: ['executor:X5'],
+    consumers: ['A5'],
+    example: { creativeId: ids.corr, costCents: 126 },
+  }),
+  'ad.created_paused': defineEvent({
+    payload: AdRef,
+    subjects: ['ad_entity'],
+    actors: ['executor:X2'],
+    consumers: ['E1', 'Jarvis'],
+    example: { platform: 'meta', externalId: '120210000000001', level: 'adset' },
+  }),
+  'ad.activated': defineEvent({
+    payload: AdRef,
+    subjects: ['ad_entity'],
+    actors: ['executor:X2'],
+    consumers: ['E1', 'Jarvis'],
+    example: { platform: 'meta', externalId: '120210000000001', level: 'ad' },
+  }),
+  'ad.paused': defineEvent({
+    payload: AdRef,
+    subjects: ['ad_entity'],
+    actors: ['executor:X2'],
+    consumers: ['E1', 'Jarvis'],
+    example: { platform: 'meta', externalId: '120210000000001', level: 'ad' },
+  }),
+
+  // --- Mídia, regras e limites --------------------------------------------------------------------
+  'metrics.ingested': defineEvent({
+    payload: strict({
+      platform: z.enum(['shopify', 'meta', 'tiktok', 'google']),
+      date: IsoDate,
+      rows: z.number().int().min(0),
+    }),
+    subjects: ['metrics'],
+    actors: ['system'],
+    consumers: ['E1', 'E2'],
+    example: { platform: 'meta', date: '2026-10-10', rows: 14 },
+  }),
+  'rule.fired': defineEvent({
+    payload: strict({
+      rule: z.string().min(1),
+      entity: z.string().min(1),
+      facts: z.record(z.string(), z.unknown()),
+    }),
+    subjects: ['rule'],
+    actors: ['engine:E1', 'engine:E2'],
+    consumers: ['gera proposta'],
+    example: {
+      rule: 'kill.no_purchase',
+      entity: 'meta:adset:120210000000001',
+      facts: { spendCents: 4200, purchases: 0 },
+    },
+  }),
+  'killswitch.changed': defineEvent({
+    payload: strict({ from: KillswitchLevel, to: KillswitchLevel, reason: z.string().min(1) }),
+    subjects: ['killswitch'],
+    actors: ['operator', 'system', 'executor:X2'],
+    consumers: ['todos os processos'],
+    example: { from: 0, to: 2, reason: 'gasto por hora acima do teto' },
+  }),
+  'limit.breached': defineEvent({
+    payload: strict({
+      limitKey: z.string().regex(/^[a-z][a-z0-9_.]*$/),
+      value: z.number(),
+      observed: z.number(),
+    }),
+    subjects: ['limit'],
+    actors: ['engine:E2', 'executor:X2'],
+    consumers: ['kill switch', 'Jarvis'],
+    example: { limitKey: 'ads.daily_spend_cap_cents', value: 50_000, observed: 51_200 },
+  }),
+
+  // --- Comunicação --------------------------------------------------------------------------------
+  'message.received': defineEvent({
+    payload: strict({
+      channel: Channel,
+      externalId: z.string().min(1),
+      parsedCommand: strict({
+        kind: z.string().min(1),
+        args: z.record(z.string(), z.unknown()),
+      }).nullable(),
+    }),
+    subjects: ['message'],
+    actors: ['system'],
+    consumers: ['parser de comandos'],
+    example: {
+      channel: 'whatsapp',
+      externalId: 'wamid.ABC',
+      parsedCommand: { kind: 'decide_card', args: { code: 214, decision: 'approve' } },
+    },
+  }),
+  'message.sent': defineEvent({
+    payload: strict({ channel: Channel, externalId: z.string().min(1) }),
+    subjects: ['message'],
+    actors: ['executor:X3'],
+    consumers: [],
+    example: { channel: 'whatsapp', externalId: 'wamid.DEF' },
+  }),
+  'health.degraded': defineEvent({
+    payload: strict({ component: Component, detail: z.string().max(500) }),
+    subjects: ['component'],
+    actors: ['system'],
+    consumers: ['Jarvis', 'WhatsApp'],
+    example: { component: 'meta', detail: 'último sucesso há 7 h' },
+  }),
+  'health.recovered': defineEvent({
+    payload: strict({ component: Component, detail: z.string().max(500) }),
+    subjects: ['component'],
+    actors: ['system'],
+    consumers: ['Jarvis', 'WhatsApp'],
+    example: { component: 'meta', detail: 'coleta normalizada' },
+  }),
+  'briefing.sent': defineEvent({
+    payload: strict({ kind: z.enum(['morning', 'evening']), period: z.string().min(1) }),
+    subjects: ['briefing'],
+    actors: ['system'],
+    consumers: [],
+    example: { kind: 'morning', period: '2026-10-10' },
+  }),
+} as const;
+
+export type EventType = keyof typeof EVENTS;
+export const EVENT_TYPES = Object.keys(EVENTS) as EventType[];
+export const EventTypeSchema = z.enum(EVENT_TYPES as [EventType, ...EventType[]]);
+
+export type EventPayload<T extends EventType> = z.infer<(typeof EVENTS)[T]['payload']>;
+
+/** Valida o payload contra o schema do tipo. Lança `ZodError` se não bater. */
+export function parsePayload<T extends EventType>(type: T, payload: unknown): EventPayload<T> {
+  return (EVENTS[type].payload as z.ZodType).parse(payload) as EventPayload<T>;
+}
+
+export const isEventType = (value: string): value is EventType => Object.hasOwn(EVENTS, value);
+
+// `Cents` é reexportado só para os módulos que montam payloads com valores possivelmente negativos.
+export { Cents };

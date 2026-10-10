@@ -1,0 +1,22 @@
+{
+  "name": "@homefy/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Contratos zod: eventos, propostas, políticas e DTOs. Uma fonte de verdade para validar e para gerar JSON Schema (ADR-009)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:contract": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "yaml": "^2.9.1"
+  }
+}

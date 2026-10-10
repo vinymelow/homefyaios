@@ -470,6 +470,8 @@ Acrescentado pelo T-003, sem renomear nada do que está acima. Cada item tem a s
 - **Imutáveis por gatilho**: `events`, `policy_decisions` (somente-inserção); `approvals` aprovada ou rejeitada não muda.
 - **Privilégios** (G-02): a matriz declarativa fica em `packages/db/src/roles/matrix.ts` e é reaplicada após cada migração; `scheduler_rw` recebe `INSERT` em `event_dispatch` (o despachante roda no scheduler) e acesso ao esquema do pg-boss; `agents_rw` lê o `killswitch`. `verifyGrants()` compara o banco com a matriz e alimenta o `/readyz`.
 - **Sequência** `approval_code_seq` (começa em 100) gera o código curto do cartão ("#214").
+- **Fila e despachante** (T-004, ADR-031): o esquema `pgboss` e as filas são criados pelo migrador (`alfred migrate`, função `installQueueSchema`) como administrador; os processos de aplicação não fazem DDL e só usam filas existentes (`start()` do despachante falha se faltar uma). O código depende da porta `JobQueue` (`apps/alfred/src/lib/queue.ts`), não do pg-boss. O despachante só toca tipos de evento que a sua versão do código conhece: um tipo mais novo no banco fica pendente, intacto, com aviso na varredura profunda (partida e a cada 10 min); a varredura rápida (2 s) olha uma janela de 5.000 posições atrás do maior `seq` despachado.
+- **`emit`** (`apps/alfred/src/ledger/emit.ts`) é a porta de escrita de eventos do código: valida assunto, emissor (conforme a coluna "Emitido por" do §6.3) e payload antes de chamar `append_event`; com chave de idempotência repetida, devolve o `id` do evento original.
 
 ## 6. Ledger, outbox e catálogo de eventos
 
@@ -480,8 +482,8 @@ Toda mudança de estado acontece numa única transação que grava a mudança de
 1. O código de domínio abre uma transação, faz a mudança (por exemplo, `products.stage = 'AUDIT'`) e chama `append_event(...)`.
 2. Um gatilho em `events` emite `NOTIFY events_new, '<seq>'`.
 3. O despachante (dentro do `alfred-scheduler`) escuta `events_new` e, a cada 2 segundos, também faz uma varredura de segurança por eventos sem linha em `event_dispatch`.
-4. Para cada evento, consulta o mapa de assinaturas em código (`ledger/subscriptions.ts`) e cria um job pg-boss por assinante, com `singletonKey = <event_id>:<assinante>`, o que torna o roteamento idempotente.
-5. Grava `event_dispatch` na mesma transação dos jobs.
+4. Reivindica o lote: insere as chaves em `event_dispatch` com `ON CONFLICT DO NOTHING RETURNING`, e só a instância que insere recebe o evento de volta. É isso que torna o roteamento exatamente-uma-vez (INV-022), com uma ou várias instâncias.
+5. Para cada evento reivindicado, consulta o mapa de assinaturas em código (`ledger/subscriptions.ts`) e cria um job pg-boss por assinante, com `singletonKey = <event_id>:<assinante>` (identifica o job; em filas `standard` o pg-boss não a usa para recusar duplicados), **na mesma transação da reivindicação**: se enfileirar falha, a reivindicação desfaz e o evento volta a ficar pendente.
 6. O `alfred-api` também escuta `events_new` e repassa ao Jarvis por SSE, filtrando pelos tipos que o HUD assina.
 
 ### 6.2 Envelope
