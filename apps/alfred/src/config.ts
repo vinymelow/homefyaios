@@ -388,6 +388,8 @@ export interface SchedulerConfig {
   connectorsMode: ConnectorsMode;
   shopify: ShopifyReadConfig;
   catalog: CatalogConfig;
+  /** O orquestrador do Product Engine (M2). */
+  orchestrator: OrchestratorConfig;
   logLevel: LogLevel;
 }
 
@@ -422,6 +424,45 @@ export const DEFAULT_CATALOG_CONFIG: CatalogConfig = Object.freeze({
   reconcileAt: '03:00',
   maxRemovedRatio: 0.5,
 });
+
+export interface OrchestratorConfig {
+  /** De quanto em quanto tempo a varredura reencontra as execuções paradas (§7.3), em segundos. */
+  sweepIntervalSeconds: number;
+  /** Quanto uma proposta criada pelo orquestrador espera por política, aprovação e execução, em horas (INV-011). */
+  proposalTtlHours: number;
+}
+
+export const DEFAULT_ORCHESTRATOR_CONFIG: OrchestratorConfig = Object.freeze({
+  sweepIntervalSeconds: 60,
+  proposalTtlHours: 24,
+});
+
+function readOrchestrator(base: EnvironmentBase, problems: string[]): OrchestratorConfig {
+  const integer = (name: string, fallback: number, min: number, max: number): number => {
+    const raw = base.get(name);
+    if (raw === undefined) return fallback;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < min || n > max) {
+      problems.push(`${name} deve ser um inteiro entre ${min} e ${max}`);
+      return fallback;
+    }
+    return n;
+  };
+  return {
+    sweepIntervalSeconds: integer(
+      'ORCHESTRATOR_SWEEP_SECONDS',
+      DEFAULT_ORCHESTRATOR_CONFIG.sweepIntervalSeconds,
+      5,
+      3600,
+    ),
+    proposalTtlHours: integer(
+      'PROPOSAL_TTL_HOURS',
+      DEFAULT_ORCHESTRATOR_CONFIG.proposalTtlHours,
+      1,
+      168,
+    ),
+  };
+}
 
 function readShopifyRead(
   base: EnvironmentBase,
@@ -539,6 +580,7 @@ export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
   }
   const shopify = readShopifyRead(base, connectorsMode, problems);
   const catalog = readCatalog(base, problems);
+  const orchestrator = readOrchestrator(base, problems);
 
   if (problems.length > 0) throw new ConfigError(problems);
   return Object.freeze({
@@ -551,6 +593,7 @@ export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
     connectorsMode,
     shopify: Object.freeze(shopify),
     catalog: Object.freeze(catalog),
+    orchestrator: Object.freeze(orchestrator),
     logLevel: base.logLevel,
   });
 }

@@ -24,16 +24,46 @@ describe('assinaturas', () => {
     expect(queuesOf(subs)).toEqual(['q.a', 'q.b']);
   });
 
-  it('no M1 os únicos consumidores são os do catálogo (webhooks de produto e de estoque)', () => {
-    expect(queuesOf(SUBSCRIPTIONS)).toEqual(['catalog.inventory.sync', 'catalog.product.sync']);
+  it('no M2 os consumidores são o catálogo (M1), o orquestrador e o motor de políticas', () => {
+    expect(queuesOf(SUBSCRIPTIONS)).toEqual([
+      'catalog.inventory.sync',
+      'catalog.product.sync',
+      'orchestrator.events',
+      'policy.evaluate',
+    ]);
     const withConsumers = Object.entries(SUBSCRIPTIONS)
       .filter(([, subs]) => subs.length > 0)
       .map(([type]) => type)
       .sort();
     expect(withConsumers).toEqual([
+      'agent.task.finished',
+      'approval.decided',
+      'approval.expired',
+      'policy.decided',
+      'product.submitted',
+      'proposal.created',
+      'run.control_requested',
       'shopify.inventory.updated',
       'shopify.product.created',
       'shopify.product.updated',
+    ]);
+  });
+
+  it('o orquestrador recebe os eventos que andam uma execução; o motor de políticas, só as propostas novas', () => {
+    const orchestrator = (type: keyof typeof SUBSCRIPTIONS) =>
+      SUBSCRIPTIONS[type].some((s) => s.queue === 'orchestrator.events');
+    for (const type of [
+      'product.submitted',
+      'agent.task.finished',
+      'policy.decided',
+      'approval.decided',
+      'approval.expired',
+      'run.control_requested',
+    ] as const) {
+      expect(orchestrator(type), type).toBe(true);
+    }
+    expect(SUBSCRIPTIONS['proposal.created']).toEqual([
+      { name: 'policy-evaluate', queue: 'policy.evaluate' },
     ]);
   });
 });

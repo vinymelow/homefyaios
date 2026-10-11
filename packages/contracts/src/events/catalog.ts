@@ -1,5 +1,5 @@
 /**
- * Catálogo de eventos da V1 (IMPLEMENTATION.md §6.3, 35 tipos): o idioma do Ledger.
+ * Catálogo de eventos (IMPLEMENTATION.md §6.3, 35 tipos da V1 e os que cada marco acrescenta): o idioma do Ledger.
  *
  * Adicionar um tipo exige, no MESMO pull request: (1) o schema do payload aqui, com um exemplo;
  * (2) a linha na tabela da §6.3; (3) uma migração que insere o tipo em `event_types`. Três testes fecham o
@@ -65,6 +65,10 @@ const defineEvent = <S extends z.ZodType>(def: EventDef<S>): EventDef<S> => def;
 const strict = <T extends z.ZodRawShape>(shape: T) => z.strictObject(shape);
 
 const Executor = z.enum(['X1', 'X2', 'X3', 'X4', 'X5']);
+/** Todo agente pode assinar os eventos do runtime (`agent.task.*`, `artifact.created`); o banco confere o papel que emite. */
+const AGENT_ACTORS = ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9'].map(
+  (id) => `agent:${id}`,
+);
 const ProposalAction = z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/);
 const Component = z.string().min(1).max(60);
 
@@ -196,11 +200,25 @@ export const EVENTS = {
     example: { from: 'SUBMITTED', to: 'INTAKE', reason: 'playbook PLB-SALES-001 iniciado' },
   }),
 
+  // O dono manda cancelar ou repetir uma execução bloqueada (§11.2). O comando é um evento para ficar no Ledger e para o
+  // orquestrador ser o único a mexer na execução e no estágio do produto (ADR-033).
+  'run.control_requested': defineEvent({
+    payload: strict({
+      runId: Uuid,
+      command: z.enum(['cancel', 'retry']),
+      note: z.string().max(500),
+    }),
+    subjects: ['product'],
+    actors: ['operator'],
+    consumers: ['orquestrador'],
+    example: { runId: ids.corr, command: 'retry', note: 'confirmei o peso com o fornecedor' },
+  }),
+
   // --- Agentes ------------------------------------------------------------------------------------
   'agent.task.started': defineEvent({
     payload: strict({ taskId: Uuid, agent: AgentId, model: ModelAlias }),
     subjects: ['agent_task'],
-    actors: ['agent:A1'],
+    actors: AGENT_ACTORS,
     consumers: ['Jarvis'],
     example: { taskId: ids.corr, agent: 'A1', model: 'sonnet' },
   }),
@@ -213,8 +231,8 @@ export const EVENTS = {
       costUsdMicros: MicroUsd,
     }),
     subjects: ['agent_task'],
-    actors: ['agent:A1'],
-    consumers: ['Jarvis', 'custos'],
+    actors: AGENT_ACTORS,
+    consumers: ['Jarvis', 'orquestrador', 'custos'],
     example: {
       taskId: ids.corr,
       agent: 'A1',
@@ -230,7 +248,7 @@ export const EVENTS = {
       artifactId: Uuid,
     }),
     subjects: ['artifact'],
-    actors: ['agent:A3'],
+    actors: AGENT_ACTORS,
     consumers: ['orquestrador'],
     example: { kind: 'copy', version: 1, artifactId: ids.corr },
   }),
@@ -264,7 +282,7 @@ export const EVENTS = {
     payload: strict({ proposalId: Uuid, actionType: ProposalAction, risk: Risk }),
     subjects: ['proposal'],
     // `system`: o orquestrador (sem LLM) propõe o passo `proposal` de um playbook (ADR-033).
-    actors: ['agent:A7', 'engine:E1', 'operator', 'system'],
+    actors: [...AGENT_ACTORS, 'engine:E1', 'engine:E2', 'operator', 'system'],
     consumers: ['motor de políticas'],
     example: { proposalId: ids.corr, actionType: 'shopify.publish_page', risk: 'low' },
   }),

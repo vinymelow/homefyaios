@@ -13,6 +13,9 @@
 
 CREATE TYPE fact_class AS ENUM ('FACT', 'INFERENCE', 'CLAIM', 'UNVERIFIED');
 
+-- Comando do dono para cancelar ou repetir uma execução bloqueada (§11.2): vira evento para ficar no Ledger.
+INSERT INTO event_types (type, added_in) VALUES ('run.control_requested', '0008');
+
 -- Notas e restrições do envio do produto (§13.2). Do dono; escritas só no envio (G-26).
 ALTER TABLE products ADD COLUMN notes text;
 

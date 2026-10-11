@@ -44,3 +44,4 @@ DROP TRIGGER products_insert_guard ON products;
 DROP FUNCTION products_insert_guard();
 ALTER TABLE products DROP COLUMN notes;
 DROP TYPE fact_class;
+DELETE FROM event_types WHERE type = 'run.control_requested';

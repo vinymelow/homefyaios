@@ -3,8 +3,9 @@
  *  - DESPACHA o Ledger: lê os eventos novos (LISTEN/NOTIFY + varredura) e cria um job por assinante (INV-022);
  *  - SUPERVISIONA a fila (expira, arquiva e limpa jobs). Só um processo faz isto;
  *  - (M1) SINCRONIZA o catálogo da Shopify: a carga inicial, os webhooks de produto e de estoque e a reconciliação
- *    noturna, com o token de LEITURA. Nunca recebe uma variável terminada em `_WRITE` (INV-001).
- * Conecta como `scheduler_rw`, que escreve só as colunas de espelho do catálogo.
+ *    noturna, com o token de LEITURA. Nunca recebe uma variável terminada em `_WRITE` (INV-001);
+ *  - (M2) ORQUESTRA o Product Engine (ADR-033): anda as execuções dos playbooks, sem LLM e sem token externo.
+ * Conecta como `scheduler_rw`, que escreve só as colunas de espelho do catálogo, as execuções e o estágio do produto.
  */
 import { createPool } from '@homefy/db';
 import { ConfigError, loadSchedulerConfig } from './config';
@@ -21,6 +22,10 @@ import { createLogger } from './lib/log';
 import { PgBossQueue } from './lib/queue';
 import { createScrubber } from './lib/redact';
 import { installShutdown } from './lib/shutdown';
+import { Orchestrator } from './orchestrator/engine';
+import { loadPlaybooks } from './orchestrator/playbook-loader';
+import { Sweeper } from './orchestrator/sweeper';
+import { registerOrchestratorWorkers } from './orchestrator/workers';
 import { allQueueSpecs } from './queues';
 
 const SHUTDOWN_GRACE_MS = 20_000;
@@ -89,6 +94,24 @@ async function main(): Promise<void> {
   daily.start();
   await ensureInitialSync(pool, queue, logger);
 
+  // --- Product Engine (M2): o orquestrador anda as execuções dos playbooks (T-201, T-202) ----------
+  const playbooks = loadPlaybooks(); // playbook inválido impede o boot, com a lista dos problemas
+  const orchestrator = new Orchestrator({
+    pool,
+    jobs: queue,
+    playbooks,
+    logger,
+    proposalTtlSeconds: config.orchestrator.proposalTtlHours * 3600,
+  });
+  await orchestrator.register(); // grava a versão (hash) de cada playbook: execução antiga segue com o dela
+  await registerOrchestratorWorkers({ jobs: queue, db: pool, orchestrator, logger });
+  const sweeper = new Sweeper({
+    orchestrator,
+    intervalMs: config.orchestrator.sweepIntervalSeconds * 1000,
+    logger,
+  });
+  sweeper.start();
+
   // Sinal de vida externo: só diz "vivo" se o banco responde e o Ledger está sendo despachado (§17.4).
   const heartbeat =
     config.healthchecksPingUrl === null
@@ -115,6 +138,7 @@ async function main(): Promise<void> {
           ? config.shopify.shopDomain
           : 'falsa (68 produtos sintéticos)',
       reconciliacao: `${config.catalog.reconcileAt} (${config.timeZones.store})`,
+      playbooks: playbooks.all().map((p) => `${p.definition.id}@${p.hash.slice(0, 8)}`),
       heartbeat: heartbeat ? `a cada ${config.heartbeatIntervalSeconds} s` : 'desligado',
     },
     'alfred-scheduler no ar',
@@ -122,6 +146,7 @@ async function main(): Promise<void> {
 
   shutdown.arm(async () => {
     await heartbeat?.stop();
+    await sweeper.stop();
     await daily.stop();
     await dispatcher.stop();
     await queue.stop();

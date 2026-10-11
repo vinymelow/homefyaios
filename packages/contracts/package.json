@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./agents": "./src/agents/index.ts",
-    "./playbook": "./src/playbook.ts"
+    "./playbook": "./src/playbook.ts",
+    "./proposals": "./src/proposals.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

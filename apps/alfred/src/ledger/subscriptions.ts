@@ -1,9 +1,11 @@
 /**
  * Quem recebe cada tipo de evento (IMPLEMENTATION.md §6.1, passo 4). O despachante cria um job por assinante.
- * Cada milestone registra os seus consumidores aqui: no M0 não havia nenhum; o M1 acrescenta o sincronizador de catálogo.
+ * Cada milestone registra os seus consumidores aqui: no M0 não havia nenhum; o M1 acrescenta o sincronizador de catálogo; o
+ * M2, o orquestrador (anda as execuções) e o motor de políticas (avalia as propostas).
  */
 import { EVENT_TYPES, type EventType } from '@homefy/contracts';
 import { CATALOG_QUEUES } from '../jobs/catalog/queues';
+import { ORCHESTRATOR_QUEUES } from '../orchestrator/queues';
 
 export interface Subscriber {
   /** Nome estável do consumidor: entra na `singletonKey` (`<id do evento>:<nome>`). */
@@ -34,9 +36,23 @@ const inventorySync: Subscriber = {
   queue: CATALOG_QUEUES.inventory,
 };
 
+const orchestrator: Subscriber = { name: 'orchestrator', queue: ORCHESTRATOR_QUEUES.events };
+const policy: Subscriber = { name: 'policy-evaluate', queue: ORCHESTRATOR_QUEUES.policy };
+
 export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   // M1: a Shopify avisou que um produto nasceu, mudou ou teve o estoque alterado. O worker relê o produto na loja.
   'shopify.product.created': [productSync],
   'shopify.product.updated': [productSync],
   'shopify.inventory.updated': [inventorySync],
+  // M2: o orquestrador anda a execução quando o dono envia um produto, quando uma tarefa de agente termina, quando a política
+  // decide, quando o dono decide (ou deixa expirar) e quando manda cancelar ou repetir. Cada handler relê o estado: o evento
+  // só diz ONDE olhar.
+  'product.submitted': [orchestrator],
+  'agent.task.finished': [orchestrator],
+  'policy.decided': [orchestrator],
+  'approval.decided': [orchestrator],
+  'approval.expired': [orchestrator],
+  'run.control_requested': [orchestrator],
+  // M2: o E3 (motor de políticas, no alfred-api) avalia cada proposta nova (ADR-033).
+  'proposal.created': [policy],
 });

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
   AGENT_OUTPUTS,
+  AgentJob,
   AuditVerdict,
   CopyDoc,
   EvidencePack,
@@ -369,5 +370,54 @@ describe('contagem de palavras', () => {
   it('separa por espaço em branco e ignora bordas', () => {
     expect(wordCount('  uma  frase\tcom\nquebra ')).toBe(4);
     expect(wordCount('')).toBe(0);
+  });
+});
+
+describe('AgentJob: o que o orquestrador entrega ao runtime de agentes', () => {
+  const job = {
+    runId: '0197a5c0-0000-7000-8000-0000000000a1',
+    stepId: '0197a5c0-0000-7000-8000-0000000000a2',
+    stepKey: 'copy',
+    attempt: 2,
+    agent: 'A3',
+    productId: '0197a5c0-0000-7000-8000-0000000000a3',
+    correlationId: '0197a5c0-0000-7000-8000-0000000000a4',
+    intake: {
+      sourceUrl: 'https://supplier.example/item/1',
+      supplier: 'cj',
+      market: 'US',
+      notes: 'herói do Q4',
+      unitCostCents: 620,
+    },
+    inputs: [
+      {
+        stepKey: 'intel',
+        kind: 'intel_brief',
+        artifactId: '0197a5c0-0000-7000-8000-0000000000a5',
+        version: 1,
+      },
+    ],
+    retryNote: null,
+    reworkOfTask: '0197a5c0-0000-7000-8000-0000000000a6',
+  };
+
+  it('aceita o job completo e o intake é o payload de product.submitted', () => {
+    expect(AgentJob.parse(job)).toEqual(job);
+  });
+
+  it('é estrito: campo extra (ex.: uma credencial) e campo faltando são recusados', () => {
+    expect(() => AgentJob.parse({ ...job, token: 'segredo' })).toThrow();
+    const { retryNote: _omit, ...missing } = job;
+    expect(() => AgentJob.parse(missing)).toThrow();
+    expect(() => AgentJob.parse({ ...job, intake: { ...job.intake, extra: 1 } })).toThrow();
+  });
+
+  it('recusa agente, passo, tentativa e artefato inválidos', () => {
+    expect(() => AgentJob.parse({ ...job, agent: 'A11' })).toThrow();
+    expect(() => AgentJob.parse({ ...job, stepKey: 'Copy Final' })).toThrow();
+    expect(() => AgentJob.parse({ ...job, attempt: 0 })).toThrow();
+    expect(() =>
+      AgentJob.parse({ ...job, inputs: [{ ...job.inputs[0], kind: 'video' }] }),
+    ).toThrow();
   });
 });

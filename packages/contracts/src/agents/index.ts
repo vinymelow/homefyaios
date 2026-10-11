@@ -18,6 +18,7 @@ export * from './copy-doc';
 export * from './evidence-pack';
 export * from './html-fragment';
 export * from './intel-brief';
+export * from './jobs';
 
 /** O que cada agente do M2 devolve, e em que tipo de artefato isso é guardado (`null`: o veredicto não vira artefato). */
 export const AGENT_OUTPUTS = {

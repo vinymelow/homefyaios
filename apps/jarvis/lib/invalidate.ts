@@ -12,6 +12,7 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   // M1: o sincronizador mexeu no catálogo (carga, reconciliação noturna ou um produto): relê o Pipeline e os detalhes.
   'catalog.synced': ['products', 'product:*'],
   'product.stage.changed': ['products', 'product'],
+  'run.control_requested': ['products', 'product'],
   'artifact.created': ['products', 'product'],
   'audit.verdict': ['products', 'product'],
   'approval.requested': ['approvals'],

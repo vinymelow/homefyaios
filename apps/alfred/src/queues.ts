@@ -5,9 +5,10 @@
 import type { QueueSpec } from '@homefy/db';
 import { CATALOG_QUEUE_SPECS } from './jobs/catalog/queues';
 import { queuesOf, SUBSCRIPTIONS } from './ledger/subscriptions';
+import { ORCHESTRATOR_QUEUE_SPECS } from './orchestrator/queues';
 
 /** Filas com política própria de tentativas (as de cada módulo). */
-const SPECS: readonly QueueSpec[] = [...CATALOG_QUEUE_SPECS];
+const SPECS: readonly QueueSpec[] = [...CATALOG_QUEUE_SPECS, ...ORCHESTRATOR_QUEUE_SPECS];
 
 /**
  * Toda fila que existe: as dos módulos acima e as citadas nas assinaturas do Ledger (as que não têm política própria

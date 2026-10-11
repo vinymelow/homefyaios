@@ -1,0 +1,305 @@
+/**
+ * A bancada dos testes do orquestrador: Postgres 17 real, fila real (pg-boss), o orquestrador conectado como `scheduler_rw` e
+ * os "agentes" simulados pelo papel `agents_rw` (que escreve exatamente o que o runtime de agentes escreverá no M2-f).
+ * Nada aqui chama modelo nenhum: o que se prova é a MÁQUINA (passos, retentativas, tetos, propostas), não a inteligência.
+ */
+import { readFileSync } from 'node:fs';
+import { EVENTS } from '@homefy/contracts';
+import { AGENT_OUTPUTS, AgentJob } from '@homefy/contracts/agents';
+import { uuidv7 } from '@homefy/core';
+import { createPool, installQueueSchema, type Pool } from '@homefy/db';
+import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
+import { emit } from '../../src/ledger/emit';
+import { loadEvent, type StoredEvent } from '../../src/ledger/event-job';
+import { PgBossQueue } from '../../src/lib/queue';
+import { Orchestrator, type OrchestratorOptions } from '../../src/orchestrator/engine';
+import {
+  PlaybookRegistry,
+  compilePlaybook,
+  loadPlaybooks,
+} from '../../src/orchestrator/playbook-loader';
+import { ORCHESTRATOR_QUEUES } from '../../src/orchestrator/queues';
+import { allQueueSpecs } from '../../src/queues';
+import { knowledgePath } from '../../src/lib/resources';
+import { captureLogger } from '../helpers';
+
+export const PLAYBOOK_TEXT = readFileSync(knowledgePath('playbooks', 'PLB-SALES-001.yaml'), 'utf8');
+
+export interface Rig {
+  db: TestDatabase;
+  /** Pool do `scheduler_rw`: o do orquestrador. */
+  pool: Pool;
+  queue: PgBossQueue;
+  orchestrator: Orchestrator;
+  log: ReturnType<typeof captureLogger>;
+  /** Pools de apoio, um por papel que o teste simula. */
+  api: Pool;
+  agents: Pool;
+  admin: Pool;
+  close(): Promise<void>;
+}
+
+export async function createRig(
+  options: Partial<Pick<OrchestratorOptions, 'clock' | 'proposalTtlSeconds' | 'playbooks'>> = {},
+): Promise<Rig> {
+  const db = await createTestDatabase();
+  await installQueueSchema(db.admin, { queues: allQueueSpecs() });
+  const pool = createPool(db.url('scheduler_rw'), { max: 8, applicationName: 'orchestrator-test' });
+  const queue = new PgBossQueue({ pool });
+  await queue.start();
+  const log = captureLogger();
+  const orchestrator = new Orchestrator({
+    pool,
+    jobs: queue,
+    playbooks: options.playbooks ?? loadPlaybooks(),
+    logger: log,
+    ...(options.clock ? { clock: options.clock } : {}),
+    ...(options.proposalTtlSeconds ? { proposalTtlSeconds: options.proposalTtlSeconds } : {}),
+  });
+  await orchestrator.register();
+  return {
+    db,
+    pool,
+    queue,
+    orchestrator,
+    log,
+    api: db.pool('api_rw'),
+    agents: db.pool('agents_rw'),
+    admin: db.admin,
+    async close() {
+      await queue.stop();
+      await pool.end();
+      await db.close();
+    },
+  };
+}
+
+export const INTAKE = {
+  sourceUrl: 'https://supplier.example/item/1',
+  supplier: 'cj',
+  market: 'US',
+  notes: 'herói do Q4',
+  unitCostCents: 620,
+};
+
+/** Um produto no estágio SUBMITTED (como a rota de envio o cria, com o papel `api_rw`). */
+export async function seedProduct(rig: Rig, title = 'Escorredor de silicone'): Promise<string> {
+  const id = uuidv7();
+  await rig.api.query(`INSERT INTO products (id, title, stage) VALUES ($1, $2, 'SUBMITTED')`, [
+    id,
+    title,
+  ]);
+  return id;
+}
+
+/** O que a rota de envio faz: o evento `product.submitted`, como `operator`. Devolve o evento como o worker o lê. */
+export async function submit(rig: Rig, productId: string): Promise<StoredEvent> {
+  const sent = await emit(rig.api, {
+    type: 'product.submitted',
+    subject: { type: 'product', id: productId },
+    actor: 'operator',
+    payload: INTAKE,
+  });
+  return loadEvent(rig.pool, sent.id);
+}
+
+/** Produto + envio + início da execução. */
+export async function startRun(rig: Rig): Promise<{ productId: string; runId: string }> {
+  const productId = await seedProduct(rig);
+  const event = await submit(rig, productId);
+  const result = await rig.orchestrator.startFromEvent(event);
+  if (!result.started) throw new Error(`a execução não iniciou: ${result.reason}`);
+  return { productId, runId: result.runId };
+}
+
+// --- Leitura do estado ---------------------------------------------------------------------------------------------
+
+export interface StepView {
+  id: string;
+  key: string;
+  attempt: number;
+  seq: number;
+  status: string;
+  outcome: Record<string, unknown> | null;
+  output_artifact: string | null;
+}
+
+export async function stepsOf(rig: Rig, runId: string): Promise<StepView[]> {
+  const { rows } = await rig.admin.query<StepView>(
+    `SELECT id, step_key AS key, attempt, seq, status, outcome, output_artifact
+       FROM workflow_steps WHERE run_id = $1 ORDER BY seq`,
+    [runId],
+  );
+  return rows;
+}
+
+export async function lastStep(rig: Rig, runId: string): Promise<StepView> {
+  const steps = await stepsOf(rig, runId);
+  const last = steps[steps.length - 1];
+  if (!last) throw new Error('a execução não tem passos');
+  return last;
+}
+
+export interface RunView {
+  id: string;
+  state: string;
+  current_step: string | null;
+  block_reason: string | null;
+  ended_at: Date | null;
+  context: Record<string, unknown>;
+  sla_due_at: Date | null;
+  correlation_id: string;
+}
+
+export async function runOf(rig: Rig, runId: string): Promise<RunView> {
+  const { rows } = await rig.admin.query<RunView>(
+    `SELECT id, state, current_step, block_reason, ended_at, context, sla_due_at, correlation_id
+       FROM workflow_runs WHERE id = $1`,
+    [runId],
+  );
+  return rows[0] as RunView;
+}
+
+export async function stageOf(rig: Rig, productId: string): Promise<string> {
+  const { rows } = await rig.admin.query<{ stage: string }>(
+    'SELECT stage FROM products WHERE id = $1',
+    [productId],
+  );
+  return rows[0]?.stage ?? '';
+}
+
+/** Os eventos de um tipo, do mais antigo ao mais novo. */
+export async function eventsOf(
+  rig: Rig,
+  type: string,
+  subjectId?: string,
+): Promise<
+  { id: string; payload: Record<string, unknown>; correlation_id: string; actor: string }[]
+> {
+  const { rows } = await rig.admin.query<{
+    id: string;
+    payload: Record<string, unknown>;
+    correlation_id: string;
+    actor: string;
+  }>(
+    `SELECT id, payload, correlation_id, actor FROM events
+      WHERE type = $1 AND ($2::text IS NULL OR subject_id = $2) ORDER BY seq`,
+    [type, subjectId ?? null],
+  );
+  return rows;
+}
+
+export interface JobView {
+  id: string;
+  data: Record<string, unknown>;
+  singleton_key: string | null;
+  delay_seconds: number;
+}
+
+/** Os jobs da fila de agentes, com a espera programada (start_after − created_on). */
+export async function agentJobs(rig: Rig): Promise<JobView[]> {
+  const { rows } = await rig.admin.query<JobView>(
+    `SELECT id, data, singleton_key,
+            round(extract(epoch FROM (start_after - created_on)))::int AS delay_seconds
+       FROM pgboss.job WHERE name = $1 ORDER BY created_on, id`,
+    [ORCHESTRATOR_QUEUES.agents],
+  );
+  return rows;
+}
+
+// --- Os agentes simulados (papel agents_rw) --------------------------------------------------------------------------
+
+export interface FakeTask {
+  status?: 'succeeded' | 'invalid_output' | 'budget_exceeded' | 'error';
+  /** Custo da tarefa em micro-dólares. */
+  cost?: number;
+  error?: string;
+  /** Veredicto do Auditor (só A5). */
+  verdict?: 'PASS' | 'REWORK' | 'BLOCK';
+  /** Deixa a tarefa em `running` (o agente ainda trabalha). */
+  stillRunning?: boolean;
+}
+
+/**
+ * O que o runtime de agentes faz com o passo em andamento da execução: cria a tarefa, e, ao fim, grava o artefato que o
+ * contrato do agente manda (na mesma transação) e fecha a tarefa. Devolve o id da tarefa.
+ */
+export async function runAgent(rig: Rig, runId: string, task: FakeTask = {}): Promise<string> {
+  const step = await lastStep(rig, runId);
+  const job = AgentJob.parse((await agentJobs(rig)).find((j) => j.singleton_key === step.id)?.data);
+  const status = task.status ?? 'succeeded';
+  const taskId = uuidv7();
+  const client = await rig.agents.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      `INSERT INTO agent_tasks (id, step_id, product_id, agent, model, prompt_version, input, status)
+       VALUES ($1, $2, $3, $4, 'sonnet', $5, $6::jsonb, 'running')`,
+      [taskId, step.id, job.productId, job.agent, 'f'.repeat(64), JSON.stringify(job)],
+    );
+    if (!task.stillRunning) {
+      const output = job.agent === 'A5' ? { verdict: task.verdict ?? 'PASS' } : { ok: true };
+      if (status === 'succeeded') {
+        const artifact = AGENT_OUTPUTS[job.agent as keyof typeof AGENT_OUTPUTS].artifact;
+        if (artifact !== null) {
+          const { rows } = await client.query<{ next: number }>(
+            `SELECT coalesce(max(version), 0) + 1 AS next FROM artifacts WHERE product_id = $1 AND kind = $2`,
+            [job.productId, artifact],
+          );
+          await client.query(
+            `INSERT INTO artifacts (id, product_id, kind, version, status, content, content_hash, produced_by_task)
+             VALUES ($1, $2, $3, $4, 'draft', '{"a":1}', $5, $6)`,
+            [uuidv7(), job.productId, artifact, rows[0]?.next ?? 1, 'e'.repeat(64), taskId],
+          );
+        }
+      }
+      await client.query(
+        `UPDATE agent_tasks
+            SET status = $2, output = $3::jsonb, error = $4, cost_usd_micros = $5, finished_at = now()
+          WHERE id = $1`,
+        [
+          taskId,
+          status,
+          status === 'succeeded' ? JSON.stringify(output) : null,
+          task.error ?? (status === 'succeeded' ? null : 'falha simulada'),
+          task.cost ?? 100_000,
+        ],
+      );
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+  return taskId;
+}
+
+/** Termina o passo em andamento com os agentes simulados e deixa o orquestrador andar (o que o evento faria). */
+export async function finishStep(rig: Rig, runId: string, task: FakeTask = {}): Promise<string> {
+  const taskId = await runAgent(rig, runId, task);
+  await rig.orchestrator.advance(runId);
+  return taskId;
+}
+
+/** Leva a execução até o passo `until` (exclusive), com tudo dando certo; `publish` passa pelo Auditor (PASS). */
+export async function runUntil(
+  rig: Rig,
+  runId: string,
+  until: 'research' | 'copy' | 'page' | 'audit' | 'publish',
+): Promise<void> {
+  const order = ['intel', 'research', 'copy', 'page', 'audit'];
+  const stop = until === 'publish' ? order.length : order.indexOf(until);
+  for (const key of order.slice(0, stop)) {
+    const step = await lastStep(rig, runId);
+    if (step.key !== key)
+      throw new Error(`esperava o passo ${key}, mas a execução está em ${step.key}`);
+    await finishStep(rig, runId, { verdict: 'PASS' });
+  }
+}
+
+export const playbookVariant = (mutate: (text: string) => string): PlaybookRegistry =>
+  new PlaybookRegistry([compilePlaybook(mutate(PLAYBOOK_TEXT), 'variante.yaml')]);
+
+export { EVENTS };

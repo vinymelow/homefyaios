@@ -1,0 +1,56 @@
+# Do envio do produto à página pronta para publicar (IMPLEMENTATION.md §7.1, §14.1). O orquestrador só decide o que vem
+# a seguir; a inteligência está nos agentes e nas regras. Este arquivo é validado no boot (T-201): passo ou agente que não
+# existe, ciclo sem limite ou tipo de passo ainda não suportado impedem o Alfred de subir.
+#
+# O hash do conteúdo é gravado em cada execução: mudar este arquivo nunca altera uma execução em andamento.
+id: PLB-SALES-001
+version: 1.0.0
+subject: product
+trigger: { event: product.submitted }
+sla_minutes: 60
+max_cost_usd: 3.00 # teto de IA do fluxo inteiro; a soma dos tetos de A1 a A5 é US$ 2,70 (§8.2)
+steps:
+  - key: intel
+    kind: agent
+    agent: A1
+    stage: INTELLIGENCE
+    output: intel_brief
+    on: { invalid_output: retry_once, budget_exceeded: block, error: retry }
+  - key: research
+    kind: agent
+    agent: A2
+    stage: RESEARCH
+    needs: [intel]
+    output: evidence_pack
+  - key: copy
+    kind: agent
+    agent: A3
+    stage: COPY
+    needs: [intel, research]
+    output: copy
+  - key: page
+    kind: agent
+    agent: A4
+    stage: PAGE_BUILD
+    needs: [copy]
+    output: html
+  - key: audit
+    kind: agent
+    agent: A5
+    stage: AUDIT
+    needs: [page, intel]
+    branches:
+      PASS: publish
+      REWORK: { goto: copy, max: 2, then: block }
+      BLOCK: block
+  - key: publish
+    kind: proposal
+    action: shopify.publish_page
+    stage: STAGED
+    needs: [page, audit]
+    wait: approval_or_allow # espera durável até a política liberar ou você decidir
+    on_executed: { stage: PUBLISHED, emit: page.published }
+  - key: block
+    kind: terminal
+    stage: BLOCKED
+    notify: operator

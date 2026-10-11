@@ -501,6 +501,32 @@ describe('alfred-scheduler', () => {
     }
   });
 
+  it('parâmetros do orquestrador são configuração, com limites (e padrões do §7.3: varredura de 1 minuto, proposta por 24 h)', () => {
+    expect(loadSchedulerConfig({ DATABASE_URL: SCHED_DB }).orchestrator).toEqual({
+      sweepIntervalSeconds: 60,
+      proposalTtlHours: 24,
+    });
+    expect(
+      loadSchedulerConfig({
+        DATABASE_URL: SCHED_DB,
+        ORCHESTRATOR_SWEEP_SECONDS: '30',
+        PROPOSAL_TTL_HOURS: '48',
+      }).orchestrator,
+    ).toEqual({ sweepIntervalSeconds: 30, proposalTtlHours: 48 });
+    for (const [name, bad] of [
+      ['ORCHESTRATOR_SWEEP_SECONDS', '4'],
+      ['ORCHESTRATOR_SWEEP_SECONDS', '3601'],
+      ['ORCHESTRATOR_SWEEP_SECONDS', 'x'],
+      ['PROPOSAL_TTL_HOURS', '0'],
+      ['PROPOSAL_TTL_HOURS', '169'],
+      ['PROPOSAL_TTL_HOURS', '1.5'],
+    ] as const) {
+      expect(schedulerProblems({ DATABASE_URL: SCHED_DB, [name]: bad }), `${name}=${bad}`).toEqual([
+        `${name} deve ser um inteiro entre ${name === 'PROPOSAL_TTL_HOURS' ? '1 e 168' : '5 e 3600'}`,
+      ]);
+    }
+  });
+
   it('INV-001 · credencial de escrita no ambiente derruba o boot', () => {
     expect(schedulerProblems({ DATABASE_URL: SCHED_DB, SHOPIFY_TOKEN_WRITE: 'x' })).toEqual([
       'credencial de escrita no ambiente do alfred-scheduler (INV-001): SHOPIFY_TOKEN_WRITE. Só o alfred-executor recebe variáveis terminadas em _WRITE',

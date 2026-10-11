@@ -177,6 +177,8 @@ Regra de implementação crítica: o Agent SDK inicia um subprocesso e, por padr
 | `CATALOG_PAGE_SIZE` | scheduler | produtos por página na leitura da Shopify, de 1 a 250; padrão 25 (com 10 variantes por produto, 50 passaria do teto de 1.000 pontos de custo por consulta, G-16) |
 | `CATALOG_RECONCILE_AT` | scheduler | `HH:MM` no fuso da loja em que a reconciliação noturna roda; padrão `03:00` |
 | `CATALOG_MAX_REMOVED_RATIO` | scheduler | fração de produtos que pode sumir de uma vez sem a sincronização recusar marcar remoções (INV-011); padrão `0.5` |
+| `ORCHESTRATOR_SWEEP_SECONDS` | scheduler | de quanto em quanto tempo a varredura reencontra execuções paradas (§7.3); padrão 60 (5 a 3600) |
+| `PROPOSAL_TTL_HOURS` | scheduler | quanto uma proposta criada pelo orquestrador espera por política, aprovação e execução; padrão 24 (1 a 168). A regra da política pode estender o prazo na hora da aprovação, nunca encurtá-lo |
 | `META_AD_ACCOUNT_ID`, `META_MCP_TOKEN_READ` / `_WRITE` | agents / executor | servidor `https://mcp.facebook.com/ads` |
 | `TIKTOK_ADVERTISER_ID`, `TIKTOK_MCP_TOKEN_READ` / `_WRITE` | agents / executor | a partir do M8 |
 | `KLAVIYO_MCP_TOKEN_WRITE` | executor | a partir do M7 |
@@ -560,6 +562,7 @@ Chaves de idempotência seguem formatos fixos: `shopify:wh:<X-Shopify-Webhook-Id
 | `catalog.synced` | sincronizador (scheduler) | `productsTotal`, `diff {created, updated, removed}`; assunto `catalog` com id `shopify:full` (carga completa), `shopify:reconcile` (noturna) ou `shopify:product` (um produto, por webhook) | Jarvis |
 | `product.submitted` | api (Jarvis ou WhatsApp) | `sourceUrl`, `supplier`, `market`, `notes` | orquestrador |
 | `product.stage.changed` | orquestrador; na importação do catálogo (M1), o sincronizador, com `from: null` | `from`, `to`, `reason` | Jarvis, SLA |
+| `run.control_requested` | api (você, no Jarvis) | `runId`, `command` (`cancel` ou `retry`), `note`; assunto `product` | orquestrador |
 | `agent.task.started` / `.finished` | runtime de agentes | `agent`, `model`, `status`, `costUsdMicros` | Jarvis, custos |
 | `artifact.created` | runtime de agentes | `kind`, `version`, `artifactId` | orquestrador |
 | `audit.verdict` | A5 | `verdict`, `issues[]`, `artifactId` | orquestrador |

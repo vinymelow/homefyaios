@@ -9,7 +9,7 @@
  */
 import { parsePayload } from '@homefy/contracts';
 import type { Pool } from '@homefy/db';
-import { InvariantError } from '@homefy/core';
+import { loadEvent, type EventJob } from '../../ledger/event-job';
 import { noopLogger, type Logger } from '../../lib/logger';
 import type { JobQueue } from '../../lib/queue';
 import { defineWorker } from '../../lib/worker';
@@ -25,14 +25,6 @@ export interface SyncJob {
   dueAt?: string;
 }
 
-/** O que o despachante do Ledger enfileira para cada assinante (`ledger/dispatcher.ts`). */
-export interface EventJob {
-  eventId: string;
-  seq: number;
-  type: string;
-  subscriber: string;
-}
-
 export interface CatalogWorkersOptions {
   jobs: JobQueue;
   /** Pool do `scheduler_rw`: lê o kill switch e os eventos. */
@@ -41,24 +33,6 @@ export interface CatalogWorkersOptions {
   logger?: Logger;
   /** De quanto em quanto tempo olhar as filas quando estão vazias, em segundos. Os testes encurtam. */
   pollingIntervalSeconds?: number;
-}
-
-interface StoredEvent {
-  id: string;
-  type: string;
-  payload: unknown;
-  correlation_id: string;
-}
-
-async function loadEvent(db: Pool, id: string): Promise<StoredEvent> {
-  const { rows } = await db.query<StoredEvent>(
-    'SELECT id, type, payload, correlation_id FROM events WHERE id = $1',
-    [id],
-  );
-  const event = rows[0];
-  // O despachante só enfileira eventos que existem: se sumiu, algo está muito errado (e o job tenta de novo).
-  if (!event) throw new InvariantError(`o evento ${id} do job não existe no Ledger`);
-  return event;
 }
 
 export async function registerCatalogWorkers(options: CatalogWorkersOptions): Promise<void> {
