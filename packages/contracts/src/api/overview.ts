@@ -19,6 +19,15 @@ export const OverviewResponse = z.strictObject({
     head: z.number().int().nonnegative(),
     eventsLast24h: z.number().int().nonnegative(),
   }),
+  /** Os cartões esperando você (§13.1, bloco "cartões abertos, com a idade do mais antigo"). */
+  approvals: z.strictObject({
+    /** Propostas em `awaiting_approval`. */
+    open: z.number().int().nonnegative(),
+    /** Quando o cartão aberto mais antigo foi pedido (`null` sem cartões abertos). */
+    oldestRequestedAt: IsoDateTime.nullable(),
+    /** O prazo que vence primeiro entre os abertos (`null` sem cartões abertos). */
+    nextExpiresAt: IsoDateTime.nullable(),
+  }),
 });
 export type OverviewResponse = z.infer<typeof OverviewResponse>;
 

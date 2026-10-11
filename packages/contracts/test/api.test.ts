@@ -86,10 +86,19 @@ describe('OverviewResponse e LedgerPage', () => {
       reason: null,
     },
     ledger: { head: 10, eventsLast24h: 4 },
+    approvals: { open: 2, oldestRequestedAt: '2026-10-10T09:00:00.000Z', nextExpiresAt: null },
   };
 
-  it('o Núcleo do M0 tem ambiente, modo dos conectores, kill switch e o pulso do Ledger', () => {
+  it('o Núcleo tem ambiente, modo dos conectores, kill switch, o pulso do Ledger e os cartões abertos', () => {
     expect(OverviewResponse.parse(overview)).toEqual(overview);
+  });
+
+  it('sem cartões abertos, a idade e o prazo vêm nulos', () => {
+    const none = {
+      ...overview,
+      approvals: { open: 0, oldestRequestedAt: null, nextExpiresAt: null },
+    };
+    expect(OverviewResponse.parse(none)).toEqual(none);
   });
 
   it.each([
@@ -97,6 +106,8 @@ describe('OverviewResponse e LedgerPage', () => {
     ['modo de conectores desconhecido', { ...overview, connectorsMode: 'mock' }],
     ['nível inválido', { ...overview, killswitch: { ...overview.killswitch, level: 5 } }],
     ['contagem negativa', { ...overview, ledger: { head: 10, eventsLast24h: -1 } }],
+    ['cartões abertos negativos', { ...overview, approvals: { ...overview.approvals, open: -1 } }],
+    ['sem o bloco de cartões', { ...overview, approvals: undefined }],
     ['campo a mais', { ...overview, vendas: 1 }],
   ])('recusa %s', (_name, body) => {
     expect(OverviewResponse.safeParse(body).success).toBe(false);

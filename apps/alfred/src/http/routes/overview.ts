@@ -37,14 +37,21 @@ export function registerOverviewRoutes(
   const { pool, config } = deps;
 
   api.get('/overview', async () => {
-    const [state, ledger] = await Promise.all([
+    const [state, ledger, approvals] = await Promise.all([
       getKillswitch(pool),
       pool.query<{ head: number; last_day: number }>(
         `SELECT coalesce(max(seq), 0) AS head,
                 count(*) FILTER (WHERE ts > now() - interval '24 hours')::int AS last_day
            FROM events`,
       ),
+      // Os cartões abertos são os da fila de Decisões: proposta em `awaiting_approval` (o mesmo critério de `listApprovals`).
+      pool.query<{ open: number; oldest: Date | null; next_expires: Date | null }>(
+        `SELECT count(*)::int AS open, min(a.requested_at) AS oldest, min(a.expires_at) AS next_expires
+           FROM approvals a JOIN proposals p ON p.id = a.proposal_id
+          WHERE p.status = 'awaiting_approval'`,
+      ),
     ]);
+    const open = approvals.rows[0];
     return OverviewResponse.parse({
       generatedAt: new Date().toISOString(),
       environment: config.env,
@@ -56,6 +63,11 @@ export function registerOverviewRoutes(
         reason: state.reason,
       },
       ledger: { head: ledger.rows[0]?.head ?? 0, eventsLast24h: ledger.rows[0]?.last_day ?? 0 },
+      approvals: {
+        open: open?.open ?? 0,
+        oldestRequestedAt: open?.oldest?.toISOString() ?? null,
+        nextExpiresAt: open?.next_expires?.toISOString() ?? null,
+      },
     });
   });
 

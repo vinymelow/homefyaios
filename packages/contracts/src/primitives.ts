@@ -20,6 +20,7 @@ export const ShopifyGid = (resource: string) =>
 
 export const AGENT_IDS = ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9'] as const;
 export const AgentId = z.enum(AGENT_IDS);
+export type AgentId = z.infer<typeof AgentId>;
 export const ModelAlias = z.enum(['haiku', 'sonnet', 'opus']);
 
 export const Channel = z.enum(['whatsapp', 'jarvis', 'voice']);

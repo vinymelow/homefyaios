@@ -2,12 +2,20 @@
 import {
   EVENTS,
   MACRO_STAGES,
+  type AgentTaskView,
+  type ApprovalCard,
+  type ArtifactDetail,
+  type ArtifactSummary,
   type EventType,
+  type FactView,
   type MacroStage,
   type OverviewResponse,
   type PipelineSummary,
+  type PolicyDecisionView,
   type ProductDetail,
   type ProductSummary,
+  type RunStepView,
+  type RunView,
   type StreamEvent,
 } from '@homefy/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -95,6 +103,7 @@ export const overview = (over: Partial<OverviewResponse> = {}): OverviewResponse
     reason: 'estado inicial',
   },
   ledger: { head: 42, eventsLast24h: 17 },
+  approvals: { open: 0, oldestRequestedAt: null, nextExpiresAt: null },
   ...over,
 });
 
@@ -230,6 +239,193 @@ export function productDetail(over: Partial<ProductDetail> = {}): ProductDetail 
     ],
     snapshots: { count: 1, lastAt: '2026-10-10T12:00:00.000Z' },
     timeline: [],
+    ...over,
+  };
+}
+
+// --- Product Engine (M2): decisões, fatos, artefatos e execuções -----------------------------------------
+
+let seq = 0;
+/** Um UUID v7 válido e único dentro do teste. */
+export const uid = (): string => {
+  seq += 1;
+  return `0197a5c0-0000-7000-8000-${String(seq).padStart(12, '0')}`;
+};
+
+export function policyDecision(over: Partial<PolicyDecisionView> = {}): PolicyDecisionView {
+  return {
+    id: uid(),
+    moment: 'request',
+    decision: 'REQUIRE_APPROVAL',
+    ruleIds: ['POL-PAGE-001'],
+    reason: 'Publicar página está no nível 1 de autonomia: toda página passa por você.',
+    failed: [{ fact: 'product.page_matches_shopify', op: 'eq', expected: true, observed: null }],
+    facts: { 'audit.verdict': 'PASS', 'audit.html_bytes': 61_440, 'audit.issue_count': 0 },
+    policyVersion: 'a1b2c3d4e5f6',
+    evaluatedAt: '2026-10-10T12:00:00.000Z',
+    ...over,
+  };
+}
+
+let cardSeq = 213;
+export function approvalCard(over: Partial<ApprovalCard> = {}): ApprovalCard {
+  cardSeq += 1;
+  const productId = uid();
+  return {
+    shortCode: cardSeq,
+    approvalId: uid(),
+    proposalId: uid(),
+    status: 'awaiting_approval',
+    actionType: 'shopify.publish_page',
+    risk: 'low',
+    moneyAtRiskCents: 0,
+    rationale: 'A página passou pelo Auditor (PASS) e está pronta para a loja.',
+    requestedAt: '2026-10-10T10:00:00.000Z',
+    expiresAt: '2026-10-12T10:00:00.000Z',
+    decision: null,
+    decidedAt: null,
+    decidedVia: null,
+    note: null,
+    defersLeft: 2,
+    strongRequired: false,
+    product: { id: productId, title: 'Organizador de pia', stage: 'STAGED' },
+    runId: uid(),
+    summary: {
+      kind: 'publish_page',
+      htmlArtifactId: uid(),
+      bytes: 12_595,
+      sections: ['promise', 'benefits', 'faq'],
+      verdict: 'PASS',
+      issueCount: 0,
+    },
+    policy: [policyDecision()],
+    ...over,
+  };
+}
+
+export const approvalPage = (items: ApprovalCard[], nextCursor: string | null = null) => ({
+  items,
+  nextCursor,
+});
+
+export function factView(over: Partial<FactView> = {}): FactView {
+  return {
+    id: uid(),
+    key: 'dimensions.width',
+    value: '30',
+    unit: 'cm',
+    class: 'INFERENCE',
+    evidence: {
+      id: uid(),
+      kind: 'supplier_page',
+      url: 'https://supplier.example/item/organizer',
+      fetchedAt: '2026-10-10T09:00:00.000Z',
+    },
+    verifiedBy: null,
+    verifiedAt: null,
+    supersededBy: null,
+    createdAt: '2026-10-10T09:05:00.000Z',
+    citedBy: 1,
+    ...over,
+  };
+}
+
+export function artifactSummary(over: Partial<ArtifactSummary> = {}): ArtifactSummary {
+  return {
+    id: uid(),
+    kind: 'html',
+    version: 1,
+    status: 'audited',
+    createdAt: '2026-10-10T11:00:00.000Z',
+    agent: 'A4',
+    taskId: uid(),
+    simulated: false,
+    ...over,
+  };
+}
+
+export function artifactDetail(
+  over: Partial<ArtifactDetail> = {},
+  productId: string = uid(),
+): ArtifactDetail {
+  return {
+    ...artifactSummary(),
+    productId,
+    content: {
+      html: '<h2>Organize a pia</h2><p>Cabe em 30 cm.</p><img src="https://cdn.example/x.jpg" alt="Organizador aberto"><a href="https://evil.example">comprar</a>',
+      bytes: 128,
+      sections: ['promise', 'benefits'],
+      images_used: [],
+      missing_assets: [{ need: 'Foto em uso', why: 'A página pede prova visual' }],
+      validation_report: { passed: true, errors: [], self_check: [] },
+    },
+    claims: [],
+    page: {
+      copyArtifactId: null,
+      textRuns: [
+        { location: 'promise/h2', text: 'Organize a pia', claimId: null, factIds: [] },
+        { location: 'benefits/p', text: 'Cabe em 30 cm.', claimId: 'C-1', factIds: [] },
+      ],
+    },
+    ...over,
+  };
+}
+
+export function agentTask(over: Partial<AgentTaskView> = {}): AgentTaskView {
+  return {
+    id: uid(),
+    agent: 'A1',
+    model: 'sonnet',
+    promptVersion: 'a1b2c3d4e5f6',
+    status: 'succeeded',
+    numTurns: 3,
+    inputTokens: 1200,
+    outputTokens: 340,
+    costUsdMicros: 84_500,
+    durationMs: 4200,
+    simulated: false,
+    error: null,
+    createdAt: '2026-10-10T11:00:00.000Z',
+    finishedAt: '2026-10-10T11:00:04.000Z',
+    ...over,
+  };
+}
+
+export function runStep(over: Partial<RunStepView> = {}): RunStepView {
+  return {
+    id: uid(),
+    key: 'intake',
+    attempt: 1,
+    seq: 1,
+    status: 'succeeded',
+    label: 'TEST',
+    failure: null,
+    message: null,
+    startedAt: '2026-10-10T11:00:00.000Z',
+    endedAt: '2026-10-10T11:00:04.000Z',
+    outputArtifact: null,
+    task: agentTask(),
+    proposalId: null,
+    ...over,
+  };
+}
+
+export function runView(over: Partial<RunView> = {}): RunView {
+  return {
+    id: uid(),
+    playbookId: 'PLB-SALES-001',
+    playbookVersion: '1.1.0',
+    state: 'running',
+    currentStep: 'research',
+    blockReason: null,
+    blockMessage: null,
+    startedAt: '2026-10-10T11:00:00.000Z',
+    endedAt: null,
+    slaDueAt: null,
+    costUsdMicros: 84_500,
+    canRetry: false,
+    canCancel: true,
+    steps: [runStep()],
     ...over,
   };
 }

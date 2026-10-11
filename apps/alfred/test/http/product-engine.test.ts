@@ -11,6 +11,7 @@ import {
   ApprovalPage,
   ArtifactDetail,
   FactVerifyResponse,
+  OverviewResponse,
   ProductArtifacts,
   ProductFacts,
   ProductRuns,
@@ -523,6 +524,23 @@ describe('o produto percorre o pipeline e o Jarvis lê cada aba', () => {
       for (const id of more) {
         await rig.admin.query(`UPDATE proposals SET status = 'denied' WHERE id = $1`, [id]);
       }
+    });
+
+    it('o Núcleo conta os mesmos cartões abertos da fila, com a idade do mais antigo e o prazo que vence primeiro', async () => {
+      const open = ApprovalPage.parse(
+        (await get(t, '/api/approvals?status=open&limit=100', cookie)).json(),
+      );
+      expect(open.items.length).toBeGreaterThan(0);
+      const overview = OverviewResponse.parse((await get(t, '/api/overview', cookie)).json());
+      expect(overview.approvals.open).toBe(open.items.length);
+      const times = (pick: (c: ApprovalCard) => string) =>
+        open.items.map((c) => Date.parse(pick(c)));
+      expect(Date.parse(overview.approvals.oldestRequestedAt as string)).toBe(
+        Math.min(...times((c) => c.requestedAt)),
+      );
+      expect(Date.parse(overview.approvals.nextExpiresAt as string)).toBe(
+        Math.min(...times((c) => c.expiresAt)),
+      );
     });
 
     it('confirmar um fato entre o cartão e a aprovação NÃO derruba a aprovação: o valor é o mesmo', async () => {

@@ -42,6 +42,11 @@ describe('GET /api/overview', () => {
     expect(body.ledger.head).toBeGreaterThanOrEqual(body.ledger.eventsLast24h);
   });
 
+  it('sem cartões esperando, o bloco de decisões diz zero e não inventa idade nem prazo', async () => {
+    const body = OverviewResponse.parse((await get(t, '/api/overview', cookie)).json());
+    expect(body.approvals).toEqual({ open: 0, oldestRequestedAt: null, nextExpiresAt: null });
+  });
+
   it('reflete o kill switch assim que muda', async () => {
     await apiPost(t, '/api/killswitch', { level: 2, reason: 'teste do Núcleo' }, { cookie });
     const body = OverviewResponse.parse((await get(t, '/api/overview', cookie)).json());
