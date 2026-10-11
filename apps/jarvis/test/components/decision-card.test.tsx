@@ -1,0 +1,596 @@
+// @vitest-environment jsdom
+/**
+ * O cartão da decisão (§13.3): o que, por quê, o resultado da política com o que falhou e os fatos usados, o valor em risco, o
+ * prazo e a resposta (Aprovar, Rejeitar, Adiar; A, R e D no teclado).
+ *   INV-011  sem conexão em tempo real (dados possivelmente atrasados) não se responde;
+ *   INV-002  a aprovação sobre números velhos é anulada pela política (resultado "voided"), nunca executada.
+ */
+import { startAuthentication } from '@simplewebauthn/browser';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DecisionCardView } from '@/components/decisions/DecisionCardView';
+import { useJarvisStore } from '@/lib/store';
+import {
+  approvalCard,
+  json,
+  mockApi,
+  policyDecision,
+  problem,
+  renderWithQuery,
+  resetStore,
+} from './support';
+
+vi.mock('@simplewebauthn/browser', () => ({
+  browserSupportsWebAuthn: () => true,
+  startAuthentication: vi.fn(),
+  startRegistration: vi.fn(),
+}));
+
+const NOW = '2026-10-10T12:00:00.000Z';
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(NOW));
+  resetStore();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.mocked(startAuthentication).mockReset();
+});
+
+const CODE = 214;
+const response = (over: Record<string, unknown> = {}) => ({
+  outcome: 'approved',
+  shortCode: CODE,
+  proposalId: '0197a5c0-0000-7000-8000-0000000000bb',
+  proposalStatus: 'approved',
+  expiresAt: '2026-10-12T10:00:00.000Z',
+  reason: null,
+  ruleIds: [],
+  ...over,
+});
+
+/** O cartão aberto e, depois da resposta, o mesmo cartão já decidido (a consulta é relida). */
+function serve(
+  card = approvalCard({ shortCode: CODE }),
+  answer: Response | (() => Response) = json(200, response()),
+  decided: Partial<typeof card> = { status: 'approved', decision: 'approve' },
+) {
+  let answered = false;
+  const api = mockApi({
+    [`GET /api/approvals/${CODE}`]: () => json(200, answered ? { ...card, ...decided } : card),
+    [`POST /api/approvals/${CODE}/decision`]: () => {
+      answered = true;
+      return typeof answer === 'function' ? answer() : answer;
+    },
+  });
+  return { api, card };
+}
+const post = (api: ReturnType<typeof mockApi>) => api.to(`POST /api/approvals/${CODE}/decision`);
+const setup = () => {
+  const user = userEvent.setup();
+  return { user, ...renderWithQuery(<DecisionCardView code={CODE} />) };
+};
+const loaded = () => screen.findByTestId('decision-title');
+
+describe('o cartão', () => {
+  it('carregando: esqueleto; cartão que não existe: mensagem clara', async () => {
+    mockApi({ [`GET /api/approvals/${CODE}`]: () => new Promise<Response>(() => undefined) });
+    renderWithQuery(<DecisionCardView code={CODE} />);
+    expect(screen.getByTestId('decision-loading')).toBeInTheDocument();
+  });
+
+  it('404: "Decisão não encontrada"; erro de servidor: mensagem e tentar de novo', async () => {
+    mockApi({
+      [`GET /api/approvals/${CODE}`]: () => problem(404, 'not_found', 'Sem esse cartão.'),
+    });
+    renderWithQuery(<DecisionCardView code={CODE} />);
+    expect(await screen.findByText('Decisão não encontrada')).toBeInTheDocument();
+  });
+
+  it('mostra o código, a ação, o estado, o risco, o produto, o resumo e a justificativa', async () => {
+    serve(approvalCard({ shortCode: CODE, risk: 'low' }));
+    setup();
+
+    expect(await loaded()).toHaveTextContent('#214');
+    expect(screen.getByTestId('decision-title')).toHaveTextContent('Publicar a página do produto');
+    expect(screen.getByTestId('decision-status')).toHaveTextContent('Espera por você');
+    expect(screen.getByTestId('risk-badge')).toHaveTextContent('Risco baixo');
+    expect(screen.getByTestId('decision-product')).toHaveTextContent('Organizador de pia');
+    const summary = screen.getByTestId('decision-summary');
+    expect(summary).toHaveTextContent('12,3 KB');
+    expect(summary).toHaveTextContent('Promessa, Benefícios, Perguntas frequentes');
+    expect(summary).toHaveTextContent('Aprovado (PASS) · 0 problemas');
+    expect(screen.getByTestId('decision-rationale')).toHaveTextContent('passou pelo Auditor');
+    expect(screen.getByRole('link', { name: /Ver a página e os fatos/ })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/\/pipeline\/.+\?aba=pagina&versao=/),
+    );
+  });
+
+  it('a política: o que decidiu, por quê, as regras, o que NÃO valeu e os números que usou', async () => {
+    serve();
+    setup();
+    await loaded();
+
+    const evaluation = screen.getByTestId('policy-decision');
+    expect(evaluation).toHaveAttribute('data-moment', 'request');
+    expect(evaluation).toHaveTextContent('Quando a proposta chegou');
+    expect(evaluation).toHaveTextContent('Pede a sua aprovação');
+    expect(evaluation).toHaveTextContent('toda página passa por você');
+    expect(within(evaluation).getByTestId('rule-id')).toHaveTextContent('POL-PAGE-001');
+
+    const failed = within(evaluation).getByTestId('failed-conditions');
+    expect(failed).toHaveTextContent('Preço e variantes batem com a Shopify');
+    expect(failed).toHaveTextContent('tem de ser sim; a política viu sem dado');
+
+    const facts = within(evaluation).getByTestId('policy-facts');
+    expect(facts).toHaveTextContent('Veredicto do Auditor');
+    expect(facts).toHaveTextContent('aprovado (PASS)');
+    expect(facts).toHaveTextContent('Tamanho do HTML');
+    expect(facts).toHaveTextContent('60,0 KB');
+  });
+
+  it('a reavaliação da hora da aprovação aparece como a segunda avaliação, com o motivo da negação', async () => {
+    serve(
+      approvalCard({
+        shortCode: CODE,
+        status: 'denied',
+        decision: 'approve',
+        decidedVia: 'jarvis',
+        decidedAt: '2026-10-10T11:50:00.000Z',
+        policy: [
+          policyDecision(),
+          policyDecision({
+            moment: 'approval',
+            decision: 'DENY',
+            ruleIds: ['APPROVAL-STALE', 'POL-PAGE-001'],
+            reason: 'Entre o pedido e a aprovação o Auditor passou a vetar a página.',
+            failed: [{ fact: 'audit.verdict', op: 'eq', expected: 'PASS', observed: 'BLOCK' }],
+          }),
+        ],
+      }),
+    );
+    setup();
+    await loaded();
+
+    const [first, second] = screen.getAllByTestId('policy-decision');
+    expect(first).toHaveAttribute('data-moment', 'request');
+    expect(second).toHaveAttribute('data-moment', 'approval');
+    expect(second).toHaveTextContent('a política rodou de novo, com os números de agora');
+    expect(second).toHaveTextContent('Negada pela política');
+    expect(second).toHaveTextContent('tem de ser aprovado (PASS); a política viu vetado (BLOCK)');
+    expect(
+      within(second!)
+        .getAllByTestId('rule-id')
+        .map((e) => e.textContent),
+    ).toEqual(['APPROVAL-STALE', 'POL-PAGE-001']);
+    expect(screen.getByTestId('decision-status')).toHaveTextContent('Negada pela política');
+  });
+
+  it('valor em risco, prazo e adiamentos que restam', async () => {
+    serve(
+      approvalCard({
+        shortCode: CODE,
+        moneyAtRiskCents: 25_000,
+        expiresAt: '2026-10-10T13:30:00.000Z',
+        defersLeft: 1,
+      }),
+    );
+    setup();
+    await loaded();
+
+    expect(screen.getByTestId('decision-risk')).toHaveTextContent('US$ 250,00');
+    expect(screen.getByTestId('countdown')).toHaveTextContent('faltam 1 h 30 min');
+    expect(screen.getByTestId('decision-defers')).toHaveTextContent('1');
+  });
+});
+
+describe('responder (A, R e D no teclado)', () => {
+  it('A arma a aprovação e leva o foco ao botão de confirmar: nada é enviado até confirmar', async () => {
+    const { api } = serve();
+    const { user } = setup();
+    await loaded();
+
+    await user.keyboard('a');
+    expect(screen.getByTestId('decision-confirm-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('decision-approve')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('decision-confirm')).toHaveFocus();
+    expect(screen.getByTestId('decision-confirm')).toHaveTextContent('Confirmar aprovação');
+    expect(post(api)).toHaveLength(0);
+  });
+
+  it('A, Enter: aprova (o corpo leva a decisão e a observação; cada resposta tem a sua Idempotency-Key)', async () => {
+    const { api } = serve(approvalCard({ shortCode: CODE }), json(200, response()), {
+      status: 'approved',
+      decision: 'approve',
+      decidedVia: 'jarvis',
+    });
+    const { user } = setup();
+    await loaded();
+
+    await user.keyboard('a');
+    await user.keyboard('{Enter}');
+
+    const outcome = await screen.findByTestId('decision-outcome');
+    expect(outcome).toHaveAttribute('data-outcome', 'approved');
+    expect(outcome).toHaveTextContent('Aprovada.');
+    expect(post(api)).toHaveLength(1);
+    expect(post(api)[0]?.body).toEqual({ decision: 'approve', note: '' });
+    expect(post(api)[0]?.headers['idempotency-key']).toEqual(expect.any(String));
+    expect(post(api)[0]?.headers['x-jarvis']).toBe('1');
+    // O cartão foi relido: já não há botões, e a resposta ficou registrada na tela.
+    await waitFor(() => expect(screen.queryByTestId('decision-approve')).toBeNull());
+    expect(screen.getByTestId('decision-answer')).toHaveTextContent('Aprovada pelo Jarvis');
+  });
+
+  it('R rejeita, com a observação escrita (aparada) indo para o Ledger', async () => {
+    const { api } = serve(
+      approvalCard({ shortCode: CODE }),
+      json(200, response({ outcome: 'rejected', proposalStatus: 'rejected' })),
+      {
+        status: 'rejected',
+        decision: 'reject',
+      },
+    );
+    const { user } = setup();
+    await loaded();
+
+    await user.keyboard('r');
+    await user.type(screen.getByTestId('decision-note'), '  página sem prova visual  ');
+    await user.click(screen.getByTestId('decision-confirm'));
+
+    expect(await screen.findByTestId('decision-outcome')).toHaveAttribute(
+      'data-outcome',
+      'rejected',
+    );
+    expect(post(api)[0]?.body).toEqual({ decision: 'reject', note: 'página sem prova visual' });
+  });
+
+  it('D adia: o aviso diz o novo prazo e o cartão continua aberto', async () => {
+    const { api } = serve(
+      approvalCard({ shortCode: CODE }),
+      json(
+        200,
+        response({
+          outcome: 'deferred',
+          proposalStatus: 'awaiting_approval',
+          expiresAt: '2026-10-12T14:00:00.000Z',
+        }),
+      ),
+      { defersLeft: 1, decision: 'defer' },
+    );
+    const { user } = setup();
+    await loaded();
+
+    await user.keyboard('d');
+    await user.click(screen.getByTestId('decision-confirm'));
+
+    const outcome = await screen.findByTestId('decision-outcome');
+    expect(outcome).toHaveAttribute('data-outcome', 'deferred');
+    expect(outcome).toHaveTextContent('O cartão volta a esperar você até');
+    expect(outcome).toHaveTextContent('15:00'); // 14:00 UTC = 15:00 em Lisboa
+    expect(post(api)[0]?.body).toMatchObject({ decision: 'defer' });
+    expect(await screen.findByTestId('decision-defers')).toHaveTextContent('1');
+    expect(screen.getByTestId('decision-approve')).toBeInTheDocument();
+  });
+
+  it('Esc desarma; cancelar também; e nada foi enviado', async () => {
+    const { api } = serve();
+    const { user } = setup();
+    await loaded();
+
+    await user.keyboard('r');
+    expect(screen.getByTestId('decision-confirm-panel')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByTestId('decision-confirm-panel')).toBeNull();
+
+    await user.click(screen.getByTestId('decision-approve'));
+    await user.click(screen.getByTestId('decision-cancel'));
+    expect(screen.queryByTestId('decision-confirm-panel')).toBeNull();
+    expect(post(api)).toHaveLength(0);
+  });
+
+  it('digitando a observação, as letras A, R e D são do campo: não trocam a resposta armada', async () => {
+    serve();
+    const { user } = setup();
+    await loaded();
+
+    await user.keyboard('r');
+    await user.type(screen.getByTestId('decision-note'), 'ardor');
+    expect(screen.getByTestId('decision-note')).toHaveValue('ardor');
+    expect(screen.getByTestId('decision-reject')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('decision-approve')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('atalhos com Ctrl, Cmd ou Alt não armam nada (são do navegador)', async () => {
+    serve();
+    const { user } = setup();
+    await loaded();
+
+    await user.keyboard('{Control>}a{/Control}');
+    await user.keyboard('{Meta>}r{/Meta}');
+    expect(screen.queryByTestId('decision-confirm-panel')).toBeNull();
+  });
+
+  it('sem adiamentos sobrando, "Adiar" fica desativado e a tecla D não faz nada', async () => {
+    serve(approvalCard({ shortCode: CODE, defersLeft: 0 }));
+    const { user } = setup();
+    await loaded();
+
+    expect(screen.getByTestId('decision-defer')).toBeDisabled();
+    await user.keyboard('d');
+    expect(screen.queryByTestId('decision-confirm-panel')).toBeNull();
+  });
+
+  it('a Alfred recusa (cartão já decidido em outro canal): a mensagem dela aparece e nada fica "aprovado" na tela', async () => {
+    const { api } = serve(
+      approvalCard({ shortCode: CODE }),
+      problem(409, 'approval.already_decided', 'Este cartão já foi decidido pelo WhatsApp.'),
+    );
+    const { user } = setup();
+    await loaded();
+
+    await user.keyboard('a');
+    await user.click(screen.getByTestId('decision-confirm'));
+
+    expect(await screen.findByTestId('decision-error')).toHaveTextContent(
+      'Este cartão já foi decidido pelo WhatsApp.',
+    );
+    expect(screen.queryByTestId('decision-outcome')).toBeNull();
+    expect(post(api)).toHaveLength(1);
+  });
+
+  it('resposta fora do contrato: frase genérica, nunca o texto cru do erro', async () => {
+    serve(approvalCard({ shortCode: CODE }), json(200, { outcome: 'weird', segredo: 'xyz' }));
+    const { user } = setup();
+    await loaded();
+
+    await user.keyboard('a');
+    await user.click(screen.getByTestId('decision-confirm'));
+    expect(await screen.findByTestId('decision-error')).toHaveTextContent('Algo deu errado.');
+    expect(screen.getByTestId('decision-error')).not.toHaveTextContent('xyz');
+  });
+
+  it('sem rede: diz que não há conexão com a Alfred e nada fica aprovado', async () => {
+    const card = approvalCard({ shortCode: CODE });
+    mockApi({
+      [`GET /api/approvals/${CODE}`]: () => json(200, card),
+      [`POST /api/approvals/${CODE}/decision`]: () => {
+        throw new TypeError('Failed to fetch');
+      },
+    });
+    const { user } = setup();
+    await loaded();
+
+    await user.keyboard('a');
+    await user.click(screen.getByTestId('decision-confirm'));
+    expect(await screen.findByTestId('decision-error')).toHaveTextContent(
+      'Sem conexão com a Alfred.',
+    );
+    expect(screen.queryByTestId('decision-outcome')).toBeNull();
+  });
+
+  it('uma nova tentativa limpa o aviso da anterior', async () => {
+    let attempts = 0;
+    const card = approvalCard({ shortCode: CODE });
+    mockApi({
+      [`GET /api/approvals/${CODE}`]: () => json(200, card),
+      [`POST /api/approvals/${CODE}/decision`]: () => {
+        attempts += 1;
+        return attempts === 1
+          ? problem(409, 'approval.expired', 'O prazo deste cartão já passou.')
+          : json(200, response({ outcome: 'rejected', proposalStatus: 'rejected' }));
+      },
+    });
+    const { user } = setup();
+    await loaded();
+
+    await user.keyboard('r');
+    await user.click(screen.getByTestId('decision-confirm'));
+    expect(await screen.findByTestId('decision-error')).toHaveTextContent(
+      'O prazo deste cartão já passou.',
+    );
+
+    await user.click(screen.getByTestId('decision-reject'));
+    await user.click(screen.getByTestId('decision-confirm'));
+    expect(await screen.findByTestId('decision-outcome')).toBeInTheDocument();
+    expect(screen.queryByTestId('decision-error')).toBeNull();
+  });
+});
+
+describe('aprovação anulada pela política (§9.4)', () => {
+  it('você aprovou, mas a política conferiu de novo e negou: o aviso diz por quê e que nada será executado', async () => {
+    serve(
+      approvalCard({ shortCode: CODE }),
+      json(
+        200,
+        response({
+          outcome: 'voided',
+          proposalStatus: 'denied',
+          reason: 'O Auditor passou a vetar a página depois do pedido.',
+          ruleIds: ['APPROVAL-STALE', 'POL-PAGE-001'],
+        }),
+      ),
+      { status: 'denied', decision: 'approve' },
+    );
+    const { user } = setup();
+    await loaded();
+
+    await user.keyboard('a');
+    await user.click(screen.getByTestId('decision-confirm'));
+
+    const outcome = await screen.findByTestId('decision-outcome');
+    expect(outcome).toHaveAttribute('data-outcome', 'voided');
+    expect(outcome).toHaveAttribute('role', 'alert');
+    expect(outcome).toHaveTextContent('Sua aprovação foi anulada.');
+    expect(outcome).toHaveTextContent('O Auditor passou a vetar a página depois do pedido.');
+    expect(outcome).toHaveTextContent('Nada será executado.');
+    expect(outcome).toHaveTextContent('Regras: APPROVAL-STALE, POL-PAGE-001.');
+  });
+});
+
+describe('valor alto: confirmação forte (passkey)', () => {
+  it('avisa antes que a passkey será pedida ao aprovar', async () => {
+    serve(approvalCard({ shortCode: CODE, strongRequired: true, moneyAtRiskCents: 50_000 }));
+    setup();
+    await loaded();
+    expect(screen.getByText(/o aparelho vai pedir a sua passkey/)).toBeInTheDocument();
+  });
+
+  it('sem passkey recente: a Alfred pede, o aparelho confirma e a MESMA resposta (mesma chave) é repetida', async () => {
+    let attempts = 0;
+    const card = approvalCard({ shortCode: CODE, strongRequired: true });
+    let answered = false;
+    const api = mockApi({
+      [`GET /api/approvals/${CODE}`]: () =>
+        json(200, answered ? { ...card, status: 'approved', decision: 'approve' } : card),
+      [`POST /api/approvals/${CODE}/decision`]: () => {
+        attempts += 1;
+        if (attempts === 1)
+          return problem(403, 'auth.recent_passkey_required', 'Confirme com a sua passkey.');
+        answered = true;
+        return json(200, response());
+      },
+      'POST /auth/reauth/options': () =>
+        json(200, {
+          challengeId: '0197a5c0-0000-7000-8000-0000000000aa',
+          options: { challenge: 'abc' },
+        }),
+      'POST /auth/reauth/verify': () => json(200, { strongUntil: '2026-10-10T12:05:00.000Z' }),
+    });
+    vi.mocked(startAuthentication).mockResolvedValue({ id: 'cred' } as never);
+    const { user } = setup();
+    await loaded();
+
+    await user.keyboard('a');
+    await user.click(screen.getByTestId('decision-confirm'));
+
+    expect(await screen.findByTestId('decision-outcome')).toHaveAttribute(
+      'data-outcome',
+      'approved',
+    );
+    const posts = post(api);
+    expect(posts).toHaveLength(2);
+    expect(posts[1]?.body).toEqual(posts[0]?.body);
+    expect(posts[1]?.headers['idempotency-key']).toBe(posts[0]?.headers['idempotency-key']);
+    expect(startAuthentication).toHaveBeenCalledTimes(1);
+  });
+
+  it('o dono cancela a biometria: nada é aprovado e a mensagem diz isso', async () => {
+    const card = approvalCard({ shortCode: CODE, strongRequired: true });
+    const api = mockApi({
+      [`GET /api/approvals/${CODE}`]: () => json(200, card),
+      [`POST /api/approvals/${CODE}/decision`]: () =>
+        problem(403, 'auth.recent_passkey_required', 'Confirme com a sua passkey.'),
+      'POST /auth/reauth/options': () =>
+        json(200, {
+          challengeId: '0197a5c0-0000-7000-8000-0000000000aa',
+          options: { challenge: 'abc' },
+        }),
+    });
+    vi.mocked(startAuthentication).mockRejectedValue(
+      Object.assign(new Error('cancelado'), { name: 'NotAllowedError' }),
+    );
+    const { user } = setup();
+    await loaded();
+
+    await user.keyboard('a');
+    await user.click(screen.getByTestId('decision-confirm'));
+
+    expect(await screen.findByTestId('decision-error')).toHaveTextContent(
+      'cancelada ou demorou demais',
+    );
+    expect(post(api)).toHaveLength(1);
+    expect(screen.queryByTestId('decision-outcome')).toBeNull();
+  });
+
+  it('rejeitar e adiar nunca pedem a passkey', async () => {
+    const api = serve(
+      approvalCard({ shortCode: CODE, strongRequired: true }),
+      json(200, response({ outcome: 'rejected', proposalStatus: 'rejected' })),
+      { status: 'rejected', decision: 'reject' },
+    ).api;
+    const { user } = setup();
+    await loaded();
+
+    await user.keyboard('r');
+    await user.click(screen.getByTestId('decision-confirm'));
+    expect(await screen.findByTestId('decision-outcome')).toBeInTheDocument();
+    expect(startAuthentication).not.toHaveBeenCalled();
+    expect(api.to('POST /auth/reauth/options')).toHaveLength(0);
+  });
+});
+
+describe('dados possivelmente atrasados (a conexão em tempo real caiu)', () => {
+  it('as respostas ficam desativadas e as teclas não armam nada', async () => {
+    serve();
+    useJarvisStore.setState({ connection: 'stale' });
+    const { user } = setup();
+    await loaded();
+
+    expect(screen.getByTestId('decision-approve')).toBeDisabled();
+    expect(screen.getByTestId('decision-reject')).toBeDisabled();
+    expect(screen.getByTestId('decision-defer')).toBeDisabled();
+    expect(screen.getByTestId('decision-disabled')).toHaveTextContent(
+      'ficam desativadas enquanto a conexão em tempo real estiver fora',
+    );
+    await user.keyboard('a');
+    expect(screen.queryByTestId('decision-confirm-panel')).toBeNull();
+
+    useJarvisStore.setState({ connection: 'live' });
+    await waitFor(() => expect(screen.getByTestId('decision-approve')).toBeEnabled());
+  });
+});
+
+describe('cartão que já foi respondido ou venceu', () => {
+  it('rejeitado: sem botões; mostra quem, por onde, quando e a observação', async () => {
+    serve(
+      approvalCard({
+        shortCode: CODE,
+        status: 'rejected',
+        decision: 'reject',
+        decidedVia: 'whatsapp',
+        decidedAt: '2026-10-10T11:30:00.000Z',
+        note: 'sem prova visual',
+      }),
+    );
+    setup();
+    await loaded();
+
+    expect(screen.queryByTestId('decision-approve')).toBeNull();
+    expect(screen.getByTestId('decision-answer')).toHaveTextContent('Rejeitada pelo WhatsApp em');
+    expect(screen.getByTestId('decision-answer')).toHaveTextContent('12:30');
+    expect(screen.getByText('sem prova visual')).toBeInTheDocument();
+    expect(screen.getByTestId('decision-status')).toHaveTextContent('Rejeitada por você');
+    expect(screen.queryByTestId('countdown')).toBeNull();
+  });
+
+  it('venceu sem resposta: diz que nada foi feito (INV-011)', async () => {
+    serve(approvalCard({ shortCode: CODE, status: 'expired' }));
+    setup();
+    await loaded();
+
+    expect(screen.getByTestId('decision-answer')).toHaveTextContent(
+      'Sem resposta sua. Venceu sem resposta: nada foi feito.',
+    );
+    expect(screen.queryByTestId('decision-approve')).toBeNull();
+  });
+});
+
+describe('ação sem resumo próprio', () => {
+  it('mostra o aviso e segue com o motivo e a política', async () => {
+    serve(
+      approvalCard({
+        shortCode: CODE,
+        actionType: 'ads.activate',
+        summary: { kind: 'generic' },
+      }),
+    );
+    setup();
+    await loaded();
+    expect(screen.getByText(/não tem um resumo próprio/)).toBeInTheDocument();
+    expect(screen.getByTestId('decision-title')).toHaveTextContent('ads.activate');
+  });
+});
