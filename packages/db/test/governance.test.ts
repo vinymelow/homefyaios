@@ -239,7 +239,7 @@ describe('INV-002 — mark_proposal: o executor só age sobre o que foi liberado
   it('recusa quando existe qualquer decisão DENY da política', async () => {
     const id = await seedProposal(db.admin, { id: uuidv7() });
     await addPolicyDecision(db.admin, id, 'ALLOW');
-    await addPolicyDecision(db.admin, id, 'DENY');
+    await addPolicyDecision(db.admin, id, 'DENY', 'approval'); // uma negativa posterior (reavaliação) vale como qualquer outra
     await moveProposal(db.admin, id, ['allowed']);
     expect((await dbError(markProposal(exec(), id, 'executing'))).tag).toBe('PROPOSAL_DENIED');
   });
@@ -429,6 +429,45 @@ describe('Governança — decisões da política e aprovações', () => {
     expect((await dbError(db.admin.query(`DELETE FROM policy_decisions`))).message).toContain(
       'append-only',
     );
+  });
+
+  it('a decisão guarda por que decidiu e quando: padrões das colunas da 0009 e uma decisão por momento', async () => {
+    const p = await seedProposal(db.admin, { id: uuidv7() });
+    await addPolicyDecision(db.pool('api_rw'), p, 'REQUIRE_APPROVAL');
+    const { rows } = await db.admin.query<{ moment: string; reason: string; failed: unknown }>(
+      `SELECT moment, reason, failed FROM policy_decisions WHERE proposal_id = $1`,
+      [p],
+    );
+    expect(rows).toEqual([{ moment: 'request', reason: '', failed: [] }]);
+
+    // O mesmo pedido não ganha duas decisões de pedido; a reavaliação da aprovação é outro momento.
+    expect(
+      (await dbError(addPolicyDecision(db.pool('api_rw'), p, 'ALLOW'))).sqlstate,
+      'duas decisões no mesmo momento',
+    ).toBe('23505');
+    await addPolicyDecision(db.pool('api_rw'), p, 'DENY', 'approval');
+    expect(await count(db.admin, 'policy_decisions', `proposal_id = '${p}'`)).toBe(2);
+  });
+
+  it('o momento da decisão e a lista de condições têm formato válido', async () => {
+    const p = await seedProposal(db.admin, { id: uuidv7() });
+    const insert = (moment: string, failed: string) =>
+      db.admin.query(
+        `INSERT INTO policy_decisions (id, proposal_id, decision, rule_ids, policy_version, facts, moment, failed)
+         VALUES ($1, $2, 'REQUIRE_APPROVAL', ARRAY['X'], '1', '{}', $3, $4::jsonb)`,
+        [uuidv7(), p, moment, failed],
+      );
+    expect((await dbError(insert('execution', '[]'))).sqlstate).toBe('23514');
+    expect((await dbError(insert('request', '{"fact":"x"}'))).sqlstate).toBe('23514');
+    await insert(
+      'request',
+      '[{"fact":"audit.verdict","op":"eq","expected":"PASS","observed":"REWORK"}]',
+    );
+    const { rows } = await db.admin.query<{ failed: { fact: string }[] }>(
+      `SELECT failed FROM policy_decisions WHERE proposal_id = $1`,
+      [p],
+    );
+    expect(rows[0]?.failed[0]?.fact).toBe('audit.verdict');
   });
 
   it('uma decisão da política cita ao menos uma regra', async () => {

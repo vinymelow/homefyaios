@@ -214,6 +214,26 @@ export const EVENTS = {
     example: { runId: ids.corr, command: 'retry', note: 'confirmei o peso com o fornecedor' },
   }),
 
+  // O dono confirma um fato do produto no Jarvis (§13.2, aba Fatos): "isto é verdade". Um fato não se edita, ele é substituído
+  // (G-30); o evento registra quem confirmou o quê, para a pergunta "por que a página afirma isto?" ter resposta (G-52).
+  'fact.verified': defineEvent({
+    payload: strict({
+      factId: Uuid,
+      replacedFactId: Uuid,
+      key: z.string().min(1).max(120),
+      fromClass: z.enum(['FACT', 'INFERENCE', 'CLAIM', 'UNVERIFIED']),
+    }),
+    subjects: ['product'],
+    actors: ['operator'],
+    consumers: ['Jarvis'],
+    example: {
+      factId: ids.corr,
+      replacedFactId: ids.corr,
+      key: 'dimensions.width',
+      fromClass: 'INFERENCE',
+    },
+  }),
+
   // --- Agentes ------------------------------------------------------------------------------------
   'agent.task.started': defineEvent({
     payload: strict({ taskId: Uuid, agent: AgentId, model: ModelAlias }),
@@ -440,7 +460,8 @@ export const EVENTS = {
       observed: z.number(),
     }),
     subjects: ['limit'],
-    actors: ['engine:E2', 'executor:X2'],
+    // E3 também: quando um teto nega uma proposta, o motor de políticas registra o limite e o valor observado (§9.1, G-48).
+    actors: ['engine:E2', 'engine:E3', 'executor:X2'],
     consumers: ['kill switch', 'Jarvis'],
     example: { limitKey: 'ads.daily_spend_cap_cents', value: 50_000, observed: 51_200 },
   }),

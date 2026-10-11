@@ -67,15 +67,17 @@ export async function moveProposal(db: Queryable, id: string, path: string[]): P
   }
 }
 
+/** Uma decisão da política. `moment` é quando ela rodou: no pedido (padrão) ou na reavaliação da aprovação (migração 0009). */
 export async function addPolicyDecision(
   db: Queryable,
   proposalId: string,
   decision: 'ALLOW' | 'REQUIRE_APPROVAL' | 'DENY',
+  moment: 'request' | 'approval' = 'request',
 ): Promise<void> {
   await db.query(
-    `INSERT INTO policy_decisions (id, proposal_id, decision, rule_ids, policy_version, facts)
-     VALUES ($1, $2, $3, ARRAY['POL-TEST-001'], '1.0.0', '{"killswitch":0}')`,
-    [uuidv7(), proposalId, decision],
+    `INSERT INTO policy_decisions (id, proposal_id, decision, rule_ids, policy_version, facts, moment)
+     VALUES ($1, $2, $3, ARRAY['POL-TEST-001'], '1.0.0', '{"killswitch":0}', $4)`,
+    [uuidv7(), proposalId, decision, moment],
   );
 }
 

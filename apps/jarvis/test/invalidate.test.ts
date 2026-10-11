@@ -21,10 +21,28 @@ describe('invalidationsFor (tabela da Especificação §11.3)', () => {
     },
   );
 
-  it.each(['approval.requested', 'approval.decided', 'approval.expired'])(
+  it.each(['approval.requested', 'approval.decided', 'approval.expired', 'policy.decided'])(
     '%s relê as aprovações',
     (type) => {
       expect(keys(type)).toContain('["approvals"]');
+    },
+  );
+
+  it.each([
+    'proposal.created',
+    'policy.decided',
+    'approval.requested',
+    'approval.decided',
+    'approval.expired',
+    'fact.verified',
+  ])('M2: %s relê o detalhe do produto do cartão', (type) => {
+    expect(keys(type)).toContain('["product","p-9"]');
+  });
+
+  it.each(['approval.decided', 'approval.expired'])(
+    'M2: %s relê o Pipeline (a proposta decidida muda o estado do produto)',
+    (type) => {
+      expect(keys(type)).toContain('["products"]');
     },
   );
 

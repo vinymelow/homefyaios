@@ -116,6 +116,15 @@ export const policyDecisions = pgTable('policy_decisions', {
   policyVersion: text('policy_version').notNull(),
   facts: jsonb('facts').notNull().$type<Record<string, unknown>>(),
   evaluatedAt: tstz('evaluated_at').notNull().defaultNow(),
+  /** Quando a política rodou: no pedido, ou na reavaliação com fatos frescos da aprovação (§9.4). */
+  moment: text('moment').notNull().default('request').$type<'request' | 'approval'>(),
+  /** A frase em português do motor (por que decidiu assim). */
+  reason: text('reason').notNull().default(''),
+  /** As condições que não valeram (fato, operador, esperado, observado). */
+  failed: jsonb('failed')
+    .notNull()
+    .default(sql`'[]'::jsonb`)
+    .$type<Record<string, unknown>[]>(),
 });
 
 export const approvals = pgTable('approvals', {

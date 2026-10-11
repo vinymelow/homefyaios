@@ -106,6 +106,12 @@ describe('describeEvent', () => {
     expect(describeEvent(c).text).toBe('Shopify: produto novo (#9)');
   });
 
+  it('M2: o dono que confirma um fato aparece com a chave do fato', () => {
+    const { text, tone } = describeEvent(eventOf('fact.verified'));
+    expect(text).toMatch(/^Você confirmou o fato \S+$/);
+    expect(tone).toBe('neutral');
+  });
+
   it('usa o assunto quando o payload não traz o nome', () => {
     expect(describeEvent(eventOf('product.stage.changed')).text).toBe(
       `Produto ${SUBJECT_ID}: SUBMITTED → INTAKE (playbook PLB-SALES-001 iniciado)`,

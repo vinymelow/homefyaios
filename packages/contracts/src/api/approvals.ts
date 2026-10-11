@@ -1,0 +1,205 @@
+/**
+ * DTOs das decisões do dono (`GET /api/approvals`, `POST /api/approvals/:code/decision`, `GET /api/proposals/:id`),
+ * IMPLEMENTATION.md §9.4, §11.2 e §13.3. O cartão do Jarvis mostra o que está sendo decidido, por quê, o resultado da
+ * política com as condições que falharam, os fatos usados, o valor em risco e o prazo. Quem monta o cartão é a API; o Jarvis
+ * só mostra e envia a resposta (ele não decide nada, §12).
+ *
+ * `status` é o da PROPOSTA (`proposals.status`): é ele que diz se o cartão ainda está aberto (`awaiting_approval`), foi
+ * aprovado e espera o executor (`approved`), foi anulado pela política (`denied`) ou venceu (`expired`).
+ */
+import { z } from 'zod';
+import { Channel, IsoDateTime, NonNegativeCents, ProductStage, Risk, Uuid } from '../primitives';
+
+export const PROPOSAL_STATUSES = [
+  'pending_policy',
+  'allowed',
+  'awaiting_approval',
+  'approved',
+  'denied',
+  'rejected',
+  'expired',
+  'executing',
+  'executed',
+  'failed',
+  'rolled_back',
+] as const;
+export const ProposalStatus = z.enum(PROPOSAL_STATUSES);
+export type ProposalStatus = z.infer<typeof ProposalStatus>;
+
+/** O valor de um fato que a política comparou (`null`: sem dado). */
+export const PolicyFactValue = z.union([z.string(), z.number(), z.boolean(), z.null()]);
+export type PolicyFactValue = z.infer<typeof PolicyFactValue>;
+
+/** Uma condição da regra que não valeu: o que a regra pedia e o que a política observou. */
+export const PolicyFailedCondition = z.strictObject({
+  fact: z.string(),
+  op: z.enum(['eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'in']),
+  expected: z.union([PolicyFactValue, z.array(PolicyFactValue)]),
+  observed: PolicyFactValue,
+});
+export type PolicyFailedCondition = z.infer<typeof PolicyFailedCondition>;
+
+export const POLICY_DECISIONS = ['ALLOW', 'REQUIRE_APPROVAL', 'DENY'] as const;
+export const PolicyDecisionKind = z.enum(POLICY_DECISIONS);
+
+/** Uma avaliação da política, como foi gravada (`policy_decisions`): imutável, com os números exatos que decidiram. */
+export const PolicyDecisionView = z.strictObject({
+  id: Uuid,
+  /** `request`: quando a proposta chegou. `approval`: a reavaliação com fatos frescos no instante em que o dono aprovou. */
+  moment: z.enum(['request', 'approval']),
+  decision: PolicyDecisionKind,
+  ruleIds: z.array(z.string()).min(1),
+  /** A frase do motor, em português: por que decidiu assim. */
+  reason: z.string(),
+  failed: z.array(PolicyFailedCondition),
+  facts: z.record(z.string(), PolicyFactValue),
+  /** Identifica o conjunto de regras que decidiu (hash do conteúdo). */
+  policyVersion: z.string(),
+  evaluatedAt: IsoDateTime,
+});
+export type PolicyDecisionView = z.infer<typeof PolicyDecisionView>;
+
+/** O que está sendo decidido, resumido por tipo de ação (cresce com os marcos). */
+export const ApprovalSummary = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('publish_page'),
+    htmlArtifactId: Uuid,
+    /** `null` se o artefato não pôde ser lido. */
+    bytes: z.number().int().min(0).nullable(),
+    sections: z.array(z.string()),
+    /** O veredicto do Auditor sobre ESTE HTML (`NONE`: não há veredicto para ele). */
+    verdict: z.enum(['PASS', 'REWORK', 'BLOCK', 'NONE']),
+    issueCount: z.number().int().min(0),
+  }),
+  z.strictObject({ kind: z.literal('generic') }),
+]);
+export type ApprovalSummary = z.infer<typeof ApprovalSummary>;
+
+export const ApprovalProductRef = z.strictObject({
+  id: Uuid,
+  title: z.string(),
+  stage: ProductStage,
+});
+
+export const APPROVAL_DECISIONS = ['approve', 'reject', 'defer'] as const;
+export const ApprovalDecision = z.enum(APPROVAL_DECISIONS);
+export type ApprovalDecision = z.infer<typeof ApprovalDecision>;
+
+export const ApprovalCard = z.strictObject({
+  /** O "#214" do cartão. */
+  shortCode: z.number().int().positive(),
+  approvalId: Uuid,
+  proposalId: Uuid,
+  status: ProposalStatus,
+  actionType: z.string(),
+  risk: Risk,
+  moneyAtRiskCents: NonNegativeCents,
+  /** A justificativa de quem propôs. */
+  rationale: z.string(),
+  requestedAt: IsoDateTime,
+  /** O prazo: passado, a proposta expira e nada acontece (INV-011). */
+  expiresAt: IsoDateTime,
+  /** A resposta do dono; `defer` não fecha o cartão. */
+  decision: ApprovalDecision.nullable(),
+  decidedAt: IsoDateTime.nullable(),
+  decidedVia: Channel.nullable(),
+  note: z.string().nullable(),
+  /** Quantas vezes ainda dá para adiar. */
+  defersLeft: z.number().int().min(0),
+  /** Aprovar exige a passkey nos últimos 5 minutos (valor em risco acima do limite, §11.2). */
+  strongRequired: z.boolean(),
+  product: ApprovalProductRef.nullable(),
+  runId: Uuid.nullable(),
+  summary: ApprovalSummary,
+  /** As avaliações da política, da mais antiga para a mais nova (pedido e, se houve, a reavaliação da aprovação). */
+  policy: z.array(PolicyDecisionView),
+});
+export type ApprovalCard = z.infer<typeof ApprovalCard>;
+
+export const APPROVAL_LIST_FILTERS = ['open', 'decided', 'all'] as const;
+export const APPROVALS_DEFAULT_LIMIT = 50;
+export const APPROVALS_MAX_LIMIT = 100;
+
+export const ApprovalListQuery = z.object({
+  /** `open`: esperando o dono. `decided`: já respondidos, vencidos ou anulados. */
+  status: z.enum(APPROVAL_LIST_FILTERS).default('open'),
+  cursor: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{1,200}$/, 'cursor inválido')
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(APPROVALS_MAX_LIMIT).default(APPROVALS_DEFAULT_LIMIT),
+});
+export type ApprovalListQuery = z.infer<typeof ApprovalListQuery>;
+
+export const ApprovalPage = z.strictObject({
+  items: z.array(ApprovalCard),
+  nextCursor: z.string().nullable(),
+});
+export type ApprovalPage = z.infer<typeof ApprovalPage>;
+
+// --- Decidir ------------------------------------------------------------------------------------
+
+export const ApprovalDecisionRequest = z.strictObject({
+  decision: ApprovalDecision,
+  note: z.string().trim().max(500).default(''),
+});
+export type ApprovalDecisionRequest = z.infer<typeof ApprovalDecisionRequest>;
+
+/**
+ * `voided`: você aprovou, mas a política, rodando de novo com fatos frescos, anulou a aprovação (§9.4). A proposta fica
+ * `denied`, o motivo vem em `reason` e nada será executado.
+ */
+export const ApprovalDecisionResponse = z.strictObject({
+  outcome: z.enum(['approved', 'rejected', 'deferred', 'voided']),
+  shortCode: z.number().int().positive(),
+  proposalId: Uuid,
+  proposalStatus: ProposalStatus,
+  expiresAt: IsoDateTime,
+  reason: z.string().nullable(),
+  ruleIds: z.array(z.string()),
+});
+export type ApprovalDecisionResponse = z.infer<typeof ApprovalDecisionResponse>;
+
+// --- Proposta -----------------------------------------------------------------------------------
+
+export const ProposalActionView = z.strictObject({
+  id: Uuid,
+  executor: z.string(),
+  status: z.enum(['started', 'succeeded', 'failed', 'rolled_back']),
+  externalRef: z.string().nullable(),
+  startedAt: IsoDateTime,
+  finishedAt: IsoDateTime.nullable(),
+  error: z.string().nullable(),
+  /** Há como desfazer (o `rollback` registrado não é `{"kind":"none"}`). */
+  reversible: z.boolean(),
+});
+
+export const ProposalDetail = z.strictObject({
+  id: Uuid,
+  runId: Uuid.nullable(),
+  proposedBy: z.string(),
+  actionType: z.string(),
+  target: z.record(z.string(), z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
+  rationale: z.string(),
+  risk: Risk,
+  moneyAtRiskCents: NonNegativeCents,
+  status: ProposalStatus,
+  expiresAt: IsoDateTime,
+  createdAt: IsoDateTime,
+  decisions: z.array(PolicyDecisionView),
+  approval: z
+    .strictObject({
+      shortCode: z.number().int().positive(),
+      requestedAt: IsoDateTime,
+      expiresAt: IsoDateTime,
+      decision: ApprovalDecision.nullable(),
+      decidedAt: IsoDateTime.nullable(),
+      decidedVia: Channel.nullable(),
+      note: z.string().nullable(),
+    })
+    .nullable(),
+  /** A execução (X1 em diante, M3). Antes disso é sempre `null`. */
+  action: ProposalActionView.nullable(),
+});
+export type ProposalDetail = z.infer<typeof ProposalDetail>;

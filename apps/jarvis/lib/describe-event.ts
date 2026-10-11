@@ -100,6 +100,7 @@ const DESCRIBERS: Describers = {
     neutral(
       `Você mandou ${p.command === 'retry' ? 'repetir' : 'cancelar'} a execução ${p.runId.slice(0, 8)}${p.note ? `: ${p.note}` : ''}`,
     ),
+  'fact.verified': (p) => neutral(`Você confirmou o fato ${p.key}`),
   'agent.task.started': (p) => neutral(`${p.agent} começou uma tarefa (${p.model})`),
   'agent.task.finished': (p) => {
     const text = `${p.agent} terminou: ${TASK_STATUS[p.status] ?? p.status} · custo ${formatMicroUsd(p.costUsdMicros)}`;

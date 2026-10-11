@@ -208,3 +208,42 @@ export const ProductDetail = ProductSummary.extend({
   timeline: z.array(StreamEvent),
 });
 export type ProductDetail = z.infer<typeof ProductDetail>;
+
+// --- Envio de um produto novo -------------------------------------------------------------------
+
+/**
+ * `POST /api/products` (§11.2, §13.2 "Novo produto"): o dono manda o link do fornecedor e o que sabe. O produto nasce em
+ * `SUBMITTED` e o evento `product.submitted` (o mesmo dado, no Ledger) dá partida no playbook. Tudo que o dono digita é DADO,
+ * nunca instrução (INV-004): as notas seguem para os agentes dentro de um envelope `untrusted`.
+ *
+ * Sem `unitCostCents` o envio é aceito, mas o produto fica marcado (`no_cost`) e não entra em teste de anúncio.
+ */
+export const ProductSubmitRequest = z.strictObject({
+  /** A página do produto no fornecedor. Só `http(s)`: nenhum outro esquema vira link que um agente leia. */
+  sourceUrl: z
+    .url()
+    .max(2000)
+    .refine((u) => /^https?:\/\//i.test(u), 'o link precisa começar com http:// ou https://'),
+  supplier: z.string().trim().min(1).max(80),
+  market: z.string().trim().min(2).max(8).default('US'),
+  unitCostCents: NonNegativeCents.nullable().default(null),
+  shippingCostCents: NonNegativeCents.nullable().default(null),
+  notes: z.string().trim().max(2000).default(''),
+  /** Nome de trabalho. Sem ele, a API deriva um do link (o A1 confirma o produto de verdade). */
+  title: z.string().trim().min(1).max(200).optional(),
+  category: z.string().trim().min(1).max(80).optional(),
+  /** Produto com restrição (regulado): a página nunca é liberada sozinha. */
+  regulated: z.boolean().default(false),
+});
+export type ProductSubmitRequest = z.infer<typeof ProductSubmitRequest>;
+
+export const ProductSubmitResponse = z.strictObject({
+  productId: Uuid,
+  /** O `product.submitted` no Ledger. */
+  eventId: Uuid,
+  title: z.string(),
+  stage: ProductStage,
+  /** Sem custo unitário o produto não entrará em teste de anúncio. */
+  missingUnitCost: z.boolean(),
+});
+export type ProductSubmitResponse = z.infer<typeof ProductSubmitResponse>;
