@@ -1,19 +1,37 @@
 'use client';
 
-import { Columns3, Gauge, Settings } from 'lucide-react';
+import { OverviewResponse } from '@homefy/contracts';
+import { useQuery } from '@tanstack/react-query';
+import { Columns3, Gauge, ListChecks, Plus, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { apiGet } from '@/lib/api';
 import { cn } from '@/lib/cn';
 
 /** Trilho de navegação. Só lista as telas que já existem; as demais entram com os marcos que as alimentam. */
 const ITEMS = [
   { href: '/', label: 'Núcleo', icon: Gauge },
   { href: '/pipeline', label: 'Pipeline', icon: Columns3 },
+  { href: '/decisions', label: 'Decisões', icon: ListChecks },
   { href: '/settings', label: 'Configurações', icon: Settings },
 ] as const;
 
+const waiting = (open: number): string =>
+  open === 0
+    ? 'Nenhuma decisão esperando você'
+    : open === 1
+      ? '1 decisão esperando você'
+      : `${open} decisões esperando você`;
+
 export function Nav() {
   const pathname = usePathname();
+  // A mesma consulta do Núcleo e da faixa de status: uma leitura só, e o SSE a renova quando um cartão abre ou fecha.
+  const overview = useQuery({
+    queryKey: ['overview'],
+    queryFn: () => apiGet('/api/overview', OverviewResponse),
+  });
+  const open = overview.data?.approvals.open ?? 0;
+
   return (
     <nav
       aria-label="Principal"
@@ -33,9 +51,31 @@ export function Nav() {
           >
             <Icon aria-hidden className="size-4" />
             {label}
+            {href === '/decisions' && open > 0 ? (
+              <span
+                data-testid="nav-decisions-count"
+                aria-hidden
+                className="num ml-auto rounded-full bg-attention px-1.5 text-xs font-medium text-bg"
+              >
+                {open}
+              </span>
+            ) : null}
           </Link>
         );
       })}
+      {/* O "Novo produto" abre como modal sobre qualquer tela (§12.1). */}
+      <Link
+        href="/submit"
+        data-testid="nav-new-product"
+        className="flex items-center gap-2 rounded-(--radius-control) border border-border px-3 py-2 text-sm hover:bg-surface-2 md:mt-2 pointer-coarse:min-h-11"
+      >
+        <Plus aria-hidden className="size-4" />
+        Novo produto
+      </Link>
+      {/* Decisão nova é anunciada, sem roubar o foco (§12.5). */}
+      <p role="status" aria-live="polite" data-testid="nav-decisions-live" className="sr-only">
+        {overview.data ? waiting(open) : ''}
+      </p>
     </nav>
   );
 }

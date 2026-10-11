@@ -28,6 +28,71 @@ const serve = (data = overview(), feed = ledgerPage(), catalog = pipelineSummary
     'GET /api/products/summary': () => json(200, catalog),
   });
 
+describe('Núcleo: decisões esperando você (§13.1)', () => {
+  const NOW = '2026-10-10T12:00:00.000Z';
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(NOW));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('mostra quantos cartões esperam, a idade do mais antigo e quanto falta para o primeiro vencer', async () => {
+    serve(
+      overview({
+        approvals: {
+          open: 2,
+          oldestRequestedAt: '2026-10-10T09:00:00.000Z',
+          nextExpiresAt: '2026-10-10T13:30:00.000Z',
+        },
+      }),
+    );
+    renderWithQuery(<Nucleo />);
+
+    const block = await screen.findByRole('link', { name: /2 cartões abertos/ });
+    expect(block).toHaveAttribute('href', '/decisions');
+    expect(screen.getByTestId('nucleo-approvals-oldest')).toHaveTextContent('o mais antigo há 3 h');
+    expect(screen.getByTestId('countdown')).toHaveTextContent('faltam 1 h 30 min');
+  });
+
+  it('um cartão só: singular', async () => {
+    serve(
+      overview({
+        approvals: {
+          open: 1,
+          oldestRequestedAt: '2026-10-10T11:45:00.000Z',
+          nextExpiresAt: '2026-10-12T11:45:00.000Z',
+        },
+      }),
+    );
+    renderWithQuery(<Nucleo />);
+    expect(await screen.findByRole('link', { name: /1 cartão aberto/ })).toBeInTheDocument();
+    expect(screen.getByTestId('nucleo-approvals-oldest')).toHaveTextContent('há 15 min');
+  });
+
+  it('nenhum cartão: diz "Nenhuma" e não inventa idade nem prazo', async () => {
+    serve(overview());
+    renderWithQuery(<Nucleo />);
+    await screen.findByRole('img');
+    expect(screen.getByTestId('nucleo-approvals')).toHaveTextContent('Nenhuma');
+    expect(screen.queryByTestId('nucleo-approvals-oldest')).toBeNull();
+  });
+
+  it('antes da resposta da Alfred o bloco mostra travessão', () => {
+    mockApi({
+      'GET /api/overview': () => new Promise<Response>(() => undefined),
+      'GET /api/ledger': () => new Promise<Response>(() => undefined),
+    });
+    renderWithQuery(<Nucleo />);
+    expect(screen.getByTestId('nucleo-approvals')).toHaveTextContent('—');
+  });
+
+  it('"Novo produto" leva ao formulário (que abre como modal sobre qualquer tela)', async () => {
+    serve();
+    renderWithQuery(<Nucleo />);
+    expect(await screen.findByTestId('nucleo-new-product')).toHaveAttribute('href', '/submit');
+  });
+});
+
 describe('Núcleo', () => {
   it('carregando: esqueleto no lugar do anel e travessões nos números', () => {
     mockApi({

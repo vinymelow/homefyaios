@@ -6,7 +6,14 @@ import { checkSession } from '@/lib/session.server';
 import { Nav } from './Nav';
 
 /** A casca do HQ: confere a sessão no servidor e monta a faixa de status, a navegação e a conexão em tempo real. */
-export default async function HqLayout({ children }: { children: ReactNode }) {
+export default async function HqLayout({
+  children,
+  modal,
+}: {
+  children: ReactNode;
+  /** A rota interceptada `@modal/(.)submit`: o "Novo produto" como modal sobre a tela atual (§12.1). */
+  modal: ReactNode;
+}) {
   const check = await checkSession();
   if (check.kind === 'anonymous') redirect('/login');
   if (check.kind === 'unreachable') {
@@ -28,6 +35,7 @@ export default async function HqLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+      {modal}
     </Providers>
   );
 }
