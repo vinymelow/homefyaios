@@ -3,13 +3,23 @@
  *
  * Falha rápida e alto: configuração inválida, banco inacessível ou conexão com o papel errado derrubam o processo
  * antes de ele aceitar a primeira requisição. Um processo que sobe "meio configurado" é pior do que um que não sobe.
+ *
+ * Desde o M2 (ADR-033) a API também é o motor de políticas (E3): consome a fila `policy.evaluate` (cada proposta nova é
+ * avaliada, e o cartão do dono abre) e varre os prazos (a proposta sem resposta vence e nada acontece, INV-011). A política
+ * (`knowledge/policies`) é carregada AQUI, no boot: um arquivo inválido impede o processo de subir.
  */
 import { createPool } from '@homefy/db';
 import { ConfigError, describeConfig, loadApiConfig } from './config';
 import { buildServer } from './http/server';
 import { createLogger } from './lib/log';
+import { PgBossQueue } from './lib/queue';
 import { createScrubber } from './lib/redact';
 import { installShutdown } from './lib/shutdown';
+import { ORCHESTRATOR_QUEUES } from './orchestrator/queues';
+import { PolicyEngine } from './policy/engine';
+import { loadPolicyConfig } from './policy/loader';
+import { PolicySweeper } from './policy/sweeper';
+import { registerPolicyWorker } from './policy/workers';
 
 const SHUTDOWN_GRACE_MS = 15_000;
 
@@ -23,7 +33,7 @@ async function main(): Promise<void> {
     secrets: [config.sessionSecret, config.shopify.clientSecret, ...secretsOf(config.databaseUrl)],
   });
   shutdown.useLogger(logger);
-  const pool = createPool(config.databaseUrl, { applicationName: 'alfred-api' });
+  const pool = createPool(config.databaseUrl, { max: 10, applicationName: 'alfred-api' });
 
   const { rows } = await pool.query<{ role: string }>('SELECT session_user::text AS role');
   if (rows[0]?.role !== 'api_rw') {
@@ -32,12 +42,34 @@ async function main(): Promise<void> {
     );
   }
 
-  const app = await buildServer({ config, pool, logger });
+  // --- Motor de políticas (E3; M2): decide cada proposta e vence o que ninguém respondeu --------------------
+  const engine = new PolicyEngine({
+    pool,
+    config: loadPolicyConfig(), // política inválida impede o boot, com a lista dos problemas
+    logger,
+    deferHours: config.policy.deferHours,
+    strongAboveCents: config.policy.strongAboveCents,
+  });
+  const queue = new PgBossQueue({ pool, logger });
+  await queue.start();
+  // A fila é criada pelo migrador: melhor recusar subir do que perder proposta.
+  await queue.assertQueues([ORCHESTRATOR_QUEUES.policy]);
+  await registerPolicyWorker({ jobs: queue, db: pool, engine, logger });
+  const sweeper = new PolicySweeper({
+    engine,
+    intervalMs: config.policy.sweepIntervalSeconds * 1000,
+    logger,
+  });
+  sweeper.start();
+
+  const app = await buildServer({ config, pool, logger, engine });
   await app.listen({ host: config.host, port: config.port });
   logger.info(describeConfig(config), 'alfred-api no ar');
 
   shutdown.arm(async () => {
-    await app.close();
+    await app.close(); // primeiro a porta: ninguém novo entra
+    await sweeper.stop();
+    await queue.stop(); // espera a avaliação em andamento terminar
     await pool.end();
   });
 }

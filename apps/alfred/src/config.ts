@@ -75,7 +75,53 @@ export interface ApiConfig {
   /** Como a API confere os webhooks da Shopify (T-103). */
   shopify: ShopifyWebhookConfig;
   allowTestInjection: boolean;
+  /** O motor de políticas (E3) que roda dentro da API (M2; ADR-033). */
+  policy: PolicySettings;
   logLevel: LogLevel;
+}
+
+/** Parâmetros do §9.4 e do §11.2: vivem em configuração, nunca fixos no código. */
+export interface PolicySettings {
+  /** Quanto "adiar" um cartão empurra o prazo, em horas (§9.4: 4). */
+  deferHours: number;
+  /** Valor em risco acima do qual aprovar exige a passkey recente, em centavos de USD (§11.2: US$ 100). */
+  strongAboveCents: number;
+  /** De quanto em quanto tempo a varredura vence as propostas sem resposta, em segundos. */
+  sweepIntervalSeconds: number;
+}
+
+export const DEFAULT_POLICY_SETTINGS: PolicySettings = Object.freeze({
+  deferHours: 4,
+  strongAboveCents: 10_000,
+  sweepIntervalSeconds: 60,
+});
+
+function readPolicySettings(base: EnvironmentBase, problems: string[]): PolicySettings {
+  const integer = (name: string, fallback: number, min: number, max: number): number => {
+    const raw = base.get(name);
+    if (raw === undefined) return fallback;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < min || n > max) {
+      problems.push(`${name} deve ser um inteiro entre ${min} e ${max}`);
+      return fallback;
+    }
+    return n;
+  };
+  return {
+    deferHours: integer('APPROVAL_DEFER_HOURS', DEFAULT_POLICY_SETTINGS.deferHours, 1, 48),
+    strongAboveCents: integer(
+      'APPROVAL_STRONG_ABOVE_CENTS',
+      DEFAULT_POLICY_SETTINGS.strongAboveCents,
+      0,
+      100_000_000,
+    ),
+    sweepIntervalSeconds: integer(
+      'POLICY_SWEEP_SECONDS',
+      DEFAULT_POLICY_SETTINGS.sweepIntervalSeconds,
+      5,
+      3600,
+    ),
+  };
 }
 
 export interface ShopifyWebhookConfig {
@@ -359,6 +405,8 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     return true;
   })();
 
+  const policy = readPolicySettings(base, problems);
+
   if (problems.length > 0) throw new ConfigError(problems);
 
   return Object.freeze({
@@ -378,6 +426,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     connectorsMode,
     shopify: Object.freeze(shopify),
     allowTestInjection,
+    policy: Object.freeze(policy),
     logLevel,
   });
 }
@@ -787,6 +836,7 @@ export function describeConfig(config: ApiConfig): Record<string, unknown> {
     connectorsMode: config.connectorsMode,
     shopifyShop: config.shopify.shopDomain,
     allowTestInjection: config.allowTestInjection,
+    politica: config.policy,
     logLevel: config.logLevel,
   };
 }

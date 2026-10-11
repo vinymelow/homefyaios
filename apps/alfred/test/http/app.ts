@@ -48,7 +48,7 @@ export interface TestAppOptions {
   db?: TestDatabase;
   extra?: Pick<
     ServerDeps,
-    'grantsCacheMs' | 'configure' | 'authLimiter' | 'webhookLimiter' | 'stream'
+    'grantsCacheMs' | 'configure' | 'authLimiter' | 'webhookLimiter' | 'stream' | 'engine'
   >;
 }
 

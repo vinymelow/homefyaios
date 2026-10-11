@@ -214,6 +214,47 @@ describe('webhooks da Shopify na API (T-103)', () => {
   });
 });
 
+describe('motor de políticas na API (M2, §9.4 e §11.2)', () => {
+  it('os parâmetros têm o padrão da Especificação: adiar 4 h, confirmação forte acima de US$ 100, varredura de 1 minuto', () => {
+    expect(loadApiConfig({ DATABASE_URL: DB }).policy).toEqual({
+      deferHours: 4,
+      strongAboveCents: 10_000,
+      sweepIntervalSeconds: 60,
+    });
+  });
+
+  it('são configuração, com limites; dinheiro em centavos inteiros (INV-010)', () => {
+    expect(
+      loadApiConfig({
+        DATABASE_URL: DB,
+        APPROVAL_DEFER_HOURS: '8',
+        APPROVAL_STRONG_ABOVE_CENTS: '0',
+        POLICY_SWEEP_SECONDS: '15',
+      }).policy,
+    ).toEqual({ deferHours: 8, strongAboveCents: 0, sweepIntervalSeconds: 15 });
+    for (const [name, bad, range] of [
+      ['APPROVAL_DEFER_HOURS', '0', '1 e 48'],
+      ['APPROVAL_DEFER_HOURS', '49', '1 e 48'],
+      ['APPROVAL_DEFER_HOURS', '1.5', '1 e 48'],
+      ['APPROVAL_STRONG_ABOVE_CENTS', '-1', '0 e 100000000'],
+      ['APPROVAL_STRONG_ABOVE_CENTS', '100.5', '0 e 100000000'],
+      ['APPROVAL_STRONG_ABOVE_CENTS', 'cem', '0 e 100000000'],
+      ['POLICY_SWEEP_SECONDS', '4', '5 e 3600'],
+      ['POLICY_SWEEP_SECONDS', '3601', '5 e 3600'],
+    ] as const) {
+      expect(problemsOf({ DATABASE_URL: DB, [name]: bad }), `${name}=${bad}`).toEqual([
+        `${name} deve ser um inteiro entre ${range}`,
+      ]);
+    }
+  });
+
+  it('o resumo de partida mostra os parâmetros', () => {
+    expect(describeConfig(loadApiConfig({ DATABASE_URL: DB }))).toMatchObject({
+      politica: { deferHours: 4, strongAboveCents: 10_000, sweepIntervalSeconds: 60 },
+    });
+  });
+});
+
 describe('produção', () => {
   it('a configuração completa e explícita sobe', () => {
     const config = loadApiConfig(production);

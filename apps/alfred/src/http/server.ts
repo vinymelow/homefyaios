@@ -9,16 +9,21 @@ import cookie from '@fastify/cookie';
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify';
 import { SessionStore } from '../auth/sessions';
 import type { ApiConfig } from '../config';
+import { PolicyEngine } from '../policy/engine';
+import { loadPolicyConfig } from '../policy/loader';
 import { EventHub } from '../stream/hub';
 import { createAuthHooks } from './auth-hooks';
 import { registerCsrfGuard } from './csrf';
 import { registerHealthRoutes } from './health';
 import { registerProblemHandlers } from './problem';
 import { createRateLimiter, type RateLimiter } from './rate-limit';
+import { registerApprovalRoutes } from './routes/approvals';
 import { registerAuthRoutes } from './routes/auth';
 import { registerKillswitchRoutes } from './routes/killswitch';
 import { registerOverviewRoutes } from './routes/overview';
+import { registerProductEngineRoutes } from './routes/product-engine';
 import { registerProductRoutes } from './routes/products';
+import { registerRunRoutes } from './routes/runs';
 import { registerShopifyWebhookRoutes } from './routes/shopify-webhooks';
 import { registerStreamRoutes, type StreamRouteDeps } from './routes/stream';
 import { registerTestEventRoutes } from './routes/test-events';
@@ -50,6 +55,11 @@ export interface ServerDeps {
   };
   /** Limitador por IP do webhook da Shopify (padrão: 300 por minuto por IP). Os testes injetam o seu. */
   webhookLimiter?: RateLimiter;
+  /**
+   * O motor de políticas que responde aos cartões. O processo (`main.api.ts`) o monta uma vez e o compartilha com o worker e a
+   * varredura; sem ele, o servidor monta o seu a partir das regras de `knowledge/policies` (os testes).
+   */
+  engine?: PolicyEngine;
   /** Gancho para registrar rotas a mais antes de a aplicação ficar pronta (usado pelos testes). */
   configure?: (app: FastifyInstance) => void | Promise<void>;
 }
@@ -89,6 +99,16 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   await app.register(cookie);
   app.decorateRequest('auth', null);
   registerCsrfGuard(app, deps.config.jarvisOrigin);
+
+  const engine =
+    deps.engine ??
+    new PolicyEngine({
+      pool: deps.pool,
+      config: loadPolicyConfig(),
+      logger: deps.logger,
+      deferHours: deps.config.policy.deferHours,
+      strongAboveCents: deps.config.policy.strongAboveCents,
+    });
 
   const sessions = new SessionStore(deps.pool, deps.config.sessionSecret);
   const hooks = createAuthHooks(sessions);
@@ -131,6 +151,9 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       registerKillswitchRoutes(api, { pool: deps.pool, hooks });
       registerOverviewRoutes(api, { pool: deps.pool, config: deps.config });
       registerProductRoutes(api, { pool: deps.pool });
+      registerProductEngineRoutes(api, { pool: deps.pool });
+      registerApprovalRoutes(api, { pool: deps.pool, engine });
+      registerRunRoutes(api, { pool: deps.pool });
       streams = registerStreamRoutes(api, {
         pool: deps.pool,
         hub,

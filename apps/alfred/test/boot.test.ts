@@ -2,10 +2,15 @@
  * O ponto de entrada REAL (`main.api.ts`), como processo: recusa configuração inválida, sobe com a válida e
  * encerra limpo com SIGTERM. Cobre a ponta que `buildServer` sozinho não cobre (INV-013, INV-017: "o boot recusa").
  */
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { installQueueSchema } from '@homefy/db';
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { allQueueSpecs } from '../src/queues';
 import { startProcess, waitFor } from './helpers';
 
 const ENTRY = fileURLToPath(new URL('../src/main.api.ts', import.meta.url));
@@ -27,6 +32,8 @@ describe('boot do alfred-api', () => {
   let db: TestDatabase;
   beforeAll(async () => {
     db = await createTestDatabase();
+    // A API consome a fila `policy.evaluate` (M2, ADR-033): o migrador a cria, e o boot confere que ela existe.
+    await installQueueSchema(db.admin, { queues: allQueueSpecs() });
   });
   afterAll(async () => {
     await db.close();
@@ -82,6 +89,49 @@ describe('boot do alfred-api', () => {
     expect(r.stderr()).toContain('precisa conectar como "api_rw"');
   });
 
+  it('INV-011 · política inválida impede o boot, com o arquivo e o problema (o processo não sobe com regra pela metade)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'homefy-resources-'));
+    try {
+      mkdirSync(join(root, 'knowledge', 'policies'), { recursive: true });
+      mkdirSync(join(root, '.claude', 'agents'), { recursive: true });
+      // Uma regra que cita um fato que não existe falha NO CARREGAMENTO, não em produção (§9.2).
+      writeFileSync(
+        join(root, 'knowledge', 'policies', 'POL-RUIM-001.yaml'),
+        [
+          'id: POL-RUIM-001',
+          'version: 1.0.0',
+          'action: shopify.publish_page',
+          'min_level_for_auto: 3',
+          'allow_if:',
+          '  - { fact: fato.que.nao.existe, op: eq, value: true }',
+          'approval: { expires_in: 2d, max_defers: 2, push: jarvis }',
+        ].join('\n'),
+      );
+      const r = run({
+        DATABASE_URL: db.url('api_rw'),
+        PORT: String(await freePort()),
+        RESOURCES_DIR: root,
+      });
+      expect(await r.exit).toBe(1);
+      expect(r.stderr()).toContain('alfred-api não subiu');
+      expect(r.stderr()).toContain('política inválida');
+      expect(r.stderr()).toContain('fato.que.nao.existe');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('a fila das propostas ausente: não sobe (melhor recusar do que perder proposta)', async () => {
+    const empty = await createTestDatabase(); // migrado, mas sem o esquema da fila
+    try {
+      const r = run({ DATABASE_URL: empty.url('api_rw'), PORT: String(await freePort()) });
+      expect(await r.exit).toBe(1);
+      expect(r.stderr()).toContain('alfred-api não subiu');
+    } finally {
+      await empty.close();
+    }
+  });
+
   it('configuração válida: sobe, responde /readyz e encerra limpo com SIGTERM', async () => {
     const port = await freePort();
     const r = run({ DATABASE_URL: db.url('api_rw'), PORT: String(port), LOG_LEVEL: 'info' });
@@ -103,6 +153,7 @@ describe('boot do alfred-api', () => {
     r.child.kill('SIGTERM');
     expect(await r.exit).toBe(0);
     expect(r.stdout()).toContain('alfred-api no ar');
+    expect(r.stdout()).toContain('politica'); // o log de partida diz os parâmetros do motor de políticas
     expect(r.stdout()).not.toContain('senha'); // nenhuma senha de banco no log de partida
     expect(r.stdout()).not.toContain(new URL(db.url('api_rw')).password);
   });
