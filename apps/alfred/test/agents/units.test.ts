@@ -10,7 +10,7 @@ import {
 } from '@homefy/contracts/agents';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { mergeVerdicts } from '../../src/agents/audit-merge';
+import { mergeVerdicts } from '../../src/audit/merge';
 import { planFacts, resolveEvidence, type LiveFact } from '../../src/agents/facts-plan';
 import { splitUnit } from '../../src/agents/fake/a1';
 import {

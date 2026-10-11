@@ -21,6 +21,13 @@ export interface FactRef {
   class: FactClass;
   /** Preenchido quando o fato foi substituído por outro mais novo. */
   supersededBy: string | null;
+  /**
+   * O que o fato diz. Com o valor e a unidade, um fato que o dono CONFIRMOU (linha nova, mesmo valor, `verified_by =
+   * operator`) continua sustentando a frase que citava o antigo: confirmar não pode derrubar o texto (G-52). Sem eles, quem
+   * foi substituído é sempre tratado como "mudou".
+   */
+  value?: string;
+  unit?: string | null;
 }
 
 export type ClaimProblemCode = 'NO_FACTS' | 'UNKNOWN_FACT' | 'SUPERSEDED_FACT' | 'UNSUPPORTED';
@@ -43,6 +50,24 @@ export interface ClaimsReport {
 
 /** Só estas classes sustentam texto de venda; a lista mora nos contratos para o banco, o A3 e esta função concordarem. */
 const supports = (fact: FactRef): boolean => SUPPORTING_FACT_CLASSES.includes(fact.class);
+
+/**
+ * O fato vigente que ocupa o lugar de um substituído QUANDO diz exatamente o mesmo (valor e unidade): é a confirmação do dono,
+ * não uma correção. Se a cadeia de substituições muda o valor em qualquer ponto, o assunto mudou e devolve `null`.
+ */
+function confirmedSuccessor(fact: FactRef, byId: ReadonlyMap<string, FactRef>): FactRef | null {
+  if (fact.value === undefined) return null;
+  const seen = new Set<string>([fact.id]);
+  let current = fact;
+  while (current.supersededBy !== null) {
+    const next = byId.get(current.supersededBy);
+    if (!next || seen.has(next.id)) return null;
+    if (next.value !== fact.value || (next.unit ?? null) !== (fact.unit ?? null)) return null;
+    seen.add(next.id);
+    current = next;
+  }
+  return current;
+}
 
 export function checkClaims(
   claims: readonly ClaimInput[],
@@ -68,7 +93,11 @@ export function checkClaims(
       continue;
     }
     const cited = claim.factIds.map((id) => byId.get(id) as FactRef);
-    const active = cited.filter((f) => f.supersededBy === null);
+    // Um fato substituído pela CONFIRMAÇÃO do dono (mesmo valor) vale como o seu sucessor.
+    const standing = cited.map((f) =>
+      f.supersededBy === null ? f : (confirmedSuccessor(f, byId) ?? f),
+    );
+    const active = standing.filter((f) => f.supersededBy === null);
     if (active.some(supports)) continue;
 
     // Nenhum fato ativo sustenta a frase. Se algum dos que a sustentavam foi substituído, o dono corrigiu o assunto depois.

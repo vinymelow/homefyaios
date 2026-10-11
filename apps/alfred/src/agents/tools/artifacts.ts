@@ -215,6 +215,8 @@ export function artifactTools(ctx: ToolContext): AgentTool[] {
           key: f.key,
           class: f.class,
           supersededBy: f.supersededBy,
+          value: f.value,
+          unit: f.unit,
         }));
         const report = checkClaims(pageClaims(parsed.data), refs, ctx.productId);
         return {

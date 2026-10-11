@@ -77,6 +77,62 @@ describe('check_claims', () => {
     expect(checkClaims([claim(['f1'])], weak, P).problems[0]?.code).toBe('UNSUPPORTED');
   });
 
+  describe('a confirmação do dono (mesmo valor) não derruba a frase que citava o fato antigo (G-52)', () => {
+    const withValue = (
+      id: string,
+      cls: FactClass,
+      value: string,
+      over: Partial<FactRef> = {},
+    ): FactRef => fact(id, cls, { value, unit: null, ...over });
+
+    it('o sucessor diz exatamente o mesmo: a frase continua sustentada', () => {
+      const facts = [
+        withValue('f1', 'INFERENCE', '30', { supersededBy: 'f2', unit: 'cm' }),
+        withValue('f2', 'FACT', '30', { unit: 'cm' }),
+      ];
+      expect(checkClaims([claim(['f1'])], facts, P)).toMatchObject({ ok: true, problems: [] });
+    });
+
+    it('duas confirmações em cadeia também valem', () => {
+      const facts = [
+        withValue('f1', 'UNVERIFIED', 'steel', { supersededBy: 'f2' }),
+        withValue('f2', 'FACT', 'steel', { supersededBy: 'f3' }),
+        withValue('f3', 'FACT', 'steel'),
+      ];
+      // Quem confirmou um fato fraco (UNVERIFIED) o transformou em FACT: a frase que o citava passa a ter fato por trás.
+      expect(checkClaims([claim(['f1'])], facts, P).ok).toBe(true);
+      expect(checkClaims([claim(['f2'])], facts, P).ok).toBe(true);
+    });
+
+    it('o valor mudou em qualquer ponto da cadeia: o assunto mudou, a frase precisa ser refeita', () => {
+      const changed = [
+        withValue('f1', 'FACT', '30', { supersededBy: 'f2' }),
+        withValue('f2', 'FACT', '35'),
+      ];
+      expect(checkClaims([claim(['f1'])], changed, P).problems[0]?.code).toBe('SUPERSEDED_FACT');
+      const unit = [
+        withValue('f1', 'FACT', '30', { supersededBy: 'f2', unit: 'cm' }),
+        withValue('f2', 'FACT', '30', { unit: 'in' }),
+      ];
+      expect(checkClaims([claim(['f1'])], unit, P).problems[0]?.code).toBe('SUPERSEDED_FACT');
+    });
+
+    it('sem o valor (quem chama não o informou), substituído é sempre "mudou"', () => {
+      const facts = [fact('f1', 'FACT', { supersededBy: 'f2' }), fact('f2', 'FACT')];
+      expect(checkClaims([claim(['f1'])], facts, P).problems[0]?.code).toBe('SUPERSEDED_FACT');
+    });
+
+    it('sucessor que não está na lista, ou cadeia em ciclo, não sustenta nada', () => {
+      const orphan = [withValue('f1', 'FACT', '30', { supersededBy: 'ghost' })];
+      expect(checkClaims([claim(['f1'])], orphan, P).problems[0]?.code).toBe('SUPERSEDED_FACT');
+      const loop = [
+        withValue('f1', 'FACT', '30', { supersededBy: 'f2' }),
+        withValue('f2', 'FACT', '30', { supersededBy: 'f1' }),
+      ];
+      expect(checkClaims([claim(['f1'])], loop, P).problems[0]?.code).toBe('SUPERSEDED_FACT');
+    });
+  });
+
   it('a tabela inteira: para cada classe e cada situação o resultado é o esperado', () => {
     for (const cls of FACT_CLASSES) {
       for (const superseded of [false, true]) {

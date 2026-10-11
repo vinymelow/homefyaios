@@ -6,74 +6,25 @@
  *  - o runtime roda a mesma função sobre o veredicto de QUALQUER A5 e junta o que o modelo deixou passar (rede de segurança:
  *    um modelo distraído não derruba um bloqueio que o código enxerga).
  */
-import { CopyDoc, HtmlFragment, type AuditVerdict } from '@homefy/contracts/agents';
-import { auditPage, type AuditFact, type AuditInput } from '../../audit/auditor';
-import { readPolicyFacts } from '../../audit/knowledge-facts';
+import type { AuditVerdict } from '@homefy/contracts/agents';
+import { auditPage } from '../../audit/auditor';
+import { loadAuditInput, type AuditInputResult } from '../../audit/input';
 import type { AgentTool } from '../runner';
-import { readArtifact, readFacts } from './artifacts';
 import { defineTool, untrusted } from './base';
 import type { ToolContext } from './context';
 
-export type AuditInputResult = { ok: true; input: AuditInput } | { ok: false; reason: string };
+export type { AuditInputResult };
 
-export async function buildAuditInput(ctx: ToolContext): Promise<AuditInputResult> {
-  const htmlArtifact = await readArtifact(ctx, 'html');
-  if (!htmlArtifact) return { ok: false, reason: 'este produto ainda não tem página (html)' };
-  const html = HtmlFragment.safeParse(htmlArtifact.content);
-  if (!html.success) return { ok: false, reason: 'o HTML guardado não bate com o contrato' };
-
-  const copyArtifact = await readArtifact(ctx, 'copy');
-  const copy = copyArtifact ? CopyDoc.safeParse(copyArtifact.content) : null;
-
-  const product = await ctx.db.query<{
-    id: string;
-    title: string;
-    vendor: string | null;
-    product_type: string | null;
-    tags: string[];
-    supplier_name: string | null;
-  }>(
-    `SELECT p.id, p.title, p.vendor, p.product_type, p.tags, s.name AS supplier_name
-       FROM products p LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.id = $1`,
-    [ctx.productId],
-  );
-  const row = product.rows[0];
-  if (!row) return { ok: false, reason: 'produto inexistente' };
-  const stock = await ctx.db.query<{ total: number | null }>(
-    `SELECT sum(inventory_qty)::int AS total FROM product_variants WHERE product_id = $1 AND removed_at IS NULL`,
-    [ctx.productId],
-  );
-
-  const facts: AuditFact[] = (await readFacts(ctx, { includeSuperseded: true })).map((f) => ({
-    id: f.id,
-    key: f.key,
-    value: f.value,
-    unit: f.unit,
-    class: f.class,
-    supersededBy: f.supersededBy,
-  }));
-  const parsedCopy = copy?.success ? copy.data : null;
-  return {
-    ok: true,
-    input: {
-      product: {
-        id: row.id,
-        title: row.title,
-        vendor: row.vendor,
-        productType: row.product_type,
-        tags: row.tags,
-        supplierName: row.supplier_name ?? ctx.intake.supplier,
-        inventoryTotal: stock.rows[0]?.total ?? null,
-      },
-      html: html.data.html,
-      copy: parsedCopy,
-      facts,
-      policies: readPolicyFacts(ctx.now(), ctx.root),
-      now: ctx.now(),
-      ref: htmlArtifact.id,
-      ...(parsedCopy ? { awareness: parsedCopy.strategy.awareness } : {}),
-    },
-  };
+/** A entrada da auditoria desta tarefa: a versão EXATA do HTML (e da copy) que o orquestrador entregou. */
+export function buildAuditInput(ctx: ToolContext): Promise<AuditInputResult> {
+  return loadAuditInput(ctx.db, {
+    productId: ctx.productId,
+    htmlArtifactId: ctx.inputs.find((i) => i.kind === 'html')?.artifactId,
+    copyArtifactId: ctx.inputs.find((i) => i.kind === 'copy')?.artifactId,
+    supplierFallback: ctx.intake.supplier,
+    now: ctx.now(),
+    root: ctx.root,
+  });
 }
 
 /** O veredicto determinístico da página, ou `null` se ainda não há página para auditar. */

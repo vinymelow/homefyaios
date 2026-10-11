@@ -32,7 +32,7 @@ import { emit } from '../ledger/emit';
 import { contentHashOf } from '../lib/canonical';
 import { noopLogger, type Logger } from '../lib/logger';
 import type { AssembledPrompt } from './prompts';
-import { mergeVerdicts } from './audit-merge';
+import { mergeVerdicts } from '../audit/merge';
 import { planFacts, type EvidenceRef, type LiveFact } from './facts-plan';
 import {
   EMPTY_USAGE,
@@ -396,6 +396,8 @@ export class AgentRuntime {
             key: f.key,
             class: f.class,
             supersededBy: f.supersededBy,
+            value: f.value,
+            unit: f.unit,
           }));
           const report = checkClaims(pageClaims(copy), refs, ctx.productId);
           if (!report.ok) {

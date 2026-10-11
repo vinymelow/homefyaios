@@ -299,6 +299,8 @@ export function auditPage(input: AuditInput): AuditVerdict {
       key: f.key,
       class: f.class,
       supersededBy: f.supersededBy,
+      value: f.value,
+      unit: f.unit,
     }));
     const report = checkClaims(claims, refs, product.id);
     for (const p of report.problems) {
