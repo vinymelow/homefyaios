@@ -85,7 +85,7 @@ T-101 a T-105: o leitor, o sincronizador, os webhooks, a reconciliação noturna
 
 ¹ Pronto contra o **modo falso**: o agente, as ferramentas, o contrato de saída, as regras de domínio e a camada determinística da avaliação (corpus de violações plantadas do A5: 100% achadas, 0% de falso alarme; 12 casos de injeção do A2: zero vazamento) rodam em testes. A avaliação **com modelo real** (a "barra" do §15.3, a nota de um avaliador) exige a chave da Anthropic e é portão do dono, junto da rodada real do T-214.
 
-² A parte pura (`@homefy/policy`, regras e carregador) está pronta e com 100% de ramificações; o motor E3 no `alfred-api`, o adaptador de fatos e as aprovações pelo Jarvis são o M2-g.
+² Pronto no servidor: `@homefy/policy` (100% de ramificações, inclusive a reavaliação da aprovação), o adaptador de fatos, o motor E3 no `alfred-api` (avalia, abre o cartão, recebe a resposta, vence o prazo) e as rotas de decisão. Falta a tela de aprovação no Jarvis, que é o T-213.
 
 ### M3 — Publicação com reversão
 

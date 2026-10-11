@@ -32,3 +32,15 @@ Privilégios que a decisão pede (`packages/db/src/roles/matrix.ts`): `scheduler
 - A origem `system` é auditável: toda proposta guarda `run_id` (o fluxo que a pediu), e `rationale` diz o passo do playbook.
 - Se o dono preferir avaliar no `alfred-scheduler`, muda a fiação (o worker `policy.evaluate` muda de processo, o emissor de `policy.decided` e as concessões de `policy_decisions` e `approvals` acompanham); `evaluate()` e os testes não mudam. A reavaliação na decisão do dono continuaria no API, onde a pessoa espera a resposta.
 - A API deixa de ser só HTTP: ela também consome uma fila. Em compensação ganha `assertQueues` no boot, como o scheduler.
+
+## Notas de implementação (M2-g)
+
+O que ficou no código e que a decisão acima deixa em aberto (cada ponto tem a linha correspondente em `docs/RECONCILIATION.md`):
+
+- **O E3 é uma classe, não uma função solta.** `PolicyEngine` (`apps/alfred/src/policy/engine.ts`) tem três entradas: `evaluateProposal` (a proposta chegou), `decide` (o dono respondeu) e `expireDue` (o prazo passou). Todas rodam numa transação com a linha da proposta travada, e os eventos saem na mesma transação (INV-009). A fila `policy.evaluate` é consumida por um worker de `defineWorker` na API; a varredura de prazos é um temporizador do mesmo processo (`PolicySweeper`).
+- **Quem monta o retrato dos fatos é um adaptador** (`policy/facts.ts`), nunca a função pura. Fato que não se consegue provar fica ausente e a condição não vale (G-50). O mesmo adaptador roda de novo na aprovação: é a "reavaliação com fatos frescos" do §9.4.
+- **A reavaliação tem regra escrita** (G-47): `judgeApproval`, pura, em `@homefy/policy`. Para isso a política passou a avaliar as condições também quando o nível já exige aprovação (G-49), e a decisão grava o porquê e as condições que falharam (migração `0009`, G-46).
+- **Anular uma aprovação não esconde que o dono aprovou.** A aprovação fica registrada, a proposta vira `denied` e o Ledger tem os dois fatos (`approval.decided` e `policy.decided`). O `mark_proposal` já recusa qualquer proposta com decisão DENY, então o executor do M3 não executa uma aprovação anulada, ainda que o status fosse lido errado.
+- **Privilégios.** Nada mudou na matriz de papéis além do que o ADR já pedia: o `api_rw` escreve `policy_decisions` e `approvals` e muda o status da proposta (`UPDATE(status, expires_at)`); o `scheduler_rw` e o `agents_rw` continuam sem tocar nelas. A API passou a consumir uma fila, então `api_rw` entra no esquema do pg-boss, e o boot confere (`assertQueues`) que `policy.evaluate` existe.
+- **Parâmetros em configuração, não em código:** `APPROVAL_DEFER_HOURS`, `APPROVAL_STRONG_ABOVE_CENTS`, `POLICY_SWEEP_SECONDS` (API) e `PROPOSAL_TTL_HOURS` (scheduler). O que cada regra pede (prazo, `max_defers`, canal) vem do YAML da regra.
+- **O que segue sem prova até o M3:** a execução da proposta aprovada (o executor e o `mark_proposal` já estão prontos no banco; o laço do executor é o T-301) e o canal WhatsApp do cartão (M4). Antes disso uma proposta aprovada espera até o prazo e vence, e nada é publicado.

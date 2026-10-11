@@ -39,6 +39,8 @@ invariants:
     source: ["BLUEPRINT.md Anexo A #2", "IMPLEMENTATION.md §9.4 e §10.1"]
     mechanisms:
       - { kind: db, path: packages/db/test/governance.test.ts, milestone: M0, status: present }
+      - { kind: test, path: packages/policy/test/approval.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/policy/engine.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/executors/loop.test.ts, milestone: M3, status: planned }
 
   - id: INV-003
@@ -160,6 +162,12 @@ invariants:
       - { kind: test, path: e2e/tests/m1.spec.ts, milestone: M1, status: present }
       - { kind: test, path: packages/policy/test/evaluate.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/policy/loader.test.ts, milestone: M2, status: present }
+      - { kind: test, path: packages/policy/test/approval.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/policy/engine.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/policy/facts.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/policy/workers.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/http/product-engine.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/boot.test.ts, milestone: M2, status: present }
 
   - id: INV-012
     title: Testes de banco usam Postgres real

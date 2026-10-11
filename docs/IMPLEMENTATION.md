@@ -152,7 +152,7 @@ homefy-ai-os/
 
 | Processo | Faz | Segredos que recebe | Nunca recebe |
 | --- | --- | --- | --- |
-| `alfred-api` | Rotas HTTP, webhooks, SSE, auth, criação de chamadas de voz | Banco, client secret Shopify (HMAC), segredo do webhook Evolution, chave Ultravox, sessão | Tokens de escrita |
+| `alfred-api` | Rotas HTTP, webhooks, SSE, auth, criação de chamadas de voz e, desde o M2 (ADR-033), o motor de políticas E3: avalia cada proposta (fila `policy.evaluate`), recebe a resposta do dono e vence os prazos | Banco (papel `api_rw`, que também escreve `policy_decisions` e `approvals`), client secret Shopify (HMAC), segredo do webhook Evolution, chave Ultravox, sessão | Tokens de escrita |
 | `alfred-agents` | Executa agentes A1–A8 (desde o M2: A1 a A5) e motores E1–E3 | Banco (papel `agents_rw` restrito), chave Anthropic (só com `CONNECTORS_MODE=real`), tokens **de leitura** (Shopify, Meta, Apify) | Qualquer token de escrita |
 | `alfred-executor` | Executa propostas aprovadas | Banco (papel `executor_rw`), tokens de escrita Shopify, Meta, TikTok, Klaviyo, Evolution, vídeo, R2 | Chave Anthropic (não roda LLM) |
 | `alfred-scheduler` | Despacha o Ledger, dispara jobs agendados e, desde o M1 (ADR-032), sincroniza o catálogo da Shopify e o reconcilia à noite | Banco (papel `scheduler_rw`), token **de leitura** da Shopify | Tokens de escrita (qualquer variável `*_WRITE` derruba o boot) |
@@ -179,6 +179,9 @@ Regra de implementação crítica: o Agent SDK inicia um subprocesso e, por padr
 | `CATALOG_RECONCILE_AT` | scheduler | `HH:MM` no fuso da loja em que a reconciliação noturna roda; padrão `03:00` |
 | `CATALOG_MAX_REMOVED_RATIO` | scheduler | fração de produtos que pode sumir de uma vez sem a sincronização recusar marcar remoções (INV-011); padrão `0.5` |
 | `ORCHESTRATOR_SWEEP_SECONDS` | scheduler | de quanto em quanto tempo a varredura reencontra execuções paradas (§7.3); padrão 60 (5 a 3600) |
+| `APPROVAL_DEFER_HOURS` | api | quanto "adiar" um cartão empurra o prazo; padrão 4 (1 a 48), §9.4 |
+| `APPROVAL_STRONG_ABOVE_CENTS` | api | valor em risco, em centavos de USD, acima do qual aprovar exige a passkey recente; padrão 10000 (US$ 100), §11.2 |
+| `POLICY_SWEEP_SECONDS` | api | de quanto em quanto tempo a proposta sem resposta vence; padrão 60 (5 a 3600) |
 | `PROPOSAL_TTL_HOURS` | scheduler | quanto uma proposta criada pelo orquestrador espera por política, aprovação e execução; padrão 24 (1 a 168). A regra da política pode estender o prazo na hora da aprovação, nunca encurtá-lo |
 | `META_AD_ACCOUNT_ID`, `META_MCP_TOKEN_READ` / `_WRITE` | agents / executor | servidor `https://mcp.facebook.com/ads` |
 | `TIKTOK_ADVERTISER_ID`, `TIKTOK_MCP_TOKEN_READ` / `_WRITE` | agents / executor | a partir do M8 |
@@ -419,7 +422,10 @@ CREATE TABLE policy_decisions (
   decision text NOT NULL CHECK (decision IN ('ALLOW','REQUIRE_APPROVAL','DENY')),
   rule_ids text[] NOT NULL, policy_version text NOT NULL,
   facts jsonb NOT NULL,                            -- os números exatos usados na decisão
-  evaluated_at timestamptz NOT NULL DEFAULT now()
+  evaluated_at timestamptz NOT NULL DEFAULT now(),
+  moment text NOT NULL DEFAULT 'request',          -- 'request' (a proposta chegou) ou 'approval' (reavaliação do §9.4); uma de cada por proposta
+  reason text NOT NULL DEFAULT '',                 -- a frase do motor: por que decidiu assim
+  failed jsonb NOT NULL DEFAULT '[]'               -- as condições que não valeram (fato, operador, esperado, observado)
 );
 
 CREATE TABLE approvals (
@@ -564,6 +570,7 @@ Chaves de idempotência seguem formatos fixos: `shopify:wh:<X-Shopify-Webhook-Id
 | `product.submitted` | api (Jarvis ou WhatsApp) | `sourceUrl`, `supplier`, `market`, `notes` | orquestrador |
 | `product.stage.changed` | orquestrador; na importação do catálogo (M1), o sincronizador, com `from: null` | `from`, `to`, `reason` | Jarvis, SLA |
 | `run.control_requested` | api (você, no Jarvis) | `runId`, `command` (`cancel` ou `retry`), `note`; assunto `product` | orquestrador |
+| `fact.verified` | api (você, no Jarvis) | `factId`, `replacedFactId`, `key`, `fromClass`; assunto `product` | Jarvis |
 | `agent.task.started` / `.finished` | runtime de agentes | `agent`, `model`, `status`, `costUsdMicros` | Jarvis, custos |
 | `artifact.created` | runtime de agentes | `kind`, `version`, `artifactId` | orquestrador |
 | `audit.verdict` | A5 | `verdict`, `issues[]`, `artifactId` | orquestrador |
@@ -580,7 +587,7 @@ Chaves de idempotência seguem formatos fixos: `shopify:wh:<X-Shopify-Webhook-Id
 | `metrics.ingested` | job de métricas | `platform`, `date`, `rows` | E1, E2 |
 | `rule.fired` | E1, E2 | `rule`, `entity`, `facts` | gera proposta |
 | `killswitch.changed` | api ou gatilho automático | `from`, `to`, `reason` | todos os processos |
-| `limit.breached` | E2, executor | `limitKey`, `value`, `observed` | kill switch, Jarvis |
+| `limit.breached` | E2, E3, executor | `limitKey`, `value`, `observed` | kill switch, Jarvis |
 | `message.received` / `.sent` | api, X3 | `channel`, `externalId`, `parsedCommand` | parser de comandos |
 | `health.degraded` / `.recovered` | heartbeat | `component`, `detail` | Jarvis, WhatsApp |
 | `briefing.sent` | scheduler | `kind`, `period` | — |
@@ -836,7 +843,7 @@ Toda proposta passa por uma função pura, `evaluate()`, que recebe a proposta, 
 2. **Proibições.** Regras `DENY` (apagar dados, pagamentos, credenciais) negam sem exceção.
 3. **Limites.** Teto diário de gasto, teto de custo de IA por produto, número de mudanças por conjunto por dia. Estourou, nega e emite `limit.breached`.
 4. **Nível de autonomia.** Se o tipo de ação está abaixo do nível que permite execução automática, exige aprovação.
-5. **Condições da regra.** Todas as condições `allow_if` verdadeiras liberam; qualquer uma falsa exige aprovação.
+5. **Condições da regra.** Todas as condições `allow_if` verdadeiras liberam; qualquer uma falsa exige aprovação. As condições são avaliadas **sempre**, também quando o nível já exige aprovação (G-49): o cartão do dono mostra o que valia e o que não valia, e a reavaliação da aprovação compara essas listas.
 6. **Padrão.** Nenhuma regra casou: exige aprovação. Uma ação nunca é liberada por omissão.
 
 ### 9.2 Formato das regras
@@ -899,6 +906,13 @@ A decisão grava em `policy_decisions.facts` os números exatos que foram usados
 | **Reavaliação** | No momento da aprovação, a política roda de novo com fatos frescos. Se o estoque caiu ou o teto de gasto foi atingido desde o pedido, a aprovação é anulada e você recebe o motivo. Isso evita executar uma decisão tomada sobre números velhos |
 | Adiar | Empurra o prazo em 4 horas, no máximo duas vezes |
 | Prazo vencido | `approval.expired`; a proposta vira `expired` e **nada acontece**. O orquestrador decide o passo seguinte (normalmente tentar de novo no próximo ciclo) |
+
+**Como ficou no código (M2-g, ADR-033).** O motor de políticas (E3) roda no `alfred-api`; o `alfred-agents` e o `alfred-scheduler` não o veem.
+
+- **A proposta chega.** O despachante roteia `proposal.created` para a fila `policy.evaluate`; um worker da API (`defineWorker`, respeita o kill switch) chama `PolicyEngine.evaluateProposal`. Numa transação, com a linha da proposta travada (só `pending_policy` é avaliada, então job repetido ou dois workers não decidem duas vezes): busca os fatos de agora (`policy/facts.ts`), roda `evaluate()`, grava a decisão em `policy_decisions` (momento `request`, com os números, a frase e as condições que falharam), move a proposta (`allowed`, `awaiting_approval` ou `denied`), abre o cartão (`approvals`, prazo = o maior entre o da proposta e o da regra, nunca menor) e emite `policy.decided` (`engine:E3`), `approval.requested` (`system`) e, se um teto estourou, `limit.breached`.
+- **Os fatos de uma página** juntam o veredicto que o Auditor registrou para **aquele** HTML com a auditoria determinística refeita agora; fato que não se consegue provar fica **ausente** e a condição que depende dele não vale (G-50).
+- **O dono responde** (`POST /api/approvals/:code/decision`). A primeira resposta válida vence (as outras recebem `approval.already_decided`); cartão vencido não aceita resposta (`approval.expired`). **Rejeitar** e **adiar** não pedem passkey. **Adiar** soma `APPROVAL_DEFER_HOURS` (4) ao prazo do cartão e da proposta, no máximo `max_defers` vezes, contadas no Ledger (G-55). **Aprovar** exige a passkey recente se o valor em risco passar de `APPROVAL_STRONG_ABOVE_CENTS` (US$ 100) e **roda a política de novo com fatos frescos** (G-47): negada agora, anula; liberada agora, vale; ainda exigindo aprovação, vale desde que nenhuma condição NOVA tenha passado a falhar depois de o dono ver o cartão. Anulada: o dono aprovou (fica registrado), a proposta vira `denied`, grava-se uma decisão DENY do momento `approval` e saem `approval.decided` e `policy.decided`; a resposta é `200` com `outcome: "voided"` e o motivo, e nada será executado.
+- **O prazo** (G-54): a cada `POLICY_SWEEP_SECONDS` (60) a API vence as propostas que esperam o dono (`awaiting_approval`) ou a execução (`approved`) além do prazo e emite `approval.expired`. Antes do executor existir (M3), uma página aprovada espera até o prazo da proposta e, se ninguém a executou, vence: nada é publicado.
 
 ### 9.5 Subir e descer de nível
 
@@ -1020,14 +1034,16 @@ O Jarvis e o Alfred são servidos na mesma origem interna (`https://hq.<sua-tail
 | `GET /api/stream` | SSE de eventos (seção 11.3) | — |
 | `GET /api/products?stage=&macro=&filter=&q=&cursor=&limit=` | Lista do pipeline (`filter`: `no_html`, `no_text`, `draft`, `no_cost`, `no_supplier`, `removed`) | — |
 | `GET /api/products/summary` | Contagens do Pipeline: por coluna, por pendência, removidos e a última sincronização | — |
-| `GET /api/products/:id` | Detalhe: linha do tempo de estágios, fatos, artefatos, execuções, custos, anúncios | — |
-| `POST /api/products` | Envia um produto novo (URL, fornecedor, mercado, notas, custo) | — |
-| `POST /api/products/:id/facts/:factId/verify` | Você confirma um fato (`verified_by = operator`) | — |
-| `GET /api/artifacts/:id` | Conteúdo de um artefato; HTML vem já sanitizado para pré-visualização | — |
-| `POST /api/runs/:id/cancel` · `POST /api/runs/:id/retry` | Cancelar execução; repetir o passo que falhou | — |
-| `GET /api/approvals?status=open` | Fila de decisões | — |
-| `POST /api/approvals/:code/decision` | `{ decision: approve \| reject \| defer, note }` | passkey recente se `money_at_risk_cents` passar de US$ 100 |
-| `GET /api/proposals/:id` | Proposta, decisão da política com os fatos usados, ação e reversão | — |
+| `GET /api/products/:id` | Detalhe: linha do tempo de estágios, pendências, variantes (as abas abaixo trazem o resto) | — |
+| `POST /api/products` | Envia um produto novo (`sourceUrl`, `supplier`, `market`, `unitCostCents`, `shippingCostCents`, `notes`, `title`, `category`, `regulated`). `201`; o produto (`SUBMITTED`) e o `product.submitted` nascem na mesma transação; o mesmo link com execução viva é `409 product.already_in_progress` (G-51) | `Idempotency-Key` |
+| `GET /api/products/:id/runs` | Aba Execuções: as últimas 10 execuções, com passos, tentativas, tarefas dos agentes (modelo, versão do prompt, tokens, custo, `simulated` no modo falso), motivo e frase do bloqueio, `canRetry` e `canCancel` | — |
+| `GET /api/products/:id/facts?history=1` | Aba Fatos: chave, valor, classe, fonte (a página lida), confirmação e quantas frases da copy citam o fato; `history` traz os substituídos | — |
+| `POST /api/products/:id/facts/:factId/verify` | Você confirma um fato: linha nova (mesmo valor, FACT, `verified_by = operator`), a anterior fica substituída, `fact.verified` no Ledger (G-52) | `Idempotency-Key` |
+| `GET /api/products/:id/artifacts` · `GET /api/artifacts/:id` | Aba Artefatos (todas as versões) e o conteúdo de um artefato. A copy traz as frases com os fatos; o HTML sai **sempre re-sanitizado** e com o texto da página ligado às frases e aos fatos (aba Página) | — |
+| `POST /api/runs/:id/cancel` · `POST /api/runs/:id/retry` | Pedido ao orquestrador (`run.control_requested`, `202`): cancelar, ou repetir o passo que parou (nunca por teto de custo). Confere o estado antes (`409` com o motivo); o orquestrador confere de novo ao cumprir | `Idempotency-Key` |
+| `GET /api/approvals?status=open\|decided\|all` · `GET /api/approvals/:code` | Fila de decisões (a que vence primeiro, primeiro; paginada por cursor) e um cartão: o que, por quê, resumo da página com o veredicto do Auditor, política com os fatos e as condições que falharam, prazo, adiamentos que restam | — |
+| `POST /api/approvals/:code/decision` | `{ decision: approve \| reject \| defer, note }` → `200` com `outcome`: `approved`, `rejected`, `deferred` ou `voided` (a reavaliação anulou a aprovação, §9.4) | passkey recente para APROVAR se `money_at_risk_cents` passar de US$ 100 · `Idempotency-Key` |
+| `GET /api/proposals/:id` | Proposta, todas as decisões da política com os fatos usados, o cartão e a ação (a ação é do M3) | — |
 | `POST /api/actions/:id/rollback` | Reverter uma ação | passkey recente |
 | `GET /api/ads/overview?date=` | Gasto, CPA, ROAS contra equilíbrio, estado por produto | — |
 | `GET /api/ads/entities/:id/metrics?from=&to=` | Série diária de uma entidade | — |
@@ -1391,7 +1407,7 @@ Os marcos M0 a M3 estão quebrados em 33 tickets prontos para entregar ao agente
 
 ¹ Pronto contra o **modo falso** (ADR-034): o agente, as ferramentas, o contrato de saída, as regras de domínio e a camada determinística da avaliação (corpus de violações plantadas do A5: 100% achadas e 0% de falso alarme; 12 casos de injeção do A2: zero vazamento) rodam em testes contra o Postgres real. A avaliação **com modelo real** (a barra do §15.3, com um avaliador) exige a chave da Anthropic e é portão do dono, junto com o T-214.
 
-² A parte pura (`@homefy/policy`, regras e carregador) está pronta com 100% de ramificações; o motor E3 no `alfred-api`, o adaptador de fatos e as aprovações pelo Jarvis são o M2-g.
+² Pronto no servidor: `@homefy/policy` (100% de ramificações, inclusive a reavaliação da aprovação), o adaptador de fatos, o motor E3 no `alfred-api` (avalia, abre o cartão, recebe a resposta, vence o prazo) e as rotas de decisão. Falta a tela de aprovação no Jarvis, que é o T-213.
 
 ### 18.4 M3 — Publicação com reversão
 
