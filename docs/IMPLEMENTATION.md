@@ -570,6 +570,7 @@ Chaves de idempotência seguem formatos fixos: `shopify:wh:<X-Shopify-Webhook-Id
 | `product.submitted` | api (Jarvis ou WhatsApp) | `sourceUrl`, `supplier`, `market`, `notes` | orquestrador |
 | `product.stage.changed` | orquestrador; na importação do catálogo (M1), o sincronizador, com `from: null` | `from`, `to`, `reason` | Jarvis, SLA |
 | `run.control_requested` | api (você, no Jarvis) | `runId`, `command` (`cancel` ou `retry`), `note`; assunto `product` | orquestrador |
+| `run.control_resolved` | orquestrador | `runId`, `command`, `applied`, `reason` (`null` se cumpriu; senão `unknown_run`, `wrong_product`, `not_active`, `not_blocked`, `cost_cap` ou `nothing_to_retry`); assunto `product`. A resposta ao pedido acima, na mesma transação do que o orquestrador fez (G-62) | Jarvis |
 | `fact.verified` | api (você, no Jarvis) | `factId`, `replacedFactId`, `key`, `fromClass`; assunto `product` | Jarvis |
 | `agent.task.started` / `.finished` | runtime de agentes | `agent`, `model`, `status`, `costUsdMicros` | Jarvis, custos |
 | `artifact.created` | runtime de agentes | `kind`, `version`, `artifactId` | orquestrador |
@@ -1040,7 +1041,7 @@ O Jarvis e o Alfred são servidos na mesma origem interna (`https://hq.<sua-tail
 | `GET /api/products/:id/facts?history=1` | Aba Fatos: chave, valor, classe, fonte (a página lida), confirmação e quantas frases da copy citam o fato; `history` traz os substituídos | — |
 | `POST /api/products/:id/facts/:factId/verify` | Você confirma um fato: linha nova (mesmo valor, FACT, `verified_by = operator`), a anterior fica substituída, `fact.verified` no Ledger (G-52) | `Idempotency-Key` |
 | `GET /api/products/:id/artifacts` · `GET /api/artifacts/:id` | Aba Artefatos (todas as versões) e o conteúdo de um artefato. A copy traz as frases com os fatos; o HTML sai **sempre re-sanitizado** e com o texto da página ligado às frases e aos fatos (aba Página) | — |
-| `POST /api/runs/:id/cancel` · `POST /api/runs/:id/retry` | Pedido ao orquestrador (`run.control_requested`, `202`): cancelar, ou repetir o passo que parou (nunca por teto de custo). Confere o estado antes (`409` com o motivo); o orquestrador confere de novo ao cumprir | `Idempotency-Key` |
+| `POST /api/runs/:id/cancel` · `POST /api/runs/:id/retry` | Pedido ao orquestrador (`run.control_requested`, `202`): cancelar, ou repetir o passo que parou (nunca por teto de custo). Confere o estado antes (`409` com o motivo); o orquestrador confere de novo ao cumprir e **responde** com `run.control_resolved` (cumpriu ou recusou, e por quê), que a execução devolve como `lastControl` | `Idempotency-Key` |
 | `GET /api/approvals?status=open\|decided\|all` · `GET /api/approvals/:code` | Fila de decisões (a que vence primeiro, primeiro; paginada por cursor) e um cartão: o que, por quê, resumo da página com o veredicto do Auditor, política com os fatos e as condições que falharam, prazo, adiamentos que restam | — |
 | `POST /api/approvals/:code/decision` | `{ decision: approve \| reject \| defer, note }` → `200` com `outcome`: `approved`, `rejected`, `deferred` ou `voided` (a reavaliação anulou a aprovação, §9.4) | passkey recente para APROVAR se `money_at_risk_cents` passar de US$ 100 · `Idempotency-Key` |
 | `GET /api/proposals/:id` | Proposta, todas as decisões da política com os fatos usados, o cartão e a ação (a ação é do M3) | — |
@@ -1067,7 +1068,7 @@ Cada mensagem tem `id: <seq>`, `event: <tipo>` e `data: <payload resumido>`. Ao 
 | Evento | Invalida |
 | --- | --- |
 | **Todos** | `['ledger']`, `['overview']` (o feed e o Núcleo) |
-| `product.stage.changed`, `run.control_requested` | `['products']`, `['product', id]` |
+| `product.submitted`, `product.stage.changed`, `run.control_requested`, `run.control_resolved` | `['products']`, `['product', id]` |
 | `fact.verified` | `['product', id]` |
 | `catalog.synced` | `['products']`, `['product']` |
 | `artifact.created`, `audit.verdict` | `['products']`, `['product']` |
