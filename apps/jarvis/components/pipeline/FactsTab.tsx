@@ -1,6 +1,7 @@
 'use client';
 
 import type { FactView } from '@homefy/contracts';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { errorMessage } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
@@ -123,7 +124,7 @@ export function FactsTab({ productId }: { productId: string }) {
         </div>
       )}
 
-      <p role="status" aria-live="polite" className="text-sm text-ok" data-testid="facts-status">
+      <p role="status" aria-live="polite" className="text-sm" data-testid="facts-status">
         {confirmed}
       </p>
       {verify.isError ? (
@@ -191,7 +192,8 @@ function FactRow({
         {replaced ? (
           <span className="text-xs">substituído</span>
         ) : fact.verifiedBy ? (
-          <span data-testid="fact-confirmed" className="text-xs text-ok">
+          <span data-testid="fact-confirmed" className="inline-flex items-center gap-1 text-xs">
+            <Check aria-hidden className="size-3.5 text-ok" />
             confirmado por você
             {fact.verifiedAt ? ` · ${formatDateTime(fact.verifiedAt)}` : ''}
           </span>

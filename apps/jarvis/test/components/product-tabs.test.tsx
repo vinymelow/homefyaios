@@ -802,6 +802,88 @@ describe('aba Execuções', () => {
     expect(screen.queryByTestId('run-confirm-panel')).toBeNull();
   });
 
+  it('a resposta do orquestrador ao pedido aparece na execução: cumprido, ou recusado com o porquê (G-62)', async () => {
+    mockApi({
+      [`GET /api/products/${ID}`]: () => detail(),
+      [`GET /api/products/${ID}/runs`]: () =>
+        json(200, {
+          items: [
+            runView({
+              state: 'cancelled',
+              canCancel: false,
+              lastControl: {
+                command: 'cancel',
+                applied: true,
+                reason: null,
+                at: '2026-10-10T11:30:00.000Z',
+              },
+            }),
+            runView({
+              state: 'running',
+              lastControl: {
+                command: 'retry',
+                applied: false,
+                reason: 'not_blocked',
+                at: '2026-10-10T11:40:00.000Z',
+              },
+            }),
+            runView({ state: 'done', canCancel: false }),
+          ],
+        }),
+    });
+    setup({ initialTab: 'execucoes' });
+
+    const answers = await screen.findAllByTestId('run-last-control');
+    expect(answers).toHaveLength(2); // a execução que nunca recebeu pedido não mostra nada
+    expect(answers[0]).toHaveAttribute('data-applied', 'true');
+    expect(answers[0]).toHaveTextContent('Seu último pedido (cancelar) em');
+    expect(answers[0]).toHaveTextContent('12:30'); // 11:30 UTC = 12:30 em Lisboa
+    expect(answers[0]).toHaveTextContent('cumprido.');
+    expect(answers[1]).toHaveAttribute('data-applied', 'false');
+    expect(answers[1]).toHaveTextContent('Seu último pedido (repetir)');
+    expect(answers[1]).toHaveTextContent('recusado, porque a execução não está bloqueada.');
+  });
+
+  it('"pedido enviado" vale só até o orquestrador responder: quando a resposta chega, ela toma o lugar do aviso', async () => {
+    const run = runView({ state: 'blocked', canRetry: true });
+    let answered = false;
+    mockApi({
+      [`GET /api/products/${ID}`]: () => detail(),
+      [`GET /api/products/${ID}/runs`]: () =>
+        json(200, {
+          items: [
+            answered
+              ? {
+                  ...run,
+                  state: 'running',
+                  canRetry: false,
+                  lastControl: {
+                    command: 'retry',
+                    applied: true,
+                    reason: null,
+                    at: '2026-10-10T12:00:05.000Z',
+                  },
+                }
+              : run,
+          ],
+        }),
+      [`POST /api/runs/${run.id}/retry`]: () =>
+        json(202, { runId: run.id, command: 'retry', eventId: uid() }),
+    });
+    const { user, client } = setup({ initialTab: 'execucoes' });
+
+    await user.click(await screen.findByTestId('run-retry'));
+    await user.click(screen.getByTestId('run-confirm'));
+    expect(await screen.findByTestId('run-sent')).toBeInTheDocument();
+    expect(screen.queryByTestId('run-last-control')).toBeNull();
+
+    // O orquestrador cumpriu (o SSE relê a consulta): a resposta substitui o "enviado".
+    answered = true;
+    await client.invalidateQueries({ queryKey: ['product', ID] });
+    expect(await screen.findByTestId('run-last-control')).toHaveTextContent('cumprido.');
+    expect(screen.queryByTestId('run-sent')).toBeNull();
+  });
+
   it('Cancelar: pede confirmação e nunca envia sozinho; "Voltar" desarma', async () => {
     const run = runView({ state: 'running', canCancel: true });
     const api = mockApi({

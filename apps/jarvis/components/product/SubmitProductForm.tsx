@@ -61,7 +61,7 @@ export function SubmitProductForm({ onDone }: { onDone?: () => void }) {
           </span>
         </p>
         {done.missingUnitCost ? (
-          <p data-testid="submit-missing-cost" className="text-sm text-working">
+          <p data-testid="submit-missing-cost" className="text-sm">
             Sem o custo unitário o produto fica marcado e não entra em teste de anúncios. Você pode
             informar o custo depois.
           </p>
@@ -70,7 +70,6 @@ export function SubmitProductForm({ onDone }: { onDone?: () => void }) {
           <Link
             href={`/pipeline/${done.productId}`}
             data-testid="submit-open"
-            onClick={onDone}
             className="inline-flex h-10 items-center rounded-(--radius-control) border border-transparent bg-text px-4 text-sm font-medium text-bg hover:opacity-90 pointer-coarse:h-11"
           >
             Abrir o produto

@@ -230,14 +230,16 @@ describe('o modal (rota interceptada @modal/(.)submit)', () => {
     await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
   });
 
-  it('abrir o produto recém-enviado fecha o modal', async () => {
+  it('"Abrir o produto" é um link comum: ao navegar, a rota interceptada deixa de casar e o modal some sozinho', async () => {
     mockApi({ 'POST /api/products': () => json(201, created()) });
     const user = userEvent.setup();
     renderWithQuery(<SubmitDialog />);
 
     await fill(user);
     await user.click(screen.getByTestId('submit-send'));
-    await user.click(await screen.findByTestId('submit-open'));
-    await waitFor(() => expect(back).toHaveBeenCalled());
+    const open = await screen.findByTestId('submit-open');
+    expect(open).toHaveAttribute('href', `/pipeline/${PRODUCT_ID}`);
+    // Não fecha o diálogo por conta própria (um router.back() brigaria com a navegação do link).
+    expect(back).not.toHaveBeenCalled();
   });
 });

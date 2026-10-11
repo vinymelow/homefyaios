@@ -9,6 +9,8 @@ import { formatDateTime, formatMicroUsd } from '@/lib/format';
 import {
   AGENT_LABEL,
   ARTIFACT_KIND_LABEL,
+  CONTROL_COMMAND_LABEL,
+  CONTROL_REFUSAL_TEXT,
   failureLabel,
   formatDuration,
   RUN_STATE_LABEL,
@@ -76,10 +78,10 @@ function RunCard({ run, productId }: { run: RunView; productId: string }) {
           {simulated ? (
             <span
               data-testid="run-simulated"
-              className="inline-flex items-center gap-1 text-working"
+              className="inline-flex items-center gap-1 text-text"
               title="O modo falso roda os agentes sem chamar nenhum modelo real."
             >
-              <Info aria-hidden className="size-3.5" />
+              <Info aria-hidden className="size-3.5 text-working" />
               simulado
             </span>
           ) : null}
@@ -93,6 +95,32 @@ function RunCard({ run, productId }: { run: RunView; productId: string }) {
           className="rounded-(--radius-control) border border-border bg-surface-2 px-3 py-2 text-sm"
         >
           {run.blockMessage ?? `Parou: ${run.blockReason ?? 'motivo não informado'}.`}
+        </p>
+      ) : null}
+
+      {run.lastControl ? (
+        <p
+          role="status"
+          data-testid="run-last-control"
+          data-applied={run.lastControl.applied}
+          className="text-sm"
+        >
+          Seu último pedido ({CONTROL_COMMAND_LABEL[run.lastControl.command]}) em{' '}
+          <time dateTime={run.lastControl.at} className="num">
+            {formatDateTime(run.lastControl.at)}
+          </time>
+          :{' '}
+          {run.lastControl.applied ? (
+            <span className="font-medium">cumprido.</span>
+          ) : (
+            <span className="text-attention">
+              recusado, porque{' '}
+              {run.lastControl.reason
+                ? CONTROL_REFUSAL_TEXT[run.lastControl.reason]
+                : 'o orquestrador não deu o motivo'}
+              .
+            </span>
+          )}
         </p>
       ) : null}
 
@@ -181,7 +209,7 @@ function StepRow({ step }: { step: RunStepView }) {
               {task.model} · prompt {task.promptVersion}
               {task.numTurns !== null ? ` · ${task.numTurns} turnos` : ''}
             </span>
-            {task.simulated ? <span className="block text-working">simulado</span> : null}
+            {task.simulated ? <span className="block font-medium text-text">simulado</span> : null}
             {task.error ? <span className="block text-attention">{task.error}</span> : null}
           </>
         ) : (
@@ -219,10 +247,15 @@ function Controls({ run, productId }: { run: RunView; productId: string }) {
   const stale = useJarvisStore(selectIsStale);
   const [armed, setArmed] = useState<'retry' | 'cancel' | null>(null);
   const [note, setNote] = useState('');
-  const [sent, setSent] = useState<'retry' | 'cancel' | null>(null);
+  // O pedido enviado e a resposta que já existia quando ele saiu: o aviso "enviado" vale até chegar uma resposta NOVA do
+  // orquestrador (`run.lastControl` mudar), sem depender de relógio.
+  const [sent, setSent] = useState<{ command: 'retry' | 'cancel'; previous: string | null } | null>(
+    null,
+  );
   const noteId = useId();
+  const waiting = sent !== null && (run.lastControl?.at ?? null) === sent.previous;
 
-  if (!run.canRetry && !run.canCancel) return null;
+  if (!run.canRetry && !run.canCancel && !waiting) return null;
 
   function send() {
     if (!armed) return;
@@ -231,7 +264,7 @@ function Controls({ run, productId }: { run: RunView; productId: string }) {
       { runId: run.id, command, note: note.trim() },
       {
         onSuccess: () => {
-          setSent(command);
+          setSent({ command, previous: run.lastControl?.at ?? null });
           setArmed(null);
           setNote('');
         },
@@ -305,9 +338,9 @@ function Controls({ run, productId }: { run: RunView; productId: string }) {
         </div>
       ) : null}
 
-      {sent ? (
-        <p role="status" data-testid="run-sent" className="text-sm text-ok">
-          {COMMAND_TEXT[sent].done}
+      {sent && waiting ? (
+        <p role="status" data-testid="run-sent" className="text-sm">
+          {COMMAND_TEXT[sent.command].done}
         </p>
       ) : null}
       {control.isError ? (

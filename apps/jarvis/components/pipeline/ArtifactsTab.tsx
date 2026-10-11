@@ -84,7 +84,7 @@ function ArtifactRow({
           <span>{ARTIFACT_STATUS_LABEL[item.status]}</span>
           {item.agent ? <span>{AGENT_LABEL[item.agent]}</span> : null}
           <span className="num">{formatDateTime(item.createdAt)}</span>
-          {item.simulated ? <span className="text-working">simulado</span> : null}
+          {item.simulated ? <span className="font-medium text-text">simulado</span> : null}
         </span>
       </button>
     </li>

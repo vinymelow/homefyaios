@@ -74,11 +74,8 @@ export function PageTab({
           ))}
         </select>
         {chosen.simulated ? (
-          <span
-            data-testid="page-simulated"
-            className="inline-flex items-center gap-1 text-xs text-working"
-          >
-            <Info aria-hidden className="size-3.5" />
+          <span data-testid="page-simulated" className="inline-flex items-center gap-1 text-xs">
+            <Info aria-hidden className="size-3.5 text-working" />
             Modo falso: nenhum modelo real escreveu esta página.
           </span>
         ) : null}

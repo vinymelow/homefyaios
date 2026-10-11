@@ -1,4 +1,8 @@
 // @vitest-environment jsdom
+/**
+ * O documento do `srcdoc` da pré-visualização: o HTML vem de conteúdo de fora e roda isolado. INV-004: imagens viram quadros
+ * com o texto alternativo (o Jarvis não carrega conteúdo de terceiros) e links perdem o destino.
+ */
 import { describe, expect, it } from 'vitest';
 import { PREVIEW_WIDTHS, previewDocument } from '../lib/page-preview';
 
