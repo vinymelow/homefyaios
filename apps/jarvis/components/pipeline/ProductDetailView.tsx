@@ -3,26 +3,54 @@
 import type { ProductDetail } from '@homefy/contracts';
 import { ArrowLeft, CheckCircle2, CircleAlert } from 'lucide-react';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { actorLabel, describeEvent } from '@/lib/describe-event';
 import { formatCents, formatDateTime } from '@/lib/format';
 import { FLAG_EXPLANATION, FLAG_LABEL, MACRO_LABEL, SHOPIFY_STATUS_LABEL } from '@/lib/pipeline';
+import { PRODUCT_TABS, type ProductTab } from '@/lib/product-tabs';
 import { selectIsStale, useJarvisStore } from '@/lib/store';
 import { ApiError } from '@/lib/api';
 import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
+import { Tabs } from '../ui/tabs';
+import { ArtifactsTab } from './ArtifactsTab';
+import { FactsTab } from './FactsTab';
+import { PageTab } from './PageTab';
 import { useProductDetail } from './queries';
+import { RunsTab } from './RunsTab';
 import { StageBadge } from './StageBadge';
+
+/** Mantém `?aba=` (e a versão da página) na URL sem navegar: o link da aba aberta pode ser copiado e recarregado. */
+function syncUrl(tab: ProductTab, versionId: string | null): void {
+  const params = new URLSearchParams();
+  if (tab !== 'geral') params.set('aba', tab);
+  if (tab === 'pagina' && versionId) params.set('versao', versionId);
+  const query = params.toString();
+  window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
+}
 
 const dash = (value: ReactNode | null | undefined): ReactNode =>
   value === null || value === undefined || value === '' ? '—' : value;
 
-/** O detalhe do produto (§13.2). No M1: o espelho da Shopify, as pendências, as variantes e a linha do tempo do Ledger. */
-export function ProductDetailView({ id }: { id: string }) {
+/**
+ * O detalhe do produto (§13.2), em abas: Visão geral (o espelho da Shopify, as pendências, as variantes e a linha do tempo do
+ * Ledger), Página, Fatos, Artefatos e Execuções. Cada aba busca os seus dados só quando abre.
+ */
+export function ProductDetailView({
+  id,
+  initialTab = 'geral',
+  versionId = null,
+}: {
+  id: string;
+  initialTab?: ProductTab;
+  /** A versão do HTML que o link pediu (o cartão da decisão aponta para a que está sendo decidida). */
+  versionId?: string | null;
+}) {
   const detail = useProductDetail(id);
   const stale = useJarvisStore(selectIsStale);
+  const [tab, setTab] = useState<ProductTab>(initialTab);
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 p-4">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 p-4">
       <Link
         href="/pipeline"
         className="inline-flex w-fit items-center gap-1.5 text-sm text-dim hover:text-text pointer-coarse:min-h-11 pointer-coarse:items-center"
@@ -47,14 +75,31 @@ export function ProductDetailView({ id }: { id: string }) {
           <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
         )
       ) : (
-        <Loaded product={detail.data} />
+        <Loaded
+          product={detail.data}
+          tab={tab}
+          versionId={versionId}
+          onTab={(next) => {
+            setTab(next);
+            syncUrl(next, versionId);
+          }}
+        />
       )}
     </div>
   );
 }
 
-function Loaded({ product }: { product: ProductDetail }) {
-  const pending = product.flags.filter((flag) => flag !== 'removed');
+function Loaded({
+  product,
+  tab,
+  versionId,
+  onTab,
+}: {
+  product: ProductDetail;
+  tab: ProductTab;
+  versionId: string | null;
+  onTab: (tab: ProductTab) => void;
+}) {
   return (
     <>
       <header className="flex flex-col gap-2">
@@ -82,6 +127,28 @@ function Loaded({ product }: { product: ProductDetail }) {
         ) : null}
       </header>
 
+      <Tabs label="Seções do produto" tabs={PRODUCT_TABS} active={tab} onChange={onTab}>
+        {tab === 'geral' ? (
+          <Overview product={product} />
+        ) : tab === 'pagina' ? (
+          <PageTab productId={product.id} versionId={versionId} hasShopifyHtml={product.hasHtml} />
+        ) : tab === 'fatos' ? (
+          <FactsTab productId={product.id} />
+        ) : tab === 'artefatos' ? (
+          <ArtifactsTab productId={product.id} />
+        ) : (
+          <RunsTab productId={product.id} />
+        )}
+      </Tabs>
+    </>
+  );
+}
+
+/** A Visão geral: o que o M1 já mostrava (o espelho da Shopify, as pendências, as variantes, a linha do tempo). */
+function Overview({ product }: { product: ProductDetail }) {
+  const pending = product.flags.filter((flag) => flag !== 'removed');
+  return (
+    <div className="flex flex-col gap-5">
       <section aria-labelledby="pendencias" className="flex flex-col gap-2">
         <h2 id="pendencias" className="text-base font-medium">
           Pendências
@@ -214,7 +281,7 @@ function Loaded({ product }: { product: ProductDetail }) {
           </ol>
         )}
       </section>
-    </>
+    </div>
   );
 }
 
