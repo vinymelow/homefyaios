@@ -153,11 +153,11 @@ homefy-ai-os/
 | Processo | Faz | Segredos que recebe | Nunca recebe |
 | --- | --- | --- | --- |
 | `alfred-api` | Rotas HTTP, webhooks, SSE, auth, criação de chamadas de voz | Banco, client secret Shopify (HMAC), segredo do webhook Evolution, chave Ultravox, sessão | Tokens de escrita |
-| `alfred-agents` | Executa agentes A1–A8 e motores E1–E3 | Banco (papel `agents_rw` restrito), chave Anthropic, tokens **de leitura** (Shopify, Meta, Apify) | Qualquer token de escrita |
+| `alfred-agents` | Executa agentes A1–A8 (desde o M2: A1 a A5) e motores E1–E3 | Banco (papel `agents_rw` restrito), chave Anthropic (só com `CONNECTORS_MODE=real`), tokens **de leitura** (Shopify, Meta, Apify) | Qualquer token de escrita |
 | `alfred-executor` | Executa propostas aprovadas | Banco (papel `executor_rw`), tokens de escrita Shopify, Meta, TikTok, Klaviyo, Evolution, vídeo, R2 | Chave Anthropic (não roda LLM) |
 | `alfred-scheduler` | Despacha o Ledger, dispara jobs agendados e, desde o M1 (ADR-032), sincroniza o catálogo da Shopify e o reconcilia à noite | Banco (papel `scheduler_rw`), token **de leitura** da Shopify | Tokens de escrita (qualquer variável `*_WRITE` derruba o boot) |
 
-Regra de implementação crítica: o Agent SDK inicia um subprocesso e, por padrão, ele herda o ambiente do processo pai. Em `agents/runtime.ts`, toda chamada `query()` passa `env` explícito contendo só `PATH`, `HOME` e `ANTHROPIC_API_KEY`. Um teste automatizado falha o build se qualquer variável terminada em `_WRITE` existir no ambiente do processo de agentes.
+Regra de implementação crítica: o Agent SDK inicia um subprocesso e, por padrão, ele herda o ambiente do processo pai. Em `agents/runner.sdk.ts` (a única chamada a `query()` do repositório; `agents/runtime.ts` fala com ela pela porta `AgentRunner`, ADR-034), toda chamada passa `env` explícito contendo só `PATH`, `HOME` e `ANTHROPIC_API_KEY`. O teste `test/security/agents-env.test.ts` falha o build se isso deixar de valer ou se qualquer variável terminada em `_WRITE` existir no ambiente do processo de agentes (o boot também a recusa).
 
 ### 4.3 Variáveis de ambiente
 
@@ -169,8 +169,9 @@ Regra de implementação crítica: o Agent SDK inicia um subprocesso e, por padr
 | `SESSION_SECRET`, `WEBAUTHN_RP_ID` | api | sessão e passkey |
 | `TZ_STORE`, `TZ_OPERATOR` | todos | `America/Denver`, `Europe/Lisbon` |
 | `CONNECTORS_MODE` | todos | `fake` (padrão), `record` ou `real`; `real` só em staging e produção, e produção o exige (INV-013) |
-| `ANTHROPIC_API_KEY` | agents | nunca no executor |
+| `ANTHROPIC_API_KEY` | agents | nunca no executor; obrigatória só com `CONNECTORS_MODE=real` (no modo falso o `alfred-agents` não fala com nenhum modelo, ADR-034) |
 | `AGENT_MODEL_A1` … `AGENT_MODEL_A8` | agents | `haiku`, `sonnet` ou `opus` |
+| `AGENT_MAX_TURNS_<id>`, `AGENT_BUDGET_USD_<id>`, `AGENT_TIMEOUT_SECONDS_<id>`, `AGENT_MAX_FETCHES_<id>` | agents | turnos (1 a 60), teto da tarefa em dólares (`0.40`, de 0.000001 a 10, lido sem ponto flutuante), prazo (10 a 900 s) e páginas de fora que a tarefa pode ler (0 a 30); os valores iniciais são os da §8.2. O teto da tarefa e o `max_cost_usd` do playbook são independentes: a execução para em `cost_cap` ao atingir o do playbook |
 | `SHOPIFY_SHOP_DOMAIN`, `SHOPIFY_API_VERSION` | api, scheduler, agents, executor | `<loja>.myshopify.com`, `2026-10`; com `CONNECTORS_MODE=real` as duas são obrigatórias e a versão só pode ser a fixada (INV-007) |
 | `SHOPIFY_CLIENT_SECRET` | api | verificação HMAC dos webhooks; fora do ambiente local é obrigatório, com 16 caracteres ou mais, e o segredo de desenvolvimento é recusado |
 | `SHOPIFY_TOKEN_READ` / `SHOPIFY_TOKEN_WRITE` | scheduler (e agents, a partir do M2) / executor | escopos separados, em **dois apps** da Shopify (Q-06): o leitor recusa um token com qualquer escopo `write_*` |
@@ -599,7 +600,7 @@ O orquestrador é uma função pequena e idempotente, `advance(runId)`, que lê 
 ```yaml
 # knowledge/playbooks/PLB-SALES-001.yaml
 id: PLB-SALES-001
-version: 1.2.0
+version: 1.1.0
 subject: product
 trigger: { event: product.submitted }
 sla_minutes: 60
@@ -610,6 +611,11 @@ steps:
     agent: A1
     stage: INTELLIGENCE
     output: intel_brief
+    branches:                      # a decisão do A1 (campo `decision`): só TEST segue sozinho
+      TEST: research
+      KIT_ONLY: block
+      ASK_OWNER: block
+      REJECT: block
     on: { invalid_output: retry_once, budget_exceeded: block, error: retry }
   - key: research
     kind: agent
@@ -623,6 +629,9 @@ steps:
     stage: COPY
     needs: [intel, research]
     output: copy
+    branches:                      # o status do A3 (campo `status`): fatos insuficientes param a execução
+      OK: page
+      THIN_FACTS: block
   - key: page
     kind: agent
     agent: A4
@@ -651,6 +660,8 @@ steps:
 ```
 
 O carregador (`orchestrator/playbook-loader.ts`) valida cada arquivo com zod no boot, rejeita referências a passos ou agentes inexistentes, detecta ciclos sem limite (`goto` sem `max`) e calcula o hash SHA-256 do conteúdo. Cada execução grava `playbook_version` e `playbook_hash`; mudar um playbook nunca altera execuções em andamento.
+
+**Ramos por rótulo (G-36).** `branches` é indexado pelo **rótulo** que a saída do agente carrega, e o rótulo e o campo que o traz estão no contrato do agente (`AGENT_OUTPUTS` em `packages/contracts/src/agents`): A1 devolve `decision` (`TEST`, `KIT_ONLY`, `ASK_OWNER`, `REJECT`), A3 devolve `status` (`OK`, `THIN_FACTS`), A5 devolve `verdict` (`PASS`, `REWORK`, `BLOCK`); A2 e A4 não têm rótulo e seguem o passo seguinte. O carregador exige que todo passo de um agente com rótulos diga o que fazer em **todos** eles (um playbook que esquece `ASK_OWNER` não sobe). Só `TEST` e `OK` seguem sozinhos; os demais terminam em `BLOCKED` com o motivo (`decision_reject`, `decision_ask_owner`, `decision_kit_only`, `thin_facts`, `audit_block`, `rework_limit`) e uma frase em português para o dono (`orchestrator/outcome-text.ts`), porque o padrão seguro é parar (INV-011) e nenhum dólar de IA se gasta num produto que o analista recusou.
 
 ### 7.2 Tipos de passo
 
@@ -712,7 +723,7 @@ Cada tarefa de agente é uma execução isolada de `query()` do Claude Agent SDK
 ### 8.1 Como uma tarefa roda
 
 ```ts
-// apps/alfred/src/agents/runtime.ts (núcleo)
+// apps/alfred/src/agents/runner.sdk.ts (a chamada ao SDK; o ciclo da tarefa, em agents/runtime.ts, está logo abaixo do bloco)
 import { query, createSdkMcpServer } from '@anthropic-ai/claude-agent-sdk';
 
 export async function runAgent(def: AgentDef, input: unknown, ctx: TaskCtx): Promise<AgentResult> {
@@ -728,7 +739,7 @@ export async function runAgent(def: AgentDef, input: unknown, ctx: TaskCtx): Pro
       systemPrompt: await prompts.load(def.id, def.promptVersion),
       model: env(`AGENT_MODEL_${def.id}`) ?? def.defaultModel,
       fallbackModel: def.fallbackModel,
-      tools: def.builtinTools,                       // [] para quase todos; A1/A2 recebem ['WebSearch','WebFetch']
+      tools: def.builtinTools,                       // [] para todos, menos o A2, que recebe ['WebSearch'] (G-37: a leitura de página é a `fetch_page`)
       mcpServers: { alfred: server },
       strictMcpConfig: true,                         // ignora .mcp.json e conectores externos
       allowedTools: def.allowedToolNames,            // nomes exatos, ex.: 'mcp__alfred__get_facts'
@@ -753,22 +764,33 @@ export async function runAgent(def: AgentDef, input: unknown, ctx: TaskCtx): Pro
 
 `finalize` mapeia o resultado assim: `subtype: 'success'` com `structured_output` válido vira artefato; `error_max_structured_output_retries` vira `invalid_output`; `error_max_budget_usd` vira `budget_exceeded`; `error_max_turns` e `error_during_execution` viram `error`. Em todos os casos, `total_cost_usd` (estimativa do SDK) é convertido em micro-dólares e gravado em `agent_tasks` e `cost_ledger`. Uma vez por mês, o job de reconciliação compara a soma com o consumo no Console da Anthropic e alerta se a diferença passar de 10%.
 
+**Como ficou no código (M2-f, ADR-034).** O bloco acima é a forma da chamada; o ciclo da tarefa tem quatro peças:
+
+- **Porta `AgentRunner`.** `runner.sdk.ts` é o adaptador de verdade (só com `CONNECTORS_MODE=real` e a chave; o SDK é carregado dinamicamente e fica fora do pacote). `runner.fake.ts` é o padrão: roteiros determinísticos A1 a A5 (`agents/fake/*`) que usam as **mesmas** ferramentas, com custo e uso simulados e `sdk_session_id` nulo (é assim que o Jarvis marca uma execução falsa). O modo falso nunca é montado com `CONNECTORS_MODE=real` (INV-013).
+- **Prompts com versão.** O prompt de cada agente é o corpo da ficha + as skills + o conhecimento declarado; o SHA-256 do conjunto é o `prompt_version` gravado na tarefa, e `.claude/prompts.lock.json` o trava: mudar prompt, skill ou conhecimento sem regravar o lock (`alfred prompts --write`) impede o boot (§8.4).
+- **Ciclo em `runtime.ts`.** (1) Confere se a tarefa já terminou, está em andamento dentro do prazo ou ficou velha (idade pelo relógio do banco). (2) Insere `agent_tasks` em `running` e emite `agent.task.started`. (3) Roda o `AgentRunner` com prazo e orçamento. (4) Julga a saída: schema zod do contrato (INV-005) e os validadores de domínio (`agents/validators.ts`). (5) Grava numa **única transação** a tarefa, o `cost_ledger`, o artefato (versão por trava consultiva), os fatos (`planFacts`), as frases de `copy_claims` e os eventos. Falha do trabalho (`invalid_output`, `budget_exceeded`, `error`) é tarefa terminada com esse estado e quem decide é o orquestrador (§7.4); o job do pg-boss só falha por defeito de infraestrutura. Estouro de orçamento depois de um sucesso vira `budget_exceeded` e nada é guardado.
+- **Salvaguardas no runtime.** A classe de cada fato é um pedido do agente; o runtime só concede `FACT` quando a tarefa leu a página que o sustenta (G-39). O veredicto do A5 é sempre cruzado com `auditPage` e fica com o pior dos dois (G-43). O HTML do A4 nunca é guardado cru: passa pelo sanitizador e `bytes`, `sections` e o relatório são recalculados (G-44).
+
+Um processo roda uma tarefa por vez; o paralelismo são réplicas do serviço (G-42).
+
 ### 8.2 Definição de cada agente
 
 Os valores de modelo, turnos e orçamento são os iniciais e ficam em configuração.
 
 | Agente | Modelo inicial | Turnos | Teto por tarefa | Ferramentas | Saída |
 | --- | --- | --- | --- | --- | --- |
-| A1 Analista de Produto | `sonnet` | 12 | US$ 0,40 | `WebFetch`; `get_submission`, `get_supplier`, `list_product_media` | `IntelBrief` |
-| A2 Pesquisador de Mercado | `sonnet` | 25 | US$ 0,80 | `WebSearch`, `WebFetch`; `get_intel_brief`, `apify_run` (só atores da lista permitida, só leitura) | `EvidencePack` |
-| A3 Estrategista e Redator | `opus` | 8 | US$ 0,60 | `get_intel_brief`, `get_evidence_pack`, `list_facts`, `get_brand_rules`, `get_category_rules`, `search_lessons` | `CopyDoc` |
-| A4 Construtor de Página | `sonnet` | 10 | US$ 0,40 | `get_copy`, `list_components`, `get_theme_spec`, `validate_html` | `HtmlFragment` |
-| A5 Auditor | `opus` | 10 | US$ 0,50 | `get_html`, `get_copy`, `list_facts`, `get_forbidden_claims`, `check_claims`, `get_shopify_product` | `AuditVerdict` |
+| A1 Analista de Produto | `sonnet` | 12 | US$ 0,40 | `fetch_page`; `get_submission`, `list_facts`, `get_supplier`, `list_product_media`, `catalog_search`, `get_category_rules`, `get_shipping_policy` | `IntelBrief` |
+| A2 Pesquisador de Mercado | `sonnet` | 25 | US$ 0,80 | `WebSearch` (nativa), `fetch_page`; `get_intel_brief`, `list_facts`, `get_category_rules`, `apify_run` (só atores da lista permitida, só leitura) | `EvidencePack` |
+| A3 Estrategista e Redator | `opus` | 8 | US$ 0,60 | `get_intel_brief`, `get_evidence_pack`, `list_facts`, `get_active_offers`, `get_calendar`, `get_shipping_policy`, `get_returns_policy`, `get_christmas_cutoff`, `catalog_search`, `search_lessons` | `CopyDoc` |
+| A4 Construtor de Página | `sonnet` | 10 | US$ 0,40 | `get_copy`, `list_facts`, `list_product_media`, `list_components`, `get_theme_spec`, `get_shipping_policy`, `get_returns_policy`, `validate_html` | `HtmlFragment` |
+| A5 Auditor | `opus` | 10 | US$ 0,50 | `get_html`, `get_copy`, `list_facts`, `check_claims`, `audit_page`, `get_shopify_product`, `get_active_offers`, `get_shipping_policy`, `get_returns_policy`, `get_christmas_cutoff`, `validate_html` | `AuditVerdict` |
 | A6 Diretor de Criativos | `sonnet` | 12 | US$ 0,40 | `get_intel_brief`, `get_copy`, `list_product_media`, `search_lessons` | `CreativeBrief` |
 | A7 Estrategista de Anúncios | `opus` | 8 | US$ 0,40 | `get_copy`, `get_margin_envelope`, `list_creatives`, `get_ad_history` | `AdTestPlan` |
 | A8 Analista de Insights | `sonnet` | 20 | US$ 0,60 | `query_metrics`, `list_experiments`, `list_messages`, `propose_lesson` | `InsightReport` |
 
 Somando os tetos de A1 a A5, o pior caso de um lançamento é US$ 2,70, abaixo do `max_cost_usd: 3.00` do playbook. O custo real esperado é bem menor; o teto existe para cortar laços.
+
+**As colunas de A1 a A5 são o que o código entrega (G-37).** A lista fechada de cada agente está em `agents/tools/registry.ts` e `test/agents/tools.test.ts` a confere: uma ferramenta que não está na lista não existe para o agente, nem no SDK (`allowedTools`, hook `PreToolUse`) nem em `Toolbox.call`. Todas são somente-leitura e **sem argumento de produto**: o produto é o da tarefa, fixado pelo runtime (T-204). Quatro diferenças em relação ao rascunho original: `fetch_page` substitui o `WebFetch` nativo (a rede é travada contra SSRF, o agente recebe só o que o extrator tirou da página, nunca o HTML bruto, e cada página lida vira uma linha de `evidence`); a única ferramenta nativa liberada é o `WebSearch` do A2; as regras de marca e de frases proibidas vão no próprio prompt como conhecimento (ADR-029), por isso não há `get_brand_rules` nem `get_forbidden_claims`; e o A5 ganha `audit_page`, as verificações determinísticas que o runtime também roda por conta própria (G-43).
 
 Três ferramentas são determinísticas e merecem nota. `validate_html` roda o mesmo validador do Auditor (seção 10.1), para o A4 corrigir sozinho antes de entregar. `check_claims` compara cada frase de `copy_claims` com os fatos ativos e devolve as que não têm fato `FACT` ou `INFERENCE` por trás. `propose_lesson` não grava memória: cria uma proposta `memory.add_lesson`, que a política libera automaticamente quando a lição aponta para um experimento encerrado.
 
@@ -1352,20 +1374,24 @@ Os marcos M0 a M3 estão quebrados em 33 tickets prontos para entregar ao agente
 
 | ID | Ticket | Depende de | Tam. | Aceito quando | Status |
 | --- | --- | --- | --- | --- | --- |
-| T-201 | Carregador de playbooks: validação, hash, detecção de ciclos | M1 | M | Playbook inválido impede o boot com mensagem clara | A fazer |
-| T-202 | Orquestrador: `advance`, passos `agent`, `proposal`, `terminal`, retentativas, SLA | T-201 | G | Teste com dois workers não cria passo duplicado; falha transitória retenta 3 vezes | A fazer |
-| T-203 | Runtime de agentes: `query()` com env mínimo, orçamento, saída estruturada, custo | T-202 | M | Teste de ambiente sem `*_WRITE` passa; estouro de orçamento leva a BLOCKED | A fazer |
-| T-204 | Ferramentas em processo (leitura) e extrator de evidência | T-203 | M | Ferramentas só enxergam o produto da tarefa | A fazer |
-| T-205 | A1 Analista de Produto + avaliação | T-204 | M | Avaliação do A1 na barra (15.3) | A fazer |
-| T-206 | A2 Pesquisador de Mercado + atores Apify permitidos + avaliação | T-204 | M | Avaliação do A2 na barra; casos de injeção passam | A fazer |
-| T-207 | A3 Estrategista e Redator + avaliação | T-205 | M | Avaliação do A3 na barra; zero frase sem fato | A fazer |
-| T-208 | Sanitizador de HTML e `validate_html` | T-001 | M | Corpus malicioso: 100% neutralizado | A fazer |
-| T-209 | A4 Construtor de Página + componentes aprovados + avaliação | T-207, T-208 | M | HTML de 10 casos passa no sanitizador sem perdas | A fazer |
-| T-210 | `check_claims` e `copy_claims` | T-207 | P | Frase sem fato é sempre detectada | A fazer |
-| T-211 | A5 Auditor + conjunto de violações plantadas | T-209, T-210 | G | Encontra ≥ 95% das violações e marca ≤ 10% dos limpos | A fazer |
-| T-212 | `@homefy/policy`, adaptador de fatos, aprovações pelo Jarvis | T-202 | G | 100% de ramificações; reavaliação na aprovação coberta | A fazer |
+| T-201 | Carregador de playbooks: validação, hash, detecção de ciclos | M1 | M | Playbook inválido impede o boot com mensagem clara | Pronto (em falso) |
+| T-202 | Orquestrador: `advance`, passos `agent`, `proposal`, `terminal`, retentativas, SLA | T-201 | G | Teste com dois workers não cria passo duplicado; falha transitória retenta 3 vezes | Pronto (em falso) |
+| T-203 | Runtime de agentes: `query()` com env mínimo, orçamento, saída estruturada, custo | T-202 | M | Teste de ambiente sem `*_WRITE` passa; estouro de orçamento leva a BLOCKED | Pronto (em falso) |
+| T-204 | Ferramentas em processo (leitura) e extrator de evidência | T-203 | M | Ferramentas só enxergam o produto da tarefa | Pronto (em falso) |
+| T-205 | A1 Analista de Produto + avaliação | T-204 | M | Avaliação do A1 na barra (15.3) | Pronto (em falso)¹ |
+| T-206 | A2 Pesquisador de Mercado + atores Apify permitidos + avaliação | T-204 | M | Avaliação do A2 na barra; casos de injeção passam | Pronto (em falso)¹ |
+| T-207 | A3 Estrategista e Redator + avaliação | T-205 | M | Avaliação do A3 na barra; zero frase sem fato | Pronto (em falso)¹ |
+| T-208 | Sanitizador de HTML e `validate_html` | T-001 | M | Corpus malicioso: 100% neutralizado | Pronto (em falso) |
+| T-209 | A4 Construtor de Página + componentes aprovados + avaliação | T-207, T-208 | M | HTML de 10 casos passa no sanitizador sem perdas | Pronto (em falso)¹ |
+| T-210 | `check_claims` e `copy_claims` | T-207 | P | Frase sem fato é sempre detectada | Pronto (em falso) |
+| T-211 | A5 Auditor + conjunto de violações plantadas | T-209, T-210 | G | Encontra ≥ 95% das violações e marca ≤ 10% dos limpos | Pronto (em falso)¹ |
+| T-212 | `@homefy/policy`, adaptador de fatos, aprovações pelo Jarvis | T-202 | G | 100% de ramificações; reavaliação na aprovação coberta | Em andamento² |
 | T-213 | Telas Decisões e detalhe do produto (Página, Fatos, Execuções) | T-212 | M | Ver a frase destacada e os fatos que a sustentam | A fazer |
 | T-214 | Rodada real: 10 produtos do catálogo em rascunho | todos acima | M | ≥ 90% com Auditor PASS em até 2 rodadas; menos de 10 min seus por produto; nada publicado | A fazer |
+
+¹ Pronto contra o **modo falso** (ADR-034): o agente, as ferramentas, o contrato de saída, as regras de domínio e a camada determinística da avaliação (corpus de violações plantadas do A5: 100% achadas e 0% de falso alarme; 12 casos de injeção do A2: zero vazamento) rodam em testes contra o Postgres real. A avaliação **com modelo real** (a barra do §15.3, com um avaliador) exige a chave da Anthropic e é portão do dono, junto com o T-214.
+
+² A parte pura (`@homefy/policy`, regras e carregador) está pronta com 100% de ramificações; o motor E3 no `alfred-api`, o adaptador de fatos e as aprovações pelo Jarvis são o M2-g.
 
 ### 18.4 M3 — Publicação com reversão
 

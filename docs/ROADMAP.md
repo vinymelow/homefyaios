@@ -68,20 +68,24 @@ T-101 a T-105: o leitor, o sincronizador, os webhooks, a reconciliação noturna
 
 | ID | Ticket | Depende de | Aceito quando | Status |
 | --- | --- | --- | --- | --- |
-| T-201 | Carregador de playbooks: validação, hash, detecção de ciclos | M1 | Playbook inválido impede o boot | A fazer |
-| T-202 | Orquestrador: `advance`, passos, retentativas, SLA | T-201 | Dois workers não criam passo duplicado | A fazer |
-| T-203 | Runtime de agentes: `query()` com env mínimo, orçamento, saída estruturada, custo | T-202 | Sem `*_WRITE` no ambiente; estouro de orçamento leva a BLOCKED | A fazer |
-| T-204 | Ferramentas em processo (leitura) e extrator de evidência | T-203 | Ferramentas só enxergam o produto da tarefa | A fazer |
-| T-205 | A1 Analista de Produto + avaliação | T-204 | Avaliação do A1 na barra | A fazer |
-| T-206 | A2 Pesquisador + atores Apify permitidos + avaliação | T-204 | Avaliação do A2; injeção passa | A fazer |
-| T-207 | A3 Estrategista e Redator + avaliação | T-205 | Avaliação do A3; zero frase sem fato | A fazer |
-| T-208 | Sanitizador de HTML e `validate_html` | T-001 | Corpus malicioso 100% neutralizado | A fazer |
-| T-209 | A4 Construtor de Página + componentes + avaliação | T-207, T-208 | HTML de 10 casos passa sem perdas | A fazer |
-| T-210 | `check_claims` e `copy_claims` | T-207 | Frase sem fato sempre detectada | A fazer |
-| T-211 | A5 Auditor + conjunto de violações plantadas | T-209, T-210 | ≥ 95% das violações, ≤ 10% de falsos alarmes | A fazer |
-| T-212 | `@homefy/policy`, adaptador de fatos, aprovações pelo Jarvis | T-202 | 100% de ramificações; reavaliação coberta | A fazer |
+| T-201 | Carregador de playbooks: validação, hash, detecção de ciclos | M1 | Playbook inválido impede o boot | Pronto (em falso) |
+| T-202 | Orquestrador: `advance`, passos, retentativas, SLA | T-201 | Dois workers não criam passo duplicado | Pronto (em falso) |
+| T-203 | Runtime de agentes: `query()` com env mínimo, orçamento, saída estruturada, custo | T-202 | Sem `*_WRITE` no ambiente; estouro de orçamento leva a BLOCKED | Pronto (em falso) |
+| T-204 | Ferramentas em processo (leitura) e extrator de evidência | T-203 | Ferramentas só enxergam o produto da tarefa | Pronto (em falso) |
+| T-205 | A1 Analista de Produto + avaliação | T-204 | Avaliação do A1 na barra | Pronto (em falso)¹ |
+| T-206 | A2 Pesquisador + atores Apify permitidos + avaliação | T-204 | Avaliação do A2; injeção passa | Pronto (em falso)¹ |
+| T-207 | A3 Estrategista e Redator + avaliação | T-205 | Avaliação do A3; zero frase sem fato | Pronto (em falso)¹ |
+| T-208 | Sanitizador de HTML e `validate_html` | T-001 | Corpus malicioso 100% neutralizado | Pronto (em falso) |
+| T-209 | A4 Construtor de Página + componentes + avaliação | T-207, T-208 | HTML de 10 casos passa sem perdas | Pronto (em falso)¹ |
+| T-210 | `check_claims` e `copy_claims` | T-207 | Frase sem fato sempre detectada | Pronto (em falso) |
+| T-211 | A5 Auditor + conjunto de violações plantadas | T-209, T-210 | ≥ 95% das violações, ≤ 10% de falsos alarmes | Pronto (em falso)¹ |
+| T-212 | `@homefy/policy`, adaptador de fatos, aprovações pelo Jarvis | T-202 | 100% de ramificações; reavaliação coberta | Em andamento² |
 | T-213 | Telas Decisões e detalhe do produto | T-212 | Ver a frase destacada e os fatos que a sustentam | A fazer |
 | T-214 | Rodada real: 10 produtos do catálogo em rascunho | todos | ≥ 90% PASS em até 2 rodadas; nada publicado | A fazer |
+
+¹ Pronto contra o **modo falso**: o agente, as ferramentas, o contrato de saída, as regras de domínio e a camada determinística da avaliação (corpus de violações plantadas do A5: 100% achadas, 0% de falso alarme; 12 casos de injeção do A2: zero vazamento) rodam em testes. A avaliação **com modelo real** (a "barra" do §15.3, a nota de um avaliador) exige a chave da Anthropic e é portão do dono, junto da rodada real do T-214.
+
+² A parte pura (`@homefy/policy`, regras e carregador) está pronta e com 100% de ramificações; o motor E3 no `alfred-api`, o adaptador de fatos e as aprovações pelo Jarvis são o M2-g.
 
 ### M3 — Publicação com reversão
 

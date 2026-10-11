@@ -27,7 +27,8 @@ invariants:
       - { kind: test, path: tools/test/eslint-barriers.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/connectors/shopify.reader.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/boot-scheduler.test.ts, milestone: M1, status: present }
-      - { kind: test, path: apps/alfred/test/security/agents-env.test.ts, milestone: M2, status: planned }
+      - { kind: test, path: apps/alfred/test/security/agents-env.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/boot-agents.test.ts, milestone: M2, status: present }
 
   - id: INV-002
     title: Executores só aceitam proposta liberada pela política ou aprovada por humano
@@ -62,7 +63,11 @@ invariants:
       - { kind: test, path: apps/alfred/test/jobs/catalog-sync.test.ts, milestone: M1, status: present }
       - { kind: test, path: e2e/tests/m1.spec.ts, milestone: M1, status: present }
       - { kind: test, path: packages/html/test/sanitize.test.ts, milestone: M2, status: present }
-      - { kind: eval, path: evals/a2-market-researcher/injection.yaml, milestone: M2, status: planned }
+      - { kind: eval, path: evals/a2-market-researcher/injection.yaml, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/agents/injection-eval.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/agents/web-fetch.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/agents/tools.test.ts, milestone: M2, status: present }
+      - { kind: test, path: packages/html/test/extract.test.ts, milestone: M2, status: present }
 
   - id: INV-005
     title: Saída de agente e payload de evento são JSON validado por schema
@@ -73,7 +78,7 @@ invariants:
     mechanisms:
       - { kind: test, path: packages/contracts/test/catalog.test.ts, milestone: M0, status: present }
       - { kind: db, path: packages/db/test/ledger.test.ts, milestone: M0, status: present }
-      - { kind: test, path: apps/alfred/test/agents/output-validation.test.ts, milestone: M2, status: planned }
+      - { kind: test, path: apps/alfred/test/agents/output-validation.test.ts, milestone: M2, status: present }
 
   - id: INV-006
     title: Anúncios nascem pausados; nada é apagado automaticamente
@@ -188,7 +193,8 @@ invariants:
       - { kind: lint, path: eslint.config.js, milestone: M0, status: present }
       - { kind: test, path: tools/test/eslint-barriers.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/jobs/catalog-workers.test.ts, milestone: M1, status: present }
-      - { kind: test, path: apps/alfred/test/orchestrator/advance.test.ts, milestone: M2, status: planned }
+      - { kind: test, path: apps/alfred/test/orchestrator/engine.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/agents/worker.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/executors/loop.test.ts, milestone: M3, status: planned }
 
   - id: INV-015
@@ -242,7 +248,9 @@ invariants:
       offers/active.yaml, em shipping_policy.md ou no estoque real. O Auditor bloqueia o contrário.
     source: ["AGENTS-MANUAL.md §2 (#11), §4.2 e §10.1"]
     mechanisms:
-      - { kind: eval, path: evals/a5-auditor/planted-violations.yaml, milestone: M2, status: planned }
+      - { kind: eval, path: evals/a5-auditor/planted-violations.yaml, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/audit/corpus.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/agents/output-validation.test.ts, milestone: M2, status: present }
 
   - id: INV-020
     title: Frase de copy sem fato não existe
@@ -252,6 +260,7 @@ invariants:
     mechanisms:
       - { kind: db, path: packages/db/test/product-engine.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/audit/claims.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/agents/pipeline.test.ts, milestone: M2, status: present }
 
   - id: INV-021
     title: Privilégio mínimo, com decisão explícita por tabela e por papel

@@ -45,7 +45,9 @@ for i in $(seq 1 60); do $COMPOSE exec -T alfred-api node -e "fetch('http://127.
 
 Conferir:
 
-1. `$COMPOSE ps`: `alfred-api`, `jarvis` e `postgres` saudáveis; `migrate` com saída 0.
+1. `$COMPOSE ps`: `alfred-api`, `jarvis` e `postgres` saudáveis; `migrate` com saída 0; `alfred-scheduler` e `alfred-agents`
+   rodando. O `alfred-agents` usa `infra/secrets/agents.env` e, com `CONNECTORS_MODE=fake`, responde com roteiros sem
+   modelo; ligar o modelo de verdade é um portão seu (`docs/runbooks/agents.md`, seção 7). **[dono]**
 2. De **fora** da Tailscale: `curl -i https://alfred.homefyshop.online/api/overview` deve dar **404** (só os três
    prefixos de webhook/voz existem na internet) e `https://hq.<sua-tailnet>.ts.net` não deve nem resolver.
 3. De **dentro** da Tailscale: abra `https://hq.<sua-tailnet>.ts.net`. **[dono]**
@@ -100,5 +102,7 @@ produção é manual, por você.
 | `alfred-api` reinicia dizendo "precisa conectar como api_rw" | `DATABASE_URL` com o papel errado | confira `api.env` |
 | `alfred-api` recusa o boot por `ALLOW_TEST_INJECTION` | a rota de teste foi ligada em produção | remova a variável (INV-017) |
 | Jarvis mostra "A Alfred não responde" | API caiu ou está reiniciando | `$COMPOSE logs alfred-api`; o Jarvis volta sozinho quando ela responde |
+| `alfred-agents` reinicia dizendo "prompts fora do prompts.lock.json" | prompt, skill ou conhecimento mudou sem regravar o lock | `docs/runbooks/agents.md`, seção 3 (avaliar e regravar com `alfred prompts --write`) |
+| `alfred-agents` reinicia dizendo que o Claude Agent SDK não está instalado | `CONNECTORS_MODE=real` numa imagem sem o SDK | volte a `fake` ou use a imagem com o SDK (`docs/runbooks/agents.md`, seção 7) |
 | Passkey não funciona | `WEBAUTHN_RP_ID` diferente do domínio de `JARVIS_ORIGIN`, ou acesso por HTTP | use o endereço HTTPS da Tailscale; confira os dois valores |
 | Perdeu todas as passkeys | | `$COMPOSE exec alfred-api node dist/cli.js bootstrap` gera um código de recuperação (a tela de login tem "Perdeu o acesso?") |
