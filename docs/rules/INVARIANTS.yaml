@@ -47,7 +47,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/executors/loop.test.ts, milestone: M3, status: planned }
       - { kind: test, path: apps/alfred/test/agents/batch.test.ts, milestone: M2, status: present }
       - { kind: test, path: e2e/tests/m2.spec.ts, milestone: M2, status: present }
-      - { kind: test, path: packages/policy/test/execution.test.ts, milestone: M3, status: planned }
+      - { kind: test, path: packages/policy/test/execution.test.ts, milestone: M3, status: present }
       - { kind: test, path: e2e/tests/m3.spec.ts, milestone: M3, status: planned }
 
   - id: INV-003

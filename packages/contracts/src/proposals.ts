@@ -20,11 +20,38 @@ export const PublishPagePayload = strict({
   htmlArtifactId: Uuid,
 });
 
+/**
+ * Reverter uma publicação (RECONCILIATION G-65, ADR-036 ponto 6). A reversão é uma ação como as outras: nasce de uma proposta do
+ * dono (passkey recente), passa pela política e é cumprida pelo executor. O alvo é o produto, que já existe na loja.
+ */
+export const RevertPageTarget = strict({
+  type: z.literal('product'),
+  productId: Uuid,
+  shopifyGid: ShopifyGid('Product'),
+});
+export const RevertPagePayload = strict({
+  /** A ação (`actions.id`) que se desfaz: a última bem-sucedida do produto. */
+  actionId: Uuid,
+  /** Segue mesmo que a loja tenha sido editada depois da publicação (a segunda confirmação do Jarvis, INV-006). */
+  force: z.boolean(),
+});
+
 export const PROPOSAL_CONTRACTS = {
   'shopify.publish_page': {
     target: PublishPageTarget,
     payload: PublishPagePayload,
     /** Risco de partida; a política pode exigir mais, nunca menos. */
+    risk: 'low' satisfies z.infer<typeof Risk>,
+  },
+  /** A descrição de um produto em RASCUNHO na loja (nível de autonomia inicial 2, §10.2): mesmo alvo e mesmo payload. */
+  'shopify.update_description': {
+    target: PublishPageTarget,
+    payload: PublishPagePayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
+  },
+  'shopify.revert_page': {
+    target: RevertPageTarget,
+    payload: RevertPagePayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
   },
 } as const;

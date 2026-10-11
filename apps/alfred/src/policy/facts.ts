@@ -12,7 +12,7 @@
  *      fatos do produto). Se algo mudou desde o veredicto (uma oferta acabou, o dono corrigiu um fato), o pior dos dois vale.
  */
 import { AuditVerdict, BLOCKING_CHECKS } from '@homefy/contracts/agents';
-import { PublishPagePayload } from '@homefy/contracts/proposals';
+import { PublishPagePayload, RevertPagePayload } from '@homefy/contracts/proposals';
 import { getKillswitch, type Queryable } from '@homefy/db';
 import { textRuns, validateHtml } from '@homefy/html';
 import type { FactSnapshot, FactValue } from '@homefy/policy';
@@ -53,6 +53,7 @@ type ProposalFacts = (
 const ACTION_FACTS: Readonly<Record<string, ProposalFacts>> = {
   'shopify.publish_page': pageFacts,
   'shopify.update_description': pageFacts,
+  'shopify.revert_page': revertFacts,
 };
 
 export async function loadSnapshot(
@@ -73,6 +74,8 @@ export async function loadSnapshot(
     'proposal.action_type': proposal.actionType,
     'proposal.risk': proposal.risk,
     'proposal.money_at_risk_cents': proposal.moneyAtRiskCents,
+    // Quem propôs (`operator`, `system`, `agent:A7`...): a reversão só vale se foi o dono (POL-REVERT-001, G-65).
+    'proposal.origin': proposal.proposedBy,
   };
   const forAction = ACTION_FACTS[proposal.actionType];
   if (forAction) Object.assign(facts, await forAction(db, proposal, deps));
@@ -198,5 +201,43 @@ async function pageFacts(
     { shopifyGid: row.shopify_gid, removed: row.removed_at !== null, prices },
   );
   if (matches !== null) facts['product.page_matches_shopify'] = matches;
+  return facts;
+}
+
+// --- Reversão -------------------------------------------------------------------------------------------------------
+
+/**
+ * Os fatos de uma reversão (G-65): a ação que se desfaz ainda é a ÚLTIMA bem-sucedida do produto? Só ela reverte; uma ação mais
+ * nova (inclusive uma publicação ainda em andamento) fica por cima, e desfazer a antiga passaria por cima da nova. Fato que
+ * não se prova (ação inexistente, de outro produto) fica ausente e a condição não vale (INV-011).
+ */
+async function revertFacts(
+  db: Queryable,
+  proposal: StoredProposal,
+): Promise<Record<string, FactValue>> {
+  const facts: Record<string, FactValue> = {};
+  const payload = RevertPagePayload.safeParse(proposal.payload);
+  const productId = proposal.target.productId;
+  if (!payload.success || typeof productId !== 'string') return facts;
+
+  const action = await db.query<{ status: string; started_at: Date; product_id: string | null }>(
+    `SELECT a.status, a.started_at, p.target ->> 'productId' AS product_id
+       FROM actions a JOIN proposals p ON p.id = a.proposal_id WHERE a.id = $1`,
+    [payload.data.actionId],
+  );
+  const row = action.rows[0];
+  // A ação é de outro produto: nada do que ela diz vale para este alvo.
+  if (!row || row.product_id !== productId) return facts;
+  facts['entity.action_status'] = row.status;
+
+  const newer = await db.query<{ n: number }>(
+    `SELECT count(*)::int AS n
+       FROM actions a JOIN proposals p ON p.id = a.proposal_id
+      WHERE p.target ->> 'productId' = $1 AND a.id <> $2
+        AND a.status IN ('started', 'succeeded')
+        AND (a.started_at, a.id) > ($3, $2)`,
+    [productId, payload.data.actionId, row.started_at],
+  );
+  facts['entity.is_latest_action'] = (newer.rows[0]?.n ?? 0) === 0;
   return facts;
 }

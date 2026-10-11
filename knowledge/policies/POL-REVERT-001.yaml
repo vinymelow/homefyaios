@@ -1,0 +1,18 @@
+# Reverter uma publicação na loja (shopify.revert_page, X1). IMPLEMENTATION.md §10.2, ADR-036 ponto 6, RECONCILIATION G-65.
+# A passkey recente que a rota de reverter exige JÁ É a aprovação do dono: a rota só cria a proposta depois de conferi-la, e a
+# origem `operator` é condição desta regra (um agente, um motor ou o orquestrador não conseguem reverter nada). Reverter reduz
+# risco (a loja volta ao que tinha), por isso a ação começa liberada, sem um segundo cartão. Continuam valendo, no instante da
+# execução, o kill switch, as proibições e a conferência de que a loja não foi editada depois da publicação (a deriva exige a
+# segunda confirmação do dono, INV-006). Só a ÚLTIMA ação bem-sucedida de um produto reverte.
+id: POL-REVERT-001
+version: 1.0.0
+action: shopify.revert_page
+min_level_for_auto: 0
+allow_if:
+  - { fact: proposal.origin, op: eq, value: operator }
+  - { fact: entity.action_status, op: eq, value: succeeded }
+  - { fact: entity.is_latest_action, op: eq, value: true }
+approval:
+  expires_in: 1h
+  max_defers: 0
+  push: jarvis

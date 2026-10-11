@@ -70,8 +70,10 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     executor_rw: ['SELECT'],
     scheduler_rw: ['SELECT'],
   },
+  // O executor lê o nível para reavaliar a política no instante da execução (INV-002); só a API o altera.
   autonomy_levels: {
     api_rw: ['SELECT', 'INSERT', 'UPDATE'],
+    executor_rw: ['SELECT'],
     scheduler_rw: ['SELECT'],
   },
   // Todo worker lê o nível antes de cada tarefa (INV-014); só funções SECURITY DEFINER o alteram.
@@ -105,11 +107,12 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     executor_rw: ['SELECT'],
     scheduler_rw: ['SELECT', 'INSERT', 'UPDATE'],
   },
-  // Imutável por gatilho; o executor ganha INSERT (reason = pre_write) com o M3.
+  // Imutável por gatilho. Cada tipo tem um dono, por gatilho (0012): o executor grava só `pre_write` (o estado de antes de uma
+  // escrita, base da reversão); o sincronizador grava `initial` e `nightly`.
   shopify_snapshots: {
     api_rw: ['SELECT'],
     agents_rw: ['SELECT'],
-    executor_rw: ['SELECT'],
+    executor_rw: ['SELECT', 'INSERT'],
     scheduler_rw: ['SELECT', 'INSERT'],
   },
   catalog_syncs: { api_rw: ['SELECT'], scheduler_rw: ['SELECT', 'INSERT', 'UPDATE'] },
@@ -207,13 +210,19 @@ export const FUNCTION_GRANTS: Record<string, readonly RoleName[]> = {
   product_facts_insert_guard: [],
   product_facts_guard: [],
   copy_claims_guard: [],
+  shopify_snapshots_insert_guard: [],
 };
 
 /**
  * Esquema do pg-boss: quem enfileira ou consome. O scheduler despacha e supervisiona (M0/M1); a API consome
- * `policy.evaluate` e os agentes consomem `agents.run` (M2, ADR-033). O executor entra com o M3.
+ * `policy.evaluate` e os agentes consomem `agents.run` (M2, ADR-033); o executor consome `executor.run` (M3, ADR-036).
  */
-export const PGBOSS_ROLES: readonly RoleName[] = ['scheduler_rw', 'api_rw', 'agents_rw'];
+export const PGBOSS_ROLES: readonly RoleName[] = [
+  'scheduler_rw',
+  'api_rw',
+  'agents_rw',
+  'executor_rw',
+];
 
 export const parsePrivilege = (p: TablePrivilege): { kind: string; columns: string[] } => {
   const m = /^(SELECT|INSERT|UPDATE|DELETE)(?:\(([a-z0-9_,]+)\))?$/.exec(p);

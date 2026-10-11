@@ -13,9 +13,14 @@ export const FACT_CATALOG = {
   'proposal.risk': 'string',
   'proposal.money_at_risk_cents': 'number',
   'proposal.delta_pct': 'number',
+  /** Quem propôs: `operator`, `system`, `agent:A7`, `engine:E1`... (a reversão só vale se foi o dono, G-65). */
+  'proposal.origin': 'string',
   // A entidade-alvo (campanha, conjunto, anúncio)
   'entity.budget_changes_today': 'number',
   'entity.age_days': 'number',
+  // Numa reversão (G-65) a entidade-alvo é a AÇÃO que se desfaz: o estado dela e se é a última do produto
+  'entity.action_status': 'string',
+  'entity.is_latest_action': 'boolean',
   // O produto
   'product.stage': 'string',
   'product.regulated': 'boolean',

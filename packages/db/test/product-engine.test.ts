@@ -615,11 +615,10 @@ describe('INV-021 · quem pode o quê no Product Engine', () => {
 });
 
 describe('fila (pg-boss) para quem consome (ADR-033)', () => {
-  it('o scheduler, a API e os agentes entram no esquema da fila; o executor ainda não', async () => {
+  it('o scheduler, a API, os agentes e (M3, ADR-036) o executor entram no esquema da fila', async () => {
     await installQueueSchema(db.admin, { queues: ['m2.teste'] });
-    for (const role of ['scheduler_rw', 'api_rw', 'agents_rw'] as const) {
+    for (const role of ['scheduler_rw', 'api_rw', 'agents_rw', 'executor_rw'] as const) {
       await db.pool(role).query('SELECT count(*) FROM pgboss.job');
     }
-    await expectDenied(executor().query('SELECT count(*) FROM pgboss.job'));
   });
 });

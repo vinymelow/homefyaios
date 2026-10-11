@@ -222,9 +222,9 @@ describe('shopify_snapshots (a base de toda reversão)', () => {
     expect(bad.sqlstate).toBe('23514');
   });
 
-  it('só o sincronizador insere (o executor ganha o pre_write com o M3)', async () => {
+  it('só o sincronizador (initial, nightly) e o executor (pre_write, migração 0012) inserem; a API e os agentes, nunca', async () => {
     const productId = await newProduct();
-    for (const role of ['api_rw', 'agents_rw', 'executor_rw'] as const) {
+    for (const role of ['api_rw', 'agents_rw'] as const) {
       await expectDenied(
         db
           .pool(role)

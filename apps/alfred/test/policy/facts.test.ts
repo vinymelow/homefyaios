@@ -161,6 +161,7 @@ describe('loadSnapshot', () => {
     expect(Object.keys(snapshot.facts).sort()).toEqual([
       'proposal.action_type',
       'proposal.money_at_risk_cents',
+      'proposal.origin',
       'proposal.risk',
     ]);
   });

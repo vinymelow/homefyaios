@@ -32,8 +32,12 @@ const PERFECT_PAGE = {
 } as const;
 
 describe('knowledge/policies compila', () => {
-  it('as regras do M2 estão carregadas e a versão é o hash do conteúdo', () => {
-    expect(config.rules.map((r) => r.id).sort()).toEqual(['POL-PAGE-001', 'POL-PAGE-002']);
+  it('as regras do M2 e do M3 estão carregadas e a versão é o hash do conteúdo', () => {
+    expect(config.rules.map((r) => r.id).sort()).toEqual([
+      'POL-PAGE-001',
+      'POL-PAGE-002',
+      'POL-REVERT-001',
+    ]);
     expect(config.denyRules.map((r) => r.id)).toContain('DENY-DELETE');
     expect(config.limits.map((l) => l.id)).toEqual(['LIM-ADS-DAILY']);
     expect(config.escalationActions).toEqual(['ads.activate']);
@@ -155,5 +159,48 @@ describe('arquivo de política inválido derruba o boot com a lista completa', (
       }),
     );
     expect(a.version).not.toBe(b.version);
+  });
+});
+
+describe('reverter uma publicação (POL-REVERT-001, G-65)', () => {
+  const OWNER_REVERT = {
+    'proposal.origin': 'operator',
+    'entity.action_status': 'succeeded',
+    'entity.is_latest_action': true,
+  } as const;
+
+  it('o dono pedindo, sobre a última ação bem-sucedida: libera sozinha (a passkey da rota já é a aprovação)', () => {
+    const d = decide('shopify.revert_page', snapshot({ facts: OWNER_REVERT }));
+    expect(d).toMatchObject({ decision: 'ALLOW', ruleIds: ['POL-REVERT-001'] });
+  });
+
+  it.each([
+    ['um agente propondo', 'proposal.origin', 'agent:A7'],
+    ['o orquestrador propondo', 'proposal.origin', 'system'],
+    ['um motor propondo', 'proposal.origin', 'engine:E1'],
+    ['uma ação que já foi revertida', 'entity.action_status', 'rolled_back'],
+    ['uma ação que falhou', 'entity.action_status', 'failed'],
+    ['uma ação que não é a última do produto', 'entity.is_latest_action', false],
+  ] as const)('%s: exige aprovação, não libera', (_what, fact, bad) => {
+    const d = decide('shopify.revert_page', snapshot({ facts: { ...OWNER_REVERT, [fact]: bad } }));
+    expect(d.decision).toBe('REQUIRE_APPROVAL');
+    expect(d.failed?.map((c) => c.fact)).toEqual([fact]);
+  });
+
+  it('sem os fatos da ação (não dá para provar nada), não libera (INV-011)', () => {
+    const d = decide('shopify.revert_page', snapshot({ facts: { 'proposal.origin': 'operator' } }));
+    expect(d.decision).toBe('REQUIRE_APPROVAL');
+    expect(d.failed?.map((c) => c.fact).sort()).toEqual([
+      'entity.action_status',
+      'entity.is_latest_action',
+    ]);
+  });
+
+  it('com o kill switch no nível 3 nem a reversão acontece (INV-014)', () => {
+    const d = decide(
+      'shopify.revert_page',
+      snapshot({ killswitch: { level: 3 }, facts: OWNER_REVERT }),
+    );
+    expect(d).toMatchObject({ decision: 'DENY', ruleIds: ['KILL-3'] });
   });
 });
