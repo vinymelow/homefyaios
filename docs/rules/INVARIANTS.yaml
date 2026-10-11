@@ -9,8 +9,8 @@
 # Mudou o comportamento de uma regra? Altere este arquivo no mesmo PR.
 
 version: 1
-current_milestone: M2 # marco em construção. Mecanismos planejados para marcos <= ao ÚLTIMO ACEITO viram erro.
-last_accepted_milestone: M1 # aceito em falso (conectores falsos); o aceite no real depende do dono (docs/ROADMAP.md)
+current_milestone: M3 # marco em construção. Mecanismos planejados para marcos <= ao ÚLTIMO ACEITO viram erro.
+last_accepted_milestone: M2 # aceito em falso (conectores falsos); o aceite no real depende do dono (docs/ROADMAP.md)
 
 invariants:
   - id: INV-001
