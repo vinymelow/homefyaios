@@ -25,6 +25,7 @@ import {
   dollarsToMicros,
   type AgentSettings,
 } from './agents/settings';
+import { parseFakeShopifyUrl } from './connectors/shopify/fake/remote';
 import { SHOP_DOMAIN_PATTERN, SHOPIFY_API_VERSION } from './connectors/shopify/version';
 import type { LogLevel } from './lib/log';
 import { findWriteCredentials } from './security/write-credentials';
@@ -455,7 +456,14 @@ export interface SchedulerConfig {
  * terminada em `_WRITE` derruba o boot (INV-001), e o leitor ainda confere os escopos do token a cada sincronização.
  */
 export type ShopifyReadConfig =
-  | { mode: 'fake' }
+  | {
+      mode: 'fake';
+      /**
+       * A Shopify falsa DE REDE (ADR-037): `http://host:porta` do serviço `fake-shopify`. Sem ela, a falsa roda dentro do
+       * próprio processo. Só existe em modo `fake` (INV-013).
+       */
+      fakeUrl?: string;
+    }
   | {
       mode: 'real';
       shopDomain: string;
@@ -521,12 +529,41 @@ function readOrchestrator(base: EnvironmentBase, problems: string[]): Orchestrat
   };
 }
 
+/**
+ * `SHOPIFY_FAKE_URL`: onde está a Shopify falsa de rede (ADR-037). Só vale com `CONNECTORS_MODE=fake` (INV-013): num ambiente
+ * com conectores reais a variável é um erro de montagem, e o processo não sobe em vez de falar com a loja falsa por engano.
+ */
+function readFakeShopifyUrl(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  problems: string[],
+): string | undefined {
+  const raw = base.get('SHOPIFY_FAKE_URL');
+  if (raw === undefined) return undefined;
+  if (mode !== 'fake') {
+    problems.push('SHOPIFY_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)');
+    return undefined;
+  }
+  try {
+    return parseFakeShopifyUrl(raw).origin;
+  } catch {
+    problems.push(
+      'SHOPIFY_FAKE_URL deve ser http://host:porta, sem credencial, caminho ou parâmetros',
+    );
+    return undefined;
+  }
+}
+
 function readShopifyRead(
   base: EnvironmentBase,
   mode: ConnectorsMode,
   problems: string[],
 ): ShopifyReadConfig {
-  if (mode !== 'real' || base.isLocal || base.nodeEnv === 'test') return { mode: 'fake' };
+  if (mode !== 'real' || base.isLocal || base.nodeEnv === 'test') {
+    const fakeUrl = readFakeShopifyUrl(base, mode, problems);
+    return fakeUrl === undefined ? { mode: 'fake' } : { mode: 'fake', fakeUrl };
+  }
+  readFakeShopifyUrl(base, mode, problems); // recusa a variável em modo real
   const shopDomain = base.get('SHOPIFY_SHOP_DOMAIN');
   if (shopDomain === undefined) {
     problems.push('SHOPIFY_SHOP_DOMAIN é obrigatória com CONNECTORS_MODE=real');
@@ -820,6 +857,79 @@ export function loadMigrateConfig(env: Env = process.env): MigrateConfig {
     env: base.env,
     databaseUrl: databaseUrl as string,
     rolePasswords: Object.freeze(rolePasswords),
+  });
+}
+
+/**
+ * O serviço `fake-shopify` (ADR-037): a Shopify falsa de rede. Só em desenvolvimento e teste (INV-013): com conectores reais
+ * ou fora de `ALFRED_ENV=local` ele NÃO sobe, e nenhum banco nem segredo de loja real passa por aqui.
+ */
+export interface FakeShopifyConfig {
+  env: AlfredEnv;
+  nodeEnv: NodeEnv;
+  host: string;
+  port: number;
+  /** Para onde a loja entrega o webhook `products/update` depois de uma escrita; `null` = não entrega. */
+  webhook: { url: string; secret: string } | null;
+  logLevel: LogLevel;
+}
+
+export function loadFakeShopifyConfig(env: Env = process.env): FakeShopifyConfig {
+  const problems: string[] = [];
+  const base = readEnvironment(env, 'fake-shopify', problems);
+
+  const mode = base.oneOf('CONNECTORS_MODE', CONNECTORS_MODES) ?? 'fake';
+  if (mode !== 'fake') {
+    problems.push('a Shopify falsa só roda com CONNECTORS_MODE=fake (INV-013)');
+  }
+  if (!base.isLocal) {
+    problems.push(
+      'a Shopify falsa só roda com ALFRED_ENV=local (INV-013): staging e produção usam a loja de verdade',
+    );
+  }
+
+  const port = ((): number => {
+    const raw = base.get('PORT');
+    if (raw === undefined) return 4010;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 65_535) {
+      problems.push('PORT deve ser um inteiro entre 1 e 65535');
+      return 4010;
+    }
+    return n;
+  })();
+
+  const url = base.get('FAKE_SHOPIFY_WEBHOOK_URL');
+  const secret = base.get('FAKE_SHOPIFY_WEBHOOK_SECRET');
+  let webhook: FakeShopifyConfig['webhook'] = null;
+  if ((url === undefined) !== (secret === undefined)) {
+    problems.push(
+      'FAKE_SHOPIFY_WEBHOOK_URL e FAKE_SHOPIFY_WEBHOOK_SECRET vêm juntas (a loja assina o que entrega)',
+    );
+  } else if (url !== undefined && secret !== undefined) {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error();
+      if (parsed.pathname !== '/' || parsed.search !== '' || parsed.username !== '') {
+        throw new Error();
+      }
+      webhook = { url: parsed.origin, secret };
+    } catch {
+      problems.push('FAKE_SHOPIFY_WEBHOOK_URL deve ser a origem do alfred-api (http://host:porta)');
+    }
+    if (secret.length < 16) {
+      problems.push('FAKE_SHOPIFY_WEBHOOK_SECRET deve ter ao menos 16 caracteres');
+    }
+  }
+
+  if (problems.length > 0) throw new ConfigError(problems);
+  return Object.freeze({
+    env: base.env,
+    nodeEnv: base.nodeEnv,
+    host: base.get('HOST') ?? '127.0.0.1',
+    port,
+    webhook,
+    logLevel: base.logLevel,
   });
 }
 

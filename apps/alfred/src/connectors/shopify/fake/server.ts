@@ -45,6 +45,9 @@ import {
 } from './store';
 import type { FixtureProduct, FixtureVariant } from './fixture';
 
+/** O balde da loja falsa em execução: folgado (plano Plus), para o arranque e os testes ponta a ponta não esperarem. */
+export const FAKE_RUNTIME_BUCKET = { maximumAvailable: 20_000, restoreRate: 1_000 } as const;
+
 export type Fault =
   | { kind: 'http'; status: number; headers?: Record<string, string> }
   | { kind: 'network' }

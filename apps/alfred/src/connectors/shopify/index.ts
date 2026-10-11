@@ -5,7 +5,9 @@
 import type { ShopifyReadConfig } from '../../config';
 import type { Logger } from '../../lib/logger';
 import { createShopifyReader } from './client';
-import { createFakeShopify } from './fake';
+import { createFakeShopify, FAKE_ACCESS_TOKEN, FAKE_SHOP_DOMAIN } from './fake';
+import { createRemoteFetch } from './fake/remote';
+import { FAKE_RUNTIME_BUCKET } from './fake/server';
 import type { ShopifyReader } from './reader';
 
 export type { ShopifyReader } from './reader';
@@ -16,14 +18,26 @@ export interface ReaderFactoryOptions {
   logger: Logger;
 }
 
-/** O balde da loja falsa em execução: folgado (plano Plus), para o arranque e os testes ponta a ponta não esperarem. */
-const FAKE_RUNTIME_BUCKET = { maximumAvailable: 20_000, restoreRate: 1_000 } as const;
-
 export function createShopifyReaderFor(
   shopify: ShopifyReadConfig,
   options: ReaderFactoryOptions,
 ): ShopifyReader {
   if (shopify.mode === 'fake') {
+    // A falsa de rede (ADR-037): a mesma loja para todos os processos. O leitor é o de sempre; só o destino muda.
+    if (shopify.fakeUrl !== undefined) {
+      return createShopifyReader({
+        shopDomain: FAKE_SHOP_DOMAIN,
+        accessToken: FAKE_ACCESS_TOKEN,
+        mode: 'fake',
+        fetch: createRemoteFetch(shopify.fakeUrl),
+        initialBucket: {
+          ...FAKE_RUNTIME_BUCKET,
+          currentlyAvailable: FAKE_RUNTIME_BUCKET.maximumAvailable,
+        },
+        pageSize: options.pageSize,
+        logger: options.logger,
+      });
+    }
     return createFakeShopify({
       server: { bucket: FAKE_RUNTIME_BUCKET },
       reader: { pageSize: options.pageSize, logger: options.logger },

@@ -209,7 +209,8 @@ invariants:
     mechanisms:
       - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M0, status: present }
       - { kind: test, path: e2e/tests/m1.spec.ts, milestone: M1, status: present }
-      - { kind: test, path: apps/alfred/test/connectors/fake-shopify.test.ts, milestone: M3, status: planned }
+      - { kind: test, path: apps/alfred/test/connectors/fake-shopify.test.ts, milestone: M3, status: present }
+      - { kind: test, path: apps/alfred/test/boot-fake-shopify.test.ts, milestone: M3, status: present }
 
   - id: INV-014
     title: O kill switch nível 3 congela todo processamento
