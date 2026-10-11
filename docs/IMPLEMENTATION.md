@@ -1030,7 +1030,7 @@ O Jarvis e o Alfred são servidos na mesma origem interna (`https://hq.<sua-tail
 
 | Método e rota | Uso | Proteção extra |
 | --- | --- | --- |
-| `GET /api/overview` | Núcleo do HUD: saúde, gasto e vendas do dia, pipeline, cartões abertos, kill switch, custo de IA | — |
+| `GET /api/overview` | Núcleo do HUD: saúde, gasto e vendas do dia, pipeline, kill switch, custo de IA e os **cartões abertos** (`approvals`: quantos, quando o mais antigo foi pedido e o prazo que vence primeiro; o mesmo critério da fila de Decisões, G-57) | — |
 | `GET /api/stream` | SSE de eventos (seção 11.3) | — |
 | `GET /api/products?stage=&macro=&filter=&q=&cursor=&limit=` | Lista do pipeline (`filter`: `no_html`, `no_text`, `draft`, `no_cost`, `no_supplier`, `removed`) | — |
 | `GET /api/products/summary` | Contagens do Pipeline: por coluna, por pendência, removidos e a última sincronização | — |
@@ -1066,12 +1066,22 @@ Cada mensagem tem `id: <seq>`, `event: <tipo>` e `data: <payload resumido>`. Ao 
 
 | Evento | Invalida |
 | --- | --- |
-| `product.stage.changed`, `artifact.created`, `audit.verdict` | `['products']`, `['product', id]` |
-| `approval.requested`, `approval.decided`, `approval.expired` | `['approvals']`, `['overview']` |
-| `action.*`, `ad.*` | `['ads']`, `['product', id]`, `['ledger']` |
-| `metrics.ingested` | `['ads']`, `['overview']` |
-| `agent.task.finished` | `['costs']`, `['product', id]` |
-| `killswitch.changed`, `limit.breached`, `health.*` | `['overview']`, `['governance']` (e o HUD muda de estado na hora) |
+| **Todos** | `['ledger']`, `['overview']` (o feed e o Núcleo) |
+| `product.stage.changed`, `run.control_requested` | `['products']`, `['product', id]` |
+| `fact.verified` | `['product', id]` |
+| `catalog.synced` | `['products']`, `['product']` |
+| `artifact.created`, `audit.verdict` | `['products']`, `['product']` |
+| `agent.task.started`, `proposal.created` | `['product']` |
+| `agent.task.finished` | `['costs']`, `['product']` |
+| `policy.decided`, `approval.requested` | `['approvals']`, `['product']` |
+| `approval.decided`, `approval.expired` | `['approvals']`, `['products']`, `['product']` |
+| `action.*` | `['approvals']`, `['ads']`, `['product']` |
+| `ad.*` | `['ads']`, `['product']` |
+| `metrics.ingested` | `['ads']` |
+| `killswitch.changed`, `limit.breached` | `['governance']` (e o HUD muda de estado na hora) |
+| `health.*` | `['governance']`, `['products']` |
+
+`['product', id]` é o detalhe de **um** produto e só vale quando o assunto do evento é o produto. Tarefa, artefato, proposta, cartão e ação têm assunto próprio (`agent_task`, `artifact`, `proposal`, `approval`, `action`) e o payload não diz de qual produto são; para esses o Jarvis relê `['product']`, isto é, o detalhe de **todo** produto aberto, o que custa pouco (só as telas abertas buscam de novo) e mantém as abas Página, Fatos, Artefatos e Execuções em dia (G-57). Todas as consultas das abas começam em `['product', id, …]`.
 
 ### 11.4 Autenticação
 
@@ -1104,7 +1114,9 @@ apps/jarvis/app/
 ├─ (hq)/costs/page.tsx
 ├─ (hq)/governance/page.tsx           # abas: Níveis · Limites · Kill switch · Negações · Ledger
 ├─ (hq)/settings/page.tsx             # passkeys, sessões
-└─ (hq)/@modal/(.)submit/page.tsx     # "Novo produto" como modal sobre qualquer tela
+├─ (hq)/submit/page.tsx               # "Novo produto" em tela inteira (link direto ou recarga)
+├─ (hq)/@modal/(.)submit/page.tsx     # "Novo produto" como modal sobre qualquer tela
+└─ page-preview.css/route.ts          # a folha de estilo da pré-visualização da página (G-59)
 ```
 
 Componentes de servidor do Next.js só montam a casca e conferem a sessão. Todos os dados chegam no cliente pelo TanStack Query, chamando `/api/*` na mesma origem.
@@ -1181,6 +1193,7 @@ Responde em três segundos à pergunta "está tudo bem e precisa de mim?".
 - **Novo produto (modal):** URL do fornecedor, fornecedor, mercado (EUA por padrão), custo unitário, frete, notas e restrições. Sem custo unitário, o envio é aceito, mas o produto fica marcado e não entrará em teste de anúncio.
 - **Aceito quando:** um produto enviado aparece em Entrada em menos de 2 segundos e muda de coluna sozinho à medida que os passos terminam.
 - **O que o M1 entrega** (T-105): o quadro com os 68 produtos importados da Shopify, em colunas por macroestágio (G-15 diz onde cai cada estágio que o texto acima não nomeia), a linha da última sincronização, os filtros por pendência (**Sem HTML**, Sem texto, Rascunho, Sem custo, Sem fornecedor, Removidos), a busca por título, e o detalhe com as pendências explicadas, as variantes com estoque e a linha do tempo do Ledger. Miniatura, custo de IA, próxima ação, o modal de novo produto e as demais abas do detalhe entram com os marcos que produzem esses dados (M2 em diante).
+- **O que o M2 entrega** (T-213): o detalhe em **abas** (`?aba=pagina|fatos|artefatos|execucoes`; cada aba busca os seus dados só ao abrir). *Página*: a versão do HTML escolhida (o cartão da decisão aponta para a exata), em `iframe sandbox=""` com `srcdoc` (sem scripts, formulários nem origem) nas larguras 375, 768 e 1280 px; ao lado, **cada frase da página** com os fatos que a sustentam: passar o mouse ou o foco a destaca e lista os fatos (chave, valor, classe, "confirmado por você"), clicar a fixa, e a frase da copy **sem fato** aparece marcada (é o que o Auditor veta, C1). *Fatos*: chave, valor com unidade, classe, fonte (link só se for http/https), quantas frases citam, e "Confirmar" (grava um fato novo confirmado, `fact.verified`); o histórico dos substituídos é opcional. *Artefatos*: todas as versões e o conteúdo (JSON, a copy com as frases e os fatos, a página no `iframe`). *Execuções*: passos, tentativas, falhas, modelo, versão do prompt, custo e duração, a marca **simulado** do modo falso, a frase do bloqueio e os pedidos de **repetir** e **cancelar** (armar, observação opcional, confirmar). *Novo produto*: o formulário (`/submit`), que abre como **modal** sobre qualquer tela (rota interceptada) e em tela inteira no link direto; dólar digitado vira centavos inteiros. Ficam para depois: miniatura, custo de IA e próxima ação **no cartão do quadro** (G-60) e a **diferença contra a versão atual da Shopify** (G-58, entra com a publicação no M3).
 
 ### 13.3 Decisões
 
@@ -1188,6 +1201,7 @@ Responde em três segundos à pergunta "está tudo bem e precisa de mim?".
 - **Cartão:** o que, por quê (justificativa do agente ou motor), recomendação, resultado da política com as condições que falharam, os fatos usados, valor em risco, prazo, e Aprovar, Rejeitar, Adiar. Atalhos de teclado A, R e D na tela de detalhe.
 - **Depois de decidir:** confirmação imediata, e o cartão mostra o andamento da execução até `action.succeeded`. Não existe "desfazer" da aprovação; existe "Reverter" na ação concluída, que cria uma reversão rastreada.
 - **Aceito quando:** uma decisão tomada no Jarvis aparece como decidida no WhatsApp (o cartão de lá recebe a resposta "decidido no Jarvis") e vice-versa.
+- **O que o M2 entrega** (T-213): `/decisions` (abertas pelo prazo, com contagem regressiva que fica vermelha abaixo de duas horas e o valor em risco; as decididas como histórico) e `/decisions/[code]` (o cartão inteiro: o que será feito, por quê, o resultado da política com as condições que falharam e os fatos usados, valor em risco, prazo, adiamentos que restam). **A, R e D armam a resposta, não respondem** (G-61): abre a confirmação com o foco no botão e Enter confirma, Esc desarma, e as letras digitadas na observação são do campo. Aprovar cartão de valor alto abre a passkey uma vez e repete a MESMA resposta (mesma `Idempotency-Key`). A aprovação **anulada** pela política (§9.4) aparece como alerta com o motivo, as regras e "Nada será executado". Com o SSE caído as respostas ficam desativadas. A contagem de abertos vai ao trilho de navegação (região `aria-live="polite"`) e ao Núcleo (quantos, idade do mais antigo, prazo que vence primeiro). O andamento da execução até `action.succeeded` é do M3.
 
 ### 13.4 Anúncios
 
@@ -1401,13 +1415,15 @@ Os marcos M0 a M3 estão quebrados em 33 tickets prontos para entregar ao agente
 | T-209 | A4 Construtor de Página + componentes aprovados + avaliação | T-207, T-208 | M | HTML de 10 casos passa no sanitizador sem perdas | Pronto (em falso)¹ |
 | T-210 | `check_claims` e `copy_claims` | T-207 | P | Frase sem fato é sempre detectada | Pronto (em falso) |
 | T-211 | A5 Auditor + conjunto de violações plantadas | T-209, T-210 | G | Encontra ≥ 95% das violações e marca ≤ 10% dos limpos | Pronto (em falso)¹ |
-| T-212 | `@homefy/policy`, adaptador de fatos, aprovações pelo Jarvis | T-202 | G | 100% de ramificações; reavaliação na aprovação coberta | Em andamento² |
-| T-213 | Telas Decisões e detalhe do produto (Página, Fatos, Execuções) | T-212 | M | Ver a frase destacada e os fatos que a sustentam | A fazer |
+| T-212 | `@homefy/policy`, adaptador de fatos, aprovações pelo Jarvis | T-202 | G | 100% de ramificações; reavaliação na aprovação coberta | Pronto (em falso)² |
+| T-213 | Telas Decisões e detalhe do produto (Página, Fatos, Execuções) | T-212 | M | Ver a frase destacada e os fatos que a sustentam | Pronto (em falso)³ |
 | T-214 | Rodada real: 10 produtos do catálogo em rascunho | todos acima | M | ≥ 90% com Auditor PASS em até 2 rodadas; menos de 10 min seus por produto; nada publicado | A fazer |
 
 ¹ Pronto contra o **modo falso** (ADR-034): o agente, as ferramentas, o contrato de saída, as regras de domínio e a camada determinística da avaliação (corpus de violações plantadas do A5: 100% achadas e 0% de falso alarme; 12 casos de injeção do A2: zero vazamento) rodam em testes contra o Postgres real. A avaliação **com modelo real** (a barra do §15.3, com um avaliador) exige a chave da Anthropic e é portão do dono, junto com o T-214.
 
-² Pronto no servidor: `@homefy/policy` (100% de ramificações, inclusive a reavaliação da aprovação), o adaptador de fatos, o motor E3 no `alfred-api` (avalia, abre o cartão, recebe a resposta, vence o prazo) e as rotas de decisão. Falta a tela de aprovação no Jarvis, que é o T-213.
+² Pronto no servidor: `@homefy/policy` (100% de ramificações, inclusive a reavaliação da aprovação), o adaptador de fatos, o motor E3 no `alfred-api` (avalia, abre o cartão, recebe a resposta, vence o prazo) e as rotas de decisão. A tela de aprovação é o T-213.
+
+³ Pronto em testes de componente (Vitest, jsdom) e de API contra o Postgres real: a lista e o cartão de decisões, as abas do produto e o "Novo produto". A conferência **no navegador** (modal interceptado, `iframe` sandbox com a folha de estilo da mesma origem, passkey real) é do e2e do M2-i, e a passkey de um aparelho real é portão do dono.
 
 ### 18.4 M3 — Publicação com reversão
 

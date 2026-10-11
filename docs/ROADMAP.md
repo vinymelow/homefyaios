@@ -79,13 +79,15 @@ T-101 a T-105: o leitor, o sincronizador, os webhooks, a reconciliação noturna
 | T-209 | A4 Construtor de Página + componentes + avaliação | T-207, T-208 | HTML de 10 casos passa sem perdas | Pronto (em falso)¹ |
 | T-210 | `check_claims` e `copy_claims` | T-207 | Frase sem fato sempre detectada | Pronto (em falso) |
 | T-211 | A5 Auditor + conjunto de violações plantadas | T-209, T-210 | ≥ 95% das violações, ≤ 10% de falsos alarmes | Pronto (em falso)¹ |
-| T-212 | `@homefy/policy`, adaptador de fatos, aprovações pelo Jarvis | T-202 | 100% de ramificações; reavaliação coberta | Em andamento² |
-| T-213 | Telas Decisões e detalhe do produto | T-212 | Ver a frase destacada e os fatos que a sustentam | A fazer |
+| T-212 | `@homefy/policy`, adaptador de fatos, aprovações pelo Jarvis | T-202 | 100% de ramificações; reavaliação coberta | Pronto (em falso)² |
+| T-213 | Telas Decisões e detalhe do produto | T-212 | Ver a frase destacada e os fatos que a sustentam | Pronto (em falso)³ |
 | T-214 | Rodada real: 10 produtos do catálogo em rascunho | todos | ≥ 90% PASS em até 2 rodadas; nada publicado | A fazer |
 
 ¹ Pronto contra o **modo falso**: o agente, as ferramentas, o contrato de saída, as regras de domínio e a camada determinística da avaliação (corpus de violações plantadas do A5: 100% achadas, 0% de falso alarme; 12 casos de injeção do A2: zero vazamento) rodam em testes. A avaliação **com modelo real** (a "barra" do §15.3, a nota de um avaliador) exige a chave da Anthropic e é portão do dono, junto da rodada real do T-214.
 
-² Pronto no servidor: `@homefy/policy` (100% de ramificações, inclusive a reavaliação da aprovação), o adaptador de fatos, o motor E3 no `alfred-api` (avalia, abre o cartão, recebe a resposta, vence o prazo) e as rotas de decisão. Falta a tela de aprovação no Jarvis, que é o T-213.
+² Pronto no servidor: `@homefy/policy` (100% de ramificações, inclusive a reavaliação da aprovação), o adaptador de fatos, o motor E3 no `alfred-api` (avalia, abre o cartão, recebe a resposta, vence o prazo) e as rotas de decisão. A tela de aprovação é o T-213.
+
+³ Pronto em testes de componente e de API (o navegador de verdade é o e2e do M2-i). Fora do T-213, e registrado em G-60: miniatura, custo de IA e próxima ação no cartão do quadro; e, em G-58, a diferença contra a versão atual da Shopify (entra com a publicação, M3).
 
 ### M3 — Publicação com reversão
 
