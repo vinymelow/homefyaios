@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import {
+  actionLabel,
+  describeCondition,
+  factLabel,
+  formatBytes,
+  formatFactValue,
+  isOpen,
+  PROPOSAL_STATUS_LABEL,
+} from '../lib/decisions';
+
+describe('textos das decisões (§13.3)', () => {
+  it('a ação aparece por extenso; ação desconhecida aparece pelo nome técnico, nunca escondida', () => {
+    expect(actionLabel('shopify.publish_page')).toBe('Publicar a página do produto');
+    expect(actionLabel('ads.activate')).toBe('ads.activate');
+  });
+
+  it('todo estado da proposta tem texto', () => {
+    for (const status of Object.keys(PROPOSAL_STATUS_LABEL))
+      expect(PROPOSAL_STATUS_LABEL[status as keyof typeof PROPOSAL_STATUS_LABEL]).not.toBe('');
+  });
+
+  it('só o cartão em "awaiting_approval" está aberto', () => {
+    expect(isOpen({ status: 'awaiting_approval' })).toBe(true);
+    for (const status of ['approved', 'denied', 'rejected', 'expired', 'executed'] as const)
+      expect(isOpen({ status })).toBe(false);
+  });
+
+  it('o fato tem nome para gente; fato desconhecido mostra a chave', () => {
+    expect(factLabel('product.page_matches_shopify')).toBe('Preço e variantes batem com a Shopify');
+    expect(factLabel('outro.fato')).toBe('outro.fato');
+  });
+});
+
+describe('formatFactValue', () => {
+  it.each([
+    ['product.regulated', true, 'sim'],
+    ['product.regulated', false, 'não'],
+    ['product.page_matches_shopify', null, 'sem dado'],
+    ['proposal.money_at_risk_cents', 12_345, 'US$ 123,45'],
+    ['audit.html_bytes', 61_440, '60,0 KB'],
+    ['audit.html_bytes', 900, '900 B'],
+    ['audit.issue_count', 3, '3'],
+    ['audit.verdict', 'PASS', 'aprovado (PASS)'],
+    ['audit.verdict', 'NONE', 'nenhum'],
+    ['proposal.risk', 'low', 'low'],
+  ] as const)('%s = %s vira "%s"', (key, value, text) => {
+    expect(formatFactValue(key, value)).toBe(text);
+  });
+
+  it('formatBytes usa vírgula e uma casa, só com inteiros', () => {
+    expect(formatBytes(12_595)).toBe('12,3 KB');
+    expect(formatBytes(1024)).toBe('1,0 KB');
+  });
+});
+
+describe('describeCondition (o que a regra pedia e o que a política viu)', () => {
+  it('dado ausente é dito como "sem dado" (a falta de dado não vale, INV-011)', () => {
+    expect(
+      describeCondition({
+        fact: 'product.page_matches_shopify',
+        op: 'eq',
+        expected: true,
+        observed: null,
+      }),
+    ).toEqual({
+      label: 'Preço e variantes batem com a Shopify',
+      expected: 'tem de ser sim',
+      observed: 'sem dado',
+    });
+  });
+
+  it('limite numérico: "no máximo", com o tamanho legível', () => {
+    expect(
+      describeCondition({
+        fact: 'audit.html_bytes',
+        op: 'lte',
+        expected: 61_440,
+        observed: 70_000,
+      }),
+    ).toMatchObject({ expected: 'tem de ser no máximo 60,0 KB', observed: '68,4 KB' });
+  });
+
+  it('lista de valores aceitos', () => {
+    expect(
+      describeCondition({
+        fact: 'product.stage',
+        op: 'in',
+        expected: ['STAGED', 'PUBLISHED'],
+        observed: 'AUDIT',
+      }),
+    ).toMatchObject({ expected: 'tem de ser um destes: STAGED, PUBLISHED', observed: 'AUDIT' });
+  });
+
+  it.each([
+    ['neq', 'não pode ser'],
+    ['lt', 'tem de ser menor que'],
+    ['gt', 'tem de ser maior que'],
+    ['gte', 'tem de ser no mínimo'],
+  ] as const)('operador %s', (op, text) => {
+    expect(
+      describeCondition({ fact: 'audit.issue_count', op, expected: 1, observed: 0 }).expected,
+    ).toBe(`${text} 1`);
+  });
+});

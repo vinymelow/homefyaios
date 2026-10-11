@@ -1,0 +1,140 @@
+/**
+ * Os textos das Decisões (§13.3) para o dono, em português do Brasil. A regra de quem decide o quê é da Alfred (o motor de
+ * políticas, §9); aqui só se traduz para a tela o que o cartão traz: a ação, o risco, o estado da proposta, as condições que
+ * falharam e os números que a política usou.
+ */
+import type {
+  ApprovalCard,
+  PolicyFactValue,
+  PolicyFailedCondition,
+  ProposalStatus,
+  Risk,
+} from '@homefy/contracts';
+import { formatCents } from './format';
+
+const ACTION_LABEL: Record<string, string> = {
+  'shopify.publish_page': 'Publicar a página do produto',
+  'shopify.update_description': 'Atualizar a descrição do produto',
+};
+
+/** O que a ação faz, na voz do cartão. Ação que o Jarvis ainda não conhece aparece pelo nome técnico, nunca escondida. */
+export const actionLabel = (type: string): string => ACTION_LABEL[type] ?? type;
+
+export const RISK_LABEL: Record<Risk, string> = {
+  low: 'Risco baixo',
+  medium: 'Risco médio',
+  high: 'Risco alto',
+};
+
+/** O estado do cartão (o da proposta): o que aconteceu com ele ou o que falta acontecer. */
+export const PROPOSAL_STATUS_LABEL: Record<ProposalStatus, string> = {
+  pending_policy: 'Em avaliação pela política',
+  allowed: 'Liberada pela política',
+  awaiting_approval: 'Espera por você',
+  approved: 'Aprovada: espera a execução',
+  denied: 'Negada pela política',
+  rejected: 'Rejeitada por você',
+  expired: 'Venceu sem resposta: nada foi feito',
+  executing: 'Executando',
+  executed: 'Executada',
+  failed: 'A execução falhou',
+  rolled_back: 'Revertida',
+};
+
+/** Cartão que ainda espera o dono (o único que aceita resposta). */
+export const isOpen = (card: Pick<ApprovalCard, 'status'>): boolean =>
+  card.status === 'awaiting_approval';
+
+/** Os fatos que a política compara, com nome para gente (a chave técnica fica como dica). */
+const FACT_LABEL: Record<string, string> = {
+  'audit.verdict': 'Veredicto do Auditor',
+  'audit.issue_count': 'Problemas apontados pelo Auditor',
+  'audit.blocking_issue_count': 'Problemas que bloqueiam',
+  'audit.claims_ok': 'Toda frase tem um fato que a sustenta',
+  'audit.html_valid': 'HTML dentro da lista permitida',
+  'audit.html_bytes': 'Tamanho do HTML',
+  'audit.legal_review_suggested': 'Revisão jurídica sugerida',
+  'product.regulated': 'Produto com restrição (regulado)',
+  'product.page_matches_shopify': 'Preço e variantes batem com a Shopify',
+  'product.has_unit_cost': 'Custo unitário informado',
+  'product.stage': 'Estágio do produto',
+  'proposal.action_type': 'Tipo de ação',
+  'proposal.money_at_risk_cents': 'Dinheiro em risco',
+  'proposal.risk': 'Risco da proposta',
+};
+
+export const factLabel = (key: string): string => FACT_LABEL[key] ?? key;
+
+const OP_LABEL = {
+  eq: 'tem de ser',
+  neq: 'não pode ser',
+  lt: 'tem de ser menor que',
+  lte: 'tem de ser no máximo',
+  gt: 'tem de ser maior que',
+  gte: 'tem de ser no mínimo',
+  in: 'tem de ser um destes:',
+} as const satisfies Record<PolicyFailedCondition['op'], string>;
+
+const VERDICT_LABEL: Record<string, string> = {
+  PASS: 'aprovado (PASS)',
+  REWORK: 'refazer (REWORK)',
+  BLOCK: 'vetado (BLOCK)',
+  NONE: 'nenhum',
+};
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  // Uma casa decimal, com vírgula, só com inteiros: 61440 → "60,0 KB".
+  const tenths = Math.round((bytes * 10) / 1024);
+  return `${Math.trunc(tenths / 10)},${tenths % 10} KB`;
+}
+
+/** Um valor de fato como o dono lê: `null` é "sem dado" (a política trata a falta de dado como "não vale", INV-011). */
+export function formatFactValue(key: string, value: PolicyFactValue): string {
+  if (value === null) return 'sem dado';
+  if (typeof value === 'boolean') return value ? 'sim' : 'não';
+  if (typeof value === 'number') {
+    if (key.endsWith('_cents')) return formatCents(value);
+    if (key === 'audit.html_bytes') return formatBytes(value);
+    return String(value);
+  }
+  if (key === 'audit.verdict') return VERDICT_LABEL[value] ?? value;
+  return value;
+}
+
+/** "Preço e variantes batem com a Shopify: tem de ser sim; a política viu sem dado." */
+export function describeCondition(condition: PolicyFailedCondition): {
+  label: string;
+  expected: string;
+  observed: string;
+} {
+  const { fact, op, expected, observed } = condition;
+  const wanted = Array.isArray(expected)
+    ? expected.map((v) => formatFactValue(fact, v)).join(', ')
+    : formatFactValue(fact, expected);
+  return {
+    label: factLabel(fact),
+    expected: `${OP_LABEL[op]} ${wanted}`,
+    observed: formatFactValue(fact, observed),
+  };
+}
+
+/** Valor em risco do cartão em texto (US$ 0,00 quando não há dinheiro envolvido). */
+export const formatRisk = (card: Pick<ApprovalCard, 'moneyAtRiskCents'>): string =>
+  formatCents(card.moneyAtRiskCents);
+
+export const DECISION_LABEL = {
+  approve: 'Aprovada',
+  reject: 'Rejeitada',
+  defer: 'Adiada',
+} as const;
+
+export const VIA_LABEL = { whatsapp: 'WhatsApp', jarvis: 'Jarvis', voice: 'voz' } as const;
+
+/** O veredicto do Auditor sobre o HTML da proposta (`NONE`: nenhum veredicto guardado para esta versão). */
+export const AUDIT_VERDICT_LABEL = {
+  PASS: 'Aprovado (PASS)',
+  REWORK: 'Refazer (REWORK)',
+  BLOCK: 'Vetado (BLOCK)',
+  NONE: 'Sem veredicto',
+} as const;

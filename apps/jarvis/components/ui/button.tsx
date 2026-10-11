@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from 'class-variance-authority';
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 
 /**
@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn';
  * cores de estado sobre fundo (contraste 4.5:1 nos dois temas, §12.5). `danger` usa `--attention` como FUNDO: o texto
  * (`--bg`) inverte junto com o tema e mantém o contraste.
  */
-const button = cva(
+export const buttonVariants = cva(
   'inline-flex items-center justify-center gap-2 rounded-(--radius-control) border text-sm font-medium transition-colors duration-(--motion-ui) disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
@@ -28,8 +28,10 @@ const button = cva(
   },
 );
 
-export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & VariantProps<typeof button>;
+export type ButtonProps = ComponentProps<'button'> & VariantProps<typeof buttonVariants>;
 
 export function Button({ className, variant, size, type = 'button', ...props }: ButtonProps) {
-  return <button type={type} className={cn(button({ variant, size }), className)} {...props} />;
+  return (
+    <button type={type} className={cn(buttonVariants({ variant, size }), className)} {...props} />
+  );
 }

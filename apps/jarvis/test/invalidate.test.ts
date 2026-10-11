@@ -14,35 +14,62 @@ describe('invalidationsFor (tabela da Especificação §11.3)', () => {
     }
   });
 
-  it.each(['product.stage.changed', 'artifact.created', 'audit.verdict'])(
-    '%s relê o pipeline e o produto',
-    (type) => {
-      expect(keys(type)).toEqual(expect.arrayContaining(['["products"]', '["product","p-9"]']));
-    },
-  );
+  it('o estágio que mudou relê o Pipeline e o detalhe DAQUELE produto', () => {
+    expect(keys('product.stage.changed')).toEqual(
+      expect.arrayContaining(['["products"]', '["product","p-9"]']),
+    );
+  });
 
-  it.each(['approval.requested', 'approval.decided', 'approval.expired', 'policy.decided'])(
-    '%s relê as aprovações',
-    (type) => {
-      expect(keys(type)).toContain('["approvals"]');
-    },
-  );
+  it('um fato confirmado relê o detalhe do produto dele', () => {
+    expect(keys('fact.verified')).toContain('["product","p-9"]');
+  });
+
+  // O assunto destes eventos é a tarefa, o artefato, a proposta ou o cartão: o payload não diz de que produto são, então o
+  // Jarvis relê o detalhe de todo produto (prefixo `["product"]`). Com a chave do produto o detalhe NUNCA seria relido.
+  it.each([
+    ['agent.task.started', 'agent_task'],
+    ['agent.task.finished', 'agent_task'],
+    ['artifact.created', 'artifact'],
+    ['audit.verdict', 'artifact'],
+    ['proposal.created', 'proposal'],
+    ['policy.decided', 'proposal'],
+    ['approval.requested', 'approval'],
+    ['approval.decided', 'approval'],
+    ['approval.expired', 'approval'],
+    ['action.started', 'action'],
+    ['action.succeeded', 'action'],
+    ['action.failed', 'action'],
+    ['action.rolled_back', 'action'],
+    ['ad.created_paused', 'ad_entity'],
+    ['ad.activated', 'ad_entity'],
+    ['ad.paused', 'ad_entity'],
+  ])('%s (assunto %s) relê o detalhe de todo produto', (type, subjectType) => {
+    const k = keys(type, { type: subjectType, id: 'x-1' });
+    expect(k).toContain('["product"]');
+    expect(k.some((key) => key.startsWith('["product","'))).toBe(false);
+  });
+
+  it.each(['artifact.created', 'audit.verdict'])('%s relê também o Pipeline', (type) => {
+    expect(keys(type, { type: 'artifact', id: 'a-1' })).toContain('["products"]');
+  });
 
   it.each([
-    'proposal.created',
-    'policy.decided',
     'approval.requested',
     'approval.decided',
     'approval.expired',
-    'fact.verified',
-  ])('M2: %s relê o detalhe do produto do cartão', (type) => {
-    expect(keys(type)).toContain('["product","p-9"]');
+    'policy.decided',
+    'action.started',
+    'action.succeeded',
+    'action.failed',
+    'action.rolled_back',
+  ])('%s relê as decisões (o cartão mostra o andamento)', (type) => {
+    expect(keys(type, { type: 'approval', id: 'ap-1' })).toContain('["approvals"]');
   });
 
   it.each(['approval.decided', 'approval.expired'])(
-    'M2: %s relê o Pipeline (a proposta decidida muda o estado do produto)',
+    '%s relê o Pipeline (a proposta decidida muda o estado do produto)',
     (type) => {
-      expect(keys(type)).toContain('["products"]');
+      expect(keys(type, { type: 'approval', id: 'ap-1' })).toContain('["products"]');
     },
   );
 
@@ -54,8 +81,8 @@ describe('invalidationsFor (tabela da Especificação §11.3)', () => {
     'ad.created_paused',
     'ad.activated',
     'ad.paused',
-  ])('%s relê anúncios e o produto', (type) => {
-    expect(keys(type)).toEqual(expect.arrayContaining(['["ads"]', '["product","p-9"]']));
+  ])('%s relê anúncios', (type) => {
+    expect(keys(type, { type: 'action', id: 'a-1' })).toContain('["ads"]');
   });
 
   it('o catálogo sincronizado relê o Pipeline e o detalhe de TODO produto (M1)', () => {
@@ -74,8 +101,8 @@ describe('invalidationsFor (tabela da Especificação §11.3)', () => {
 
   it('métricas relêem anúncios; tarefa de agente relê custos', () => {
     expect(keys('metrics.ingested')).toContain('["ads"]');
-    expect(keys('agent.task.finished')).toEqual(
-      expect.arrayContaining(['["costs"]', '["product","p-9"]']),
+    expect(keys('agent.task.finished', { type: 'agent_task', id: 't-1' })).toEqual(
+      expect.arrayContaining(['["costs"]', '["product"]']),
     );
   });
 
@@ -86,15 +113,12 @@ describe('invalidationsFor (tabela da Especificação §11.3)', () => {
     },
   );
 
-  it('a chave do produto só vale quando o assunto é um produto', () => {
-    expect(keys('action.succeeded', { type: 'action', id: 'a-1' })).not.toContain(
-      '["product","a-1"]',
-    );
-    expect(
-      keys('action.succeeded', { type: 'action', id: 'a-1' }).some((k) =>
-        k.startsWith('["product"'),
-      ),
-    ).toBe(false);
+  it('a chave de UM produto só vale quando o assunto é um produto (o id de outro assunto nunca vira id de produto)', () => {
+    for (const type of ['action.succeeded', 'artifact.created', 'approval.decided']) {
+      const k = keys(type, { type: 'action', id: 'a-1' });
+      expect(k).not.toContain('["product","a-1"]');
+      expect(k.some((key) => key.startsWith('["product","'))).toBe(false);
+    }
   });
 
   it('um evento sem regra própria só relê o básico', () => {

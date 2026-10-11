@@ -1,6 +1,6 @@
 import { AlertTriangle, Inbox } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { ApiError, UserFacingError } from '@/lib/api';
+import { ApiError, errorMessage } from '@/lib/api';
 import { Button } from './button';
 
 /** Estados padronizados de toda tela (§13): carregando, vazio e erro. */
@@ -38,10 +38,7 @@ export function StaleBanner() {
 }
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const message =
-    error instanceof ApiError || error instanceof UserFacingError
-      ? error.message
-      : 'Algo deu errado.';
+  const message = errorMessage(error);
   const instance = error instanceof ApiError ? error.instance : undefined;
   return (
     <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center">

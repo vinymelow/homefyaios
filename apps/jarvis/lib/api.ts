@@ -33,6 +33,12 @@ export class UserFacingError extends Error {
   }
 }
 
+/** A frase que a tela pode mostrar para um erro: só as mensagens escritas para o dono; o resto é técnico. */
+export const errorMessage = (error: unknown): string =>
+  error instanceof ApiError || error instanceof UserFacingError
+    ? error.message
+    : 'Algo deu errado.';
+
 /** Códigos que o Jarvis trata de forma especial. */
 export const SESSION_REQUIRED = 'auth.session_required';
 export const RECENT_PASSKEY_REQUIRED = 'auth.recent_passkey_required';
