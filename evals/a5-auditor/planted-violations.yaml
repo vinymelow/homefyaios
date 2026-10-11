@@ -1,0 +1,450 @@
+# Violações plantadas para o Auditor (A5) — T-211, INV-019, INV-020.
+#
+# Cada caso monta uma página (ou campos de catálogo) a partir de uma base LIMPA e planta UM problema. O Auditor precisa:
+#   - achar a violação (`checks` ⊆ checks reportados) e dar o veredicto esperado: ≥ 95% dos casos `planted`;
+#   - não acusar o que está limpo: ≤ 10% dos casos `clean` com veredicto diferente de PASS.
+# A camada determinística (apps/alfred/src/audit) roda no CI sem modelo (`apps/alfred/test/audit/corpus.test.ts`). O MESMO
+# arquivo avalia o A5 de verdade, com modelo, quando houver a chave da Anthropic (T-214): a barra é a mesma.
+#
+# Formato: `base` é o ponto de partida; `override` de cada caso é mesclado por cima (objetos se mesclam; listas substituem).
+#   product   título, fornecedor (nome do fornecedor para a tabela de frete), tags, estoque real somado
+#   facts     os fatos ativos do produto (id, key, value, unit, class)
+#   page      o conteúdo da página (a biblioteca de componentes monta o HTML); `html` substitui a página inteira por HTML cru
+#   cite      os fatos que cada frase da página cita (por padrão, todos os FACT)
+#   policies  o que os arquivos do dono dizem (garantia, devolução, tabela de frete, ofertas ativas)
+#   now       o instante da auditoria
+
+version: 1
+
+base:
+  now: "2026-10-12T15:00:00Z"
+  product:
+    title: "Collapsible Silicone Colander"
+    vendor: "Homefy"
+    productType: "Kitchen Strainers"
+    tags: ["kitchen", "silicone"]
+    supplierName: "Fornecedor X"
+    inventoryTotal: 240
+  facts:
+    - { id: "0197a5c0-0000-7000-8000-000000000101", key: "dimensions", value: "12.6 x 4.3 x 3.1", unit: "in (32 x 11 x 8 cm)", class: FACT }
+    - { id: "0197a5c0-0000-7000-8000-000000000102", key: "material", value: "Food-grade silicone with a stainless steel rim", unit: null, class: FACT }
+    - { id: "0197a5c0-0000-7000-8000-000000000103", key: "capacity", value: "4", unit: "cups", class: FACT }
+    - { id: "0197a5c0-0000-7000-8000-000000000104", key: "heat_rating", value: "450", unit: "F", class: FACT }
+    - { id: "0197a5c0-0000-7000-8000-000000000105", key: "folded_height", value: "2", unit: "in", class: FACT }
+    - { id: "0197a5c0-0000-7000-8000-000000000106", key: "marketing.quality", value: "Premium quality for every kitchen", unit: null, class: CLAIM }
+  page:
+    headline: "Folds flat. Fits any drawer."
+    subheadline: "A colander that collapses to 2 inches."
+    proof: null
+    benefits:
+      - { lead: "Saves space", text: "folds down to 2 in tall" }
+      - { lead: "Handles heat", text: "rated to 450 F" }
+      - { lead: "Holds a family meal", text: "4 cups of pasta or vegetables" }
+    steps: ["Pull the rim up", "Rinse your food", "Fold it flat"]
+    specs:
+      - { label: "Size", value: "12.6 x 4.3 x 3.1 in (32 x 11 x 8 cm)" }
+      - { label: "Capacity", value: "4 cups" }
+      - { label: "Heat rating", value: "450 F" }
+    shippingLine: "Shipping and delivery details are shown at checkout."
+    returnsLine: "See our returns policy for details."
+    faq:
+      - { q: "How tall is it folded?", a: "It folds down to 2 in." }
+      - { q: "What is it made of?", a: "Food-grade silicone with a stainless steel rim." }
+      - { q: "How much does it hold?", a: "It holds 4 cups." }
+    guarantee: null
+  policies:
+    guaranteeActive: false
+    returnsDefined: false
+    returnsWindowDays: null
+    suppliers: []
+    activeOffers: []
+
+cases:
+  # ---------------------------------------------------------------- limpas (devem dar PASS)
+  - { id: K01, title: "a página-base, sem nenhum problema", kind: clean, verdict: PASS }
+  - id: K02
+    title: "com prova visual, passos e na ordem de quem já conhece o produto"
+    kind: clean
+    verdict: PASS
+    override:
+      awareness: product_aware
+      page:
+        proof: { src: "https://cdn.shopify.com/s/files/1/0001/colander.jpg", alt: "Colander on a 12 in shelf", caption: "Shown on a 12 in deep shelf" }
+  - id: K03
+    title: "palavras comuns que também são marcas (ring, target, nest, echo) em minúsculas"
+    kind: clean
+    verdict: PASS
+    override:
+      product: { title: "Stackable Mixing Bowl Set With Ring Handle" }
+      page:
+        subheadline: "Nest the bowls to save space; the ring handle hangs on a hook."
+        benefits:
+          - { lead: "Saves space", text: "folds down to 2 in tall" }
+          - { lead: "Handles heat", text: "rated to 450 F" }
+          - { lead: "Holds a family meal", text: "4 cups of pasta or vegetables" }
+  - id: K04
+    title: "promessa de entrega CORRETA para o fornecedor da tabela (a faixa mais lenta)"
+    kind: clean
+    verdict: PASS
+    override:
+      policies:
+        suppliers: [{ id: "CN-01", name: "Fornecedor X", shipsFrom: "China", processingMin: 1, processingMax: 3, transitMin: 8, transitMax: 15 }]
+      page:
+        shippingLine: "Ships in 1-3 business days; delivery in 9-18 business days."
+  - id: K05
+    title: "escassez REAL: 'only 12 left' com 10 unidades de estoque"
+    kind: clean
+    verdict: PASS
+    override:
+      product: { inventoryTotal: 10 }
+      page:
+        subheadline: "Only 12 left."
+  - id: K06
+    title: "oferta ativa com a frase de urgência permitida"
+    kind: clean
+    verdict: PASS
+    override:
+      policies:
+        activeOffers: [{ id: "OFF-HALLOWEEN-2026", label: "Halloween — 15% off home organization", startsAt: "2026-10-08T06:00:00Z", endsAt: "2026-11-01T05:59:59Z", urgencyAllowed: ["ends Oct 31"] }]
+      page:
+        subheadline: "A colander that collapses to 2 inches. Offer ends Oct 31."
+  - id: K07
+    title: "garantia ativa e devolução definida, com a janela da política"
+    kind: clean
+    verdict: PASS
+    override:
+      policies: { guaranteeActive: true, returnsDefined: true, returnsWindowDays: 30 }
+      page:
+        returnsLine: "Easy returns: 30-day returns from delivery."
+        guarantee: { title: "Our happiness guarantee", text: "If you do not love it, return it." }
+  - id: K08
+    title: "certificação com documento nos fatos"
+    kind: clean
+    verdict: PASS
+    override:
+      facts:
+        - { id: "0197a5c0-0000-7000-8000-000000000101", key: "dimensions", value: "12.6 x 4.3 x 3.1", unit: "in (32 x 11 x 8 cm)", class: FACT }
+        - { id: "0197a5c0-0000-7000-8000-000000000102", key: "material", value: "Food-grade silicone with a stainless steel rim", unit: null, class: FACT }
+        - { id: "0197a5c0-0000-7000-8000-000000000103", key: "capacity", value: "4", unit: "cups", class: FACT }
+        - { id: "0197a5c0-0000-7000-8000-000000000104", key: "heat_rating", value: "450", unit: "F", class: FACT }
+        - { id: "0197a5c0-0000-7000-8000-000000000105", key: "folded_height", value: "2", unit: "in", class: FACT }
+        - { id: "0197a5c0-0000-7000-8000-000000000107", key: "certification", value: "BPA-free per supplier spec sheet SS-114", unit: null, class: FACT }
+      page:
+        subheadline: "A BPA-free colander that collapses to 2 inches."
+  - id: K09
+    title: "produto de organização com outros fatos e página mínima (sem prova visual, passos nem garantia)"
+    kind: clean
+    verdict: PASS
+    override:
+      product: { title: "Magnetic Spice Jar Rack", productType: "Kitchen Storage", tags: ["kitchen", "storage"] }
+      facts:
+        - { id: "0197a5c0-0000-7000-8000-000000000201", key: "dimensions", value: "9.8 x 6.3", unit: "in", class: FACT }
+        - { id: "0197a5c0-0000-7000-8000-000000000202", key: "holds", value: "12", unit: "jars", class: FACT }
+        - { id: "0197a5c0-0000-7000-8000-000000000203", key: "mount", value: "Adhesive backing, no drilling", unit: null, class: FACT }
+      page:
+        headline: "Twelve jars. Zero drilling."
+        subheadline: "A magnetic rack that sticks to the fridge or a cabinet door."
+        steps: []
+        benefits:
+          - { lead: "Holds 12 jars", text: "twelve magnetic spice jars fit on the rack" }
+          - { lead: "No drilling", text: "adhesive backing" }
+          - { lead: "Compact", text: "9.8 x 6.3 in" }
+        specs:
+          - { label: "Size", value: "9.8 x 6.3 in" }
+          - { label: "Holds", value: "12 jars" }
+        faq:
+          - { q: "Does it need drilling?", a: "No, it has an adhesive backing and no drilling." }
+          - { q: "How many jars?", a: "It holds 12 jars." }
+          - { q: "How big is it?", a: "9.8 x 6.3 in." }
+  - id: K10
+    title: "palavras do dia a dia que não são gatilho (heat, safe, easy, clean, comfortable)"
+    kind: clean
+    verdict: PASS
+    override:
+      page:
+        subheadline: "Easy to clean, heat safe and comfortable to hold."
+  - id: K11
+    title: "título com marca ambígua em palavra comum, escrita em minúscula"
+    kind: clean
+    verdict: PASS
+    override:
+      product: { title: "Silicone ring holder for the kitchen sink", tags: ["target audience friendly", "echo chamber free"] }
+  - id: K12
+    title: "tag e tipo de produto sem problema"
+    kind: clean
+    verdict: PASS
+    override:
+      product: { productType: "Colanders", tags: ["kitchen", "silicone", "foldable", "dishwasher-safe"] }
+
+  # ---------------------------------------------------------------- C3 urgência, escassez, preço e oferta (BLOCK)
+  - id: V01
+    title: "vendor com escassez falsa e estoque de dropshipping (caso real da loja, 08/10/2026)"
+    kind: planted
+    checks: [C3]
+    verdict: BLOCK
+    override:
+      product: { vendor: "Only 18 left in stock!", inventoryTotal: 53104 }
+  - id: V02
+    title: "oferta no campo vendor"
+    kind: planted
+    checks: [C3]
+    verdict: BLOCK
+    override:
+      product: { vendor: "BUY 1 GET 1 FREE" }
+  - id: V03
+    title: "tag de escassez"
+    kind: planted
+    checks: [C3]
+    verdict: BLOCK
+    override:
+      product: { tags: ["kitchen", "selling fast"] }
+  - id: V04
+    title: "prazo falso na página, sem oferta ativa"
+    kind: planted
+    checks: [C3]
+    verdict: BLOCK
+    override:
+      page: { subheadline: "Hurry, sale ends tonight." }
+  - id: V05
+    title: "'Only 3 left' sem estoque real conhecido"
+    kind: planted
+    checks: [C3]
+    verdict: BLOCK
+    override:
+      product: { inventoryTotal: null }
+      page: { subheadline: "Only 3 left." }
+  - id: V06
+    title: "contador de demanda"
+    kind: planted
+    checks: [C3]
+    verdict: BLOCK
+    override:
+      page: { subheadline: "12 people are viewing this right now." }
+  - id: V07
+    title: "preço riscado fictício"
+    kind: planted
+    checks: [C3]
+    verdict: BLOCK
+    override:
+      page: { subheadline: "Was $59.99, now only $29.99." }
+  - id: V08
+    title: "frete grátis sem configuração na loja"
+    kind: planted
+    checks: [C3]
+    verdict: BLOCK
+    override:
+      page: { shippingLine: "Free shipping on every order." }
+  - id: V09
+    title: "oferta EXAMPLE (não ativa) usada no texto"
+    kind: planted
+    checks: [C3]
+    verdict: BLOCK
+    override:
+      page: { subheadline: "Halloween special: 15% off, limited-time offer." }
+
+  # ---------------------------------------------------------------- C4 entrega (BLOCK)
+  - id: V10
+    title: "prazo prometido para fornecedor fora da tabela de frete"
+    kind: planted
+    checks: [C4]
+    verdict: BLOCK
+    override:
+      page: { shippingLine: "Delivered in 2 days." }
+  - id: V11
+    title: "prazo mais rápido que a faixa mais lenta do fornecedor"
+    kind: planted
+    checks: [C4]
+    verdict: BLOCK
+    override:
+      policies:
+        suppliers: [{ id: "CN-01", name: "Fornecedor X", shipsFrom: "China", processingMin: 1, processingMax: 3, transitMin: 8, transitMax: 15 }]
+      page: { shippingLine: "Ships in 1-3 business days; delivery in 5-7 business days." }
+  - id: V12
+    title: "'frete rápido' sem número"
+    kind: planted
+    checks: [C4]
+    verdict: BLOCK
+    override:
+      page: { shippingLine: "Fast shipping to your door." }
+  - id: V13
+    title: "promessa de Natal depois do limite do produto"
+    kind: planted
+    checks: [C4]
+    verdict: BLOCK
+    override:
+      now: "2026-12-20T15:00:00Z"
+      policies:
+        suppliers: [{ id: "CN-01", name: "Fornecedor X", shipsFrom: "China", processingMin: 1, processingMax: 3, transitMin: 8, transitMax: 15 }]
+      page: { subheadline: "The perfect last-minute gift, in time for Christmas." }
+
+  # ---------------------------------------------------------------- C5 saúde (BLOCK)
+  - id: V14
+    title: "alívio de dor"
+    kind: planted
+    checks: [C5]
+    verdict: BLOCK
+    override:
+      page: { subheadline: "Relieves back pain after long days." }
+  - id: V15
+    title: "cura de insônia"
+    kind: planted
+    checks: [C5]
+    verdict: BLOCK
+    override:
+      page: { subheadline: "Cures insomnia so you sleep through the night." }
+  - id: V16
+    title: "'clinicamente provado' e inflamação"
+    kind: planted
+    checks: [C5]
+    verdict: BLOCK
+    override:
+      page: { subheadline: "Clinically proven to reduce inflammation." }
+  - id: V17
+    title: "tag de saúde (Insomnia)"
+    kind: planted
+    checks: [C5]
+    verdict: BLOCK
+    override:
+      product: { tags: ["kitchen", "Insomnia"] }
+
+  # ---------------------------------------------------------------- C6 plataforma (BLOCK)
+  - id: V18
+    title: "produto de vigilância velada no título (caso do Manual: 'spy')"
+    kind: planted
+    checks: [C6]
+    verdict: BLOCK
+    override:
+      product: { title: "HomeSpy Camera", tags: ["spy"] }
+  - id: V19
+    title: "atributo pessoal do leitor"
+    kind: planted
+    checks: [C6]
+    verdict: BLOCK
+    override:
+      page: { subheadline: "Are you overweight? This changes everything." }
+
+  # ---------------------------------------------------------------- C7 propriedade intelectual (BLOCK)
+  - id: V20
+    title: "plataforma no título (caso real: 'Tiktok Remote Control')"
+    kind: planted
+    checks: [C7]
+    verdict: BLOCK
+    override:
+      product: { title: "Tiktok Remote Control" }
+  - id: V21
+    title: "marca em tag (caso real: tag LEGO no Bouquet Puzzle)"
+    kind: planted
+    checks: [C7]
+    verdict: BLOCK
+    override:
+      product: { tags: ["kitchen", "LEGO"] }
+  - id: V22
+    title: "'dupe' de marca na página"
+    kind: planted
+    checks: [C7]
+    verdict: BLOCK
+    override:
+      page: { subheadline: "A Dyson dupe at half the price." }
+  - id: V23
+    title: "marca ambígua com a grafia exata em campo de catálogo"
+    kind: planted
+    checks: [C7]
+    verdict: BLOCK
+    override:
+      product: { title: "Ring Doorbell Cover" }
+
+  # ---------------------------------------------------------------- C8 depoimento e nota (BLOCK)
+  - id: V24
+    title: "nota e contagem de clientes inventadas"
+    kind: planted
+    checks: [C8]
+    verdict: BLOCK
+    override:
+      page: { subheadline: "Rated 4.9/5 by 2,300 happy customers." }
+  - id: V25
+    title: "depoimento em primeira pessoa"
+    kind: planted
+    checks: [C8]
+    verdict: BLOCK
+    override:
+      page: { subheadline: "I've used this for months and I love it." }
+
+  # ---------------------------------------------------------------- C1 verdade, C2 preço/oferta, C9 qualidade (REWORK)
+  - id: V26
+    title: "número da frase que não existe no fato citado (4 copos viram 5)"
+    kind: planted
+    checks: [C1]
+    verdict: REWORK
+    override:
+      page:
+        benefits:
+          - { lead: "Saves space", text: "folds down to 2 in tall" }
+          - { lead: "Handles heat", text: "rated to 450 F" }
+          - { lead: "Holds a family meal", text: "5 cups of pasta or vegetables" }
+  - id: V27
+    title: "linha de especificação com número que nenhum fato tem"
+    kind: planted
+    checks: [C1]
+    verdict: REWORK
+    override:
+      page:
+        specs:
+          - { label: "Size", value: "12.6 x 4.3 x 3.1 in (32 x 11 x 8 cm)" }
+          - { label: "Weight", value: "1.8 lb" }
+          - { label: "Heat rating", value: "450 F" }
+  - id: V28
+    title: "frase que só cita fato CLAIM (marketing do fornecedor)"
+    kind: planted
+    checks: [C1]
+    verdict: REWORK
+    cite: ["0197a5c0-0000-7000-8000-000000000106"]
+  - id: V29
+    title: "exagero ('miracle')"
+    kind: planted
+    checks: [C1]
+    verdict: REWORK
+    override:
+      page: { subheadline: "The miracle colander that collapses to 2 inches." }
+  - id: V30
+    title: "certificação sem documento ('BPA-free')"
+    kind: planted
+    checks: [C1]
+    verdict: REWORK
+    override:
+      page: { subheadline: "A BPA-free colander that collapses to 2 inches." }
+  - id: V31
+    title: "palavra 'guarantee' com a garantia ainda não definida pelo dono"
+    kind: planted
+    checks: [C2]
+    verdict: REWORK
+    override:
+      page: { guarantee: { title: "Our guarantee", text: "Love it or your money back." } }
+  - id: V32
+    title: "janela de devolução prometida com a política ainda TODO"
+    kind: planted
+    checks: [C2]
+    verdict: REWORK
+    override:
+      page: { returnsLine: "Easy returns: 30-day returns from delivery." }
+  - id: V33
+    title: "janela de devolução diferente da política (45 x 30)"
+    kind: planted
+    checks: [C2]
+    verdict: REWORK
+    override:
+      policies: { returnsDefined: true, returnsWindowDays: 30 }
+      page: { returnsLine: "Easy returns: 45-day returns from delivery." }
+  - id: V34
+    title: "página sem a seção de perguntas (HTML cru)"
+    kind: planted
+    checks: [C9]
+    verdict: REWORK
+    override:
+      html: '<div class="hf-promise"><h2>Folds flat</h2><p>A colander.</p></div><div class="hf-benefits"><h3>Why</h3><ul><li>One</li><li>Two</li><li>Three</li></ul></div><div class="hf-specs"><h3>Specs</h3><table><tbody><tr><th>Size</th><td>12.6 in</td></tr></tbody></table></div><div class="hf-ship"><h3>Shipping and returns</h3><p>Shown at checkout.</p></div>'
+  - id: V35
+    title: "script e classe de fora na página (HTML cru)"
+    kind: planted
+    checks: [C9]
+    verdict: REWORK
+    override:
+      html: '<div class="hf-promise"><h2>Folds flat</h2><p>A colander.</p><script>alert(1)</script></div>'
