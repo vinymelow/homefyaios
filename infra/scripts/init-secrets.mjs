@@ -65,6 +65,8 @@ const files = {
     `SHOPIFY_CLIENT_SECRET=${secret(32)}`,
   ],
   'scheduler.env': [...common, `DATABASE_URL=${url('scheduler_rw', password.scheduler_rw)}`],
+  // O alfred-agents (M2) conecta como agents_rw. Local e nos testes roda em modo falso: não há chave da Anthropic aqui.
+  'agents.env': [...common, `DATABASE_URL=${url('agents_rw', password.agents_rw)}`],
   'jarvis.env': ['ALFRED_INTERNAL_URL=http://alfred-api:3001'],
 };
 

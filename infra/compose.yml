@@ -9,7 +9,8 @@
 #   docker compose -f infra/compose.yml -f infra/compose.local.yml up --build
 #
 # Cada processo recebe SÓ os segredos dele (§4.2). Nenhum recebe credencial de escrita de plataforma: o `alfred-executor`
-# (único que terá) entra no M3, e o `alfred-agents` (leitura + Anthropic) no M2.
+# (único que terá) entra no M3. O `alfred-agents` (M2) recebe leitura e a chave da Anthropic; em modo falso (o padrão local)
+# nem a chave. A imagem é a mesma: o Claude Agent SDK só é instalado na imagem de produção dele (ADR-034, item 5).
 name: homefy
 
 x-alfred: &alfred
@@ -69,6 +70,12 @@ services:
     <<: *alfred
     command: ['node', 'dist/main.scheduler.js']
     env_file: [{ path: '${SECRETS_DIR:-secrets}/scheduler.env' }]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  alfred-agents:
+    <<: *alfred
+    command: ['node', 'dist/main.agents.js']
+    env_file: [{ path: '${SECRETS_DIR:-secrets}/agents.env' }]
     depends_on: { migrate: { condition: service_completed_successfully } }
 
   jarvis:

@@ -9,7 +9,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { loadApiConfig, loadMigrateConfig, loadSchedulerConfig } from '../src/config';
+import {
+  ConfigError,
+  loadAgentsConfig,
+  loadApiConfig,
+  loadMigrateConfig,
+  loadSchedulerConfig,
+} from '../src/config';
 
 const INFRA = fileURLToPath(new URL('../../../infra', import.meta.url));
 
@@ -54,6 +60,24 @@ describe('modelos de produção (infra/secrets/*.env.example)', () => {
     expect(config.shopify).toMatchObject({ mode: 'real', apiVersion: '2026-10' });
   });
 
+  it('agents.env.example passa pelo validador do alfred-agents: papel agents_rw, modelo real, a chave e nada de escrita', () => {
+    const config = loadAgentsConfig(example('agents'));
+    expect(config).toMatchObject({ env: 'production', connectorsMode: 'real' });
+    expect(new URL(config.databaseUrl).username).toBe('agents_rw');
+    expect(config.anthropicApiKey).toMatch(/^chave-da-anthropic-z+$/);
+    // Os valores iniciais da §8.2 valem quando o modelo não os troca.
+    expect(config.agents.A3).toMatchObject({
+      model: 'opus',
+      maxTurns: 8,
+      maxBudgetMicros: 600_000,
+    });
+    expect(config.agents.A1).toMatchObject({
+      model: 'sonnet',
+      maxTurns: 12,
+      maxBudgetMicros: 400_000,
+    });
+  });
+
   it('migrate.env.example passa pelo validador do alfred migrate', () => {
     const config = loadMigrateConfig(example('migrate'));
     expect(new URL(config.databaseUrl).username).toBe('postgres');
@@ -73,6 +97,9 @@ describe('modelos de produção (infra/secrets/*.env.example)', () => {
     );
     expect(new URL(example('scheduler').DATABASE_URL as string).password).toBe(
       migrate.DB_PASSWORD_SCHEDULER_RW,
+    );
+    expect(new URL(example('agents').DATABASE_URL as string).password).toBe(
+      migrate.DB_PASSWORD_AGENTS_RW,
     );
   });
 });
@@ -107,5 +134,98 @@ describe('segredos locais gerados por init-secrets.mjs', () => {
     expect(loadMigrateConfig(load('migrate')).rolePasswords.api_rw.length).toBeGreaterThanOrEqual(
       43,
     );
+    // O alfred-agents local roda em modo falso: sem chave da Anthropic, com os roteiros determinísticos.
+    const agents = loadAgentsConfig(load('agents'));
+    expect(agents).toMatchObject({ env: 'local', connectorsMode: 'fake', anthropicApiKey: null });
+    expect(new URL(agents.databaseUrl).username).toBe('agents_rw');
+  });
+});
+
+describe('loadAgentsConfig: o que o alfred-agents recusa', () => {
+  const base = { DATABASE_URL: 'postgres://agents_rw:senha-longa-o-bastante@postgres:5432/homefy' };
+
+  it('padrão de desenvolvimento: conectores falsos, sem chave, com os valores iniciais da Especificação', () => {
+    const config = loadAgentsConfig(base);
+    expect(config).toMatchObject({ env: 'local', connectorsMode: 'fake', anthropicApiKey: null });
+    expect(config.agents.A2).toEqual({
+      model: 'sonnet',
+      maxTurns: 25,
+      maxBudgetMicros: 800_000,
+      timeoutMs: 480_000,
+      maxFetches: 12,
+    });
+    expect(config.agents.A5.model).toBe('opus');
+  });
+
+  it('credencial de escrita no ambiente do processo derruba o boot (INV-001)', () => {
+    expect(() => loadAgentsConfig({ ...base, SHOPIFY_TOKEN_WRITE: 'x'.repeat(30) })).toThrow(
+      /credencial de escrita no ambiente do alfred-agents \(INV-001\): SHOPIFY_TOKEN_WRITE/,
+    );
+  });
+
+  it('modo real exige a chave da Anthropic, e produção exige o modo real', () => {
+    const real = {
+      ...base,
+      ALFRED_ENV: 'staging',
+      NODE_ENV: 'production',
+      CONNECTORS_MODE: 'real',
+    };
+    expect(() => loadAgentsConfig(real)).toThrow(/ANTHROPIC_API_KEY é obrigatória/);
+    expect(() => loadAgentsConfig({ ...real, ANTHROPIC_API_KEY: 'curta' })).toThrow(/incompleta/);
+    expect(loadAgentsConfig({ ...real, ANTHROPIC_API_KEY: 'k'.repeat(30) }).anthropicApiKey).toBe(
+      'k'.repeat(30),
+    );
+    expect(() =>
+      loadAgentsConfig({ ...base, ALFRED_ENV: 'production', NODE_ENV: 'production' }),
+    ).toThrow(/exige CONNECTORS_MODE=real/);
+    expect(() => loadAgentsConfig({ ...base, CONNECTORS_MODE: 'real' })).toThrow(/INV-013/);
+    expect(() => loadAgentsConfig({ ...base, CONNECTORS_MODE: 'record' })).toThrow(
+      /ainda não é suportado/,
+    );
+  });
+
+  it('os parâmetros de cada agente são configuração: modelo, turnos, dólares sem float, prazo e páginas', () => {
+    const config = loadAgentsConfig({
+      ...base,
+      AGENT_MODEL_A1: 'haiku',
+      AGENT_MAX_TURNS_A1: '6',
+      AGENT_BUDGET_USD_A1: '0.125',
+      AGENT_TIMEOUT_SECONDS_A1: '60',
+      AGENT_MAX_FETCHES_A1: '2',
+    });
+    expect(config.agents.A1).toEqual({
+      model: 'haiku',
+      maxTurns: 6,
+      maxBudgetMicros: 125_000,
+      timeoutMs: 60_000,
+      maxFetches: 2,
+    });
+  });
+
+  it('valor inválido lista TODOS os problemas de uma vez, sem repetir o valor recebido', () => {
+    try {
+      loadAgentsConfig({
+        ...base,
+        AGENT_MODEL_A1: 'gpt-9',
+        AGENT_MAX_TURNS_A2: '0',
+        AGENT_BUDGET_USD_A3: '1e3',
+        AGENT_BUDGET_USD_A4: '99',
+        AGENT_TIMEOUT_SECONDS_A5: '5',
+        AGENT_MAX_FETCHES_A1: '-1',
+        TZ_STORE: 'Marte/Olympus',
+      });
+      expect.unreachable('deveria recusar');
+    } catch (error) {
+      expect(error).toBeInstanceOf(ConfigError);
+      const problems = (error as ConfigError).problems.join('\n');
+      expect(problems).toContain('AGENT_MODEL_A1 deve ser um de: haiku, sonnet, opus');
+      expect(problems).toContain('AGENT_MAX_TURNS_A2 deve ser um inteiro entre 1 e 60');
+      expect(problems).toContain('AGENT_BUDGET_USD_A3 deve ser um valor em dólares');
+      expect(problems).toContain('AGENT_BUDGET_USD_A4 deve ser um valor em dólares');
+      expect(problems).toContain('AGENT_TIMEOUT_SECONDS_A5 deve ser um inteiro entre 10 e 900');
+      expect(problems).toContain('AGENT_MAX_FETCHES_A1 deve ser um inteiro entre 0 e 30');
+      expect(problems).toContain('TZ_STORE deve ser um fuso IANA válido');
+      expect(problems).not.toContain('gpt-9');
+    }
   });
 });

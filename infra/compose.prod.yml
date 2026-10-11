@@ -18,6 +18,9 @@ services:
   alfred-scheduler:
     restart: unless-stopped
     mem_limit: 512m
+  alfred-agents:
+    restart: unless-stopped
+    mem_limit: 1g
   jarvis:
     restart: unless-stopped
     mem_limit: 512m

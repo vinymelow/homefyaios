@@ -65,6 +65,7 @@ describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
       (services[name]?.env_file ?? []).map((e) => (typeof e === 'string' ? e : e.path));
     expect(envFiles('alfred-api')).toEqual(['${SECRETS_DIR:-secrets}/api.env']);
     expect(envFiles('alfred-scheduler')).toEqual(['${SECRETS_DIR:-secrets}/scheduler.env']);
+    expect(envFiles('alfred-agents')).toEqual(['${SECRETS_DIR:-secrets}/agents.env']);
     expect(envFiles('jarvis')).toEqual(['${SECRETS_DIR:-secrets}/jarvis.env']);
     expect(envFiles('migrate')).toEqual(['${SECRETS_DIR:-secrets}/migrate.env']);
     expect(envFiles('postgres')).toEqual(['${SECRETS_DIR:-secrets}/postgres.env']);
@@ -78,7 +79,7 @@ describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
         .map((l) => l.split('=')[0] as string);
 
     expect(vars('jarvis')).toEqual(['ALFRED_INTERNAL_URL']);
-    for (const name of ['api', 'scheduler']) {
+    for (const name of ['api', 'scheduler', 'agents']) {
       for (const v of vars(name)) {
         expect(v, `${name}.env.example`).not.toMatch(
           /^(MIGRATE_DATABASE_URL|DB_PASSWORD_|POSTGRES_)/,
@@ -86,6 +87,17 @@ describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
       }
     }
     expect(vars('scheduler')).not.toContain('SESSION_SECRET');
+    // O alfred-agents recebe a senha do papel dele, a chave da Anthropic e parâmetros: NADA de plataforma (INV-001, §4.2).
+    expect(vars('agents')).toEqual([
+      'NODE_ENV',
+      'ALFRED_ENV',
+      'LOG_LEVEL',
+      'DATABASE_URL',
+      'TZ_STORE',
+      'TZ_OPERATOR',
+      'CONNECTORS_MODE',
+      'ANTHROPIC_API_KEY',
+    ]);
     expect(vars('migrate')).toEqual(
       expect.arrayContaining([
         'MIGRATE_DATABASE_URL',
@@ -99,6 +111,9 @@ describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
     expect(read('infra/secrets/api.env.example')).toMatch(/DATABASE_URL=postgres:\/\/api_rw:/);
     expect(read('infra/secrets/scheduler.env.example')).toMatch(
       /DATABASE_URL=postgres:\/\/scheduler_rw:/,
+    );
+    expect(read('infra/secrets/agents.env.example')).toMatch(
+      /DATABASE_URL=postgres:\/\/agents_rw:/,
     );
   });
 });
@@ -121,6 +136,9 @@ describe('INV-013 e INV-017 · ambientes', () => {
     const api = read('infra/secrets/api.env.example');
     expect(api).toMatch(/^CONNECTORS_MODE=real$/m);
     expect(api).toMatch(/^ALFRED_ENV=production$/m);
+    const agents = read('infra/secrets/agents.env.example');
+    expect(agents).toMatch(/^CONNECTORS_MODE=real$/m);
+    expect(agents).toMatch(/^ALFRED_ENV=production$/m);
     expect(read('infra/secrets/scheduler.env.example')).toMatch(
       /^HEALTHCHECKS_PING_URL=https:\/\//m,
     );
@@ -153,7 +171,7 @@ describe('INV-024 · cadeia de suprimentos e superfície mínima', () => {
 
   it('os contêineres da aplicação: sistema de arquivos só de leitura, sem capacidades, sem novos privilégios', () => {
     const { services } = compose('compose.yml');
-    for (const name of ['migrate', 'alfred-api', 'alfred-scheduler', 'jarvis']) {
+    for (const name of ['migrate', 'alfred-api', 'alfred-scheduler', 'alfred-agents', 'jarvis']) {
       const s = services[name] as Service;
       expect(s.read_only, name).toBe(true);
       expect(s.cap_drop, name).toEqual(['ALL']);
@@ -241,6 +259,7 @@ describe('infra/scripts/init-secrets.mjs', () => {
     const r = run(dir);
     expect(r.status).toBe(0);
     expect(readdirSync(dir).sort()).toEqual([
+      'agents.env',
       'api.env',
       'jarvis.env',
       'migrate.env',
@@ -262,6 +281,7 @@ describe('infra/scripts/init-secrets.mjs', () => {
     const migrate = envOf(dir, 'migrate.env');
     const api = envOf(dir, 'api.env');
     const scheduler = envOf(dir, 'scheduler.env');
+    const agents = envOf(dir, 'agents.env');
 
     expect(migrate.MIGRATE_DATABASE_URL).toBe(
       `postgres://postgres:${pg.POSTGRES_PASSWORD}@postgres:5432/${pg.POSTGRES_DB}`,
@@ -272,6 +292,12 @@ describe('infra/scripts/init-secrets.mjs', () => {
     expect(scheduler.DATABASE_URL).toBe(
       `postgres://scheduler_rw:${migrate.DB_PASSWORD_SCHEDULER_RW}@postgres:5432/${pg.POSTGRES_DB}`,
     );
+    expect(agents.DATABASE_URL).toBe(
+      `postgres://agents_rw:${migrate.DB_PASSWORD_AGENTS_RW}@postgres:5432/${pg.POSTGRES_DB}`,
+    );
+    // Local o alfred-agents roda com os roteiros falsos: nenhuma chave de modelo é gerada.
+    expect(agents).toMatchObject({ CONNECTORS_MODE: 'fake' });
+    expect(agents).not.toHaveProperty('ANTHROPIC_API_KEY');
     // senhas diferentes entre si, e fortes
     const passwords = [
       pg.POSTGRES_PASSWORD,
