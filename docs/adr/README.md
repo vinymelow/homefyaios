@@ -41,3 +41,5 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [033](ADR-033-propostas-politica-e-aprovacoes-entre-os-processos.md) | Propostas, política e aprovações entre os processos | Proposta |
 | [034](ADR-034-runtime-de-agentes-porta-agentrunner-e-modo-falso.md) | Runtime de agentes: porta AgentRunner, modo falso e prompt por injeção explícita | Proposta |
 | [035](ADR-035-html-por-lista-fechada-com-parse5.md) | HTML por lista fechada, com parse5 | Aceita |
+| [036](ADR-036-executor-x1-laco-reavaliacao-snapshot-e-reversao.md) | O executor X1: laço de sete etapas, reavaliação no instante, snapshot e reversão | Proposta |
+| [037](ADR-037-shopify-falsa-como-servico-de-rede.md) | A Shopify falsa como serviço de rede | Proposta |

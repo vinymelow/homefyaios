@@ -102,7 +102,9 @@ T-101 a T-105: o leitor, o sincronizador, os webhooks, a reconciliação noturna
 | T-301 | Laço do executor: `mark_proposal`, idempotência, verificação, reversão automática | M2 | Mesma chave nunca escreve duas vezes | A fazer |
 | T-302 | X1 `update_description` e `publish_page` com snapshot | T-301 | 10 escritas e 10 verificações corretas na dev store | A fazer |
 | T-303 | Reversão pelo Jarvis com confirmação forte | T-302 | 3 reversões devolvem o estado exato do snapshot | A fazer |
-| T-304 | Publicar as páginas pendentes na loja real, em lotes de 5, com aprovação | T-303 | Todas publicadas; nenhum arquivo de tema alterado | A fazer |
+| T-304 | Publicar as páginas pendentes na loja real, em lotes de 5, com aprovação | T-303 | Todas publicadas; nenhum arquivo de tema alterado | A fazer (portão do dono) |
+| T-305 | Produto que já está na loja entra no motor ("Reescrever a página", G-63) e o orquestrador escolhe `update_description` ou `publish_page` (G-69) | M2 | Um produto do catálogo em `INTAKE` percorre o playbook até o cartão; o mesmo produto não entra duas vezes | A fazer |
+| T-306 | Shopify falsa como serviço de rede: `productUpdate`, registro de requisições e webhook (ADR-037) | M1 | O que o executor escreve é o que o scheduler lê; o registro só tem `productUpdate` | A fazer |
 
 ### M4 a M8 — tickets principais
 

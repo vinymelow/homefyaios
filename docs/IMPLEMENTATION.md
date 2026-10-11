@@ -109,6 +109,7 @@ homefy-ai-os/
 │  │     ├─ main.agents.ts        # processo de agentes: só leitura + Anthropic
 │  │     ├─ main.executor.ts      # processo executor: único com credenciais de escrita
 │  │     ├─ main.scheduler.ts     # agendamentos (pg-boss schedule)
+│  │     ├─ main.fake-shopify.ts  # só dev e teste (ADR-037): a Shopify falsa como serviço de rede
 │  │     ├─ http/                 # rotas Fastify: api/, webhooks/, voice/, auth/
 │  │     ├─ ledger/               # append, outbox, projeções
 │  │     ├─ orchestrator/         # engine.ts, playbook-loader.ts, transitions.ts
@@ -175,6 +176,11 @@ Regra de implementação crítica: o Agent SDK inicia um subprocesso e, por padr
 | `SHOPIFY_SHOP_DOMAIN`, `SHOPIFY_API_VERSION` | api, scheduler, agents, executor | `<loja>.myshopify.com`, `2026-10`; com `CONNECTORS_MODE=real` as duas são obrigatórias e a versão só pode ser a fixada (INV-007) |
 | `SHOPIFY_CLIENT_SECRET` | api | verificação HMAC dos webhooks; fora do ambiente local é obrigatório, com 16 caracteres ou mais, e o segredo de desenvolvimento é recusado |
 | `SHOPIFY_TOKEN_READ` / `SHOPIFY_TOKEN_WRITE` | scheduler (e agents, a partir do M2) / executor | escopos separados, em **dois apps** da Shopify (Q-06): o leitor recusa um token com qualquer escopo `write_*` |
+| `SHOPIFY_FAKE_URL` | scheduler, executor (e a pilha de testes) | só com `CONNECTORS_MODE=fake` (recusada com `real`, INV-013): endereço `http` do serviço `fake-shopify` na rede interna (ADR-037). Sem ela, a Shopify falsa roda dentro do próprio processo |
+| `FAKE_SHOPIFY_WEBHOOK_URL`, `FAKE_SHOPIFY_WEBHOOK_SECRET` | fake-shopify | para onde a loja falsa entrega o webhook `products/update` depois de uma escrita e com que segredo o assina (o `SHOPIFY_CLIENT_SECRET` do `alfred-api`); sem elas, não entrega |
+| `EXECUTOR_SWEEP_SECONDS` | executor | de quanto em quanto tempo a varredura reenfileira propostas liberadas sem ação (ADR-036); padrão 30 (5 a 3600) |
+| `EXECUTOR_STALE_SECONDS` | executor | quanto tempo uma ação `started` pode ficar parada antes de ser retomada; padrão 300 (60 a 3600) |
+| `REVERT_PROPOSAL_TTL_MINUTES` | api | prazo da proposta de reversão criada pela rota de reverter; padrão 60 (5 a 1440) |
 | `CATALOG_PAGE_SIZE` | scheduler | produtos por página na leitura da Shopify, de 1 a 250; padrão 25 (com 10 variantes por produto, 50 passaria do teto de 1.000 pontos de custo por consulta, G-16) |
 | `CATALOG_RECONCILE_AT` | scheduler | `HH:MM` no fuso da loja em que a reconciliação noturna roda; padrão `03:00` |
 | `CATALOG_MAX_REMOVED_RATIO` | scheduler | fração de produtos que pode sumir de uma vez sem a sincronização recusar marcar remoções (INV-011); padrão `0.5` |
@@ -567,7 +573,7 @@ Chaves de idempotência seguem formatos fixos: `shopify:wh:<X-Shopify-Webhook-Id
 | `shopify.refund.created` | api (webhook) | `orderGid`, `amountCents` | E2, Analista de Insights |
 | `shopify.inventory.updated` | api (webhook) | `inventoryItemGid`, `available` | E2 |
 | `catalog.synced` | sincronizador (scheduler) | `productsTotal`, `diff {created, updated, removed}`; assunto `catalog` com id `shopify:full` (carga completa), `shopify:reconcile` (noturna) ou `shopify:product` (um produto, por webhook) | Jarvis |
-| `product.submitted` | api (Jarvis ou WhatsApp) | `sourceUrl`, `supplier`, `market`, `notes` | orquestrador |
+| `product.submitted` | api (Jarvis ou WhatsApp), por `POST /api/products` (produto novo) ou `POST /api/products/:id/rewrite` (produto que já está na loja, com ele como assunto, G-63) | `sourceUrl`, `supplier`, `market`, `notes` | orquestrador |
 | `product.stage.changed` | orquestrador; na importação do catálogo (M1), o sincronizador, com `from: null` | `from`, `to`, `reason` | Jarvis, SLA |
 | `run.control_requested` | api (você, no Jarvis) | `runId`, `command` (`cancel` ou `retry`), `note`; assunto `product` | orquestrador |
 | `run.control_resolved` | orquestrador | `runId`, `command`, `applied`, `reason` (`null` se cumpriu; senão `unknown_run`, `wrong_product`, `not_active`, `not_blocked`, `cost_cap` ou `nothing_to_retry`); assunto `product`. A resposta ao pedido acima, na mesma transação do que o orquestrador fez (G-62) | Jarvis |
@@ -581,8 +587,8 @@ Chaves de idempotência seguem formatos fixos: `shopify:wh:<X-Shopify-Webhook-Id
 | `approval.decided` | api | `decision`, `via` | executor |
 | `approval.expired` | scheduler | `proposalId` | orquestrador (padrão seguro: nada acontece) |
 | `action.started` / `.succeeded` / `.failed` | executor | `actionId`, `externalRef`, `error` | orquestrador, Jarvis |
-| `action.rolled_back` | executor | `actionId`, `snapshotId` | Jarvis |
-| `page.published` | X1 | `productId`, `artifactId`, `snapshotId` | orquestrador |
+| `action.rolled_back` | executor | `actionId`, `snapshotId` (a ação revertida e o snapshot que foi reposto) | orquestrador, Jarvis |
+| `page.published` | X1, na mesma transação do `action.succeeded` (G-70) | `productId`, `artifactId`, `snapshotId` | orquestrador, Jarvis |
 | `creative.ready` | X5 | `creativeId`, `costCents` | A5 |
 | `ad.created_paused` / `ad.activated` / `ad.paused` | X2 | `platform`, `externalId`, `level` | E1, Jarvis |
 | `metrics.ingested` | job de métricas | `platform`, `date`, `rows` | E1, E2 |
@@ -939,6 +945,16 @@ export interface Executor<P> {
 
 O laço do processo `alfred-executor` faz, para cada proposta liberada: (1) muda o status para `executing` via `mark_proposal()`, que só aceita propostas `allowed` ou `approved` e não expiradas; (2) confere o kill switch de novo; (3) procura uma linha em `actions` com a mesma chave de idempotência e, se houver uma bem-sucedida, apenas devolve o resultado; (4) tira o snapshot; (5) executa; (6) verifica relendo a plataforma; (7) grava `actions` e emite o evento. Falha na verificação dispara a reversão automaticamente.
 
+**Contrato do M3 (ADR-036, ADR-037; G-64 a G-71).**
+
+- **Entrega.** O despachante roteia `policy.decided` e `approval.decided` ao assinante `executor`, que alimenta a fila `executor.run`; o worker (`defineWorker`) relê a proposta e ignora o que não libera nada. Uma varredura (`EXECUTOR_SWEEP_SECONDS`) reenfileira o que ficou liberado sem ação e retoma ações `started` paradas além de `EXECUTOR_STALE_SECONDS`.
+- **Chave de idempotência** `x1:<proposalId>`; `actions.proposal_id` é único, então uma proposta tem uma ação. Repetir a chave nunca escreve duas vezes: `succeeded` devolve o resultado; `started` relê a loja e conclui se o conteúdo já está lá.
+- **Reavaliação no instante** (INV-002): depois do `mark_proposal(executing)` e antes de qualquer escrita, `judgeExecution` (`@homefy/policy`, pura) compara a decisão do pedido com a de agora, feita com os fatos frescos do banco e os fatos vivos da Shopify (produto existe, estado compatível, cada valor em dólar da página é o preço de uma variante de agora). Se não vale: ação `failed` com `policy_changed`, sem escrita.
+- **Snapshot** = `CatalogProduct.snapshot` e `contentHash` lidos ao vivo, gravados em `shopify_snapshots` (`pre_write`). `actions.rollback` = `{ "kind": "shopify.restore_product", "snapshotId", "productGid", "fields": ["descriptionHtml", "seo"], "afterHash" }`; `afterHash` é o hash do que a ação escreveu (a base da detecção de deriva). `actions.response` guarda `{ "contentHash", "snapshotHash", "verifiedAt" }`.
+- **Reverter** é a proposta `shopify.revert_page` (origem `operator`; alvo = o produto; payload `{ actionId, force }`), liberada por `POL-REVERT-001` e executada pelo mesmo laço. O executor compara a loja com o `afterHash`; se divergir e não houver `force`, termina `failed` com `drift`. Depois de repor e verificar (o `contentHash` volta a ser o do snapshot), marca a ação e a proposta originais `rolled_back` e emite `action.rolled_back`. A reversão tem o próprio snapshot e o próprio `rollback` (desfazer o desfazer).
+- **Escrita mínima.** `connectors/shopify/writer.ts` expõe um método, `updateProduct({ gid, descriptionHtml, seo })`, que executa uma única mutação (`productUpdate`). Não há mutação de tema, arquivo, preço, estoque, mídia nem exclusão. Em modo real o token é recusado se tiver escopo de escrita diferente de `write_products`.
+- **Eventos.** `action.started`, `action.succeeded`, `action.failed` e `action.rolled_back` têm o assunto `action`; `page.published` tem o assunto `product`. Todos com o ator `executor:X1`.
+
 ### 10.2 X1 — Shopify
 
 **Leitura (sincronizador, no `alfred-scheduler`, ADR-032):** a consulta `products` pagina de 25 em 25 (G-16: 50 com 10 variantes por produto custariam ~1.250 pontos, acima do teto de 1.000 por consulta; o tamanho é `CATALOG_PAGE_SIZE`) com `id`, `handle`, `title`, `status`, `productType`, `vendor`, `tags`, `description`, `descriptionHtml`, `seo { title description }`, mídia, e variantes (`id`, `sku`, `price`, `inventoryQuantity`, item de estoque) de 10 em 10, com uma consulta extra por produto que tenha mais. O cliente respeita o limite por custo da GraphQL Admin API lendo `extensions.cost.throttleStatus` e espera quando o saldo fica abaixo do custo da próxima consulta. O normalizador grava a distinção entre "tem texto" (`description` não vazio) e "tem HTML" (`descriptionHtml` não vazio), que é a origem dos números 26 e 29 do blueprint (a loja real é que diz quantos são; C-13). O token é só de **leitura** e o leitor recusa um que tenha qualquer escopo `write_*`.
@@ -1044,8 +1060,10 @@ O Jarvis e o Alfred são servidos na mesma origem interna (`https://hq.<sua-tail
 | `POST /api/runs/:id/cancel` · `POST /api/runs/:id/retry` | Pedido ao orquestrador (`run.control_requested`, `202`): cancelar, ou repetir o passo que parou (nunca por teto de custo). Confere o estado antes (`409` com o motivo); o orquestrador confere de novo ao cumprir e **responde** com `run.control_resolved` (cumpriu ou recusou, e por quê), que a execução devolve como `lastControl` | `Idempotency-Key` |
 | `GET /api/approvals?status=open\|decided\|all` · `GET /api/approvals/:code` | Fila de decisões (a que vence primeiro, primeiro; paginada por cursor) e um cartão: o que, por quê, resumo da página com o veredicto do Auditor, política com os fatos e as condições que falharam, prazo, adiamentos que restam | — |
 | `POST /api/approvals/:code/decision` | `{ decision: approve \| reject \| defer, note }` → `200` com `outcome`: `approved`, `rejected`, `deferred` ou `voided` (a reavaliação anulou a aprovação, §9.4) | passkey recente para APROVAR se `money_at_risk_cents` passar de US$ 100 · `Idempotency-Key` |
-| `GET /api/proposals/:id` | Proposta, todas as decisões da política com os fatos usados, o cartão e a ação (a ação é do M3) | — |
-| `POST /api/actions/:id/rollback` | Reverter uma ação | passkey recente |
+| `GET /api/proposals/:id` | Proposta, todas as decisões da política com os fatos usados, o cartão e a ação (estado, início, fim, erro, snapshot) | — |
+| `POST /api/products/:id/rewrite` | Reescrever a página de um produto que **já está na loja** (G-63): `sourceUrl`, `supplier`, `market`, `unitCostCents`, `shippingCostCents`, `notes`, `category`, `regulated`. Preenche os campos do dono no produto e grava `product.submitted` com ele como assunto, na mesma transação. `202`; `409 product.already_in_progress` (execução viva); `409 product.not_rewritable` (estágio que não é `INTAKE` nem `BLOCKED`, ou produto removido da loja) | `Idempotency-Key` |
+| `GET /api/products/:id/actions` | Aba **Publicações**: as ações do X1 deste produto, da mais nova para a mais antiga: estado, proposta, cartão, o snapshot de antes (hash e data), o que a ação escreveu, `canRevert` e, se não pode, por quê (`not_latest`, `already_reverted`, `not_succeeded`) | — |
+| `POST /api/actions/:id/rollback` | Reverter uma ação (G-65): `{ force? }`. Cria a proposta `shopify.revert_page` e devolve `202` com o `proposalId`; o andamento aparece em `GET /api/products/:id/actions`. `409 action.not_latest` (há uma ação mais nova no produto), `409 action.not_revertible` (já revertida, ou nunca teve sucesso), `409 action.revert_in_progress` (já há um pedido de reversão aberto) | passkey recente · `Idempotency-Key` |
 | `GET /api/ads/overview?date=` | Gasto, CPA, ROAS contra equilíbrio, estado por produto | — |
 | `GET /api/ads/entities/:id/metrics?from=&to=` | Série diária de uma entidade | — |
 | `GET /api/creatives?product=&status=` · `POST /api/creatives/:id/review` | Estúdio de criativos e revisão por amostragem | — |
@@ -1077,6 +1095,7 @@ Cada mensagem tem `id: <seq>`, `event: <tipo>` e `data: <payload resumido>`. Ao 
 | `policy.decided`, `approval.requested` | `['approvals']`, `['product']` |
 | `approval.decided`, `approval.expired` | `['approvals']`, `['products']`, `['product']` |
 | `action.*` | `['approvals']`, `['ads']`, `['product']` |
+| `page.published` | `['products']`, `['product', id]`, `['approvals']` |
 | `ad.*` | `['ads']`, `['product']` |
 | `metrics.ingested` | `['ads']` |
 | `killswitch.changed`, `limit.breached` | `['governance']` (e o HUD muda de estado na hora) |
@@ -1195,6 +1214,8 @@ Responde em três segundos à pergunta "está tudo bem e precisa de mim?".
 - **Aceito quando:** um produto enviado aparece em Entrada em menos de 2 segundos e muda de coluna sozinho à medida que os passos terminam.
 - **O que o M1 entrega** (T-105): o quadro com os 68 produtos importados da Shopify, em colunas por macroestágio (G-15 diz onde cai cada estágio que o texto acima não nomeia), a linha da última sincronização, os filtros por pendência (**Sem HTML**, Sem texto, Rascunho, Sem custo, Sem fornecedor, Removidos), a busca por título, e o detalhe com as pendências explicadas, as variantes com estoque e a linha do tempo do Ledger. Miniatura, custo de IA, próxima ação, o modal de novo produto e as demais abas do detalhe entram com os marcos que produzem esses dados (M2 em diante).
 - **O que o M2 entrega** (T-213): o detalhe em **abas** (`?aba=pagina|fatos|artefatos|execucoes`; cada aba busca os seus dados só ao abrir). *Página*: a versão do HTML escolhida (o cartão da decisão aponta para a exata), em `iframe sandbox=""` com `srcdoc` (sem scripts, formulários nem origem) nas larguras 375, 768 e 1280 px; ao lado, **cada frase da página** com os fatos que a sustentam: passar o mouse ou o foco a destaca e lista os fatos (chave, valor, classe, "confirmado por você"), clicar a fixa, e a frase da copy **sem fato** aparece marcada (é o que o Auditor veta, C1). *Fatos*: chave, valor com unidade, classe, fonte (link só se for http/https), quantas frases citam, e "Confirmar" (grava um fato novo confirmado, `fact.verified`); o histórico dos substituídos é opcional. *Artefatos*: todas as versões e o conteúdo (JSON, a copy com as frases e os fatos, a página no `iframe`). *Execuções*: passos, tentativas, falhas, modelo, versão do prompt, custo e duração, a marca **simulado** do modo falso, a frase do bloqueio e os pedidos de **repetir** e **cancelar** (armar, observação opcional, confirmar). *Novo produto*: o formulário (`/submit`), que abre como **modal** sobre qualquer tela (rota interceptada) e em tela inteira no link direto; dólar digitado vira centavos inteiros. Ficam para depois: miniatura, custo de IA e próxima ação **no cartão do quadro** (G-60) e a **diferença contra a versão atual da Shopify** (G-58, entra com a publicação no M3).
+
+- **O que o M3 entrega** (T-303, T-305; contrato, atualizado com o que ficou): (a) no detalhe de um produto em `INTAKE` ou `BLOCKED`, o botão **Reescrever a página** abre o formulário do envio (link do fornecedor, custo, frete, notas) ligado a `POST /api/products/:id/rewrite`, em modal sobre qualquer tela como o "Novo produto"; (b) a aba **Publicações** (`?aba=publicacoes`) lista as ações do X1 do produto: estado (em andamento, publicada, falhou, revertida), quando, o hash do snapshot de antes e **Reverter**, que só aparece na última ação bem-sucedida; reverter pede a passkey, diz o que será reposto e, se a loja foi editada depois da publicação, mostra o aviso de deriva e exige uma segunda confirmação ("Reverter mesmo assim"); (c) a aba Página mostra, ao lado da página nova, a versão da loja do último snapshot com a data dele (G-71); (d) o cartão de decisões, depois de aprovar, mostra o andamento da execução até a publicação (ou o motivo de ter falhado) sem recarregar.
 
 ### 13.3 Decisões
 
@@ -1437,7 +1458,9 @@ Os marcos M0 a M3 estão quebrados em 33 tickets prontos para entregar ao agente
 | T-301 | Laço do executor: `mark_proposal`, idempotência, verificação, reversão automática | M2 | M | Ação repetida com a mesma chave não escreve duas vezes | A fazer |
 | T-302 | X1 `update_description` e `publish_page` com snapshot, testados na dev store | T-301 | M | Dez escritas e dez verificações corretas na dev store | A fazer |
 | T-303 | Reversão pelo Jarvis com confirmação forte | T-302 | P | Três reversões testadas devolvem o estado exato do snapshot | A fazer |
-| T-304 | Publicar as páginas pendentes na loja real, em lotes de 5, com sua aprovação | T-303 | M | Todas publicadas; nenhum arquivo de tema alterado | A fazer |
+| T-304 | Publicar as páginas pendentes na loja real, em lotes de 5, com sua aprovação | T-303 | M | Todas publicadas; nenhum arquivo de tema alterado | A fazer (portão do dono) |
+| T-305 | Produto que já está na loja entra no motor (`POST /api/products/:id/rewrite`, G-63); o orquestrador escolhe `update_description` ou `publish_page` pelo estado da loja (G-69) | M2 | P | Produto do catálogo em `INTAKE` percorre o playbook até o cartão; o mesmo produto não entra duas vezes | A fazer |
+| T-306 | Shopify falsa como serviço de rede: `productUpdate`, registro de requisições, webhook `products/update` assinado (ADR-037) | T-101 | M | O que o executor escreve é o que o scheduler lê; o registro só tem `productUpdate` | A fazer |
 
 ### 18.5 M4 a M8 — tickets principais
 

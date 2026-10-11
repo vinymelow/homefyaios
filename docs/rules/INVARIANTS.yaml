@@ -29,6 +29,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/boot-scheduler.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/security/agents-env.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/boot-agents.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/boot-executor.test.ts, milestone: M3, status: planned }
+      - { kind: test, path: apps/alfred/test/executors/imports.test.ts, milestone: M3, status: planned }
 
   - id: INV-002
     title: Executores só aceitam proposta liberada pela política ou aprovada por humano
@@ -44,6 +46,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/executors/loop.test.ts, milestone: M3, status: planned }
       - { kind: test, path: apps/alfred/test/agents/batch.test.ts, milestone: M2, status: present }
       - { kind: test, path: e2e/tests/m2.spec.ts, milestone: M2, status: present }
+      - { kind: test, path: packages/policy/test/execution.test.ts, milestone: M3, status: planned }
+      - { kind: test, path: e2e/tests/m3.spec.ts, milestone: M3, status: planned }
 
   - id: INV-003
     title: Toda ação externa é idempotente, reversível e deixa evento no Ledger
@@ -54,6 +58,9 @@ invariants:
     mechanisms:
       - { kind: db, path: packages/db/test/governance.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/executors/loop.test.ts, milestone: M3, status: planned }
+      - { kind: test, path: apps/alfred/test/executors/x1.test.ts, milestone: M3, status: planned }
+      - { kind: test, path: apps/alfred/test/executors/revert.test.ts, milestone: M3, status: planned }
+      - { kind: test, path: e2e/tests/m3.spec.ts, milestone: M3, status: planned }
 
   - id: INV-004
     title: Entradas externas são dados não confiáveis; nunca viram instruções
@@ -99,6 +106,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/jobs/catalog-sync.test.ts, milestone: M1, status: present }
       - { kind: test, path: packages/db/test/catalog.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/executors/x2-paused.test.ts, milestone: M6, status: planned }
+      - { kind: test, path: apps/alfred/test/executors/revert.test.ts, milestone: M3, status: planned }
 
   - id: INV-007
     title: Versão de toda API externa fixada, com teste de contrato
@@ -111,6 +119,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/connectors/shopify-webhooks.contract.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/connectors/shopify.reader.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/connectors/meta-tools-lock.test.ts, milestone: M6, status: planned }
+      - { kind: test, path: apps/alfred/test/connectors/shopify.writer.contract.test.ts, milestone: M3, status: planned }
 
   - id: INV-008
     title: Nenhum segredo no repositório, nos logs ou no front-end
@@ -199,6 +208,7 @@ invariants:
     mechanisms:
       - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M0, status: present }
       - { kind: test, path: e2e/tests/m1.spec.ts, milestone: M1, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/fake-shopify.test.ts, milestone: M3, status: planned }
 
   - id: INV-014
     title: O kill switch nível 3 congela todo processamento
