@@ -178,3 +178,112 @@ export function webhookReceiptCount(): Promise<number> {
     return rows[0]?.n ?? 0;
   });
 }
+
+// --- M2: o Product Engine visto direto do banco (a prova independente do que a tela mostra) ------------------------------
+
+export interface RunRow {
+  id: string;
+  state: string;
+  blockReason: string | null;
+  currentStep: string | null;
+  blockMessage: string | null;
+}
+
+/** A execução mais recente do produto (ou `null` se ainda não houve). */
+export function latestRun(productId: string): Promise<RunRow | null> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      id: string;
+      state: string;
+      block_reason: string | null;
+      current_step: string | null;
+      block_message: string | null;
+    }>(
+      `SELECT id, state, block_reason, current_step, context ->> 'blockMessage' AS block_message
+         FROM workflow_runs WHERE subject_type = 'product' AND subject_id = $1
+        ORDER BY started_at DESC, id DESC LIMIT 1`,
+      [productId],
+    );
+    const row = rows[0];
+    return row
+      ? {
+          id: row.id,
+          state: row.state,
+          blockReason: row.block_reason,
+          currentStep: row.current_step,
+          blockMessage: row.block_message,
+        }
+      : null;
+  });
+}
+
+export function productStage(productId: string): Promise<string> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ stage: string }>('SELECT stage FROM products WHERE id = $1', [
+      productId,
+    ]);
+    if (!rows[0]) throw new Error(`produto ${productId} não existe`);
+    return rows[0].stage;
+  });
+}
+
+export interface ProposalRow {
+  id: string;
+  status: string;
+  actionType: string;
+}
+
+/** As propostas das execuções do produto, da mais antiga para a mais nova. */
+export function proposalsOf(productId: string): Promise<ProposalRow[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ id: string; status: string; action_type: string }>(
+      `SELECT p.id, p.status, p.action_type
+         FROM proposals p JOIN workflow_runs r ON r.id = p.run_id
+        WHERE r.subject_type = 'product' AND r.subject_id = $1 ORDER BY p.created_at, p.id`,
+      [productId],
+    );
+    return rows.map((r) => ({ id: r.id, status: r.status, actionType: r.action_type }));
+  });
+}
+
+/** As avaliações da política de uma proposta, na ordem (pedido e, se houve, a reavaliação da aprovação). */
+export function policyDecisionsOf(
+  proposalId: string,
+): Promise<{ moment: string; decision: string; ruleIds: string[] }[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ moment: string; decision: string; rule_ids: string[] }>(
+      'SELECT moment, decision, rule_ids FROM policy_decisions WHERE proposal_id = $1 ORDER BY evaluated_at, id',
+      [proposalId],
+    );
+    return rows.map((r) => ({ moment: r.moment, decision: r.decision, ruleIds: r.rule_ids }));
+  });
+}
+
+/** As tarefas dos agentes do produto: quem rodou, com que resultado e se foi no modo falso. */
+export function agentTasksOf(
+  productId: string,
+): Promise<{ agent: string; status: string; simulated: boolean }[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ agent: string; status: string; simulated: boolean }>(
+      // Sem sessão do SDK = modo falso (a mesma regra que a API usa para marcar "simulado").
+      `SELECT agent, status, (status <> 'running' AND sdk_session_id IS NULL) AS simulated
+         FROM agent_tasks WHERE product_id = $1 ORDER BY created_at, id`,
+      [productId],
+    );
+    return rows;
+  });
+}
+
+/** Os fatos ativos do produto confirmados pelo dono. */
+export function operatorVerifiedFacts(
+  productId: string,
+): Promise<{ key: string; class: string }[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ key: string; class: string }>(
+      `SELECT key, class FROM product_facts
+        WHERE product_id = $1 AND verified_by = 'operator' AND superseded_by IS NULL ORDER BY key`,
+      [productId],
+    );
+    return rows;
+  });
+}

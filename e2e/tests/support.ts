@@ -42,14 +42,30 @@ export async function addVirtualAuthenticator(
   };
 }
 
-/** WCAG 2.2 AA (inclui contraste) nos dois temas. Cada violação sai com a regra e o seletor do elemento. */
-export async function expectAccessible(page: Page, label: string): Promise<void> {
+/**
+ * WCAG 2.2 AA (inclui contraste) nos dois temas. Cada violação sai com a regra e o seletor do elemento.
+ *
+ * `exclude`: seletores fora da análise. É para o `iframe sandbox=""` da pré-visualização da página: ele não roda scripts, então
+ * o axe não consegue entrar nele e espera o prazo inteiro de cada quadro (dezenas de segundos por tema). O conteúdo dele é a
+ * página da LOJA (que é do tema da Shopify), não a interface do Jarvis.
+ */
+export async function expectAccessible(
+  page: Page,
+  label: string,
+  exclude: readonly string[] = [],
+): Promise<void> {
   try {
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme });
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze();
+      const builder = new AxeBuilder({ page }).withTags([
+        'wcag2a',
+        'wcag2aa',
+        'wcag21a',
+        'wcag21aa',
+        'wcag22aa',
+      ]);
+      for (const selector of exclude) builder.exclude(selector);
+      const { violations } = await builder.analyze();
       const found = violations.map(
         (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`,
       );

@@ -1,7 +1,8 @@
 /**
  * Pilha NATIVA (padrão; IMPLEMENTATION.md §15.1): Postgres 17 REAL (a imagem de produção, via Testcontainers, ou o
  * servidor de `TEST_DATABASE_URL`), as migrações e os papéis de verdade, a Alfred (API e agendador) como processos
- * separados, cada um com o seu papel de banco, e o Jarvis em BUILD DE PRODUÇÃO. Conectores falsos (INV-013).
+ * separados (API, agendador e agentes), cada um com o seu papel de banco, e o Jarvis em BUILD DE PRODUÇÃO. Conectores
+ * falsos (INV-013).
  * É a pilha do dia a dia: sobe em segundos e não precisa de imagens.
  */
 import { execFileSync } from 'node:child_process';
@@ -84,6 +85,21 @@ export async function setupNative(): Promise<() => Promise<void>> {
     },
   );
 
+  // O processo que roda os agentes com LLM (ADR-034). Em modo falso (INV-013) os roteiros respondem, sem chave nem custo.
+  // Conecta como `agents_rw`: o único processo da pilha que escreve artefatos, fatos e tarefas (sem credencial de escrita).
+  const agents = start(
+    'alfred-agents',
+    NODE,
+    ['--import', 'tsx', 'apps/alfred/src/main.agents.ts'],
+    {
+      NODE_ENV: 'development',
+      ALFRED_ENV: 'local',
+      LOG_LEVEL: 'info',
+      CONNECTORS_MODE: 'fake',
+      DATABASE_URL: roleUrl('agents_rw'),
+    },
+  );
+
   // --- Jarvis (build de produção) -------------------------------------------------------------------
   const gate = await startGate(ALFRED_PORT);
   const jarvisEnv = { NEXT_TELEMETRY_DISABLED: '1', ALFRED_INTERNAL_URL: ALFRED_VIA_GATE };
@@ -101,7 +117,7 @@ export async function setupNative(): Promise<() => Promise<void>> {
     join(REPO, 'apps', 'jarvis'),
   );
 
-  const procs: Proc[] = [api, scheduler, jarvis];
+  const procs: Proc[] = [api, scheduler, agents, jarvis];
   try {
     await waitForUrl('alfred-api', `${ALFRED_URL}/readyz`, api);
     await waitForUrl('jarvis', `http://127.0.0.1:${JARVIS_PORT}/login`, jarvis);
