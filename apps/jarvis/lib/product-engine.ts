@@ -2,7 +2,7 @@
  * Os textos do Product Engine (§13.2: abas Página, Fatos, Artefatos e Execuções) para o dono, em português do Brasil.
  * Quem anda a execução é o orquestrador; aqui só se traduz para a tela o que a API devolve.
  */
-import type { AgentId } from '@homefy/contracts';
+import type { AgentId, RunControlRefusal } from '@homefy/contracts';
 
 export const AGENT_LABEL: Record<AgentId, string> = {
   A0: 'Alfred (chefe de gabinete)',
@@ -68,3 +68,15 @@ export function formatDuration(ms: number): string {
   if (seconds < 60) return `${seconds} s`;
   return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 }
+
+/** Por que o orquestrador recusou um pedido seu de repetir ou cancelar (`run.control_resolved`). */
+export const CONTROL_REFUSAL_TEXT: Record<RunControlRefusal, string> = {
+  unknown_run: 'a execução não existe mais',
+  wrong_product: 'a execução é de outro produto',
+  not_active: 'a execução já terminou ou foi cancelada',
+  not_blocked: 'a execução não está bloqueada',
+  cost_cap: 'ela parou no teto de custo, e repetir gastaria de novo (confira o custo antes)',
+  nothing_to_retry: 'não há passo que possa ser repetido',
+};
+
+export const CONTROL_COMMAND_LABEL = { cancel: 'cancelar', retry: 'repetir' } as const;

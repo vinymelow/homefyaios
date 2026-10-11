@@ -425,6 +425,7 @@ export function runView(over: Partial<RunView> = {}): RunView {
     costUsdMicros: 84_500,
     canRetry: false,
     canCancel: true,
+    lastControl: null,
     steps: [runStep()],
     ...over,
   };

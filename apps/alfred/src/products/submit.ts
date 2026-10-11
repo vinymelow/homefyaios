@@ -53,11 +53,16 @@ export async function submitProduct(
 ): Promise<ProductSubmitResponse> {
   const sourceUrl = new URL(input.sourceUrl).toString();
 
-  // Os agentes custam dinheiro de verdade (INV-011): o mesmo link não entra duas vezes enquanto uma execução dele está viva.
+  // Os agentes custam dinheiro de verdade (INV-011): o mesmo link não entra duas vezes enquanto uma execução dele está viva. "Viva"
+  // inclui o produto que acabou de ser enviado e ainda espera o orquestrador criar a execução (estágio SUBMITTED): sem isso, um
+  // segundo envio nos primeiros segundos passaria e os agentes rodariam duas vezes sobre o mesmo link.
   const duplicate = await tx.query<{ title: string }>(
     `SELECT p.title FROM products p
-       JOIN workflow_runs r ON r.subject_id = p.id::text AND r.subject_type = 'product'
-      WHERE p.source_url = $1 AND r.state IN ('running', 'waiting', 'blocked')
+      WHERE p.source_url = $1
+        AND (p.stage = 'SUBMITTED'
+             OR EXISTS (SELECT 1 FROM workflow_runs r
+                         WHERE r.subject_type = 'product' AND r.subject_id = p.id::text
+                           AND r.state IN ('running', 'waiting', 'blocked')))
       LIMIT 1`,
     [sourceUrl],
   );

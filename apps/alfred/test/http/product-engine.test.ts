@@ -20,6 +20,7 @@ import {
   RunControlResponse,
 } from '@homefy/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { emit } from '../../src/ledger/emit';
 import { loadEvent } from '../../src/ledger/event-job';
 import { PolicyEngine } from '../../src/policy/engine';
 import { loadPolicyConfig } from '../../src/policy/loader';
@@ -253,6 +254,34 @@ describe('POST /api/products — o envio', () => {
     expect(later.statusCode).toBe(201);
   });
 
+  it('logo depois do envio, antes de o orquestrador criar a execução, o mesmo link também é recusado', async () => {
+    const link = `https://supplier.example/item/fridge-rack?dup=${(n += 1)}`;
+    const first = await apiPost(
+      t,
+      '/api/products',
+      { sourceUrl: link, supplier: 'cj' },
+      { cookie },
+    );
+    expect(first.statusCode).toBe(201);
+    // O orquestrador ainda não pegou o evento: não existe execução, o produto está em SUBMITTED. Sem este caso, um segundo envio
+    // nos primeiros segundos passaria e os agentes (que custam dinheiro) rodariam duas vezes sobre o mesmo link.
+    expect(
+      await p.rows(
+        'SELECT 1 FROM workflow_runs r JOIN products x ON x.id::text = r.subject_id WHERE x.source_url = $1',
+        [link],
+      ),
+    ).toHaveLength(0);
+    const again = await apiPost(
+      t,
+      '/api/products',
+      { sourceUrl: link, supplier: 'cj' },
+      { cookie },
+    );
+    expect(again.statusCode).toBe(409);
+    expect(again.json()).toMatchObject({ code: 'product.already_in_progress' });
+    expect(await p.rows('SELECT 1 FROM products WHERE source_url = $1', [link])).toHaveLength(1);
+  });
+
   it.each([
     ['link que não é http(s)', { sourceUrl: 'ftp://supplier.example/item/1', supplier: 'cj' }],
     ['link inválido', { sourceUrl: 'não é um link', supplier: 'cj' }],
@@ -323,6 +352,7 @@ describe('o produto percorre o pipeline e o Jarvis lê cada aba', () => {
       blockMessage: null,
       canCancel: true,
       canRetry: false,
+      lastControl: null, // o dono nunca pediu nada sobre esta execução
     });
     expect(run.costUsdMicros).toBeGreaterThan(0);
     expect(run.steps.map((s) => [s.key, s.status])).toEqual([
@@ -697,6 +727,12 @@ describe('quando o pipeline para, o Jarvis recebe o motivo e pode repetir ou can
       blockReason: null,
       blockMessage: null,
     });
+    // A resposta do orquestrador ao pedido volta na execução: cumprido (G-62).
+    expect(after.items[0]?.lastControl).toMatchObject({
+      command: 'retry',
+      applied: true,
+      reason: null,
+    });
 
     // Cancelar.
     const cancel = await apiPost(t, `/api/runs/${runId}/cancel`, { note: 'desisti' }, { cookie });
@@ -709,6 +745,32 @@ describe('quando o pipeline para, o Jarvis recebe o motivo e pode repetir ou can
       (await get(t, `/api/products/${productId}/runs`, cookie)).json(),
     );
     expect(done.items[0]).toMatchObject({ state: 'cancelled', canCancel: false, canRetry: false });
+    expect(done.items[0]?.lastControl).toMatchObject({ command: 'cancel', applied: true });
+
+    // Pedir de novo o que já não dá: o orquestrador recusa e a recusa aparece, com o porquê, no Ledger e na execução.
+    const again = await apiPost(t, `/api/runs/${runId}/cancel`, { note: 'de novo' }, { cookie });
+    expect(again.statusCode).toBe(409); // a rota já confere o estado antes de pedir
+    await rig.orchestrator.control(
+      await loadEvent(
+        rig.pool,
+        (
+          await emit(rig.api, {
+            type: 'run.control_requested',
+            subject: { type: 'product', id: productId },
+            actor: 'operator',
+            payload: { runId, command: 'cancel', note: 'de novo' },
+          })
+        ).id,
+      ),
+    );
+    const refused = ProductRuns.parse(
+      (await get(t, `/api/products/${productId}/runs`, cookie)).json(),
+    );
+    expect(refused.items[0]?.lastControl).toMatchObject({
+      command: 'cancel',
+      applied: false,
+      reason: 'not_active',
+    });
   });
 
   it('o retry só vale para uma execução bloqueada, e nunca para o teto de custo; cancelar só o que está vivo', async () => {

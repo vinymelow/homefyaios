@@ -9,6 +9,7 @@ import {
   type StreamEvent,
 } from '@homefy/contracts';
 import { formatCents, formatMicroUsd } from './format';
+import { CONTROL_COMMAND_LABEL, CONTROL_REFUSAL_TEXT } from './product-engine';
 import { LEVEL_LABEL } from './killswitch';
 import { STAGE_LABEL } from './pipeline';
 
@@ -100,6 +101,14 @@ const DESCRIBERS: Describers = {
     neutral(
       `Você mandou ${p.command === 'retry' ? 'repetir' : 'cancelar'} a execução ${p.runId.slice(0, 8)}${p.note ? `: ${p.note}` : ''}`,
     ),
+  'run.control_resolved': (p) =>
+    p.applied
+      ? neutral(
+          `Pedido cumprido: a execução ${p.runId.slice(0, 8)} foi ${p.command === 'cancel' ? 'cancelada' : 'refeita'}`,
+        )
+      : warn(
+          `Pedido de ${CONTROL_COMMAND_LABEL[p.command]} recusado: ${p.reason ? CONTROL_REFUSAL_TEXT[p.reason] : 'sem motivo informado'}`,
+        ),
   'fact.verified': (p) => neutral(`Você confirmou o fato ${p.key}`),
   'agent.task.started': (p) => neutral(`${p.agent} começou uma tarefa (${p.model})`),
   'agent.task.finished': (p) => {

@@ -106,6 +106,35 @@ describe('describeEvent', () => {
     expect(describeEvent(c).text).toBe('Shopify: produto novo (#9)');
   });
 
+  it('M2: a resposta do orquestrador ao pedido do dono: cumprido é neutro; recusado avisa e diz por quê', () => {
+    const runId = '0197a5c0-0000-7000-8000-00000000abcd';
+    const done = describeEvent(
+      eventOf('run.control_resolved', { runId, command: 'cancel', applied: true, reason: null }),
+    );
+    expect(done).toEqual({
+      text: 'Pedido cumprido: a execução 0197a5c0 foi cancelada',
+      tone: 'neutral',
+    });
+    expect(
+      describeEvent(
+        eventOf('run.control_resolved', { runId, command: 'retry', applied: true, reason: null }),
+      ).text,
+    ).toContain('foi refeita');
+
+    const refused = describeEvent(
+      eventOf('run.control_resolved', {
+        runId,
+        command: 'retry',
+        applied: false,
+        reason: 'cost_cap',
+      }),
+    );
+    expect(refused.tone).toBe('warn');
+    expect(refused.text).toBe(
+      'Pedido de repetir recusado: ela parou no teto de custo, e repetir gastaria de novo (confira o custo antes)',
+    );
+  });
+
   it('M2: o dono que confirma um fato aparece com a chave do fato', () => {
     const { text, tone } = describeEvent(eventOf('fact.verified'));
     expect(text).toMatch(/^Você confirmou o fato \S+$/);

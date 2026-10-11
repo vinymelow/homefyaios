@@ -15,7 +15,7 @@
  * Tudo o que muda (passo, estágio do produto, proposta, evento no Ledger, job do agente) acontece NA MESMA transação: ou a
  * execução andou inteira, ou não andou (INV-003, INV-009). O padrão seguro é parar (INV-011).
  */
-import { parsePayload, type AGENT_IDS } from '@homefy/contracts';
+import { parsePayload, type AGENT_IDS, type RunControlRefusal } from '@homefy/contracts';
 import {
   AGENT_OUTPUTS,
   AgentJob,
@@ -91,13 +91,7 @@ export type ControlResult =
   | { applied: true; command: 'cancel' | 'retry' }
   | {
       applied: false;
-      reason:
-        | 'unknown_run'
-        | 'wrong_product'
-        | 'not_active'
-        | 'not_blocked'
-        | 'cost_cap'
-        | 'nothing_to_retry';
+      reason: RunControlRefusal;
     };
 
 export interface SweepResult {
@@ -773,22 +767,45 @@ export class Orchestrator {
   async control(event: StoredEvent): Promise<ControlResult> {
     const { runId, command, note } = parsePayload('run.control_requested', event.payload);
     return withTransaction(this.#pool, async (tx): Promise<ControlResult> => {
+      // A resposta ao dono vai ao Ledger na mesma transação do que o orquestrador fez (INV-009): cumprido ou recusado, e por quê.
+      const resolve = async (
+        outcome: ControlResult,
+        correlationId: string,
+      ): Promise<ControlResult> => {
+        await emit(tx, {
+          type: 'run.control_resolved',
+          subject: { type: 'product', id: event.subject_id },
+          actor: 'system',
+          payload: {
+            runId,
+            command,
+            applied: outcome.applied,
+            reason: outcome.applied ? null : outcome.reason,
+          },
+          correlationId,
+          causationId: event.id,
+        });
+        return outcome;
+      };
+      const refuse = (reason: RunControlRefusal, correlationId: string) =>
+        resolve({ applied: false, reason }, correlationId);
+
       const run = await lockRun(tx, runId);
-      if (!run) return { applied: false, reason: 'unknown_run' };
+      if (!run) return refuse('unknown_run', event.correlation_id);
       // O comando vem com o produto como assunto: não vale mandar em uma execução que é de outro produto.
-      if (run.subjectId !== event.subject_id) return { applied: false, reason: 'wrong_product' };
+      if (run.subjectId !== event.subject_id) return refuse('wrong_product', event.correlation_id);
       const pb = await this.#playbooks.resolve(tx, run.playbookId, run.playbookHash);
 
       if (command === 'cancel') {
         if (run.state !== 'running' && run.state !== 'waiting' && run.state !== 'blocked') {
-          return { applied: false, reason: 'not_active' };
+          return refuse('not_active', run.correlationId);
         }
         await this.#cancel(tx, run, note, event.id);
-        return { applied: true, command };
+        return resolve({ applied: true, command }, run.correlationId);
       }
 
-      if (run.state !== 'blocked') return { applied: false, reason: 'not_blocked' };
-      if (run.blockReason === 'cost_cap') return { applied: false, reason: 'cost_cap' };
+      if (run.state !== 'blocked') return refuse('not_blocked', run.correlationId);
+      if (run.blockReason === 'cost_cap') return refuse('cost_cap', run.correlationId);
       const steps = await loadSteps(tx, run.id);
       const floorSeq = steps[steps.length - 1]?.seq ?? 0;
       const decision = relaunchLast(pb, steps, {
@@ -796,7 +813,7 @@ export class Orchestrator {
         costMicros: await costOfRun(tx, run.id),
       });
       if (!decision || decision.kind !== 'start')
-        return { applied: false, reason: 'nothing_to_retry' };
+        return refuse('nothing_to_retry', run.correlationId);
 
       const context: RunContext = {
         ...run.context,
@@ -808,7 +825,7 @@ export class Orchestrator {
       };
       const reopened: RunRow = { ...run, state: 'running', blockReason: null, context };
       await this.#launch(tx, reopened, pb, steps, decision, event.id);
-      return { applied: true, command };
+      return resolve({ applied: true, command }, run.correlationId);
     });
   }
 

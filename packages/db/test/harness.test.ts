@@ -30,7 +30,7 @@ describe('INV-012 — harness de teste com Postgres real', () => {
     const { rows } = await db.admin.query<{ n: number }>(
       'SELECT count(*)::int AS n FROM event_types',
     );
-    expect(rows[0]?.n).toBe(37);
+    expect(rows[0]?.n).toBe(38);
     const ks = await db.admin.query<{ level: number }>('SELECT level FROM killswitch WHERE id = 1');
     expect(ks.rows[0]?.level).toBe(0);
   });

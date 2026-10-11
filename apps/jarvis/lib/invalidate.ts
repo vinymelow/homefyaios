@@ -11,8 +11,12 @@ export type QueryKey = readonly unknown[];
 const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   // M1: o sincronizador mexeu no catálogo (carga, reconciliação noturna ou um produto): relê o Pipeline e os detalhes.
   'catalog.synced': ['products', 'product:*'],
+  // O produto enviado aparece no Pipeline na hora (§13.2), antes de o orquestrador mexer no estágio.
+  'product.submitted': ['products', 'product'],
   'product.stage.changed': ['products', 'product'],
   'run.control_requested': ['products', 'product'],
+  // A resposta do orquestrador ao pedido (cumpriu ou recusou) é o que muda a tela de Execuções.
+  'run.control_resolved': ['products', 'product'],
   'fact.verified': ['product'],
   // M2: estes eventos têm como assunto a tarefa, o artefato, a proposta ou o cartão, NÃO o produto, e o payload não diz de
   // qual produto são. O Jarvis relê então o detalhe de todo produto aberto (`product:*`): é barato, só as telas abertas

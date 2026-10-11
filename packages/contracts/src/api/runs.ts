@@ -3,9 +3,11 @@
  * IMPLEMENTATION.md §7, §11.2 e §13.2 (aba "Execuções": passos, tentativas, erros, modelo e custo).
  *
  * O Jarvis só mostra: quem anda a execução é o orquestrador, e cancelar ou repetir é um PEDIDO (um evento no Ledger,
- * `run.control_requested`) que ele cumpre ou recusa, nunca uma escrita direta.
+ * `run.control_requested`) que ele cumpre ou recusa, nunca uma escrita direta. A resposta dele também é um evento
+ * (`run.control_resolved`) e volta na execução como `lastControl`.
  */
 import { z } from 'zod';
+import { RUN_CONTROL_REFUSALS } from '../events/catalog';
 import { AgentId, IsoDateTime, MicroUsd, Uuid } from '../primitives';
 
 export const RUN_STATES = ['running', 'waiting', 'blocked', 'done', 'failed', 'cancelled'] as const;
@@ -87,6 +89,18 @@ export const RunView = z.strictObject({
   canRetry: z.boolean(),
   /** Dá para cancelar (rodando, esperando ou bloqueada). */
   canCancel: z.boolean(),
+  /**
+   * O que o orquestrador respondeu ao último pedido seu de repetir ou cancelar esta execução (`run.control_resolved`): cumpriu,
+   * ou recusou e `reason` diz por quê. `null`: você nunca pediu.
+   */
+  lastControl: z
+    .strictObject({
+      command: z.enum(['cancel', 'retry']),
+      applied: z.boolean(),
+      reason: z.enum(RUN_CONTROL_REFUSALS).nullable(),
+      at: IsoDateTime,
+    })
+    .nullable(),
   /** Do mais antigo para o mais novo. */
   steps: z.array(RunStepView),
 });

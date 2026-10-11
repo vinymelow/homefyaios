@@ -745,15 +745,30 @@ describe('o dono manda cancelar ou repetir (run.control_requested, §11.2)', () 
       applied: false,
       reason: 'not_active',
     });
+    // INV-009 · o orquestrador responde ao pedido e a resposta fica no Ledger: primeiro "cumprido", depois "recusado, e por quê".
+    const answers = await eventsOf(rig, 'run.control_resolved', productId);
+    expect(answers.map((e) => e.payload)).toEqual([
+      { runId, command: 'cancel', applied: true, reason: null },
+      { runId, command: 'cancel', applied: false, reason: 'not_active' },
+    ]);
+    expect(answers.every((e) => e.actor === 'system')).toBe(true);
   });
 
   it('cancelar uma execução bloqueada (já em BLOCKED) e uma que espera a aprovação', async () => {
     const blocked = await startRun(rig);
     await finishStep(rig, blocked.runId, { status: 'budget_exceeded' });
+    const stagesBefore = (await eventsOf(rig, 'product.stage.changed', blocked.productId)).length;
     expect(await control(blocked.productId, blocked.runId, 'cancel')).toMatchObject({
       applied: true,
     });
     expect((await runOf(rig, blocked.runId)).state).toBe('cancelled');
+    // O estágio já era BLOCKED: nenhum `product.stage.changed`. Sem a resposta ao pedido, o Ledger (e a tela) não saberiam.
+    expect((await eventsOf(rig, 'product.stage.changed', blocked.productId)).length).toBe(
+      stagesBefore,
+    );
+    expect(
+      (await eventsOf(rig, 'run.control_resolved', blocked.productId)).map((e) => e.payload),
+    ).toEqual([{ runId: blocked.runId, command: 'cancel', applied: true, reason: null }]);
 
     const waiting = await startRun(rig);
     await runUntil(rig, waiting.runId, 'publish');
@@ -845,6 +860,13 @@ describe('o dono manda cancelar ou repetir (run.control_requested, §11.2)', () 
       applied: false,
       reason: 'cost_cap',
     });
+    // Cada recusa deixa a sua razão no Ledger, no assunto do produto que pediu (o de outra execução não é tocado).
+    expect(
+      (await eventsOf(rig, 'run.control_resolved', productId)).map((e) => e.payload.reason),
+    ).toEqual(['not_blocked', 'unknown_run', 'cost_cap']);
+    expect(
+      (await eventsOf(rig, 'run.control_resolved', other)).map((e) => e.payload.reason),
+    ).toEqual(['wrong_product']);
   });
 
   it('bloqueada sem nenhum passo tentado não tem o que repetir', async () => {

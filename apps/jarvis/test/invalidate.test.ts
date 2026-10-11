@@ -14,10 +14,13 @@ describe('invalidationsFor (tabela da Especificação §11.3)', () => {
     }
   });
 
-  it('o estágio que mudou relê o Pipeline e o detalhe DAQUELE produto', () => {
-    expect(keys('product.stage.changed')).toEqual(
-      expect.arrayContaining(['["products"]', '["product","p-9"]']),
-    );
+  it.each([
+    'product.submitted',
+    'product.stage.changed',
+    'run.control_requested',
+    'run.control_resolved',
+  ])('%s relê o Pipeline e o detalhe DAQUELE produto', (type) => {
+    expect(keys(type)).toEqual(expect.arrayContaining(['["products"]', '["product","p-9"]']));
   });
 
   it('um fato confirmado relê o detalhe do produto dele', () => {

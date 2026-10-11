@@ -93,6 +93,29 @@ export async function listRuns(db: Queryable, productId: string): Promise<Produc
   );
   if (runs.rows.length === 0) return { items: [] };
 
+  // A resposta do orquestrador ao último pedido do dono em cada execução (`run.control_resolved`, G-62).
+  const answers = await db.query<{
+    run_id: string;
+    command: 'cancel' | 'retry';
+    applied: boolean;
+    reason: RunView['lastControl'] extends infer L
+      ? L extends { reason: infer R }
+        ? R
+        : never
+      : never;
+    ts: Date;
+  }>(
+    `SELECT DISTINCT ON (payload ->> 'runId')
+            payload ->> 'runId' AS run_id, payload ->> 'command' AS command,
+            (payload ->> 'applied')::boolean AS applied, payload ->> 'reason' AS reason, ts
+       FROM events
+      WHERE type = 'run.control_resolved' AND subject_type = 'product' AND subject_id = $1
+        AND payload ->> 'runId' = ANY($2::text[])
+      ORDER BY payload ->> 'runId', seq DESC`,
+    [productId, runs.rows.map((r) => r.id)],
+  );
+  const lastControl = new Map(answers.rows.map((a) => [a.run_id, a]));
+
   // A tarefa mais recente de cada passo (uma tarefa que ficou velha é fechada e o trabalho recomeça, G-41).
   const steps = await db.query<StepRow>(
     `SELECT s.run_id, s.id, s.step_key, s.attempt, s.seq, s.status, s.outcome, s.started_at, s.ended_at,
@@ -169,6 +192,10 @@ export async function listRuns(db: Queryable, productId: string): Promise<Produc
       // Repetir só depois de uma parada (e nunca por teto de custo: esse o dono precisa entender antes), cancelar enquanto viva.
       canRetry: r.state === 'blocked' && r.block_reason !== 'cost_cap',
       canCancel: r.state === 'running' || r.state === 'waiting' || r.state === 'blocked',
+      lastControl: ((a) =>
+        a ? { command: a.command, applied: a.applied, reason: a.reason, at: iso(a.ts) } : null)(
+        lastControl.get(r.id),
+      ),
       steps: byRun.get(r.id) ?? [],
     })),
   };

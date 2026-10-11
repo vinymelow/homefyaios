@@ -93,6 +93,20 @@ const ids = {
   corr: '019a0000-0000-7000-8000-000000000001',
 };
 
+/**
+ * Por que o orquestrador recusa um pedido do dono (`run.control_requested`): a execução não existe, é de outro produto, já
+ * terminou, não está bloqueada, parou pelo teto de custo (repetir gastaria de novo) ou não há o que repetir.
+ */
+export const RUN_CONTROL_REFUSALS = [
+  'unknown_run',
+  'wrong_product',
+  'not_active',
+  'not_blocked',
+  'cost_cap',
+  'nothing_to_retry',
+] as const;
+export type RunControlRefusal = (typeof RUN_CONTROL_REFUSALS)[number];
+
 export const EVENTS = {
   // --- Shopify (webhooks, atores: shopify) --------------------------------------------------------
   'shopify.product.created': defineEvent({
@@ -212,6 +226,23 @@ export const EVENTS = {
     actors: ['operator'],
     consumers: ['orquestrador'],
     example: { runId: ids.corr, command: 'retry', note: 'confirmei o peso com o fornecedor' },
+  }),
+
+  // O orquestrador respondeu ao pedido do dono: cumpriu (a execução foi cancelada ou refeita) ou recusou, e diz por quê. Sem
+  // este evento um pedido recusado, ou um cancelamento de execução que já estava BLOCKED (o estágio não muda), não deixaria nada
+  // no Ledger nem na tela: o dono ficaria olhando "pedido enviado" para sempre (G-62).
+  'run.control_resolved': defineEvent({
+    payload: strict({
+      runId: Uuid,
+      command: z.enum(['cancel', 'retry']),
+      /** `true`: o orquestrador cumpriu o pedido. `false`: recusou, e `reason` diz por quê. */
+      applied: z.boolean(),
+      reason: z.enum(RUN_CONTROL_REFUSALS).nullable(),
+    }),
+    subjects: ['product'],
+    actors: ['system'],
+    consumers: ['Jarvis'],
+    example: { runId: ids.corr, command: 'cancel', applied: true, reason: null },
   }),
 
   // O dono confirma um fato do produto no Jarvis (§13.2, aba Fatos): "isto é verdade". Um fato não se edita, ele é substituído

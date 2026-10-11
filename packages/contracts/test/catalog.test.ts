@@ -51,8 +51,8 @@ const envelopeFor = (type: EventType, payload: unknown) => ({
 
 describe('INV-005 — o catálogo de eventos é o contrato do Ledger', () => {
   it('tem os 35 tipos da V1 e os que o M2 acrescentou (run.control_requested, fact.verified)', () => {
-    expect(EVENT_TYPES).toHaveLength(37);
-    expect(new Set(EVENT_TYPES).size).toBe(37);
+    expect(EVENT_TYPES).toHaveLength(38);
+    expect(new Set(EVENT_TYPES).size).toBe(38);
   });
 
   it('bate, tipo a tipo, com a tabela §6.3 de docs/IMPLEMENTATION.md (código e documento não divergem)', () => {
