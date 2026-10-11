@@ -322,6 +322,49 @@ describe('4 · regra e nível de autonomia', () => {
   });
 });
 
+describe('4b · as condições são avaliadas também quando o nível já exige aprovação', () => {
+  const BELOW = snapshot({ autonomy: { 'shopify.publish_page': 1 }, facts: PASSING_PAGE });
+
+  it('condições verdadeiras: sem lista de falhas, e os fatos observados ficam registrados para o cartão', () => {
+    const d = evaluate(proposal('shopify.publish_page'), BELOW, config());
+    expect(d.decision).toBe('REQUIRE_APPROVAL');
+    expect(d.failed).toBeUndefined();
+    expect(d.reason).not.toContain('condição');
+    expect(d.facts).toMatchObject({
+      'audit.verdict': 'PASS',
+      'audit.issue_count': 0,
+      'audit.html_bytes': 30_000,
+      'product.regulated': false,
+      'autonomy.level': 1,
+    });
+  });
+
+  it('condições falsas: o nível continua sendo o motivo, e as falhas aparecem na lista e na frase', () => {
+    const d = evaluate(
+      proposal('shopify.publish_page'),
+      { ...BELOW, facts: { ...PASSING_PAGE, 'audit.verdict': 'REWORK' } },
+      config(),
+    );
+    expect(d).toMatchObject({
+      decision: 'REQUIRE_APPROVAL',
+      ruleIds: ['POL-PAGE-001'],
+      approval: APPROVAL,
+    });
+    expect(d.failed).toEqual([
+      { fact: 'audit.verdict', op: 'eq', expected: 'PASS', observed: 'REWORK' },
+    ]);
+    expect(d.reason).toContain('nível 1');
+    expect(d.reason).toContain('Uma condição da regra POL-PAGE-001 não vale');
+    expect(d.reason).toContain('audit.verdict = PASS (observado: REWORK)');
+  });
+
+  it('várias falhas: a frase conta todas', () => {
+    const d = evaluate(proposal('shopify.publish_page'), { ...BELOW, facts: {} }, config());
+    expect(d.failed).toHaveLength(4);
+    expect(d.reason).toContain('4 condições da regra POL-PAGE-001 não valem');
+  });
+});
+
 describe('5 · condições da regra', () => {
   const ok = snapshot({ autonomy: { 'shopify.publish_page': 2 }, facts: PASSING_PAGE });
 

@@ -108,18 +108,22 @@ export function evaluate(p: PolicyProposal, f: FactSnapshot, cfg: PolicyConfig):
   }
   const autonomy = f.autonomy[p.actionType] ?? 0;
   used['autonomy.level'] = autonomy;
+
+  // 5. Condições. Avaliadas SEMPRE, também quando o nível já exige aprovação: o cartão do dono precisa mostrar o que
+  // valia e o que não valia (§13.3), e a reavaliação na aprovação (`judgeApproval`) compara essas listas.
+  const failed = rule.allowIf.flatMap((c) => failure(c, f, used));
   if (autonomy < rule.minLevelForAuto) {
+    const level = `Esta ação está no nível ${autonomy} de autonomia e só é liberada sozinha a partir do nível ${rule.minLevelForAuto}.`;
     return {
       decision: 'REQUIRE_APPROVAL',
       ruleIds: [rule.id],
-      reason: `Esta ação está no nível ${autonomy} de autonomia e só é liberada sozinha a partir do nível ${rule.minLevelForAuto}.`,
+      reason: failed.length === 0 ? level : `${level} ${summarize(rule.id, failed)}`,
       facts: used,
+      ...(failed.length > 0 ? { failed } : {}),
       approval: rule.approval,
     };
   }
 
-  // 5. Condições
-  const failed = rule.allowIf.flatMap((c) => failure(c, f, used));
   if (failed.length === 0) {
     return {
       decision: 'ALLOW',
@@ -131,11 +135,17 @@ export function evaluate(p: PolicyProposal, f: FactSnapshot, cfg: PolicyConfig):
   return {
     decision: 'REQUIRE_APPROVAL',
     ruleIds: [rule.id],
-    reason: `${failed.length === 1 ? 'Uma condição' : `${failed.length} condições`} da regra ${rule.id} não ${failed.length === 1 ? 'vale' : 'valem'}: ${failed.map(describe).join('; ')}.`,
+    reason: summarize(rule.id, failed),
     facts: used,
     failed,
     approval: rule.approval,
   };
+}
+
+/** "Uma condição da regra X não vale: ..." / "N condições da regra X não valem: ...". */
+function summarize(ruleId: string, failed: readonly FailedCondition[]): string {
+  const many = failed.length > 1;
+  return `${many ? `${failed.length} condições` : 'Uma condição'} da regra ${ruleId} não ${many ? 'valem' : 'vale'}: ${failed.map(describeCondition).join('; ')}.`;
 }
 
 function isEscalation(p: PolicyProposal, f: FactSnapshot, cfg: PolicyConfig): boolean {
@@ -174,7 +184,8 @@ const SYMBOL: Record<Operator, string> = {
   in: 'em',
 };
 
-function describe(c: FailedCondition): string {
+/** Uma condição que falhou, em português: `audit.verdict = PASS (observado: REWORK)`. */
+export function describeCondition(c: FailedCondition): string {
   const observed = c.observed === undefined ? 'sem dado' : String(c.observed);
   const expected =
     c.expected === undefined
