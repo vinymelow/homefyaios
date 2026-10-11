@@ -479,12 +479,18 @@ export class Orchestrator {
         return { ...step, status: 'succeeded', outcome };
       }
       case 'denied': {
-        const decided = await tx.query<{ rule_ids: string[] }>(
-          `SELECT rule_ids FROM policy_decisions WHERE proposal_id = $1 ORDER BY evaluated_at DESC LIMIT 1`,
+        // A decisão mais recente: a do pedido, ou a da reavaliação que anulou a aprovação do dono (§9.4).
+        const decided = await tx.query<{ rule_ids: string[]; reason: string }>(
+          `SELECT rule_ids, reason FROM policy_decisions
+            WHERE proposal_id = $1 ORDER BY evaluated_at DESC, id DESC LIMIT 1`,
           [proposalId],
         );
-        const rules = decided.rows[0]?.rule_ids.join(', ');
-        return fail('denied', rules ? `Regras: ${rules}.` : '');
+        const latest = decided.rows[0];
+        const rules = latest?.rule_ids.join(', ');
+        return fail(
+          'denied',
+          [latest?.reason, rules ? `Regras: ${rules}.` : ''].filter(Boolean).join(' '),
+        );
       }
       case 'rejected':
         return fail('rejected', '');
@@ -712,18 +718,19 @@ export class Orchestrator {
     const { terminal, reason, detail } = decision;
     const blocked = terminal.stage === 'BLOCKED';
     const state: RunState = blocked ? 'blocked' : 'done';
+    const message = blocked && reason ? describeBlock(reason, detail) : null;
     await updateRun(tx, run.id, {
       state,
       currentStep: terminal.key,
       blockReason: blocked ? (reason ?? 'blocked') : null,
-      context: run.context,
+      context: message === null ? run.context : { ...run.context, blockMessage: message },
     });
     // O aviso ao dono é o próprio `product.stage.changed` para BLOCKED: o Jarvis o mostra; o WhatsApp o consome no M6.
     await this.#setStage(
       tx,
       run,
       terminal.stage,
-      blocked && reason ? describeBlock(reason, detail) : `execução encerrada em "${terminal.key}"`,
+      message ?? `execução encerrada em "${terminal.key}"`,
       cause,
     );
     this.#log.warn({ runId: run.id, state, reason, terminal: terminal.key }, 'execução encerrada');

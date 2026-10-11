@@ -1,0 +1,374 @@
+/**
+ * O que o Jarvis lê sobre as decisões do dono (`GET /api/approvals`, `GET /api/proposals/:id`; IMPLEMENTATION.md §9.4, §11.2,
+ * §13.3). Só leitura, com o papel `api_rw`: o cartão é montado aqui e o Jarvis apenas o mostra.
+ *
+ * Um cartão é a proposta (o que, por quê, quanto risco), o resultado da política com os números exatos e as condições que
+ * falharam, o prazo e a resposta do dono. O estado do cartão é o da proposta (`awaiting_approval` = aberto).
+ */
+import type {
+  ApprovalCard,
+  ApprovalListQuery,
+  ApprovalPage,
+  PolicyDecisionView,
+  ProposalDetail,
+} from '@homefy/contracts';
+import { ProductStage } from '@homefy/contracts';
+import type { Queryable } from '@homefy/db';
+import type { PolicyEngine } from './engine';
+
+interface PolicyRow {
+  id: string;
+  proposal_id: string;
+  moment: 'request' | 'approval';
+  decision: 'ALLOW' | 'REQUIRE_APPROVAL' | 'DENY';
+  rule_ids: string[];
+  reason: string;
+  failed: unknown;
+  facts: Record<string, unknown>;
+  policy_version: string;
+  evaluated_at: Date;
+}
+
+const iso = (d: Date): string => d.toISOString();
+
+const factValue = (value: unknown): string | number | boolean | null =>
+  typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+    ? value
+    : null;
+
+function decisionView(row: PolicyRow): PolicyDecisionView {
+  const failed = (Array.isArray(row.failed) ? row.failed : []).map(
+    (c: Record<string, unknown>) => ({
+      fact: String(c.fact),
+      op: c.op as 'eq' | 'neq' | 'lt' | 'lte' | 'gt' | 'gte' | 'in',
+      expected: Array.isArray(c.expected) ? c.expected.map(factValue) : factValue(c.expected),
+      observed: factValue(c.observed),
+    }),
+  );
+  return {
+    id: row.id,
+    moment: row.moment,
+    decision: row.decision,
+    ruleIds: row.rule_ids,
+    reason: row.reason,
+    failed,
+    facts: Object.fromEntries(Object.entries(row.facts).map(([k, v]) => [k, factValue(v)])),
+    policyVersion: row.policy_version,
+    evaluatedAt: iso(row.evaluated_at),
+  };
+}
+
+async function decisionsByProposal(
+  db: Queryable,
+  proposalIds: readonly string[],
+): Promise<Map<string, PolicyDecisionView[]>> {
+  const out = new Map<string, PolicyDecisionView[]>();
+  if (proposalIds.length === 0) return out;
+  const { rows } = await db.query<PolicyRow>(
+    `SELECT id, proposal_id, moment, decision, rule_ids, reason, failed, facts, policy_version, evaluated_at
+       FROM policy_decisions WHERE proposal_id = ANY($1::uuid[]) ORDER BY evaluated_at, id`,
+    [proposalIds],
+  );
+  for (const row of rows) {
+    const list = out.get(row.proposal_id) ?? [];
+    list.push(decisionView(row));
+    out.set(row.proposal_id, list);
+  }
+  return out;
+}
+
+/** Quantos adiamentos cada cartão já usou: o Ledger é a verdade (INV-009). */
+async function defersByApproval(
+  db: Queryable,
+  approvalIds: readonly string[],
+): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (approvalIds.length === 0) return out;
+  const { rows } = await db.query<{ subject_id: string; n: number }>(
+    `SELECT subject_id, count(*)::int AS n FROM events
+      WHERE type = 'approval.decided' AND subject_type = 'approval' AND subject_id = ANY($1::text[])
+        AND payload ->> 'decision' = 'defer'
+      GROUP BY subject_id`,
+    [approvalIds],
+  );
+  for (const row of rows) out.set(row.subject_id, row.n);
+  return out;
+}
+
+interface CardRow {
+  approval_id: string;
+  short_code: number;
+  requested_at: Date;
+  approval_expires_at: Date;
+  /** O mesmo prazo como texto, com os microssegundos do banco: o cursor não pode perdê-los (um `Date` só tem milissegundos). */
+  approval_expires_text: string;
+  decision: 'approve' | 'reject' | 'defer' | null;
+  decided_at: Date | null;
+  decided_via: 'whatsapp' | 'jarvis' | 'voice' | null;
+  note: string | null;
+  proposal_id: string;
+  run_id: string | null;
+  action_type: string;
+  risk: 'low' | 'medium' | 'high';
+  money_at_risk_cents: number;
+  rationale: string;
+  status: ApprovalCard['status'];
+  payload: Record<string, unknown>;
+  product_id: string | null;
+  product_title: string | null;
+  product_stage: string | null;
+}
+
+const CARD_SELECT = `
+  SELECT a.id AS approval_id, a.short_code, a.requested_at, a.expires_at AS approval_expires_at,
+         a.expires_at::text AS approval_expires_text, a.decision, a.decided_at, a.decided_via, a.note,
+         p.id AS proposal_id, p.run_id, p.action_type, p.risk, p.money_at_risk_cents, p.rationale, p.status, p.payload,
+         pr.id AS product_id, pr.title AS product_title, pr.stage AS product_stage
+    FROM approvals a
+    JOIN proposals p ON p.id = a.proposal_id
+    LEFT JOIN workflow_runs r ON r.id = p.run_id
+    LEFT JOIN products pr ON pr.id::text = COALESCE(p.target ->> 'productId', r.subject_id)`;
+
+/** O resumo do que está em jogo, por tipo de ação. Ação sem resumo próprio aparece como `generic`. */
+async function summaryOf(db: Queryable, row: CardRow): Promise<ApprovalCard['summary']> {
+  if (row.action_type !== 'shopify.publish_page') return { kind: 'generic' };
+  const htmlArtifactId = row.payload.htmlArtifactId;
+  if (typeof htmlArtifactId !== 'string') return { kind: 'generic' };
+
+  const html = await db.query<{ bytes: number | null; sections: string[] | null }>(
+    `SELECT (content ->> 'bytes')::int AS bytes,
+            ARRAY(SELECT jsonb_array_elements_text(content -> 'sections')) AS sections
+       FROM artifacts WHERE id = $1 AND kind = 'html'`,
+    [htmlArtifactId],
+  );
+  const verdict = await db.query<{ verdict: 'PASS' | 'REWORK' | 'BLOCK'; issues: number }>(
+    `SELECT output ->> 'verdict' AS verdict, jsonb_array_length(output -> 'issues') AS issues
+       FROM agent_tasks
+      WHERE agent = 'A5' AND status = 'succeeded' AND output -> 'target' ->> 'ref' = $1
+      ORDER BY finished_at DESC LIMIT 1`,
+    [htmlArtifactId],
+  );
+  return {
+    kind: 'publish_page',
+    htmlArtifactId,
+    bytes: html.rows[0]?.bytes ?? null,
+    sections: html.rows[0]?.sections ?? [],
+    verdict: verdict.rows[0]?.verdict ?? 'NONE',
+    issueCount: verdict.rows[0]?.issues ?? 0,
+  };
+}
+
+async function buildCards(
+  db: Queryable,
+  rows: readonly CardRow[],
+  engine: PolicyEngine,
+): Promise<ApprovalCard[]> {
+  const decisions = await decisionsByProposal(
+    db,
+    rows.map((r) => r.proposal_id),
+  );
+  const defers = await defersByApproval(
+    db,
+    rows.map((r) => r.approval_id),
+  );
+  const cards: ApprovalCard[] = [];
+  for (const row of rows) {
+    const policy = decisions.get(row.proposal_id) ?? [];
+    const atRequest = policy.find((d) => d.moment === 'request');
+    const stage = ProductStage.safeParse(row.product_stage);
+    cards.push({
+      shortCode: row.short_code,
+      approvalId: row.approval_id,
+      proposalId: row.proposal_id,
+      status: row.status,
+      actionType: row.action_type,
+      risk: row.risk,
+      moneyAtRiskCents: row.money_at_risk_cents,
+      rationale: row.rationale,
+      requestedAt: iso(row.requested_at),
+      expiresAt: iso(row.approval_expires_at),
+      decision: row.decision,
+      decidedAt: row.decided_at ? iso(row.decided_at) : null,
+      decidedVia: row.decided_via,
+      note: row.note,
+      defersLeft: Math.max(
+        0,
+        engine.maxDefersFor(atRequest?.ruleIds[0]) - (defers.get(row.approval_id) ?? 0),
+      ),
+      strongRequired: row.money_at_risk_cents > engine.strongAboveCents,
+      product:
+        row.product_id && row.product_title !== null && stage.success
+          ? { id: row.product_id, title: row.product_title, stage: stage.data }
+          : null,
+      runId: row.run_id,
+      summary: await summaryOf(db, row),
+      policy,
+    });
+  }
+  return cards;
+}
+
+// --- Cursor ---------------------------------------------------------------------------------------------------------
+// `open`: do prazo mais curto para o mais longo (o que vence primeiro aparece primeiro). `decided` e `all`: do mais novo.
+
+const encodeCursor = (value: string): string => Buffer.from(value, 'utf8').toString('base64url');
+function decodeCursor(cursor: string | undefined): string[] | null {
+  if (!cursor) return null;
+  try {
+    return Buffer.from(cursor, 'base64url').toString('utf8').split('|');
+  } catch {
+    return null;
+  }
+}
+
+export async function listApprovals(
+  db: Queryable,
+  query: ApprovalListQuery,
+  engine: PolicyEngine,
+): Promise<ApprovalPage> {
+  const open = query.status === 'open';
+  const filter =
+    query.status === 'open'
+      ? `p.status = 'awaiting_approval'`
+      : query.status === 'decided'
+        ? `p.status <> 'awaiting_approval'`
+        : 'true';
+  const cursor = decodeCursor(query.cursor);
+  const params: unknown[] = [query.limit + 1];
+  let after = '';
+  if (cursor) {
+    if (open) {
+      // Chave composta (prazo, código): o próximo vem depois dos dois.
+      params.push(cursor[0], Number(cursor[1]));
+      after = `AND (a.expires_at, a.short_code) > ($2::timestamptz, $3::int)`;
+    } else {
+      params.push(Number(cursor[0]));
+      after = `AND a.short_code < $2::int`;
+    }
+  }
+  const { rows } = await db.query<CardRow>(
+    `${CARD_SELECT}
+      WHERE ${filter} ${after}
+      ORDER BY ${open ? 'a.expires_at ASC, a.short_code ASC' : 'a.short_code DESC'}
+      LIMIT $1`,
+    params,
+  );
+  const page = rows.slice(0, query.limit);
+  const last = page[page.length - 1];
+  const nextCursor =
+    rows.length > query.limit && last
+      ? encodeCursor(
+          open ? `${last.approval_expires_text}|${last.short_code}` : String(last.short_code),
+        )
+      : null;
+  return { items: await buildCards(db, page, engine), nextCursor };
+}
+
+export async function getApprovalCard(
+  db: Queryable,
+  shortCode: number,
+  engine: PolicyEngine,
+): Promise<ApprovalCard | null> {
+  const { rows } = await db.query<CardRow>(`${CARD_SELECT} WHERE a.short_code = $1`, [shortCode]);
+  const [card] = await buildCards(db, rows, engine);
+  return card ?? null;
+}
+
+// --- Proposta -------------------------------------------------------------------------------------------------------
+
+export async function getProposalDetail(
+  db: Queryable,
+  proposalId: string,
+): Promise<ProposalDetail | null> {
+  const { rows } = await db.query<{
+    id: string;
+    run_id: string | null;
+    proposed_by: string;
+    action_type: string;
+    target: Record<string, unknown>;
+    payload: Record<string, unknown>;
+    rationale: string;
+    risk: 'low' | 'medium' | 'high';
+    money_at_risk_cents: number;
+    status: ProposalDetail['status'];
+    expires_at: Date;
+    created_at: Date;
+  }>(
+    `SELECT id, run_id, proposed_by, action_type, target, payload, rationale, risk, money_at_risk_cents, status,
+            expires_at, created_at
+       FROM proposals WHERE id = $1`,
+    [proposalId],
+  );
+  const proposal = rows[0];
+  if (!proposal) return null;
+
+  const decisions = (await decisionsByProposal(db, [proposalId])).get(proposalId) ?? [];
+  const approval = await db.query<{
+    short_code: number;
+    requested_at: Date;
+    expires_at: Date;
+    decision: 'approve' | 'reject' | 'defer' | null;
+    decided_at: Date | null;
+    decided_via: 'whatsapp' | 'jarvis' | 'voice' | null;
+    note: string | null;
+  }>(
+    `SELECT short_code, requested_at, expires_at, decision, decided_at, decided_via, note
+       FROM approvals WHERE proposal_id = $1`,
+    [proposalId],
+  );
+  const a = approval.rows[0];
+  const action = await db.query<{
+    id: string;
+    executor: string;
+    status: 'started' | 'succeeded' | 'failed' | 'rolled_back';
+    external_ref: string | null;
+    started_at: Date;
+    finished_at: Date | null;
+    error: string | null;
+    rollback: { kind?: string } | null;
+  }>(
+    `SELECT id, executor, status, external_ref, started_at, finished_at, error, rollback
+       FROM actions WHERE proposal_id = $1`,
+    [proposalId],
+  );
+  const act = action.rows[0];
+
+  return {
+    id: proposal.id,
+    runId: proposal.run_id,
+    proposedBy: proposal.proposed_by,
+    actionType: proposal.action_type,
+    target: proposal.target,
+    payload: proposal.payload,
+    rationale: proposal.rationale,
+    risk: proposal.risk,
+    moneyAtRiskCents: proposal.money_at_risk_cents,
+    status: proposal.status,
+    expiresAt: iso(proposal.expires_at),
+    createdAt: iso(proposal.created_at),
+    decisions,
+    approval: a
+      ? {
+          shortCode: a.short_code,
+          requestedAt: iso(a.requested_at),
+          expiresAt: iso(a.expires_at),
+          decision: a.decision,
+          decidedAt: a.decided_at ? iso(a.decided_at) : null,
+          decidedVia: a.decided_via,
+          note: a.note,
+        }
+      : null,
+    action: act
+      ? {
+          id: act.id,
+          executor: act.executor,
+          status: act.status,
+          externalRef: act.external_ref,
+          startedAt: iso(act.started_at),
+          finishedAt: act.finished_at ? iso(act.finished_at) : null,
+          error: act.error,
+          reversible: act.rollback !== null && act.rollback.kind !== 'none',
+        }
+      : null,
+  };
+}

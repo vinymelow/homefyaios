@@ -124,7 +124,8 @@ const BLOCK_TEXT: Record<BlockReason, string> = {
   needs_unmet: 'Faltam as entradas que o passo precisa.',
   proposal_denied: 'A política negou a proposta.',
   proposal_rejected: 'Você rejeitou a proposta.',
-  proposal_expired: 'A proposta expirou sem decisão: nada foi feito.',
+  proposal_expired:
+    'O prazo da proposta venceu antes de ela ser decidida ou executada: nada foi feito.',
   proposal_failed: 'A execução da proposta falhou.',
 };
 

@@ -26,6 +26,11 @@ export interface RunContext {
   cancelled?: { note: string; eventId: string };
   /** Cada vez que o dono mandou repetir. */
   retries?: { eventId: string; step: string; note: string }[];
+  /**
+   * A frase em português de por que a execução parou em BLOCKED, com o detalhe (os problemas do Auditor, as regras que
+   * negaram). Vale enquanto `block_reason` existir; sai junto com ele. É o que o Jarvis mostra (`GET /api/products/:id/runs`).
+   */
+  blockMessage?: string;
 }
 
 export interface RunRow {
@@ -94,12 +99,15 @@ export interface RunPatch {
 
 /** Grava o novo estado. `ended_at` acompanha os estados finais (o banco confere). */
 export async function updateRun(db: Queryable, runId: string, patch: RunPatch): Promise<void> {
+  // A frase do bloqueio só existe enquanto há motivo de bloqueio: ao destravar, ela sai do contexto.
+  const { blockMessage: _stale, ...unblocked } = patch.context;
+  const context = patch.blockReason === null ? unblocked : patch.context;
   await db.query(
     `UPDATE workflow_runs
         SET state = $2, current_step = $3, block_reason = $4, context = $5::jsonb,
             ended_at = CASE WHEN $2 IN ('done', 'failed', 'cancelled') THEN now() ELSE NULL END
       WHERE id = $1`,
-    [runId, patch.state, patch.currentStep, patch.blockReason, JSON.stringify(patch.context)],
+    [runId, patch.state, patch.currentStep, patch.blockReason, JSON.stringify(context)],
   );
 }
 
