@@ -10,12 +10,15 @@ import { FAKE_ACCESS_TOKEN, FAKE_SHOP_DOMAIN } from './store';
 export {
   FAKE_ACCESS_TOKEN,
   FAKE_SHOP_DOMAIN,
+  FAKE_WRITE_TOKEN,
   FakeShopifyStore,
   READ_ONLY_SCOPES,
+  WRITE_APP_SCOPES,
   inventoryItemGid,
   productGid,
   variantGid,
 } from './store';
+export { htmlToText, reformatHtml } from './html';
 export { FakeShopifyServer, type Fault, type RecordedRequest } from './server';
 export * from './fixture';
 

@@ -1,8 +1,9 @@
 /**
  * Um SUBCONJUNTO do schema da GraphQL Admin API da Shopify (versão fixada em `../version.ts`), escrito à mão com só os
- * tipos e campos que o conector de leitura usa. Duas funções:
- *  1. o teste de contrato valida cada consulta de `../queries.ts` contra ele (consulta inválida quebra o CI, T-101);
- *  2. a Shopify FALSA o executa de verdade, então cada consulta roda como rodaria na loja.
+ * tipos e campos que os conectores usam: as consultas do leitor (`../queries.ts`) e a ÚNICA mutação do escritor do M3
+ * (`productUpdate`, `../mutations.ts`; ADR-036). Duas funções:
+ *  1. o teste de contrato valida cada documento contra ele (documento inválido quebra o CI, T-101, T-302);
+ *  2. a Shopify FALSA o executa de verdade, então cada consulta e cada mutação roda como rodaria na loja.
  *
  * Limite honesto: é uma transcrição feita por quem escreve o conector, não a introspecção da Shopify. Ela pode errar
  * (um campo que a Shopify não tem; um que ela marca como opcional). Por isso o mesmo teste, com a variável
@@ -70,6 +71,30 @@ export const SHOPIFY_SDL = /* GraphQL */ `
   type SEO {
     description: String
     title: String
+  }
+
+  input SEOInput {
+    description: String
+    title: String
+  }
+
+  input ProductUpdateInput {
+    descriptionHtml: String
+    id: ID
+    seo: SEOInput
+    status: ProductStatus
+    tags: [String!]
+    title: String
+  }
+
+  type UserError {
+    field: [String!]
+    message: String!
+  }
+
+  type ProductUpdatePayload {
+    product: Product
+    userErrors: [UserError!]!
   }
 
   type Shop {
@@ -184,7 +209,12 @@ export const SHOPIFY_SDL = /* GraphQL */ `
     webhookSubscriptions(after: String, first: Int, last: Int): WebhookSubscriptionConnection!
   }
 
+  type MutationRoot {
+    productUpdate(product: ProductUpdateInput!): ProductUpdatePayload
+  }
+
   schema {
     query: QueryRoot
+    mutation: MutationRoot
   }
 `;

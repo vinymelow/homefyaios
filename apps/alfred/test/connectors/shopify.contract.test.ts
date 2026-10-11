@@ -7,8 +7,9 @@
  *     `shopify-schema.yml` baixa esse arquivo todo dia e roda esta mesma suíte: é ele que acusa um subconjunto errado e
  *     uma versão que a Shopify mudou em silêncio. Sem o arquivo, a camada 2 aparece como "pulada", nunca como verde.
  *
- * Também prova que o conector é SÓ de leitura (nenhuma mutação existe nos documentos nem no schema da loja falsa) e que a
- * versão está escrita igual no código, no ADR-010 e na Especificação.
+ * Também prova que o LEITOR é só de leitura (nenhuma mutação nos documentos dele; a loja falsa conhece uma única, a do
+ * escritor do M3, validada em `shopify.writer.contract.test.ts`) e que a versão está escrita igual no código, no ADR-010 e
+ * na Especificação.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -71,7 +72,7 @@ describe.each([
   });
 });
 
-describe('o conector é só de leitura (INV-001)', () => {
+describe('o LEITOR é só de leitura (INV-001)', () => {
   it('todo documento é uma única `query`', () => {
     for (const [name, source] of Object.entries(ALL_QUERIES)) {
       const definitions = parse(source).definitions;
@@ -82,8 +83,8 @@ describe('o conector é só de leitura (INV-001)', () => {
     }
   });
 
-  it('o schema da loja falsa não tem mutação: uma tentativa de escrever nem passa na validação', () => {
-    expect(subset.getMutationType()).toBeUndefined();
+  it('o schema da loja falsa tem UMA mutação, `productUpdate` (a do escritor do M3); qualquer outra nem passa na validação', () => {
+    expect(Object.keys(subset.getMutationType()?.getFields() ?? {})).toEqual(['productUpdate']);
     const attempt = messages(
       subset,
       'mutation Apagar { productDelete(input: { id: "gid://shopify/Product/1" }) { deletedProductId } }',

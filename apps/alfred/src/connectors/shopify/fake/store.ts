@@ -7,12 +7,21 @@ import { buildFixtureProducts, type FixtureProduct, type FixtureVariant } from '
 
 export const FAKE_SHOP_DOMAIN = 'homefy-fixture.myshopify.com';
 export const FAKE_ACCESS_TOKEN = 'shpat_fixture_read_token_not_a_secret';
+/** O token do app de ESCRITA (Q-06: dois apps). Só o executor o usa (INV-001); na loja falsa é um valor de fixture. */
+export const FAKE_WRITE_TOKEN = 'shpat_fixture_write_token_not_a_secret';
 
 export const READ_ONLY_SCOPES: readonly string[] = [
   'read_inventory',
   'read_orders',
   'read_products',
   'read_themes',
+];
+
+/** O que o app de escrita tem: ler produtos e estoque e escrever PRODUTOS. Nada de tema, arquivo, pedido ou desconto. */
+export const WRITE_APP_SCOPES: readonly string[] = [
+  'read_inventory',
+  'read_products',
+  'write_products',
 ];
 
 export const productGid = (numericId: number): string => `gid://shopify/Product/${numericId}`;
@@ -50,7 +59,10 @@ export class FakeShopifyStore {
     currencyCode: 'USD',
     ianaTimezone: 'America/Denver',
   };
+  /** Os escopos do token de LEITURA (os testes os alteram para provar que o leitor recusa um token que escreve). */
   scopes: string[] = [...READ_ONLY_SCOPES];
+  /** Os escopos do token de ESCRITA. */
+  writeScopes: string[] = [...WRITE_APP_SCOPES];
   webhooks: FakeWebhookSubscription[] = [];
   readonly #products = new Map<number, FixtureProduct>();
 

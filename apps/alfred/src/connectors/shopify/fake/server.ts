@@ -8,7 +8,11 @@
  *    consulta (`MAX_COST_EXCEEDED`) e o balde que enche com o tempo (`THROTTLED`), tudo em `extensions.cost`;
  *  - o token no cabeçalho `X-Shopify-Access-Token` (401 se errado);
  *  - falhas injetáveis (HTTP 5xx/429, rede, HTML no lugar de JSON, resposta adulterada) para provar as tentativas.
- * Ela é SÓ de leitura: o schema não tem mutação, e uma consulta que tente uma é recusada na validação.
+ *  - dois tokens, como os dois apps da Shopify (Q-06): o de LEITURA enxerga `read_*` e a mutação é recusada com
+ *    `ACCESS_DENIED`; o de ESCRITA tem `write_products`;
+ *  - a ÚNICA mutação do M3, `productUpdate` (ADR-036): executada de verdade sobre a loja em memória, com `userErrors` para
+ *    entrada inválida, o HTML reformatado como a Shopify faz (G-67) e o aviso de que o produto mudou (`onProductUpdated`).
+ * Qualquer outra mutação é recusada na validação: o schema não a conhece.
  */
 import {
   buildSchema,
@@ -20,6 +24,7 @@ import {
   isObjectType,
   Kind,
   parse,
+  validate,
   type DocumentNode,
   type FieldNode,
   type GraphQLNamedType,
@@ -29,8 +34,10 @@ import {
 } from 'graphql';
 import type { FetchApi, FetchInit } from '../transport';
 import { SHOPIFY_SDL } from './sdl';
+import { htmlToText, reformatHtml } from './html';
 import {
   FAKE_ACCESS_TOKEN,
+  FAKE_WRITE_TOKEN,
   FakeShopifyStore,
   inventoryItemGid,
   productGid,
@@ -55,11 +62,24 @@ export interface RecordedRequest {
   /** O token estava certo? (o valor nunca é guardado). */
   authorized: boolean;
   requestedCost: number | null;
+  /** `query` ou `mutation`; `null` se o documento nem foi lido (token errado, sintaxe inválida). */
+  kind: 'query' | 'mutation' | null;
+  /** Qual app falou: o de leitura, o de escrita ou nenhum (token errado). O valor do token nunca é guardado. */
+  tokenKind: 'read' | 'write' | null;
+  /** Os campos de nível raiz do documento (`products`, `productUpdate`...): o que de fato foi pedido à loja. */
+  fields: string[];
 }
 
 export interface FakeShopifyServerOptions {
   store?: FakeShopifyStore;
+  /** O token do app de LEITURA. */
   token?: string;
+  /** O token do app de ESCRITA. */
+  writeToken?: string;
+  /** Tamanho máximo do HTML de uma descrição, em caracteres, para a loja recusar com `userErrors`. Padrão: 524.288. */
+  maxDescriptionChars?: number;
+  /** Chamada depois de cada escrita bem-sucedida (o serviço de rede entrega o webhook com isto). */
+  onProductUpdated?: (product: FixtureProduct) => void;
   /** Relógio em ms. Os testes passam um relógio virtual. */
   now?: () => number;
   /** O balde. Padrão: o dos planos Standard (1.000 pontos, 100 por segundo). */
@@ -97,8 +117,15 @@ export class FakeShopifyServer {
   /** O balde com que a loja começa (o leitor da loja falsa parte do mesmo). */
   readonly bucket: { maximumAvailable: number; currentlyAvailable: number; restoreRate: number };
 
+  /** Avisa que um produto foi escrito (o serviço de rede entrega o webhook `products/update`). */
+  onProductUpdated: ((product: FixtureProduct) => void) | undefined;
+
   readonly #schema: GraphQLSchema;
   readonly #token: string;
+  readonly #writeToken: string;
+  readonly #maxDescription: number;
+  /** Uma vez só: a próxima escrita grava este HTML em vez do recebido (prova que a verificação do executor pega a diferença). */
+  #mangleNext: ((html: string) => string) | null = null;
   readonly #now: () => number;
   readonly #max: number;
   readonly #rate: number;
@@ -110,6 +137,9 @@ export class FakeShopifyServer {
   constructor(options: FakeShopifyServerOptions = {}) {
     this.store = options.store ?? new FakeShopifyStore();
     this.#token = options.token ?? FAKE_ACCESS_TOKEN;
+    this.#writeToken = options.writeToken ?? FAKE_WRITE_TOKEN;
+    this.#maxDescription = options.maxDescriptionChars ?? 524_288;
+    this.onProductUpdated = options.onProductUpdated;
     this.#now = options.now ?? Date.now;
     this.#max = options.bucket?.maximumAvailable ?? 1000;
     this.#rate = options.bucket?.restoreRate ?? 100;
@@ -127,6 +157,11 @@ export class FakeShopifyServer {
 
   /** O transporte que o `@shopify/admin-api-client` usa no lugar do `fetch` de rede. */
   readonly fetch: FetchApi = async (url, init = {}) => this.#handle(url, init);
+
+  /** A PRÓXIMA escrita grava o que `mangle` devolver, e a resposta diz que deu certo: a loja "gravou outra coisa". */
+  mangleNextWrite(mangle: (html: string) => string): void {
+    this.#mangleNext = mangle;
+  }
 
   // --- Protocolo ---------------------------------------------------------------------------------
 
@@ -148,10 +183,13 @@ export class FakeShopifyServer {
       });
     }
 
-    const authorized = headers.get('x-shopify-access-token') === this.#token;
+    const given = headers.get('x-shopify-access-token');
+    const tokenKind: 'read' | 'write' | null =
+      given === this.#token ? 'read' : given === this.#writeToken ? 'write' : null;
+    const authorized = tokenKind !== null;
     if (!authorized) {
       this.stats.unauthorized += 1;
-      this.requests.push({ name: null, query: '', variables: {}, authorized, requestedCost: null });
+      this.#record({ name: null, query: '', variables: {}, authorized, requestedCost: null });
       return json(
         { errors: '[API] Invalid API key or access token (unrecognized login or wrong password)' },
         401,
@@ -169,14 +207,32 @@ export class FakeShopifyServer {
     try {
       document = parse(query);
     } catch (error) {
-      this.#record(null, query, variables ?? {}, authorized, null);
+      this.#record({
+        name: null,
+        query,
+        variables: variables ?? {},
+        authorized,
+        tokenKind,
+        requestedCost: null,
+      });
       return json({ errors: [{ message: (error as Error).message }] }, 200);
     }
     const name = operationName(document);
+    const kind = operationKind(document);
+    const fields = rootFields(document);
     this.#refill();
 
     const requested = this.#cost(document, variables ?? {}, undefined);
-    this.#record(name, query, variables ?? {}, authorized, requested);
+    this.#record({
+      name,
+      query,
+      variables: variables ?? {},
+      authorized,
+      tokenKind,
+      requestedCost: requested,
+      kind,
+      fields,
+    });
 
     if (requested > this.#maxSingle) {
       this.stats.costExceeded += 1;
@@ -213,15 +269,38 @@ export class FakeShopifyServer {
       );
     }
 
+    // Documento inválido (campo que não existe, mutação que o schema não conhece): a Shopify devolve 200 com `errors`,
+    // sem custo cobrado e sem executar nada. A permissão vem DEPOIS: a Shopify só nega o acesso na execução do campo.
+    const invalid = validate(this.#schema, document);
+    if (invalid.length > 0) return json({ errors: invalid.map((e) => e.toJSON()) }, 200);
+    if (kind === 'mutation' && tokenKind !== 'write') {
+      return json(
+        {
+          errors: [
+            {
+              message: `Access denied for ${fields.join(', ')} field. Required access: \`write_products\` access scope.`,
+              extensions: {
+                code: 'ACCESS_DENIED',
+                documentation: 'https://shopify.dev/api/usage/access-scopes',
+                requiredAccess: '`write_products` access scope.',
+              },
+            },
+          ],
+          data: Object.fromEntries(fields.map((f) => [f, null])),
+          extensions: this.#costExtensions(requested, 0),
+        },
+        200,
+      );
+    }
+
     this.#available -= requested;
     const result = await graphql({
       schema: this.#schema,
       source: query,
-      rootValue: this.#root(),
+      rootValue: this.#root(tokenKind),
       variableValues: variables ?? {},
     });
     if (result.errors && !result.data) {
-      // Erro de validação: a Shopify devolve 200 com `errors` e sem custo cobrado.
       this.#available += requested;
       return json({ errors: result.errors.map((e) => e.toJSON()) }, 200);
     }
@@ -240,14 +319,26 @@ export class FakeShopifyServer {
     );
   }
 
-  #record(
-    name: string | null,
-    query: string,
-    variables: Record<string, unknown>,
-    authorized: boolean,
-    requestedCost: number | null,
-  ): void {
-    this.requests.push({ name, query, variables, authorized, requestedCost });
+  #record(entry: {
+    name: string | null;
+    query: string;
+    variables: Record<string, unknown>;
+    authorized: boolean;
+    requestedCost: number | null;
+    tokenKind?: 'read' | 'write' | null;
+    kind?: 'query' | 'mutation' | null;
+    fields?: string[];
+  }): void {
+    this.requests.push({
+      name: entry.name,
+      query: entry.query,
+      variables: entry.variables,
+      authorized: entry.authorized,
+      requestedCost: entry.requestedCost,
+      kind: entry.kind ?? null,
+      tokenKind: entry.tokenKind ?? null,
+      fields: entry.fields ?? [],
+    });
   }
 
   #refill(): void {
@@ -275,14 +366,18 @@ export class FakeShopifyServer {
 
   // --- Dados -------------------------------------------------------------------------------------
 
-  #root(): Record<string, unknown> {
+  #root(tokenKind: 'read' | 'write'): Record<string, unknown> {
     const store = this.store;
     return {
       shop: () => ({ ...store.shop, id: 'gid://shopify/Shop/1' }),
       currentAppInstallation: () => ({
         id: 'gid://shopify/AppInstallation/1',
-        accessScopes: store.scopes.map((handle) => ({ handle, description: handle })),
+        accessScopes: (tokenKind === 'write' ? store.writeScopes : store.scopes).map((handle) => ({
+          handle,
+          description: handle,
+        })),
       }),
+      productUpdate: ({ product }: { product: ProductUpdateArgs }) => this.#productUpdate(product),
       products: (args: Args) =>
         this.#connection(
           store.list().map((p) => this.#product(p)),
@@ -306,6 +401,65 @@ export class FakeShopifyServer {
           args,
         ),
     };
+  }
+
+  /**
+   * `productUpdate`: o que a Shopify faz com a entrada. Produto que não existe e campo fora do limite voltam como
+   * `userErrors` (HTTP 200, `product: null`), nunca como exceção; entrada válida grava, reformata o HTML (G-67), avança o
+   * `updatedAt` e avisa quem escuta (`onProductUpdated`).
+   */
+  #productUpdate(input: ProductUpdateArgs): Record<string, unknown> {
+    const found = input.id ? this.store.getByGid(input.id) : undefined;
+    if (!found) {
+      return {
+        product: null,
+        userErrors: [{ field: ['id'], message: 'Product does not exist' }],
+      };
+    }
+    const errors: { field: string[]; message: string }[] = [];
+    if (
+      input.descriptionHtml !== undefined &&
+      input.descriptionHtml !== null &&
+      input.descriptionHtml.length > this.#maxDescription
+    ) {
+      errors.push({
+        field: ['descriptionHtml'],
+        message: `Description is too long (maximum is ${this.#maxDescription} characters)`,
+      });
+    }
+    for (const field of ['title', 'description'] as const) {
+      const value = input.seo?.[field];
+      if (typeof value === 'string' && value.length > 255) {
+        errors.push({
+          field: ['seo', field],
+          message: `Seo ${field} is too long (maximum is 255 characters)`,
+        });
+      }
+    }
+    if (typeof input.title === 'string' && input.title.trim() === '') {
+      errors.push({ field: ['title'], message: "Title can't be blank" });
+    }
+    if (errors.length > 0) return { product: null, userErrors: errors };
+
+    const patch: Partial<FixtureProduct> = {};
+    if (typeof input.descriptionHtml === 'string') {
+      const mangle = this.#mangleNext;
+      this.#mangleNext = null;
+      const html = reformatHtml(mangle ? mangle(input.descriptionHtml) : input.descriptionHtml);
+      patch.descriptionHtml = html;
+      patch.description = htmlToText(html);
+    }
+    if (input.seo) {
+      if ('title' in input.seo) patch.seoTitle = input.seo.title ?? null;
+      if ('description' in input.seo) patch.seoDescription = input.seo.description ?? null;
+    }
+    if (typeof input.title === 'string') patch.title = input.title;
+    if (Array.isArray(input.tags)) patch.tags = [...input.tags];
+    if (input.status) patch.status = input.status;
+
+    const updated = this.store.update(found.numericId, patch, new Date(this.#now()));
+    this.onProductUpdated?.(updated);
+    return { product: this.#product(updated), userErrors: [] };
   }
 
   #product(p: FixtureProduct): Record<string, unknown> {
@@ -377,10 +531,41 @@ export class FakeShopifyServer {
   /** Custo da operação: com `data`, o custo REAL (conta os itens que de fato voltaram); sem, o PEDIDO. */
   #cost(document: DocumentNode, variables: Record<string, unknown>, data: unknown): number {
     const operation = document.definitions.find((d) => d.kind === Kind.OPERATION_DEFINITION);
-    const root = this.#schema.getQueryType();
-    if (!operation || operation.kind !== Kind.OPERATION_DEFINITION || !root) return 0;
-    return selectionCost(this.#schema, operation.selectionSet, root, variables, data);
+    if (!operation || operation.kind !== Kind.OPERATION_DEFINITION) return 0;
+    const mutation = operation.operation === 'mutation';
+    const root = mutation ? this.#schema.getMutationType() : this.#schema.getQueryType();
+    if (!root) return 0;
+    // A Shopify cobra 10 pontos por mutação, além do custo dos campos devolvidos.
+    return (
+      (mutation ? 10 : 0) +
+      selectionCost(this.#schema, operation.selectionSet, root, variables, data)
+    );
   }
+}
+
+/** A entrada de `productUpdate` como o schema a define (só o que a loja falsa entende). */
+interface ProductUpdateArgs {
+  id?: string | null;
+  title?: string | null;
+  descriptionHtml?: string | null;
+  tags?: string[] | null;
+  status?: 'ACTIVE' | 'ARCHIVED' | 'DRAFT' | null;
+  seo?: { title?: string | null; description?: string | null } | null;
+}
+
+function operationKind(document: DocumentNode): 'query' | 'mutation' | null {
+  const op = document.definitions.find((d) => d.kind === Kind.OPERATION_DEFINITION);
+  if (!op || op.kind !== Kind.OPERATION_DEFINITION) return null;
+  return op.operation === 'mutation' ? 'mutation' : op.operation === 'query' ? 'query' : null;
+}
+
+/** Os campos de nível raiz do documento (`products`, `productUpdate`...), sem apelidos. */
+function rootFields(document: DocumentNode): string[] {
+  const op = document.definitions.find((d) => d.kind === Kind.OPERATION_DEFINITION);
+  if (!op || op.kind !== Kind.OPERATION_DEFINITION) return [];
+  return op.selectionSet.selections.flatMap((sel) =>
+    sel.kind === Kind.FIELD ? [sel.name.value] : [],
+  );
 }
 
 function operationName(document: DocumentNode): string | null {
