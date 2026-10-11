@@ -52,7 +52,9 @@ const freePort = (): Promise<number> =>
 describe('o pacote de produção', () => {
   it('gera um arquivo por processo e pelo CLI, e leva as migrações junto', () => {
     const names = entryPoints().map((file) => file.split('/').at(-1));
-    expect(names).toEqual(expect.arrayContaining(['cli.ts', 'main.api.ts', 'main.scheduler.ts']));
+    expect(names).toEqual(
+      expect.arrayContaining(['cli.ts', 'main.agents.ts', 'main.api.ts', 'main.scheduler.ts']),
+    );
     for (const name of names)
       expect(existsSync(join(dist, (name ?? '').replace(/\.ts$/, '.js')))).toBe(true);
     expect(existsSync(join(dist, 'migrations', '0001_foundation.up.sql'))).toBe(true);
@@ -64,6 +66,8 @@ describe('o pacote de produção', () => {
     expect(existsSync(join(resources, 'knowledge', 'brand', 'forbidden_claims.md'))).toBe(true);
     expect(existsSync(join(resources, '.claude', 'agents', 'a5-auditor.md'))).toBe(true);
     expect(existsSync(join(resources, '.claude', 'skills', 'pdp-assembly', 'SKILL.md'))).toBe(true);
+    // O lock dos prompts vai junto: o alfred-agents confere os hashes ao subir.
+    expect(existsSync(join(resources, '.claude', 'prompts.lock.json'))).toBe(true);
     // O que é do modo manual (hooks, configurações) não entra no pacote.
     expect(existsSync(join(resources, '.claude', 'settings.json'))).toBe(false);
   });
@@ -159,6 +163,28 @@ describe('o pacote de produção', () => {
 
     r.child.kill('SIGTERM');
     expect(await r.exit).toBe(0);
+  });
+
+  it('`alfred-agents` empacotado sobe com os prompts conferidos contra o lock, em modo falso, e encerra limpo', async () => {
+    const r = startProcess(join(dist, 'main.agents.js'), {
+      NODE_ENV: 'test',
+      DATABASE_URL: db.url('agents_rw'),
+      LOG_LEVEL: 'info',
+    });
+    await waitFor(
+      'o alfred-agents empacotado subir',
+      async () => r.stdout().includes('alfred-agents no ar'),
+      { timeoutMs: 30_000, everyMs: 100 },
+    );
+    expect(r.stdout()).toContain('roteiros falsos (sem modelo, sem custo)');
+    // Os hashes dos prompts do pacote são os do repositório (o lock confere os dois).
+    const { assembleAll } = await import('../src/agents/prompts');
+    for (const [id, prompt] of assembleAll()) {
+      expect(r.stdout(), id).toContain(prompt.hash.slice(0, 12));
+    }
+    r.child.kill('SIGTERM');
+    expect(await r.exit).toBe(0);
+    expect(r.stdout()).not.toContain(new URL(db.url('agents_rw')).password);
   });
 
   it('configuração inválida derruba o processo empacotado com a mesma mensagem do código-fonte', async () => {

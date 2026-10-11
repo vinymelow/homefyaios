@@ -9,11 +9,13 @@
  * `migrate` sobe as migrações, instala as filas, reaplica a matriz de privilégios e define a senha de cada papel
  * (§17.2). Roda como administrador do banco, em contêiner avulso, antes de subir os processos.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createPool, migrateAll, provisionRoles, ROLE_NAMES, verifyGrants } from '@homefy/db';
 import { issueBootstrapCode, BOOTSTRAP_TTL_MINUTES } from './auth/bootstrap';
 import { activePasskeys } from './auth/passkeys';
+import { assembleAll, buildLock, checkLock, readLock, writeLock } from './agents/prompts';
+import { lexiconSourceHashes } from './audit/lexicon';
 import { loadApiConfig, loadMigrateConfig } from './config';
 import { createScrubber } from './lib/redact';
 import { allQueueSpecs } from './queues';
@@ -22,6 +24,7 @@ const USAGE = [
   'uso: alfred <comando>',
   '  bootstrap   imprime o código de uso único para registrar a primeira passkey',
   '  migrate     sobe as migrações e as filas, reaplica os privilégios e define as senhas dos papéis',
+  '  prompts     confere os prompts dos agentes com .claude/prompts.lock.json (--write atualiza o lock)',
   '',
 ].join('\n');
 
@@ -90,7 +93,43 @@ async function migrate(): Promise<void> {
   }
 }
 
-const commands: Record<string, () => Promise<void>> = { bootstrap, migrate };
+/**
+ * `prompts`: o prompt de cada agente é o texto montado (agente + skills + conhecimento) e a versão é o hash dele (ADR-024). Sem
+ * `--write`, confere o lock e falha (código 1) se algum prompt mudou sem avaliação nova; com `--write`, grava os hashes atuais
+ * (um prompt que mudou volta a "sem avaliação": o lock nunca afirma que texto novo foi avaliado).
+ */
+async function prompts(): Promise<void> {
+  const assembled = assembleAll();
+  const before = readLock();
+  // O léxico do Auditor deriva de arquivos do dono (G-29): o lock dele só existe no código-fonte (não vai para o pacote).
+  const lexiconLock = join(import.meta.dirname, 'audit', 'lexicon.lock.json');
+  const hasLexiconLock = existsSync(lexiconLock);
+  if (process.argv.includes('--write')) {
+    writeLock(buildLock(assembled, before));
+    if (hasLexiconLock)
+      writeFileSync(lexiconLock, `${JSON.stringify(lexiconSourceHashes(), null, 2)}\n`);
+    process.stdout.write(
+      `prompts.lock.json atualizado: ${assembled.size} agentes${hasLexiconLock ? '; lexicon.lock.json atualizado' : ''}.\n`,
+    );
+    return;
+  }
+  const problems = checkLock(assembled, before).map((p) => p.message);
+  if (hasLexiconLock) {
+    const locked = JSON.parse(readFileSync(lexiconLock, 'utf8')) as Record<string, string>;
+    const now = lexiconSourceHashes();
+    for (const path of Object.keys(now)) {
+      if (now[path] !== locked[path]) {
+        problems.push(
+          `${path} mudou: revise o léxico do Auditor (src/audit/lexicon.ts) e o corpus antes de atualizar o lock`,
+        );
+      }
+    }
+  }
+  if (problems.length > 0) throw new Error(`fora do lock:\n  - ${problems.join('\n  - ')}`);
+  process.stdout.write(`Prompts e léxico conferem com os locks: ${assembled.size} agentes.\n`);
+}
+
+const commands: Record<string, () => Promise<void>> = { bootstrap, migrate, prompts };
 
 /** Os segredos que este processo conhece, para nenhuma mensagem de erro (de biblioteca, do banco) os repetir. */
 function knownSecrets(): string[] {

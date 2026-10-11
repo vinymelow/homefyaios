@@ -1,0 +1,59 @@
+/**
+ * Os parâmetros de execução de cada agente (IMPLEMENTATION.md §8.2): modelo, turnos, teto em dólares e prazo. São
+ * configuração, não código: o valor abaixo é o inicial, e cada um pode ser trocado por variável de ambiente
+ * (`AGENT_MODEL_A1`, `AGENT_MAX_TURNS_A1`, `AGENT_BUDGET_USD_A1`, `AGENT_TIMEOUT_SECONDS_A1`, `AGENT_MAX_FETCHES_A1`).
+ * Dinheiro é inteiro em micro-dólares (INV-010): "0.40" vira 400000 sem passar por ponto flutuante.
+ */
+import type { OutputAgentId } from '@homefy/contracts/agents';
+
+export const OUTPUT_AGENT_IDS: readonly OutputAgentId[] = ['A1', 'A2', 'A3', 'A4', 'A5'];
+
+export const MODEL_ALIASES = ['haiku', 'sonnet', 'opus'] as const;
+export type ModelAlias = (typeof MODEL_ALIASES)[number];
+
+export interface AgentSettings {
+  model: ModelAlias;
+  maxTurns: number;
+  /** Teto da tarefa, em micro-dólares. Estourar leva a execução a BLOCKED, sem nova tentativa (§7.4). */
+  maxBudgetMicros: number;
+  timeoutMs: number;
+  /** Páginas de fora que a tarefa pode ler com `fetch_page`. */
+  maxFetches: number;
+}
+
+export const DEFAULT_AGENT_SETTINGS: Readonly<Record<OutputAgentId, AgentSettings>> = {
+  A1: {
+    model: 'sonnet',
+    maxTurns: 12,
+    maxBudgetMicros: 400_000,
+    timeoutMs: 180_000,
+    maxFetches: 4,
+  },
+  A2: {
+    model: 'sonnet',
+    maxTurns: 25,
+    maxBudgetMicros: 800_000,
+    timeoutMs: 480_000,
+    maxFetches: 12,
+  },
+  A3: { model: 'opus', maxTurns: 8, maxBudgetMicros: 600_000, timeoutMs: 240_000, maxFetches: 0 },
+  A4: {
+    model: 'sonnet',
+    maxTurns: 10,
+    maxBudgetMicros: 400_000,
+    timeoutMs: 240_000,
+    maxFetches: 0,
+  },
+  A5: { model: 'opus', maxTurns: 10, maxBudgetMicros: 500_000, timeoutMs: 240_000, maxFetches: 0 },
+};
+
+/** "0.40" → 400000; `null` se não for um valor em dólares com até 6 casas. */
+export function dollarsToMicros(text: string): number | null {
+  const m = /^(\d{1,4})(?:\.(\d{1,6}))?$/.exec(text.trim());
+  if (!m) return null;
+  return Number(m[1]) * 1_000_000 + Number((m[2] ?? '').padEnd(6, '0'));
+}
+
+/** A soma dos tetos por tarefa de A1 a A5: o pior caso de um lançamento (comparado ao teto do playbook). */
+export const sumBudgetMicros = (settings: Readonly<Record<OutputAgentId, AgentSettings>>): number =>
+  OUTPUT_AGENT_IDS.reduce((sum, id) => sum + settings[id].maxBudgetMicros, 0);

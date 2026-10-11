@@ -1,0 +1,659 @@
+/**
+ * O runtime de uma tarefa de agente (IMPLEMENTATION.md §8.1; ADR-034): recebe o job `agents.run` do orquestrador, roda o agente
+ * pela porta `AgentRunner` e grava o resultado. É a mesma coisa com o Claude de verdade ou com o roteiro do modo falso; só
+ * muda quem responde ao `run`.
+ *
+ *   1. grava a tarefa como `running` e emite `agent.task.started` (o orquestrador vê o passo andando);
+ *   2. roda o agente com teto de turnos, de dólares e de tempo, e SÓ com as ferramentas de leitura dele;
+ *   3. JULGA a saída: esquema do contrato (INV-005), regras de domínio (nota que soma, concorrente que foi lido, frase com
+ *      fato) e, no Auditor, junta o veredicto com o que o código acha sozinho (INV-019);
+ *   4. grava tudo numa transação só: tarefa, artefato, fatos, frases, custo e eventos. Ou a tarefa inteira existe, ou nada.
+ *
+ * Falha do trabalho (saída inválida, orçamento, erro do modelo) NÃO é falha do job: vira uma tarefa terminada com o status
+ * certo, e o orquestrador decide o que fazer (§7.4). O job só falha por defeito de infraestrutura, e então o pg-boss tenta de novo.
+ */
+import {
+  AGENT_OUTPUTS,
+  AuditVerdict,
+  CopyDoc,
+  HtmlFragment,
+  pageClaims,
+  type AgentJob,
+  type ArtifactKind,
+  type IntelBrief,
+  type OutputAgentId,
+} from '@homefy/contracts/agents';
+import { uuidv7 } from '@homefy/core';
+import { withTransaction, type Pool, type PoolClient } from '@homefy/db';
+import { validateHtml } from '@homefy/html';
+import { z } from 'zod';
+import { checkClaims, type FactRef } from '../audit/claims';
+import { emit } from '../ledger/emit';
+import { contentHashOf } from '../lib/canonical';
+import { noopLogger, type Logger } from '../lib/logger';
+import type { AssembledPrompt } from './prompts';
+import { mergeVerdicts } from './audit-merge';
+import { planFacts, type EvidenceRef, type LiveFact } from './facts-plan';
+import {
+  EMPTY_USAGE,
+  type AgentRunner,
+  type AgentRunSpec,
+  type RunOutcome,
+  type Toolbox,
+  type Usage,
+} from './runner';
+import type { AgentSettings } from './settings';
+import { buildTaskInput, taskPrompt, type PreviousAudit, type TaskInput } from './task-input';
+import { UnknownToolError } from './tools/base';
+import { readArtifact, readFacts } from './tools/artifacts';
+import { runDeterministicAudit } from './tools/audit';
+import type { ApifyRunner, ToolContext } from './tools/context';
+import { AGENT_BUILTIN_TOOLS, buildToolbox } from './tools/registry';
+import { evidencePackProblems, intelBriefProblems, joinProblems, normalizeUrl } from './validators';
+import type { PageFetcher } from './web/fetch';
+
+export type TaskStatus = 'succeeded' | 'invalid_output' | 'budget_exceeded' | 'error';
+
+export type RunResult =
+  | { kind: 'finished'; taskId: string; status: TaskStatus; artifactId: string | null }
+  | { kind: 'skipped'; reason: 'already_finished' | 'busy' | 'superseded' };
+
+export interface AgentRuntimeOptions {
+  /** O papel `agents_rw`. */
+  pool: Pool;
+  runner: AgentRunner;
+  fetcher: PageFetcher;
+  apify?: ApifyRunner | null;
+  prompts: ReadonlyMap<string, AssembledPrompt>;
+  settings: Readonly<Record<OutputAgentId, AgentSettings>>;
+  timeZone?: string;
+  root?: string;
+  logger?: Logger;
+  clock?: () => Date;
+  /** Quanto tempo depois do prazo uma tarefa `running` ainda conta como viva (outro worker a segue). Padrão: 60 s. */
+  staleGraceMs?: number;
+}
+
+export interface ToolCallRecord {
+  tool: string;
+  ok: boolean;
+  ms: number;
+}
+
+class SupersededError extends Error {}
+
+const isOutputAgent = (agent: string): agent is OutputAgentId => agent in AGENT_OUTPUTS;
+
+const looksFailed = (result: unknown): boolean =>
+  typeof result === 'object' && result !== null && (result as { ok?: unknown }).ok === false;
+
+/** Embrulha as ferramentas para registrar cada chamada (o runtime julga a saída com base no que o agente de fato fez). */
+export function traced(toolbox: Toolbox, trace: ToolCallRecord[]): Toolbox {
+  const tools = toolbox.tools.map((tool) => ({
+    ...tool,
+    async run(args: Record<string, unknown>): Promise<unknown> {
+      const started = Date.now();
+      try {
+        const out = await tool.run(args);
+        trace.push({ tool: tool.name, ok: !looksFailed(out), ms: Date.now() - started });
+        return out;
+      } catch (error) {
+        trace.push({ tool: tool.name, ok: false, ms: Date.now() - started });
+        throw error;
+      }
+    },
+  }));
+  return {
+    tools,
+    async call(name, args = {}) {
+      const tool = tools.find((t) => t.name === name);
+      if (!tool) throw new UnknownToolError(name);
+      return tool.run(args);
+    },
+  };
+}
+
+export function describeZod(error: z.ZodError): string {
+  const shown = error.issues
+    .slice(0, 6)
+    .map((i) => `${i.path.join('.') || '(raiz)'}: ${i.message}`)
+    .join('; ');
+  const extra = error.issues.length > 6 ? ` (e mais ${error.issues.length - 6} problemas)` : '';
+  return `A saída não bate com o contrato. ${shown}${extra}`.slice(0, 1_800);
+}
+
+interface Judged {
+  status: TaskStatus;
+  message: string | null;
+  /** A saída que se grava (a validada, já transformada quando for o caso). */
+  output: unknown;
+  /** O que o julgamento descobriu para a persistência. */
+  extras: { facts?: ReturnType<typeof planFacts>; facts_in?: IntelBrief['facts'] };
+}
+
+export class AgentRuntime {
+  readonly #pool: Pool;
+  readonly #runner: AgentRunner;
+  readonly #fetcher: PageFetcher;
+  readonly #apify: ApifyRunner | null;
+  readonly #prompts: ReadonlyMap<string, AssembledPrompt>;
+  readonly #settings: Readonly<Record<OutputAgentId, AgentSettings>>;
+  readonly #timeZone: string;
+  readonly #root: string | undefined;
+  readonly #log: Logger;
+  readonly #clock: () => Date;
+  readonly #staleGraceMs: number;
+
+  constructor(options: AgentRuntimeOptions) {
+    this.#pool = options.pool;
+    this.#runner = options.runner;
+    this.#fetcher = options.fetcher;
+    this.#apify = options.apify ?? null;
+    this.#prompts = options.prompts;
+    this.#settings = options.settings;
+    this.#timeZone = options.timeZone ?? 'America/Denver';
+    this.#root = options.root;
+    this.#log = options.logger ?? noopLogger;
+    this.#clock = options.clock ?? (() => new Date());
+    this.#staleGraceMs = options.staleGraceMs ?? 60_000;
+  }
+
+  get mode(): 'sdk' | 'fake' {
+    return this.#runner.mode;
+  }
+
+  // --- A tarefa -------------------------------------------------------------------------------------------------
+
+  async run(job: AgentJob): Promise<RunResult> {
+    const agent = job.agent;
+    if (!isOutputAgent(agent)) {
+      throw new Error(`o agente ${agent} não tem contrato de saída neste marco`);
+    }
+    const prompt = this.#prompts.get(agent);
+    if (!prompt) throw new Error(`o agente ${agent} não tem prompt montado`);
+    const settings = this.#settings[agent];
+
+    const existing = await this.#existingTask(job, settings);
+    if (existing) return { kind: 'skipped', reason: existing };
+
+    const previousAudit = await this.#previousAudit(job);
+    const input = buildTaskInput(job, previousAudit);
+    const taskId = uuidv7();
+    const actor = `agent:${agent}`;
+
+    const startedEvent = await withTransaction(this.#pool, async (tx) => {
+      await tx.query(
+        `INSERT INTO agent_tasks (id, step_id, product_id, agent, model, prompt_version, input, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, 'running')`,
+        [
+          taskId,
+          job.stepId,
+          job.productId,
+          agent,
+          settings.model,
+          prompt.hash,
+          JSON.stringify({ job, taskInput: input }),
+        ],
+      );
+      return emit(tx, {
+        type: 'agent.task.started',
+        subject: { type: 'agent_task', id: taskId },
+        actor,
+        payload: { taskId, agent, model: settings.model },
+        correlationId: job.correlationId,
+        idempotencyKey: `agent-task-started:${taskId}`,
+      });
+    });
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), settings.timeoutMs);
+    const trace: ToolCallRecord[] = [];
+    const ctx: ToolContext = {
+      db: this.#pool,
+      productId: job.productId,
+      taskId,
+      agent,
+      intake: job.intake,
+      inputs: job.inputs,
+      fetcher: this.#fetcher,
+      apify: this.#apify,
+      maxFetches: settings.maxFetches,
+      now: this.#clock,
+      timeZone: this.#timeZone,
+      log: this.#log,
+      signal: controller.signal,
+      ...(this.#root ? { root: this.#root } : {}),
+    };
+    const spec: AgentRunSpec = {
+      agent,
+      model: settings.model,
+      systemPrompt: prompt.text,
+      promptVersion: prompt.hash,
+      taskPrompt: taskPrompt(agent, input),
+      input,
+      outputSchema: jsonSchemaOf(agent),
+      maxTurns: settings.maxTurns,
+      maxBudgetMicros: settings.maxBudgetMicros,
+      timeoutMs: settings.timeoutMs,
+      builtinTools: AGENT_BUILTIN_TOOLS[agent],
+      toolbox: traced(buildToolbox(agent, ctx), trace),
+      signal: controller.signal,
+    };
+
+    const started = Date.now();
+    let outcome: RunOutcome;
+    try {
+      outcome = await this.#runner.run(spec);
+    } catch (error) {
+      outcome = {
+        status: 'error',
+        message: `o runner falhou: ${error instanceof Error ? error.message : 'erro desconhecido'}`,
+        usage: EMPTY_USAGE,
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+    const usage: Usage = {
+      ...outcome.usage,
+      durationMs: outcome.usage.durationMs || Date.now() - started,
+    };
+
+    const judged = await this.#judge(agent, settings, outcome, usage, ctx, trace);
+    this.#log.info(
+      {
+        taskId,
+        agent,
+        status: judged.status,
+        costUsdMicros: usage.costUsdMicros,
+        tools: trace.length,
+      },
+      'tarefa de agente terminou',
+    );
+
+    try {
+      const artifactId = await withTransaction(this.#pool, (tx) =>
+        this.#persist(tx, {
+          job,
+          taskId,
+          agent,
+          settings,
+          usage,
+          judged,
+          causationId: startedEvent.id,
+        }),
+      );
+      return { kind: 'finished', taskId, status: judged.status, artifactId };
+    } catch (error) {
+      if (error instanceof SupersededError) return { kind: 'skipped', reason: 'superseded' };
+      throw error;
+    }
+  }
+
+  // --- Duplicata e tarefa interrompida -----------------------------------------------------------------------------
+
+  async #existingTask(
+    job: AgentJob,
+    settings: AgentSettings,
+  ): Promise<'already_finished' | 'busy' | null> {
+    // A idade vem do relógio do BANCO (o mesmo que carimbou `created_at`): o relógio deste processo pode estar defasado.
+    const { rows } = await this.#pool.query<{ id: string; status: string; age_ms: number }>(
+      `SELECT id, status, (extract(epoch FROM (now() - created_at)) * 1000)::bigint AS age_ms
+         FROM agent_tasks WHERE step_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`,
+      [job.stepId],
+    );
+    const last = rows[0];
+    if (!last) return null;
+    if (last.status !== 'running') return 'already_finished'; // o job chegou duas vezes: o trabalho já foi feito
+    if (last.age_ms < settings.timeoutMs + this.#staleGraceMs) return 'busy';
+    // A tarefa está parada além do prazo: o worker dela morreu. Fecha-a como erro e deixa o job seguir.
+    const closed = await this.#pool.query(
+      `UPDATE agent_tasks SET status = 'error', error = $2, finished_at = now() WHERE id = $1 AND status = 'running'`,
+      [last.id, 'a tarefa foi interrompida (o processo parou antes de terminar)'],
+    );
+    this.#log.warn({ taskId: last.id, closed: closed.rowCount }, 'tarefa interrompida reaberta');
+    return null;
+  }
+
+  async #previousAudit(job: AgentJob): Promise<PreviousAudit | null> {
+    if (!job.reworkOfTask) return null;
+    const { rows } = await this.#pool.query<{ output: unknown }>(
+      `SELECT output FROM agent_tasks WHERE id = $1 AND product_id = $2 AND agent = 'A5'`,
+      [job.reworkOfTask, job.productId],
+    );
+    const parsed = AuditVerdict.safeParse(rows[0]?.output);
+    return parsed.success ? { verdict: parsed.data.verdict, issues: parsed.data.issues } : null;
+  }
+
+  // --- O julgamento da saída ---------------------------------------------------------------------------------------
+
+  async #judge(
+    agent: OutputAgentId,
+    settings: AgentSettings,
+    outcome: RunOutcome,
+    usage: Usage,
+    ctx: ToolContext,
+    trace: readonly ToolCallRecord[],
+  ): Promise<Judged> {
+    const fail = (status: TaskStatus, message: string): Judged => ({
+      status,
+      message,
+      output: null,
+      extras: {},
+    });
+    if (outcome.status !== 'success') return fail(outcome.status, outcome.message);
+    if (usage.costUsdMicros > settings.maxBudgetMicros) {
+      return fail(
+        'budget_exceeded',
+        `o custo da tarefa (${usage.costUsdMicros} micro-dólares) passou do teto de ${settings.maxBudgetMicros}`,
+      );
+    }
+
+    const schema = AGENT_OUTPUTS[agent].schema;
+    const parsed = schema.safeParse(outcome.output);
+    if (!parsed.success) return fail('invalid_output', describeZod(parsed.error));
+    const output = parsed.data as unknown;
+
+    switch (agent) {
+      case 'A1': {
+        const brief = output as IntelBrief;
+        const problems = intelBriefProblems(brief);
+        if (problems.length > 0) return fail('invalid_output', joinProblems(problems));
+        const evidence = await this.#evidenceOf(ctx.productId);
+        const live = await readFacts(ctx);
+        const plan = planFacts(
+          brief.facts,
+          evidence,
+          live.map<LiveFact>((f) => ({
+            id: f.id,
+            key: f.key,
+            value: f.value,
+            unit: f.unit,
+            class: f.class,
+            verifiedBy: f.verifiedBy,
+          })),
+        );
+        return { status: 'succeeded', message: null, output, extras: { facts: plan } };
+      }
+      case 'A2': {
+        const urls = await this.#pool.query<{ url: string | null }>(
+          `SELECT url FROM evidence WHERE product_id = $1 AND kind = 'competitor'`,
+          [ctx.productId],
+        );
+        const problems = evidencePackProblems(output as never, {
+          fetchedUrls: new Set(urls.rows.flatMap((r) => (r.url ? [normalizeUrl(r.url)] : []))),
+          apifyOk: trace.some((t) => t.tool === 'apify_run' && t.ok),
+        });
+        if (problems.length > 0) return fail('invalid_output', joinProblems(problems));
+        return { status: 'succeeded', message: null, output, extras: {} };
+      }
+      case 'A3': {
+        const copy = output as CopyDoc;
+        if (copy.status === 'OK') {
+          const facts = await readFacts(ctx, { includeSuperseded: true });
+          const refs: FactRef[] = facts.map((f) => ({
+            id: f.id,
+            productId: ctx.productId,
+            key: f.key,
+            class: f.class,
+            supersededBy: f.supersededBy,
+          }));
+          const report = checkClaims(pageClaims(copy), refs, ctx.productId);
+          if (!report.ok) {
+            return fail(
+              'invalid_output',
+              joinProblems(
+                report.problems.map(
+                  (p) =>
+                    `${p.claimId} (${p.location}): ${p.message}. Use só ids de list_facts de classe FACT ou INFERENCE`,
+                ),
+              ),
+            );
+          }
+        }
+        return { status: 'succeeded', message: null, output, extras: {} };
+      }
+      case 'A4': {
+        const fragment = output as HtmlFragment;
+        const copyArtifact = await readArtifact(ctx, 'copy');
+        const copy = copyArtifact ? CopyDoc.safeParse(copyArtifact.content) : null;
+        const report = validateHtml(
+          fragment.html,
+          copy?.success ? { awareness: copy.data.strategy.awareness } : {},
+        );
+        // Nunca se guarda o HTML cru do agente: guarda-se o que o sanitizador devolve, e o relatório é o do código.
+        const stored = HtmlFragment.safeParse({
+          html: report.html,
+          bytes: Buffer.byteLength(report.html),
+          sections: report.sections,
+          images_used: fragment.images_used.filter((i) => report.html.includes(i.url)),
+          missing_assets: fragment.missing_assets,
+          validation_report: {
+            passed: report.passed,
+            errors: report.errors.map((e) => `${e.code}: ${e.message}`.slice(0, 300)).slice(0, 50),
+            self_check: fragment.validation_report.self_check,
+          },
+        });
+        if (!stored.success) return fail('invalid_output', describeZod(stored.error));
+        return { status: 'succeeded', message: null, output: stored.data, extras: {} };
+      }
+      case 'A5': {
+        const model = output as AuditVerdict;
+        const deterministic = await runDeterministicAudit(ctx);
+        return {
+          status: 'succeeded',
+          message: null,
+          output: mergeVerdicts(model, deterministic),
+          extras: {},
+        };
+      }
+    }
+  }
+
+  async #evidenceOf(productId: string): Promise<EvidenceRef[]> {
+    const { rows } = await this.#pool.query<EvidenceRef>(
+      `SELECT id, kind, url FROM evidence WHERE product_id = $1 ORDER BY fetched_at DESC, id DESC`,
+      [productId],
+    );
+    return rows;
+  }
+
+  // --- A gravação (uma transação) ----------------------------------------------------------------------------------
+
+  async #persist(
+    tx: PoolClient,
+    args: {
+      job: AgentJob;
+      taskId: string;
+      agent: OutputAgentId;
+      settings: AgentSettings;
+      usage: Usage;
+      judged: Judged;
+      causationId: string;
+    },
+  ): Promise<string | null> {
+    const { job, taskId, agent, usage, judged, causationId } = args;
+    const actor = `agent:${agent}`;
+    const common = { correlationId: job.correlationId, causationId };
+
+    const update = await tx.query(
+      `UPDATE agent_tasks
+          SET status = $2, output = $3::jsonb, error = $4, num_turns = $5, input_tokens = $6, output_tokens = $7,
+              cost_usd_micros = $8, duration_ms = $9, sdk_session_id = $10, finished_at = now()
+        WHERE id = $1 AND status = 'running'`,
+      [
+        taskId,
+        judged.status,
+        judged.status === 'succeeded' ? JSON.stringify(judged.output) : null,
+        judged.message,
+        usage.numTurns,
+        usage.inputTokens,
+        usage.outputTokens,
+        usage.costUsdMicros,
+        usage.durationMs,
+        usage.sdkSessionId,
+      ],
+    );
+    if (update.rowCount !== 1) throw new SupersededError();
+
+    // O custo da IA vai ao livro mesmo quando a tarefa falha: dinheiro gasto é dinheiro gasto (INV-010).
+    if (usage.costUsdMicros > 0) {
+      await tx.query(
+        `INSERT INTO cost_ledger (id, provider, kind, units, cost_usd_micros, product_id, ref_type, ref_id)
+         VALUES ($1, 'anthropic', 'llm', $2, $3, $4, 'agent_task', $5)`,
+        [
+          uuidv7(),
+          usage.inputTokens + usage.outputTokens,
+          usage.costUsdMicros,
+          job.productId,
+          taskId,
+        ],
+      );
+    }
+
+    let artifactId: string | null = null;
+    if (judged.status === 'succeeded') {
+      const kind = AGENT_OUTPUTS[agent].artifact;
+      if (kind !== null) {
+        artifactId = await this.#insertArtifact(tx, job, taskId, kind, judged.output);
+        await emit(tx, {
+          type: 'artifact.created',
+          subject: { type: 'artifact', id: artifactId },
+          actor,
+          payload: { kind, version: await this.#versionOf(tx, artifactId), artifactId },
+          idempotencyKey: `artifact-created:${artifactId}`,
+          ...common,
+        });
+        if (agent === 'A1' && judged.extras.facts) {
+          await this.#insertFacts(tx, job.productId, judged.extras.facts);
+        }
+        if (agent === 'A3') {
+          const copy = judged.output as CopyDoc;
+          if (copy.status === 'OK') await this.#insertClaims(tx, artifactId, copy);
+        }
+      }
+      if (agent === 'A5') {
+        const verdict = judged.output as AuditVerdict;
+        await emit(tx, {
+          type: 'audit.verdict',
+          subject: { type: 'artifact', id: verdict.target.ref },
+          actor,
+          payload: {
+            verdict: verdict.verdict,
+            artifactId: verdict.target.ref,
+            issues: verdict.issues.map((i) => ({
+              ruleId: i.rule_id,
+              check: i.check,
+              severity: i.severity,
+              location: i.location,
+              ...(i.quote ? { quote: i.quote } : {}),
+              fix: i.fix,
+            })),
+          },
+          idempotencyKey: `audit-verdict:${taskId}`,
+          ...common,
+        });
+      }
+    }
+
+    await emit(tx, {
+      type: 'agent.task.finished',
+      subject: { type: 'agent_task', id: taskId },
+      actor,
+      payload: {
+        taskId,
+        agent,
+        model: args.settings.model,
+        status: judged.status,
+        costUsdMicros: usage.costUsdMicros,
+      },
+      idempotencyKey: `agent-task-finished:${taskId}`,
+      ...common,
+    });
+    return artifactId;
+  }
+
+  async #insertArtifact(
+    tx: PoolClient,
+    job: AgentJob,
+    taskId: string,
+    kind: ArtifactKind,
+    content: unknown,
+  ): Promise<string> {
+    // Duas tarefas do mesmo produto e tipo não escolhem a mesma versão: a trava dura até o fim da transação.
+    await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+      `artifact:${job.productId}:${kind}`,
+    ]);
+    const next = await tx.query<{ next: number }>(
+      `SELECT coalesce(max(version), 0) + 1 AS next FROM artifacts WHERE product_id = $1 AND kind = $2`,
+      [job.productId, kind],
+    );
+    const id = uuidv7();
+    await tx.query(
+      `INSERT INTO artifacts (id, product_id, kind, version, status, content, content_hash, produced_by_task)
+       VALUES ($1, $2, $3, $4, 'draft', $5::jsonb, $6, $7)`,
+      [
+        id,
+        job.productId,
+        kind,
+        next.rows[0]?.next ?? 1,
+        JSON.stringify(content),
+        contentHashOf(content),
+        taskId,
+      ],
+    );
+    return id;
+  }
+
+  async #versionOf(tx: PoolClient, artifactId: string): Promise<number> {
+    const { rows } = await tx.query<{ version: number }>(
+      'SELECT version FROM artifacts WHERE id = $1',
+      [artifactId],
+    );
+    return rows[0]?.version ?? 1;
+  }
+
+  async #insertFacts(
+    tx: PoolClient,
+    productId: string,
+    plan: NonNullable<Judged['extras']['facts']>,
+  ): Promise<void> {
+    const firstId = new Map<string, string>();
+    for (const fact of plan.inserts) {
+      const id = uuidv7();
+      if (!firstId.has(fact.key)) firstId.set(fact.key, id);
+      await tx.query(
+        `INSERT INTO product_facts (id, product_id, key, value, unit, class, evidence_id)
+         VALUES ($1, $2, $3, $4, $5, $6::fact_class, $7)`,
+        [id, productId, fact.key, fact.value, fact.unit, fact.class, fact.evidenceId],
+      );
+    }
+    for (const old of plan.supersede) {
+      const replacement = firstId.get(old.key);
+      if (!replacement) continue;
+      await tx.query(
+        'UPDATE product_facts SET superseded_by = $2 WHERE id = $1 AND superseded_by IS NULL',
+        [old.id, replacement],
+      );
+    }
+  }
+
+  async #insertClaims(tx: PoolClient, artifactId: string, copy: CopyDoc): Promise<void> {
+    for (const claim of pageClaims(copy)) {
+      await tx.query(
+        `INSERT INTO copy_claims (artifact_id, claim_id, text, fact_ids) VALUES ($1, $2, $3, $4::uuid[])`,
+        [artifactId, claim.claimId, claim.text, claim.factIds],
+      );
+    }
+  }
+}
+
+/** O JSON Schema que o SDK recebe: gerado do mesmo zod que valida depois. */
+export function jsonSchemaOf(agent: OutputAgentId): Record<string, unknown> {
+  const { $schema: _ignored, ...schema } = z.toJSONSchema(AGENT_OUTPUTS[agent].schema) as Record<
+    string,
+    unknown
+  >;
+  return schema;
+}
+
+export type { TaskInput };

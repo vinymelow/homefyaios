@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "agents": {
+    "A0": {
+      "hash": "e77eb9a3832d2e6023168c3d8b53dd95a23fdc311605507744f0e39da3489614",
+      "evaluatedAt": null,
+      "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
+    },
+    "A1": {
+      "hash": "5892cb17d51051262cccefff7a2612551871ecb65af3aead5cbbd9499b43fda4",
+      "evaluatedAt": null,
+      "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
+    },
+    "A2": {
+      "hash": "780fe4525b4894cc75bb0a6b6f56db6d63da82a3d9906f4216137bd68c359cef",
+      "evaluatedAt": null,
+      "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
+    },
+    "A3": {
+      "hash": "6e91c95bc50bd04ed420ae6641465e5782f44b9fd8e0758c4c78831226607736",
+      "evaluatedAt": null,
+      "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
+    },
+    "A4": {
+      "hash": "b91b785d10b3fd08be2993d00d6fa28e02f988411a26bf80369428bc81ecc87c",
+      "evaluatedAt": null,
+      "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
+    },
+    "A5": {
+      "hash": "2852939a97a8d3b58e5dd4892fa2421762a705e3709f62633a1535cdb41107eb",
+      "evaluatedAt": null,
+      "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
+    },
+    "A6": {
+      "hash": "2d9eef5dd21505944dcc5299a280f878b5ba1d8f0b1c4098042a4816f6a19bd7",
+      "evaluatedAt": null,
+      "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
+    },
+    "A7": {
+      "hash": "f26b31236be7a0d36491acfd29e0a18efaeb7d6233c9878dc0598ee2773a2d8b",
+      "evaluatedAt": null,
+      "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
+    },
+    "A8": {
+      "hash": "e67f87faa0e19794feeebcd0da4c21d8dbbafd73ed1e193cde7a328174172717",
+      "evaluatedAt": null,
+      "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
+    },
+    "A9": {
+      "hash": "8eb85d888366568a3353bd394021d74d7dcd6488aec5b6f7a8999214ec3a146c",
+      "evaluatedAt": null,
+      "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
+    }
+  }
+}

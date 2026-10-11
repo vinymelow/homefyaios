@@ -1,0 +1,105 @@
+/**
+ * Quais ferramentas cada agente recebe (IMPLEMENTATION.md §8.2; as fichas em `.claude/agents/`). Lista fechada por agente: uma
+ * ferramenta que não está na lista não existe para ele, no SDK (`allowedTools`, hook `PreToolUse`) e aqui (`Toolbox.call`).
+ *
+ * Diferenças deliberadas em relação à tabela da §8.2 (RECONCILIATION G-37):
+ *  - `fetch_page` no lugar do `WebFetch` nativo (A1 e A2): o agente nunca recebe HTML bruto de fora (INV-004);
+ *  - o A5 não tem `get_forbidden_claims`: a ficha dele não o cita e o conhecimento já vai no prompt (ADR-029);
+ *  - o A3 recebe `get_returns_policy`: a copy tem `guarantee_line`, e a garantia só existe se o dono a definiu;
+ *  - o A1 recebe `list_facts` (numa nova rodada ele precisa ver o que o dono já confirmou) e o A5 recebe `audit_page` (as
+ *    verificações determinísticas que o código já sabe fazer; o runtime as junta ao veredicto de qualquer A5).
+ */
+import type { OutputAgentId } from '@homefy/contracts/agents';
+import { makeToolbox } from './base';
+import type { Toolbox } from '../runner';
+import { artifactTools } from './artifacts';
+import { auditTools } from './audit';
+import type { ToolContext } from './context';
+import { pageTools } from './page';
+import { policyTools } from './policy';
+import { productTools } from './product';
+
+export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
+  A1: [
+    'get_submission',
+    'list_facts',
+    'get_supplier',
+    'list_product_media',
+    'fetch_page',
+    'catalog_search',
+    'get_category_rules',
+    'get_shipping_policy',
+  ],
+  A2: ['get_intel_brief', 'list_facts', 'get_category_rules', 'fetch_page', 'apify_run'],
+  A3: [
+    'get_intel_brief',
+    'get_evidence_pack',
+    'list_facts',
+    'get_active_offers',
+    'get_calendar',
+    'get_shipping_policy',
+    'get_returns_policy',
+    'get_christmas_cutoff',
+    'catalog_search',
+    'search_lessons',
+  ],
+  A4: [
+    'get_copy',
+    'list_facts',
+    'list_product_media',
+    'list_components',
+    'get_theme_spec',
+    'get_shipping_policy',
+    'get_returns_policy',
+    'validate_html',
+  ],
+  A5: [
+    'get_html',
+    'get_copy',
+    'list_facts',
+    'check_claims',
+    'audit_page',
+    'get_shopify_product',
+    'get_active_offers',
+    'get_shipping_policy',
+    'get_returns_policy',
+    'get_christmas_cutoff',
+    'validate_html',
+  ],
+};
+
+/** Ferramentas NATIVAS do SDK liberadas (`[]` para quase todos: nada de arquivo, terminal ou internet aberta). */
+export const AGENT_BUILTIN_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
+  A1: [],
+  A2: ['WebSearch'],
+  A3: [],
+  A4: [],
+  A5: [],
+};
+
+export function buildToolbox(agent: OutputAgentId, ctx: ToolContext): Toolbox {
+  const all = [
+    ...productTools(ctx),
+    ...artifactTools(ctx),
+    ...policyTools(ctx),
+    ...pageTools(ctx),
+    ...auditTools(ctx),
+  ];
+  const byName = new Map(all.map((t) => [t.name, t]));
+  const tools = AGENT_TOOLS[agent].map((name) => {
+    const tool = byName.get(name);
+    if (!tool) throw new Error(`a ferramenta ${name} do agente ${agent} não existe`);
+    return tool;
+  });
+  return makeToolbox(tools);
+}
+
+/** Todos os nomes que existem, para os testes provarem que cada agente cita só ferramentas reais. */
+export const ALL_TOOL_NAMES = (ctx: ToolContext): string[] =>
+  [
+    ...productTools(ctx),
+    ...artifactTools(ctx),
+    ...policyTools(ctx),
+    ...pageTools(ctx),
+    ...auditTools(ctx),
+  ].map((t) => t.name);

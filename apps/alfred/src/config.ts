@@ -16,7 +16,15 @@ import {
   DEFAULT_STORE_TZ,
   ValidationError,
 } from '@homefy/core';
+import type { OutputAgentId } from '@homefy/contracts/agents';
 import { ROLE_NAMES, type RoleName } from '@homefy/db';
+import {
+  DEFAULT_AGENT_SETTINGS,
+  MODEL_ALIASES,
+  OUTPUT_AGENT_IDS,
+  dollarsToMicros,
+  type AgentSettings,
+} from './agents/settings';
 import { SHOP_DOMAIN_PATTERN, SHOPIFY_API_VERSION } from './connectors/shopify/version';
 import type { LogLevel } from './lib/log';
 import { findWriteCredentials } from './security/write-credentials';
@@ -594,6 +602,117 @@ export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
     shopify: Object.freeze(shopify),
     catalog: Object.freeze(catalog),
     orchestrator: Object.freeze(orchestrator),
+    logLevel: base.logLevel,
+  });
+}
+
+export interface AgentsConfig {
+  env: AlfredEnv;
+  nodeEnv: NodeEnv;
+  /** Conexão do papel `agents_rw`. Contém senha: nunca registrar. */
+  databaseUrl: string;
+  timeZones: { store: string; operator: string };
+  /** INV-013: `fake` por padrão (roteiros determinísticos, sem modelo); `real` só em staging e produção. */
+  connectorsMode: ConnectorsMode;
+  /** A chave da Anthropic: só existe com `CONNECTORS_MODE=real`. Contém segredo: nunca registrar. */
+  anthropicApiKey: string | null;
+  /** Modelo, turnos, teto em dólares, prazo e páginas por tarefa de cada agente (§8.2). */
+  agents: Readonly<Record<OutputAgentId, AgentSettings>>;
+  logLevel: LogLevel;
+}
+
+const MIN_API_KEY_LENGTH = 20;
+const MAX_AGENT_BUDGET_MICROS = 10_000_000;
+
+/** Parâmetros de cada agente: o valor inicial da §8.2, trocável por `AGENT_*_<id>` (modelo, turnos, dólares, segundos, páginas). */
+function readAgentSettings(
+  base: EnvironmentBase,
+  problems: string[],
+): Record<OutputAgentId, AgentSettings> {
+  const integer = (name: string, fallback: number, min: number, max: number): number => {
+    const raw = base.get(name);
+    if (raw === undefined) return fallback;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < min || n > max) {
+      problems.push(`${name} deve ser um inteiro entre ${min} e ${max}`);
+      return fallback;
+    }
+    return n;
+  };
+  const out = {} as Record<OutputAgentId, AgentSettings>;
+  for (const id of OUTPUT_AGENT_IDS) {
+    const initial = DEFAULT_AGENT_SETTINGS[id];
+    const budgetRaw = base.get(`AGENT_BUDGET_USD_${id}`);
+    let maxBudgetMicros = initial.maxBudgetMicros;
+    if (budgetRaw !== undefined) {
+      const micros = dollarsToMicros(budgetRaw);
+      if (micros === null || micros < 1 || micros > MAX_AGENT_BUDGET_MICROS) {
+        problems.push(
+          `AGENT_BUDGET_USD_${id} deve ser um valor em dólares entre 0.000001 e 10 (ex.: 0.40)`,
+        );
+      } else maxBudgetMicros = micros;
+    }
+    out[id] = {
+      model: base.oneOf(`AGENT_MODEL_${id}`, MODEL_ALIASES) ?? initial.model,
+      maxTurns: integer(`AGENT_MAX_TURNS_${id}`, initial.maxTurns, 1, 60),
+      maxBudgetMicros,
+      timeoutMs: integer(`AGENT_TIMEOUT_SECONDS_${id}`, initial.timeoutMs / 1000, 10, 900) * 1000,
+      maxFetches: integer(`AGENT_MAX_FETCHES_${id}`, initial.maxFetches, 0, 30),
+    };
+  }
+  return out;
+}
+
+/**
+ * Configuração do `alfred-agents` (ADR-034): o processo que roda os agentes com LLM. Conecta como `agents_rw` (lê o catálogo e
+ * insere o que os agentes produzem; não toca política, aprovação, limite nem execução). Não recebe credencial de escrita
+ * (INV-001) e só ganha a chave da Anthropic em modo real.
+ */
+export function loadAgentsConfig(env: Env = process.env): AgentsConfig {
+  const problems: string[] = [];
+  const base = readEnvironment(env, 'alfred-agents', problems);
+  const databaseUrl = databaseUrlOf(env, problems);
+
+  const zone = (name: string, fallback: string): string => {
+    const value = base.get(name) ?? fallback;
+    try {
+      return assertTimeZone(value);
+    } catch {
+      problems.push(`${name} deve ser um fuso IANA válido (ex.: ${fallback})`);
+      return fallback;
+    }
+  };
+  const timeZones = {
+    store: zone('TZ_STORE', DEFAULT_STORE_TZ),
+    operator: zone('TZ_OPERATOR', DEFAULT_OPERATOR_TZ),
+  };
+
+  const connectorsMode = readConnectorsMode(base, problems);
+  if (connectorsMode === 'record') {
+    problems.push('CONNECTORS_MODE=record ainda não é suportado pelo alfred-agents');
+  }
+  let anthropicApiKey: string | null = null;
+  if (connectorsMode === 'real') {
+    const key = base.get('ANTHROPIC_API_KEY');
+    if (key === undefined)
+      problems.push('ANTHROPIC_API_KEY é obrigatória com CONNECTORS_MODE=real');
+    else if (key.length < MIN_API_KEY_LENGTH) {
+      problems.push(
+        `ANTHROPIC_API_KEY parece incompleta (menos de ${MIN_API_KEY_LENGTH} caracteres)`,
+      );
+    } else anthropicApiKey = key;
+  }
+  const agents = readAgentSettings(base, problems);
+
+  if (problems.length > 0) throw new ConfigError(problems);
+  return Object.freeze({
+    env: base.env,
+    nodeEnv: base.nodeEnv,
+    databaseUrl: databaseUrl as string,
+    timeZones: Object.freeze(timeZones),
+    connectorsMode,
+    anthropicApiKey,
+    agents: Object.freeze(agents),
     logLevel: base.logLevel,
   });
 }

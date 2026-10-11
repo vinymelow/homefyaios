@@ -1,0 +1,118 @@
+/**
+ * Ponto de entrada do processo `alfred-agents` (IMPLEMENTATION.md §4.1, §8; ADR-034). Roda os agentes com LLM (A1 a A5 neste
+ * marco) e mais nada:
+ *  - conecta como `agents_rw`: lê o catálogo e insere o que os agentes produzem (artefatos, fatos, evidências, custos, eventos).
+ *    Não toca política, aprovação, limite, execução nem kill switch (só lê o nível);
+ *  - não recebe NENHUMA credencial de escrita (INV-001): o boot recusa uma variável terminada em `_WRITE`;
+ *  - o modelo é uma PORTA (`AgentRunner`): em modo falso (padrão, INV-013) os roteiros determinísticos respondem, sem chave nem
+ *    custo; em modo real, o Claude Agent SDK com a chave da Anthropic, num subprocesso com ambiente mínimo (INV-008);
+ *  - recusa subir se o prompt de algum agente mudou sem o `prompts.lock.json` mudar junto (a avaliação do §15.3 é obrigatória).
+ */
+import { createPool } from '@homefy/db';
+import { assembleAll, checkLock, readLock } from './agents/prompts';
+import { FakeAgentRunner } from './agents/runner.fake';
+import type { AgentRunner } from './agents/runner';
+import { loadSdk, SdkAgentRunner } from './agents/runner.sdk';
+import { AgentRuntime } from './agents/runtime';
+import { registerAgentWorker } from './agents/worker';
+import { FixturePageFetcher } from './agents/web/fixture-fetcher';
+import { HttpPageFetcher, type PageFetcher } from './agents/web/fetch';
+import { ConfigError, loadAgentsConfig } from './config';
+import { createLogger } from './lib/log';
+import { PgBossQueue } from './lib/queue';
+import { createScrubber } from './lib/redact';
+import { installShutdown } from './lib/shutdown';
+import { ORCHESTRATOR_QUEUES } from './orchestrator/queues';
+
+/** Uma tarefa em andamento termina (ou estoura o prazo dela) antes de o processo sair. */
+const SHUTDOWN_GRACE_MS = 30_000;
+
+async function main(): Promise<void> {
+  const shutdown = installShutdown({ graceMs: SHUTDOWN_GRACE_MS });
+  const config = loadAgentsConfig(); // lança ConfigError com TODOS os problemas
+
+  const { password } = new URL(config.databaseUrl);
+  // Tudo o que é segredo neste processo e não pode aparecer em nenhuma linha de log (INV-008).
+  const secrets = [
+    ...(password ? [decodeURIComponent(password)] : []),
+    ...(config.anthropicApiKey ? [config.anthropicApiKey] : []),
+  ];
+  const logger = createLogger({ level: config.logLevel, service: 'agents', secrets });
+  shutdown.useLogger(logger);
+  const pool = createPool(config.databaseUrl, { max: 6, applicationName: 'alfred-agents' });
+
+  const { rows } = await pool.query<{ role: string }>('SELECT session_user::text AS role');
+  if (rows[0]?.role !== 'agents_rw') {
+    throw new Error(
+      `o alfred-agents precisa conectar como "agents_rw" (privilégio mínimo), mas conectou como "${rows[0]?.role ?? '?'}"`,
+    );
+  }
+
+  // O prompt de cada agente é o texto montado (agente + skills + conhecimento) e o SHA-256 dele. Mudou sem o lock mudar?
+  // Não sobe: a avaliação do agente (§15.3) é obrigatória antes de o prompt novo tocar um produto.
+  const prompts = assembleAll();
+  const drift = checkLock(prompts, readLock());
+  if (drift.length > 0) {
+    throw new Error(
+      `prompts fora do prompts.lock.json (rode "alfred prompts --write" depois da avaliação):\n  - ${drift.map((p) => p.message).join('\n  - ')}`,
+    );
+  }
+
+  const queue = new PgBossQueue({ pool, logger });
+  await queue.start();
+  await queue.assertQueues([ORCHESTRATOR_QUEUES.agents]);
+
+  let runner: AgentRunner;
+  let fetcher: PageFetcher;
+  if (config.connectorsMode === 'real') {
+    runner = new SdkAgentRunner({
+      sdk: await loadSdk(),
+      apiKey: config.anthropicApiKey as string,
+      logger,
+    });
+    fetcher = new HttpPageFetcher();
+  } else {
+    runner = new FakeAgentRunner();
+    fetcher = new FixturePageFetcher();
+  }
+  const runtime = new AgentRuntime({
+    pool,
+    runner,
+    fetcher,
+    prompts,
+    settings: config.agents,
+    timeZone: config.timeZones.store,
+    logger,
+  });
+  await registerAgentWorker({ jobs: queue, db: pool, runtime, logger });
+
+  logger.info(
+    {
+      env: config.env,
+      nodeEnv: config.nodeEnv,
+      conectores: config.connectorsMode,
+      modelo: runner.mode === 'sdk' ? 'Claude (SDK)' : 'roteiros falsos (sem modelo, sem custo)',
+      agentes: Object.fromEntries(
+        Object.entries(config.agents).map(([id, s]) => [
+          id,
+          `${s.model}, ${s.maxTurns} turnos, ${s.maxBudgetMicros} µUS$`,
+        ]),
+      ),
+      prompts: Object.fromEntries([...prompts].map(([id, p]) => [id, p.hash.slice(0, 12)])),
+    },
+    'alfred-agents no ar',
+  );
+
+  shutdown.arm(async () => {
+    await queue.stop();
+    await pool.end();
+  });
+}
+
+main().catch((error: unknown) => {
+  const text = error instanceof Error ? error.message : String(error);
+  process.stderr.write(
+    `alfred-agents não subiu: ${error instanceof ConfigError ? text : createScrubber().text(text)}\n`,
+  );
+  process.exit(1);
+});

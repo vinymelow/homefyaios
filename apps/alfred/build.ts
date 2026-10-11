@@ -15,7 +15,12 @@ const APP = import.meta.dirname;
 const MIGRATIONS = join(APP, '..', '..', 'packages', 'db', 'migrations');
 const REPO = join(APP, '..', '..');
 /** O que o Alfred lê em tempo de execução vai junto do código (`dist/resources`), com o mesmo desenho de pastas do repositório. */
-const RESOURCES: readonly string[] = ['knowledge', '.claude/agents', '.claude/skills'];
+const RESOURCES: readonly string[] = [
+  'knowledge',
+  '.claude/agents',
+  '.claude/skills',
+  '.claude/prompts.lock.json',
+];
 
 /** Todo `main.<processo>.ts` é um processo; `cli.ts` são as ferramentas de operação. */
 export function entryPoints(): string[] {
