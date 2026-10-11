@@ -37,6 +37,12 @@ RUN --mount=type=secret,id=extra_ca,required=false \
 
 COPY apps/alfred apps/alfred
 COPY packages packages
+# O que o Alfred LÊ em tempo de execução (playbooks, políticas, léxicos, os agentes e as skills, e o lock dos prompts) vai junto
+# do código, em `dist/resources` (apps/alfred/build.ts). O `.dockerignore` deixa de fora só os ganchos e as configurações locais.
+COPY knowledge knowledge
+COPY .claude/agents .claude/agents
+COPY .claude/skills .claude/skills
+COPY .claude/prompts.lock.json .claude/prompts.lock.json
 RUN pnpm --filter @homefy/alfred build
 
 # ---------------------------------------------------------------------------------------------------------------

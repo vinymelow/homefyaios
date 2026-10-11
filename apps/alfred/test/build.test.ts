@@ -3,7 +3,7 @@
  * muda o jeito como o código resolve módulos, caminhos e nomes de classe; estes testes provam que o ARTEFATO sobe,
  * responde, migra e encerra limpo.
  */
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,7 +17,7 @@ import {
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
 import { testRolePassword } from '@homefy/db/testing/constants';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildAlfred, entryPoints } from '../build';
+import { buildAlfred, entryPoints, RESOURCES } from '../build';
 import { rolePasswordVariable } from '../src/config';
 import { allQueueSpecs } from '../src/queues';
 import { emitSample, runCli, startProcess, waitFor } from './helpers';
@@ -70,6 +70,33 @@ describe('o pacote de produção', () => {
     expect(existsSync(join(resources, '.claude', 'prompts.lock.json'))).toBe(true);
     // O que é do modo manual (hooks, configurações) não entra no pacote.
     expect(existsSync(join(resources, '.claude', 'settings.json'))).toBe(false);
+  });
+
+  it('a imagem de produção copia para o estágio de build tudo o que o empacotador leva (e o .dockerignore não corta)', () => {
+    // O `build.ts` falha com ENOENT se um destes não estiver no contexto do estágio de build; o teste acima só vê a
+    // máquina de desenvolvimento, onde tudo existe. Aqui se confere o Dockerfile e o .dockerignore, que são a imagem.
+    const repo = join(import.meta.dirname, '..', '..', '..');
+    const dockerfile = readFileSync(join(repo, 'apps', 'alfred', 'Dockerfile'), 'utf8');
+    const ignored = readFileSync(join(repo, '.dockerignore'), 'utf8')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line !== '' && !line.startsWith('#'));
+    const copies = dockerfile
+      .split('\n')
+      .map((line) => line.trim().split(/\s+/))
+      .filter((words) => words[0] === 'COPY' && !words.some((w) => w.startsWith('--')))
+      .map((words) => ({ from: words[1], to: words[2] }));
+    expect(RESOURCES.length).toBeGreaterThan(0);
+    for (const dir of RESOURCES) {
+      expect(copies, `${dir} sem COPY no Dockerfile`).toContainEqual({ from: dir, to: dir });
+      // Nem o próprio caminho nem uma pasta-mãe pode estar no .dockerignore.
+      const parts = dir.split('/');
+      for (let i = 1; i <= parts.length; i++) {
+        expect(ignored, `${dir} cortado pelo .dockerignore`).not.toContain(
+          parts.slice(0, i).join('/'),
+        );
+      }
+    }
   });
 
   it('o CLI empacotado explica os comandos', async () => {
