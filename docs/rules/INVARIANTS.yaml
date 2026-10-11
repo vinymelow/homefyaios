@@ -29,6 +29,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/boot-scheduler.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/security/agents-env.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/boot-agents.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/shopify.writer.test.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/boot-executor.test.ts, milestone: M3, status: planned }
       - { kind: test, path: apps/alfred/test/executors/imports.test.ts, milestone: M3, status: planned }
 
@@ -119,7 +120,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/connectors/shopify-webhooks.contract.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/connectors/shopify.reader.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/connectors/meta-tools-lock.test.ts, milestone: M6, status: planned }
-      - { kind: test, path: apps/alfred/test/connectors/shopify.writer.contract.test.ts, milestone: M3, status: planned }
+      - { kind: test, path: apps/alfred/test/connectors/shopify.writer.contract.test.ts, milestone: M3, status: present }
 
   - id: INV-008
     title: Nenhum segredo no repositório, nos logs ou no front-end

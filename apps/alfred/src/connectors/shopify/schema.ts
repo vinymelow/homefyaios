@@ -101,6 +101,14 @@ export const WebhookSubscriptionsSchema = z.object({
   }),
 });
 
+/** A resposta da mutação `productUpdate` (ADR-036): o produto que a loja diz ter gravado e os erros de NEGÓCIO. */
+export const ProductUpdateSchema = z.object({
+  productUpdate: z.object({
+    product: z.object({ id: gid('Product'), updatedAt: IsoInstant }).nullable(),
+    userErrors: z.array(z.object({ field: z.array(z.string()).nullable(), message: z.string() })),
+  }),
+});
+
 /** O envelope `extensions.cost` de toda resposta (para o controle de custo). */
 export const CostExtensionsSchema = z.object({
   cost: z.object({

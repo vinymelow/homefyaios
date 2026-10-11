@@ -5,6 +5,7 @@
 import { createFakeShopify, type FakeShopify } from '../../src/connectors/shopify/fake';
 import type { FakeShopifyServerOptions } from '../../src/connectors/shopify/fake/server';
 import type { ShopifyReaderOptions } from '../../src/connectors/shopify/client';
+import type { ShopifyWriterOptions } from '../../src/connectors/shopify/writer';
 import { captureLogger } from '../helpers';
 
 export class VirtualClock {
@@ -30,13 +31,18 @@ export interface FakeRig extends FakeShopify {
 }
 
 export function makeFake(
-  options: { server?: FakeShopifyServerOptions; reader?: Partial<ShopifyReaderOptions> } = {},
+  options: {
+    server?: FakeShopifyServerOptions;
+    reader?: Partial<ShopifyReaderOptions>;
+    writer?: Partial<ShopifyWriterOptions>;
+  } = {},
 ): FakeRig {
   const clock = new VirtualClock();
   const log = captureLogger();
   const fake = createFakeShopify({
     server: { now: clock.now, ...options.server },
     reader: { now: clock.now, sleep: clock.sleep, logger: log, ...options.reader },
+    writer: { now: clock.now, sleep: clock.sleep, logger: log, ...options.writer },
   });
   return { ...fake, clock, log };
 }

@@ -2,7 +2,8 @@
  * As barreiras de importação do `eslint.config.js` são regras do registro de invariantes (ADR-025). Uma refatoração
  * da configuração poderia derrubá-las sem ninguém notar; este teste lint-a código PROIBIDO e exige que o ESLint
  * reclame, citando a regra:
- *   INV-001  quem lê conteúdo não confiável nunca importa executores (únicos com credencial de escrita);
+ *   INV-001  quem lê conteúdo não confiável nunca importa executores (únicos com credencial de escrita), e só o executor
+ *            importa o conector de escrita da Shopify;
  *   INV-012  nenhum banco falso ou em memória;
  *   INV-014  todo worker nasce de defineWorker();
  *   INV-023  os pacotes que o navegador importa não usam módulos do Node.
@@ -81,6 +82,41 @@ describe('INV-001 · quem lê conteúdo não confiável não importa executores'
       'apps/alfred/src/main.executor.ts',
       "import { run } from './executors/base';\nexport const a = run;\n",
     );
+  });
+});
+
+describe('INV-001 · só o executor importa o conector de escrita da Shopify', () => {
+  it.each([
+    'apps/alfred/src/agents/runtime.ts',
+    'apps/alfred/src/engines/margin.ts',
+    'apps/alfred/src/policy/engine.ts',
+    'apps/alfred/src/orchestrator/engine.ts',
+    'apps/alfred/src/jobs/catalog/sync.ts',
+    'apps/alfred/src/http/routes/products.ts',
+    'apps/alfred/src/lib/queue.ts',
+    'apps/alfred/src/main.api.ts',
+    'apps/alfred/src/main.scheduler.ts',
+    'apps/alfred/src/main.agents.ts',
+  ])('%s é barrado', async (file) => {
+    await expectBlocked(
+      file,
+      "import { createShopifyWriter } from '../connectors/shopify/writer';\nexport const a = createShopifyWriter;\n",
+      'INV-001',
+    );
+    await expectBlocked(
+      file,
+      "import { createShopifyWriterFor } from './connectors/shopify/writer-factory';\nexport const a = createShopifyWriterFor;\n",
+      'INV-001',
+    );
+  });
+
+  it('o executor, os conectores e os testes podem importá-lo', async () => {
+    const code =
+      "import { createShopifyWriter } from '../connectors/shopify/writer';\nexport const a = createShopifyWriter;\n";
+    await expectClean('apps/alfred/src/executors/x1-shopify.ts', code);
+    await expectClean('apps/alfred/src/main.executor.ts', code);
+    await expectClean('apps/alfred/src/connectors/shopify/fake/index.ts', code);
+    await expectClean('apps/alfred/test/connectors/shopify.writer.test.ts', code);
   });
 });
 

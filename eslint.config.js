@@ -1,7 +1,8 @@
 // @ts-check
 // Configuração única do monorepo. Além de estilo, este arquivo IMPÕE regras do registro de invariantes
 // (docs/rules/INVARIANTS.yaml) por barreiras de importação:
-//   INV-001  agentes/motores/política não importam executores (único lugar com credencial de escrita);
+//   INV-001  agentes/motores/política não importam executores (único lugar com credencial de escrita), e só o executor
+//            importa o conector de escrita da Shopify;
 //   INV-012  nenhum banco falso ou em memória nos testes.
 //   INV-014  todo worker nasce de defineWorker(), que lê o kill switch antes de cada tarefa.
 // Mudou uma barreira? Atualize o registro no mesmo PR.
@@ -91,6 +92,26 @@ export default tseslint.config(
     },
   },
   {
+    // INV-001: o conector de ESCRITA da Shopify (o único que usa o token de escrita) só é importado pelo executor e pelos
+    // próprios conectores (a Shopify falsa monta os dois lados). Nenhum outro processo nem módulo o enxerga.
+    files: ['apps/alfred/src/**/*.ts'],
+    ignores: [
+      'apps/alfred/src/executors/**',
+      'apps/alfred/src/main.executor.ts',
+      'apps/alfred/src/connectors/**',
+    ],
+    rules: restrict(
+      [],
+      [
+        {
+          group: ['**/connectors/shopify/writer*'],
+          message:
+            'INV-001: o conector de escrita da Shopify só existe no processo alfred-executor (executors/** e main.executor.ts).',
+        },
+      ],
+    ),
+  },
+  {
     // INV-001: quem lê conteúdo não confiável (agentes, motores, política, orquestração) nunca importa
     // executores nem o ponto de entrada do executor.
     files: [
@@ -108,6 +129,11 @@ export default tseslint.config(
           group: ['**/executors', '**/executors/**', '**/main.executor*'],
           message:
             'INV-001: credenciais de escrita vivem só no processo alfred-executor. Proponha, não execute.',
+        },
+        {
+          group: ['**/connectors/shopify/writer*'],
+          message:
+            'INV-001: o conector de escrita da Shopify só existe no processo alfred-executor (executors/** e main.executor.ts).',
         },
       ],
     ),
