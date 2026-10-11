@@ -29,13 +29,25 @@ const pb = compilePlaybook(
 
 type Entry = [key: string, status: StepStatus, outcome?: StepOutcome];
 
+/** O desfecho de um passo que ramifica e concluiu sem que o teste diga outro: a decisão TEST do A1, a copy OK do A3. */
+const DEFAULT_LABEL: Readonly<Record<string, string>> = { intel: 'TEST', copy: 'OK' };
+
 /** Monta o histórico: `seq` cresce, e a tentativa de cada passo conta quantas vezes ele já apareceu. */
 function timeline(...entries: Entry[]): StepRecord[] {
   const attempts = new Map<string, number>();
   return entries.map(([key, status, outcome], i) => {
     const attempt = (attempts.get(key) ?? 0) + 1;
     attempts.set(key, attempt);
-    return { id: `rec-${i + 1}`, key, attempt, seq: i + 1, status, outcome: outcome ?? null };
+    const fallback =
+      status === 'succeeded' && DEFAULT_LABEL[key] ? { label: DEFAULT_LABEL[key] } : null;
+    return {
+      id: `rec-${i + 1}`,
+      key,
+      attempt,
+      seq: i + 1,
+      status,
+      outcome: outcome ?? fallback,
+    };
   });
 }
 
@@ -111,7 +123,11 @@ describe('o fluxo padrão', () => {
   });
 
   it('o último passo que trabalha, sem proposta depois dele, também fecha a execução', () => {
-    const mini = variant((steps) => steps.filter((s) => ['intel', 'block'].includes(s.key)));
+    const mini = variant((steps) =>
+      steps
+        .filter((s) => ['intel', 'block'].includes(s.key))
+        .map((s) => (s.kind === 'agent' ? { ...s, branches: undefined } : s)),
+    );
     expect(next(timeline(['intel', 'succeeded']), {}, mini)).toMatchObject({
       kind: 'complete',
       after: { key: 'intel' },

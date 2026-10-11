@@ -37,7 +37,13 @@ export type Failure =
 
 /** O que fica gravado em `workflow_steps.outcome`. */
 export interface StepOutcome {
+  /** O veredicto do Auditor (A5). */
   verdict?: Verdict;
+  /**
+   * O desfecho pelo qual o playbook ramifica: o veredicto do A5, a decisão do A1 (`TEST`, `REJECT`...) ou o status do A3
+   * (`OK`, `THIN_FACTS`). É o campo que `AGENT_OUTPUTS[agente].label` extrai da saída.
+   */
+  label?: string;
   failure?: Failure;
   message?: string;
   proposalId?: string;
@@ -61,6 +67,10 @@ export type BlockReason =
   | 'error'
   | 'audit_block'
   | 'rework_limit'
+  | 'decision_reject'
+  | 'decision_ask_owner'
+  | 'decision_kit_only'
+  | 'thin_facts'
   | 'missing_verdict'
   | 'needs_unmet'
   | 'proposal_denied'
@@ -105,7 +115,12 @@ const BLOCK_TEXT: Record<BlockReason, string> = {
   error: 'Um agente falhou mesmo depois das retentativas.',
   audit_block: 'O Auditor vetou o conteúdo (BLOCK).',
   rework_limit: 'O Auditor pediu reescrita mais vezes do que o fluxo permite.',
-  missing_verdict: 'O Auditor terminou sem devolver um veredicto.',
+  decision_reject: 'O Analista de Produto recomenda REJEITAR este produto.',
+  decision_ask_owner: 'O Analista de Produto precisa da sua decisão antes de seguir.',
+  decision_kit_only:
+    'O Analista de Produto indica vender só em kit (o preço realista fica abaixo de US$ 15).',
+  thin_facts: 'Faltam fatos verificados para escrever a página sem inventar.',
+  missing_verdict: 'O agente terminou sem um resultado que diga qual é o próximo passo.',
   needs_unmet: 'Faltam as entradas que o passo precisa.',
   proposal_denied: 'A política negou a proposta.',
   proposal_rejected: 'Você rejeitou a proposta.',
@@ -116,6 +131,16 @@ const BLOCK_TEXT: Record<BlockReason, string> = {
 /** O texto para o dono (português do Brasil): o motivo e, se houver, o detalhe. */
 export const describeBlock = (reason: BlockReason, detail: string): string =>
   detail ? `${BLOCK_TEXT[reason]} ${detail}` : BLOCK_TEXT[reason];
+
+/** Por que a execução parou quando o ramo de um desfecho vai para o terminal. */
+const LABEL_BLOCK_REASON: Readonly<Record<string, BlockReason>> = {
+  BLOCK: 'audit_block',
+  REWORK: 'rework_limit',
+  REJECT: 'decision_reject',
+  ASK_OWNER: 'decision_ask_owner',
+  KIT_ONLY: 'decision_kit_only',
+  THIN_FACTS: 'thin_facts',
+};
 
 const PROPOSAL_REASON: Partial<Record<Failure, BlockReason>> = {
   denied: 'proposal_denied',
@@ -192,36 +217,39 @@ export function resolveNext(
 
   const goTo = (
     key: string,
-    verdict: Verdict,
+    label: string,
     last: StepRecord,
     reason: BlockReason | null,
   ): Decision => {
     const target = stepAt(pb, key);
     if (!target) throw new InvariantError(`o ramo vai para "${key}", que não existe em ${def.id}`);
-    if (target.kind === 'terminal') return { kind: 'finish', terminal: target, reason, detail: '' };
-    return launch(target, { reworkOf: verdict === 'REWORK' ? last.id : null });
+    // O detalhe do bloqueio é o que o próprio passo escreveu (por exemplo, as perguntas do A1 ao dono).
+    if (target.kind === 'terminal')
+      return { kind: 'finish', terminal: target, reason, detail: last.outcome?.message ?? '' };
+    return launch(target, { reworkOf: label === 'REWORK' ? last.id : null });
   };
 
-  const afterVerdict = (step: AgentPlaybookStep, last: StepRecord): Decision => {
-    const verdict = last.outcome?.verdict;
-    const branch: Branch | undefined = verdict ? step.branches?.[verdict] : undefined;
-    if (!verdict || branch === undefined) {
+  const afterLabel = (step: AgentPlaybookStep, last: StepRecord): Decision => {
+    const label = last.outcome?.label ?? last.outcome?.verdict;
+    const branch: Branch | undefined = label
+      ? step.branches?.[label as keyof typeof step.branches]
+      : undefined;
+    if (!label || branch === undefined) {
       return stop('missing_verdict', `Passo "${step.key}", tentativa ${last.attempt}.`);
     }
-    const stopReason: BlockReason | null =
-      verdict === 'BLOCK' ? 'audit_block' : verdict === 'REWORK' ? 'rework_limit' : null;
-    if (typeof branch === 'string') return goTo(branch, verdict, last, stopReason);
-    // `goto` com limite: conta quantas vezes este mesmo veredicto já voltou o fluxo (incluindo esta).
+    const stopReason: BlockReason | null = LABEL_BLOCK_REASON[label] ?? null;
+    if (typeof branch === 'string') return goTo(branch, label, last, stopReason);
+    // `goto` com limite: conta quantas vezes este mesmo desfecho já voltou o fluxo (incluindo esta).
     const rounds = history.filter(
       (r) =>
         r.key === step.key &&
         r.seq > floorSeq &&
         r.status === 'succeeded' &&
-        r.outcome?.verdict === verdict,
+        (r.outcome?.label ?? r.outcome?.verdict) === label,
     ).length;
     return rounds <= branch.max
-      ? goTo(branch.goto, verdict, last, stopReason)
-      : goTo(branch.then, verdict, last, 'rework_limit');
+      ? goTo(branch.goto, label, last, stopReason)
+      : goTo(branch.then, label, last, 'rework_limit');
   };
 
   const afterFailure = (step: WorkStep, last: StepRecord): Decision => {
@@ -274,7 +302,7 @@ export function resolveNext(
   }
   if (last.status === 'failed') return afterFailure(step, last);
 
-  if (step.kind === 'agent' && step.branches) return afterVerdict(step, last);
+  if (step.kind === 'agent' && step.branches) return afterLabel(step, last);
   // Uma proposta concluída (executada) fecha o fluxo; os demais passos andam para o seguinte, se houver.
   const next = step.kind === 'agent' ? nextInOrder(def, step.key) : undefined;
   return next ? launch(next) : { kind: 'complete', after: step };

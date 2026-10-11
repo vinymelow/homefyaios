@@ -74,7 +74,15 @@ export async function createRig(
   };
 }
 
-export const INTAKE = {
+export interface TestIntake {
+  sourceUrl: string;
+  supplier: string;
+  market: string;
+  notes: string;
+  unitCostCents: number | null;
+}
+
+export const INTAKE: TestIntake = {
   sourceUrl: 'https://supplier.example/item/1',
   supplier: 'cj',
   market: 'US',
@@ -93,20 +101,27 @@ export async function seedProduct(rig: Rig, title = 'Escorredor de silicone'): P
 }
 
 /** O que a rota de envio faz: o evento `product.submitted`, como `operator`. Devolve o evento como o worker o lê. */
-export async function submit(rig: Rig, productId: string): Promise<StoredEvent> {
+export async function submit(
+  rig: Rig,
+  productId: string,
+  intake: TestIntake = INTAKE,
+): Promise<StoredEvent> {
   const sent = await emit(rig.api, {
     type: 'product.submitted',
     subject: { type: 'product', id: productId },
     actor: 'operator',
-    payload: INTAKE,
+    payload: intake,
   });
   return loadEvent(rig.pool, sent.id);
 }
 
 /** Produto + envio + início da execução. */
-export async function startRun(rig: Rig): Promise<{ productId: string; runId: string }> {
-  const productId = await seedProduct(rig);
-  const event = await submit(rig, productId);
+export async function startRun(
+  rig: Rig,
+  options: { title?: string; intake?: Partial<TestIntake> } = {},
+): Promise<{ productId: string; runId: string }> {
+  const productId = await seedProduct(rig, options.title);
+  const event = await submit(rig, productId, { ...INTAKE, ...options.intake });
   const result = await rig.orchestrator.startFromEvent(event);
   if (!result.started) throw new Error(`a execução não iniciou: ${result.reason}`);
   return { productId, runId: result.runId };
@@ -216,8 +231,36 @@ export interface FakeTask {
   error?: string;
   /** Veredicto do Auditor (só A5). */
   verdict?: 'PASS' | 'REWORK' | 'BLOCK';
+  /** O desfecho do passo: a decisão do A1, o status do A3 ou o veredicto do A5 (padrão: TEST, OK, PASS). */
+  label?: string;
+  /** A categoria que o A1 identificou (padrão: home-organization). */
+  category?: string | null;
   /** Deixa a tarefa em `running` (o agente ainda trabalha). */
   stillRunning?: boolean;
+}
+
+/** A saída mínima que cada agente grava: o desfecho pelo qual o playbook ramifica e o que o texto do dono lê. */
+function outputFor(agent: string, task: FakeTask): Record<string, unknown> {
+  switch (agent) {
+    case 'A1':
+      return {
+        decision: task.label ?? 'TEST',
+        total: 80,
+        product: { title_working: 'Escorredor', category: task.category ?? 'home-organization' },
+        compliance_flags: [],
+        open_questions: ['Qual é o frete?'],
+        price_floor_cents: 2890,
+      };
+    case 'A3':
+      return {
+        status: task.label ?? 'OK',
+        facts_needed: task.label === 'THIN_FACTS' ? ['Dimensões confirmadas'] : [],
+      };
+    case 'A5':
+      return { verdict: task.verdict ?? task.label ?? 'PASS' };
+    default:
+      return { ok: true };
+  }
 }
 
 /**
@@ -238,7 +281,7 @@ export async function runAgent(rig: Rig, runId: string, task: FakeTask = {}): Pr
       [taskId, step.id, job.productId, job.agent, 'f'.repeat(64), JSON.stringify(job)],
     );
     if (!task.stillRunning) {
-      const output = job.agent === 'A5' ? { verdict: task.verdict ?? 'PASS' } : { ok: true };
+      const output = outputFor(job.agent, task);
       if (status === 'succeeded') {
         const artifact = AGENT_OUTPUTS[job.agent as keyof typeof AGENT_OUTPUTS].artifact;
         if (artifact !== null) {

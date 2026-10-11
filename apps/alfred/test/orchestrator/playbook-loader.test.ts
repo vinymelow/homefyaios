@@ -130,15 +130,35 @@ describe('playbook inválido impede o boot, com a lista de problemas (T-201)', (
         '    branches:\n      PASS: publish\n      REWORK: { goto: copy, max: 2, then: block }\n      BLOCK: block\n',
         '',
       ),
-      'precisa dizer o que fazer em PASS, REWORK e BLOCK',
+      'o passo de A5 precisa dizer o que fazer em PASS, REWORK, BLOCK',
     ],
     [
-      'ramos num agente que não audita',
+      'A1 sem dizer o que fazer com a decisão',
       mutate(
-        '    output: intel_brief\n',
-        '    output: intel_brief\n    branches:\n      PASS: research\n      REWORK: research\n      BLOCK: block\n',
+        '    branches:\n      TEST: research\n      KIT_ONLY: block\n      ASK_OWNER: block\n      REJECT: block\n',
+        '',
       ),
-      'só o Auditor (A5) devolve veredicto',
+      'o passo de A1 precisa dizer o que fazer em TEST, KIT_ONLY, ASK_OWNER, REJECT',
+    ],
+    [
+      'A3 sem dizer o que fazer com o status',
+      mutate('    branches:\n      OK: page\n      THIN_FACTS: block\n', ''),
+      'o passo de A3 precisa dizer o que fazer em OK, THIN_FACTS',
+    ],
+    ['falta o ramo de uma decisão', mutate('      REJECT: block\n', ''), 'falta o ramo REJECT'],
+    ['falta o ramo THIN_FACTS', mutate('      THIN_FACTS: block\n', ''), 'falta o ramo THIN_FACTS'],
+    [
+      'rótulo que o agente não devolve',
+      mutate('      TEST: research\n', '      TEST: research\n      PASS: research\n'),
+      'A1 não devolve "PASS" (devolve: TEST, KIT_ONLY, ASK_OWNER, REJECT)',
+    ],
+    [
+      'ramos num agente que não devolve desfecho',
+      mutate(
+        '    output: evidence_pack\n',
+        '    output: evidence_pack\n    branches:\n      OK: copy\n',
+      ),
+      'A2 não devolve um desfecho para ramificar',
     ],
     ['falta um ramo', mutate('      BLOCK: block\n', ''), 'falta o ramo BLOCK'],
     [

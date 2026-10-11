@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import { ArtifactKind } from './agents/common';
+import { PRODUCT_DECISIONS } from './agents/intel-brief';
 import { EVENT_TYPES } from './events/catalog';
 import { AgentId, ProductStage } from './primitives';
 
@@ -17,7 +18,7 @@ export const StepKey = z
 const Semver = z.string().regex(/^\d+\.\d+\.\d+$/, 'versão deve ser major.minor.patch');
 const ProposalAction = z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/);
 
-/** Para onde ir conforme o veredicto: um passo, ou voltar (`goto`) até `max` vezes e então `then`. */
+/** Para onde ir conforme o desfecho do passo: um passo, ou voltar (`goto`) até `max` vezes e então `then`. */
 export const Branch = z.union([
   StepKey,
   strict({ goto: StepKey, max: z.number().int().min(1).max(5), then: StepKey }),
@@ -25,6 +26,14 @@ export const Branch = z.union([
 export type Branch = z.infer<typeof Branch>;
 
 export const VERDICTS = ['PASS', 'REWORK', 'BLOCK'] as const;
+
+/**
+ * Todos os desfechos que um passo de agente pode ramificar: o veredicto do Auditor (A5), a decisão do Analista de Produto (A1)
+ * e o status da copy (A3). Cada agente aceita só os dele (`AGENT_OUTPUTS[agent].labels`); o carregador confere.
+ */
+export const BRANCH_LABELS = [...VERDICTS, ...PRODUCT_DECISIONS, 'OK', 'THIN_FACTS'] as const;
+export const BranchLabel = z.enum(BRANCH_LABELS);
+export type BranchLabel = z.infer<typeof BranchLabel>;
 
 /** O que fazer quando o passo de agente falha (§7.4). O que não está escrito segue o padrão da Especificação. */
 export const AgentFailureHandlers = strict({
@@ -40,11 +49,7 @@ export const AgentStep = strict({
   stage: ProductStage,
   output: ArtifactKind.nullable().optional(),
   needs: z.array(StepKey).default([]),
-  branches: strict({
-    PASS: Branch.optional(),
-    REWORK: Branch.optional(),
-    BLOCK: Branch.optional(),
-  }).optional(),
+  branches: z.partialRecord(BranchLabel, Branch).optional(),
   on: AgentFailureHandlers.optional(),
 });
 

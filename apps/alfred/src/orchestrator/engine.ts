@@ -16,7 +16,14 @@
  * execução andou inteira, ou não andou (INV-003, INV-009). O padrão seguro é parar (INV-011).
  */
 import { parsePayload, type AGENT_IDS } from '@homefy/contracts';
-import { AGENT_OUTPUTS, AgentJob, Intake, type ArtifactRef } from '@homefy/contracts/agents';
+import {
+  AGENT_OUTPUTS,
+  AgentJob,
+  Intake,
+  outputLabel,
+  type ArtifactRef,
+  type OutputAgentId,
+} from '@homefy/contracts/agents';
 import {
   PROPOSAL_CONTRACTS,
   isProposalAction,
@@ -31,6 +38,7 @@ import type { StoredEvent } from '../ledger/event-job';
 import { noopLogger, type Logger } from '../lib/logger';
 import type { JobQueue } from '../lib/queue';
 import type { LoadedPlaybook, PlaybookRegistry } from './playbook-loader';
+import { describeOutcome } from './outcome-text';
 import { ORCHESTRATOR_QUEUES } from './queues';
 import {
   describeBlock,
@@ -129,7 +137,7 @@ const VERDICTS: readonly Verdict[] = ['PASS', 'REWORK', 'BLOCK'];
 interface TaskRow {
   id: string;
   status: 'running' | 'succeeded' | 'invalid_output' | 'budget_exceeded' | 'error';
-  output: { verdict?: unknown } | null;
+  output: Record<string, unknown> | null;
   error: string | null;
   created_at: Date;
 }
@@ -393,9 +401,15 @@ export class Orchestrator {
       artifactId = found.rows[0]?.id ?? null;
       if (!artifactId) return fail('error', 'a tarefa terminou sem registrar o artefato');
     }
-    const verdictValue = task.output?.verdict;
-    const verdict = VERDICTS.find((v) => v === verdictValue);
-    const outcome: StepOutcome = verdict ? { verdict } : {};
+    // O desfecho que o agente declarou (decisão do A1, status do A3, veredicto do A5) é o que o playbook ramifica.
+    const label = outputLabel(agent as OutputAgentId, task.output);
+    const verdict = VERDICTS.find((v) => v === label);
+    const message = label ? describeOutcome({ agent, label, output: task.output }) : '';
+    const outcome: StepOutcome = {
+      ...(verdict ? { verdict } : {}),
+      ...(label ? { label } : {}),
+      ...(message ? { message } : {}),
+    };
     await closeStep(tx, step.id, {
       status: 'succeeded',
       outcome,
@@ -403,7 +417,31 @@ export class Orchestrator {
       startedAt: task.created_at,
     });
     if (verdict) await this.#markAudited(tx, step.runId, verdict);
+    if (agent === 'A1') await this.#recordCategory(tx, step.runId, task.output);
     return { ...step, status: 'succeeded', outcome, outputArtifact: artifactId };
+  }
+
+  /**
+   * A categoria que o A1 identificou vai para o produto (só o orquestrador escreve `products.category`, ADR-033). A que o dono
+   * preencheu no envio nunca é trocada, e "uncategorized" não é categoria.
+   */
+  async #recordCategory(
+    tx: Tx,
+    runId: string,
+    output: Record<string, unknown> | null,
+  ): Promise<void> {
+    const product = output?.product;
+    const category =
+      typeof product === 'object' && product !== null
+        ? (product as { category?: unknown }).category
+        : undefined;
+    if (typeof category !== 'string' || category.trim() === '' || category === 'uncategorized')
+      return;
+    await tx.query(
+      `UPDATE products SET category = $2, updated_at = now()
+        WHERE id = (SELECT subject_id::uuid FROM workflow_runs WHERE id = $1) AND category IS NULL`,
+      [runId, category.trim().slice(0, 80)],
+    );
   }
 
   /** O veredicto do Auditor fecha o ciclo dos rascunhos: PASS os dá como auditados; REWORK e BLOCK, como rejeitados. */

@@ -863,7 +863,7 @@ describe('o dono manda cancelar ou repetir (run.control_requested, §11.2)', () 
 });
 
 describe('o kill switch e o SLA', () => {
-  it('no nível 3 (congelado) nada anda; abaixo disso a execução continua', async () => {
+  it('INV-014 · no nível 3 (congelado) nada anda; abaixo disso a execução continua', async () => {
     const { runId } = await startRun(rig);
     await runAgent(rig, runId);
     await raiseKillswitch(rig.pool, { level: 2, reason: 'teste', actor: 'system' });

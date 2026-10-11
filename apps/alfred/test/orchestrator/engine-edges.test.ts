@@ -204,11 +204,11 @@ trigger: { event: product.submitted }
 sla_minutes: 30
 max_cost_usd: 1.00
 steps:
-  - key: intel
+  - key: research
     kind: agent
-    agent: A1
-    stage: INTELLIGENCE
-    output: intel_brief
+    agent: A2
+    stage: RESEARCH
+    output: evidence_pack
   - key: block
     kind: terminal
     stage: BLOCKED
@@ -248,7 +248,7 @@ describe('formatos de playbook que o do repositório não usa', () => {
     });
     const { productId, runId } = await startRun(r);
     await finishStep(r, runId);
-    expect(await runOf(r, runId)).toMatchObject({ state: 'done', current_step: 'intel' });
-    expect(await stageOf(r, productId)).toBe('INTELLIGENCE');
+    expect(await runOf(r, runId)).toMatchObject({ state: 'done', current_step: 'research' });
+    expect(await stageOf(r, productId)).toBe('RESEARCH');
   });
 });

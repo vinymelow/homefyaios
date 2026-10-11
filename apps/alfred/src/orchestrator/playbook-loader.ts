@@ -14,12 +14,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { AGENT_OUTPUTS } from '@homefy/contracts/agents';
-import {
-  FUTURE_STEP_KINDS,
-  Playbook,
-  type PlaybookStep,
-  VERDICTS,
-} from '@homefy/contracts/playbook';
+import { FUTURE_STEP_KINDS, Playbook, type PlaybookStep } from '@homefy/contracts/playbook';
 import { isProposalAction, PROPOSAL_ACTION_TYPES } from '@homefy/contracts/proposals';
 import { centsToMicroUsd, parseUsd } from '@homefy/core';
 import type { Queryable } from '@homefy/db';
@@ -133,22 +128,36 @@ export function validatePlaybook(pb: Playbook): string[] {
           `${where(s.key)}: ${s.agent} produz ${registered.artifact ?? 'nenhum artefato'}, mas o passo declara output ${s.output ?? 'nenhum'}`,
         );
       }
-      if (s.branches && s.agent !== 'A5') {
+      // Quem devolve um rótulo de desfecho (decisão do A1, status do A3, veredicto do A5) é obrigado a dizer o que fazer em
+      // TODOS eles: um desfecho sem destino seria um passo em falso (o padrão seguro é parar, INV-011).
+      const labels: readonly string[] = registered?.labels ?? [];
+      if (s.branches && labels.length === 0) {
         problems.push(
-          `${where(s.key)}: só o Auditor (A5) devolve veredicto; ${s.agent} não tem ramos`,
+          `${where(s.key)}: ${s.agent} não devolve um desfecho para ramificar; tire os ramos`,
         );
       }
-      if (s.agent === 'A5' && !s.branches) {
+      for (const label of Object.keys(s.branches ?? {})) {
+        if (labels.length > 0 && !labels.includes(label)) {
+          problems.push(
+            `${where(s.key)}: ${s.agent} não devolve "${label}" (devolve: ${labels.join(', ')})`,
+          );
+        }
+      }
+      if (labels.length > 0 && !s.branches) {
         problems.push(
-          `${where(s.key)}: o passo do Auditor precisa dizer o que fazer em PASS, REWORK e BLOCK`,
+          `${where(s.key)}: o passo de ${s.agent} precisa dizer o que fazer em ${labels.join(', ')}`,
         );
       }
     }
 
     const branches = s.kind === 'agent' ? s.branches : undefined;
     if (branches) {
-      for (const verdict of VERDICTS) {
-        const branch = branches[verdict];
+      const agentLabels: readonly string[] =
+        s.kind === 'agent' && Object.hasOwn(AGENT_OUTPUTS, s.agent)
+          ? AGENT_OUTPUTS[s.agent as keyof typeof AGENT_OUTPUTS].labels
+          : [];
+      for (const verdict of agentLabels) {
+        const branch = branches[verdict as keyof typeof branches];
         if (branch === undefined) {
           problems.push(`${where(s.key)}: falta o ramo ${verdict}`);
           continue;
