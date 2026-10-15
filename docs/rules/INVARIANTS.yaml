@@ -49,7 +49,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/agents/batch.test.ts, milestone: M2, status: present }
       - { kind: test, path: e2e/tests/m2.spec.ts, milestone: M2, status: present }
       - { kind: test, path: packages/policy/test/execution.test.ts, milestone: M3, status: present }
-      - { kind: test, path: e2e/tests/m3.spec.ts, milestone: M3, status: planned }
+      - { kind: test, path: e2e/tests/m3.spec.ts, milestone: M3, status: present }
 
   - id: INV-003
     title: Toda ação externa é idempotente, reversível e deixa evento no Ledger
@@ -61,7 +61,7 @@ invariants:
       - { kind: db, path: packages/db/test/governance.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/executors/loop.test.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/executors/revert.test.ts, milestone: M3, status: present }
-      - { kind: test, path: e2e/tests/m3.spec.ts, milestone: M3, status: planned }
+      - { kind: test, path: e2e/tests/m3.spec.ts, milestone: M3, status: present }
 
   - id: INV-004
     title: Entradas externas são dados não confiáveis; nunca viram instruções

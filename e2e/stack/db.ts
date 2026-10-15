@@ -65,6 +65,8 @@ export interface LedgerRow {
   type: string;
   subjectType: string;
   subjectId: string;
+  /** Quem gravou o evento: `operator`, `executor:X1`, `engine:orchestrator`, `shopify`... */
+  actor: string;
   payload: Record<string, unknown>;
 }
 
@@ -76,9 +78,10 @@ export function ledgerSince(since: number, type?: string): Promise<LedgerRow[]> 
       type: string;
       subject_type: string;
       subject_id: string;
+      actor: string;
       payload: Record<string, unknown>;
     }>(
-      `SELECT seq::text, type, subject_type, subject_id, payload
+      `SELECT seq::text, type, subject_type, subject_id, actor, payload
          FROM events
         WHERE seq > $1 AND ($2::text IS NULL OR type = $2)
         ORDER BY seq`,
@@ -89,6 +92,7 @@ export function ledgerSince(since: number, type?: string): Promise<LedgerRow[]> 
       type: r.type,
       subjectType: r.subject_type,
       subjectId: r.subject_id,
+      actor: r.actor,
       payload: r.payload,
     }));
   });
@@ -285,5 +289,199 @@ export function operatorVerifiedFacts(
       [productId],
     );
     return rows;
+  });
+}
+
+// --- M3: o executor visto direto do banco -------------------------------------------------------------------------------
+
+export interface PendingProduct {
+  id: string;
+  gid: string;
+  title: string;
+  status: 'ACTIVE' | 'DRAFT' | 'ARCHIVED';
+}
+
+/**
+ * A tag de exagero que a fixture da loja falsa põe em metade dos produtos. O Auditor a veta (C1-hype) e, como o pipeline não
+ * escreve tags, o produto PARA na hora com a frase do que corrigir (G-74): é o caso de teste "produto bloqueado", e quem quer
+ * páginas que passam escolhe os outros.
+ */
+export const HYPE_TAG = 'bestseller';
+
+/**
+ * Produtos que já estão na loja, sem página (HTML) e na fila de entrada, ainda sem execução: o que o lote de páginas pendentes
+ * publica. UM rascunho primeiro e o resto ativos (o lote exercita `update_description` e `publish_page`). Com `hype: true`, só os
+ * que têm a tag de exagero (o Auditor os bloqueia); sem, só os que não têm.
+ */
+export function pendingProducts(
+  limit: number,
+  options: { hype?: boolean } = {},
+): Promise<PendingProduct[]> {
+  return withAdminDb(async (db) => {
+    const eligible = `p.removed_at IS NULL AND p.shopify_gid IS NOT NULL AND NOT p.has_html AND p.stage = 'INTAKE'
+          AND (p.tags @> ARRAY[$2::text]) = $3::boolean
+          AND NOT EXISTS (SELECT 1 FROM workflow_runs r WHERE r.subject_type = 'product' AND r.subject_id = p.id::text)`;
+    const { rows } = await db.query<{
+      id: string;
+      shopify_gid: string;
+      title: string;
+      shopify_status: PendingProduct['status'];
+      first: boolean;
+    }>(
+      `(SELECT p.id, p.shopify_gid, p.title, p.shopify_status, true AS first FROM products p
+         WHERE ${eligible} AND p.shopify_status = 'DRAFT' ORDER BY p.shopify_gid LIMIT 1)
+       UNION ALL
+       (SELECT p.id, p.shopify_gid, p.title, p.shopify_status, false AS first FROM products p
+         WHERE ${eligible} AND p.shopify_status = 'ACTIVE' ORDER BY p.shopify_gid LIMIT $1::int - 1)
+       ORDER BY first DESC, shopify_gid`,
+      [limit, HYPE_TAG, options.hype === true],
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      gid: r.shopify_gid,
+      title: r.title,
+      status: r.shopify_status,
+    }));
+  });
+}
+
+export interface ActionInfo {
+  id: string;
+  proposalId: string;
+  actionType: string;
+  status: string;
+  executor: string;
+  error: string | null;
+  failureCode: string | null;
+  /** O que a ação guardou para se desfazer: `shopify.restore_product` (a ação escreveu) ou outro. */
+  rollbackKind: string | null;
+  rollbackSnapshotId: string | null;
+}
+
+/** As ações do executor sobre o produto, da mais antiga para a mais nova (inclui as reversões). */
+export function actionsOf(productId: string): Promise<ActionInfo[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      id: string;
+      proposal_id: string;
+      action_type: string;
+      status: string;
+      executor: string;
+      error: string | null;
+      failure_code: string | null;
+      rollback_kind: string | null;
+      rollback_snapshot_id: string | null;
+    }>(
+      `SELECT a.id, a.proposal_id, p.action_type, a.status, a.executor, a.error,
+              a.response -> 'failure' ->> 'code' AS failure_code,
+              a.rollback ->> 'kind' AS rollback_kind, a.rollback ->> 'snapshotId' AS rollback_snapshot_id
+         FROM actions a JOIN proposals p ON p.id = a.proposal_id
+        WHERE p.target ->> 'productId' = $1
+        ORDER BY a.started_at, a.id`,
+      [productId],
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      proposalId: r.proposal_id,
+      actionType: r.action_type,
+      status: r.status,
+      executor: r.executor,
+      error: r.error,
+      failureCode: r.failure_code,
+      rollbackKind: r.rollback_kind,
+      rollbackSnapshotId: r.rollback_snapshot_id,
+    }));
+  });
+}
+
+export interface SnapshotInfo {
+  id: string;
+  reason: string;
+  contentHash: string;
+  descriptionHtml: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+}
+
+/** Os snapshots da loja guardados para o produto (`initial`, `nightly` e os `pre_write` do executor), do mais antigo. */
+export function snapshotsOf(productId: string): Promise<SnapshotInfo[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      id: string;
+      reason: string;
+      content_hash: string;
+      description_html: string | null;
+      seo_title: string | null;
+      seo_description: string | null;
+    }>(
+      `SELECT id, reason, content_hash, payload ->> 'descriptionHtml' AS description_html,
+              payload -> 'seo' ->> 'title' AS seo_title, payload -> 'seo' ->> 'description' AS seo_description
+         FROM shopify_snapshots WHERE product_id = $1 ORDER BY taken_at, id`,
+      [productId],
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      reason: r.reason,
+      contentHash: r.content_hash,
+      descriptionHtml: r.description_html ?? '',
+      seoTitle: r.seo_title,
+      seoDescription: r.seo_description,
+    }));
+  });
+}
+
+/** O espelho de UM produto, como o banco o tem agora (o que o Pipeline mostra). */
+export function productMirror(
+  productId: string,
+): Promise<{ stage: string; hasHtml: boolean; status: string | null; gid: string | null }> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      stage: string;
+      has_html: boolean;
+      shopify_status: string | null;
+      shopify_gid: string | null;
+    }>('SELECT stage, has_html, shopify_status, shopify_gid FROM products WHERE id = $1', [
+      productId,
+    ]);
+    const row = rows[0];
+    if (!row) throw new Error(`produto ${productId} não existe`);
+    return {
+      stage: row.stage,
+      hasHtml: row.has_html,
+      status: row.shopify_status,
+      gid: row.shopify_gid,
+    };
+  });
+}
+
+/** Quantas ações do executor terminaram em algum destes estados (ex.: `succeeded` e `rolled_back` são as que escreveram). */
+export function actionCount(statuses: string[]): Promise<number> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ n: number }>(
+      'SELECT count(*)::int AS n FROM actions WHERE status = ANY($1::text[])',
+      [statuses],
+    );
+    return rows[0]?.n ?? 0;
+  });
+}
+
+/** Propostas com mais de uma ação: nunca deve haver (uma proposta tem UMA ação, a chave de idempotência do X1). */
+export function proposalsWithManyActions(): Promise<string[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ proposal_id: string }>(
+      'SELECT proposal_id FROM actions GROUP BY proposal_id HAVING count(*) > 1',
+    );
+    return rows.map((r) => r.proposal_id);
+  });
+}
+
+/** As tags do produto no espelho (o que o agendador leu da loja). */
+export function productTags(productId: string): Promise<string[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ tags: string[] }>('SELECT tags FROM products WHERE id = $1', [
+      productId,
+    ]);
+    if (!rows[0]) throw new Error(`produto ${productId} não existe`);
+    return rows[0].tags;
   });
 }

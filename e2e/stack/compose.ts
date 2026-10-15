@@ -1,15 +1,33 @@
-/** A pilha de imagens (infra/compose.yml + infra/compose.e2e.yml): sobe, derruba e mexe nos serviços como um operador. */
+/**
+ * A pilha de imagens (infra/compose.yml + compose.fake.yml + compose.e2e.yml): sobe, derruba e mexe nos serviços como um
+ * operador. O `alfred-executor` sobe com a pilha (o `--wait` prova que a imagem dele inicia) e é PARADO em seguida: o spec do M3
+ * o liga, e os marcos anteriores provam o que o sistema faz sem ele.
+ */
 import { execFile, execFileSync } from 'node:child_process';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { ALFRED_PORT, ALFRED_URL, COMPOSE_PROJECT, JARVIS_PORT, POSTGRES_PORT } from './env';
+import {
+  ALFRED_PORT,
+  ALFRED_URL,
+  COMPOSE_PROJECT,
+  FAKE_SHOPIFY_PORT,
+  JARVIS_PORT,
+  POSTGRES_PORT,
+} from './env';
 import { REPO, RUN_DIR, waitUntil } from './processes';
 
 const run = promisify(execFile);
 const INFRA = join(REPO, 'infra');
 const SECRETS_DIR = join(RUN_DIR, 'secrets');
-const FILES = ['-f', join(INFRA, 'compose.yml'), '-f', join(INFRA, 'compose.e2e.yml')];
+const FILES = [
+  '-f',
+  join(INFRA, 'compose.yml'),
+  '-f',
+  join(INFRA, 'compose.fake.yml'),
+  '-f',
+  join(INFRA, 'compose.e2e.yml'),
+];
 
 /** Ambiente do `docker compose`: o do processo, mais a pasta de segredos e as portas de teste. */
 const composeEnv = (): NodeJS.ProcessEnv => ({
@@ -18,6 +36,7 @@ const composeEnv = (): NodeJS.ProcessEnv => ({
   E2E_POSTGRES_PORT: String(POSTGRES_PORT),
   E2E_ALFRED_PORT: String(ALFRED_PORT),
   E2E_JARVIS_PORT: String(JARVIS_PORT),
+  E2E_FAKE_SHOPIFY_PORT: String(FAKE_SHOPIFY_PORT),
 });
 
 const args = (rest: string[]): string[] => ['compose', '-p', COMPOSE_PROJECT, ...FILES, ...rest];
@@ -57,6 +76,9 @@ export function composeUp(): { adminUrl: string; dbName: string; shopifyClientSe
     '180',
     ...(process.env.E2E_NO_BUILD === '1' ? ['--no-build'] : ['--build']),
   ]);
+
+  // O executor subiu (a imagem inicia e conecta com o papel dele), e agora fica parado até o spec do M3 ligá-lo.
+  composeSync(['stop', 'alfred-executor']);
 
   const postgresEnv = readFileSync(join(SECRETS_DIR, 'postgres.env'), 'utf8');
   const password = /^POSTGRES_PASSWORD=(.+)$/m.exec(postgresEnv)?.[1];
@@ -99,4 +121,14 @@ export async function stopApi(): Promise<void> {
 export async function startApi(): Promise<void> {
   await composeAsync(['start', 'alfred-api']);
   await waitUntil('alfred-api', async () => (await fetch(`${ALFRED_URL}/readyz`)).ok, 60_000);
+}
+
+/** O executor liga (o `docker start` do contêiner que a pilha parou). */
+export async function startExecutorContainer(): Promise<void> {
+  await composeAsync(['start', 'alfred-executor']);
+}
+
+/** O executor para (SIGTERM, como num deploy): as propostas liberadas ficam esperando, nada se perde (INV-011). */
+export async function stopExecutorContainer(): Promise<void> {
+  await composeAsync(['stop', 'alfred-executor']);
 }

@@ -2,7 +2,9 @@
  * Pilha NATIVA (padrão; IMPLEMENTATION.md §15.1): Postgres 17 REAL (a imagem de produção, via Testcontainers, ou o
  * servidor de `TEST_DATABASE_URL`), as migrações e os papéis de verdade, a Alfred (API e agendador) como processos
  * separados (API, agendador e agentes), cada um com o seu papel de banco, e o Jarvis em BUILD DE PRODUÇÃO. Conectores
- * falsos (INV-013).
+ * falsos (INV-013), com a Shopify falsa de rede (ADR-037) que o agendador lê e que o executor lê e escreve.
+ * O executor NÃO sobe aqui: o spec do M3 o liga (e2e/stack/executor.ts). Os marcos anteriores provam o que o sistema faz sem ele
+ * (aprovar não escreve nada, INV-002).
  * É a pilha do dia a dia: sobe em segundos e não precisa de imagens.
  */
 import { execFileSync } from 'node:child_process';
@@ -14,7 +16,16 @@ import { IMAGE } from '../../packages/db/src/testing/constants';
 import { allQueueSpecs } from '../../apps/alfred/src/queues';
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import pg from 'pg';
-import { ALFRED_PORT, ALFRED_URL, ALFRED_VIA_GATE, apiEnv, JARVIS_PORT } from './env';
+import {
+  ALFRED_PORT,
+  ALFRED_URL,
+  ALFRED_VIA_GATE,
+  apiEnv,
+  FAKE_SHOPIFY_PORT,
+  FAKE_SHOPIFY_URL,
+  JARVIS_PORT,
+  SHOPIFY_CLIENT_SECRET,
+} from './env';
 import { startGate } from './gate';
 import { REPO, RUN_DIR, start, stop, waitForUrl, type Proc } from './processes';
 
@@ -65,6 +76,30 @@ export async function setupNative(): Promise<() => Promise<void>> {
     return u.toString();
   };
 
+  // --- A loja falsa (ADR-037) ---------------------------------------------------------------------------
+  // Sobe antes de quem a usa. Entrega os webhooks `products/update` ao api, assinados com o client secret desta execução.
+  const fakeShopify = start(
+    'fake-shopify',
+    NODE,
+    ['--import', 'tsx', 'apps/alfred/src/main.fake-shopify.ts'],
+    {
+      NODE_ENV: 'development',
+      ALFRED_ENV: 'local',
+      LOG_LEVEL: 'info',
+      CONNECTORS_MODE: 'fake',
+      HOST: '127.0.0.1',
+      PORT: String(FAKE_SHOPIFY_PORT),
+      FAKE_SHOPIFY_WEBHOOK_URL: ALFRED_URL,
+      FAKE_SHOPIFY_WEBHOOK_SECRET: SHOPIFY_CLIENT_SECRET(),
+    },
+  );
+  try {
+    await waitForUrl('fake-shopify', `${FAKE_SHOPIFY_URL}/healthz`, fakeShopify);
+  } catch (error) {
+    await stop(fakeShopify);
+    throw error;
+  }
+
   // --- Alfred ---------------------------------------------------------------------------------------
   const api = start(
     'alfred-api',
@@ -82,6 +117,7 @@ export async function setupNative(): Promise<() => Promise<void>> {
       LOG_LEVEL: 'info',
       CONNECTORS_MODE: 'fake',
       DATABASE_URL: roleUrl('scheduler_rw'),
+      SHOPIFY_FAKE_URL: FAKE_SHOPIFY_URL,
     },
   );
 
@@ -117,7 +153,7 @@ export async function setupNative(): Promise<() => Promise<void>> {
     join(REPO, 'apps', 'jarvis'),
   );
 
-  const procs: Proc[] = [api, scheduler, agents, jarvis];
+  const procs: Proc[] = [fakeShopify, api, scheduler, agents, jarvis];
   try {
     await waitForUrl('alfred-api', `${ALFRED_URL}/readyz`, api);
     await waitForUrl('jarvis', `http://127.0.0.1:${JARVIS_PORT}/login`, jarvis);

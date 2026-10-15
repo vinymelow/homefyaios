@@ -8,6 +8,13 @@ export const COMPOSE_PROJECT = 'homefy-e2e';
 export const POSTGRES_PORT = Number(process.env.E2E_POSTGRES_PORT ?? 55432);
 export const JARVIS_PORT = Number(process.env.E2E_JARVIS_PORT ?? 3100);
 export const ALFRED_PORT = Number(process.env.E2E_ALFRED_PORT ?? 3101);
+/**
+ * A Shopify FALSA de rede (ADR-037), a mesma loja para o agendador (que lê) e o executor (que lê e escreve). Nas duas pilhas ela
+ * escuta em 127.0.0.1 desta porta; o teste a usa para conferir o que o executor escreveu (o registro das requisições) e para
+ * editar um produto "como o dono no admin da loja".
+ */
+export const FAKE_SHOPIFY_PORT = Number(process.env.E2E_FAKE_SHOPIFY_PORT ?? 4110);
+export const FAKE_SHOPIFY_URL = `http://127.0.0.1:${FAKE_SHOPIFY_PORT}`;
 /** O navegador usa `localhost` (e não 127.0.0.1): é o que a passkey (RP ID `localhost`) e o cookie `Secure` aceitam. */
 export const JARVIS_ORIGIN = `http://localhost:${JARVIS_PORT}`;
 export const ALFRED_URL = `http://127.0.0.1:${ALFRED_PORT}`;
