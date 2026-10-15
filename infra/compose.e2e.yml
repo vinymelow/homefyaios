@@ -1,6 +1,8 @@
 # Testes de ponta a ponta contra as IMAGENS (e2e/stack, E2E_STACK=compose; IMPLEMENTATION.md §15.4, passo 6).
 # Publica as portas só em 127.0.0.1 e liga a rota de injeção de eventos de teste, que jamais existe em produção
 # (INV-017: o boot recusa essa combinação). Projeto separado (-p homefy-e2e): não toca a pilha de desenvolvimento.
+# Vai sempre com compose.fake.yml: a loja falsa de rede é onde o teste confere o que o executor escreveu (o registro das
+# requisições) e de onde edita um produto "como o dono no admin" para provar a deriva (ADR-036, ponto 7).
 services:
   postgres:
     ports: ['127.0.0.1:${E2E_POSTGRES_PORT:-55432}:5432']
@@ -11,3 +13,5 @@ services:
       JARVIS_ORIGIN: http://localhost:${E2E_JARVIS_PORT:-3100}
   jarvis:
     ports: ['127.0.0.1:${E2E_JARVIS_PORT:-3100}:3000']
+  fake-shopify:
+    ports: ['127.0.0.1:${E2E_FAKE_SHOPIFY_PORT:-4110}:4010']

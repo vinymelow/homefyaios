@@ -1,0 +1,45 @@
+# A Shopify FALSA de rede (T-306, ADR-037), só para desenvolvimento e testes: a mesma loja para o agendador (que lê) e o
+# executor (que lê e escreve), como seria a loja de verdade. Sem ela, cada processo teria a sua loja em memória e o que o
+# executor escrevesse o agendador nunca veria. Por cima de compose.yml:
+#   docker compose -f infra/compose.yml -f infra/compose.fake.yml -f infra/compose.local.yml up --build
+#
+# NUNCA entra em homologação nem produção (INV-013): `compose.prod.yml` não a inclui, o serviço só sobe com ALFRED_ENV=local e
+# CONNECTORS_MODE=fake (o boot recusa o resto), e `SHOPIFY_FAKE_URL` é recusada pela configuração com conectores reais.
+# Não fala com o banco, não guarda segredo de loja e só atende a rede interna do Compose.
+#
+# As âncoras de YAML não atravessam arquivos: o endurecimento do contêiner (somente leitura, sem capacidades) é repetido aqui,
+# e `tools/test/infra.test.ts` confere que ele continua igual ao das outras imagens.
+services:
+  fake-shopify:
+    image: ${ALFRED_IMAGE:-homefy/alfred:local}
+    build:
+      context: ..
+      dockerfile: apps/alfred/Dockerfile
+    command: ['node', 'dist/main.fake-shopify.js']
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    stop_grace_period: 15s
+    env_file: [{ path: '${SECRETS_DIR:-secrets}/fake-shopify.env' }]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4010/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 3s
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '5' }
+
+  # Quem lê ou escreve na loja só sobe depois que ela responde, e a loja avisa o alfred-api dos webhooks: ela não depende
+  # dele (entrega e segue), mas o api é quem confere a assinatura.
+  alfred-scheduler:
+    depends_on: { fake-shopify: { condition: service_healthy } }
+  alfred-executor:
+    depends_on: { fake-shopify: { condition: service_healthy } }

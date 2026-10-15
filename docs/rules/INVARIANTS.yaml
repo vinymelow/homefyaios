@@ -32,6 +32,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/connectors/shopify.writer.test.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/boot-executor.test.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/executors/imports.test.ts, milestone: M3, status: present }
+      - { kind: test, path: tools/test/infra.test.ts, milestone: M3, status: present }
 
   - id: INV-002
     title: Executores só aceitam proposta liberada pela política ou aprovada por humano
@@ -211,6 +212,7 @@ invariants:
       - { kind: test, path: e2e/tests/m1.spec.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/connectors/fake-shopify.test.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/boot-fake-shopify.test.ts, milestone: M3, status: present }
+      - { kind: test, path: tools/test/infra.test.ts, milestone: M3, status: present }
 
   - id: INV-014
     title: O kill switch nível 3 congela todo processamento

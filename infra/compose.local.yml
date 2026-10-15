@@ -1,5 +1,6 @@
 # Desenvolvimento local: o Jarvis em http://localhost:3000, só neste computador (127.0.0.1). A API não é publicada: o
-# navegador só fala com o Jarvis, que repassa /api e /auth à Alfred pela rede interna do Compose.
+# navegador só fala com o Jarvis, que repassa /api e /auth à Alfred pela rede interna do Compose. Use junto de
+# compose.fake.yml (a loja falsa de rede): `pnpm infra:up` já monta as três camadas.
 services:
   jarvis:
     ports: ['127.0.0.1:3000:3000']

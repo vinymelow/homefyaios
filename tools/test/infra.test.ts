@@ -1,9 +1,9 @@
 /**
  * A infraestrutura como código (T-009) também obedece às regras do registro de invariantes. Estes testes leem os
  * arquivos REAIS de `infra/` e das imagens e falham se alguém afrouxar uma delas:
- *   INV-001  só o executor recebe variáveis *_WRITE (hoje: nenhum processo);
+ *   INV-001  só o executor recebe variáveis *_WRITE, e só no modelo de segredos dele; o gerador local não cria nenhuma;
  *   INV-008  segredos só em modelos com <placeholders>; o gerador local nunca imprime um valor;
- *   INV-013  local usa conectores falsos;
+ *   INV-013  local usa conectores falsos, e a Shopify falsa de rede (ADR-037) não existe na produção;
  *   INV-017  a injeção de eventos de teste só existe na camada de testes de ponta a ponta;
  *   INV-024  imagens fixadas por digest, contêineres sem root e sem capacidades, banco sem porta publicada.
  */
@@ -32,7 +32,15 @@ interface Service {
 const compose = (file: string): { services: Record<string, Service> } =>
   parse(read(`infra/${file}`), { merge: true }) as { services: Record<string, Service> };
 
-const COMPOSE_FILES = ['compose.yml', 'compose.local.yml', 'compose.e2e.yml', 'compose.prod.yml'];
+const COMPOSE_FILES = [
+  'compose.yml',
+  'compose.fake.yml',
+  'compose.local.yml',
+  'compose.e2e.yml',
+  'compose.prod.yml',
+];
+/** O único arquivo que pode (e deve) ter a credencial de escrita: o modelo do executor (INV-001). */
+const EXECUTOR_EXAMPLE = 'infra/secrets/executor.env.example';
 const DOCKERFILES = ['apps/alfred/Dockerfile', 'apps/jarvis/Dockerfile'];
 const EXAMPLES = readdirSync(join(INFRA, 'secrets')).filter((f) => f.endsWith('.env.example'));
 
@@ -46,10 +54,10 @@ const hasDocker = (): boolean => {
 };
 
 describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
-  it('nenhum arquivo de infra nem Dockerfile define variável terminada em _WRITE (o executor entra no M3, com o seu arquivo)', () => {
+  it('nenhum arquivo de infra nem Dockerfile, exceto o modelo do executor, cita variável terminada em _WRITE', () => {
     const files = [
       ...COMPOSE_FILES.map((f) => `infra/${f}`),
-      ...EXAMPLES.map((f) => `infra/secrets/${f}`),
+      ...EXAMPLES.map((f) => `infra/secrets/${f}`).filter((f) => f !== EXECUTOR_EXAMPLE),
       ...DOCKERFILES,
       'infra/scripts/init-secrets.mjs',
       'infra/Caddyfile',
@@ -59,6 +67,15 @@ describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
     }
   });
 
+  it('o modelo do executor tem exatamente UMA credencial de escrita, a do app só de escrita da Shopify (Q-06)', () => {
+    const lines = read(EXECUTOR_EXAMPLE)
+      .split('\n')
+      .filter((l) => /^[A-Z][A-Z0-9_]*_WRITE=/.test(l));
+    expect(lines).toEqual(['SHOPIFY_TOKEN_WRITE=<token-de-escrita-da-shopify>']);
+    // e o token de leitura é OUTRO (um app só carregaria todos os escopos no mesmo token)
+    expect(read(EXECUTOR_EXAMPLE)).toMatch(/^SHOPIFY_TOKEN_READ=<token-de-leitura-da-shopify>$/m);
+  });
+
   it('cada processo recebe só o seu arquivo de segredos (o api não vê a senha do administrador)', () => {
     const { services } = compose('compose.yml');
     const envFiles = (name: string): string[] =>
@@ -66,6 +83,7 @@ describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
     expect(envFiles('alfred-api')).toEqual(['${SECRETS_DIR:-secrets}/api.env']);
     expect(envFiles('alfred-scheduler')).toEqual(['${SECRETS_DIR:-secrets}/scheduler.env']);
     expect(envFiles('alfred-agents')).toEqual(['${SECRETS_DIR:-secrets}/agents.env']);
+    expect(envFiles('alfred-executor')).toEqual(['${SECRETS_DIR:-secrets}/executor.env']);
     expect(envFiles('jarvis')).toEqual(['${SECRETS_DIR:-secrets}/jarvis.env']);
     expect(envFiles('migrate')).toEqual(['${SECRETS_DIR:-secrets}/migrate.env']);
     expect(envFiles('postgres')).toEqual(['${SECRETS_DIR:-secrets}/postgres.env']);
@@ -79,7 +97,7 @@ describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
         .map((l) => l.split('=')[0] as string);
 
     expect(vars('jarvis')).toEqual(['ALFRED_INTERNAL_URL']);
-    for (const name of ['api', 'scheduler', 'agents']) {
+    for (const name of ['api', 'scheduler', 'agents', 'executor']) {
       for (const v of vars(name)) {
         expect(v, `${name}.env.example`).not.toMatch(
           /^(MIGRATE_DATABASE_URL|DB_PASSWORD_|POSTGRES_)/,
@@ -87,6 +105,24 @@ describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
       }
     }
     expect(vars('scheduler')).not.toContain('SESSION_SECRET');
+    // O executor recebe a senha do papel dele, as DUAS credenciais da loja e parâmetros do laço: nada de modelo de linguagem,
+    // de sessão nem de assinatura de webhook (INV-001, §4.2).
+    expect(vars('executor')).toEqual([
+      'NODE_ENV',
+      'ALFRED_ENV',
+      'LOG_LEVEL',
+      'DATABASE_URL',
+      'TZ_STORE',
+      'TZ_OPERATOR',
+      'CONNECTORS_MODE',
+      'SHOPIFY_SHOP_DOMAIN',
+      'SHOPIFY_API_VERSION',
+      'SHOPIFY_TOKEN_READ',
+      'SHOPIFY_TOKEN_WRITE',
+    ]);
+    for (const other of ['api', 'agents', 'jarvis']) {
+      expect(vars(other), `${other}.env.example`).not.toContain('SHOPIFY_TOKEN_WRITE');
+    }
     // O alfred-agents recebe a senha do papel dele, a chave da Anthropic e parâmetros: NADA de plataforma (INV-001, §4.2).
     expect(vars('agents')).toEqual([
       'NODE_ENV',
@@ -115,6 +151,7 @@ describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
     expect(read('infra/secrets/agents.env.example')).toMatch(
       /DATABASE_URL=postgres:\/\/agents_rw:/,
     );
+    expect(read(EXECUTOR_EXAMPLE)).toMatch(/DATABASE_URL=postgres:\/\/executor_rw:/);
   });
 });
 
@@ -139,9 +176,52 @@ describe('INV-013 e INV-017 · ambientes', () => {
     const agents = read('infra/secrets/agents.env.example');
     expect(agents).toMatch(/^CONNECTORS_MODE=real$/m);
     expect(agents).toMatch(/^ALFRED_ENV=production$/m);
+    const executor = read(EXECUTOR_EXAMPLE);
+    expect(executor).toMatch(/^CONNECTORS_MODE=real$/m);
+    expect(executor).toMatch(/^ALFRED_ENV=production$/m);
     expect(read('infra/secrets/scheduler.env.example')).toMatch(
       /^HEALTHCHECKS_PING_URL=https:\/\//m,
     );
+  });
+});
+
+describe('INV-013 · a Shopify falsa de rede só em desenvolvimento e testes (ADR-037)', () => {
+  it('o serviço mora só em compose.fake.yml (o e2e só publica a porta dele): nunca na base nem na produção', () => {
+    expect(compose('compose.yml').services['fake-shopify']).toBeUndefined();
+    expect(compose('compose.prod.yml').services['fake-shopify']).toBeUndefined();
+    expect(compose('compose.local.yml').services['fake-shopify']).toBeUndefined();
+    const fake = compose('compose.fake.yml').services['fake-shopify'] as Service;
+    expect(fake.command).toEqual(['node', 'dist/main.fake-shopify.js']);
+    expect(fake.env_file).toEqual([{ path: '${SECRETS_DIR:-secrets}/fake-shopify.env' }]);
+    // a única coisa do serviço no e2e é a porta, só em 127.0.0.1
+    expect(compose('compose.e2e.yml').services['fake-shopify']).toEqual({
+      ports: ['127.0.0.1:${E2E_FAKE_SHOPIFY_PORT:-4110}:4010'],
+    });
+  });
+
+  it('quem usa a loja só sobe depois que ela responde (o scheduler lê, o executor lê e escreve)', () => {
+    const { services } = compose('compose.fake.yml');
+    for (const name of ['alfred-scheduler', 'alfred-executor']) {
+      expect(services[name]?.depends_on, name).toEqual({
+        'fake-shopify': { condition: 'service_healthy' },
+      });
+    }
+  });
+
+  it('nenhum modelo de segredo (homologação e produção) cita a loja falsa', () => {
+    for (const file of EXAMPLES) {
+      expect(read(`infra/secrets/${file}`), file).not.toMatch(/SHOPIFY_FAKE_URL|FAKE_SHOPIFY/);
+    }
+  });
+
+  it('a loja falsa tem o mesmo endurecimento das outras imagens: somente leitura, sem capacidades, sem novos privilégios', () => {
+    const base = compose('compose.yml').services['alfred-api'] as Service;
+    const fake = compose('compose.fake.yml').services['fake-shopify'] as Service;
+    expect(fake.image).toBe(base.image);
+    expect(fake.read_only).toBe(true);
+    expect(fake.cap_drop).toEqual(['ALL']);
+    expect(fake.security_opt).toEqual(['no-new-privileges:true']);
+    expect(fake.tmpfs).toEqual(base.tmpfs);
   });
 });
 
@@ -171,7 +251,14 @@ describe('INV-024 · cadeia de suprimentos e superfície mínima', () => {
 
   it('os contêineres da aplicação: sistema de arquivos só de leitura, sem capacidades, sem novos privilégios', () => {
     const { services } = compose('compose.yml');
-    for (const name of ['migrate', 'alfred-api', 'alfred-scheduler', 'alfred-agents', 'jarvis']) {
+    for (const name of [
+      'migrate',
+      'alfred-api',
+      'alfred-scheduler',
+      'alfred-agents',
+      'alfred-executor',
+      'jarvis',
+    ]) {
       const s = services[name] as Service;
       expect(s.read_only, name).toBe(true);
       expect(s.cap_drop, name).toEqual(['ALL']);
@@ -261,6 +348,8 @@ describe('infra/scripts/init-secrets.mjs', () => {
     expect(readdirSync(dir).sort()).toEqual([
       'agents.env',
       'api.env',
+      'executor.env',
+      'fake-shopify.env',
       'jarvis.env',
       'migrate.env',
       'postgres.env',
@@ -282,6 +371,7 @@ describe('infra/scripts/init-secrets.mjs', () => {
     const api = envOf(dir, 'api.env');
     const scheduler = envOf(dir, 'scheduler.env');
     const agents = envOf(dir, 'agents.env');
+    const executor = envOf(dir, 'executor.env');
 
     expect(migrate.MIGRATE_DATABASE_URL).toBe(
       `postgres://postgres:${pg.POSTGRES_PASSWORD}@postgres:5432/${pg.POSTGRES_DB}`,
@@ -294,6 +384,9 @@ describe('infra/scripts/init-secrets.mjs', () => {
     );
     expect(agents.DATABASE_URL).toBe(
       `postgres://agents_rw:${migrate.DB_PASSWORD_AGENTS_RW}@postgres:5432/${pg.POSTGRES_DB}`,
+    );
+    expect(executor.DATABASE_URL).toBe(
+      `postgres://executor_rw:${migrate.DB_PASSWORD_EXECUTOR_RW}@postgres:5432/${pg.POSTGRES_DB}`,
     );
     // Local o alfred-agents roda com os roteiros falsos: nenhuma chave de modelo é gerada.
     expect(agents).toMatchObject({ CONNECTORS_MODE: 'fake' });
@@ -312,6 +405,41 @@ describe('infra/scripts/init-secrets.mjs', () => {
     // local = conectores falsos (INV-013), sem injeção de teste (INV-017)
     expect(api).toMatchObject({ ALFRED_ENV: 'local', CONNECTORS_MODE: 'fake' });
     expect(api).not.toHaveProperty('ALLOW_TEST_INJECTION');
+  });
+
+  it('a loja falsa: o scheduler e o executor a encontram no mesmo endereço, e ela assina os webhooks com o segredo que o api confere', () => {
+    const dir = fresh();
+    run(dir);
+    const api = envOf(dir, 'api.env');
+    const fake = envOf(dir, 'fake-shopify.env');
+    const scheduler = envOf(dir, 'scheduler.env');
+    const executor = envOf(dir, 'executor.env');
+
+    expect(scheduler.SHOPIFY_FAKE_URL).toBe('http://fake-shopify:4010');
+    expect(executor.SHOPIFY_FAKE_URL).toBe(scheduler.SHOPIFY_FAKE_URL);
+    // A loja falsa assina o que entrega com o mesmo client secret que o api usa para conferir (como a Shopify faz).
+    expect(fake.FAKE_SHOPIFY_WEBHOOK_SECRET).toBe(api.SHOPIFY_CLIENT_SECRET);
+    expect(fake.FAKE_SHOPIFY_WEBHOOK_URL).toBe('http://alfred-api:3001');
+    // Só em desenvolvimento e testes (INV-013): o serviço recusa subir com qualquer outra coisa.
+    expect(fake).toMatchObject({ ALFRED_ENV: 'local', CONNECTORS_MODE: 'fake', PORT: '4010' });
+    // O client secret não vai para quem não o usa.
+    expect(scheduler).not.toHaveProperty('SHOPIFY_CLIENT_SECRET');
+    expect(executor).not.toHaveProperty('SHOPIFY_CLIENT_SECRET');
+  });
+
+  it('o executor local roda com conectores falsos: nenhuma variável de escrita, nenhuma chave de modelo, e o papel é o dele (INV-001)', () => {
+    const dir = fresh();
+    run(dir);
+    for (const file of readdirSync(dir)) {
+      for (const key of Object.keys(envOf(dir, file))) {
+        expect(key, file).not.toMatch(/_WRITE$/);
+        expect(key, file).not.toBe('ANTHROPIC_API_KEY');
+      }
+    }
+    expect(envOf(dir, 'executor.env')).toMatchObject({
+      ALFRED_ENV: 'local',
+      CONNECTORS_MODE: 'fake',
+    });
   });
 
   it('não sobrescreve o que já existe; --force recria tudo com senhas novas', () => {
@@ -360,13 +488,38 @@ describe.skipIf(!hasDocker())('docker compose config', () => {
 
   it.each([
     [['compose.yml']],
-    [['compose.yml', 'compose.local.yml']],
-    [['compose.yml', 'compose.e2e.yml']],
+    [['compose.yml', 'compose.fake.yml']],
+    [['compose.yml', 'compose.fake.yml', 'compose.local.yml']],
+    [['compose.yml', 'compose.fake.yml', 'compose.e2e.yml']],
     [['compose.yml', 'compose.prod.yml']],
   ])('%j é uma composição válida', (files) => {
     const r = config(...files);
     expect(r.stderr).toBe('');
     expect(r.status).toBe(0);
+  });
+
+  /** Os serviços que a composição entrega, como o Compose os resolve (não só o que o YAML cita). */
+  const services = (...files: string[]): string[] => {
+    const secrets = mkdtempSync(join(tmpdir(), 'homefy-compose-'));
+    dirs.push(secrets);
+    execFileSync(process.execPath, [join(INFRA, 'scripts', 'init-secrets.mjs'), '--dir', secrets]);
+    execFileSync('cp', [join(INFRA, 'secrets', 'caddy.env.example'), join(secrets, 'caddy.env')]);
+    return execFileSync(
+      'docker',
+      ['compose', ...files.flatMap((f) => ['-f', join(INFRA, f)]), 'config', '--services'],
+      { encoding: 'utf8', env: { ...process.env, SECRETS_DIR: secrets } },
+    )
+      .split('\n')
+      .filter(Boolean)
+      .sort();
+  };
+
+  it('a produção entrega o executor e NÃO entrega a Shopify falsa; o desenvolvimento entrega as duas (ADR-037)', () => {
+    const prod = services('compose.yml', 'compose.prod.yml');
+    expect(prod).toContain('alfred-executor');
+    expect(prod).not.toContain('fake-shopify');
+    const dev = services('compose.yml', 'compose.fake.yml', 'compose.local.yml');
+    expect(dev).toEqual(expect.arrayContaining(['alfred-executor', 'fake-shopify']));
   });
 
   it('existem os arquivos que o Compose referencia', () => {

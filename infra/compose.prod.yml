@@ -21,6 +21,9 @@ services:
   alfred-agents:
     restart: unless-stopped
     mem_limit: 1g
+  alfred-executor:
+    restart: unless-stopped
+    mem_limit: 512m
   jarvis:
     restart: unless-stopped
     mem_limit: 512m

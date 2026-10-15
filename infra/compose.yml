@@ -1,16 +1,21 @@
 # Composição base do Homefy AI OS (T-009, IMPLEMENTATION.md §4.4). Local, testes e produção usam estas MESMAS imagens;
 # o que muda são as camadas por cima:
+#   compose.fake.yml   a Shopify falsa de rede, a mesma loja para o scheduler e o executor (só local e CI, ADR-037)
 #   compose.local.yml  publica o Jarvis em 127.0.0.1:3000 (desenvolvimento)
 #   compose.e2e.yml    portas de teste + injeção de eventos de teste (só local e CI)
 #   compose.prod.yml   Caddy (interno e público), reinício automático e limites de recursos
 #
 # Do zero:
 #   node infra/scripts/init-secrets.mjs
-#   docker compose -f infra/compose.yml -f infra/compose.local.yml up --build
+#   docker compose -f infra/compose.yml -f infra/compose.fake.yml -f infra/compose.local.yml up --build
 #
-# Cada processo recebe SÓ os segredos dele (§4.2). Nenhum recebe credencial de escrita de plataforma: o `alfred-executor`
-# (único que terá) entra no M3. O `alfred-agents` (M2) recebe leitura e a chave da Anthropic; em modo falso (o padrão local)
-# nem a chave. A imagem é a mesma: o Claude Agent SDK só é instalado na imagem de produção dele (ADR-034, item 5).
+# Cada processo recebe SÓ os segredos dele (§4.2). O `alfred-executor` (M3) é o ÚNICO que recebe credencial de escrita de
+# plataforma (INV-001): o token do app de escrita da Shopify, num arquivo só dele. O `alfred-agents` (M2) recebe a leitura e a
+# chave da Anthropic; em modo falso (o padrão local) nem a chave. A imagem é a mesma: o Claude Agent SDK só é instalado na
+# imagem de produção dele (ADR-034, item 5).
+#
+# A Shopify falsa de rede (`fake-shopify`, ADR-037) NÃO está aqui: mora em `compose.fake.yml`, que só entra em
+# desenvolvimento e testes. Este arquivo é também a base da produção, onde a loja é a de verdade (INV-013).
 name: homefy
 
 x-alfred: &alfred
@@ -76,6 +81,14 @@ services:
     <<: *alfred
     command: ['node', 'dist/main.agents.js']
     env_file: [{ path: '${SECRETS_DIR:-secrets}/agents.env' }]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  # O executor X1 (ADR-036): o único que escreve na loja, e só o que uma proposta liberada ou aprovada manda. Conecta como
+  # executor_rw. Não roda modelo de linguagem: o boot recusa a chave da Anthropic no ambiente.
+  alfred-executor:
+    <<: *alfred
+    command: ['node', 'dist/main.executor.js']
+    env_file: [{ path: '${SECRETS_DIR:-secrets}/executor.env' }]
     depends_on: { migrate: { condition: service_completed_successfully } }
 
   jarvis:

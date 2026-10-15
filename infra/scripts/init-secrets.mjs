@@ -3,7 +3,9 @@
  * Gera segredos ALEATÓRIOS para o ambiente LOCAL e de testes (nunca para staging ou produção, que usam sops/age:
  * veja infra/secrets/README.md). Cria um arquivo .env por processo, cada um com SÓ o que aquele processo recebe
  * (IMPLEMENTATION.md §4.2): o api não vê a senha do administrador, o scheduler não vê a do api, e nenhum deles
- * recebe credencial de escrita de plataforma (INV-001).
+ * recebe credencial de escrita de plataforma (INV-001). Nem o executor, aqui: local e testes rodam com conectores falsos, e a
+ * loja falsa tem o token de escrita dela dentro do código (ADR-037); o token de escrita da loja REAL só existe no
+ * `executor.env` cifrado com sops (infra/secrets/README.md), nunca neste gerador.
  *
  *   node infra/scripts/init-secrets.mjs                    # cria infra/secrets/*.env (não sobrescreve nada)
  *   node infra/scripts/init-secrets.mjs --dir /tmp/x       # em outra pasta
@@ -40,6 +42,14 @@ const common = [
   'LOG_LEVEL=info',
 ];
 
+/** A Shopify falsa de rede (ADR-037; infra/compose.fake.yml): quem lê ou escreve na loja a encontra neste endereço. */
+const FAKE_SHOPIFY_URL = 'http://fake-shopify:4010';
+/**
+ * O client secret com que o api confere a assinatura dos webhooks da Shopify. A loja falsa assina com ESTE mesmo valor o
+ * webhook que entrega depois de uma escrita, como a Shopify faz: por isso ele entra no api.env e no fake-shopify.env.
+ */
+const shopifyClientSecret = secret(32);
+
 /** nome do arquivo → linhas. Cada processo recebe só o que usa. */
 const files = {
   'postgres.env': [
@@ -62,11 +72,32 @@ const files = {
     'WEBAUTHN_RP_ID=localhost',
     `SESSION_SECRET=${secret(48)}`,
     // Assina os webhooks da Shopify FALSA nos testes (a loja real tem o dela, cifrado com sops).
-    `SHOPIFY_CLIENT_SECRET=${secret(32)}`,
+    `SHOPIFY_CLIENT_SECRET=${shopifyClientSecret}`,
   ],
-  'scheduler.env': [...common, `DATABASE_URL=${url('scheduler_rw', password.scheduler_rw)}`],
+  'scheduler.env': [
+    ...common,
+    `DATABASE_URL=${url('scheduler_rw', password.scheduler_rw)}`,
+    `SHOPIFY_FAKE_URL=${FAKE_SHOPIFY_URL}`,
+  ],
   // O alfred-agents (M2) conecta como agents_rw. Local e nos testes roda em modo falso: não há chave da Anthropic aqui.
   'agents.env': [...common, `DATABASE_URL=${url('agents_rw', password.agents_rw)}`],
+  // O executor (M3) conecta como executor_rw e escreve na loja FALSA: nenhuma variável de escrita nasce aqui (INV-001).
+  'executor.env': [
+    ...common,
+    `DATABASE_URL=${url('executor_rw', password.executor_rw)}`,
+    `SHOPIFY_FAKE_URL=${FAKE_SHOPIFY_URL}`,
+  ],
+  // A loja falsa (infra/compose.fake.yml): escuta na rede do Compose e entrega os webhooks ao alfred-api, assinados.
+  'fake-shopify.env': [
+    'NODE_ENV=production',
+    'ALFRED_ENV=local',
+    'CONNECTORS_MODE=fake',
+    'LOG_LEVEL=info',
+    'HOST=0.0.0.0',
+    'PORT=4010',
+    'FAKE_SHOPIFY_WEBHOOK_URL=http://alfred-api:3001',
+    `FAKE_SHOPIFY_WEBHOOK_SECRET=${shopifyClientSecret}`,
+  ],
   'jarvis.env': ['ALFRED_INTERNAL_URL=http://alfred-api:3001'],
 };
 
