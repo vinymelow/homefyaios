@@ -139,7 +139,6 @@ async function inspectPreviewInSeparateTab(): Promise<void> {
 
 test.beforeAll(async ({ browser }) => {
   context = await browser.newContext();
-  if (process.env.CI) await context.tracing.start({ screenshots: true, snapshots: true });
   page = await context.newPage();
   page.on('request', (r) => requestedUrls.push(r.url()));
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
@@ -153,7 +152,6 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.afterAll(async () => {
-  if (process.env.CI) await context.tracing.stop({ path: test.info().outputPath('trace.zip') });
   await context.close();
 });
 
@@ -540,6 +538,12 @@ test('o Auditor bloqueia uma promessa de entrega: o produto vai para Bloqueado c
   await page.getByTestId('run-cancel').click();
   await page.getByTestId('run-note').fill('promessa de entrega não pode ir ao ar');
   await page.getByTestId('run-confirm').click();
+  // O clique só dispara o POST: o evento entra no Ledger quando a API responde, então espera em vez de ler de uma vez.
+  await expect
+    .poll(async () => (await ledgerSince(head, 'run.control_requested')).length, {
+      timeout: 15_000,
+    })
+    .toBe(1);
   const requested = await ledgerSince(head, 'run.control_requested');
   expect(requested).toHaveLength(1);
   expect(requested[0]?.payload).toMatchObject({

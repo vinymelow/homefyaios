@@ -52,7 +52,6 @@ const orderItems = (p: Page) =>
 
 test.beforeAll(async ({ browser }) => {
   context = await browser.newContext();
-  if (process.env.CI) await context.tracing.start({ screenshots: true, snapshots: true });
   page = await context.newPage();
   phone = await addVirtualAuthenticator(context, page);
   page.on('request', (r) => requested.push(new URL(r.url()).pathname));
@@ -66,7 +65,6 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.afterAll(async () => {
-  if (process.env.CI) await context.tracing.stop({ path: test.info().outputPath('trace.zip') });
   await context.close();
 });
 
