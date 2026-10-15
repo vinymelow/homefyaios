@@ -59,7 +59,7 @@ test.beforeAll(async ({ browser }) => {
   page.on('console', (m) => {
     // 4xx esperados (sessão ausente, confirmação forte) aparecem como "Failed to load resource": não são defeitos.
     if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) {
-      problems.push(`console: ${m.text()}`);
+      problems.push(`console: ${m.text()} [${m.location().url}]`);
     }
   });
 });

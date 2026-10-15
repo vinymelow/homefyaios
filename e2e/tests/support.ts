@@ -43,6 +43,29 @@ export async function addVirtualAuthenticator(
 }
 
 /**
+ * O Chromium registra no console "Blocked script execution in 'about:srcdoc' ..." quando algo tenta rodar código num quadro
+ * `sandbox=""`. Quem tenta aqui é a ferramenta de teste (a injeção do Playwright, do rastro ou do axe), não a página: o quadro
+ * da pré-visualização é conteúdo de terceiros sem scripts (INV-004) e a sandbox faz o trabalho dela. A mensagem aparece de
+ * forma intermitente (conforme a rodada e a versão do Chromium: já saiu só na CI, já saiu só aqui), então o console "limpo"
+ * a ignora, e o que ela poderia esconder é conferido direto por `expectPreviewsHaveNoScript`.
+ */
+export const isSandboxedFrameNoise = (text: string): boolean =>
+  text.startsWith("Blocked script execution in 'about:srcdoc'");
+
+/** Nenhum quadro de pré-visualização da tela leva script, atributo de evento ou `javascript:` no `srcdoc`, e todos são `sandbox=""`. */
+export async function expectPreviewsHaveNoScript(page: Page): Promise<void> {
+  const frames = page.getByTestId('page-preview');
+  const count = await frames.count();
+  for (let i = 0; i < count; i += 1) {
+    await expect(frames.nth(i)).toHaveAttribute('sandbox', '');
+    const srcdoc = (await frames.nth(i).getAttribute('srcdoc')) ?? '';
+    expect(srcdoc, `quadro ${i} da pré-visualização`).not.toMatch(
+      /<script\b|javascript:|<[^>]*\son[a-z]+\s*=/i,
+    );
+  }
+}
+
+/**
  * WCAG 2.2 AA (inclui contraste) nos dois temas. Cada violação sai com a regra e o seletor do elemento.
  *
  * `exclude`: seletores fora da análise. É para o `iframe sandbox=""` da pré-visualização da página: ele não roda scripts, então
@@ -57,13 +80,11 @@ export async function expectAccessible(
   try {
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme });
-      const builder = new AxeBuilder({ page }).withTags([
-        'wcag2a',
-        'wcag2aa',
-        'wcag21a',
-        'wcag21aa',
-        'wcag22aa',
-      ]);
+      // Modo legado: o axe roda só no quadro principal. Os `iframe sandbox=""` das pré-visualizações são conteúdo de terceiros,
+      // sem scripts (INV-004), e ficam fora da análise sem que o axe tente entrar neles (nem espere o prazo de cada quadro).
+      const builder = new AxeBuilder({ page })
+        .setLegacyMode(true)
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']);
       for (const selector of exclude) builder.exclude(selector);
       const { violations } = await builder.analyze();
       const found = violations.map(

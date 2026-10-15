@@ -63,7 +63,7 @@ test.beforeAll(async ({ browser }) => {
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
     if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) {
-      problems.push(`console: ${m.text()}`);
+      problems.push(`console: ${m.text()} [${m.location().url}]`);
     }
   });
   // Um aparelho novo, com o código de uso único: não depende de a passkey do M0 existir.
@@ -191,7 +191,10 @@ test('o detalhe mostra o espelho completo: pendências, as 12 variantes com esto
 });
 
 test('webhook: assinatura errada ou ausente, loja errada e tópico trocado são recusados e nada é gravado; a entrega repetida não gera segundo evento', async () => {
-  const [product] = await listProducts();
+  // A entrega válida deste teste manda o agendador sincronizar o produto, e isso termina DEPOIS da resposta, talvez já dentro
+  // dos testes seguintes (máquina lenta, CI). Por isso o produto é o ÚLTIMO da lista: os testes seguintes preparam um espelho
+  // "velho" nos primeiros, e uma sincronização atrasada deste produto nunca o corrige nem sujaria a lista de eventos deles.
+  const product = (await listProducts()).at(-1);
   const gid = (product as ProductSummary).shopifyGid as string;
   const head = await ledgerHead();
   const receipts = await webhookReceiptCount();

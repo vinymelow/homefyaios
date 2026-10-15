@@ -30,7 +30,13 @@ import {
   proposalsOf,
 } from '../stack/db';
 import { JARVIS_ORIGIN } from '../stack/env';
-import { expectAccessible, firstLoadScriptBytes, registerNewDevice } from './support';
+import {
+  expectAccessible,
+  expectPreviewsHaveNoScript,
+  firstLoadScriptBytes,
+  isSandboxedFrameNoise,
+  registerNewDevice,
+} from './support';
 
 /** Orçamento do §12.1: JavaScript da primeira carga, comprimido. */
 const FIRST_LOAD_BUDGET_BYTES = 250 * 1024;
@@ -129,9 +135,7 @@ async function inspectPreviewInSeparateTab(): Promise<void> {
     expect(h2Size).toBe('20.8px');
     // Nenhuma imagem de fornecedor foi pedida pelo navegador (o Jarvis não carrega conteúdo de terceiros).
     expect(requested.filter((u) => /supplier\.example\/img\//.test(u))).toEqual([]);
-    expect(
-      errors.filter((e) => !e.startsWith("Blocked script execution in 'about:srcdoc'")),
-    ).toEqual([]);
+    expect(errors.filter((e) => !isSandboxedFrameNoise(e))).toEqual([]);
   } finally {
     await probe.close();
   }
@@ -143,8 +147,12 @@ test.beforeAll(async ({ browser }) => {
   page.on('request', (r) => requestedUrls.push(r.url()));
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
-    if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) {
-      problems.push(`console: ${m.text()}`);
+    if (
+      m.type() === 'error' &&
+      !m.text().startsWith('Failed to load resource') &&
+      !isSandboxedFrameNoise(m.text())
+    ) {
+      problems.push(`console: ${m.text()} [${m.location().url}]`);
     }
   });
   await registerNewDevice(context, page, bootstrapCode);
@@ -321,6 +329,7 @@ test('T-213: a frase destacada e os fatos que a sustentam, numa página que roda
   // O HTML vem de conteúdo de fora: iframe com todas as restrições.
   const frame = page.getByTestId('page-preview');
   await expect(frame).toHaveAttribute('sandbox', '');
+  await expectPreviewsHaveNoScript(page);
   await inspectPreviewInSeparateTab();
 
   // As três larguras da pré-visualização.

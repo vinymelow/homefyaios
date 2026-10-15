@@ -53,7 +53,9 @@ import {
 } from '../stack/fake-shopify';
 import {
   expectAccessible,
+  expectPreviewsHaveNoScript,
   firstLoadScriptBytes,
+  isSandboxedFrameNoise,
   registerNewDevice,
   type VirtualAuthenticator,
 } from './support';
@@ -155,8 +157,12 @@ test.beforeAll(async ({ browser }) => {
   page = await context.newPage();
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
-    if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) {
-      problems.push(`console: ${m.text()}`);
+    if (
+      m.type() === 'error' &&
+      !m.text().startsWith('Failed to load resource') &&
+      !isSandboxedFrameNoise(m.text())
+    ) {
+      problems.push(`console: ${m.text()} [${m.location().url}]`);
     }
   });
   phone = await registerNewDevice(context, page, bootstrapCode);
@@ -499,10 +505,7 @@ test('aba Página: a página que a loja tinha (a última foto, com a data) ao la
   await expect(store).toBeVisible();
   await expect(store.getByTestId('store-page-taken')).toContainText('Foto de');
   // A página nova e a da loja (ou o aviso de que a loja não tinha descrição na foto): nunca um quadro com script.
-  const frames = page.getByTestId('page-preview');
-  for (let i = 0; i < (await frames.count()); i += 1) {
-    await expect(frames.nth(i)).toHaveAttribute('sandbox', '');
-  }
+  await expectPreviewsHaveNoScript(page);
   await expectAccessible(page, 'aba Página com a comparação', ['[data-testid="page-preview"]']);
 });
 
@@ -521,7 +524,10 @@ test('T-303: três reversões pelo Jarvis, com passkey, devolvem o estado EXATO 
     const dialog = page.getByTestId('revert-dialog');
     await expect(dialog).toContainText('preço, estoque, fotos, tags e tema ficam como estão');
     await expect(dialog.getByTestId('revert-force-warning')).toHaveCount(0);
-    if (entry === reverted[0]) await expectAccessible(page, 'diálogo de reverter');
+    // O axe tenta entrar nos quadros da página; os de pré-visualização são conteúdo de terceiros, sem scripts (INV-004): ficam
+    // de fora, senão o navegador registra "Blocked script execution" no console quando o quadro já está na tela.
+    if (entry === reverted[0])
+      await expectAccessible(page, 'diálogo de reverter', ['[data-testid="page-preview"]']);
     await dialog.getByTestId('revert-confirm').click();
     await expect(dialog.getByTestId('revert-done')).toBeVisible();
     await dialog.getByTestId('revert-close').click();
