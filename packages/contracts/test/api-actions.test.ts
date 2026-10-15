@@ -12,7 +12,9 @@ import {
   ProductActions,
   ProductRewriteRequest,
   ProductRewriteResponse,
+  ProductStorePage,
   REVERT_REFUSALS,
+  StorePageQuery,
 } from '../src';
 
 const ID = '0190a7b0-0000-7000-8000-000000000001';
@@ -111,5 +113,24 @@ describe('reescrever a página (G-63)', () => {
         missingUnitCost: false,
       }).stage,
     ).toBe('INTAKE');
+  });
+});
+
+describe('a página da loja num snapshot (G-71)', () => {
+  it('traz a foto, o motivo dela e o HTML; `page: null` quando não há foto; o snapshot pedido é um UUID', () => {
+    const page = {
+      snapshotId: ID,
+      reason: 'pre_write',
+      takenAt: AT,
+      html: '<p>Antes</p>',
+      seoTitle: null,
+      seoDescription: 'Uma descrição',
+    };
+    expect(ProductStorePage.parse({ page }).page).toEqual(page);
+    expect(ProductStorePage.parse({ page: null })).toEqual({ page: null });
+    expect(() => ProductStorePage.parse({ page: { ...page, reason: 'manual' } })).toThrow();
+    expect(StorePageQuery.parse({})).toEqual({});
+    expect(StorePageQuery.parse({ snapshot: ID })).toEqual({ snapshot: ID });
+    expect(() => StorePageQuery.parse({ snapshot: 'x' })).toThrow();
   });
 });

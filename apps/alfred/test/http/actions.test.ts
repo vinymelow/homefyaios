@@ -8,7 +8,12 @@
  *   T-305    um produto do catálogo em INTAKE percorre o playbook até o cartão; o mesmo produto não entra duas vezes;
  *   INV-009  cada pedido deixa evento no Ledger; INV-006 nada é apagado sem o dono saber.
  */
-import { ActionRollbackResponse, ProductActions, ProductRewriteResponse } from '@homefy/contracts';
+import {
+  ActionRollbackResponse,
+  ProductActions,
+  ProductRewriteResponse,
+  ProductStorePage,
+} from '@homefy/contracts';
 import { uuidv7 } from '@homefy/core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { normalizeHtml } from '../../src/executors/content';
@@ -130,6 +135,62 @@ describe('a aba Publicações: o que o executor fez', () => {
     const res = await get(t, `/api/products/${uuidv7()}/actions`, cookie);
     expect(res.statusCode).toBe(404);
     expect(res.json()).toMatchObject({ code: 'product.not_found' });
+  });
+});
+
+describe('a página como a loja a tinha (G-71)', () => {
+  const storePage = async (productId: string, query = '') => {
+    const res = await get(t, `/api/products/${productId}/store-page${query}`, cookie);
+    return { res, body: res.statusCode === 200 ? ProductStorePage.parse(res.json()) : null };
+  };
+
+  it('depois de uma publicação, a foto `pre_write` é o que a loja tinha um instante antes, já sanitizada', async () => {
+    const { x } = await published();
+    const { body } = await storePage(x.productId);
+    expect(body?.page).toMatchObject({ reason: 'pre_write', seoTitle: x.before.seoTitle });
+    expect(normalizeHtml(body?.page?.html ?? '')).toBe(normalizeHtml(x.before.descriptionHtml));
+    // O que o X1 escreveu NÃO está nesta foto: ela é o antes.
+    const actions = await actionsOf(x.productId);
+    expect(body?.page?.snapshotId).toBe(actions.items[0]?.snapshot?.id);
+    const pinned = await storePage(x.productId, `?snapshot=${body?.page?.snapshotId}`);
+    expect(pinned.body?.page?.snapshotId).toBe(body?.page?.snapshotId);
+  });
+
+  it('o HTML que veio da loja é dado externo: um script no snapshot nunca chega ao navegador (INV-004)', async () => {
+    const x = await ctx.propose();
+    await ctx.rig.pool.query(
+      `INSERT INTO shopify_snapshots (id, product_id, reason, payload, content_hash)
+       VALUES ($1, $2, 'nightly', $3::jsonb, 'h')`,
+      [
+        uuidv7(),
+        x.productId,
+        JSON.stringify({
+          descriptionHtml: '<p>Antes</p><script>alert(1)</script><img src="x" onerror="alert(2)">',
+          seo: { title: '  ', description: null },
+        }),
+      ],
+    );
+    const { body } = await storePage(x.productId);
+    expect(body?.page?.reason).toBe('nightly');
+    expect(body?.page?.html).toContain('Antes');
+    expect(body?.page?.html).not.toMatch(/script|onerror|alert/);
+    expect(body?.page).toMatchObject({ seoTitle: null, seoDescription: null });
+  });
+
+  it('produto sem foto: página nula; produto que não existe: 404; foto de outro produto ou id inválido: não vaza', async () => {
+    const x = await ctx.propose();
+    expect((await storePage(x.productId)).body).toEqual({ page: null });
+    const missing = await get(t, `/api/products/${uuidv7()}/store-page`, cookie);
+    expect(missing.statusCode).toBe(404);
+    const bad = await get(t, `/api/products/${x.productId}/store-page?snapshot=nao-e-uuid`, cookie);
+    expect(bad.statusCode).toBe(400);
+    const { x: other } = await published();
+    const otherSnapshot = (await storePage(other.productId)).body?.page?.snapshotId;
+    // A foto de OUTRO produto não é devolvida por este produto.
+    expect((await storePage(x.productId, `?snapshot=${otherSnapshot}`)).body).toEqual({
+      page: null,
+    });
+    expect((await get(t, `/api/products/${x.productId}/store-page`)).statusCode).toBe(401);
   });
 });
 

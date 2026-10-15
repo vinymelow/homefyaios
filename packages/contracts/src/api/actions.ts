@@ -69,3 +69,25 @@ export const ActionRollbackResponse = z.strictObject({
   force: z.boolean(),
 });
 export type ActionRollbackResponse = z.infer<typeof ActionRollbackResponse>;
+
+// --- A página como a loja a tinha (snapshot), para comparar com a nova (G-71) -------------------------
+
+export const STORE_PAGE_REASONS = ['pre_write', 'nightly', 'initial'] as const;
+export const StorePageView = z.strictObject({
+  snapshotId: Uuid,
+  /** `pre_write`: o estado exato de um instante antes de uma escrita do executor; os outros são as fotos do sincronizador. */
+  reason: z.enum(STORE_PAGE_REASONS),
+  takenAt: IsoDateTime,
+  /** Sempre passado de novo pelo sanitizador: o que veio da loja é dado externo (INV-004). */
+  html: z.string(),
+  seoTitle: z.string().nullable(),
+  seoDescription: z.string().nullable(),
+});
+export type StorePageView = z.infer<typeof StorePageView>;
+
+/** `GET /api/products/:id/store-page[?snapshot=<id>]`: a foto mais recente (ou a pedida); `null` se o produto não tem foto. */
+export const ProductStorePage = z.strictObject({ page: StorePageView.nullable() });
+export type ProductStorePage = z.infer<typeof ProductStorePage>;
+
+export const StorePageQuery = z.strictObject({ snapshot: Uuid.optional() });
+export type StorePageQuery = z.infer<typeof StorePageQuery>;
