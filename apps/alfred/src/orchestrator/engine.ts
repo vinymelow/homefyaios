@@ -193,6 +193,19 @@ export class Orchestrator {
         if (rows[0]?.run_id) await this.advance(rows[0].run_id, event.id);
         return;
       }
+      // G-70: o executor terminou a escrita, falhou ou a desfez. O evento só diz ONDE olhar: a execução que pediu a proposta relê
+      // o estado dela (`executed` fecha o passo e leva o produto a PUBLISHED; `failed` o bloqueia com o motivo que o executor registrou).
+      case 'action.succeeded':
+      case 'action.failed': {
+        const { actionId } = parsePayload(event.type, event.payload);
+        const owner = await this.#ownerOfAction(actionId);
+        // Uma reversão pedida pelo dono não tem execução de playbook: não há o que andar.
+        if (owner?.runId) await this.advance(owner.runId, event.id);
+        return;
+      }
+      case 'action.rolled_back':
+        await this.#onRolledBack(event);
+        return;
       case 'run.control_requested': {
         const result = await this.control(event);
         if (!result.applied)
@@ -448,6 +461,48 @@ export class Orchestrator {
     );
   }
 
+  /** A execução (se houver) e o estado da proposta a que uma ação pertence. */
+  async #ownerOfAction(
+    actionId: string,
+  ): Promise<{ runId: string | null; status: string } | undefined> {
+    const { rows } = await this.#pool.query<{ run_id: string | null; status: string }>(
+      `SELECT p.run_id, p.status FROM actions a JOIN proposals p ON p.id = a.proposal_id WHERE a.id = $1`,
+      [actionId],
+    );
+    return rows[0] ? { runId: rows[0].run_id, status: rows[0].status } : undefined;
+  }
+
+  /**
+   * A publicação foi revertida (a proposta original virou `rolled_back`): o produto deixa de estar no ar, mas a página continua
+   * pronta e auditada. O estágio volta de PUBLISHED a STAGED (G-70). Uma reposição automática depois de uma verificação que falhou
+   * (a proposta ficou `failed`) não passa por aqui: o produto nunca chegou a PUBLISHED.
+   */
+  async #onRolledBack(event: StoredEvent): Promise<void> {
+    const { actionId } = parsePayload('action.rolled_back', event.payload);
+    await withTransaction(this.#pool, async (tx) => {
+      const { rows } = await tx.query<{ run_id: string | null; status: string }>(
+        `SELECT p.run_id, p.status FROM actions a JOIN proposals p ON p.id = a.proposal_id WHERE a.id = $1`,
+        [actionId],
+      );
+      const owner = rows[0];
+      if (!owner?.run_id || owner.status !== 'rolled_back') return;
+      const run = await lockRun(tx, owner.run_id);
+      if (!run) return;
+      const product = await tx.query<{ stage: ProductStage }>(
+        'SELECT stage FROM products WHERE id = $1',
+        [run.subjectId],
+      );
+      if (product.rows[0]?.stage !== 'PUBLISHED') return;
+      await this.#setStage(
+        tx,
+        run,
+        'STAGED',
+        'publicação revertida: a página continua pronta e já não está no ar',
+        event.id,
+      );
+    });
+  }
+
   async #settleProposal(tx: Tx, step: StepRow): Promise<StepRow | undefined> {
     const proposalId = step.outcome?.proposalId;
     const fail = async (failure: Failure, message: string): Promise<StepRow> => {
@@ -490,9 +545,20 @@ export class Orchestrator {
         return fail('rejected', '');
       case 'expired':
         return fail('expired', '');
-      case 'failed':
+      case 'failed': {
+        // O executor registra o motivo em português na ação (`actions.error`): é ele que o dono lê no bloqueio.
+        const action = await tx.query<{ error: string | null }>(
+          'SELECT error FROM actions WHERE proposal_id = $1',
+          [proposalId],
+        );
+        const reason = action.rows[0]?.error;
+        return fail(
+          'proposal_failed',
+          reason ? `A publicação não foi concluída: ${reason}` : 'A publicação não foi concluída.',
+        );
+      }
       case 'rolled_back':
-        return fail('proposal_failed', `A proposta terminou ${status}.`);
+        return fail('proposal_failed', 'A publicação foi revertida.');
       case undefined:
         return fail('proposal_failed', 'a proposta do passo não existe mais');
       default:
@@ -533,7 +599,7 @@ export class Orchestrator {
         tx,
         run,
         step.stage,
-        `proposta ${step.action} aguardando a política (passo "${step.key}")`,
+        `proposta ${built.action} aguardando a política (passo "${step.key}")`,
         cause,
       );
       await tx.query(
@@ -545,7 +611,7 @@ export class Orchestrator {
         [
           proposalId,
           run.id,
-          step.action,
+          built.action,
           JSON.stringify(built.target),
           JSON.stringify(built.payload),
           built.rationale,
@@ -558,7 +624,7 @@ export class Orchestrator {
         type: 'proposal.created',
         subject: { type: 'proposal', id: proposalId },
         actor: 'system',
-        payload: { proposalId, actionType: step.action, risk: built.risk },
+        payload: { proposalId, actionType: built.action, risk: built.risk },
         correlationId: run.correlationId,
         causationId: cause ?? null,
       });
@@ -666,6 +732,8 @@ export class Orchestrator {
   ): Promise<
     | {
         ok: true;
+        /** A ação da proposta: a do playbook, ou a que o estado do produto na loja pede (G-69). */
+        action: ProposalActionType;
         target: unknown;
         payload: unknown;
         rationale: string;
@@ -678,11 +746,16 @@ export class Orchestrator {
       return { ok: false, detail: `A ação ${action} não tem contrato de proposta.` };
     }
     const inputs = await this.#inputsFor(tx, run.id, needs);
-    const kind: ProposalActionType = action;
-    const product = await tx.query<{ shopify_gid: string | null }>(
-      'SELECT shopify_gid FROM products WHERE id = $1',
+    const product = await tx.query<{ shopify_gid: string | null; shopify_status: string | null }>(
+      'SELECT shopify_gid, shopify_status FROM products WHERE id = $1',
       [run.subjectId],
     );
+    // G-69: o playbook fixa `shopify.publish_page`; um produto que está em RASCUNHO na loja recebe a descrição pela ação
+    // própria, de risco menor (`shopify.update_description`, nível de autonomia 2 em vez de 1, §10.2).
+    const kind: ProposalActionType =
+      action === 'shopify.publish_page' && product.rows[0]?.shopify_status === 'DRAFT'
+        ? 'shopify.update_description'
+        : action;
     const html = inputs.find((i) => i.kind === 'html');
     if (!html) return { ok: false, detail: 'Não há página (HTML) para publicar.' };
     const parts = parseProposalParts(kind, {
@@ -695,6 +768,7 @@ export class Orchestrator {
     });
     return {
       ok: true,
+      action: kind,
       ...parts,
       rationale: `Página auditada pelo Auditor (veredicto PASS) e pronta para publicar (versão ${html.version} do HTML).`,
       risk: PROPOSAL_CONTRACTS[kind].risk,
@@ -749,6 +823,14 @@ export class Orchestrator {
     });
     // Proposta executada: o playbook diz em que estágio o produto fica (o evento `page.published` é do executor, M3).
     if (after.kind === 'proposal' && after.on_executed) {
+      // O HTML que foi para a loja passa de `audited` a `published` (só esse passo existe na máquina de estados do artefato, G-70).
+      await tx.query(
+        `UPDATE artifacts SET status = 'published'
+          WHERE status = 'audited'
+            AND id IN (SELECT (payload ->> 'htmlArtifactId')::uuid FROM proposals
+                        WHERE run_id = $1 AND status = 'executed')`,
+        [run.id],
+      );
       await this.#setStage(
         tx,
         run,
