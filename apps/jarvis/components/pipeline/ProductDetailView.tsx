@@ -1,7 +1,7 @@
 'use client';
 
 import type { ProductDetail } from '@homefy/contracts';
-import { ArrowLeft, CheckCircle2, CircleAlert } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, CircleAlert, PenLine } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { actorLabel, describeEvent } from '@/lib/describe-event';
@@ -9,13 +9,17 @@ import { formatCents, formatDateTime } from '@/lib/format';
 import { FLAG_EXPLANATION, FLAG_LABEL, MACRO_LABEL, SHOPIFY_STATUS_LABEL } from '@/lib/pipeline';
 import { PRODUCT_TABS, type ProductTab } from '@/lib/product-tabs';
 import { selectIsStale, useJarvisStore } from '@/lib/store';
+import { canRewrite } from '@/lib/submit-form';
 import { ApiError } from '@/lib/api';
+import { Button } from '../ui/button';
 import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
 import { Tabs } from '../ui/tabs';
 import { ArtifactsTab } from './ArtifactsTab';
 import { FactsTab } from './FactsTab';
 import { PageTab } from './PageTab';
+import { PublicationsTab } from './PublicationsTab';
 import { useProductDetail } from './queries';
+import { RewriteDialog } from './RewriteDialog';
 import { RunsTab } from './RunsTab';
 import { StageBadge } from './StageBadge';
 
@@ -100,6 +104,7 @@ function Loaded({
   versionId: string | null;
   onTab: (tab: ProductTab) => void;
 }) {
+  const [rewriting, setRewriting] = useState(false);
   return (
     <>
       <header className="flex flex-col gap-2">
@@ -125,7 +130,20 @@ function Loaded({
             {FLAG_EXPLANATION.removed}
           </p>
         ) : null}
+        {canRewrite(product) ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Button variant="primary" data-testid="rewrite-open" onClick={() => setRewriting(true)}>
+              <PenLine aria-hidden className="size-4" />
+              Reescrever a página
+            </Button>
+            <span className="text-xs text-dim">
+              Informe o link do fornecedor e o Alfred refaz a página. Você aprova antes de qualquer
+              coisa ir para a loja.
+            </span>
+          </div>
+        ) : null}
       </header>
+      {rewriting ? <RewriteDialog product={product} onClose={() => setRewriting(false)} /> : null}
 
       <Tabs label="Seções do produto" tabs={PRODUCT_TABS} active={tab} onChange={onTab}>
         {tab === 'geral' ? (
@@ -136,6 +154,8 @@ function Loaded({
           <FactsTab productId={product.id} />
         ) : tab === 'artefatos' ? (
           <ArtifactsTab productId={product.id} />
+        ) : tab === 'publicacoes' ? (
+          <PublicationsTab productId={product.id} />
         ) : (
           <RunsTab productId={product.id} />
         )}

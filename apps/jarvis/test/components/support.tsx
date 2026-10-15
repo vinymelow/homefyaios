@@ -12,8 +12,11 @@ import {
   type OverviewResponse,
   type PipelineSummary,
   type PolicyDecisionView,
+  type ProductActionView,
   type ProductDetail,
+  type ProductStorePage,
   type ProductSummary,
+  type ProposalDetail,
   type RunStepView,
   type RunView,
   type StreamEvent,
@@ -428,5 +431,91 @@ export function runView(over: Partial<RunView> = {}): RunView {
     lastControl: null,
     steps: [runStep()],
     ...over,
+  };
+}
+
+// --- Publicação e reversão (M3) -------------------------------------------------------------------------
+
+/** Uma ação do executor numa página (a lista da aba Publicações). Por padrão: publicada, aprovada no cartão #214, com o snapshot de antes. */
+export function productAction(over: Partial<ProductActionView> = {}): ProductActionView {
+  return {
+    id: uid(),
+    proposalId: uid(),
+    kind: 'publish_page',
+    status: 'succeeded',
+    startedAt: '2026-10-10T12:00:00.000Z',
+    finishedAt: '2026-10-10T12:00:03.000Z',
+    error: null,
+    failureCode: null,
+    approvalCode: 214,
+    snapshot: { id: uid(), takenAt: '2026-10-10T11:59:59.000Z', hash: 'ab'.repeat(32) },
+    revertsActionId: null,
+    canRevert: false,
+    cannotRevertReason: null,
+    ...over,
+  };
+}
+
+/** A foto da página como a loja a tinha (o que `GET /api/products/:id/store-page` devolve). */
+export function storePage(
+  over: Partial<NonNullable<ProductStorePage['page']>> = {},
+): ProductStorePage {
+  return {
+    page: {
+      snapshotId: uid(),
+      reason: 'nightly',
+      takenAt: '2026-10-10T04:00:00.000Z',
+      html: '<h2>Página antiga da loja</h2><p>Descrição de antes.</p>',
+      seoTitle: null,
+      seoDescription: null,
+      ...over,
+    },
+  };
+}
+
+/** A proposta com a ação que o executor fez nela (o andamento da execução no cartão). */
+export function proposalDetail(over: Partial<ProposalDetail> = {}): ProposalDetail {
+  return {
+    id: uid(),
+    runId: null,
+    proposedBy: 'orchestrator',
+    actionType: 'shopify.publish_page',
+    target: {},
+    payload: {},
+    rationale: 'A página passou pelo Auditor (PASS) e está pronta para a loja.',
+    risk: 'low',
+    moneyAtRiskCents: 0,
+    status: 'executed',
+    expiresAt: '2026-10-12T10:00:00.000Z',
+    createdAt: '2026-10-10T10:00:00.000Z',
+    decisions: [],
+    approval: null,
+    action: null,
+    ...over,
+  };
+}
+
+export const proposalAction = (
+  over: Partial<NonNullable<ProposalDetail['action']>> = {},
+): NonNullable<ProposalDetail['action']> => ({
+  id: uid(),
+  executor: 'X1',
+  status: 'succeeded',
+  externalRef: 'gid://shopify/Product/8100000000001',
+  startedAt: '2026-10-10T12:00:00.000Z',
+  finishedAt: '2026-10-10T12:00:03.000Z',
+  error: null,
+  reversible: true,
+  ...over,
+});
+
+/** O jsdom ainda não implementa <dialog>.showModal()/close(): o mínimo que as telas usam (chamar em `beforeEach`). */
+export function stubDialog(): void {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
   };
 }

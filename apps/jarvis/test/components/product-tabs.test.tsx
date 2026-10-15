@@ -23,6 +23,7 @@ import {
   resetStore,
   runStep,
   runView,
+  storePage,
   uid,
 } from './support';
 
@@ -41,7 +42,7 @@ const setup = (props: Partial<Parameters<typeof ProductDetailView>[0]> = {}) => 
 const query = (url: string) => new URL(url, 'http://jarvis.test').searchParams;
 
 describe('as abas', () => {
-  it('cinco abas; a Visão geral abre primeiro e as outras NÃO buscam nada antes de abrir', async () => {
+  it('seis abas; a Visão geral abre primeiro e as outras NÃO buscam nada antes de abrir', async () => {
     const api = mockApi({ [`GET /api/products/${ID}`]: () => detail() });
     setup();
     await screen.findByTestId('detail-title');
@@ -52,6 +53,7 @@ describe('as abas', () => {
       'Página',
       'Fatos',
       'Artefatos',
+      'Publicações',
       'Execuções',
     ]);
     expect(screen.getByTestId('tab-geral')).toHaveAttribute('aria-selected', 'true');
@@ -315,7 +317,13 @@ describe('aba Página (T-213: a frase destacada e os fatos que a sustentam)', ()
     class: 'INFERENCE',
   });
 
-  function serve(over: { artifacts?: unknown[]; detail?: Record<string, unknown> } = {}) {
+  function serve(
+    over: {
+      artifacts?: unknown[];
+      detail?: Record<string, unknown>;
+      storePage?: Response | (() => Response);
+    } = {},
+  ) {
     const v2 = artifactSummary({
       id: V2,
       version: 2,
@@ -377,6 +385,10 @@ describe('aba Página (T-213: a frase destacada e os fatos que a sustentam)', ()
           ),
         ),
       [`GET /api/products/${ID}/facts`]: () => json(200, { items: [width, material] }),
+      [`GET /api/products/${ID}/store-page`]: () =>
+        typeof over.storePage === 'function'
+          ? over.storePage()
+          : (over.storePage ?? json(200, storePage())),
     });
   }
 
@@ -538,12 +550,95 @@ describe('aba Página (T-213: a frase destacada e os fatos que a sustentam)', ()
     expect(await screen.findByText('Este produto ainda não tem página')).toBeInTheDocument();
   });
 
-  it('o produto que já tem descrição na Shopify avisa que a comparação chega com a publicação', async () => {
-    serve({ detail: { hasHtml: true } });
+  it('o produto que já tem descrição na Shopify oferece a comparação, e a loja só é consultada quando o dono a abre', async () => {
+    const api = serve({ detail: { hasHtml: true } });
     setup({ initialTab: 'pagina' });
-    expect(await screen.findByTestId('page-existing-note')).toHaveTextContent(
-      'por ora nada é enviado à loja',
+
+    const note = await screen.findByTestId('page-existing-note');
+    expect(note).toHaveTextContent('Nada vai para a loja sem a sua aprovação');
+    expect(screen.getByTestId('compare-toggle')).toHaveAttribute('aria-expanded', 'false');
+    await screen.findByTestId('page-preview');
+    expect(api.to(`GET /api/products/${ID}/store-page`)).toHaveLength(0);
+    expect(screen.queryByTestId('store-page')).toBeNull();
+  });
+
+  it('produto sem descrição na loja não oferece comparação (não há página de antes)', async () => {
+    serve({ detail: { hasHtml: false } });
+    setup({ initialTab: 'pagina' });
+    await screen.findByTestId('page-preview');
+    expect(screen.queryByTestId('page-existing-note')).toBeNull();
+    expect(screen.queryByTestId('compare-toggle')).toBeNull();
+  });
+
+  it('comparar: a página da loja (da última foto, com a data) fica ao lado da nova, as duas em iframe sem scripts (G-71, INV-004)', async () => {
+    const api = serve({
+      storePage: json(200, storePage({ takenAt: '2026-10-10T04:00:00.000Z', reason: 'nightly' })),
+    });
+    const { user } = setup({ initialTab: 'pagina' });
+    await screen.findByTestId('page-preview');
+
+    await user.click(screen.getByTestId('compare-toggle'));
+    expect(screen.getByTestId('compare-toggle')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('compare-toggle')).toHaveTextContent('Esconder a página da loja');
+
+    const store = await screen.findByTestId('store-page');
+    expect(within(store).getByRole('heading', { name: 'Na loja agora' })).toBeInTheDocument();
+    const taken = await within(store).findByTestId('store-page-taken');
+    expect(taken).toHaveTextContent('Foto de');
+    expect(taken).toHaveTextContent('da conferência noturna');
+    expect(taken).toHaveTextContent('esta foto está atrasada');
+    expect(within(taken).getByText(/\d{2}\/\d{2}/)).toBeInTheDocument();
+
+    const frames = screen.getAllByTestId('page-preview') as HTMLIFrameElement[];
+    expect(frames).toHaveLength(2);
+    for (const frame of frames) expect(frame).toHaveAttribute('sandbox', '');
+    const docs = frames.map((frame) => frame.getAttribute('srcdoc') ?? '');
+    expect(docs.some((doc) => doc.includes('Página antiga da loja'))).toBe(true);
+    expect(docs.some((doc) => doc.includes('Organize a pia'))).toBe(true);
+    expect(screen.getByRole('heading', { name: /Página nova/ })).toHaveTextContent('versão 2');
+    // As frases e os fatos continuam na tela, agora abaixo das duas páginas.
+    expect(screen.getAllByTestId('phrase')).toHaveLength(3);
+    expect(api.to(`GET /api/products/${ID}/store-page`)).toHaveLength(1);
+
+    await user.click(screen.getByTestId('compare-toggle'));
+    expect(screen.queryByTestId('store-page')).toBeNull();
+    expect(screen.getAllByTestId('page-preview')).toHaveLength(1);
+  });
+
+  it('a foto veio de um instante antes de uma escrita do executor: o texto diz isso', async () => {
+    serve({ storePage: json(200, storePage({ reason: 'pre_write' })) });
+    const { user } = setup({ initialTab: 'pagina' });
+    await user.click(await screen.findByTestId('compare-toggle'));
+    expect(await screen.findByTestId('store-page-taken')).toHaveTextContent(
+      'um instante antes de uma escrita do executor',
     );
+  });
+
+  it('a loja não tinha descrição na hora da foto: diz isso em vez de mostrar um quadro vazio', async () => {
+    serve({ storePage: json(200, storePage({ html: '   ' })) });
+    const { user } = setup({ initialTab: 'pagina' });
+    await user.click(await screen.findByTestId('compare-toggle'));
+    expect(await screen.findByTestId('store-page-empty')).toHaveTextContent('não tinha descrição');
+    expect(screen.getAllByTestId('page-preview')).toHaveLength(1);
+  });
+
+  it('sem foto da loja: diz que a próxima conferência guarda uma', async () => {
+    serve({ storePage: json(200, { page: null }) });
+    const { user } = setup({ initialTab: 'pagina' });
+    await user.click(await screen.findByTestId('compare-toggle'));
+    expect(await screen.findByTestId('store-page-none')).toHaveTextContent(
+      'próxima conferência da loja guarda uma',
+    );
+  });
+
+  it('erro ao buscar a foto da loja: mensagem e tentar de novo, sem derrubar a página nova', async () => {
+    serve({ storePage: () => problem(500, 'internal', 'A foto da loja está fora do ar.') });
+    const { user } = setup({ initialTab: 'pagina' });
+    await user.click(await screen.findByTestId('compare-toggle'));
+    const store = await screen.findByTestId('store-page');
+    expect(await within(store).findByText('A foto da loja está fora do ar.')).toBeInTheDocument();
+    expect(within(store).getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
+    expect(screen.getAllByTestId('page-preview')).toHaveLength(1);
   });
 
   it('conteúdo que não é uma página (HTML): mensagem em vez de tela quebrada', async () => {

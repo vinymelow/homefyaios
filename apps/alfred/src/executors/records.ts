@@ -3,6 +3,7 @@
  * com o `afterHash` ainda vazio, e completado quando a releitura da loja confirma o que ficou lá. Quem lê esta forma (a
  * reversão, a retomada de uma ação parada) a valida: um `rollback` que não bate é "não sei desfazer", nunca um palpite.
  */
+import { ACTION_FAILURE_CODES, type ActionFailureCode } from '@homefy/contracts';
 import { z } from 'zod';
 
 export const RESTORE_KIND = 'shopify.restore_product';
@@ -40,24 +41,6 @@ export function parseRestoreRecord(value: unknown): RestoreRecord | null {
   return parsed.success ? parsed.data : null;
 }
 
-/** Por que uma ação termina `failed`: o código vai em `actions.response.failure.code`, o texto para o dono em `actions.error`. */
-export const FAILURE_CODES = [
-  'bad_proposal',
-  'no_gid',
-  'target_changed',
-  'product_missing',
-  'state_mismatch',
-  'artifact_missing',
-  'html_changed',
-  'policy_changed',
-  'killswitch',
-  'shopify_refused',
-  'shopify_error',
-  'verification_failed',
-  'rollback_failed',
-  'drift',
-  'not_revertible',
-  'snapshot_missing',
-  'stuck',
-] as const;
-export type FailureCode = (typeof FAILURE_CODES)[number];
+/** Por que uma ação termina `failed`: o código vai em `actions.response.failure.code`, o texto para o dono em `actions.error`. A lista é do contrato (o Jarvis traduz cada código). */
+export const FAILURE_CODES = ACTION_FAILURE_CODES;
+export type FailureCode = ActionFailureCode;

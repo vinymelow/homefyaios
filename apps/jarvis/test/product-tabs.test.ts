@@ -9,6 +9,12 @@ describe('abas do produto na URL', () => {
     expect(parseTab('<script>')).toBe('geral');
   });
 
+  it('a aba Publicações (M3) vem antes das Execuções e abre pela URL', () => {
+    const keys = PRODUCT_TABS.map((tab) => tab.key);
+    expect(keys).toEqual(['geral', 'pagina', 'fatos', 'artefatos', 'publicacoes', 'execucoes']);
+    expect(parseTab('publicacoes')).toBe('publicacoes');
+  });
+
   it('a versão do HTML pedida precisa ser um UUID', () => {
     const id = '0197a5c0-0000-7000-8000-000000000abc';
     expect(parseVersion(id)).toBe(id);

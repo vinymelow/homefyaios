@@ -1,6 +1,14 @@
-import { ProductSubmitRequest } from '@homefy/contracts';
+import { ProductRewriteRequest, ProductSubmitRequest } from '@homefy/contracts';
 import { describe, expect, it } from 'vitest';
-import { buildSubmitRequest, EMPTY_FIELDS, parseMoneyInput } from '../lib/submit-form';
+import {
+  buildRewriteRequest,
+  buildSubmitRequest,
+  canRewrite,
+  centsToInput,
+  EMPTY_FIELDS,
+  fieldsFromProduct,
+  parseMoneyInput,
+} from '../lib/submit-form';
 
 describe('parseMoneyInput (dinheiro vira centavos inteiros, INV-010)', () => {
   it.each([
@@ -104,5 +112,101 @@ describe('buildSubmitRequest', () => {
     const built = buildSubmitRequest({ ...EMPTY_FIELDS });
     expect(built.ok).toBe(false);
     if (!built.ok) expect(Object.keys(built.errors).sort()).toEqual(['sourceUrl', 'supplier']);
+  });
+});
+
+describe('buildRewriteRequest (reescrever a página de um produto que já está na loja, G-63)', () => {
+  it('é o mesmo formulário sem o nome: o corpo nunca leva `title`, mesmo se o campo vier preenchido', () => {
+    const built = buildRewriteRequest({ ...valid, title: 'Outro nome', unitCost: '7,45' });
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    expect(built.body).not.toHaveProperty('title');
+    expect(built.body).toMatchObject({ unitCostCents: 745, supplier: 'CJ' });
+    // O que o formulário monta é exatamente o que a rota de reescrever aceita (o mesmo contrato).
+    expect(ProductRewriteRequest.safeParse(built.body).success).toBe(true);
+  });
+
+  it('os mesmos erros de campo valem (link, fornecedor, dinheiro)', () => {
+    const built = buildRewriteRequest({ ...EMPTY_FIELDS, unitCost: 'abc' });
+    expect(built.ok).toBe(false);
+    if (!built.ok) {
+      expect(Object.keys(built.errors).sort()).toEqual(['sourceUrl', 'supplier', 'unitCost']);
+    }
+  });
+});
+
+describe('centsToInput (centavos inteiros como o dono digita, INV-010)', () => {
+  it.each([
+    [null, ''],
+    [0, '0,00'],
+    [5, '0,05'],
+    [100, '1,00'],
+    [745, '7,45'],
+    [210, '2,10'],
+    [123456, '1234,56'],
+  ])('%s vira "%s"', (cents, text) => {
+    expect(centsToInput(cents)).toBe(text);
+  });
+
+  it('o que sai volta igual quando o dono reenvia sem mexer (ida e volta sem perda)', () => {
+    for (const cents of [0, 1, 99, 100, 745, 1999, 123456, 9_999_999]) {
+      expect(parseMoneyInput(centsToInput(cents))).toEqual({ ok: true, cents });
+    }
+  });
+});
+
+describe('fieldsFromProduct (o formulário vem preenchido com o que a tela já sabe)', () => {
+  const known = {
+    sourceUrl: 'https://supplier.example/item/x',
+    market: 'US',
+    unitCostCents: 745,
+    shippingCostCents: null,
+    category: 'cozinha',
+    regulated: true,
+  };
+
+  it('traz link, mercado, custos, categoria e restrição; o fornecedor, o nome e as notas ficam vazios', () => {
+    expect(fieldsFromProduct(known)).toEqual({
+      ...EMPTY_FIELDS,
+      sourceUrl: 'https://supplier.example/item/x',
+      market: 'US',
+      unitCost: '7,45',
+      shippingCost: '',
+      category: 'cozinha',
+      regulated: true,
+    });
+  });
+
+  it('produto sem nada do dono: campos vazios, mercado do produto', () => {
+    expect(
+      fieldsFromProduct({
+        sourceUrl: null,
+        market: 'US',
+        unitCostCents: null,
+        shippingCostCents: null,
+        category: null,
+        regulated: false,
+      }),
+    ).toEqual(EMPTY_FIELDS);
+  });
+});
+
+describe('canRewrite (quando a tela oferece "Reescrever a página")', () => {
+  const inStore = { shopifyStatus: 'DRAFT', removed: false } as const;
+
+  it.each(['INTAKE', 'BLOCKED'] as const)('estágio %s e na loja: sim', (stage) => {
+    expect(canRewrite({ stage, ...inStore })).toBe(true);
+  });
+
+  it.each(['SUBMITTED', 'COPY', 'PAGE_BUILD', 'STAGED', 'PUBLISHED', 'TESTING', 'KILLED'] as const)(
+    'estágio %s: não',
+    (stage) => {
+      expect(canRewrite({ stage, ...inStore })).toBe(false);
+    },
+  );
+
+  it('produto removido da loja ou que não está nela: não', () => {
+    expect(canRewrite({ stage: 'INTAKE', shopifyStatus: 'DRAFT', removed: true })).toBe(false);
+    expect(canRewrite({ stage: 'INTAKE', shopifyStatus: null, removed: false })).toBe(false);
   });
 });

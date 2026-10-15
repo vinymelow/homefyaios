@@ -2,6 +2,7 @@
  * O formulário "Novo produto" (§13.2): a conversão dos campos digitados para o contrato `ProductSubmitRequest`. Dinheiro
  * entra como texto em dólar ("7,45" ou "7.45") e sai como centavos inteiros, sem passar por ponto flutuante (INV-010).
  */
+import type { ProductDetail } from '@homefy/contracts';
 import { parseUsd } from '@homefy/core';
 
 export type MoneyInput = { ok: true; cents: number | null } | { ok: false };
@@ -100,3 +101,52 @@ export function buildSubmitRequest(
     },
   };
 }
+
+/**
+ * O corpo do `POST /api/products/:id/rewrite` (G-63): o mesmo formulário sem o nome de trabalho, porque o produto já existe na
+ * loja e o nome continua o dela.
+ */
+export function buildRewriteRequest(
+  fields: SubmitFields,
+): { ok: true; body: Record<string, unknown> } | { ok: false; errors: FieldErrors } {
+  return buildSubmitRequest({ ...fields, title: '' });
+}
+
+/** Centavos inteiros como o dono digita ("7,45"), só com aritmética de inteiros (INV-010). */
+export function centsToInput(value: number | null): string {
+  if (value === null) return '';
+  const whole = (value - (value % 100)) / 100;
+  return `${whole},${String(value % 100).padStart(2, '0')}`;
+}
+
+/**
+ * O que a tela já sabe de um produto que está na loja, para "Reescrever a página" vir preenchido. O NOME do fornecedor não
+ * vem: o produto só guarda a ligação com ele (`hasSupplier`), e o campo `vendor` é o da Shopify, que não é o fornecedor.
+ */
+export function fieldsFromProduct(
+  product: Pick<
+    ProductDetail,
+    'sourceUrl' | 'market' | 'unitCostCents' | 'shippingCostCents' | 'category' | 'regulated'
+  >,
+): SubmitFields {
+  return {
+    ...EMPTY_FIELDS,
+    sourceUrl: product.sourceUrl ?? '',
+    market: product.market,
+    unitCost: centsToInput(product.unitCostCents),
+    shippingCost: centsToInput(product.shippingCostCents),
+    category: product.category ?? '',
+    regulated: product.regulated,
+  };
+}
+
+/**
+ * "Reescrever a página" (G-63) vale para um produto que já está na loja (e não saiu dela), na fila de entrada ou bloqueado. A
+ * Alfred confere o resto (por exemplo, uma execução ainda viva) e responde com a razão, que a tela mostra como está.
+ */
+export const canRewrite = (
+  product: Pick<ProductDetail, 'stage' | 'shopifyStatus' | 'removed'>,
+): boolean =>
+  (product.stage === 'INTAKE' || product.stage === 'BLOCKED') &&
+  product.shopifyStatus !== null &&
+  !product.removed;

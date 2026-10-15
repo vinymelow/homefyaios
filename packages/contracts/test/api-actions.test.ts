@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  ACTION_FAILURE_CODES,
   ACTION_KINDS,
   ACTION_STATUSES,
   ActionRollbackRequest,
@@ -132,5 +133,35 @@ describe('a página da loja num snapshot (G-71)', () => {
     expect(StorePageQuery.parse({})).toEqual({});
     expect(StorePageQuery.parse({ snapshot: ID })).toEqual({ snapshot: ID });
     expect(() => StorePageQuery.parse({ snapshot: 'x' })).toThrow();
+  });
+});
+
+describe('os códigos de falha do executor (lista única para o executor e o Jarvis)', () => {
+  it('não repete código e todos são identificadores estáveis em minúsculas', () => {
+    expect(new Set(ACTION_FAILURE_CODES).size).toBe(ACTION_FAILURE_CODES.length);
+    for (const code of ACTION_FAILURE_CODES) expect(code).toMatch(/^[a-z][a-z_]*$/);
+  });
+
+  it('inclui o que a tela trata de forma especial: a deriva (segunda confirmação) e a reposição que falhou', () => {
+    expect(ACTION_FAILURE_CODES).toEqual(expect.arrayContaining(['drift', 'rollback_failed']));
+  });
+
+  it('o código da ação continua texto livre: um código novo do executor não quebra a lista do Jarvis', () => {
+    const action = {
+      id: ID,
+      proposalId: ID,
+      kind: 'publish_page',
+      status: 'failed',
+      startedAt: AT,
+      finishedAt: AT,
+      error: 'x',
+      failureCode: 'um_codigo_de_uma_versao_mais_nova',
+      approvalCode: null,
+      snapshot: null,
+      revertsActionId: null,
+      canRevert: false,
+      cannotRevertReason: null,
+    };
+    expect(ProductActionView.parse(action).failureCode).toBe('um_codigo_de_uma_versao_mais_nova');
   });
 });

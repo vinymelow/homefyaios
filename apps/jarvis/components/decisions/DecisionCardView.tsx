@@ -1,7 +1,16 @@
 'use client';
 
 import type { ApprovalCard, ApprovalDecision, ApprovalDecisionResponse } from '@homefy/contracts';
-import { ArrowLeft, Fingerprint, Info } from 'lucide-react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  CircleAlert,
+  Clock,
+  Fingerprint,
+  Info,
+  Loader2,
+  Undo2,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ApiError, errorMessage } from '@/lib/api';
@@ -17,13 +26,15 @@ import {
   VIA_LABEL,
 } from '@/lib/decisions';
 import { formatDateTime } from '@/lib/format';
+import { labelOf } from '@/lib/lookup';
+import { PROGRESS_TEXT, progressOf, type ProgressState } from '@/lib/publications';
 import { selectIsStale, useJarvisStore } from '@/lib/store';
 import { RiskBadge } from '../ui/badges';
 import { Button } from '../ui/button';
 import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
 import { Countdown } from './Countdown';
 import { PolicyPanel } from './PolicyPanel';
-import { useApprovalCard, useDecideApproval } from './queries';
+import { useApprovalCard, useDecideApproval, useProposalDetail } from './queries';
 
 /** A tela de uma decisão (§13.3): o cartão inteiro e a resposta, com A, R e D no teclado. */
 export function DecisionCardView({ code }: { code: number }) {
@@ -173,9 +184,82 @@ function Loaded({
       {isOpen(card) ? (
         <AnswerPanel card={card} disabled={stale} {...handlers} />
       ) : (
-        <Answered card={card} />
+        <>
+          <Answered card={card} />
+          <ExecutionProgress card={card} />
+        </>
       )}
     </>
+  );
+}
+
+const PROGRESS_ICON = {
+  waiting: Clock,
+  running: Loader2,
+  done: CheckCircle2,
+  failed: CircleAlert,
+  reverted: Undo2,
+} as const satisfies Record<ProgressState, unknown>;
+
+/**
+ * O andamento da execução depois de a proposta ser liberada (§13.3, M3): esperando o executor, escrevendo na loja, concluída,
+ * falhou (com o motivo que o executor gravou) ou revertida. O estado vem do cartão e da ação do executor; as duas consultas
+ * se releem sozinhas com os eventos `action.*`. Quem escreve é o executor: aqui só se mostra (INV-001).
+ */
+function ExecutionProgress({ card }: { card: ApprovalCard }) {
+  const waiting = progressOf(card.status, null);
+  const detail = useProposalDetail(card.proposalId, waiting !== null);
+  if (waiting === null) return null;
+
+  const action = detail.data?.action ?? null;
+  const state = progressOf(card.status, action) ?? waiting;
+  const Icon = PROGRESS_ICON[state];
+  return (
+    <section
+      aria-labelledby="execucao"
+      data-testid="execution"
+      data-state={state}
+      className="flex flex-col gap-2"
+    >
+      <h2 id="execucao" className="text-base font-medium">
+        Execução
+      </h2>
+      <p role="status" data-testid="execution-text" className="flex items-start gap-2 text-sm">
+        <Icon
+          aria-hidden
+          className={`mt-0.5 size-4 shrink-0 ${
+            state === 'done' ? 'text-ok' : state === 'failed' ? 'text-attention' : 'text-working'
+          } ${state === 'running' ? 'animate-spin motion-reduce:animate-none' : ''}`}
+        />
+        <span>{PROGRESS_TEXT[state]}</span>
+      </p>
+      {state === 'failed' && action?.error ? (
+        <p role="alert" data-testid="execution-error" className="text-sm">
+          {action.error}
+        </p>
+      ) : null}
+      {action ? (
+        <p data-testid="execution-times" className="text-xs text-dim">
+          Começou em <span className="num">{formatDateTime(action.startedAt)}</span>
+          {action.finishedAt ? (
+            <>
+              {' '}
+              e terminou em <span className="num">{formatDateTime(action.finishedAt)}</span>
+            </>
+          ) : null}
+          .
+        </p>
+      ) : null}
+      {card.product ? (
+        <Link
+          href={`/pipeline/${card.product.id}?aba=publicacoes`}
+          data-testid="execution-link"
+          className="inline-flex w-fit items-center text-sm underline-offset-2 hover:underline pointer-coarse:min-h-11"
+        >
+          Ver na aba Publicações, com o estado de antes e o botão Reverter
+        </Link>
+      ) : null}
+    </section>
   );
 }
 
@@ -200,7 +284,7 @@ function Summary({ card }: { card: ApprovalCard }) {
         <li>
           <span className="text-dim">Seções: </span>
           {summary.sections.length > 0
-            ? summary.sections.map((section) => SECTION_LABEL[section] ?? section).join(', ')
+            ? summary.sections.map((section) => labelOf(SECTION_LABEL, section)).join(', ')
             : '—'}
         </li>
         <li>

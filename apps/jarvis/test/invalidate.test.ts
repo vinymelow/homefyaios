@@ -88,6 +88,11 @@ describe('invalidationsFor (tabela da Especificação §11.3)', () => {
     expect(keys(type, { type: 'action', id: 'a-1' })).toContain('["ads"]');
   });
 
+  it('a página no ar (page.published) relê as decisões, o Pipeline e o detalhe de todo produto (M3)', () => {
+    const k = keys('page.published', { type: 'product', id: 'p-9' });
+    expect(k).toEqual(expect.arrayContaining(['["approvals"]', '["products"]', '["product"]']));
+  });
+
   it('o catálogo sincronizado relê o Pipeline e o detalhe de TODO produto (M1)', () => {
     const k = keys('catalog.synced', { type: 'catalog', id: 'shopify:reconcile' });
     expect(k).toEqual(expect.arrayContaining(['["products"]', '["product"]']));

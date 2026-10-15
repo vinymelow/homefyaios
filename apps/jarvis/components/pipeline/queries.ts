@@ -5,14 +5,17 @@
  * `['products', …]` cobre a lista e o resumo (um evento de catálogo relê os dois); `['product', id]` é o detalhe.
  */
 import {
+  ActionRollbackResponse,
   ArtifactDetail,
   FactVerifyResponse,
   PipelineSummary,
   ProductArtifacts,
   ProductDetail,
+  ProductActions,
   ProductFacts,
   ProductPage,
   ProductRuns,
+  ProductStorePage,
   RunControlResponse,
   type ProductFilter,
   type ProductSummary,
@@ -20,6 +23,7 @@ import {
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 import { apiGet, apiPost } from '@/lib/api';
+import { withStrongConfirmation } from '@/lib/webauthn';
 
 const PAGE_SIZE = 200;
 
@@ -136,6 +140,59 @@ export function useRunControl(productId: string) {
       ),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['product', productId] });
+      void queryClient.invalidateQueries({ queryKey: ['ledger'] });
+    },
+  });
+}
+
+// --- Publicações e reversão (M3) ----------------------------------------------------------------------
+
+/** O que o executor fez no produto (aba Publicações): estado, o snapshot de antes e se dá para reverter. */
+export function useProductActions(id: string) {
+  return useQuery({
+    queryKey: ['product', id, 'actions'],
+    queryFn: () => apiGet(`${productPath(id)}/actions`, ProductActions),
+  });
+}
+
+/**
+ * A página como a loja a tinha num snapshot (já sanitizada): a mais recente, ou a pedida. `enabled: false` não busca nada (a
+ * comparação só carrega quando o dono a abre).
+ */
+export function useStorePage(productId: string, snapshotId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ['product', productId, 'store-page', snapshotId],
+    queryFn: () =>
+      apiGet(
+        `${productPath(productId)}/store-page${snapshotId ? `?snapshot=${encodeURIComponent(snapshotId)}` : ''}`,
+        ProductStorePage,
+      ),
+    enabled,
+  });
+}
+
+/**
+ * Reverter uma publicação (G-65): pede a passkey recente (a Alfred recusa sem ela e o Jarvis abre a biometria do aparelho uma
+ * vez) e CRIA a proposta de reversão; quem escreve na loja é o executor. `force` é a segunda confirmação, para a página
+ * editada na loja depois da publicação (INV-006).
+ */
+export function useRevertAction(productId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { actionId: string; force: boolean }) => {
+      const idempotencyKey = crypto.randomUUID(); // uma por pedido: repetir depois da passkey reusa a mesma
+      return withStrongConfirmation(() =>
+        apiPost(
+          `/api/actions/${encodeURIComponent(input.actionId)}/rollback`,
+          { force: input.force },
+          ActionRollbackResponse,
+          { idempotencyKey },
+        ),
+      );
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['product', productId] });
+      void queryClient.invalidateQueries({ queryKey: ['approvals'] });
       void queryClient.invalidateQueries({ queryKey: ['ledger'] });
     },
   });

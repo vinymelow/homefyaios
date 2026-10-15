@@ -11,14 +11,16 @@ import type {
   Risk,
 } from '@homefy/contracts';
 import { formatCents } from './format';
+import { labelOf } from './lookup';
 
 const ACTION_LABEL: Record<string, string> = {
   'shopify.publish_page': 'Publicar a página do produto',
   'shopify.update_description': 'Atualizar a descrição do produto',
+  'shopify.revert_page': 'Reverter a publicação da página',
 };
 
 /** O que a ação faz, na voz do cartão. Ação que o Jarvis ainda não conhece aparece pelo nome técnico, nunca escondida. */
-export const actionLabel = (type: string): string => ACTION_LABEL[type] ?? type;
+export const actionLabel = (type: string): string => labelOf(ACTION_LABEL, type);
 
 export const RISK_LABEL: Record<Risk, string> = {
   low: 'Risco baixo',
@@ -63,7 +65,7 @@ const FACT_LABEL: Record<string, string> = {
   'proposal.risk': 'Risco da proposta',
 };
 
-export const factLabel = (key: string): string => FACT_LABEL[key] ?? key;
+export const factLabel = (key: string): string => labelOf(FACT_LABEL, key);
 
 const OP_LABEL = {
   eq: 'tem de ser',
@@ -98,7 +100,7 @@ export function formatFactValue(key: string, value: PolicyFactValue): string {
     if (key === 'audit.html_bytes') return formatBytes(value);
     return String(value);
   }
-  if (key === 'audit.verdict') return VERDICT_LABEL[value] ?? value;
+  if (key === 'audit.verdict') return labelOf(VERDICT_LABEL, value);
   return value;
 }
 

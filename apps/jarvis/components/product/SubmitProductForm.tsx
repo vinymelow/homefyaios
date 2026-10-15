@@ -1,6 +1,6 @@
 'use client';
 
-import { ProductSubmitResponse } from '@homefy/contracts';
+import { ProductRewriteResponse, ProductSubmitResponse } from '@homefy/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
@@ -8,6 +8,7 @@ import { useId, useState } from 'react';
 import { apiPost, errorMessage } from '@/lib/api';
 import { selectIsStale, useJarvisStore } from '@/lib/store';
 import {
+  buildRewriteRequest,
   buildSubmitRequest,
   EMPTY_FIELDS,
   type FieldErrors,
@@ -15,15 +16,30 @@ import {
 } from '@/lib/submit-form';
 import { Button } from '../ui/button';
 
+export interface RewriteTarget {
+  productId: string;
+  /** O nome que a loja tem (a tela o mostra na confirmação; a API não o recebe: o nome continua o da loja). */
+  title: string;
+  /** O que a tela já sabe do produto (`fieldsFromProduct`). */
+  initial: SubmitFields;
+}
+
 /**
  * "Novo produto" (§13.2): a URL do fornecedor, o fornecedor, o mercado (EUA por padrão), o custo unitário, o frete, notas e
  * restrições. Sem custo unitário o envio é aceito, mas o produto fica marcado e não entra em teste de anúncio. O link, o
  * fornecedor e as notas são DADOS (INV-004): os agentes os leem como dado, nunca como instrução.
  */
-export function SubmitProductForm({ onDone }: { onDone?: () => void }) {
+export function SubmitProductForm({
+  onDone,
+  rewrite,
+}: {
+  onDone?: () => void;
+  /** Produto que JÁ está na loja (G-63): o mesmo formulário, sem o nome, que reescreve a página dele em vez de criar um produto. */
+  rewrite?: RewriteTarget;
+}) {
   const queryClient = useQueryClient();
   const stale = useJarvisStore(selectIsStale);
-  const [fields, setFields] = useState<SubmitFields>(EMPTY_FIELDS);
+  const [fields, setFields] = useState<SubmitFields>(rewrite?.initial ?? EMPTY_FIELDS);
   const [errors, setErrors] = useState<FieldErrors>({});
   const ids = {
     url: useId(),
@@ -37,10 +53,29 @@ export function SubmitProductForm({ onDone }: { onDone?: () => void }) {
   };
 
   const submit = useMutation({
-    mutationFn: (body: Record<string, unknown>) =>
-      apiPost('/api/products', body, ProductSubmitResponse),
-    onSuccess: () => {
+    mutationFn: async (body: Record<string, unknown>) => {
+      if (rewrite) {
+        const done = await apiPost(
+          `/api/products/${encodeURIComponent(rewrite.productId)}/rewrite`,
+          body,
+          ProductRewriteResponse,
+        );
+        return {
+          productId: done.productId,
+          title: rewrite.title,
+          missingUnitCost: done.missingUnitCost,
+        };
+      }
+      const done = await apiPost('/api/products', body, ProductSubmitResponse);
+      return {
+        productId: done.productId,
+        title: done.title,
+        missingUnitCost: done.missingUnitCost,
+      };
+    },
+    onSuccess: ({ productId }) => {
       void queryClient.invalidateQueries({ queryKey: ['products'] });
+      void queryClient.invalidateQueries({ queryKey: ['product', productId] });
       void queryClient.invalidateQueries({ queryKey: ['overview'] });
       void queryClient.invalidateQueries({ queryKey: ['ledger'] });
     },
@@ -56,8 +91,10 @@ export function SubmitProductForm({ onDone }: { onDone?: () => void }) {
         <p role="status" className="flex items-start gap-2 text-sm">
           <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-ok" />
           <span>
-            <strong className="font-medium">{done.title}</strong> entrou no Pipeline e já está na
-            fila do Analista de Produto.
+            <strong className="font-medium">{done.title}</strong>{' '}
+            {rewrite
+              ? 'já está na fila do Analista de Produto: a página será refeita do começo e você decide antes de qualquer coisa ir para a loja.'
+              : 'entrou no Pipeline e já está na fila do Analista de Produto.'}
           </span>
         </p>
         {done.missingUnitCost ? (
@@ -67,23 +104,31 @@ export function SubmitProductForm({ onDone }: { onDone?: () => void }) {
           </p>
         ) : null}
         <div className="flex flex-wrap gap-2">
-          <Link
-            href={`/pipeline/${done.productId}`}
-            data-testid="submit-open"
-            className="inline-flex h-10 items-center rounded-(--radius-control) border border-transparent bg-text px-4 text-sm font-medium text-bg hover:opacity-90 pointer-coarse:h-11"
-          >
-            Abrir o produto
-          </Link>
-          <Button
-            data-testid="submit-another"
-            onClick={() => {
-              submit.reset();
-              setFields(EMPTY_FIELDS);
-              setErrors({});
-            }}
-          >
-            Enviar outro
-          </Button>
+          {rewrite ? (
+            <Button variant="primary" data-testid="rewrite-close" onClick={onDone}>
+              Fechar
+            </Button>
+          ) : (
+            <>
+              <Link
+                href={`/pipeline/${done.productId}`}
+                data-testid="submit-open"
+                className="inline-flex h-10 items-center rounded-(--radius-control) border border-transparent bg-text px-4 text-sm font-medium text-bg hover:opacity-90 pointer-coarse:h-11"
+              >
+                Abrir o produto
+              </Link>
+              <Button
+                data-testid="submit-another"
+                onClick={() => {
+                  submit.reset();
+                  setFields(EMPTY_FIELDS);
+                  setErrors({});
+                }}
+              >
+                Enviar outro
+              </Button>
+            </>
+          )}
         </div>
       </div>
     );
@@ -96,7 +141,7 @@ export function SubmitProductForm({ onDone }: { onDone?: () => void }) {
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        const built = buildSubmitRequest(fields);
+        const built = rewrite ? buildRewriteRequest(fields) : buildSubmitRequest(fields);
         if (!built.ok) {
           setErrors(built.errors);
           return;
@@ -105,6 +150,12 @@ export function SubmitProductForm({ onDone }: { onDone?: () => void }) {
         submit.mutate(built.body);
       }}
     >
+      {rewrite ? (
+        <p data-testid="rewrite-intro" className="text-sm text-dim">
+          Este produto já está na loja. O link e os custos entram no produto; o nome, o preço e o
+          estado continuam os da loja, e nada vai para a loja sem a sua aprovação.
+        </p>
+      ) : null}
       <Field id={ids.url} label="Link do produto no fornecedor" error={errors.sourceUrl} required>
         <input
           id={ids.url}
@@ -169,21 +220,23 @@ export function SubmitProductForm({ onDone }: { onDone?: () => void }) {
             className={`${INPUT} num`}
           />
         </Field>
-        <Field
-          id={ids.title}
-          label="Nome de trabalho"
-          hint="Opcional. Sem ele, o nome sai do link; o Analista confirma o produto de verdade."
-          error={errors.title}
-        >
-          <input
+        {rewrite ? null : (
+          <Field
             id={ids.title}
-            data-testid="submit-title"
-            value={fields.title}
-            maxLength={200}
-            onChange={(event) => set('title', event.target.value)}
-            className={INPUT}
-          />
-        </Field>
+            label="Nome de trabalho"
+            hint="Opcional. Sem ele, o nome sai do link; o Analista confirma o produto de verdade."
+            error={errors.title}
+          >
+            <input
+              id={ids.title}
+              data-testid="submit-title"
+              value={fields.title}
+              maxLength={200}
+              onChange={(event) => set('title', event.target.value)}
+              className={INPUT}
+            />
+          </Field>
+        )}
         <Field id={ids.category} label="Categoria" error={errors.category}>
           <input
             id={ids.category}
@@ -244,7 +297,7 @@ export function SubmitProductForm({ onDone }: { onDone?: () => void }) {
           data-testid="submit-send"
           disabled={submit.isPending || stale}
         >
-          {submit.isPending ? 'Enviando…' : 'Enviar produto'}
+          {submit.isPending ? 'Enviando…' : rewrite ? 'Reescrever a página' : 'Enviar produto'}
         </Button>
         {onDone ? (
           <Button variant="ghost" onClick={onDone} disabled={submit.isPending}>

@@ -7,6 +7,7 @@ export const PRODUCT_TABS = [
   { key: 'pagina', label: 'Página' },
   { key: 'fatos', label: 'Fatos' },
   { key: 'artefatos', label: 'Artefatos' },
+  { key: 'publicacoes', label: 'Publicações' },
   { key: 'execucoes', label: 'Execuções' },
 ] as const;
 export type ProductTab = (typeof PRODUCT_TABS)[number]['key'];

@@ -5,6 +5,7 @@
  *   INV-011  sem conexão em tempo real (dados possivelmente atrasados) não se responde;
  *   INV-002  a aprovação sobre números velhos é anulada pela política (resultado "voided"), nunca executada.
  */
+import type { ApprovalCard } from '@homefy/contracts';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -17,6 +18,8 @@ import {
   mockApi,
   policyDecision,
   problem,
+  proposalAction,
+  proposalDetail,
   renderWithQuery,
   resetStore,
 } from './support';
@@ -60,6 +63,14 @@ function serve(
   let answered = false;
   const api = mockApi({
     [`GET /api/approvals/${CODE}`]: () => json(200, answered ? { ...card, ...decided } : card),
+    [`GET /api/proposals/${card.proposalId}`]: () =>
+      json(
+        200,
+        proposalDetail({
+          id: card.proposalId,
+          status: answered ? (decided.status ?? card.status) : card.status,
+        }),
+      ),
     [`POST /api/approvals/${CODE}/decision`]: () => {
       answered = true;
       return typeof answer === 'function' ? answer() : answer;
@@ -592,5 +603,165 @@ describe('ação sem resumo próprio', () => {
     await loaded();
     expect(screen.getByText(/não tem um resumo próprio/)).toBeInTheDocument();
     expect(screen.getByTestId('decision-title')).toHaveTextContent('ads.activate');
+  });
+});
+
+describe('o andamento da execução depois da decisão (M3)', () => {
+  const decidedCard = (status: ApprovalCard['status']) =>
+    approvalCard({
+      shortCode: CODE,
+      status,
+      decision: 'approve',
+      decidedVia: 'jarvis',
+      decidedAt: '2026-10-10T11:00:00.000Z',
+    });
+
+  function serveExecution(
+    card: ReturnType<typeof approvalCard>,
+    action: ReturnType<typeof proposalAction> | null,
+    proposal: Response | null = null,
+  ) {
+    return mockApi({
+      [`GET /api/approvals/${CODE}`]: () => json(200, card),
+      [`GET /api/proposals/${card.proposalId}`]: () =>
+        proposal ?? json(200, proposalDetail({ id: card.proposalId, status: card.status, action })),
+    });
+  }
+  const section = () => screen.findByTestId('execution');
+
+  it('aprovada e ainda sem ação: espera o executor (a proposta liberada ainda não começou)', async () => {
+    serveExecution(decidedCard('approved'), null);
+    setup();
+    await loaded();
+    const execution = await section();
+    expect(execution).toHaveAttribute('data-state', 'waiting');
+    expect(within(execution).getByTestId('execution-text')).toHaveTextContent(
+      'Liberada. O executor vai escrever na loja em instantes.',
+    );
+    expect(within(execution).queryByTestId('execution-times')).toBeNull();
+  });
+
+  it('executando: diz que está escrevendo e conferindo, com o início da ação', async () => {
+    serveExecution(
+      decidedCard('executing'),
+      proposalAction({ status: 'started', finishedAt: null }),
+    );
+    setup();
+    await loaded();
+    const execution = await section();
+    await waitFor(() =>
+      expect(within(execution).getByTestId('execution-times')).toBeInTheDocument(),
+    );
+    expect(execution).toHaveAttribute('data-state', 'running');
+    expect(within(execution).getByTestId('execution-text')).toHaveTextContent(
+      'Escrevendo na loja e conferindo o resultado',
+    );
+    expect(within(execution).getByTestId('execution-times')).toHaveTextContent('Começou em');
+    expect(within(execution).getByTestId('execution-times')).not.toHaveTextContent('terminou em');
+  });
+
+  it('executada: a loja ficou como a página aprovada, com o início e o fim', async () => {
+    serveExecution(decidedCard('executed'), proposalAction({ status: 'succeeded' }));
+    setup();
+    await loaded();
+    const execution = await section();
+    expect(execution).toHaveAttribute('data-state', 'done');
+    expect(within(execution).getByTestId('execution-text')).toHaveTextContent(
+      'Concluída: a loja ficou como a página aprovada.',
+    );
+    await waitFor(() =>
+      expect(within(execution).getByTestId('execution-times')).toHaveTextContent('terminou em'),
+    );
+  });
+
+  it('falhou: o motivo que o executor gravou aparece como alerta', async () => {
+    serveExecution(
+      decidedCard('failed'),
+      proposalAction({
+        status: 'failed',
+        error: 'A política mudou antes da escrita. Nada foi escrito na loja.',
+      }),
+    );
+    setup();
+    await loaded();
+    const execution = await section();
+    expect(execution).toHaveAttribute('data-state', 'failed');
+    const error = await within(execution).findByTestId('execution-error');
+    expect(error).toHaveAttribute('role', 'alert');
+    expect(error).toHaveTextContent('Nada foi escrito na loja.');
+  });
+
+  it('revertida: a loja voltou à página de antes', async () => {
+    serveExecution(decidedCard('rolled_back'), proposalAction({ status: 'rolled_back' }));
+    setup();
+    await loaded();
+    const execution = await section();
+    expect(execution).toHaveAttribute('data-state', 'reverted');
+    expect(within(execution).getByTestId('execution-text')).toHaveTextContent(
+      'Revertida: a loja voltou à página de antes.',
+    );
+  });
+
+  it('o link leva à aba Publicações do produto, onde está o estado de antes e o Reverter', async () => {
+    const card = decidedCard('executed');
+    serveExecution(card, proposalAction());
+    setup();
+    await loaded();
+    const link = await within(await section()).findByTestId('execution-link');
+    expect(link).toHaveAttribute('href', `/pipeline/${card.product!.id}?aba=publicacoes`);
+  });
+
+  it('a consulta da execução falhou: o texto do estado do cartão continua aparecendo, sem os detalhes', async () => {
+    serveExecution(
+      decidedCard('executing'),
+      null,
+      problem(500, 'internal', 'A proposta está fora do ar.'),
+    );
+    setup();
+    await loaded();
+    const execution = await section();
+    expect(execution).toHaveAttribute('data-state', 'running');
+    expect(within(execution).queryByTestId('execution-times')).toBeNull();
+    expect(within(execution).queryByTestId('execution-error')).toBeNull();
+  });
+
+  it.each(['rejected', 'denied', 'expired'] as const)(
+    'cartão %s: nada foi liberado, então não há andamento (e a proposta nem é consultada)',
+    async (status) => {
+      const card = decidedCard(status);
+      const api = serveExecution(card, null);
+      setup();
+      await loaded();
+      expect(screen.queryByTestId('execution')).toBeNull();
+      expect(api.to(`GET /api/proposals/${card.proposalId}`)).toHaveLength(0);
+    },
+  );
+
+  it('cartão que ainda espera você: sem andamento e sem consultar a proposta', async () => {
+    const card = approvalCard({ shortCode: CODE });
+    const api = serveExecution(card, null);
+    setup();
+    await loaded();
+    expect(screen.queryByTestId('execution')).toBeNull();
+    expect(api.to(`GET /api/proposals/${card.proposalId}`)).toHaveLength(0);
+  });
+
+  it('aprovar: o cartão fecha, a política libera e o andamento passa a mostrar a espera pelo executor', async () => {
+    const card = approvalCard({ shortCode: CODE });
+    const { api } = serve(card, json(200, response()), {
+      status: 'approved',
+      decision: 'approve',
+      decidedVia: 'jarvis',
+      decidedAt: '2026-10-10T12:00:00.000Z',
+    });
+    const { user } = setup();
+    await loaded();
+    expect(screen.queryByTestId('execution')).toBeNull();
+
+    await user.keyboard('a');
+    await user.click(screen.getByTestId('decision-confirm'));
+    const execution = await section();
+    expect(execution).toHaveAttribute('data-state', 'waiting');
+    expect(api.to(`GET /api/proposals/${card.proposalId}`).length).toBeGreaterThanOrEqual(1);
   });
 });

@@ -2,16 +2,17 @@
 
 import type { ArtifactSummary, FactView, PageTextRun } from '@homefy/contracts';
 import { Info, TriangleAlert } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { readHtmlContent, SECTION_LABEL } from '@/lib/artifacts';
 import { formatBytes } from '@/lib/decisions';
 import { formatDateTime } from '@/lib/format';
+import { labelOf } from '@/lib/lookup';
 import { ARTIFACT_STATUS_LABEL } from '@/lib/product-engine';
 import { FactClassBadge } from '../ui/badges';
 import { EmptyState, ErrorState, Skeleton } from '../ui/states';
 import { PagePreview } from './PagePreview';
-import { useArtifact, useProductArtifacts, useProductFacts } from './queries';
+import { useArtifact, useProductArtifacts, useProductFacts, useStorePage } from './queries';
 
 /**
  * A aba Página (§13.2): a pré-visualização da versão escolhida do HTML e, ao lado, cada frase da página com os fatos que a
@@ -30,6 +31,8 @@ export function PageTab({
 }) {
   const artifacts = useProductArtifacts(productId);
   const [picked, setPicked] = useState<string | null>(null);
+  // A página da loja só é buscada quando o dono abre a comparação.
+  const [compare, setCompare] = useState(false);
   const selectId = useId();
 
   const versions = useMemo<ArtifactSummary[]>(
@@ -81,20 +84,101 @@ export function PageTab({
         ) : null}
       </div>
       {hasShopifyHtml ? (
-        <p
+        <div
           data-testid="page-existing-note"
-          className="rounded-(--radius-control) border border-border bg-surface-2 px-3 py-2 text-sm"
+          className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-(--radius-control) border border-border bg-surface-2 px-3 py-2 text-sm"
         >
-          Este produto já tem descrição na Shopify. A comparação lado a lado com a versão atual da
-          loja entra junto com a publicação: por ora nada é enviado à loja.
-        </p>
+          <p className="min-w-0 flex-1">
+            Este produto já tem descrição na Shopify. Nada vai para a loja sem a sua aprovação, e a
+            página de antes fica guardada para você reverter.
+          </p>
+          <button
+            type="button"
+            data-testid="compare-toggle"
+            aria-expanded={compare}
+            onClick={() => setCompare((open) => !open)}
+            className="shrink-0 underline-offset-2 hover:underline pointer-coarse:min-h-11"
+          >
+            {compare ? 'Esconder a página da loja' : 'Comparar com a página da loja'}
+          </button>
+        </div>
       ) : null}
-      <Version productId={productId} artifactId={chosen.id} />
+      <Version
+        productId={productId}
+        artifactId={chosen.id}
+        store={hasShopifyHtml && compare ? <StorePage productId={productId} /> : null}
+      />
     </div>
   );
 }
 
-function Version({ productId, artifactId }: { productId: string; artifactId: string }) {
+const SNAPSHOT_REASON_TEXT = {
+  pre_write: 'tirada um instante antes de uma escrita do executor',
+  nightly: 'da conferência noturna',
+  initial: 'da primeira leitura da loja',
+} as const;
+
+/**
+ * A página como a LOJA a tinha na última foto (G-71), ao lado da nova. A foto tem data porque o espelho é conferido uma vez
+ * por dia: se alguém editou a página depois, a comparação está atrasada, e o texto diz isso. O HTML da loja é dado externo
+ * (INV-004): chega sanitizado e roda no mesmo `iframe` sem scripts da pré-visualização.
+ */
+function StorePage({ productId }: { productId: string }) {
+  const page = useStorePage(productId, null);
+  const headingId = useId();
+  return (
+    <section
+      aria-labelledby={headingId}
+      data-testid="store-page"
+      className="flex min-w-0 flex-col gap-3"
+    >
+      <h2 id={headingId} className="text-base font-medium">
+        Na loja agora
+      </h2>
+      {page.isPending ? (
+        <Skeleton className="h-96 w-full" />
+      ) : page.isError ? (
+        <ErrorState error={page.error} onRetry={() => void page.refetch()} />
+      ) : page.data.page === null ? (
+        <p data-testid="store-page-none" className="text-sm text-dim">
+          Ainda não há foto da loja para este produto. A próxima conferência da loja guarda uma.
+        </p>
+      ) : (
+        <>
+          <p data-testid="store-page-taken" className="text-sm text-dim">
+            Foto de{' '}
+            <time dateTime={page.data.page.takenAt} className="num text-text">
+              {formatDateTime(page.data.page.takenAt)}
+            </time>
+            , {SNAPSHOT_REASON_TEXT[page.data.page.reason]}. Se a página foi editada na loja depois
+            disso, esta foto está atrasada.
+          </p>
+          {page.data.page.html.trim() === '' ? (
+            <p data-testid="store-page-empty" className="text-sm text-dim">
+              A loja não tinha descrição neste produto na hora da foto.
+            </p>
+          ) : (
+            <PagePreview
+              html={page.data.page.html}
+              title="A página como a loja a tinha na última foto"
+            />
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function Version({
+  productId,
+  artifactId,
+  store,
+}: {
+  productId: string;
+  artifactId: string;
+  /** A página da loja, para ficar ao lado da nova (só quando o dono pede a comparação). */
+  store: ReactNode | null;
+}) {
   const artifact = useArtifact(productId, artifactId);
   // Com o histórico: o fato citado por uma frase pode já ter sido substituído (por exemplo, ao ser confirmado).
   const facts = useProductFacts(productId, true);
@@ -117,45 +201,62 @@ function Version({ productId, artifactId }: { productId: string; artifactId: str
     );
   }
   const runs = artifact.data.page?.textRuns ?? [];
+  const phrases = <PhrasePanel runs={runs} facts={byId} factsLoading={facts.isPending} />;
 
+  // Sem a comparação: a página nova e as frases lado a lado. Com ela: a da loja e a nova lado a lado (as duas precisam de
+  // largura para o iframe), e as frases passam para baixo, na largura inteira.
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="flex min-w-0 flex-col gap-3">
-        <PagePreview
-          html={html.html}
-          title={`Pré-visualização da página, versão ${artifact.data.version}`}
-        />
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-dim">Tamanho</dt>
-          <dd className="num">{html.bytes === null ? '—' : formatBytes(html.bytes)}</dd>
-          <dt className="text-dim">Seções</dt>
-          <dd data-testid="page-sections">
-            {html.sections.length > 0
-              ? html.sections.map((s) => SECTION_LABEL[s] ?? s).join(', ')
-              : '—'}
-          </dd>
-        </dl>
-        {html.missingAssets.length > 0 ? (
-          <div
-            data-testid="page-missing-assets"
-            className="rounded-(--radius-control) border border-border bg-surface-2 px-3 py-2 text-sm"
-          >
-            <p className="flex items-center gap-1.5 font-medium">
-              <TriangleAlert aria-hidden className="size-4 text-working" />O que faltou para a
-              página ficar completa
-            </p>
-            <ul className="mt-1 list-disc pl-5">
-              {html.missingAssets.map((asset) => (
-                <li key={asset.need}>
-                  {asset.need}
-                  {asset.why ? <span className="text-dim"> ({asset.why})</span> : null}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+    <div className="flex flex-col gap-6">
+      <div
+        className={cn(
+          'grid gap-6',
+          store ? 'md:grid-cols-2' : 'lg:grid-cols-[minmax(0,1fr)_22rem]',
+        )}
+      >
+        {store}
+        <div className="flex min-w-0 flex-col gap-3">
+          {store ? (
+            <h2 className="text-base font-medium">
+              Página nova <span className="num text-dim">(versão {artifact.data.version})</span>
+            </h2>
+          ) : null}
+          <PagePreview
+            html={html.html}
+            title={`Pré-visualização da página, versão ${artifact.data.version}`}
+          />
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <dt className="text-dim">Tamanho</dt>
+            <dd className="num">{html.bytes === null ? '—' : formatBytes(html.bytes)}</dd>
+            <dt className="text-dim">Seções</dt>
+            <dd data-testid="page-sections">
+              {html.sections.length > 0
+                ? html.sections.map((s) => labelOf(SECTION_LABEL, s)).join(', ')
+                : '—'}
+            </dd>
+          </dl>
+          {html.missingAssets.length > 0 ? (
+            <div
+              data-testid="page-missing-assets"
+              className="rounded-(--radius-control) border border-border bg-surface-2 px-3 py-2 text-sm"
+            >
+              <p className="flex items-center gap-1.5 font-medium">
+                <TriangleAlert aria-hidden className="size-4 text-working" />O que faltou para a
+                página ficar completa
+              </p>
+              <ul className="mt-1 list-disc pl-5">
+                {html.missingAssets.map((asset) => (
+                  <li key={asset.need}>
+                    {asset.need}
+                    {asset.why ? <span className="text-dim"> ({asset.why})</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+        {store ? null : phrases}
       </div>
-      <PhrasePanel runs={runs} facts={byId} factsLoading={facts.isPending} />
+      {store ? phrases : null}
     </div>
   );
 }

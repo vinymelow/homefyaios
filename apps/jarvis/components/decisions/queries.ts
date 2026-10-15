@@ -8,6 +8,7 @@ import {
   ApprovalCard,
   ApprovalDecisionResponse,
   ApprovalPage,
+  ProposalDetail,
   type ApprovalDecision,
 } from '@homefy/contracts';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -39,6 +40,19 @@ export function useApprovalCard(code: number) {
   return useQuery({
     queryKey: ['approvals', 'card', code],
     queryFn: () => apiGet(`/api/approvals/${code}`, ApprovalCard),
+  });
+}
+
+/**
+ * A proposta com a ação que o executor fez nela: o andamento da execução depois da aprovação (M3). A chave fica sob
+ * `['approvals']` de propósito: `action.started/succeeded/failed/rolled_back` e `approval.*` já releem tudo o que é de
+ * decisões, então o andamento se atualiza sozinho. `enabled: false` não busca nada (cartão que ainda espera a resposta).
+ */
+export function useProposalDetail(proposalId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['approvals', 'proposal', proposalId],
+    queryFn: () => apiGet(`/api/proposals/${encodeURIComponent(proposalId)}`, ProposalDetail),
+    enabled,
   });
 }
 

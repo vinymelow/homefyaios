@@ -27,7 +27,9 @@ const ACTOR: Record<string, string> = {
   tiktok: 'TikTok',
 };
 export const actorLabel = (actor: string): string =>
-  ACTOR[actor] ?? actor.replace(/^(agent|engine|executor):/, '');
+  Object.hasOwn(ACTOR, actor)
+    ? (ACTOR[actor] as string)
+    : actor.replace(/^(agent|engine|executor):/, '');
 
 const DECISION: Record<string, string> = {
   approve: 'aprovada',

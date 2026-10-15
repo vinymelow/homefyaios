@@ -29,6 +29,33 @@ export const REVERT_REFUSALS = [
 export const RevertRefusal = z.enum(REVERT_REFUSALS);
 export type RevertRefusal = z.infer<typeof RevertRefusal>;
 
+/**
+ * Por que uma ação do executor termina `failed` (`actions.response.failure.code`; IMPLEMENTATION.md §10.1). O executor e o Jarvis
+ * usam ESTA lista: o texto para o dono de cada código mora no Jarvis (`Record<ActionFailureCode, string>`), então um código novo
+ * sem texto não passa no typecheck. O campo `failureCode` das ações continua sendo texto livre: uma versão mais nova do
+ * executor pode emitir um código que esta tela ainda não conhece, e ela o mostra como está.
+ */
+export const ACTION_FAILURE_CODES = [
+  'bad_proposal',
+  'no_gid',
+  'target_changed',
+  'product_missing',
+  'state_mismatch',
+  'artifact_missing',
+  'html_changed',
+  'policy_changed',
+  'killswitch',
+  'shopify_refused',
+  'shopify_error',
+  'verification_failed',
+  'rollback_failed',
+  'drift',
+  'not_revertible',
+  'snapshot_missing',
+  'stuck',
+] as const;
+export type ActionFailureCode = (typeof ACTION_FAILURE_CODES)[number];
+
 export const ProductActionView = z.strictObject({
   id: Uuid,
   proposalId: Uuid,

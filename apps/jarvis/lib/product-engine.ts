@@ -3,6 +3,7 @@
  * Quem anda a execução é o orquestrador; aqui só se traduz para a tela o que a API devolve.
  */
 import type { AgentId, RunControlRefusal } from '@homefy/contracts';
+import { labelOf } from './lookup';
 
 export const AGENT_LABEL: Record<AgentId, string> = {
   A0: 'Alfred (chefe de gabinete)',
@@ -43,7 +44,7 @@ const FAILURE_LABEL: Record<string, string> = {
   rejected: 'Rejeitada por você',
   expired: 'Venceu sem resposta',
 };
-export const failureLabel = (code: string): string => FAILURE_LABEL[code] ?? code;
+export const failureLabel = (code: string): string => labelOf(FAILURE_LABEL, code);
 
 export const ARTIFACT_KIND_LABEL = {
   intel_brief: 'Relatório de inteligência',
