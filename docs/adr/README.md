@@ -44,3 +44,5 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [036](ADR-036-executor-x1-laco-reavaliacao-snapshot-e-reversao.md) | O executor X1: laço de sete etapas, reavaliação no instante, snapshot e reversão | Proposta |
 | [037](ADR-037-shopify-falsa-como-servico-de-rede.md) | A Shopify falsa como serviço de rede | Proposta |
 | [038](ADR-038-claude-ads-adaptado-fixado-e-nunca-executado.md) | claude-ads adaptado, fixado e nunca executado | Proposta |
+| [039](ADR-039-canais-com-o-dono-caixa-de-entrada-e-saida-x3-e-planejador-de-cartoes.md) | Canais com o dono: caixa de entrada e de saída, X3 no executor e planejador de cartões | Proposta |
+| [040](ADR-040-voz-sessao-criada-no-servidor-token-por-chamada-e-decisao-com-prova-de-fala.md) | Voz: sessão criada no servidor, token por chamada e decisão com prova de fala | Proposta |

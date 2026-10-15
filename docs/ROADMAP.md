@@ -21,7 +21,7 @@ Ordem de leitura do estado atual: seção 2 (marcos), seção 3 (tickets), seç�
 | **M1** Catálogo | Leitura da Shopify, webhooks com HMAC, reconciliação noturna, tela Pipeline | Jarvis lista os 68 produtos com as pendências corretas e a reconciliação dá diferença zero | **Aceito** | Depende do app de leitura na loja real, do segredo no cofre e do DNS (você); a contagem real de páginas sem HTML só existe aí |
 | **M2** Product Engine | Agentes A1 a A5, orquestrador, política, telas Pipeline e Decisões | 10 produtos reescritos em rascunho, ≥ 90% com Auditor PASS em até 2 rodadas, < 10 min do dono por produto, nenhum claim sem fato | **Aceito** (sem a medida do seu tempo, que só existe no real) | Depende da chave da Anthropic com limite mensal e da rodada real do T-214 (10 produtos do catálogo, nota do avaliador); os "< 10 min por produto" só se medem com você decidindo |
 | **M3** Publicação | Executor X1 com snapshot e reversão | Páginas pendentes publicadas, 3 reversões testadas, nenhum arquivo de tema alterado | **Aceito** (contra a Shopify falsa de rede; nenhuma página foi enviada à loja real) | Depende do app de escrita (Q-06), da dev store (T-302) e da sua aprovação em lotes de 5 (T-304); só aí se vê como a Shopify de verdade reformata e responde |
-| **M4** WhatsApp e voz | Cartões de decisão, briefing, kill switch por mensagem e por voz | 10 decisões reais só pelo celular; `PARAR` congela os executores em < 10 s | A fazer | A fazer |
+| **M4** WhatsApp e voz | Cartões de decisão, briefing, kill switch por mensagem e por voz | 10 decisões reais só pelo celular; `PARAR` congela os executores em < 10 s | Em andamento | A fazer |
 | **M5** Criativos UGC | A6, X5, checagens automáticas, revisão por amostragem, bake-off | 30 vídeos para 2 produtos, ≥ 70% passam nas checagens, custo médio por vídeo aprovado medido | A fazer | A fazer |
 | **M6** Anúncios (sombra) | X2 (Meta, tudo pausado), métricas, E1 e E2 propondo sem executar | 14 dias com ≥ 80% de concordância e zero violação de limite | A fazer | A fazer |
 | **M7** Autonomia limitada | L3 para pausar e ajustar orçamento dentro dos tetos; Klaviyo; retro semanal | 30 dias sem incidente de gasto; kill switch testado toda semana | A fazer | A fazer |
@@ -112,11 +112,29 @@ T-101 a T-105: o leitor, o sincronizador, os webhooks, a reconciliação noturna
 
 **Falta o que só o dono tem** (§4): o app de escrita da Shopify com `write_products` (Q-06) e uma dev store, para as dez escritas reais do T-302; a consulta jurídica de privacidade (P6); a cópia de segurança restaurada; o alerta do healthchecks.io testado; o kill switch acionado pelos três canais (go-live §19.1); as decisões Q-09 e Q-10; e a sua aprovação, em lotes de cinco, para publicar as páginas pendentes (T-304). **Nenhuma página foi enviada à Shopify nesta construção.**
 
-### M4 a M8 — tickets principais
+### M4 — WhatsApp e voz
 
-Detalhados quando o marco anterior estiver aceito em falso (Especificação §18.5):
+Conceito: ADR-039 (canais com o dono) e ADR-040 (voz), reconciliações G-76 a G-91, pergunta ao dono no Q-12. Tudo é construído contra a Evolution e a Ultravox falsas; nada toca o seu número, o WhatsApp real nem a chave da Ultravox.
 
-- **M4:** conector Evolution (envio e webhook), parser de comandos, cartões com cota e horário silencioso, briefing 08:30 e 20:00, chamadas Ultravox, ferramentas de voz com token por chamada, `VoiceButton` e `HudCore` completos.
+| ID | Ticket | Depende de | Aceito quando | Status |
+| --- | --- | --- | --- | --- |
+| T-401 | Analisador de comandos do WhatsApp (puro, `channels/whatsapp/parser.ts`) e os contratos de canais e voz | M3 | 100% de ramificações; `1`, `1 214`, `aprovar 214`, `CARTAO 214`, `STATUS`, `CUSTOS`, `PRODUTO <link> <notas>`, `SEM ESCALA`, `PAUSAR ANUNCIOS`, `PARAR`, `RETOMAR`; maiúsculas, acentos e `#` tolerados; texto livre não vira comando | A fazer |
+| T-402 | Conector Evolution (envio, webhook, conexão) e a Evolution falsa de rede (`fake-evolution`) | M3 | O cliente fala com a falsa como falaria com a real; fixtures do webhook e do envio no teste de contrato; a falsa só sobe em desenvolvimento e teste | A fazer |
+| T-403 | Entrada: `POST /webhooks/evolution/:slug` e a caixa de entrada (`messages`) | T-402 | Segredo errado: 401 sem gravar nada. Outro número, grupo, `fromMe`, encaminhada, antiga, que não é texto e repetida: ignoradas (sem corpo). Uma linha e um `message.received` por mensagem válida, na mesma transação | A fazer |
+| T-404 | Comandos: decidir cartão, `CARTAO`, `STATUS`, `CUSTOS`, `PRODUTO`, kill switch, `RETOMAR` e ajuda (`channels.inbound`) | T-401, T-403 | `PARAR` sobe o kill switch a 3 em menos de 10 s; `RETOMAR` nunca baixa; aprovar acima de US$ 100 é recusado; decidir é idempotente pelo id da mensagem | A fazer |
+| T-405 | Saída: caixa de saída e o X3 no executor | T-402 | A mesma `dedupe_key` nunca envia duas vezes; só o número do dono; falha tenta de novo e levanta `health.degraded`; envio continua com o kill switch no nível 3 | A fazer |
+| T-406 | Cartões no WhatsApp (formato do Anexo E), cota de 5 por dia, horário silencioso, janela do briefing, crítico, paridade entre canais e avisos | T-405 | Cartão normal só na janela e até a cota, nunca no silêncio; crítico sai na hora; decidir no Jarvis responde "Decidido no Jarvis" na mensagem do cartão; vencimento e resultado da ação viram aviso | A fazer |
+| T-407 | Briefing das 08:30 e 20:00 (fuso de Lisboa) | T-406 | Duas ocorrências por dia; cada número com a comparação; "sem dados" onde falta; os cartões fora da cota entram como linha curta | A fazer |
+| T-408 | Voz no servidor: Ultravox (cliente e falsa), sessão, token por chamada, ferramentas, prova de fala, teto e custo | M3 | Sem teto de minutos não há sessão; o token de outra chamada não abre; `decide` só com a fala do dono relatada pelo Jarvis; `PARAR` por voz; custo no `cost_ledger` | A fazer |
+| T-409 | Jarvis: `VoiceButton`, `HudCore` 3D sob demanda, paleta de comandos, gaveta da conversa e saúde dos canais no Núcleo | T-406, T-408 | O orçamento de 250 KB de JavaScript da primeira carga se mantém; o anel cai para SVG sem WebGL; tudo funciona só com teclado | A fazer |
+| T-410 | Aceite do M4 em falso (e2e nas duas pilhas) | T-401 a T-409 | 10 decisões só por mensagem; `PARAR` congela em menos de 10 s; uma decisão no Jarvis aparece como decidida no WhatsApp e o inverso; a voz decide só com a fala | A fazer |
+
+**Portões do dono do M4** (§4): número de WhatsApp dedicado, Evolution API implantada (o repositório não leva a imagem, G-85), chave da Ultravox e o teto diário de minutos de voz. Sem eles o M4 fica aceito só em falso.
+
+### M5 a M8 — tickets principais
+
+Detalhados quando o marco anterior estiver aceito em falso (Especificação §18.5). O M4 está detalhado logo acima; M5 a M8 seguem como resumo.
+
 - **M5:** A6 com matriz ângulo × gancho, interface de provedor de vídeo com dois adaptadores, checagens automáticas, tela Criativos, bake-off de 10 vídeos por caminho.
 - **M6:** conector MCP da Meta com `tools.lock.json`, ingestão de métricas a cada 3 h, E2, E1, X2 criando tudo pausado, tela Anúncios, relatório de concordância.
 - **M7:** nível 3 para pausar e ajustar orçamento, fluxos do Klaviyo, A8 com retro semanal, A9, job de subida de nível com evidência.

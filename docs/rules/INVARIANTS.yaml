@@ -33,6 +33,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/boot-executor.test.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/executors/imports.test.ts, milestone: M3, status: present }
       - { kind: test, path: tools/test/infra.test.ts, milestone: M3, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/evolution.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/executors/x3.test.ts, milestone: M4, status: planned }
 
   - id: INV-002
     title: Executores só aceitam proposta liberada pela política ou aprovada por humano
@@ -55,13 +57,16 @@ invariants:
     title: Toda ação externa é idempotente, reversível e deixa evento no Ledger
     statement: >
       actions.idempotency_key é único; toda ação guarda como desfazer (rollback) e emite evento.
-      Repetir a mesma chave nunca escreve duas vezes.
-    source: ["BLUEPRINT.md Anexo A #3", "IMPLEMENTATION.md §5.4 e §10.1"]
+      Repetir a mesma chave nunca escreve duas vezes. A mensagem de aviso ao dono não é uma ação (não passa por
+      proposta): vale a dedupe_key única, o estado gravado antes do efeito e o evento message.sent; "como desfazer"
+      não se aplica, e o X3 só envia ao OPERATOR_WHATSAPP (G-77).
+    source: ["BLUEPRINT.md Anexo A #3", "IMPLEMENTATION.md §5.4 e §10.1", "RECONCILIATION.md G-77"]
     mechanisms:
       - { kind: db, path: packages/db/test/governance.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/executors/loop.test.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/executors/revert.test.ts, milestone: M3, status: present }
       - { kind: test, path: e2e/tests/m3.spec.ts, milestone: M3, status: present }
+      - { kind: test, path: apps/alfred/test/executors/x3.test.ts, milestone: M4, status: planned }
 
   - id: INV-004
     title: Entradas externas são dados não confiáveis; nunca viram instruções
@@ -85,6 +90,9 @@ invariants:
       - { kind: test, path: apps/jarvis/test/components/product-tabs.test.tsx, milestone: M2, status: present }
       - { kind: test, path: e2e/tests/m2.spec.ts, milestone: M2, status: present }
       - { kind: test, path: tools/test/vendor-claude-ads.test.ts, milestone: M3, status: present }
+      - { kind: test, path: apps/alfred/test/http/evolution-webhook.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/channels/whatsapp-handler.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
 
   - id: INV-005
     title: Saída de agente e payload de evento são JSON validado por schema
@@ -190,6 +198,8 @@ invariants:
       - { kind: test, path: apps/jarvis/test/components/decision-card.test.tsx, milestone: M2, status: present }
       - { kind: test, path: e2e/tests/m2.spec.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/boot.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/channels/planner.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/channels/voice-session.test.ts, milestone: M4, status: planned }
 
   - id: INV-012
     title: Testes de banco usam Postgres real
@@ -219,8 +229,11 @@ invariants:
     title: O kill switch nível 3 congela todo processamento
     statement: >
       Todo worker é registrado por defineWorker(), que lê o kill switch antes de cada tarefa. No nível 3 nenhum
-      avanço de workflow e nenhuma execução de ação acontece.
-    source: ["BLUEPRINT.md §10.2", "IMPLEMENTATION.md §7.3, §14.3"]
+      avanço de workflow e nenhuma execução de ação acontece. Exceção de lista fechada (G-82): as filas dos canais
+      com o dono (channels.inbound, channels.outbound, channels.briefing e executor.x3) não congelam, porque o PARAR
+      precisa ser confirmado ao dono; elas só falam com ele, e só cumprem o que o próprio dono pode (ler, subir o
+      kill switch e decidir cartão, sujeito à política, que no nível 3 anula tudo).
+    source: ["BLUEPRINT.md §10.2", "IMPLEMENTATION.md §7.3, §14.3", "RECONCILIATION.md G-82"]
     mechanisms:
       - { kind: test, path: apps/alfred/test/worker-guard.test.ts, milestone: M0, status: present }
       - { kind: lint, path: eslint.config.js, milestone: M0, status: present }
@@ -229,6 +242,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/orchestrator/engine.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/agents/worker.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/executors/worker.test.ts, milestone: M3, status: present }
+      - { kind: test, path: apps/alfred/test/channels/freeze-exemption.test.ts, milestone: M4, status: planned }
 
   - id: INV-015
     title: Subir o kill switch é livre; baixar exige o Jarvis com passkey recente
@@ -243,6 +257,8 @@ invariants:
       - { kind: test, path: apps/jarvis/test/components/killswitch-control.test.tsx, milestone: M0, status: present }
       - { kind: test, path: e2e/tests/m0.spec.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/channels/whatsapp-commands.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/channels/voice-tools.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
 
   - id: INV-016
     title: Sessão, CSRF e confirmação forte conforme a Especificação
@@ -306,6 +322,7 @@ invariants:
     mechanisms:
       - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: present }
       - { kind: test, path: packages/db/test/catalog.test.ts, milestone: M1, status: present }
+      - { kind: test, path: packages/db/test/channels.test.ts, milestone: M4, status: planned }
 
   - id: INV-022
     title: Cada evento do Ledger é roteado a cada assinante exatamente uma vez
@@ -331,6 +348,7 @@ invariants:
       - { kind: test, path: tools/test/eslint-barriers.test.ts, milestone: M0, status: present }
       - { kind: test, path: e2e/tests/m0.spec.ts, milestone: M0, status: present }
       - { kind: test, path: e2e/tests/m1.spec.ts, milestone: M1, status: present }
+      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
 
   - id: INV-024
     title: A infraestrutura é mínima por construção
@@ -343,3 +361,36 @@ invariants:
     mechanisms:
       - { kind: test, path: tools/test/infra.test.ts, milestone: M0, status: present }
       - { kind: test, path: tools/test/edge-routing.test.ts, milestone: M0, status: present }
+
+  - id: INV-025
+    title: Os canais só obedecem ao dono e só falam com o dono
+    statement: >
+      Uma mensagem de entrada só vira comando se vier do OPERATOR_WHATSAPP, em texto, não encaminhada, recente e uma
+      única vez; o receptor do webhook só grava o evento (o corpo de quem não é o dono nunca é guardado); o interpretador
+      é código determinístico, sem modelo; pelo WhatsApp só se sobe o kill switch e só se aprova até o valor que
+      dispensa passkey. O X3 envia somente ao OPERATOR_WHATSAPP, com o destinatário vindo da configuração do processo e
+      não do banco, e a caixa de saída só é escrita pelo alfred-api.
+    source: ["IMPLEMENTATION.md §10.4 e §16.1", "BLUEPRINT.md §5.3", "ADR-039", "RECONCILIATION.md G-77, G-80, G-81"]
+    mechanisms:
+      - { kind: db, path: packages/db/test/channels.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/channels/whatsapp-parser.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/http/evolution-webhook.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/channels/whatsapp-handler.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/executors/x3.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
+
+  - id: INV-026
+    title: A voz não decide pela palavra do modelo e não gasta sem teto
+    statement: >
+      A chamada nasce no servidor, para o dono autenticado, e só com teto diário de minutos definido (sem teto, sem
+      sessão). O token de voz é um por chamada, guardado só como HMAC, com validade e sem alcance sobre outra chamada. O
+      decide por voz só vale com a fala do dono relatada pelo Jarvis autenticado (o modelo não confirma por si); a voz
+      sobe o kill switch, nunca o baixa, e não muda limite. A chave da Ultravox existe só no alfred-api.
+    source: ["IMPLEMENTATION.md §10.5 e §16.1", "ADR-017", "ADR-040", "RECONCILIATION.md G-86 a G-89"]
+    mechanisms:
+      - { kind: db, path: packages/db/test/channels.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/channels/voice-session.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/channels/voice-tools.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/connectors/ultravox.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/jarvis/test/components/voice-button.test.tsx, milestone: M4, status: planned }
+      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }

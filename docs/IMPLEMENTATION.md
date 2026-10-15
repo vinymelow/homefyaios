@@ -193,10 +193,19 @@ Regra de implementação crítica: o Agent SDK inicia um subprocesso e, por padr
 | `META_AD_ACCOUNT_ID`, `META_MCP_TOKEN_READ` / `_WRITE` | agents / executor | servidor `https://mcp.facebook.com/ads` |
 | `TIKTOK_ADVERTISER_ID`, `TIKTOK_MCP_TOKEN_READ` / `_WRITE` | agents / executor | a partir do M8 |
 | `KLAVIYO_MCP_TOKEN_WRITE` | executor | a partir do M7 |
-| `EVOLUTION_URL`, `EVOLUTION_INSTANCE`, `EVOLUTION_API_KEY_WRITE` | executor | envio de mensagens |
-| `EVOLUTION_WEBHOOK_SECRET` | api | cabeçalho exigido nos webhooks recebidos |
-| `OPERATOR_WHATSAPP` | api, executor | seu número em formato E.164; único remetente que dá ordens |
-| `ULTRAVOX_API_KEY` | api | criação de chamadas |
+| `EVOLUTION_URL`, `EVOLUTION_INSTANCE`, `EVOLUTION_API_KEY_WRITE` | executor | envio de mensagens (X3) e registro do webhook. A chave só existe neste processo (INV-001) |
+| `EVOLUTION_FAKE_URL` | executor (e a pilha de testes) | só com `CONNECTORS_MODE=fake` (recusada com `real`, INV-013): endereço `http` do serviço `fake-evolution` na rede interna (ADR-039, ponto 10). Sem ela, a Evolution falsa roda dentro do próprio processo |
+| `X3_MIN_GAP_MS`, `X3_MAX_ATTEMPTS`, `X3_SWEEP_SECONDS`, `X3_STALE_SECONDS` | executor | ritmo mínimo entre envios (padrão 1500 ms, 0 a 60000: o Baileys pune ritmo inumano), tentativas antes de `failed` (padrão 5, 1 a 20), varredura da caixa de saída (padrão 30 s, 5 a 3600) e quanto uma linha `sending` pode ficar parada antes de voltar a `queued` (padrão 120 s, 30 a 3600) |
+| `EVOLUTION_WEBHOOK_SECRET` | api | segredo do cabeçalho `X-Evolution-Secret` exigido nos webhooks recebidos (16 caracteres ou mais fora do ambiente local; o de desenvolvimento é recusado em staging e produção) |
+| `OPERATOR_WHATSAPP` | api, executor | seu número em formato E.164, com ou sem `+`; guardado como dígitos. Único remetente que dá ordens (api) e único destinatário do X3 (executor) |
+| `WHATSAPP_MAX_COMMAND_AGE_SECONDS` | api | idade máxima de uma mensagem para valer como comando; padrão 600 (60 a 3600). Mais velha é ignorada (a Evolution reentrega o atraso quando reconecta) |
+| `CHANNELS_EXPIRY_LEAD_MINUTES`, `CHANNELS_SWEEP_SECONDS` | api | quanto antes do prazo um cartão de prazo curto sai fora da janela do briefing (padrão 60, 0 a 720) e de quanto em quanto tempo a varredura de canais olha (padrão 60 s, 5 a 3600) |
+| `CHANNELS_QUIET_HOURS_OVERRIDE` | api | `off` desliga o horário silencioso. **Só vale com `ALFRED_ENV=local`** (o boot recusa em staging e produção): é o que deixa o teste de ponta a ponta independer da hora em que roda. Sem ela valem `autonomy.quiet_hours_owner` de `knowledge/ops/limits.yaml` |
+| `ULTRAVOX_API_KEY` | api | criação de chamadas (`X-API-Key`). Nunca vai ao navegador nem ao executor |
+| `ULTRAVOX_API_URL`, `ULTRAVOX_MODEL`, `ULTRAVOX_VOICE` | api | endereço da API (padrão `https://api.ultravox.ai`; só `https`, recusa outro destino com `real`), modelo e voz. Modelo e voz são opcionais: sem eles a Ultravox usa os dela, e o `languageHint` é `pt-BR` |
+| `ULTRAVOX_FAKE_URL` | api (e a pilha de testes) | só com `CONNECTORS_MODE=fake`: endereço `http` do serviço `fake-ultravox` (ADR-040, ponto 8). Sem ela, a Ultravox falsa roda dentro do processo |
+| `VOICE_MAX_CALL_SECONDS`, `VOICE_CONFIRM_SECONDS`, `VOICE_COST_PER_MINUTE_MICROS` | api | duração máxima da chamada e validade do token (padrão 600, 60 a 3600), janela da segunda fase do `decide` (padrão 60, 15 a 300) e custo estimado por minuto em micro-dólares (padrão 50000 = US$ 0,05, a referência do Blueprint; a fatura real manda) |
+| `FAKE_EVOLUTION_*`, `FAKE_ULTRAVOX_*` | fake-evolution, fake-ultravox | só dos serviços falsos (ADR-037): porta, a chave que conferem, para onde entregam o webhook e com que segredo |
 | `APIFY_TOKEN_READ` | agents | coleta |
 | `VIDEO_PROVIDER`, `KLING_API_KEY_WRITE`, `VEO_API_KEY_WRITE` | executor | adaptador escolhido no M5 |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_KEY_WRITE` | executor | mídia |
@@ -531,6 +540,17 @@ Acrescentado pelos tickets T-101 a T-105, sem renomear nada do que está acima. 
 - **Jarvis: Pipeline** (T-105, §13.2): `/pipeline` (colunas por macroestágio, filtros por pendência guardados na URL, busca no cliente e a linha da última sincronização com a Shopify) e `/pipeline/[productId]` (espelho, pendências com explicação, variantes e a linha do tempo). Um evento `catalog.synced` ou `health.*` invalida `['products']` e `['product']`; o bloco do catálogo no Núcleo leva ao Pipeline. Medido no e2e (gzip, primeira carga): `/pipeline` 209 KB e `/pipeline/:id` 210 KB, contra o orçamento de 250 KB.
 - **Testes de ponta a ponta** (M1): `e2e/tests/m1.spec.ts` roda nas duas pilhas. O agendador, ao subir, importa a Shopify falsa sozinho, e o teste espera a tela mostrar os 68 produtos (conferidos contra o banco: 26 sem HTML, 29 sem texto, 68 eventos de importação); o filtro "Sem HTML" lista exatamente 26; o detalhe mostra as 12 variantes; entregas falsificadas são recusadas sem gravar nada; e um webhook assinado corrige um espelho atrasado **sem recarregar a tela** (Shopify → Alfred → Ledger → agendador → SSE → Pipeline, em ~3 s). A assinatura é calculada no próprio teste, não com o código da Alfred. O `global-setup` passa a criar as filas (`allQueueSpecs()`) e a entregar aos testes o client secret dos webhooks (sorteado na pilha nativa; o de `api.env` no Compose).
 
+### 5.9 Adendos de implementação (M4)
+
+Acrescentado pelos tickets T-401 a T-410 (migração `0013`), sem renomear nada do que está acima. Origem: ADR-039, ADR-040 e `docs/RECONCILIATION.md` G-76 a G-91.
+
+- **`messages`** (§5.5, G-76): a caixa de entrada e a de saída. Colunas: `id`, `channel` (`whatsapp`), `direction` (`in` ou `out`), `kind` (`command` e `text` na entrada; `card`, `briefing`, `alert` e `reply` na saída), `status` (entrada: `received`, `handled`, `ignored`; saída: `queued`, `sending`, `sent`, `failed`), `severity` (`normal` ou `critical`), `external_id` (o id da mensagem na Evolution: do webhook na entrada, devolvido pelo envio na saída), `quoted_external_id` (a mensagem que o dono citou), `body` (NULL nas ignoradas, INV-004), `parsed_command` (jsonb), `approval_id` (o cartão a que se refere), `dedupe_key` (saída), `send_after`, `attempts`, `last_error`, `ignored_reason`, `handled_note`, `created_at`, `sent_at`, `handled_at`. Únicos: `(channel, external_id)` na entrada e `dedupe_key` na saída. Um gatilho de inserção só deixa o `api_rw` criar linhas (a entrada em `received` ou `ignored`, a saída em `queued`); um gatilho de atualização fixa as colunas de conteúdo e as transições (`received → handled`, só `api_rw`; `queued → sending → sent | failed | queued`, só `executor_rw`) e deixa o `external_id` ser gravado uma vez.
+- **`voice_calls`** (G-88): `id`, `external_call_id`, `token_hash` (único; o HMAC do token de voz), `prompt_hash`, `created_at`, `expires_at`, `ended_at`, `ended_by` (`client` ou `expired`), `seconds`, `cost_usd_micros`. Só o `api_rw` escreve; o encerramento é uma única atualização (um gatilho fixa o resto).
+- **`voice_confirmations`** (G-86): `id`, `call_id`, `short_code`, `decision`, `phrase`, `created_at`, `expires_at`, `heard_at`, `consumed_at`. Só o `api_rw` escreve; `heard_at` e `consumed_at` só passam de NULL para um instante, e nunca depois do prazo.
+- **Privilégios** (INV-021): `messages` — `api_rw` `SELECT` e `INSERT` mais `UPDATE(status,handled_note,handled_at)`; `executor_rw` `SELECT` e `UPDATE(status,external_id,attempts,last_error,send_after,sent_at)`; `scheduler_rw` e `agents_rw` só leem o necessário (nada). `voice_calls` e `voice_confirmations`: só o `api_rw`. `cost_ledger` ganha `INSERT` para o `api_rw` (G-87).
+- **Eventos** (G-87): `voice.session.started` e `voice.session.ended` entram em `event_types`; o tipo de assunto `voice_call` entra no catálogo de assuntos.
+- **Filas**: `channels.inbound`, `channels.outbound`, `channels.briefing` (consumidas pelo `alfred-api`) e `executor.x3` (consumida pelo `alfred-executor`), todas criadas pelo migrador.
+
 ## 6. Ledger, outbox e catálogo de eventos
 
 Toda mudança de estado acontece numa única transação que grava a mudança de domínio e o evento correspondente. Nada é enfileirado diretamente: um despachante lê os eventos novos e cria os jobs. Assim, se o processo cair entre gravar e enfileirar, nenhum evento se perde e nenhum job nasce sem evento.
@@ -596,9 +616,9 @@ Chaves de idempotência seguem formatos fixos: `shopify:wh:<X-Shopify-Webhook-Id
 | `rule.fired` | E1, E2 | `rule`, `entity`, `facts` | gera proposta |
 | `killswitch.changed` | api ou gatilho automático | `from`, `to`, `reason` | todos os processos |
 | `limit.breached` | E2, E3, executor | `limitKey`, `value`, `observed` | kill switch, Jarvis |
-| `message.received` / `.sent` | api, X3 | `channel`, `externalId`, `parsedCommand` | parser de comandos |
+| `message.received` / `.sent` | api (o webhook da Evolution; assunto `message`, id da linha de `messages`), X3 | `channel`, `externalId`, `parsedCommand` (só na entrada) | `channels.inbound` (o `.received`) |
 | `health.degraded` / `.recovered` | heartbeat | `component`, `detail` | Jarvis, WhatsApp |
-| `briefing.sent` | scheduler | `kind`, `period` | — |
+| `briefing.sent` | api (agendado pelo scheduler, G-76) | `kind`, `period` | — |
 
 Adicionar um tipo exige três coisas no mesmo pull request: o schema zod do payload, a linha nesta tabela e um teste de contrato que serializa e lê de volta um exemplo.
 
@@ -1016,6 +1036,16 @@ TikTok entra no M8 pelo servidor oficial em modo de ferramentas em camadas, com 
 | `RETOMAR` | Pede confirmação no Jarvis; nunca baixa o kill switch só pelo WhatsApp |
 | `CUSTOS` | Custo de IA e vídeo de hoje e do mês |
 
+**Contrato do M4 (ADR-039; G-76 a G-85, G-91).**
+
+- **Caixa de entrada e de saída.** A tabela `messages` (§5.9) guarda as duas direções. Entrada: só a rota do webhook, no `alfred-api`. Saída: só o `alfred-api` grava `queued`; só o X3, no `alfred-executor`, a envia, pela fila `executor.x3`. O X3 envia **somente ao `OPERATOR_WHATSAPP`** (o destinatário vem da configuração do processo, nunca de uma linha do banco) e não existe caminho para escrever a clientes (mensagem a cliente é do Klaviyo, M7). Mensagem ao dono não é `actions` (G-77): vale a `dedupe_key` única, o estado gravado antes do efeito e o evento `message.sent`; "como desfazer" não se aplica.
+- **Entrada.** `POST /webhooks/evolution/:slug`: cabeçalho `X-Evolution-Secret` (tempo constante; `401` sem gravar nada), corpo de até 64 KB, limite de taxa. Só o slug `messages-upsert` é tratado (outro responde `200` e é ignorado). Ignoradas, com linha `ignored` sem o corpo e o motivo (`not_operator`, `group`, `from_me`, `not_text`, `forwarded`, `too_old`, `unverified_sender`): o que não é do dono, em texto, recente e não encaminhado. Deduplica pelo id da mensagem. O que sobra grava `messages` (`received`) e `message.received` na mesma transação, com o `parsedCommand` do analisador puro (`channels/whatsapp/parser.ts`). O corpo bruto nunca vai ao Ledger nem ao log.
+- **Comandos** (`channels.inbound`, worker do `alfred-api`; `via: 'whatsapp'`): `decide_card` (`1`, `2`, `3`; com código, citando um cartão ou, sozinho, só com exatamente um cartão aberto que foi empurrado ao WhatsApp), `show_card` (`CARTAO 214`), `status`, `costs`, `submit_product` (fornecedor = domínio do link, mercado `US`, sem custo), `raise_killswitch` (1, 2 ou 3), `resume` (só responde que baixar é no Jarvis) e `help`. A resposta de toda decisão repete o código e o produto. Aprovar acima de `APPROVAL_STRONG_ABOVE_CENTS` é recusado pelo motor e a resposta manda para o Jarvis.
+- **Saída planejada** (`channels.outbound`, worker do `alfred-api`): o cartão (formato do Anexo E, em português, prazo no fuso do dono) só vai ao WhatsApp se a regra pediu `push: whatsapp`, na janela do briefing (`channels.briefing_times_owner` de `knowledge/ops/limits.yaml`, 08:30 e 20:00), dentro da cota (`autonomy.cards_per_day_max`, 5 por dia do relógio do dono) e fora do silêncio (`autonomy.quiet_hours_owner`, 23:00 a 08:00); o crítico sai na hora e ignora cota e silêncio (G-78); o cartão que vence antes da próxima janela sai `CHANNELS_EXPIRY_LEAD_MINUTES` antes. O que não coube fica só no Jarvis e entra no briefing como linha curta. Decidir em outro canal responde na mensagem do cartão ("Decidido no Jarvis: aprovado"); o resultado da ação (`action.*`) e o vencimento do cartão também viram aviso, sem gastar a cota.
+- **Kill switch nível 3.** Só `channels.inbound`, `channels.outbound`, `channels.briefing` e `executor.x3` registram o worker com `freezeAtLevel: null`; todos os outros workers continuam congelando (G-82, INV-014).
+- **Briefing** (`channels.briefing`, enfileirado para o `alfred-api` pelo `DailyScheduler` às 08:30 e 20:00 no fuso do dono): texto montado por código a partir do banco, no formato do Manual (§5.1), com "sem dados" onde ainda não há (G-83), e `briefing.sent`.
+- **Testes.** Os testes de unidade e de integração usam a Evolution falsa em processo; a pilha de ponta a ponta usa `fake-evolution` (rede), onde `POST /__fake/phone` faz o papel do celular do dono e `GET /__fake/sent` mostra o que o Alfred enviou. A rota de teste `POST /api/test/briefing` só existe com `ALLOW_TEST_INJECTION=1` (INV-017).
+
 **Klaviyo (M7):** servidor MCP oficial `https://mcp.klaviyo.com/mcp` com OAuth. Fluxos nascem em rascunho; ativar um fluxo é uma ação com aprovação.
 
 ### 10.5 Voz — Ultravox
@@ -1034,6 +1064,14 @@ As ferramentas da conversa são ferramentas HTTP (`temporaryTool` com `http.base
 | `show_card` (ferramenta de cliente) | Mostra o cartão na tela enquanto o Jarvis fala | registrada com `registerClientTool` |
 
 Baixar o kill switch e mudar limites não existem como ferramenta de voz.
+
+**Contrato do M4 (ADR-040; G-86 a G-89).**
+
+- **Sessão.** `POST /api/voice/session` (cookie, CSRF, `Idempotency-Key`) devolve `{ callId, joinUrl, expiresAt, mode }`. Recusa sem teto diário de minutos (`limits`, `voice.daily_minutes_cap`; sem semente) e com o teto do dia usado (`409 voice.cap_reached`). Grava `voice_calls` (§5.9) com o HMAC do token, o hash do prompt e `voice.session.started`. `POST /api/voice/session/:callId/end` encerra (grava `voice.session.ended` e o custo estimado no `cost_ledger`); a varredura do `alfred-api` encerra a que passou do prazo, contando o prazo inteiro.
+- **Token.** 32 bytes aleatórios, entregues à Ultravox em `selectedTools[].authTokens`, guardados só como HMAC (`SESSION_SECRET`, com o rótulo `voice-token`). Vale por `VOICE_MAX_CALL_SECONDS` e morre ao encerrar; é conferido em tempo constante e nunca abre outra chamada.
+- **Ferramentas** (`POST /voice/tools/:name`, pública; sem cookie): `get_status`, `list_pending_decisions`, `explain`, `decide`, `engage_killswitch`. Schema estrito por ferramenta, corpo de até 8 KB, limite de taxa, resposta em texto curto. `show_card` é ferramenta de cliente (sem rota).
+- **`decide` em duas fases com prova de fala.** Fase 1 grava `voice_confirmations` (validade `VOICE_CONFIRM_SECONDS`) e devolve o resumo e a frase "confirmo 214". Fase 2 só decide se o Jarvis do dono relatou ter ouvido a frase: `POST /api/voice/session/:callId/heard` (cookie) com a fala final do usuário marca `heard_at` na confirmação cuja frase confere; a transcrição não é guardada. Acima de `APPROVAL_STRONG_ABOVE_CENTS` a ferramenta recusa e manda para o Jarvis. `engage_killswitch` é imediata e só sobe.
+- **Cliente.** `VoiceTransport` (porta): a real carrega `ultravox-client` sob demanda; a falsa só é acionada por `joinUrl` com esquema `fake:`, que só o servidor em modo falso devolve.
 
 ### 10.6 X5 — Vídeo e X4 — Pedidos
 
@@ -1087,10 +1125,12 @@ O Jarvis e o Alfred são servidos na mesma origem interna (`https://hq.<sua-tail
 | `PUT /api/limits/:key` | Mudar um limite | passkey recente |
 | `POST /api/killswitch` | `{ level, reason, expectedLevel? }` | subir: imediato · descer: passkey recente, e só a partir do `expectedLevel` (409 `killswitch.level_changed` se o nível atual for outro) |
 | `GET /api/ledger?subject=&type=&cursor=` | Auditoria do Ledger | — |
-| `POST /api/voice/session` | Cria chamada Ultravox; devolve `joinUrl` e `expiresAt` | — |
+| `POST /api/voice/session` · `POST /api/voice/session/:callId/heard` · `POST /api/voice/session/:callId/end` | Cria a chamada Ultravox e devolve `callId`, `joinUrl`, `expiresAt` e `mode` · relata a fala final do usuário (prova do `decide`, ADR-040) · encerra a chamada | `Idempotency-Key` (criar e encerrar); recusa sem teto de minutos |
 | `POST /voice/tools/:name` | Ferramentas de voz (pública) | token de voz por chamada |
 | `POST /webhooks/shopify/:slug` | Webhooks Shopify (pública); `slug` é o tópico com `-` (`products-update`) | HMAC + loja + tópico + deduplicação |
-| `POST /webhooks/evolution` | Mensagens WhatsApp (pública) | cabeçalho secreto + remetente |
+| `POST /webhooks/evolution/:slug` | Mensagens WhatsApp (pública); só o slug `messages-upsert` é tratado (G-81) | cabeçalho secreto + remetente único + deduplicação + idade máxima |
+| `GET /api/messages?cursor=&limit=` | A conversa com o Alfred (gaveta de comunicação, §12.4): entrada e saída, da mais nova para a mais antiga, com o estado de cada envio | — |
+| `POST /api/test/briefing` | Dispara agora o briefing da janela pedida (`morning` ou `evening`) e a varredura de cartões (G-90). Só existe com `ALLOW_TEST_INJECTION=1` (INV-017) | — |
 | `GET /healthz` · `GET /readyz` | Vida do processo · prontidão (banco, fila, conectores) | só rede interna |
 
 ### 11.3 Tempo real (SSE)
@@ -1183,7 +1223,7 @@ Tipografia: Geist Sans para interface e Geist Mono para números, sempre com alg
 
 | Componente | Função |
 | --- | --- |
-| `HudCore` | Anel 3D (React Three Fiber, carregado sob demanda); fallback em CSS sem WebGL ou com bateria baixa |
+| `HudCore` | Anel 3D (React Three Fiber, carregado sob demanda depois da primeira pintura e fora do orçamento de 250 KB); o fallback em SVG/CSS fica sempre no lugar e é o que aparece sem WebGL, com bateria baixa, com economia de dados ou com `prefers-reduced-motion` (M4). O texto do centro e a leitura de tela são os mesmos nos dois |
 | `StatusStrip` | Faixa superior fixa: saúde por conector, gasto do dia contra o teto, kill switch |
 | `KillSwitchControl` | Sempre visível; subir é um toque com confirmação; descer pede passkey |
 | `DecisionCard` | O cartão de decisão, igual ao do WhatsApp, com fatos e contagem regressiva |
@@ -1194,8 +1234,9 @@ Tipografia: Geist Sans para interface e Geist Mono para números, sempre com alg
 | `PagePreview` | Pré-visualização em 375, 768 e 1280 px, com diferença contra a versão atual da Shopify |
 | `Timeline` | Linha do tempo de eventos de um produto, a partir do Ledger |
 | `Sparkline`, `SeriesChart` | Recharts, com linha de referência para equilíbrio e tetos |
-| `CommandPalette` | Cmd/Ctrl+K: "aprovar 214", "produto \<url>", "parar", ir para tela |
-| `VoiceButton` | Segurar para falar; mostra transcrição ao vivo e o cartão que o Jarvis está citando |
+| `CommandPalette` | Cmd/Ctrl+K: "aprovar 214", "produto \<url>", "parar", ir para tela. "Aprovar", "rejeitar" e "adiar" **armam** a resposta no cartão (como A, R e D, G-61), não respondem; "parar" abre a confirmação do kill switch |
+| `CommsDrawer` | A gaveta de comunicação da casca (§12.1): a conversa com o Alfred no WhatsApp, lida de `GET /api/messages`, só leitura |
+| `VoiceButton` | Segurar para falar (push-to-talk); mostra a transcrição ao vivo e o cartão que o Jarvis está citando (`show_card`); relata a fala final do usuário para a prova do `decide` (ADR-040); só aparece com sessão aberta e leva o estado ao anel (`listening`, `speaking`) |
 | `EmptyState`, `ErrorState`, `Skeleton` | Estados padronizados para todas as telas |
 
 ### 12.5 Formatação, acessibilidade e desempenho
@@ -1216,7 +1257,7 @@ Responde em três segundos à pergunta "está tudo bem e precisa de mim?".
 - **Centro:** o anel do HUD. Ele mostra a severidade mais alta presente, nesta ordem: `alert` (cartão crítico aberto, limite estourado ou kill switch acima de 0, com o nível escrito no centro), `speaking`/`listening` (voz ativa), `working` (alguma tarefa de agente rodando, com a contagem), `idle`.
 - **Seis blocos em volta:** vendas de hoje no fuso da loja contra o mesmo horário de ontem; gasto de anúncios de hoje contra o teto diário; cartões abertos, com a idade do mais antigo; pipeline por macroestágio; custo de IA de hoje contra o teto; saúde de cada conector (Shopify, Meta, Evolution, Ultravox, Anthropic, fila).
 - **Rodapé:** os últimos 20 eventos do Ledger em linguagem natural ("A5 aprovou a página da Luminária X").
-- **Ações:** kill switch, botão de voz, "Novo produto", paleta de comandos.
+- **Ações:** kill switch, botão de voz, "Novo produto", paleta de comandos. No M4 o bloco de saúde ganha **WhatsApp** (conectado, última mensagem, caixa de saída parada, cartões de hoje contra a cota, silêncio agora) e **Voz** (minutos de hoje contra o teto), lidos de `channels` em `GET /api/overview`; sem dado, "sem dados", nunca zero inventado.
 - **Aceito quando:** com o servidor de testes injetando um `limit.breached`, o anel fica vermelho em menos de 2 segundos e o bloco correspondente mostra o limite e o valor observado.
 
 ### 13.2 Pipeline
@@ -1482,7 +1523,7 @@ Os marcos M0 a M3 estão quebrados em 33 tickets prontos para entregar ao agente
 
 ### 18.5 M4 a M8 — tickets principais
 
-- **M4 — WhatsApp e voz:** conector Evolution (envio e webhook), parser de comandos, cartões com cota e horário silencioso, briefing das 08:30 e 20:00, criação de chamadas Ultravox, ferramentas de voz com token por chamada, `VoiceButton` e `HudCore` completos.
+- **M4 — WhatsApp e voz** (T-401 a T-410, detalhados em `docs/ROADMAP.md`): analisador de comandos, conector Evolution (envio e webhook) e a Evolution falsa de rede, entrada e comandos, caixa de saída e X3 no executor, cartões com cota, horário silencioso e janela de briefing, briefing das 08:30 e 20:00, voz (criação de chamadas Ultravox, ferramentas com token por chamada e a prova de fala), `VoiceButton`, `HudCore` 3D sob demanda, paleta de comandos e gaveta de comunicação.
 - **M5 — Criativos UGC:** A6 com matriz ângulo × gancho, interface de provedor de vídeo com dois adaptadores, checagens automáticas, tela Criativos com modo revisão, bake-off de 10 vídeos por caminho.
 - **M6 — Anúncios em modo sombra:** conector MCP da Meta com `tools.lock.json`, ingestão de métricas a cada 3 horas, E2 (margem e equilíbrio), E1 (estados e regras), X2 criando tudo pausado, tela Anúncios, relatório de concordância com as suas decisões.
 - **M7 — Autonomia limitada:** nível 3 para pausar e ajustar orçamento dentro dos tetos, fluxos do Klaviyo, A8 com retro semanal e `propose_lesson`, job de subida de nível com evidência.
