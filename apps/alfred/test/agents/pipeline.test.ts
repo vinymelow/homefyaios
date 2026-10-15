@@ -332,6 +332,46 @@ describe('o Auditor bloqueia (BLOCK) e nada segue', () => {
   });
 });
 
+describe('um problema num campo do produto na loja para o fluxo na hora (G-74)', () => {
+  it('tag de exagero na loja: BLOCK no PRIMEIRO veredicto (sem rodadas de reescrita), a frase diz o campo e quem o corrige', async () => {
+    const { productId, runId } = await submitRack();
+    // O produto já está na loja com uma tag que o Auditor veta: o pipeline não escreve tags, então reescrever não resolve.
+    await rig.admin.query(
+      `UPDATE products SET tags = ARRAY['kitchen', 'bestseller'] WHERE id = $1`,
+      [productId],
+    );
+    await drive(runId);
+
+    expect(await runOf(rig, runId)).toMatchObject({
+      state: 'blocked',
+      block_reason: 'audit_block',
+    });
+    expect(await stageOf(rig, productId)).toBe('BLOCKED');
+    const tasks = await rows<{
+      agent: string;
+      output: { verdict: string; issues: { location: string; severity: string; fix: string }[] };
+    }>(
+      `SELECT agent, output FROM agent_tasks WHERE product_id = $1 AND agent IN ('A3', 'A5') ORDER BY created_at`,
+      [productId],
+    );
+    // Uma rodada só do redator e uma do Auditor: nenhum dólar de IA foi gasto numa reescrita que não conserta nada.
+    expect(tasks.map((t) => t.agent)).toEqual(['A3', 'A5']);
+    const audit = tasks[1]?.output;
+    expect(audit?.verdict).toBe('BLOCK');
+    expect(audit?.issues[0]).toMatchObject({ location: 'tags[1]', severity: 'block' });
+    expect(audit?.issues[0]?.fix).toContain('corrija-o na Shopify');
+    expect((await stepsOf(rig, runId)).map((s) => s.key)).not.toContain('publish');
+    // A frase que o Jarvis mostra diz ONDE está o problema e QUEM o conserta (sem isso, "o Auditor vetou" não ajuda).
+    const [run] = await rows<{ message: string }>(
+      `SELECT context ->> 'blockMessage' AS message FROM workflow_runs WHERE id = $1`,
+      [runId],
+    );
+    expect(run?.message).toContain('O Auditor vetou o conteúdo (BLOCK).');
+    expect(run?.message).toContain('tags[1] "bestseller" (C1-hype)');
+    expect(run?.message).toContain('corrija-o na Shopify');
+  });
+});
+
 describe('o analista para o fluxo antes de gastar mais', () => {
   it('produto de vigilância velada: REJECT por bandeira vermelha, e só o A1 gastou', async () => {
     const { productId, runId } = await submitRack('', {

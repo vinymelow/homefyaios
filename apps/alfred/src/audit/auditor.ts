@@ -2,7 +2,8 @@
  * O Auditor determinístico (T-211, INV-019, INV-020): tudo o que a checagem de uma página consegue provar SEM modelo. É o A5 do
  * modo falso e a rede de segurança do A5 de verdade (o runtime pode rodá-lo sempre e juntar o que achar). Segue o contrato do
  * A5 (`.claude/agents/a5-auditor.md`): BLOCK se há problema em C3 a C8; REWORK se tudo se resolve com fatos que já existem; PASS
- * só com zero problemas.
+ * só com zero problemas. Problema num campo do produto na loja (título, fornecedor, tipo, tags) é sempre BLOCK: o pipeline não o
+ * escreve, e reescrever a página não o conserta (G-74).
  *
  *  C1 verdade       frase da página com fato que a sustente (`checkClaims`), números que existem nos fatos, exagero e certificação
  *  C2 preço/oferta  garantia e janela de devolução só se o dono as definiu
@@ -24,6 +25,7 @@ import {
   type FactClass,
 } from '@homefy/contracts/agents';
 import { textRuns, validateHtml } from '@homefy/html';
+import { CATALOG_FIELD_FIX, isCatalogField } from './catalog-fields';
 import { checkClaims, type FactRef } from './claims';
 import {
   christmasCutoff,
@@ -173,13 +175,20 @@ export function auditPage(input: AuditInput): AuditVerdict {
   // --- C3 a C8 e o resto do léxico, em cada texto ---------------------------------------------------------------
   for (const unit of unitsOf(input)) {
     const rules: readonly (LexiconRule | null)[] = [...FIXED_RULES, brands.distinctive];
+    // G-74: um problema num campo do produto na loja (título, tags...) não se conserta reescrevendo a página.
+    const store = isCatalogField(unit.location);
+    const fixed = (fix: string): string =>
+      store ? `${fix.trimEnd().replace(/[.;:,]+$/, '')}. ${CATALOG_FIELD_FIX}` : fix;
     for (const hit of scan(unit.text, rules)) {
       const handled = handleHit(hit);
-      if (handled) add(handled.rule, unit.location, hit.quote, handled.evidence, handled.fix);
+      if (handled) {
+        const rule = store ? { ...handled.rule, severity: 'block' as const } : handled.rule;
+        add(rule, unit.location, hit.quote, handled.evidence, fixed(handled.fix));
+      }
     }
     if (unit.field !== 'text') {
       const brand = ambiguousBrandIn(unit.field, unit.text, brands.ambiguous);
-      if (brand) add(BRAND_RULE, unit.location, brand, BRAND_RULE.why, BRAND_RULE.fix);
+      if (brand) add(BRAND_RULE, unit.location, brand, BRAND_RULE.why, fixed(BRAND_RULE.fix));
     }
     if (unit.field === 'text') {
       for (const m of unit.text.matchAll(

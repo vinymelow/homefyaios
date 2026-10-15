@@ -5,6 +5,7 @@
  * código, porque o modelo não consegue calculá-los.
  */
 import { AuditVerdict, BLOCKING_CHECKS } from '@homefy/contracts/agents';
+import { isCatalogField } from './catalog-fields';
 
 type Verdict = AuditVerdict['verdict'];
 type Issue = AuditVerdict['issues'][number];
@@ -16,13 +17,23 @@ const MAX_ISSUES = 60;
 const isBlocking = (issue: Issue): boolean =>
   issue.severity === 'block' || BLOCKING_CHECKS.includes(issue.check);
 
+/**
+ * Um problema num campo do produto na loja (título, tags...) vale `block`, venha do código ou do modelo: o pipeline não escreve
+ * esse campo, e reescrever a página não o conserta (G-74).
+ */
+const escalated = (issue: Issue): Issue =>
+  isCatalogField(issue.location) && issue.severity !== 'block'
+    ? { ...issue, severity: 'block' }
+    : issue;
+
 export function mergeVerdicts(
   model: AuditVerdict,
   deterministic: AuditVerdict | null,
 ): AuditVerdict {
   if (!deterministic) return model;
   const unique = new Map<string, Issue>();
-  for (const issue of [...deterministic.issues, ...model.issues]) {
+  for (const raw of [...deterministic.issues, ...model.issues]) {
+    const issue = escalated(raw);
     const key = `${issue.rule_id}|${issue.location}|${issue.quote}`;
     if (!unique.has(key)) unique.set(key, issue);
   }

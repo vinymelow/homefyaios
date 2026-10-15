@@ -1,8 +1,8 @@
 /**
  * O que dizer ao dono quando um agente PARA o fluxo com um desfecho que não é "siga": a decisão do A1 (`REJECT`, `ASK_OWNER`,
- * `KIT_ONLY`) e o status do A3 (`THIN_FACTS`). O texto sai da própria saída do agente, sem modelo: as bandeiras vermelhas, as
- * perguntas abertas, o piso de preço, os fatos que faltam. Função pura (vai para `workflow_steps.outcome.message` e dali para o
- * cartão do Jarvis).
+ * `KIT_ONLY`), o status do A3 (`THIN_FACTS`) e o veredicto do A5 (`BLOCK`, e `REWORK` quando o limite de rodadas acaba). O texto
+ * sai da própria saída do agente, sem modelo: as bandeiras vermelhas, as perguntas abertas, o piso de preço, os fatos que faltam,
+ * os problemas que o Auditor achou. Função pura (vai para `workflow_steps.outcome.message` e dali para o cartão do Jarvis).
  */
 export interface OutcomeInput {
   agent: string;
@@ -51,6 +51,18 @@ export function describeOutcome({ agent, label, output }: OutcomeInput): string 
         ? `Piso de preço: ${usd(floor)}. Defina o kit com outro produto antes de seguir.`
         : 'Defina o kit com outro produto antes de seguir.';
     }
+  }
+  if (agent === 'A5' && (label === 'BLOCK' || label === 'REWORK')) {
+    // Onde está o problema, a frase e o conserto: sem isso o dono lê "o Auditor vetou" sem saber o quê nem como resolver. Os
+    // três primeiros (o mais grave vem primeiro, `auditPage` os ordena).
+    const issues = asList(out.issues).map(asRecord);
+    const lines = issues.slice(0, 3).map((issue) => {
+      const quote = asText(issue.quote);
+      const fix = asText(issue.fix);
+      return `${asText(issue.location)}${quote ? ` "${quote}"` : ''} (${asText(issue.rule_id)})${fix ? `: ${fix}` : ''}`;
+    });
+    const more = issues.length > 3 ? ` (e mais ${issues.length - 3})` : '';
+    return clip(lines.length > 0 ? `Problemas: ${lines.join(' · ')}${more}` : '');
   }
   if (agent === 'A3' && label === 'THIN_FACTS') {
     const needed = asList(out.facts_needed).map(asText).filter(Boolean);

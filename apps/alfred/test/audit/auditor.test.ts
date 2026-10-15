@@ -194,3 +194,45 @@ describe('limites do contrato', () => {
     expect(verdict.issues.filter((i) => i.rule_id === 'C3-time')).toHaveLength(1);
   });
 });
+
+describe('problema num campo do produto na loja é BLOCK, não REWORK (G-74)', () => {
+  // O pipeline não escreve título, fornecedor, tipo nem tags (G-66): reescrever a página não os conserta. `REWORK` giraria três
+  // rodadas de agentes sem poder resolver, e a execução acabaria em `rework_limit` sem dizer o que fazer.
+  const hype = (field: Partial<typeof base.product>) =>
+    audit({ product: { ...base.product, ...field } });
+
+  it('uma tag de exagero na loja bloqueia na hora e diz de quem é o conserto', () => {
+    const verdict = hype({ tags: ['kitchen', 'bestseller'] });
+    expect(verdict.verdict).toBe('BLOCK');
+    const issue = verdict.issues.find((i) => i.location === 'tags[1]');
+    expect(issue).toMatchObject({ rule_id: 'C1-hype', severity: 'block', quote: 'bestseller' });
+    expect(issue?.fix).toContain('corrija-o na Shopify');
+    expect(issue?.fix).toContain('o Alfred não o altera');
+  });
+
+  it.each([
+    ['o título', { title: 'Best Selling Colander' }, 'title'],
+    ['o tipo do produto', { productType: 'Bestseller Kitchen' }, 'product_type'],
+  ] as const)('%s com exagero também bloqueia', (_name, field, location) => {
+    const verdict = hype(field);
+    expect(verdict.verdict).toBe('BLOCK');
+    expect(verdict.issues.find((i) => i.location === location)?.severity).toBe('block');
+  });
+
+  it('o MESMO exagero no texto da página continua REWORK: o redator consegue tirá-lo', () => {
+    const verdict = audit({
+      html: page({ subheadline: 'The bestseller colander that collapses to 2 inches.' }),
+    });
+    expect(verdict.verdict).toBe('REWORK');
+    const issue = verdict.issues.find((i) => i.rule_id === 'C1-hype');
+    expect(issue?.severity).not.toBe('block');
+    expect(issue?.location).not.toMatch(/^(title|vendor|product_type|tags\[)/);
+    expect(issue?.fix).not.toContain('corrija-o na Shopify');
+  });
+
+  it('um produto sem problema nos campos da loja segue como antes (PASS no caso bom)', () => {
+    expect(hype({ tags: ['kitchen', 'new'] }).issues.map((i) => i.location)).not.toEqual(
+      expect.arrayContaining(['tags[0]', 'tags[1]']),
+    );
+  });
+});

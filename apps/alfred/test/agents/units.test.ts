@@ -391,6 +391,27 @@ describe('mergeVerdicts: o pior dos dois, com alvo e hash do código', () => {
     expect(merged.verdict).toBe('REWORK');
   });
 
+  it('um achado do MODELO num campo do produto na loja (tags, título) vale block: o pipeline não o escreve (G-74)', () => {
+    const model = verdict({
+      verdict: 'REWORK',
+      issues: [{ ...issue('C1-hype', 'C1', 'high'), location: 'tags[1]', quote: 'bestseller' }],
+    });
+    const merged = mergeVerdicts(model, code());
+    expect(merged.verdict).toBe('BLOCK');
+    expect(merged.issues[0]).toMatchObject({ location: 'tags[1]', severity: 'block' });
+    expect(() => AuditVerdict.parse(merged)).not.toThrow();
+    // O mesmo achado na PÁGINA continua REWORK: o redator o conserta.
+    const onPage = mergeVerdicts(
+      verdict({
+        verdict: 'REWORK',
+        issues: [{ ...issue('C1-hype', 'C1', 'high'), location: 'benefits/li[1]' }],
+      }),
+      code(),
+    );
+    expect(onPage.verdict).toBe('REWORK');
+    expect(onPage.issues[0]?.severity).toBe('high');
+  });
+
   it('o resultado sempre bate com o contrato do Auditor', () => {
     const merged = mergeVerdicts(verdict(), code());
     expect(() => AuditVerdict.parse(merged)).not.toThrow();

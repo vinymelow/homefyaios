@@ -94,6 +94,38 @@ describe('describeOutcome: o texto para o dono vem da própria saída do agente'
     expect(out.length).toBe(600);
     expect(out.endsWith('…')).toBe(true);
   });
+
+  it('A5 BLOCK ou REWORK: os três primeiros problemas, com onde, a frase, a regra e o conserto (G-74)', () => {
+    const issue = (location: string, quote: string, fix: string) => ({
+      rule_id: 'C1-hype',
+      location,
+      quote,
+      fix,
+    });
+    const text = describeOutcome({
+      agent: 'A5',
+      label: 'BLOCK',
+      output: {
+        issues: [
+          issue('tags[1]', 'bestseller', 'Corrija-o na Shopify.'),
+          issue('title', 'Best Selling', 'Troque o título.'),
+          issue('vendor', 'Hot', 'Troque o fornecedor.'),
+          issue('benefits/li[1]', 'the best', 'Reescreva.'),
+        ],
+      },
+    });
+    expect(text).toContain('Problemas: tags[1] "bestseller" (C1-hype): Corrija-o na Shopify.');
+    expect(text).toContain('title "Best Selling"');
+    expect(text).toContain('vendor "Hot"');
+    expect(text).not.toContain('benefits/li[1]');
+    expect(text).toContain('(e mais 1)');
+    expect(
+      describeOutcome({ agent: 'A5', label: 'REWORK', output: { issues: [issue('h1', '', 'x')] } }),
+    ).toBe('Problemas: h1 (C1-hype): x');
+    // PASS não para o fluxo: sem texto. Sem problemas na saída, também sem texto.
+    expect(describeOutcome({ agent: 'A5', label: 'PASS', output: { issues: [] } })).toBe('');
+    expect(describeOutcome({ agent: 'A5', label: 'BLOCK', output: {} })).toBe('');
+  });
 });
 
 describe('a decisão do A1 ramifica o fluxo', () => {
