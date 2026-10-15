@@ -20,12 +20,18 @@ import {
   judgeApproval,
   type ApprovalTerms,
   type Decision,
-  type FailedCondition,
   type PolicyConfig,
 } from '@homefy/policy';
 import { emit } from '../ledger/emit';
 import { noopLogger, type Logger } from '../lib/logger';
 import { loadSnapshot, type StoredProposal } from './facts';
+import {
+  failedJson,
+  PROPOSAL_COLUMNS,
+  requestDecision,
+  toStored,
+  type ProposalSql,
+} from './stored';
 
 /** Adiamentos permitidos quando a decisão não veio de uma regra (`DEFAULT`) e, portanto, não traz `max_defers`. */
 const DEFAULT_MAX_DEFERS = 2;
@@ -78,57 +84,6 @@ export interface DecideResult {
   reason: string | null;
   ruleIds: string[];
 }
-
-interface ProposalSql {
-  id: string;
-  run_id: string | null;
-  proposed_by: string;
-  action_type: string;
-  target: Record<string, unknown>;
-  payload: Record<string, unknown>;
-  rationale: string;
-  risk: 'low' | 'medium' | 'high';
-  money_at_risk_cents: number;
-  status: string;
-  expires_at: Date;
-  created_at: Date;
-}
-
-const toStored = (r: ProposalSql): StoredProposal => ({
-  id: r.id,
-  runId: r.run_id,
-  proposedBy: r.proposed_by,
-  actionType: r.action_type,
-  target: r.target,
-  payload: r.payload,
-  rationale: r.rationale,
-  risk: r.risk,
-  moneyAtRiskCents: r.money_at_risk_cents,
-  status: r.status,
-  expiresAt: r.expires_at,
-  createdAt: r.created_at,
-});
-
-const PROPOSAL_COLUMNS = `p.id, p.run_id, p.proposed_by, p.action_type, p.target, p.payload, p.rationale, p.risk,
-       p.money_at_risk_cents, p.status, p.expires_at, p.created_at`;
-
-/** `FailedCondition` como vai para o JSON do banco (sem `undefined`). */
-const failedJson = (failed: readonly FailedCondition[] | undefined): unknown[] =>
-  (failed ?? []).map((c) => ({
-    fact: c.fact,
-    op: c.op,
-    expected: c.expected ?? null,
-    observed: c.observed ?? null,
-  }));
-
-/** O caminho inverso: a decisão gravada de volta no formato do motor (só o que `judgeApproval` lê). */
-const failedFromJson = (value: unknown): FailedCondition[] =>
-  (Array.isArray(value) ? value : []).map((c: Record<string, unknown>) => ({
-    fact: String(c.fact),
-    op: c.op as FailedCondition['op'],
-    expected: (c.expected ?? undefined) as FailedCondition['expected'],
-    observed: (c.observed ?? undefined) as FailedCondition['observed'],
-  }));
 
 export class PolicyEngine {
   readonly #pool: Pool;
@@ -604,31 +559,6 @@ async function runCorrelation(db: Queryable, runId: string): Promise<string | un
 /** O fluxo inteiro da proposta (a execução do playbook que a pediu); uma proposta avulsa abre o seu. */
 async function correlationOf(db: Queryable, proposal: StoredProposal): Promise<string> {
   return (proposal.runId ? await runCorrelation(db, proposal.runId) : undefined) ?? uuidv7();
-}
-
-/** A decisão que o dono viu no cartão: a do pedido. */
-async function requestDecision(db: Queryable, proposalId: string): Promise<Decision | null> {
-  const { rows } = await db.query<{
-    decision: Decision['decision'];
-    rule_ids: string[];
-    reason: string;
-    facts: Decision['facts'];
-    failed: unknown;
-  }>(
-    `SELECT decision, rule_ids, reason, facts, failed FROM policy_decisions
-      WHERE proposal_id = $1 AND moment = 'request'`,
-    [proposalId],
-  );
-  const r = rows[0];
-  if (!r) return null;
-  const failed = failedFromJson(r.failed);
-  return {
-    decision: r.decision,
-    ruleIds: r.rule_ids,
-    reason: r.reason,
-    facts: r.facts,
-    ...(failed.length > 0 ? { failed } : {}),
-  };
 }
 
 /** Quantas vezes este cartão já foi adiado: o Ledger é a verdade (INV-009). */
