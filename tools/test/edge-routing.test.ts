@@ -25,6 +25,8 @@ const IMAGE =
 
 interface Seen {
   upstream: 'alfred' | 'jarvis';
+  /** `x-test-id` da requisição que originou o registro: cada teste só olha as suas, mesmo que uma atrasada chegue depois. */
+  id: string;
   method: string;
   path: string;
   /** O corpo da requisição chegou inteiro ao upstream. */
@@ -38,6 +40,7 @@ function stub(upstream: 'alfred' | 'jarvis'): Promise<http.Server> {
   const server = http.createServer((req, res) => {
     const record: Seen = {
       upstream,
+      id: String(req.headers['x-test-id'] ?? ''),
       method: req.method ?? '',
       path: req.url ?? '',
       completed: false,
@@ -74,10 +77,11 @@ function request(
   port: number,
   host: string,
   path: string,
-  options: { method?: string; body?: Buffer } = {},
+  options: { method?: string; body?: Buffer; id?: string } = {},
 ): Promise<{ status: number; body: string; headers: IncomingHttpHeaders; firstByteMs: number }> {
   return new Promise((resolve, reject) => {
     const started = Date.now();
+    let answered = false;
     const req = http.request(
       {
         host: '127.0.0.1',
@@ -86,9 +90,14 @@ function request(
         // Uma conexão por requisição: depois de um corte no meio do corpo (413) a conexão não pode ser reaproveitada.
         agent: false,
         method: options.method ?? 'GET',
-        headers: { host, ...(options.body ? { 'content-length': options.body.length } : {}) },
+        headers: {
+          host,
+          ...(options.id ? { 'x-test-id': options.id } : {}),
+          ...(options.body ? { 'content-length': options.body.length } : {}),
+        },
       },
       (res) => {
+        answered = true;
         let firstByteMs = -1;
         let body = '';
         res.on('data', (chunk: Buffer) => {
@@ -100,7 +109,10 @@ function request(
         );
       },
     );
-    req.on('error', reject);
+    // Se o servidor já respondeu (ex.: 413) e depois derrubou a conexão no meio do envio, vale a resposta.
+    req.on('error', (e) => {
+      if (!answered) reject(e);
+    });
     req.end(options.body);
   });
 }
@@ -176,23 +188,45 @@ describe.skipIf(!hasDocker())('borda (Caddy)', () => {
     if (dir) rmSync(dir, { recursive: true, force: true });
   });
 
+  let nextId = 0;
+  const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+  /** O corte na borda, do ponto de vista de quem manda: a conexão derrubada no meio do envio do corpo. */
+  const isCut = (e: unknown): boolean =>
+    ['ECONNRESET', 'EPIPE'].includes((e as NodeJS.ErrnoException | undefined)?.code ?? '');
+
   const reach = async (
     site: { host: string; port: number },
     path: string,
-    options?: Parameters<typeof request>[3],
+    options: Omit<NonNullable<Parameters<typeof request>[3]>, 'id'> & {
+      tolerateCut?: boolean;
+    } = {},
   ) => {
-    seen.length = 0;
-    const res = await request(site.port, site.host, path, options);
-    // O Caddy pode responder (ex.: 413) antes de a conexão com o upstream fechar: espera assentar para uma requisição
-    // atrasada não sujar o teste seguinte.
-    for (let i = 0; i < 60 && seen.some((s) => !s.closed); i += 1) {
-      await new Promise((r) => setTimeout(r, 50));
+    const id = String(++nextId);
+    const { tolerateCut, ...sent } = options;
+    let res: Awaited<ReturnType<typeof request>> | undefined;
+    let cut: string | undefined;
+    try {
+      res = await request(site.port, site.host, path, { ...sent, id });
+    } catch (e) {
+      if (!tolerateCut || !isCut(e)) throw e;
+      cut = (e as NodeJS.ErrnoException).code;
     }
+    // O Caddy pode responder (ex.: 413) ou ser cortado antes de a conexão com o upstream fechar, e um corte pode chegar
+    // ao upstream DEPOIS da resposta: espera os registros desta requisição assentarem. Os de outras requisições têm
+    // outro `id` e nunca sujam este teste.
+    if (cut) await sleep(300);
+    const mine = () => seen.filter((s) => s.id === id);
+    for (let i = 0; i < 60 && mine().some((s) => !s.closed); i += 1) await sleep(50);
     return {
-      ...res,
-      upstreams: seen.map((s) => `${s.upstream}${s.path}`),
+      status: res?.status ?? 0,
+      body: res?.body ?? '',
+      headers: res?.headers ?? {},
+      firstByteMs: res?.firstByteMs ?? -1,
+      /** Código do erro quando a borda derrubou a conexão sem responder (só com `tolerateCut`). */
+      cut,
+      upstreams: mine().map((s) => `${s.upstream}${s.path}`),
       /** Quantas requisições o upstream recebeu COMPLETAS (com o corpo inteiro). */
-      completed: seen.filter((s) => s.completed).length,
+      completed: mine().filter((s) => s.completed).length,
     };
   };
 
@@ -248,20 +282,22 @@ describe.skipIf(!hasDocker())('borda (Caddy)', () => {
       const res = await reach(PUBLIC, '/webhooks/shopify/orders-paid', {
         method: 'POST',
         body: Buffer.alloc(3 * 1024 * 1024, 'a'),
+        tolerateCut: true,
       });
-      expect(res.status).toBe(413);
+      // O Caddy responde 413 e fecha a conexão enquanto o cliente ainda escreve: conforme a rede, quem manda recebe o 413
+      // ou vê a conexão derrubada (ECONNRESET/EPIPE). Nos dois casos o corte foi na borda.
+      expect(
+        res.status === 413 || res.cut !== undefined,
+        `status ${res.status}, corte ${res.cut}`,
+      ).toBe(true);
       expect(res.completed).toBe(0);
-      // O Caddy responde 413 enquanto ainda repassa o começo do corpo: espera o upstream registrar o corte, para
-      // essa requisição atrasada não aparecer no teste seguinte.
-      for (let i = 0; i < 40 && !(seen.length > 0 && seen.every((s) => s.closed)); i += 1) {
-        await new Promise((r) => setTimeout(r, 50));
-      }
     });
 
     it('um Host desconhecido não chega a nenhum upstream', async () => {
-      seen.length = 0;
-      await request(PUBLIC.port, 'outro.test', '/api/overview').catch(() => undefined);
-      expect(seen).toEqual([]);
+      const res = await reach({ host: 'outro.test', port: PUBLIC.port }, '/api/overview', {
+        tolerateCut: true,
+      });
+      expect(res.upstreams).toEqual([]);
     });
 
     it('manda HSTS e não anuncia o servidor', async () => {
