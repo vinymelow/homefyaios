@@ -715,7 +715,7 @@ ai_disclosure, seasonal_version, assets_needed[]}], naming[] using
 | `request_video` | proposta | Pedido ao X5, com custo estimado; passa pela política de custo |
 
 - **Carrega:** `frameworks/ugc-structure.md`, `frameworks/hook-library.md`, `frameworks/awareness-levels.md`, `frameworks/fatigue-signals.md`, `compliance/ftc-endorsements-ai.md`, `compliance/meta-ad-policies.md`, `categories/*` do produto, `brand/voice.md`.
-- **Skills:** `concept-matrix` (como garantir diferença real entre conceitos), `ugc-script` (completa na seção 16), `hook-library`, `bfcm-creative-set` (versões de Black Friday e criativo próprio de Cyber Monday), `ai-ugc-disclosure`.
+- **Skills:** `concept-matrix` (como garantir diferença real entre conceitos), `ugc-script` (completa na seção 16), `hook-library`, `bfcm-creative-set` (versões de Black Friday e criativo próprio de Cyber Monday), `ai-ugc-disclosure`, `claude-ads` (o modo de uso do método de anúncios, ADR-038) e `ads-creative-specs` (portão do conceito: limites de posicionamento verificados, política, direitos e a linha do que o conceito testa).
 
 **Saída, escalonamento e avaliação.** Saída `CreativeBrief`. Escala quando faltam imagens reais do produto (sem elas o modo PRODUCT\_DEMO não é possível e o vídeo gerado pode mostrar outro produto). Avaliação: distância entre conceitos medida automaticamente pelas cinco dimensões; os roteiros passam pelo Auditor; depois de 30 dias, a métrica que importa é quantos conceitos chegam a CPA abaixo do equilíbrio.
 
@@ -782,7 +782,7 @@ warm_audience_plan, season_notes, assumptions[].
 | `propose_ad_plan` | proposta | Vira propostas `ads.create_paused` e `ads.activate` |
 
 - **Carrega:** `calendar/2026-q4.yaml`, `frameworks/unit-economics.md`, `frameworks/fatigue-signals.md`, `compliance/meta-ad-policies.md`.
-- **Skills:** `meta-test-structure` (teste separado de escala, um conceito por conjunto), `q4-pacing` (fases de outubro a dezembro), `budget-envelope`, `warm-audience-shift`.
+- **Skills:** `meta-test-structure` (teste separado de escala, um conceito por conjunto), `q4-pacing` (fases de outubro a dezembro), `budget-envelope`, `warm-audience-shift`, `claude-ads` (o modo de uso do método de anúncios, ADR-038), `ads-meta-preflight` (conta, pixel e conversão frios, maduros ou desconhecidos; portões de economia e de medição; veredito firme, provisório ou `needs_input`) e `ads-experiment-design` (cartão de desenho do teste, força da evidência, leitura sem espiar).
 
 **Saída, escalonamento e avaliação.** Saída `AdTestPlan`. Toda ativação é cartão até o nível 3 ser liberado. Avaliação no modo sombra: concordância entre os planos dele e as suas decisões, e nenhuma proposta fora do envelope.
 
@@ -830,6 +830,8 @@ You are the only agent allowed to propose new lessons for the shared memory.
 <output>
 Return JSON matching InsightReport: period, headline, margin_view, funnel_findings[],
 creative_findings[], customer_findings[], proposed_experiments[], proposed_lessons[].
+When an audit of the Meta account was asked for, also control_findings[], audit_coverage
+and opportunities[] (IMPLEMENTATION 8.6).
 </output>
 ```
 
@@ -843,8 +845,8 @@ creative_findings[], customer_findings[], proposed_experiments[], proposed_lesso
 | `list_customer_signals` | leitura | Perguntas, reclamações, devoluções e reviews (quando houver integração de atendimento) |
 | `propose_experiment`, `propose_lesson`, `propose_kb_change` | proposta | Mudanças em memória e conhecimento passam pela política |
 
-- **Carrega:** `frameworks/fatigue-signals.md`, `frameworks/unit-economics.md`, `frameworks/hook-library.md`, `calendar/2026-q4.yaml`.
-- **Skills:** `funnel-diagnosis`, `fatigue-diagnosis`, `weekly-retro` (todo domingo, para o briefing de segunda), `post-bfcm-review` (de 1 a 10 de dezembro).
+- **Carrega:** `frameworks/fatigue-signals.md`, `frameworks/unit-economics.md`, `frameworks/hook-library.md`, `frameworks/meta-audit-controls.md` (catálogo de controles da auditoria da Meta), `calendar/2026-q4.yaml`.
+- **Skills:** `funnel-diagnosis`, `fatigue-diagnosis`, `weekly-retro` (todo domingo, para o briefing de segunda; roda antes a `ads-measurement-integrity`), `post-bfcm-review` (de 1 a 10 de dezembro), `claude-ads` (o modo de uso do método de anúncios, ADR-038), `ads-meta-audit` (auditoria da conta da Meta controle a controle, sem nota de 0 a 100), `ads-measurement-integrity` (o número da Meta serve para mexer em dinheiro?) e `ads-experiment-design`.
 
 **Saída, escalonamento e avaliação.** Saída `InsightReport`. Escala quando a margem de contribuição da semana fica negativa. Avaliação: 15 casos históricos com causa conhecida (página quebrada, frete caro, criativo cansado); a barra é acertar a causa principal em 12.
 
@@ -957,7 +959,7 @@ O A3, o A4 e o A9 leem esse valor; o A5 bloqueia qualquer promessa depois dele. 
 
 ## 16. Catálogo de skills
 
-São 39 skills, cada uma uma pasta `knowledge/skills/<nome>/` com um `SKILL.md` (procedimento, exemplos e checklist) e, quando preciso, arquivos de apoio. O runtime carrega só as skills listadas na ficha do agente. Duas estão escritas por inteiro abaixo, como modelo para as outras.
+São 45 skills, cada uma uma pasta `.claude/skills/<nome>/` (ADR-024; o texto original dizia `knowledge/skills/`) com um `SKILL.md` (procedimento, exemplos e checklist) e, quando preciso, arquivos de apoio. O runtime carrega só as skills listadas na ficha do agente. Duas estão escritas por inteiro abaixo, como modelo para as outras.
 
 | Agente | Skills |
 | --- | --- |
@@ -967,9 +969,9 @@ São 39 skills, cada uma uma pasta `knowledge/skills/<nome>/` com um `SKILL.md` 
 | A3 Estrategista e Redator | `awareness-copy`, `offer-builder`, `pdp-copy`, `seasonal-angle` |
 | A4 Construtor de Página | `pdp-assembly`, `alt-text`, `ai-discovery-faq` |
 | A5 Auditor | `claims-compliance-beauty`, `urgency-truth-check`, `delivery-promise-check`, `ip-terms-check`, `creative-audit` |
-| A6 Diretor de Criativos | `concept-matrix`, `ugc-script`, `hook-library`, `bfcm-creative-set`, `ai-ugc-disclosure` |
-| A7 Estrategista de Anúncios | `meta-test-structure`, `q4-pacing`, `budget-envelope`, `warm-audience-shift` |
-| A8 Analista de Insights | `funnel-diagnosis`, `fatigue-diagnosis`, `weekly-retro`, `post-bfcm-review` |
+| A6 Diretor de Criativos | `concept-matrix`, `ugc-script`, `hook-library`, `bfcm-creative-set`, `ai-ugc-disclosure`, `claude-ads`, `ads-creative-specs` |
+| A7 Estrategista de Anúncios | `meta-test-structure`, `q4-pacing`, `budget-envelope`, `warm-audience-shift`, `claude-ads`, `ads-meta-preflight`, `ads-experiment-design` |
+| A8 Analista de Insights | `funnel-diagnosis`, `fatigue-diagnosis`, `weekly-retro`, `post-bfcm-review`, `claude-ads`, `ads-meta-audit`, `ads-measurement-integrity`, `ads-experiment-design` |
 | A9 Redator de Retenção | `bfcm-email-calendar`, `early-access-flow`, `shipping-cutoff-messaging`, `sms-compliance`, `delay-notice` |
 
 ### 16.1 `ugc-script`

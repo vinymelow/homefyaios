@@ -16,7 +16,7 @@ CLAUDE.md                     playbook de orquestração (o Claude Code lê sozi
     guard-external-writes.sh  agentes: escrita bloqueada; você: escrita sempre pergunta
     deny-external-writes.sh   segunda trava, dentro de cada agente
   agents/                     10 agentes (a0 a a9), cada um já com as suas skills
-  skills/                     39 skills (SKILL.md com passos, regras, exemplos e checklist)
+  skills/                     45 skills (SKILL.md com passos, regras, exemplos e checklist)
 knowledge/                    29 arquivos: marca, operação, ofertas, calendário Q4,
                               categorias, conformidade, frameworks, glossário
 sdk/run-agent.ts              como a app roda o mesmo agente pelo Agent SDK
@@ -44,9 +44,9 @@ outro agente por engano.
 | A3 strategist-copywriter | opus | awareness-copy, offer-builder, seasonal-angle, pdp-copy |
 | A4 page-builder | sonnet | pdp-assembly, alt-text, ai-discovery-faq |
 | A5 auditor | opus | claims-compliance-beauty, urgency-truth-check, delivery-promise-check, ip-terms-check, creative-audit |
-| A6 creative-director | sonnet | concept-matrix, hook-library, ugc-script, ai-ugc-disclosure, bfcm-creative-set |
-| A7 ads-strategist | opus | budget-envelope, meta-test-structure, q4-pacing, warm-audience-shift |
-| A8 insights-analyst | sonnet | funnel-diagnosis, fatigue-diagnosis, weekly-retro, post-bfcm-review |
+| A6 creative-director | sonnet | claude-ads, concept-matrix, hook-library, ugc-script, ai-ugc-disclosure, ads-creative-specs, bfcm-creative-set |
+| A7 ads-strategist | opus | claude-ads, budget-envelope, ads-meta-preflight, meta-test-structure, ads-experiment-design, q4-pacing, warm-audience-shift |
+| A8 insights-analyst | sonnet | claude-ads, funnel-diagnosis, fatigue-diagnosis, ads-meta-audit, ads-measurement-integrity, ads-experiment-design, weekly-retro, post-bfcm-review |
 | A9 retention-writer | sonnet | bfcm-email-calendar, early-access-flow, shipping-cutoff-messaging, delay-notice, sms-compliance |
 
 ## Instalação (uns 20 minutos)

@@ -841,6 +841,18 @@ Cada agente tem um arquivo `apps/alfred/src/agents/prompts/<id>@<versão>.md` co
 
 Ferramentas que devolvem conteúdo de fora embrulham o texto num campo `untrusted` e removem marcação ativa (scripts, estilos, comentários HTML). O A2 nunca recebe o HTML bruto de um concorrente; recebe o que o extrator determinístico tirou dele (títulos, seções, preços, perguntas frequentes). O hook `PreToolUse` registra toda chamada e nega qualquer ferramenta fora da lista do agente, mesmo que o modelo tente chamá-la por um nome parecido.
 
+### 8.6 Adendo: skills de anúncios e o contrato do A8 (ADR-038)
+
+As fichas A6, A7 e A8 carregam a skill `claude-ads` (o modo de uso) e as skills `ads-*` que cada uma usa (tabela da ADR-038). Nenhuma delas muda o que o agente pode fazer: continuam só leitura e só proposta (INV-001, INV-018), e o Auditor (A5) segue sendo o portão de aprovação.
+
+Contratos:
+
+- `AdTestPlan` (A7) e `CreativeBrief` (A6) **não ganham campos**. O A7 grava o veredito do preflight em `assumptions[0]` (`verdict: firm|provisional|needs_input`), uma linha `[gate:...]` por portão, e as incertezas em `risks`. O A6 grava o que está em aberto em `assets_needed`, com etiqueta (`[spec:unverified]`, `[policy:unknown]`, `[rights:unconfirmed]`), e a linha "o que este conceito testa" no começo de `angle`.
+- `InsightReport` (A8) ganha três campos **opcionais**, presentes só quando uma auditoria da conta da Meta foi pedida: `control_findings[]` (`control_id`, `result` em `pass|fail|unknown|not_applicable`, `severity` em `critical|high|medium|info`, `confidence` em `high|medium|low|none`, `observation`, `evidence_refs[]`, `recommendation` ou `null`), `audit_coverage` (`pass`, `fail`, `unknown`, `not_applicable`, `status` em `graded|provisional|insufficient_evidence`, `critical_unknowns[]`) e `opportunities[]`. A cobertura é **por contagem**; não existe nota de 0 a 100 (ADR-038, ponto 5). O schema em `packages/contracts/src/agents/` nasce com o M7 já com esses campos; até lá o contrato é o texto da ficha (`.claude/agents/a8-insights-analyst.md`).
+- Os identificadores dos controles são os de `knowledge/frameworks/meta-audit-controls.md`: `M01` a `M40`, `M-CR1` a `M-CR4`, `M-ST1`, `M-ST2` e `M-AT1`, mantidos do projeto de origem, e `H-01` a `H-10`, que são nossos.
+
+Provas: `tools/test/ads-skills.test.ts` (as fichas citam as skills; o catálogo mantém os identificadores do projeto de origem; a tabela estatística da skill de experimentos é recalculada) e `tools/test/vendor-claude-ads.test.ts` (a cópia fixada, INV-004).
+
 ## 9. Motor de políticas e aprovações
 
 Toda proposta passa por uma função pura, `evaluate()`, que recebe a proposta, um retrato dos fatos do momento e as regras, e devolve `ALLOW`, `REQUIRE_APPROVAL` ou `DENY` com os identificadores das regras que decidiram. A função não faz I/O: quem busca os fatos é um adaptador, e é por isso que ela pode ser testada exaustivamente.

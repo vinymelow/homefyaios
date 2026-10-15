@@ -43,3 +43,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [035](ADR-035-html-por-lista-fechada-com-parse5.md) | HTML por lista fechada, com parse5 | Aceita |
 | [036](ADR-036-executor-x1-laco-reavaliacao-snapshot-e-reversao.md) | O executor X1: laço de sete etapas, reavaliação no instante, snapshot e reversão | Proposta |
 | [037](ADR-037-shopify-falsa-como-servico-de-rede.md) | A Shopify falsa como serviço de rede | Proposta |
+| [038](ADR-038-claude-ads-adaptado-fixado-e-nunca-executado.md) | claude-ads adaptado, fixado e nunca executado | Proposta |
