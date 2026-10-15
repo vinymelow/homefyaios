@@ -13,6 +13,7 @@ docs
 evals
 logs
 work
+vendor
 .claude/hooks
 .claude/settings.json
 .github

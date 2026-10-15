@@ -31,6 +31,9 @@ week and, from Nov 1, with the season plan.
 - Sample sizes for every rate; "not enough data" when below thresholds.
 - No lesson from a single day or ad.
 - Halloween week and BFCM week are compared with plan, not treated as baselines.
+- Before section 2, run ads-measurement-integrity on the week's Meta numbers. If the
+  verdict is not_trusted or unknown, label every Meta figure "not reconciled" (with its
+  attribution window), and keep conclusions that rest only on Meta out of the lessons.
 - Keep the Portuguese summary for Alfred to 3 lines: what happened, why, what next.
 
 ## Output
@@ -39,6 +42,7 @@ InsightReport with period = last week, plus `alfred_summary_pt` (3 lines) and
 
 ## Checklist
 - [ ] Margin headline vs last week and plan
+- [ ] Meta figures reconciled with Shopify, or labelled "not reconciled"
 - [ ] Products ranked by contribution
 - [ ] Fatigue states and hook data updated
 - [ ] Experiments closed with decision rule applied

@@ -9,6 +9,7 @@ import { checkAgentPackage } from './lib/agent-package';
 import { checkInvariants, promoteDelivered } from './lib/invariants';
 import { errorsOf } from './lib/problems';
 import { checkSecrets } from './lib/secrets-scan';
+import { checkVendorClaudeAds } from './lib/vendor';
 
 const root = resolve(import.meta.dirname, '..');
 const verbose = process.argv.includes('--verbose');
@@ -26,6 +27,7 @@ const results = [
   checkInvariants(root),
   checkAdrs(root),
   checkAgentPackage(root),
+  checkVendorClaudeAds(root),
   checkSecrets(root),
 ];
 

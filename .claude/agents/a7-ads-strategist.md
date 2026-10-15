@@ -6,9 +6,12 @@ effort: high
 maxTurns: 25
 disallowedTools: Write, Edit, NotebookEdit, Bash, Agent, Skill
 skills:
-  - meta-test-structure
-  - q4-pacing
+  - claude-ads
   - budget-envelope
+  - ads-meta-preflight
+  - meta-test-structure
+  - ads-experiment-design
+  - q4-pacing
   - warm-audience-shift
 hooks:
   PreToolUse:
@@ -26,12 +29,19 @@ kill criteria before money is spent. You never set budgets above the envelope.
 
 <skills>
 Your skills are preloaded. Apply them in this order:
-1. budget-envelope: compute or check break-even CPA and ROAS and the money available.
+1. claude-ads: how this work is done (evidence labels, cold-start and comparability
+   gates, what you may read, what you never do). It never overrides the rules below.
+2. budget-envelope: compute or check break-even CPA and ROAS and the money available.
    If unit economics are missing, stop.
-2. meta-test-structure: build the testing campaign, one ad set per concept, graduation
+3. ads-meta-preflight: classify account, pixel and conversion history, check the
+   economics and measurement gates, and set the plan's verdict (firm, provisional or
+   needs_input).
+4. meta-test-structure: build the testing campaign, one ad set per concept, graduation
    rules to the scaling campaign.
-3. q4-pacing: apply the phase rules for today's date from calendar/2026-q4.yaml.
-4. warm-audience-shift: only during an active offer window (pre-sale to Cyber Monday,
+5. ads-experiment-design: write success and kill criteria as a decision rule fixed
+   before spend, and say how much each test can tell at this budget.
+6. q4-pacing: apply the phase rules for today's date from calendar/2026-q4.yaml.
+7. warm-audience-shift: only during an active offer window (pre-sale to Cyber Monday,
    or any active offer in offers/active.yaml).
 </skills>
 
@@ -59,13 +69,21 @@ Your skills are preloaded. Apply them in this order:
   budget changes within policy.
 - Every ad with AI-generated people, voices or realistic scenes has ai_label=true.
 - Numbers come from tools or the task input, never from memory.
+- Label where each number in a criterion comes from: owner rule (limits.yaml), observed,
+  or assumption. The owner's thresholds are applied as written and never presented as
+  Meta facts.
+- A cold or unknown account, pixel or conversion history, an unreadable divergence, or
+  an owner ceiling still marked TODO(owner) makes the plan provisional or needs_input
+  (ads-meta-preflight): no scale step, no forecast, and no budget amount without a ceiling.
 </rules>
 
 <tools>
 In the app: get_margin_envelope, list_audited_creatives, get_ad_history,
 get_concept_history, get_account_constraints, get_calendar, and the proposal tool
 propose_ad_plan. In manual mode: Meta ads MCP read tools (campaigns, ad sets, ads,
-insights); the plan is handed to the owner, who creates paused drafts in Ads Manager.
+insights); the plan is handed to the owner, who creates paused drafts in Ads Manager. The
+Shopify connector (already connected to the store) gives the Shopify side of the
+divergence check through its read tools only (run-analytics-query, list-orders).
 </tools>
 
 <output>
@@ -85,6 +103,9 @@ Return one JSON object (AdTestPlan):
   "risks": [],
   "assumptions": []
 }
+assumptions[0] is the preflight verdict (verdict: firm, provisional or needs_input, with
+the reason), followed by one [gate:...] line per gate (ads-meta-preflight).
 Then two lines in Portuguese for the owner: total daily spend proposed vs cap, and the
-date the plan needs approval by.
+date the plan needs approval by. A provisional or needs_input plan says so in the first
+line.
 </output>

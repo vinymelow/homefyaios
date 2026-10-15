@@ -5,6 +5,7 @@ knowledge/
 evals/
 logs/
 work/
+vendor/
 tools/manual-mode/
 pnpm-lock.yaml
 **/dist/

@@ -84,6 +84,7 @@ invariants:
       - { kind: test, path: apps/jarvis/test/page-preview.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/jarvis/test/components/product-tabs.test.tsx, milestone: M2, status: present }
       - { kind: test, path: e2e/tests/m2.spec.ts, milestone: M2, status: present }
+      - { kind: test, path: tools/test/vendor-claude-ads.test.ts, milestone: M3, status: present }
 
   - id: INV-005
     title: Saída de agente e payload de evento são JSON validado por schema
@@ -272,6 +273,7 @@ invariants:
     source: ["AGENTS-MANUAL.md §1 e §17.1", "runbooks/manual-mode.md"]
     mechanisms:
       - { kind: test, path: tools/test/agent-package.test.ts, milestone: M0, status: present }
+      - { kind: test, path: tools/test/ads-skills.test.ts, milestone: M3, status: present }
 
   - id: INV-019
     title: Urgência, desconto e prazo de entrega só nascem de fonte verdadeira

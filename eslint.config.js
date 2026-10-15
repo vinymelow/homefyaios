@@ -62,6 +62,7 @@ export default tseslint.config(
       '.claude/**',
       'evals/**',
       'work/**',
+      'vendor/**',
       'tools/manual-mode/**',
       '**/next-env.d.ts',
     ],
