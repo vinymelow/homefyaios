@@ -165,10 +165,18 @@ function createReader(env: Env, problems: string[]) {
   return { get, oneOf };
 }
 
-/** Ambiente declarado (`ALFRED_ENV`/`NODE_ENV`) e a regra do INV-001, iguais em todos os processos. */
-function readEnvironment(env: Env, processName: string, problems: string[]) {
+/**
+ * Ambiente declarado (`ALFRED_ENV`/`NODE_ENV`) e a regra do INV-001, iguais em todos os processos. Só o `alfred-executor`
+ * pode ter credencial de escrita (`allowWriteCredentials`); para todos os outros uma variável `*_WRITE` derruba o boot.
+ */
+export function readEnvironment(
+  env: Env,
+  processName: string,
+  problems: string[],
+  options: { allowWriteCredentials?: boolean } = {},
+) {
   const { get, oneOf } = createReader(env, problems);
-  const writeCredentials = findWriteCredentials(env);
+  const writeCredentials = options.allowWriteCredentials ? [] : findWriteCredentials(env);
   if (writeCredentials.length > 0) {
     problems.push(
       `credencial de escrita no ambiente do ${processName} (INV-001): ${writeCredentials.join(', ')}. ` +
@@ -189,7 +197,7 @@ function readEnvironment(env: Env, processName: string, problems: string[]) {
   return { get, oneOf, nodeEnv, env: alfredEnv, isLocal: alfredEnv === 'local', logLevel };
 }
 
-const databaseUrlOf = (env: Env, problems: string[]): string | undefined => {
+export const databaseUrlOf = (env: Env, problems: string[]): string | undefined => {
   const value = env.DATABASE_URL?.trim();
   if (!value) {
     problems.push('DATABASE_URL é obrigatória');
@@ -205,10 +213,10 @@ const databaseUrlOf = (env: Env, problems: string[]): string | undefined => {
   return value;
 };
 
-type EnvironmentBase = ReturnType<typeof readEnvironment>;
+export type EnvironmentBase = ReturnType<typeof readEnvironment>;
 
 /** INV-013, igual em todos os processos: padrão `fake`; `real` só em staging e produção; produção EXIGE `real`. */
-function readConnectorsMode(base: EnvironmentBase, problems: string[]): ConnectorsMode {
+export function readConnectorsMode(base: EnvironmentBase, problems: string[]): ConnectorsMode {
   const mode = base.oneOf('CONNECTORS_MODE', CONNECTORS_MODES) ?? 'fake';
   if (mode === 'real' && (base.isLocal || base.nodeEnv === 'test')) {
     problems.push('CONNECTORS_MODE=real não é permitido em ambiente local nem em testes (INV-013)');
@@ -554,7 +562,7 @@ function readFakeShopifyUrl(
   }
 }
 
-function readShopifyRead(
+export function readShopifyRead(
   base: EnvironmentBase,
   mode: ConnectorsMode,
   problems: string[],

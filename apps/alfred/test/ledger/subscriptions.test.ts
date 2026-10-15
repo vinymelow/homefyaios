@@ -24,10 +24,11 @@ describe('assinaturas', () => {
     expect(queuesOf(subs)).toEqual(['q.a', 'q.b']);
   });
 
-  it('no M2 os consumidores são o catálogo (M1), o orquestrador e o motor de políticas', () => {
+  it('no M3 os consumidores são o catálogo (M1), o orquestrador, o motor de políticas (M2) e o executor', () => {
     expect(queuesOf(SUBSCRIPTIONS)).toEqual([
       'catalog.inventory.sync',
       'catalog.product.sync',
+      'executor.run',
       'orchestrator.events',
       'policy.evaluate',
     ]);
@@ -36,6 +37,9 @@ describe('assinaturas', () => {
       .map(([type]) => type)
       .sort();
     expect(withConsumers).toEqual([
+      'action.failed',
+      'action.rolled_back',
+      'action.succeeded',
       'agent.task.finished',
       'approval.decided',
       'approval.expired',
@@ -59,11 +63,27 @@ describe('assinaturas', () => {
       'approval.decided',
       'approval.expired',
       'run.control_requested',
+      // M3 (G-70): o orquestrador sabe quando a escrita terminou, falhou ou foi revertida.
+      'action.succeeded',
+      'action.failed',
+      'action.rolled_back',
     ] as const) {
       expect(orchestrator(type), type).toBe(true);
     }
     expect(SUBSCRIPTIONS['proposal.created']).toEqual([
       { name: 'policy-evaluate', queue: 'policy.evaluate' },
     ]);
+  });
+
+  it('o executor só recebe o que libera uma proposta: a decisão da política e a resposta do dono (ADR-036, ponto 1)', () => {
+    const executor = Object.entries(SUBSCRIPTIONS)
+      .filter(([, subs]) => subs.some((s) => s.queue === 'executor.run'))
+      .map(([type]) => type)
+      .sort();
+    expect(executor).toEqual(['approval.decided', 'policy.decided']);
+    expect(SUBSCRIPTIONS['policy.decided']).toContainEqual({
+      name: 'executor-run',
+      queue: 'executor.run',
+    });
   });
 });

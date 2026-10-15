@@ -1,0 +1,74 @@
+/**
+ * O worker do executor (alfred-executor; INV-014): consome `executor.run`, a fila que o despachante alimenta com cada
+ * `policy.decided` e `approval.decided` e que a varredura do próprio executor também alimenta (ADR-036, ponto 1). Nasce de
+ * `defineWorker`, então com o kill switch no nível 3 nenhuma ação começa (o job fica adiado, não perdido).
+ *
+ * O evento só diz ONDE olhar. Quem decide se há algo a executar é o `X1Executor`, que relê a proposta no banco; este arquivo só
+ * descarta o que não libera nada (uma decisão que não é ALLOW, uma resposta que não é "aprovar") antes de acordá-lo.
+ */
+import { parsePayload } from '@homefy/contracts';
+import type { Pool } from '@homefy/db';
+import { loadEvent, type EventJob } from '../ledger/event-job';
+import { noopLogger, type Logger } from '../lib/logger';
+import type { JobQueue } from '../lib/queue';
+import { defineWorker } from '../lib/worker';
+import { EXECUTOR_QUEUES } from './queues';
+import type { X1Executor } from './x1';
+
+/** O job da varredura: ids, como os do despachante. O que vem do despachante é um `EventJob`. */
+export interface SweepJob {
+  proposalId: string;
+  trigger: 'sweep';
+}
+
+export type ExecutorJob = EventJob | SweepJob;
+
+const isSweep = (data: ExecutorJob): data is SweepJob => 'proposalId' in data;
+
+export interface ExecutorWorkerOptions {
+  jobs: JobQueue;
+  /** Pool do `executor_rw`: lê o kill switch e os eventos. */
+  db: Pool;
+  executor: X1Executor;
+  logger?: Logger;
+  /** De quanto em quanto tempo olhar a fila quando está vazia, em segundos. Os testes encurtam. */
+  pollingIntervalSeconds?: number;
+}
+
+export async function registerExecutorWorker(options: ExecutorWorkerOptions): Promise<void> {
+  const { jobs, db, executor } = options;
+  const log = options.logger ?? noopLogger;
+  await defineWorker<ExecutorJob>({
+    name: 'executor',
+    queue: EXECUTOR_QUEUES.run,
+    jobs,
+    db,
+    logger: log,
+    ...(options.pollingIntervalSeconds === undefined
+      ? {}
+      : { pollingIntervalSeconds: options.pollingIntervalSeconds }),
+    handler: async (job) => {
+      let proposalId: string;
+      let eventId: string | null = null;
+      if (isSweep(job.data)) {
+        proposalId = job.data.proposalId;
+      } else {
+        const event = await loadEvent(db, job.data.eventId);
+        if (event.type === 'policy.decided') {
+          const decided = parsePayload('policy.decided', event.payload);
+          if (decided.decision !== 'ALLOW') return;
+          proposalId = decided.proposalId;
+        } else if (event.type === 'approval.decided') {
+          const decided = parsePayload('approval.decided', event.payload);
+          if (decided.decision !== 'approve') return;
+          proposalId = decided.proposalId;
+        } else {
+          return;
+        }
+        eventId = event.id;
+      }
+      const outcome = await executor.run(proposalId, eventId);
+      log.info({ proposalId, ...outcome }, 'proposta liberada tratada pelo executor');
+    },
+  });
+}

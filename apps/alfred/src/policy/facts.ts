@@ -230,13 +230,15 @@ async function revertFacts(
   if (!row || row.product_id !== productId) return facts;
   facts['entity.action_status'] = row.status;
 
+  // A ação da PRÓPRIA reversão (`started` quando o executor reavalia a política, ADR-036 ponto 4) não conta como "mais nova":
+  // senão a reversão se bloquearia sozinha.
   const newer = await db.query<{ n: number }>(
     `SELECT count(*)::int AS n
        FROM actions a JOIN proposals p ON p.id = a.proposal_id
-      WHERE p.target ->> 'productId' = $1 AND a.id <> $2
+      WHERE p.target ->> 'productId' = $1 AND a.id <> $2 AND a.proposal_id <> $4
         AND a.status IN ('started', 'succeeded')
         AND (a.started_at, a.id) > ($3, $2)`,
-    [productId, payload.data.actionId, row.started_at],
+    [productId, payload.data.actionId, row.started_at, proposal.id],
   );
   facts['entity.is_latest_action'] = (newer.rows[0]?.n ?? 0) === 0;
   return facts;

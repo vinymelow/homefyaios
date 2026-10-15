@@ -1,9 +1,11 @@
 /**
  * Quem recebe cada tipo de evento (IMPLEMENTATION.md §6.1, passo 4). O despachante cria um job por assinante.
  * Cada milestone registra os seus consumidores aqui: no M0 não havia nenhum; o M1 acrescenta o sincronizador de catálogo; o
- * M2, o orquestrador (anda as execuções) e o motor de políticas (avalia as propostas).
+ * M2, o orquestrador (anda as execuções) e o motor de políticas (avalia as propostas); o M3, o executor (escreve o que foi
+ * liberado, ADR-036) e o orquestrador também escuta o que o executor faz.
  */
 import { EVENT_TYPES, type EventType } from '@homefy/contracts';
+import { EXECUTOR_QUEUES } from '../executors/queues';
 import { CATALOG_QUEUES } from '../jobs/catalog/queues';
 import { ORCHESTRATOR_QUEUES } from '../orchestrator/queues';
 
@@ -38,6 +40,7 @@ const inventorySync: Subscriber = {
 
 const orchestrator: Subscriber = { name: 'orchestrator', queue: ORCHESTRATOR_QUEUES.events };
 const policy: Subscriber = { name: 'policy-evaluate', queue: ORCHESTRATOR_QUEUES.policy };
+const executor: Subscriber = { name: 'executor-run', queue: EXECUTOR_QUEUES.run };
 
 export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   // M1: a Shopify avisou que um produto nasceu, mudou ou teve o estoque alterado. O worker relê o produto na loja.
@@ -49,10 +52,15 @@ export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   // só diz ONDE olhar.
   'product.submitted': [orchestrator],
   'agent.task.finished': [orchestrator],
-  'policy.decided': [orchestrator],
-  'approval.decided': [orchestrator],
+  'policy.decided': [orchestrator, executor],
+  'approval.decided': [orchestrator, executor],
   'approval.expired': [orchestrator],
   'run.control_requested': [orchestrator],
+  // M3: a proposta liberada chega ao executor (ele ignora o que não libera nada), e o orquestrador anda o passo `publish` quando
+  // a escrita termina, falha ou é revertida (G-70).
+  'action.succeeded': [orchestrator],
+  'action.failed': [orchestrator],
+  'action.rolled_back': [orchestrator],
   // M2: o E3 (motor de políticas, no alfred-api) avalia cada proposta nova (ADR-033).
   'proposal.created': [policy],
 });
