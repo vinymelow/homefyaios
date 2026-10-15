@@ -131,7 +131,14 @@ const CARD_SELECT = `
 
 /** O resumo do que está em jogo, por tipo de ação. Ação sem resumo próprio aparece como `generic`. */
 async function summaryOf(db: Queryable, row: CardRow): Promise<ApprovalCard['summary']> {
-  if (row.action_type !== 'shopify.publish_page') return { kind: 'generic' };
+  // Publicar e atualizar a descrição de um produto em rascunho (G-69) têm a mesma página por trás; o rótulo muda no Jarvis, pelo
+  // tipo da ação.
+  if (
+    row.action_type !== 'shopify.publish_page' &&
+    row.action_type !== 'shopify.update_description'
+  ) {
+    return { kind: 'generic' };
+  }
   const htmlArtifactId = row.payload.htmlArtifactId;
   if (typeof htmlArtifactId !== 'string') return { kind: 'generic' };
 

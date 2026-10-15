@@ -29,7 +29,7 @@ export function deriveTitle(sourceUrl: string): string {
 }
 
 /** Acha o fornecedor pelo nome (sem distinguir maiúsculas) ou o cadastra. Dois envios juntos não o duplicam. */
-async function supplierIdOf(tx: PoolClient, name: string): Promise<string> {
+export async function supplierIdOf(tx: PoolClient, name: string): Promise<string> {
   const key = name.toLowerCase();
   await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`supplier:${key}`]);
   const found = await tx.query<{ id: string }>(
@@ -47,24 +47,27 @@ async function supplierIdOf(tx: PoolClient, name: string): Promise<string> {
   return id;
 }
 
-export async function submitProduct(
+/**
+ * Os agentes custam dinheiro de verdade (INV-011): o mesmo link não entra duas vezes enquanto uma execução dele está viva. "Viva"
+ * inclui o produto que acabou de ser enviado e ainda espera o orquestrador criar a execução (estágio SUBMITTED): sem isso, um
+ * segundo envio nos primeiros segundos passaria e os agentes rodariam duas vezes sobre o mesmo link. `exceptProductId` deixa o
+ * produto que está sendo reescrito de fora da conta (ele tem o próprio teste de execução viva).
+ */
+export async function assertLinkFree(
   tx: PoolClient,
-  input: ProductSubmitRequest,
-): Promise<ProductSubmitResponse> {
-  const sourceUrl = new URL(input.sourceUrl).toString();
-
-  // Os agentes custam dinheiro de verdade (INV-011): o mesmo link não entra duas vezes enquanto uma execução dele está viva. "Viva"
-  // inclui o produto que acabou de ser enviado e ainda espera o orquestrador criar a execução (estágio SUBMITTED): sem isso, um
-  // segundo envio nos primeiros segundos passaria e os agentes rodariam duas vezes sobre o mesmo link.
+  sourceUrl: string,
+  exceptProductId: string | null,
+): Promise<void> {
   const duplicate = await tx.query<{ title: string }>(
     `SELECT p.title FROM products p
       WHERE p.source_url = $1
+        AND ($2::uuid IS NULL OR p.id <> $2::uuid)
         AND (p.stage = 'SUBMITTED'
              OR EXISTS (SELECT 1 FROM workflow_runs r
                          WHERE r.subject_type = 'product' AND r.subject_id = p.id::text
                            AND r.state IN ('running', 'waiting', 'blocked')))
       LIMIT 1`,
-    [sourceUrl],
+    [sourceUrl, exceptProductId],
   );
   if (duplicate.rows[0]) {
     throw new ConflictError(
@@ -72,6 +75,15 @@ export async function submitProduct(
       `Este link já está em andamento no produto "${duplicate.rows[0].title}". Abra-o no Pipeline para repetir ou cancelar.`,
     );
   }
+}
+
+export async function submitProduct(
+  tx: PoolClient,
+  input: ProductSubmitRequest,
+): Promise<ProductSubmitResponse> {
+  const sourceUrl = new URL(input.sourceUrl).toString();
+
+  await assertLinkFree(tx, sourceUrl, null);
 
   const supplierId = await supplierIdOf(tx, input.supplier);
   const productId = uuidv7();

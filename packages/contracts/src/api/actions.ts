@@ -1,0 +1,71 @@
+/**
+ * DTOs do que o executor X1 fez numa página (M3; IMPLEMENTATION.md §11.2 e §13.2, aba "Publicações"; RECONCILIATION G-65):
+ * a lista de ações do produto, e o pedido de reverter uma delas. O Jarvis importa estes mesmos tipos.
+ */
+import { z } from 'zod';
+import { IsoDateTime, Uuid } from '../primitives';
+
+export const ACTION_KINDS = ['publish_page', 'update_description', 'revert_page'] as const;
+export const ActionKind = z.enum(ACTION_KINDS);
+export type ActionKind = z.infer<typeof ActionKind>;
+
+export const ACTION_STATUSES = ['started', 'succeeded', 'failed', 'rolled_back'] as const;
+export const ActionStatus = z.enum(ACTION_STATUSES);
+export type ActionStatus = z.infer<typeof ActionStatus>;
+
+/** Por que uma ação não pode ser revertida agora. */
+export const REVERT_REFUSALS = [
+  /** A ação não terminou bem (em andamento ou falhou): não há o que desfazer. */
+  'not_succeeded',
+  /** Já foi revertida. */
+  'already_reverted',
+  /** Uma reversão não se reverte: publique de novo. */
+  'is_revert',
+  /** Há uma ação mais nova no produto: desfazer a antiga passaria por cima da nova. */
+  'not_latest',
+  /** Já existe um pedido de reversão aberto para esta ação. */
+  'revert_in_progress',
+] as const;
+export const RevertRefusal = z.enum(REVERT_REFUSALS);
+export type RevertRefusal = z.infer<typeof RevertRefusal>;
+
+export const ProductActionView = z.strictObject({
+  id: Uuid,
+  proposalId: Uuid,
+  kind: ActionKind,
+  status: ActionStatus,
+  startedAt: IsoDateTime,
+  finishedAt: IsoDateTime.nullable(),
+  /** Por que falhou, em português, para o dono. */
+  error: z.string().nullable(),
+  /** O código estável da falha (`policy_changed`, `drift`, `verification_failed`...). */
+  failureCode: z.string().nullable(),
+  /** O cartão (#214) que aprovou, quando a proposta passou pelo dono. */
+  approvalCode: z.number().int().positive().nullable(),
+  /** O estado de ANTES da escrita (`pre_write`), imutável: a base de tudo o que se desfaz. */
+  snapshot: z.strictObject({ id: Uuid, takenAt: IsoDateTime, hash: z.string() }).nullable(),
+  /** Reversão: a ação que ela desfaz. */
+  revertsActionId: Uuid.nullable(),
+  canRevert: z.boolean(),
+  cannotRevertReason: RevertRefusal.nullable(),
+});
+export type ProductActionView = z.infer<typeof ProductActionView>;
+
+/** As ações do X1 neste produto, da mais nova para a mais antiga. */
+export const ProductActions = z.strictObject({ items: z.array(ProductActionView) });
+export type ProductActions = z.infer<typeof ProductActions>;
+
+export const ActionRollbackRequest = z.strictObject({
+  /** Segue mesmo que a página tenha sido editada na loja depois da publicação (a segunda confirmação, INV-006). */
+  force: z.boolean().default(false),
+});
+export type ActionRollbackRequest = z.infer<typeof ActionRollbackRequest>;
+
+/** `202`: a proposta de reversão está criada; a política a libera e o executor a cumpre (o andamento chega pelo fluxo de eventos). */
+export const ActionRollbackResponse = z.strictObject({
+  proposalId: Uuid,
+  /** A ação que se desfaz. */
+  actionId: Uuid,
+  force: z.boolean(),
+});
+export type ActionRollbackResponse = z.infer<typeof ActionRollbackResponse>;

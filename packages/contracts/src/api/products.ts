@@ -247,3 +247,22 @@ export const ProductSubmitResponse = z.strictObject({
   missingUnitCost: z.boolean(),
 });
 export type ProductSubmitResponse = z.infer<typeof ProductSubmitResponse>;
+
+// --- Reescrever a página de um produto que já está na loja (G-63) ------------------------------------
+
+/**
+ * `POST /api/products/:id/rewrite`: o dono informa o link do fornecedor (e custo, frete, mercado, notas) de um produto que JÁ
+ * está na loja sem página (ou com a página a refazer). Os campos que são do dono entram no produto; o nome continua o da loja,
+ * por isso não há `title`.
+ */
+export const ProductRewriteRequest = ProductSubmitRequest.omit({ title: true });
+export type ProductRewriteRequest = z.infer<typeof ProductRewriteRequest>;
+
+/** `202`: o `product.submitted` (com o produto existente como assunto) está no Ledger; o orquestrador começa em seguida. */
+export const ProductRewriteResponse = z.strictObject({
+  productId: Uuid,
+  eventId: Uuid,
+  stage: ProductStage,
+  missingUnitCost: z.boolean(),
+});
+export type ProductRewriteResponse = z.infer<typeof ProductRewriteResponse>;

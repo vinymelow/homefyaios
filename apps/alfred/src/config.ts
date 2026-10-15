@@ -89,12 +89,15 @@ export interface PolicySettings {
   strongAboveCents: number;
   /** De quanto em quanto tempo a varredura vence as propostas sem resposta, em segundos. */
   sweepIntervalSeconds: number;
+  /** Quanto a proposta de reversão criada por "Reverter" espera pelo executor, em minutos (M3, G-65). */
+  revertTtlMinutes: number;
 }
 
 export const DEFAULT_POLICY_SETTINGS: PolicySettings = Object.freeze({
   deferHours: 4,
   strongAboveCents: 10_000,
   sweepIntervalSeconds: 60,
+  revertTtlMinutes: 60,
 });
 
 function readPolicySettings(base: EnvironmentBase, problems: string[]): PolicySettings {
@@ -121,6 +124,12 @@ function readPolicySettings(base: EnvironmentBase, problems: string[]): PolicySe
       DEFAULT_POLICY_SETTINGS.sweepIntervalSeconds,
       5,
       3600,
+    ),
+    revertTtlMinutes: integer(
+      'REVERT_PROPOSAL_TTL_MINUTES',
+      DEFAULT_POLICY_SETTINGS.revertTtlMinutes,
+      5,
+      1440,
     ),
   };
 }

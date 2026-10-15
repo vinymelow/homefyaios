@@ -107,6 +107,7 @@ invariants:
       - { kind: test, path: packages/db/test/catalog.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/executors/x2-paused.test.ts, milestone: M6, status: planned }
       - { kind: test, path: apps/alfred/test/executors/revert.test.ts, milestone: M3, status: present }
+      - { kind: test, path: apps/alfred/test/http/actions.test.ts, milestone: M3, status: present }
 
   - id: INV-007
     title: Versão de toda API externa fixada, com teste de contrato

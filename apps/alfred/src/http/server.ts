@@ -17,6 +17,7 @@ import { registerCsrfGuard } from './csrf';
 import { registerHealthRoutes } from './health';
 import { registerProblemHandlers } from './problem';
 import { createRateLimiter, type RateLimiter } from './rate-limit';
+import { registerActionRoutes } from './routes/actions';
 import { registerApprovalRoutes } from './routes/approvals';
 import { registerAuthRoutes } from './routes/auth';
 import { registerKillswitchRoutes } from './routes/killswitch';
@@ -152,6 +153,11 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       registerOverviewRoutes(api, { pool: deps.pool, config: deps.config });
       registerProductRoutes(api, { pool: deps.pool });
       registerProductEngineRoutes(api, { pool: deps.pool });
+      registerActionRoutes(api, {
+        pool: deps.pool,
+        hooks,
+        revertTtlMinutes: deps.config.policy.revertTtlMinutes,
+      });
       registerApprovalRoutes(api, { pool: deps.pool, engine });
       registerRunRoutes(api, { pool: deps.pool });
       streams = registerStreamRoutes(api, {

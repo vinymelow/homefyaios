@@ -220,6 +220,7 @@ describe('motor de políticas na API (M2, §9.4 e §11.2)', () => {
       deferHours: 4,
       strongAboveCents: 10_000,
       sweepIntervalSeconds: 60,
+      revertTtlMinutes: 60,
     });
   });
 
@@ -230,8 +231,14 @@ describe('motor de políticas na API (M2, §9.4 e §11.2)', () => {
         APPROVAL_DEFER_HOURS: '8',
         APPROVAL_STRONG_ABOVE_CENTS: '0',
         POLICY_SWEEP_SECONDS: '15',
+        REVERT_PROPOSAL_TTL_MINUTES: '120',
       }).policy,
-    ).toEqual({ deferHours: 8, strongAboveCents: 0, sweepIntervalSeconds: 15 });
+    ).toEqual({
+      deferHours: 8,
+      strongAboveCents: 0,
+      sweepIntervalSeconds: 15,
+      revertTtlMinutes: 120,
+    });
     for (const [name, bad, range] of [
       ['APPROVAL_DEFER_HOURS', '0', '1 e 48'],
       ['APPROVAL_DEFER_HOURS', '49', '1 e 48'],
@@ -241,6 +248,8 @@ describe('motor de políticas na API (M2, §9.4 e §11.2)', () => {
       ['APPROVAL_STRONG_ABOVE_CENTS', 'cem', '0 e 100000000'],
       ['POLICY_SWEEP_SECONDS', '4', '5 e 3600'],
       ['POLICY_SWEEP_SECONDS', '3601', '5 e 3600'],
+      ['REVERT_PROPOSAL_TTL_MINUTES', '4', '5 e 1440'],
+      ['REVERT_PROPOSAL_TTL_MINUTES', '1441', '5 e 1440'],
     ] as const) {
       expect(problemsOf({ DATABASE_URL: DB, [name]: bad }), `${name}=${bad}`).toEqual([
         `${name} deve ser um inteiro entre ${range}`,
@@ -250,7 +259,12 @@ describe('motor de políticas na API (M2, §9.4 e §11.2)', () => {
 
   it('o resumo de partida mostra os parâmetros', () => {
     expect(describeConfig(loadApiConfig({ DATABASE_URL: DB }))).toMatchObject({
-      politica: { deferHours: 4, strongAboveCents: 10_000, sweepIntervalSeconds: 60 },
+      politica: {
+        deferHours: 4,
+        strongAboveCents: 10_000,
+        sweepIntervalSeconds: 60,
+        revertTtlMinutes: 60,
+      },
     });
   });
 });

@@ -2,6 +2,7 @@
  * O Product Engine na API do produto (IMPLEMENTATION.md §11.2, §13.2):
  *
  *   POST /api/products                              envia um produto novo (o gatilho do playbook)
+ *   POST /api/products/:id/rewrite                  reescreve a página de um produto que já está na loja (G-63)
  *   GET  /api/products/:id/runs                     as execuções, os passos e as tarefas dos agentes (aba "Execuções")
  *   GET  /api/products/:id/facts                    os fatos, com a fonte (aba "Fatos")
  *   POST /api/products/:id/facts/:factId/verify     você confirma um fato
@@ -18,6 +19,8 @@ import {
   ProductArtifacts,
   ProductFacts,
   ProductFactsQuery,
+  ProductRewriteRequest,
+  ProductRewriteResponse,
   ProductRuns,
   ProductSubmitRequest,
   ProductSubmitResponse,
@@ -33,6 +36,7 @@ import {
   listRuns,
   verifyFact,
 } from '../../products/engine-views';
+import { rewriteProduct } from '../../products/rewrite';
 import { submitProduct } from '../../products/submit';
 import { runIdempotent } from '../idempotency';
 
@@ -59,6 +63,22 @@ export function registerProductEngineRoutes(
       status: 201,
       body: ProductSubmitResponse.parse(await submitProduct(tx, body)),
     }));
+  });
+
+  api.post('/products/:id/rewrite', async (request, reply) => {
+    const { id } = ProductId.parse(request.params);
+    const body = ProductRewriteRequest.parse(request.body);
+    return runIdempotent(
+      pool,
+      request,
+      reply,
+      `POST /api/products/${id}/rewrite`,
+      body,
+      async (tx) => ({
+        status: 202,
+        body: ProductRewriteResponse.parse(await rewriteProduct(tx, id, body)),
+      }),
+    );
   });
 
   api.get('/products/:id/runs', async (request) => {
