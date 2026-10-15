@@ -148,7 +148,7 @@ Parâmetros vivem na tabela `limits`, nunca no código. Quando duas fontes dão 
 
 | ID | Decisão | Bloqueia | Recomendação |
 | --- | --- | --- | --- |
-| Q-01 | O repositório GitHub `vinymelow/homefyaios` está **público**; o Blueprint (§11) pede privado, e os documentos têm dados da loja e achados de conformidade do catálogo | Qualquer `git push` | Tornar privado em *Settings → Danger Zone → Change visibility*. Nada foi publicado até lá |
+| Q-01 | O repositório GitHub `vinymelow/homefyaios` estava **público**; o Blueprint (§11) pede privado, e os documentos têm dados da loja e achados de conformidade do catálogo | — | **Resolvida em 15/10/2026**: o dono tornou o repositório privado (conferido pela API antes do primeiro push); o histórico foi varrido em busca de segredos antes de subir. A CI do GitHub passou a rodar a cada push em `claude/**` |
 | Q-02 | C-03: `settingSources` | M2 | Injeção explícita com `[]` |
 | Q-03 | C-10: motores E1, E2 e E3 no `alfred-api` | M2 (T-212) | Aceitar |
 | Q-04 | P-01 a P-07 | M4 a M6 | Confirmar ou ajustar os valores iniciais |

@@ -13,7 +13,7 @@ A construção segue nove marcos, um de cada vez. Um marco só começa quando o 
 | M0 Fundação           | Monorepo, Ledger, autenticação por passkey, tempo real (SSE), Jarvis mínimo, kill switch, infra | Aceito   | Depende do dono |
 | M1 Catálogo           | Leitura da Shopify, webhooks com HMAC, reconciliação noturna, tela Pipeline                     | Aceito   | Depende do dono |
 | M2 Product Engine     | Agentes A1 a A5, orquestrador, motor de políticas, telas Decisões e detalhe do produto          | Aceito   | Depende do dono |
-| M3 Publicação         | Executor X1 com foto do estado anterior (snapshot) e reversão                                   | Em obra  | A fazer         |
+| M3 Publicação         | Executor X1 com foto do estado anterior (snapshot) e reversão                                   | Aceito   | Depende do dono |
 | M4 WhatsApp e voz     | Cartões de decisão, briefing, kill switch por mensagem e por voz                                | A fazer  | A fazer         |
 | M5 Criativos UGC      | Agente A6, vídeos, checagens automáticas, revisão por amostragem                                | A fazer  | A fazer         |
 | M6 Anúncios (sombra)  | Meta com tudo pausado; E1 e E2 propõem sem executar                                             | A fazer  | A fazer         |
@@ -41,6 +41,7 @@ As decisões de arquitetura ficam em [`docs/adr/`](docs/adr/) e as regras inviol
 | `packages/*`             | Contratos (zod), núcleo (dinheiro, tempo), banco e migrações, motor de políticas, HTML, tokens de design |
 | `.claude/`, `knowledge/` | Os agentes, as skills e a base de conhecimento que a aplicação carrega                                   |
 | `infra/`                 | Docker Compose, Caddy e o fluxo de segredos                                                              |
+| `vendor/`                | Cópias fixadas de código de terceiros (hoje o claude-ads, MIT): só leitura, nunca executadas (ADR-038)   |
 | `e2e/`                   | Testes de ponta a ponta com Playwright (Chromium e passkey virtual)                                      |
 | `docs/`                  | Blueprint, especificação, manual dos agentes, roteiro, ADRs, runbooks                                    |
 
@@ -58,4 +59,4 @@ pnpm infra:up           # a pilha toda em Docker Compose: http://localhost:3000
 
 ## Segurança
 
-Nenhum segredo vai para o repositório, para os logs ou para o front-end (INV-008): `infra/secrets/*.env` é ignorado e só `*.enc` (sops/age) é versionado. Os documentos descrevem a loja real, então **este repositório deve ser privado** (Blueprint §11; decisão Q-01 em [`docs/RECONCILIATION.md`](docs/RECONCILIATION.md)).
+Nenhum segredo vai para o repositório, para os logs ou para o front-end (INV-008): `infra/secrets/*.env` é ignorado e só `*.enc` (sops/age) é versionado. Os documentos descrevem a loja real, então **este repositório é privado** (Blueprint §11; decisão Q-01, resolvida, em [`docs/RECONCILIATION.md`](docs/RECONCILIATION.md)).
