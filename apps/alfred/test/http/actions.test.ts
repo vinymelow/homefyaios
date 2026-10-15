@@ -469,6 +469,62 @@ describe('reescrever a página de um produto que já está na loja (G-63, T-305)
     expect(twice.json()).toMatchObject({ code: 'product.already_in_progress' });
   });
 
+  it('um segundo pedido ANTES de o orquestrador criar a execução é recusado e não sobrescreve o primeiro', async () => {
+    const productId = await catalogProduct();
+    const first = body({ unitCostCents: 610, notes: 'primeiro pedido' });
+    const res = await apiPost(t, `/api/products/${productId}/rewrite`, first, { cookie });
+    expect(res.statusCode, res.body).toBe(202);
+    // O orquestrador ainda não consumiu o evento: não há execução. Mesmo assim o produto já tem um pedido na fila.
+    expect(
+      await ctx.p.rows('SELECT 1 FROM workflow_runs WHERE subject_id = $1', [productId]),
+    ).toHaveLength(0);
+
+    const second = await apiPost(
+      t,
+      `/api/products/${productId}/rewrite`,
+      body({ unitCostCents: 999, notes: 'segundo pedido' }),
+      { cookie },
+    );
+    expect(second.statusCode).toBe(409);
+    expect(second.json()).toMatchObject({ code: 'product.already_in_progress' });
+    expect(second.json().detail).toContain('espera o orquestrador');
+    // O que o primeiro pedido gravou no produto continua como estava, e só há UM `product.submitted`.
+    const [row] = await ctx.p.rows<{ source_url: string; unit_cost_cents: string; notes: string }>(
+      'SELECT source_url, unit_cost_cents, notes FROM products WHERE id = $1',
+      [productId],
+    );
+    expect(row).toMatchObject({ source_url: first.sourceUrl, notes: 'primeiro pedido' });
+    expect(Number(row?.unit_cost_cents)).toBe(610);
+    expect(await eventsOf(ctx.rig, 'product.submitted', productId)).toHaveLength(1);
+
+    // Quando o orquestrador consome o evento, a execução existe e o produto continua protegido (agora pela execução viva).
+    const out = ProductRewriteResponse.parse(res.json());
+    const started = await ctx.rig.orchestrator.startFromEvent(
+      await loadEvent(ctx.rig.pool, out.eventId),
+    );
+    expect(started.started).toBe(true);
+    const third = await apiPost(t, `/api/products/${productId}/rewrite`, body(), { cookie });
+    expect(third.statusCode).toBe(409);
+  });
+
+  it('terminada a execução, o produto pode ser reescrito de novo (o pedido anterior já iniciou a sua execução)', async () => {
+    const productId = await catalogProduct();
+    const res = await apiPost(t, `/api/products/${productId}/rewrite`, body(), { cookie });
+    const out = ProductRewriteResponse.parse(res.json());
+    const started = await ctx.rig.orchestrator.startFromEvent(
+      await loadEvent(ctx.rig.pool, out.eventId),
+    );
+    if (!started.started) throw new Error(`a execução não iniciou: ${started.reason}`);
+    // A execução foi bloqueada e o dono a cancelou: o produto fica em BLOCKED, sem execução viva.
+    await ctx.rig.admin.query(
+      `UPDATE workflow_runs SET state = 'cancelled', ended_at = now() WHERE id = $1`,
+      [started.runId],
+    );
+    await ctx.rig.admin.query(`UPDATE products SET stage = 'BLOCKED' WHERE id = $1`, [productId]);
+    const again = await apiPost(t, `/api/products/${productId}/rewrite`, body(), { cookie });
+    expect(again.statusCode, again.body).toBe(202);
+  });
+
   it('o mesmo pedido repetido com a mesma Idempotency-Key devolve a mesma resposta, sem outro evento', async () => {
     const productId = await catalogProduct();
     const key = newKey();

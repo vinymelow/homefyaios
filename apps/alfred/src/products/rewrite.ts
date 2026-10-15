@@ -6,6 +6,11 @@
  *
  * Vale para estágio `INTAKE` ou `BLOCKED`, sem execução viva e produto não removido da loja. Refazer uma página já publicada fica
  * para depois (reescrita sazonal). O orquestrador não muda: já inicia a execução de qualquer produto que exista.
+ *
+ * "Sem execução viva" inclui o pedido que acabou de entrar e ainda espera o orquestrador criar a execução (a janela de alguns
+ * segundos entre o evento e a execução): sem isso, um segundo pedido nessa janela passaria e sobrescreveria o link, o custo e as
+ * notas do primeiro, que o orquestrador já ia usar. O pedido pendente é o `product.submitted` do produto que ainda não iniciou
+ * nenhuma execução (o orquestrador marca `startedByEvent` em cada execução que um evento inicia). Foi o e2e do M3 que achou.
  */
 import type { ProductRewriteRequest, ProductRewriteResponse } from '@homefy/contracts';
 import { ConflictError, NotFoundError } from '@homefy/core';
@@ -47,6 +52,19 @@ export async function rewriteProduct(
     throw new ConflictError(
       'product.already_in_progress',
       `Já há uma execução em andamento para "${product.title}". Abra-o no Pipeline para repetir ou cancelar.`,
+    );
+  }
+  const waiting = await tx.query(
+    `SELECT 1 FROM events e
+      WHERE e.type = 'product.submitted' AND e.subject_type = 'product' AND e.subject_id = $1
+        AND NOT EXISTS (SELECT 1 FROM workflow_runs r WHERE r.context ->> 'startedByEvent' = e.id::text)
+      LIMIT 1`,
+    [productId],
+  );
+  if (waiting.rows.length > 0) {
+    throw new ConflictError(
+      'product.already_in_progress',
+      `O pedido para "${product.title}" acabou de entrar e espera o orquestrador começar. Abra-o no Pipeline em instantes.`,
     );
   }
 
