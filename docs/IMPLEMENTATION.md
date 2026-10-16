@@ -630,7 +630,13 @@ Chaves de idempotência seguem formatos fixos: `shopify:wh:<X-Shopify-Webhook-Id
 | `action.started` / `.succeeded` / `.failed` | executor | `actionId`, `externalRef`, `error` | orquestrador, Jarvis |
 | `action.rolled_back` | executor | `actionId`, `snapshotId` (a ação revertida e o snapshot que foi reposto) | orquestrador, Jarvis |
 | `page.published` | X1, na mesma transação do `action.succeeded` (G-70) | `productId`, `artifactId`, `snapshotId` | orquestrador, Jarvis |
-| `creative.ready` | X5 | `creativeId`, `costCents` | A5 |
+| `creatives.requested` | api (o dono, em `POST /api/products/:id/creatives`; assunto `product`) ou o orquestrador, depois de `page.published`, só com `autostart_after_publish` (G-107) | `source` (`owner` ou `auto`), `providers` (1; ou 2, o bake-off), `note` | orquestrador |
+| `creative.planned` | motor de criativos (`system`; assunto `creative`) | `name`, `conceptId`, `hookId`, `provider`, `estimateUsdMicros` | Jarvis |
+| `creative.ready` | X5 | `creativeId`, `costUsdMicros` (G-102: micro-dólares, INV-010) | A5, motor de criativos |
+| `creative.checked` | motor de criativos | `passed`, `failed[]`, `unknown[]` (ids `CK-*`) | motor de criativos, Jarvis |
+| `creative.audited` | motor de criativos, ao ler a tarefa terminada do A5 | `verdict`, `issueCount`, `taskId` | motor de criativos, Jarvis |
+| `creative.reviewed` | api (o dono) ou o motor (aprovação sem amostra, G-109) | `decision` (`approved`, `rejected` ou `appealed`), `via` (`owner` ou `auto`), `reasons[]`, `requiredReason` | Jarvis, avaliação do A6 |
+| `creative.failed` | X5 ou o motor | `code`, `message` (em português) | orquestrador, Jarvis |
 | `ad.created_paused` / `ad.activated` / `ad.paused` | X2 | `platform`, `externalId`, `level` | E1, Jarvis |
 | `metrics.ingested` | job de métricas | `platform`, `date`, `rows` | E1, E2 |
 | `rule.fired` | E1, E2 | `rule`, `entity`, `facts` | gera proposta |
@@ -1117,7 +1123,7 @@ Baixar o kill switch e mudar limites não existem como ferramenta de voz.
 - **Checagens** (`creatives/checks.ts`, funções puras; limiares em `creatives.yaml`): `CK-FORMAT`, `CK-ASPECT`, `CK-DURATION`, `CK-SIZE`, `CK-AUDIO`, `CK-SCRIPT` (o léxico proibido e a ligação das falas aos fatos), `CK-DISCLOSURE`, `CK-NAME` e as visuais `CK-PRODUCT`, `CK-TEXT` e `CK-BRANDS` (pela porta `FrameInspector`). `checks_passed` só é verdadeiro com todas em `pass`.
 - **Auditor e revisão.** Depois das checagens, uma tarefa A5 por vídeo (alvo `creative`, sem passo de playbook, fila `agents.audit`). O runtime junta o veredicto do modelo com `audit_creative` e vale o pior. `decideReview` (pura) decide `required` (com o motivo) ou `auto_approved`. `POST /api/creatives/:id/review` (`approve`, `reject` ou `appeal`, com motivos) grava `creative_reviews`, atualiza a linha e emite `creative.reviewed`.
 - **Rotas** (entram na tabela do §11.2 com o T-510): `GET /api/creatives?product=&status=&cursor=&limit=`, `GET /api/creatives/:id`, `GET /api/creatives/:id/media` (proxy com `Range`; `video/mp4` fixo, `nosniff`, `private`), `POST /api/creatives/:id/review`, `GET /api/creatives/report?by=provider`, `POST /api/products/:id/creatives`.
-- **Eventos** (entram na tabela do §6.3 com o T-502): `creatives.requested`, `creative.planned`, `creative.ready` (agora `{ creativeId, costUsdMicros }`, G-102), `creative.checked`, `creative.audited`, `creative.reviewed` e `creative.failed`.
+- **Eventos** (§6.3): `creatives.requested`, `creative.planned`, `creative.ready` (agora `{ creativeId, costUsdMicros }`, G-102), `creative.checked`, `creative.audited`, `creative.reviewed` e `creative.failed`.
 
 **Pedidos (M8):** na V1 o encaminhamento ao fornecedor continua no app de dropshipping (DSers, AutoDS ou CJ). O Alfred só observa, pela Shopify, e cria cartões para três exceções: pedido pago sem fulfillment em 72 horas, rastreio parado por 5 dias, e produto com anúncio ativo e estoque zero (este último também gera proposta `ads.pause`).
 

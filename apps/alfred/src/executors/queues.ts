@@ -12,6 +12,11 @@ export const EXECUTOR_QUEUES = {
   run: 'executor.run',
   /** Uma mensagem ao dono à espera do envio pelo WhatsApp (X3; M4, ADR-039). Alimentada pelo `alfred-api`, que grava a linha `queued`. */
   x3: X3_QUEUE,
+  /**
+   * O andamento de um vídeo no X5 (M5; ADR-041, ponto 4): a consulta ao provedor a cada `X5_POLL_SECONDS`, o download e a guarda. Quem
+   * a alimenta é o próprio X5 (com `start_after`) e a varredura; a chave de deduplicação é o id do criativo.
+   */
+  x5: 'executor.x5',
 } as const;
 
 export const EXECUTOR_QUEUE_SPECS: readonly QueueSpec[] = [
@@ -35,5 +40,15 @@ export const EXECUTOR_QUEUE_SPECS: readonly QueueSpec[] = [
     retryDelaySeconds: 15,
     retryBackoff: true,
     expireInSeconds: 300,
+  },
+  // O X5 grava o estado do vídeo ANTES de cada efeito (o envio ao provedor, o download, a guarda): tentar de novo é seguro, e o que
+  // não se pode repetir (pagar duas vezes) é decidido pelo estado, não pela fila (G-113). `short`, pelo mesmo motivo do X3 (G-100).
+  {
+    name: EXECUTOR_QUEUES.x5,
+    policy: 'short',
+    retryLimit: 5,
+    retryDelaySeconds: 15,
+    retryBackoff: true,
+    expireInSeconds: 900,
   },
 ];

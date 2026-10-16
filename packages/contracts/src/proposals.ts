@@ -4,7 +4,8 @@
  * Fora do índice principal: o Jarvis não precisa destes schemas. Uso: `import { PROPOSAL_CONTRACTS } from '@homefy/contracts/proposals'`.
  */
 import { z } from 'zod';
-import { ShopifyGid, Uuid, type Risk } from './primitives';
+import { VideoProviderId } from './creatives';
+import { MicroUsd, ShopifyGid, Uuid, type Risk } from './primitives';
 
 const strict = z.strictObject;
 
@@ -36,6 +37,23 @@ export const RevertPagePayload = strict({
   force: z.boolean(),
 });
 
+/**
+ * Gerar UM vídeo (M5; ADR-041 ponto 3, G-103). O alvo é o criativo (a linha de `creatives` que o motor gravou a partir do brief
+ * auditado); o roteiro, o produto e o provedor de verdade são lidos dele pelo X5, e o payload leva só o que a política precisa
+ * conferir ao propor e o X5 repete ao executar: o provedor, a duração e a estimativa em micro-dólares (INV-010).
+ */
+export const VideoGenerateTarget = strict({
+  type: z.literal('creative'),
+  creativeId: Uuid,
+  productId: Uuid,
+});
+export const VideoGeneratePayload = strict({
+  creativeId: Uuid,
+  provider: VideoProviderId,
+  lengthSeconds: z.number().int().min(1).max(120),
+  estimateUsdMicros: MicroUsd,
+});
+
 export const PROPOSAL_CONTRACTS = {
   'shopify.publish_page': {
     target: PublishPageTarget,
@@ -52,6 +70,12 @@ export const PROPOSAL_CONTRACTS = {
   'shopify.revert_page': {
     target: RevertPageTarget,
     payload: RevertPagePayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
+  },
+  /** Nada vai a público; o risco é o dinheiro, e quem o limita são os três tetos de `limits` (POL-VIDEO-001, POL-LIMITS-001). */
+  'video.generate': {
+    target: VideoGenerateTarget,
+    payload: VideoGeneratePayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
   },
 } as const;

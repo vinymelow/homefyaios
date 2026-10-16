@@ -24,6 +24,13 @@ import {
   ShopifyGid,
   Uuid,
 } from '../primitives';
+import {
+  CheckId,
+  CreativeFailureCode,
+  ReviewReason,
+  ReviewRequiredReason,
+  VideoProviderId,
+} from '../creatives';
 
 export const SUBJECT_TYPES = [
   'product',
@@ -422,12 +429,102 @@ export const EVENTS = {
     consumers: ['orquestrador'],
     example: { productId: ids.corr, artifactId: ids.corr, snapshotId: ids.corr },
   }),
+  // --- Criativos (M5; ADR-041) ----------------------------------------------------------------------------------
+  'creatives.requested': defineEvent({
+    payload: strict({
+      /** `owner`: o dono pediu no Jarvis; `auto`: o início automático depois de publicar (desligado por padrão, G-107). */
+      source: z.enum(['owner', 'auto']),
+      /** Quem gera: um provedor numa rodada normal, dois no bake-off (ADR-041 ponto 5). */
+      providers: z.array(VideoProviderId).min(1).max(2),
+      note: z.string().max(500).nullable(),
+    }),
+    subjects: ['product'],
+    actors: ['operator', 'system'],
+    consumers: ['orquestrador'],
+    example: { source: 'owner', providers: ['kling'], note: null },
+  }),
+  'creative.planned': defineEvent({
+    payload: strict({
+      /** O nome do vídeo: `{produto}_{conceito}_{gancho}_v{n}`. */
+      name: z.string().min(1).max(120),
+      conceptId: z.string().min(1).max(8),
+      hookId: z.string().min(1).max(8),
+      provider: VideoProviderId,
+      estimateUsdMicros: MicroUsd,
+    }),
+    subjects: ['creative'],
+    actors: ['system'],
+    consumers: ['Jarvis'],
+    example: {
+      name: 'rack-geladeira_c1_h1_v1',
+      conceptId: 'c1',
+      hookId: 'h1',
+      provider: 'kling',
+      estimateUsdMicros: 1_260_000,
+    },
+  }),
   'creative.ready': defineEvent({
-    payload: strict({ creativeId: Uuid, costCents: NonNegativeCents }),
+    // G-102: o custo de IA é em micro-dólares (INV-010), como em `agent.task.finished`.
+    payload: strict({ creativeId: Uuid, costUsdMicros: MicroUsd }),
     subjects: ['creative'],
     actors: ['executor:X5'],
-    consumers: ['A5'],
-    example: { creativeId: ids.corr, costCents: 126 },
+    consumers: ['A5', 'motor de criativos'],
+    example: { creativeId: ids.corr, costUsdMicros: 1_260_000 },
+  }),
+  'creative.checked': defineEvent({
+    payload: strict({
+      passed: z.boolean(),
+      failed: z.array(CheckId).max(11),
+      unknown: z.array(CheckId).max(11),
+    }),
+    subjects: ['creative'],
+    actors: ['system'],
+    consumers: ['motor de criativos', 'Jarvis'],
+    example: { passed: false, failed: ['CK-ASPECT'], unknown: [] },
+  }),
+  'creative.audited': defineEvent({
+    payload: strict({
+      verdict: z.enum(['PASS', 'REWORK', 'BLOCK']),
+      issueCount: z.number().int().min(0),
+      taskId: Uuid,
+    }),
+    subjects: ['creative'],
+    actors: ['system'],
+    consumers: ['motor de criativos', 'Jarvis'],
+    example: { verdict: 'PASS', issueCount: 0, taskId: ids.corr },
+  }),
+  'creative.reviewed': defineEvent({
+    payload: strict({
+      decision: z.enum(['approved', 'rejected', 'appealed']),
+      /** `owner`: o dono decidiu; `auto`: passou sem amostra (G-109). */
+      via: z.enum(['owner', 'auto']),
+      reasons: z.array(ReviewReason).max(5),
+      /** Por que foi para a revisão (`first_in_category`, `sampled`...); `null` na aprovação automática e no recurso. */
+      requiredReason: ReviewRequiredReason.nullable(),
+    }),
+    subjects: ['creative'],
+    actors: ['operator', 'system'],
+    consumers: ['Jarvis', 'avaliação do A6'],
+    example: {
+      decision: 'rejected',
+      via: 'owner',
+      reasons: ['wrong_product'],
+      requiredReason: 'sampled',
+    },
+  }),
+  'creative.failed': defineEvent({
+    payload: strict({
+      code: CreativeFailureCode,
+      /** A frase em português para o dono. */
+      message: z.string().min(1).max(500),
+    }),
+    subjects: ['creative'],
+    actors: ['executor:X5', 'system'],
+    consumers: ['orquestrador', 'Jarvis'],
+    example: {
+      code: 'generation_failed',
+      message: 'O provedor não conseguiu gerar este vídeo.',
+    },
   }),
   'ad.created_paused': defineEvent({
     payload: AdRef,

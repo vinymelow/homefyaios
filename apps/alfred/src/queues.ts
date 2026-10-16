@@ -4,6 +4,7 @@
  */
 import type { QueueSpec } from '@homefy/db';
 import { CHANNEL_QUEUE_SPECS } from './channels/queues';
+import { CREATIVE_QUEUE_SPECS } from './creatives/queues';
 import { CATALOG_QUEUE_SPECS } from './jobs/catalog/queues';
 import { EXECUTOR_QUEUE_SPECS } from './executors/queues';
 import { queuesOf, SUBSCRIPTIONS } from './ledger/subscriptions';
@@ -15,6 +16,7 @@ const SPECS: readonly QueueSpec[] = [
   ...ORCHESTRATOR_QUEUE_SPECS,
   ...EXECUTOR_QUEUE_SPECS,
   ...CHANNEL_QUEUE_SPECS,
+  ...CREATIVE_QUEUE_SPECS,
 ];
 
 /**

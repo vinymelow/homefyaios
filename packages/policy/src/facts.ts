@@ -28,9 +28,13 @@ export const FACT_CATALOG = {
   'product.stock_cover_days': 'number',
   'product.has_unit_cost': 'boolean',
   'product.page_matches_shopify': 'boolean',
+  /** O custo de IA e vídeo do produto até agora, mais o que está em voo, mais a proposta (M5). Em micro-dólares. */
+  'product.ai_cost_after_micros': 'number',
   // A conta de anúncios e o dia
   'account.spend_today_cents': 'number',
   'account.spend_after_cents': 'number',
+  /** O gasto de IA e vídeo do dia do dono, mais o que está em voo, mais a proposta (M5, G-115). Em centavos inteiros. */
+  'account.ai_spend_after_cents': 'number',
   // Qualidade dos dados
   'data.tracking_divergence_pct': 'number',
   'data.metrics_age_hours': 'number',
@@ -45,6 +49,8 @@ export const FACT_CATALOG = {
   // Criativos
   'creative.audit_passed': 'boolean',
   'creative.ai_disclosure_ok': 'boolean',
+  /** O provedor existe, tem licença de uso comercial (`commercial_use_ok`) e a duração cabe no limite dele (M5, G-112). */
+  'creative.provider_ok': 'boolean',
 } as const satisfies Record<string, FactType>;
 
 export type FactPath = keyof typeof FACT_CATALOG;
@@ -59,6 +65,7 @@ export const LIMIT_CATALOG = {
   'ads.changes_per_adset_per_day': 'count',
   'ai.cost_per_product_cap_micros': 'micros',
   'ai.daily_cap_cents': 'cents',
+  'ai.video_max_cents': 'cents',
   'agents.concurrency': 'count',
 } as const;
 export type LimitKey = keyof typeof LIMIT_CATALOG;

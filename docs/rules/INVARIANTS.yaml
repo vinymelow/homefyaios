@@ -36,6 +36,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/connectors/evolution.writer.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/config-executor.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/executors/x3.test.ts, milestone: M4, status: present }
+      - { kind: db, path: packages/db/test/creatives.test.ts, milestone: M5, status: present }
 
   - id: INV-002
     title: Executores só aceitam proposta liberada pela política ou aprovada por humano
@@ -113,6 +114,7 @@ invariants:
       - { kind: test, path: packages/contracts/test/catalog.test.ts, milestone: M0, status: present }
       - { kind: db, path: packages/db/test/ledger.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/agents/output-validation.test.ts, milestone: M2, status: present }
+      - { kind: test, path: packages/contracts/test/creatives.test.ts, milestone: M5, status: present }
 
   - id: INV-006
     title: Anúncios nascem pausados; nada é apagado automaticamente
@@ -127,6 +129,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/executors/x2-paused.test.ts, milestone: M6, status: planned }
       - { kind: test, path: apps/alfred/test/executors/revert.test.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/http/actions.test.ts, milestone: M3, status: present }
+      - { kind: db, path: packages/db/test/creatives.test.ts, milestone: M5, status: present }
 
   - id: INV-007
     title: Versão de toda API externa fixada, com teste de contrato
@@ -171,6 +174,7 @@ invariants:
       - { kind: test, path: e2e/tests/m2.spec.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/channels/briefing.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/limits.test.ts, milestone: M4, status: present }
+      - { kind: db, path: packages/db/test/creatives.test.ts, milestone: M5, status: present }
 
   - id: INV-010
     title: Dinheiro é inteiro em centavos; tempo é UTC e só vira fuso na borda
@@ -187,6 +191,8 @@ invariants:
       - { kind: test, path: packages/db/test/catalog.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/http/products.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/channels/briefing.test.ts, milestone: M4, status: present }
+      - { kind: db, path: packages/db/test/creatives.test.ts, milestone: M5, status: present }
+      - { kind: test, path: packages/contracts/test/creatives.test.ts, milestone: M5, status: present }
 
   - id: INV-011
     title: O padrão seguro é parar
@@ -225,6 +231,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/channels/voice-session.test.ts, milestone: M4, status: present }
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/overview-channels.test.ts, milestone: M4, status: present }
+      - { kind: db, path: packages/db/test/creatives.test.ts, milestone: M5, status: present }
+      - { kind: test, path: packages/contracts/test/creatives.test.ts, milestone: M5, status: present }
 
   - id: INV-012
     title: Testes de banco usam Postgres real
@@ -361,6 +369,7 @@ invariants:
       - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: present }
       - { kind: test, path: packages/db/test/catalog.test.ts, milestone: M1, status: present }
       - { kind: test, path: packages/db/test/channels.test.ts, milestone: M4, status: present }
+      - { kind: db, path: packages/db/test/creatives.test.ts, milestone: M5, status: present }
 
   - id: INV-022
     title: Cada evento do Ledger é roteado a cada assinante exatamente uma vez

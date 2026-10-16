@@ -15,6 +15,7 @@ import { IntelBrief, PRODUCT_DECISIONS } from './intel-brief';
 export * from './audit-verdict';
 export * from './common';
 export * from './copy-doc';
+export * from './creative-brief';
 export * from './evidence-pack';
 export * from './html-fragment';
 export * from './intel-brief';

@@ -162,10 +162,12 @@ export const TABLE_GRANTS: Record<string, Grants> = {
   copy_claims: { ...everyoneReads, agents_rw: ['SELECT', 'INSERT'] },
   // Dinheiro (custo de IA): o processo de agentes só INSERE; não lê o que já foi gasto (ADR-028).
   // M4 (G-87): a API também INSERE (o custo estimado da chamada de voz); a tabela segue imutável por gatilho.
+  // M5 (ADR-041): o executor (X5) INSERE o custo do vídeo e LÊ o gasto do dia e do produto para reavaliar os tetos no instante.
   cost_ledger: {
     api_rw: ['SELECT', 'INSERT'],
     agents_rw: ['INSERT'],
     scheduler_rw: ['SELECT'],
+    executor_rw: ['SELECT', 'INSERT'],
   },
 
   // --- Canais com o dono (M4; ADR-039, ADR-040) -------------------------------------------------
@@ -174,6 +176,32 @@ export const TABLE_GRANTS: Record<string, Grants> = {
   messages: {
     api_rw: ['SELECT', 'INSERT', 'UPDATE(status,handled_note,handled_at)'],
     executor_rw: ['SELECT', 'UPDATE(status,external_id,attempts,last_error,send_after,sent_at)'],
+  },
+  // --- Criativos UGC (M5; ADR-041, G-114) -------------------------------------------------------
+  // `creatives`: três processos, cada um nas suas colunas (e, pelo gatilho, nas suas transições). O motor do scheduler planeja,
+  // checa e aplica o Auditor e a amostragem; o X5 do executor gera e guarda o arquivo; a API recebe a revisão do dono. O agente
+  // só lê (as ferramentas do A5). Nenhum papel apaga (INV-006).
+  creatives: {
+    api_rw: [
+      'SELECT',
+      'UPDATE(status,rejected_by,review_decision,review_reasons,review_note,reviewed_at,reviewed_via)',
+    ],
+    agents_rw: ['SELECT'],
+    executor_rw: [
+      'SELECT',
+      'UPDATE(status,failure_code,failure_message,provider_state,provider_job_id,submit_started_at,submitted_at,generated_at,resumes,cost_usd_micros,media_uri,media_sha256,media_bytes,media_type,media,visual,provider_meta)',
+    ],
+    scheduler_rw: [
+      'SELECT',
+      'INSERT',
+      'UPDATE(status,proposal_id,failure_code,failure_message,rejected_by,checks,checks_passed,checked_at,audit_task_id,audit_verdict,audit_issues,audited_at,sampled,sample_reason,reviewed_at,reviewed_via)',
+    ],
+  },
+  creative_reviews: {
+    api_rw: ['SELECT', 'INSERT'],
+    agents_rw: ['SELECT'],
+    executor_rw: ['SELECT'],
+    scheduler_rw: ['SELECT'],
   },
   // A voz é da API: a chave da Ultravox só existe nela (INV-026), então só ela guarda a chamada e a confirmação.
   voice_calls: {
@@ -232,6 +260,9 @@ export const FUNCTION_GRANTS: Record<string, readonly RoleName[]> = {
   messages_guard: [],
   voice_calls_guard: [],
   voice_confirmations_guard: [],
+  creative_transition_ok: [],
+  creatives_insert_guard: [],
+  creatives_guard: [],
 };
 
 /**

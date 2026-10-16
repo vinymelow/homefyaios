@@ -28,6 +28,31 @@ export const LIMIT_DEFINITIONS = {
     max: 600,
     integer: true,
   },
+  /**
+   * M5 (ADR-041, ponto 3; G-115): os três tetos de IA e vídeo. Definir os três é o ato de autorizar o gasto com vídeo; sem qualquer
+   * um deles nenhum vídeo é gerado (`when_undefined: deny`, INV-011). Zero é aceito: desliga a geração.
+   */
+  'ai.video_max_cents': {
+    label: 'Teto por vídeo',
+    unit: 'centavos de dólar por vídeo',
+    min: 0,
+    max: 10_000,
+    integer: true,
+  },
+  'ai.daily_cap_cents': {
+    label: 'Teto diário de IA e vídeo',
+    unit: 'centavos de dólar por dia',
+    min: 0,
+    max: 1_000_000,
+    integer: true,
+  },
+  'ai.cost_per_product_cap_micros': {
+    label: 'Teto de IA e vídeo por produto',
+    unit: 'micro-dólares por produto',
+    min: 0,
+    max: 10_000_000_000,
+    integer: true,
+  },
 } as const satisfies Record<string, LimitDefinition>;
 
 export type LimitKey = keyof typeof LIMIT_DEFINITIONS;

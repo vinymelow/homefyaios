@@ -621,6 +621,114 @@ export const voiceConfirmations = pgTable('voice_confirmations', {
   consumedAt: tstz('consumed_at'),
 });
 
+// --- Criativos UGC (M5; migração 0015; ADR-041) --------------------------------------------------------------------
+export const CREATIVE_STATUSES = [
+  'planned',
+  'requested',
+  'generating',
+  'generated',
+  'checked',
+  'in_review',
+  'approved',
+  'rejected',
+  'failed',
+  'denied',
+  'cancelled',
+] as const;
+export type CreativeStatus = (typeof CREATIVE_STATUSES)[number];
+export const PROVIDER_STATES = ['none', 'submitting', 'submitted', 'succeeded', 'failed'] as const;
+export type ProviderState = (typeof PROVIDER_STATES)[number];
+
+/** Um vídeo (um par conceito × gancho num provedor). Três processos escrevem, cada um nas suas colunas (G-114). */
+export const creatives = pgTable('creatives', {
+  id: uuid('id').primaryKey(),
+  productId: uuid('product_id')
+    .notNull()
+    .references(() => products.id),
+  runId: uuid('run_id').references(() => workflowRuns.id),
+  briefArtifactId: uuid('brief_artifact_id')
+    .notNull()
+    .references(() => artifacts.id),
+  sprintId: text('sprint_id').notNull(),
+  conceptId: text('concept_id').notNull(),
+  hookId: text('hook_id').notNull(),
+  variant: integer('variant').notNull().default(1),
+  name: text('name').notNull().unique(),
+  angle: text('angle').notNull(),
+  format: text('format').notNull(),
+  persona: text('persona').notNull(),
+  setting: text('setting').notNull(),
+  proofType: text('proof_type').notNull(),
+  productionMode: text('production_mode')
+    .notNull()
+    .$type<'REAL_UGC' | 'AI_PRESENTER_DEMO' | 'PRODUCT_DEMO'>(),
+  aiGenerated: boolean('ai_generated').notNull(),
+  aiDisclosure: boolean('ai_disclosure').notNull(),
+  aiLabelApplied: boolean('ai_label_applied').notNull().default(false),
+  script: jsonb('script').notNull().$type<Record<string, unknown>>(),
+  provider: text('provider').notNull().$type<'kling' | 'veo' | 'fake'>(),
+  estimateUsdMicros: bigint('estimate_usd_micros', { mode: 'number' }).notNull(),
+  clientRef: text('client_ref').notNull().unique(),
+  status: text('status').notNull().default('planned').$type<CreativeStatus>(),
+  proposalId: uuid('proposal_id')
+    .unique()
+    .references(() => proposals.id),
+  failureCode: text('failure_code'),
+  failureMessage: text('failure_message'),
+  rejectedBy: text('rejected_by').$type<'checks' | 'auditor' | 'owner'>(),
+  providerState: text('provider_state').notNull().default('none').$type<ProviderState>(),
+  providerJobId: text('provider_job_id'),
+  submitStartedAt: tstz('submit_started_at'),
+  submittedAt: tstz('submitted_at'),
+  generatedAt: tstz('generated_at'),
+  resumes: integer('resumes').notNull().default(0),
+  costUsdMicros: bigint('cost_usd_micros', { mode: 'number' }),
+  mediaUri: text('media_uri'),
+  mediaSha256: text('media_sha256'),
+  mediaBytes: bigint('media_bytes', { mode: 'number' }),
+  mediaType: text('media_type'),
+  media: jsonb('media').$type<Record<string, unknown>>(),
+  /** O resultado do `FrameInspector`. No modo falso vem do manifesto do provedor falso (simulação). */
+  visual: jsonb('visual').$type<Record<string, unknown>>(),
+  /** O que o provedor devolveu além do arquivo. NÃO CONFIÁVEL (INV-004). */
+  providerMeta: jsonb('provider_meta').$type<Record<string, unknown>>(),
+  checks: jsonb('checks').$type<Record<string, unknown>[]>(),
+  checksPassed: boolean('checks_passed'),
+  checkedAt: tstz('checked_at'),
+  auditTaskId: uuid('audit_task_id').references(() => agentTasks.id),
+  auditVerdict: text('audit_verdict').$type<'PASS' | 'REWORK' | 'BLOCK'>(),
+  auditIssues: jsonb('audit_issues').$type<Record<string, unknown>[]>(),
+  auditedAt: tstz('audited_at'),
+  sampled: boolean('sampled'),
+  sampleReason: text('sample_reason'),
+  reviewDecision: text('review_decision').$type<'approve' | 'reject' | 'appeal'>(),
+  reviewReasons: text('review_reasons')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  reviewNote: text('review_note'),
+  reviewedAt: tstz('reviewed_at'),
+  reviewedVia: text('reviewed_via').$type<'owner' | 'auto'>(),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+  updatedAt: tstz('updated_at').notNull().defaultNow(),
+});
+
+/** O histórico das decisões do dono sobre os vídeos: só-acréscimo. */
+export const creativeReviews = pgTable('creative_reviews', {
+  id: uuid('id').primaryKey(),
+  creativeId: uuid('creative_id')
+    .notNull()
+    .references(() => creatives.id),
+  decision: text('decision').notNull().$type<'approve' | 'reject' | 'appeal'>(),
+  reasons: text('reasons')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  note: text('note'),
+  via: text('via').notNull().default('owner').$type<'owner'>(),
+  decidedAt: tstz('decided_at').notNull().defaultNow(),
+});
+
 /** Todas as tabelas de domínio descritas aqui (o teste de deriva percorre esta lista). */
 export const allTables = {
   eventTypes,
@@ -658,4 +766,6 @@ export const allTables = {
   messages,
   voiceCalls,
   voiceConfirmations,
+  creatives,
+  creativeReviews,
 };

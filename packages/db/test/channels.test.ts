@@ -479,9 +479,9 @@ describe('a chamada de voz (INV-026, G-88)', () => {
       api().query(`UPDATE cost_ledger SET cost_usd_micros = 0 WHERE id = $1`, [id]),
     );
     await expectDenied(api().query(`DELETE FROM cost_ledger WHERE id = $1`, [id]));
-    // os agentes continuam só inserindo; o executor e o scheduler não escrevem custo
+    // o scheduler não escreve custo (o executor passou a escrever o do vídeo no M5, ADR-041: ver creatives.test.ts)
     await expectDenied(
-      executor().query(
+      scheduler().query(
         `INSERT INTO cost_ledger (id, provider, kind, cost_usd_micros) VALUES ($1, 'x', 'y', 1)`,
         [uuidv7()],
       ),

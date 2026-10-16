@@ -3,6 +3,7 @@
  * schema do tipo (o mesmo contrato da Alfred); se não bater, cai numa linha genérica em vez de mostrar dado cru.
  */
 import {
+  microsToCentsCeil,
   parsePayload,
   type EventPayload,
   type EventType,
@@ -140,7 +141,36 @@ const DESCRIBERS: Describers = {
   'action.failed': (p) => alert(`Ação falhou: ${p.error}`),
   'action.rolled_back': () => warn('Ação revertida'),
   'page.published': (_p, e) => neutral(`Página publicada (produto ${e.subject.id})`),
-  'creative.ready': (p) => neutral(`Criativo pronto · custo ${formatCents(p.costCents)}`),
+  'creatives.requested': (p) =>
+    neutral(
+      p.providers.length > 1
+        ? 'Rodada de criativos pedida (bake-off entre dois provedores)'
+        : 'Rodada de criativos pedida',
+    ),
+  'creative.planned': (p) => neutral(`Vídeo planejado: ${p.name}`),
+  'creative.ready': (p) =>
+    neutral(`Criativo pronto · custo ${formatCents(microsToCentsCeil(p.costUsdMicros))}`),
+  'creative.checked': (p) =>
+    p.passed
+      ? neutral('Checagens do criativo: todas passaram')
+      : warn(
+          `Checagens do criativo: ${p.failed.length} falharam e ${p.unknown.length} ficaram sem resposta`,
+        ),
+  'creative.audited': (p) =>
+    p.verdict === 'PASS'
+      ? neutral('Auditor aprovou o criativo')
+      : warn(`Auditor devolveu ${p.verdict} no criativo (${p.issueCount} problemas)`),
+  'creative.reviewed': (p) =>
+    p.decision === 'rejected'
+      ? warn(`Criativo rejeitado ${p.via === 'auto' ? 'automaticamente' : 'por você'}`)
+      : p.decision === 'appealed'
+        ? neutral('Você apelou do veredicto do Auditor: o criativo voltou para a revisão')
+        : neutral(
+            p.via === 'auto'
+              ? 'Criativo aprovado sem amostra (checagens e Auditor passaram)'
+              : 'Criativo aprovado por você',
+          ),
+  'creative.failed': (p) => warn(`Criativo não foi gerado: ${p.message}`),
   'ad.created_paused': (p) => neutral(`Anúncio criado pausado (${p.platform}, ${p.level})`),
   'ad.activated': (p) => warn(`Anúncio ativado (${p.platform}, ${p.level})`),
   'ad.paused': (p) => neutral(`Anúncio pausado (${p.platform}, ${p.level})`),
