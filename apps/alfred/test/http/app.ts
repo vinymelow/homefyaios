@@ -48,7 +48,14 @@ export interface TestAppOptions {
   db?: TestDatabase;
   extra?: Pick<
     ServerDeps,
-    'grantsCacheMs' | 'configure' | 'authLimiter' | 'webhookLimiter' | 'stream' | 'engine'
+    | 'grantsCacheMs'
+    | 'configure'
+    | 'authLimiter'
+    | 'webhookLimiter'
+    | 'evolutionLimiter'
+    | 'stream'
+    | 'engine'
+    | 'clock'
   >;
 }
 
@@ -69,6 +76,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     secrets: [
       config.sessionSecret,
       config.shopify.clientSecret,
+      config.whatsapp.webhookSecret,
       ...passwordsOf(config.databaseUrl),
     ],
     service: 'api-test',
@@ -81,6 +89,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     // Limite folgado por padrão: os fluxos de teste fazem muitas chamadas seguidas do mesmo IP.
     authLimiter: createRateLimiter({ windowMs: 60_000, max: 10_000 }),
     webhookLimiter: createRateLimiter({ windowMs: 60_000, max: 10_000 }),
+    evolutionLimiter: createRateLimiter({ windowMs: 60_000, max: 10_000 }),
     ...options.extra,
   });
   return {

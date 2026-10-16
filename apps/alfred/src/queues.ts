@@ -3,6 +3,7 @@
  * ao subir, que elas existem. Fila nova = uma linha aqui; sem isso o worker não sobe (`assertQueues`).
  */
 import type { QueueSpec } from '@homefy/db';
+import { CHANNEL_QUEUE_SPECS } from './channels/queues';
 import { CATALOG_QUEUE_SPECS } from './jobs/catalog/queues';
 import { EXECUTOR_QUEUE_SPECS } from './executors/queues';
 import { queuesOf, SUBSCRIPTIONS } from './ledger/subscriptions';
@@ -13,6 +14,7 @@ const SPECS: readonly QueueSpec[] = [
   ...CATALOG_QUEUE_SPECS,
   ...ORCHESTRATOR_QUEUE_SPECS,
   ...EXECUTOR_QUEUE_SPECS,
+  ...CHANNEL_QUEUE_SPECS,
 ];
 
 /**

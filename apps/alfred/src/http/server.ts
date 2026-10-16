@@ -20,6 +20,7 @@ import { createRateLimiter, type RateLimiter } from './rate-limit';
 import { registerActionRoutes } from './routes/actions';
 import { registerApprovalRoutes } from './routes/approvals';
 import { registerAuthRoutes } from './routes/auth';
+import { registerEvolutionWebhookRoutes } from './routes/evolution-webhooks';
 import { registerKillswitchRoutes } from './routes/killswitch';
 import { registerOverviewRoutes } from './routes/overview';
 import { registerProductEngineRoutes } from './routes/product-engine';
@@ -56,6 +57,10 @@ export interface ServerDeps {
   };
   /** Limitador por IP do webhook da Shopify (padrão: 300 por minuto por IP). Os testes injetam o seu. */
   webhookLimiter?: RateLimiter;
+  /** Limitador por IP do webhook da Evolution (padrão: 300 por minuto por IP: ao reconectar ela entrega o atraso de uma vez). */
+  evolutionLimiter?: RateLimiter;
+  /** O "agora" da conferência de idade das mensagens do WhatsApp. Os testes o fixam. */
+  clock?: () => Date;
   /**
    * O motor de políticas que responde aos cartões. O processo (`main.api.ts`) o monta uma vez e o compartilha com o worker e a
    * varredura; sem ele, o servidor monta o seu a partir das regras de `knowledge/policies` (os testes).
@@ -132,6 +137,14 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     clientSecret: deps.config.shopify.clientSecret,
     shopDomain: deps.config.shopify.shopDomain,
     limiter: deps.webhookLimiter ?? createRateLimiter({ windowMs: 60_000, max: 300 }),
+  });
+
+  // Webhook do WhatsApp (T-403): público pela borda, autenticado pelo segredo do cabeçalho, FORA de /api (sem sessão nem CSRF).
+  registerEvolutionWebhookRoutes(app, {
+    pool: deps.pool,
+    whatsapp: deps.config.whatsapp,
+    limiter: deps.evolutionLimiter ?? createRateLimiter({ windowMs: 60_000, max: 300 }),
+    ...(deps.clock === undefined ? {} : { clock: deps.clock }),
   });
 
   // Tudo em /api exige sessão. O CSRF (global, acima) já rodou antes deste gancho.

@@ -9,6 +9,8 @@ import type { QueueSpec } from '@homefy/db';
 export const EXECUTOR_QUEUES = {
   /** Uma proposta liberada (pela política ou pelo dono) à espera da escrita. */
   run: 'executor.run',
+  /** Uma mensagem ao dono à espera do envio pelo WhatsApp (X3; M4, ADR-039). Alimentada pelo `alfred-api`, que grava a linha `queued`. */
+  x3: 'executor.x3',
 } as const;
 
 export const EXECUTOR_QUEUE_SPECS: readonly QueueSpec[] = [
@@ -19,5 +21,14 @@ export const EXECUTOR_QUEUE_SPECS: readonly QueueSpec[] = [
     retryDelaySeconds: 15,
     retryBackoff: true,
     expireInSeconds: 600,
+  },
+  // O envio é pelo menos uma vez, e o estado da linha de `messages` é gravado antes do efeito: tentar de novo é seguro, e a
+  // falha do envio em si (a Evolution fora do ar) é decidida pelo X3 com `attempts`, não pelo pg-boss.
+  {
+    name: EXECUTOR_QUEUES.x3,
+    retryLimit: 3,
+    retryDelaySeconds: 15,
+    retryBackoff: true,
+    expireInSeconds: 300,
   },
 ];

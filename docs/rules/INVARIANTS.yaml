@@ -93,7 +93,7 @@ invariants:
       - { kind: test, path: tools/test/vendor-claude-ads.test.ts, milestone: M3, status: present }
       - { kind: test, path: packages/contracts/test/commands.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/connectors/evolution-webhook.contract.test.ts, milestone: M4, status: present }
-      - { kind: test, path: apps/alfred/test/http/evolution-webhook.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/http/evolution-webhook.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/whatsapp-handler.test.ts, milestone: M4, status: planned }
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
 
@@ -383,7 +383,7 @@ invariants:
       - { kind: test, path: packages/contracts/test/commands.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/connectors/evolution-webhook.contract.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M4, status: present }
-      - { kind: test, path: apps/alfred/test/http/evolution-webhook.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/http/evolution-webhook.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/whatsapp-handler.test.ts, milestone: M4, status: planned }
       - { kind: test, path: apps/alfred/test/executors/x3.test.ts, milestone: M4, status: planned }
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }

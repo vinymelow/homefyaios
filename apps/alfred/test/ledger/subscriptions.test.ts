@@ -24,10 +24,11 @@ describe('assinaturas', () => {
     expect(queuesOf(subs)).toEqual(['q.a', 'q.b']);
   });
 
-  it('no M3 os consumidores são o catálogo (M1), o orquestrador, o motor de políticas (M2) e o executor', () => {
+  it('no M4 os consumidores são o catálogo (M1), o orquestrador, o motor de políticas (M2), o executor (M3) e a entrada do WhatsApp', () => {
     expect(queuesOf(SUBSCRIPTIONS)).toEqual([
       'catalog.inventory.sync',
       'catalog.product.sync',
+      'channels.inbound',
       'executor.run',
       'orchestrator.events',
       'policy.evaluate',
@@ -43,6 +44,7 @@ describe('assinaturas', () => {
       'agent.task.finished',
       'approval.decided',
       'approval.expired',
+      'message.received',
       'policy.decided',
       'product.submitted',
       'proposal.created',
@@ -73,6 +75,13 @@ describe('assinaturas', () => {
     expect(SUBSCRIPTIONS['proposal.created']).toEqual([
       { name: 'policy-evaluate', queue: 'policy.evaluate' },
     ]);
+  });
+
+  it('a mensagem do dono vai só para a entrada dos canais (ADR-039, ponto 3): nenhum outro consumidor lê o que o dono escreveu', () => {
+    expect(SUBSCRIPTIONS['message.received']).toEqual([
+      { name: 'channels-inbound', queue: 'channels.inbound' },
+    ]);
+    expect(SUBSCRIPTIONS['message.sent']).toEqual([]);
   });
 
   it('o executor só recebe o que libera uma proposta: a decisão da política e a resposta do dono (ADR-036, ponto 1)', () => {

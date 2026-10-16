@@ -25,6 +25,8 @@ export type IgnoredReason = (typeof IGNORED_REASONS)[number];
 
 /** O texto de uma mensagem do dono nunca passa disto (o analisador de comandos corta antes; o resto é conversa). */
 export const MAX_INBOUND_TEXT = 8000;
+/** O id de uma mensagem do WhatsApp tem 20 a 40 caracteres; um id enorme não é da Evolution, e não vira chave de nada. */
+export const MAX_EXTERNAL_ID = 200;
 /** Hora do celular à frente da nossa por mais que isto não é confiável (INV-011). */
 const MAX_FUTURE_SKEW_SECONDS = 120;
 
@@ -122,7 +124,7 @@ function decide(entry: unknown, rules: InboundRules): InboundDecision | null {
   if (!isObject(entry) || !isObject(entry.key)) return null;
   const key = entry.key;
   const externalId = str(key.id);
-  if (externalId === undefined) return null;
+  if (externalId === undefined || externalId.length > MAX_EXTERNAL_ID) return null;
   const ignore = (reason: IgnoredReason): InboundDecision => ({
     accepted: false,
     externalId,
