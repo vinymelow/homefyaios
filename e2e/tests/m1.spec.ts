@@ -57,7 +57,7 @@ async function listProducts(query = ''): Promise<ProductSummary[]> {
 }
 
 test.beforeAll(async ({ browser }) => {
-  context = await browser.newContext();
+  context = await browser.newContext({ reducedMotion: 'reduce' });
   page = await context.newPage();
   page.on('request', (r) => requested.push(new URL(r.url()).pathname));
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
@@ -354,7 +354,7 @@ test('orçamento: o JavaScript da primeira carga do Pipeline e do detalhe fica e
 test('celular: o quadro rola por dentro, a página não rola de lado e os alvos de toque têm 44 px', async ({
   browser,
 }) => {
-  const mobile = await browser.newContext({ ...devices['Pixel 7'] });
+  const mobile = await browser.newContext({ ...devices['Pixel 7'], reducedMotion: 'reduce' });
   const phoneTab = await mobile.newPage();
   await registerNewDevice(mobile, phoneTab, bootstrapCode);
 

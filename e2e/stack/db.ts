@@ -345,6 +345,40 @@ export function pendingProducts(
   });
 }
 
+/**
+ * Os produtos que "Reescrever a página" aceita: já na loja, sem página, na fila de entrada e ainda sem execução, em qualquer status
+ * que não seja arquivado (`pendingProducts` prefere um rascunho; este não). Sem `hype`, só os sem a tag de exagero (o Auditor não
+ * os bloqueia); com `hype: true`, só os que a têm (o dono pode tirá-la no admin da loja, como a frase do G-74 manda).
+ */
+export function productsForRewrite(
+  limit: number,
+  options: { hype?: boolean } = {},
+): Promise<PendingProduct[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      id: string;
+      shopify_gid: string;
+      title: string;
+      shopify_status: PendingProduct['status'];
+    }>(
+      `SELECT p.id, p.shopify_gid, p.title, p.shopify_status FROM products p
+        WHERE p.removed_at IS NULL AND p.shopify_gid IS NOT NULL AND NOT p.has_html
+          AND p.stage = 'INTAKE' AND p.shopify_status IN ('ACTIVE', 'DRAFT')
+          AND (p.tags @> ARRAY[$2::text]) = $3::boolean
+          AND NOT EXISTS (SELECT 1 FROM workflow_runs r WHERE r.subject_type = 'product' AND r.subject_id = p.id::text)
+        ORDER BY p.shopify_gid
+        LIMIT $1::int`,
+      [limit, HYPE_TAG, options.hype === true],
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      gid: r.shopify_gid,
+      title: r.title,
+      status: r.shopify_status,
+    }));
+  });
+}
+
 export interface ActionInfo {
   id: string;
   proposalId: string;
@@ -483,5 +517,231 @@ export function productTags(productId: string): Promise<string[]> {
     ]);
     if (!rows[0]) throw new Error(`produto ${productId} não existe`);
     return rows[0].tags;
+  });
+}
+
+// --- M4: o WhatsApp e a voz ------------------------------------------------------------------------------------------------
+
+/** Uma mensagem da conversa com o dono (`messages`), como o teste a lê direto do banco. */
+export interface OwnerMessageRow {
+  id: string;
+  direction: 'in' | 'out';
+  kind: string;
+  status: string;
+  severity: string;
+  body: string | null;
+  /** O código do cartão a que a mensagem se refere (o "#214"), se houver. */
+  approvalCode: number | null;
+  command: string | null;
+  ignoredReason: string | null;
+  sendAfter: Date | null;
+  sentAt: Date | null;
+  createdAt: Date;
+}
+
+export function ownerMessages(since: Date = new Date(0)): Promise<OwnerMessageRow[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      id: string;
+      direction: 'in' | 'out';
+      kind: string;
+      status: string;
+      severity: string;
+      body: string | null;
+      short_code: number | null;
+      command: string | null;
+      ignored_reason: string | null;
+      send_after: Date | null;
+      sent_at: Date | null;
+      created_at: Date;
+    }>(
+      `SELECT m.id, m.direction, m.kind, m.status, m.severity, m.body, a.short_code,
+              m.parsed_command ->> 'kind' AS command, m.ignored_reason, m.send_after, m.sent_at, m.created_at
+         FROM messages m LEFT JOIN approvals a ON a.id = m.approval_id
+        WHERE m.created_at >= $1
+        ORDER BY m.created_at, m.id`,
+      [since],
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      direction: r.direction,
+      kind: r.kind,
+      status: r.status,
+      severity: r.severity,
+      body: r.body,
+      approvalCode: r.short_code,
+      command: r.command,
+      ignoredReason: r.ignored_reason,
+      sendAfter: r.send_after,
+      sentAt: r.sent_at,
+      createdAt: r.created_at,
+    }));
+  });
+}
+
+/**
+ * O dia começa limpo: os cartões que marcos anteriores deixaram esperando uma janela do briefing deixam de contar na cota de cinco por
+ * dia (`skipped` é um estado final que o próprio produto usa para "o cartão não precisa mais sair"). Devolve quantos descartou.
+ */
+export function discardQueuedCards(): Promise<number> {
+  return withAdminDb(async (db) => {
+    const result = await db.query(
+      `UPDATE messages SET status = 'skipped'
+        WHERE direction = 'out' AND kind = 'card' AND status = 'queued'`,
+    );
+    return result.rowCount ?? 0;
+  });
+}
+
+/**
+ * A janela do briefing chega: os cartões `codes` que o planejador programou para a próxima janela (08:30 ou 20:00, fuso do dono)
+ * passam a estar "no horário". Os processos não têm relógio injetável, então o teste adianta o relógio da MENSAGEM (`send_after`) e
+ * o do JOB dela na fila (`start_after`), que em produção são o mesmo instante e disparam sozinhos na janela; o planejador, a cota
+ * e o enviador continuam sendo os de verdade. Devolve quantas mensagens liberou.
+ */
+export function releaseDeferredCards(codes: number[]): Promise<number> {
+  return withAdminDb(async (db) => {
+    const released = await db.query<{ id: string }>(
+      `UPDATE messages m SET send_after = now()
+         FROM approvals a
+        WHERE a.id = m.approval_id AND a.short_code = ANY($1::int[])
+          AND m.direction = 'out' AND m.kind = 'card' AND m.status = 'queued' AND m.send_after > now()
+        RETURNING m.id::text AS id`,
+      [codes],
+    );
+    if (released.rows.length > 0) {
+      await db.query(
+        `UPDATE pgboss.job SET start_after = now()
+          WHERE name = 'executor.x3' AND state = 'created' AND start_after > now()
+            AND data ->> 'messageId' = ANY($1::text[])`,
+        [released.rows.map((r) => r.id)],
+      );
+    }
+    return released.rows.length;
+  });
+}
+
+export interface ApprovalRow {
+  code: number;
+  decision: 'approve' | 'reject' | 'defer' | null;
+  decidedVia: 'whatsapp' | 'jarvis' | 'voice' | null;
+  /** O estado da proposta (`awaiting_approval`, `approved`, `rejected`, `executed`...). */
+  proposalStatus: string;
+}
+
+export function approvalsByCode(codes: number[]): Promise<ApprovalRow[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      short_code: number;
+      decision: ApprovalRow['decision'];
+      decided_via: ApprovalRow['decidedVia'];
+      status: string;
+    }>(
+      `SELECT a.short_code, a.decision, a.decided_via, p.status
+         FROM approvals a JOIN proposals p ON p.id = a.proposal_id
+        WHERE a.short_code = ANY($1::int[])
+        ORDER BY a.short_code`,
+      [codes],
+    );
+    return rows.map((r) => ({
+      code: r.short_code,
+      decision: r.decision,
+      decidedVia: r.decided_via,
+      proposalStatus: r.status,
+    }));
+  });
+}
+
+export interface VoiceCallRow {
+  id: string;
+  externalCallId: string | null;
+  mode: string;
+  endedBy: string | null;
+  seconds: number | null;
+  costUsdMicros: number | null;
+  expiresAt: Date;
+}
+
+export function voiceCalls(): Promise<VoiceCallRow[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      id: string;
+      external_call_id: string | null;
+      mode: string;
+      ended_by: string | null;
+      seconds: number | null;
+      cost_usd_micros: string | null;
+      expires_at: Date;
+    }>(
+      `SELECT id, external_call_id, mode, ended_by, seconds, cost_usd_micros::text, expires_at
+         FROM voice_calls ORDER BY created_at`,
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      externalCallId: r.external_call_id,
+      mode: r.mode,
+      endedBy: r.ended_by,
+      seconds: r.seconds,
+      costUsdMicros: r.cost_usd_micros === null ? null : Number(r.cost_usd_micros),
+      expiresAt: r.expires_at,
+    }));
+  });
+}
+
+/** Os gastos de um provedor no `cost_ledger` (a voz entra como `ultravox`, `voice`). */
+export function costRowsOf(provider: string): Promise<{ kind: string; costUsdMicros: number }[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ kind: string; cost_usd_micros: string }>(
+      'SELECT kind, cost_usd_micros::text FROM cost_ledger WHERE provider = $1 ORDER BY ts',
+      [provider],
+    );
+    return rows.map((r) => ({ kind: r.kind, costUsdMicros: Number(r.cost_usd_micros) }));
+  });
+}
+
+export function limitValue(key: string): Promise<number | null> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ value: string }>(
+      'SELECT value::text FROM limits WHERE key = $1',
+      [key],
+    );
+    return rows[0] ? Number(rows[0].value) : null;
+  });
+}
+
+/** Quando o evento aconteceu, para medir quanto o sistema levou para reagir. */
+export function ledgerTimes(
+  since: number,
+  type: string,
+): Promise<{ seq: number; ts: Date; payload: Record<string, unknown> }[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      seq: string;
+      ts: Date;
+      payload: Record<string, unknown>;
+    }>('SELECT seq::text, ts, payload FROM events WHERE seq > $1 AND type = $2 ORDER BY seq', [
+      since,
+      type,
+    ]);
+    return rows.map((r) => ({ seq: Number(r.seq), ts: r.ts, payload: r.payload }));
+  });
+}
+
+/**
+ * Só para DIAGNÓSTICO quando uma mensagem esperada não sai: o que a caixa de saída ainda não enviou e como estão os jobs do X3.
+ * Vai na mensagem de erro do teste (o banco do teste some no fim da execução).
+ */
+export function outboxDiagnostics(): Promise<string> {
+  return withAdminDb(async (db) => {
+    const pending = await db.query<Record<string, unknown>>(
+      `SELECT m.kind, m.status, m.attempts, m.send_after, m.last_error, m.created_at, a.short_code, left(m.body, 70) AS body
+         FROM messages m LEFT JOIN approvals a ON a.id = m.approval_id
+        WHERE m.direction = 'out' AND m.status <> 'sent' ORDER BY m.created_at`,
+    );
+    const jobs = await db.query<Record<string, unknown>>(
+      `SELECT state, count(*)::int AS n, min(start_after) AS first_start, max(retry_count) AS retries
+         FROM pgboss.job WHERE name = 'executor.x3' GROUP BY state ORDER BY state`,
+    );
+    return `caixa de saída não enviada: ${JSON.stringify(pending.rows)}\njobs do X3: ${JSON.stringify(jobs.rows)}`;
   });
 }

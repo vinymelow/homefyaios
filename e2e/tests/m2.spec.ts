@@ -142,7 +142,7 @@ async function inspectPreviewInSeparateTab(): Promise<void> {
 }
 
 test.beforeAll(async ({ browser }) => {
-  context = await browser.newContext();
+  context = await browser.newContext({ reducedMotion: 'reduce' });
   page = await context.newPage();
   page.on('request', (r) => requestedUrls.push(r.url()));
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));

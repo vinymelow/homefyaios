@@ -105,15 +105,20 @@ export async function firstLoadScriptBytes(
   context: BrowserContext,
   path: string,
   ready: (page: Page) => Promise<void>,
+  options: { reducedMotion?: boolean } = {},
 ): Promise<number> {
+  const { reducedMotion = true } = options;
   const page = await context.newPage();
   try {
     const cdp = await context.newCDPSession(page);
     await cdp.send('Network.enable');
     // O orçamento é da primeira carga COM O ANEL EM SVG: o anel 3D é baixado depois da primeira pintura, só com o movimento
     // reduzido desligado, e é medido à parte (G-99). Sem esta emulação a medida dependeria de quando o navegador fica ocioso.
+    // `reducedMotion: false` mede o que carrega COM o 3D (para saber o tamanho do pacote 3D).
     await cdp.send('Emulation.setEmulatedMedia', {
-      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+      features: [
+        { name: 'prefers-reduced-motion', value: reducedMotion ? 'reduce' : 'no-preference' },
+      ],
     });
     const scripts = new Set<string>();
     const sizes: Promise<number>[] = [];

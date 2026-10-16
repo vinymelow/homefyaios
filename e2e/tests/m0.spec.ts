@@ -51,7 +51,7 @@ const orderItems = (p: Page) =>
   p.locator('[data-testid="event-item"][data-type="shopify.order.paid"]');
 
 test.beforeAll(async ({ browser }) => {
-  context = await browser.newContext();
+  context = await browser.newContext({ reducedMotion: 'reduce' });
   page = await context.newPage();
   phone = await addVirtualAuthenticator(context, page);
   page.on('request', (r) => requested.push(new URL(r.url()).pathname));
@@ -331,7 +331,7 @@ test('telas autenticadas e o diálogo do kill switch são acessíveis nos dois t
 test('orçamento: o JavaScript da primeira carga de cada tela fica em até 250 KB (gzip)', async ({
   browser,
 }) => {
-  const anonymous = await browser.newContext();
+  const anonymous = await browser.newContext({ reducedMotion: 'reduce' });
   const sizes = {
     '/login': await firstLoadScriptBytes(anonymous, '/login', async (p) => {
       await expect(p.getByTestId('login-passkey')).toBeVisible();
@@ -358,7 +358,7 @@ test('orçamento: o JavaScript da primeira carga de cada tela fica em até 250 K
 test('celular: recupera o acesso com o código, sem rolagem lateral e com alvos de toque grandes; revogar a sessão a derruba', async ({
   browser,
 }) => {
-  const mobile = await browser.newContext({ ...devices['Pixel 7'] });
+  const mobile = await browser.newContext({ ...devices['Pixel 7'], reducedMotion: 'reduce' });
   const phoneTab = await mobile.newPage();
   await addVirtualAuthenticator(mobile, phoneTab);
 

@@ -59,7 +59,7 @@ Para a conversa de teste, siga os passos abaixo; o teto de minutos precisa ser d
    `apps/alfred/test/fixtures/ultravox`. Se a Ultravox recusar o pedido, o painel diz "A Ultravox não respondeu agora" e **nada fica
    aberto**: a chamada que chegou a nascer é encerrada. Registre o resultado e, se a forma divergir, ajuste o schema e as fixtures
    num pull request (INV-007).
-4. **Defina o teto diário** no Jarvis (Voz → "Teto diário de voz, em minutos"; de 0 a 600; **zero desliga a voz**) com a passkey.
+4. **Defina o teto diário** no Jarvis (Voz → "Teto diário de voz, em minutos"; de 0 a 600; **zero desliga a voz**) com a passkey. Depois de definido, o campo continua no mesmo painel, atrás de "Mudar o teto diário".
    Nenhum teto vem pronto (P-08). Cada chamada aberta conta pelo prazo **inteiro** até ser encerrada, então o teto nunca é furado
    mesmo que o navegador suma; a chamada nova dura no máximo `min(VOICE_MAX_CALL_SECONDS, o que sobra do dia)` e pelo menos 30 s.
 5. **O microfone** pede permissão do navegador e só funciona em página segura: o endereço da Tailscale (`https://hq.<sua-tailnet>.ts.net`)

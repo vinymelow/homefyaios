@@ -153,7 +153,7 @@ async function actionStates(productId: string): Promise<string[]> {
 }
 
 test.beforeAll(async ({ browser }) => {
-  context = await browser.newContext();
+  context = await browser.newContext({ reducedMotion: 'reduce' });
   page = await context.newPage();
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
@@ -434,7 +434,15 @@ test('ao ligar o executor, cada uma das cinco páginas é escrita UMA vez e conf
         message: `o espelho de "${entry.product.title}" não percebeu a página nova`,
       })
       .toBe(true);
-    expect(await productStage(entry)).toBe('PUBLISHED');
+    // O estágio vai para PUBLISHED por outro caminho que o do espelho (o `page.published` é tratado por um worker): espera, em vez de
+    // ler na hora. Numa máquina mais lenta (a CI) o espelho se corrigia antes e o teste lia ainda `STAGED`.
+    await expect
+      .poll(() => productStage(entry), {
+        timeout: 60_000,
+        intervals: [500],
+        message: `"${entry.product.title}" não foi para Publicado`,
+      })
+      .toBe('PUBLISHED');
   }
   expect((await mirrorCounts()).noHtml).toBe(noHtmlBeforeWrites - BATCH);
 

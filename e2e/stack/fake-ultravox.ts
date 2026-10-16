@@ -13,10 +13,13 @@ export interface FakeCallView {
   tools: { name: string; kind: 'servidor' | 'cliente' }[];
 }
 
-/** O que o Alfred respondeu à ferramenta que o "modelo" chamou. */
+/**
+ * O que o Alfred respondeu à ferramenta que o "modelo" chamou. Uma ferramenta que a chamada nem declarou (a que baixaria o kill
+ * switch, por exemplo) não chega ao Alfred: a Ultravox falsa responde 404, e aqui isso vira `status: 404` e o `detail` dela.
+ */
 export interface ToolAnswer {
   status: number;
-  body: { result?: string } | unknown;
+  body: { result?: string; detail?: string } | unknown;
   url: string;
   authHeader: { name: string; sent: boolean };
 }
@@ -52,7 +55,16 @@ export const modelCalls = (
   args: unknown = {},
   options: { omitAuth?: boolean; token?: string } = {},
 ): Promise<ToolAnswer> =>
-  call('POST', `/__fake/calls/${encodeURIComponent(callId)}/invoke`, { tool, args, ...options });
+  call<ToolAnswer | { detail: string }>(
+    'POST',
+    `/__fake/calls/${encodeURIComponent(callId)}/invoke`,
+    { tool, args, ...options },
+    [200, 404],
+  ).then((answer) =>
+    'status' in answer
+      ? answer
+      : { status: 404, body: answer, url: '', authHeader: { name: '', sent: false } },
+  );
 
 /** A criação da próxima chamada falha como a Ultravox falharia (`http`, `network` ou `bad_body`). */
 export const breakNextCalls = (

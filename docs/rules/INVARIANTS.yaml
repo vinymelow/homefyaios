@@ -9,8 +9,8 @@
 # Mudou o comportamento de uma regra? Altere este arquivo no mesmo PR.
 
 version: 1
-current_milestone: M4 # marco em construção. Mecanismos planejados para marcos <= ao ÚLTIMO ACEITO viram erro.
-last_accepted_milestone: M3 # aceito em falso (conectores falsos); o aceite no real depende do dono (docs/ROADMAP.md)
+current_milestone: M5 # marco em construção. Mecanismos planejados para marcos <= ao ÚLTIMO ACEITO viram erro.
+last_accepted_milestone: M4 # aceito em falso (conectores falsos); o aceite no real depende do dono (docs/ROADMAP.md)
 
 invariants:
   - id: INV-001
@@ -100,7 +100,7 @@ invariants:
       - { kind: test, path: apps/jarvis/test/messages.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/jarvis/test/palette.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/inbound.test.ts, milestone: M4, status: present }
-      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
+      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/messages.test.ts, milestone: M4, status: present }
 
   - id: INV-005
@@ -143,6 +143,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/connectors/evolution.contract.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/connectors/evolution-webhook.contract.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/connectors/ultravox.contract.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/validate-operation.test.ts, milestone: M4, status: present }
 
   - id: INV-008
     title: Nenhum segredo no repositório, nos logs ou no front-end
@@ -222,6 +223,7 @@ invariants:
       - { kind: test, path: apps/jarvis/test/voice-controller.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/jarvis/test/voice-cap.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/voice-session.test.ts, milestone: M4, status: present }
+      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/overview-channels.test.ts, milestone: M4, status: present }
 
   - id: INV-012
@@ -274,6 +276,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/channels/planner.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/executors/x3.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/briefing.test.ts, milestone: M4, status: present }
+      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: present }
 
   - id: INV-015
     title: Subir o kill switch é livre; baixar exige o Jarvis com passkey recente
@@ -291,7 +294,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/channels/voice-tools.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/jarvis/test/palette.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/jarvis/test/components/command-palette.test.tsx, milestone: M4, status: present }
-      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
+      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: present }
 
   - id: INV-016
     title: Sessão, CSRF e confirmação forte conforme a Especificação
@@ -385,7 +388,7 @@ invariants:
       - { kind: test, path: e2e/tests/m1.spec.ts, milestone: M1, status: present }
       - { kind: test, path: apps/jarvis/test/hud-3d.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/jarvis/test/components/hud-ring.test.tsx, milestone: M4, status: present }
-      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
+      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: present }
 
   - id: INV-024
     title: A infraestrutura é mínima por construção
@@ -416,7 +419,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/http/evolution-webhook.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/inbound.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/executors/x3.test.ts, milestone: M4, status: present }
-      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
+      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/messages.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/jarvis/test/components/comms-drawer.test.tsx, milestone: M4, status: present }
       - { kind: test, path: apps/jarvis/test/components/channel-health.test.tsx, milestone: M4, status: present }
@@ -447,4 +450,4 @@ invariants:
       - { kind: test, path: apps/jarvis/test/voice-controller.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/jarvis/test/voice-transport.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/jarvis/test/voice-cap.test.ts, milestone: M4, status: present }
-      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
+      - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: present }
