@@ -1,0 +1,7 @@
+# Homefy channels with the owner: runtime parameters of the Alfred (ADR-039, G-79, G-93).
+# Read by alfred-api at boot. No agent reads this file, on purpose: knowledge/ops/limits.yaml is cited by agent prompts, and
+# changing a file an agent cites forces a new evaluation of that agent (G-31). The owner's quiet hours and daily card quota
+# stay in limits.yaml (autonomy.*); only the briefing windows are new, so they live here.
+
+# Lisbon (TZ_OPERATOR). The morning and evening briefings, and the only windows when non-critical cards go to WhatsApp.
+briefing_times_owner: ["08:30", "20:00"]

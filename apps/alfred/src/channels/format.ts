@@ -1,0 +1,196 @@
+/**
+ * O texto que o Alfred escreve ao dono no WhatsApp (ADR-039; Blueprint Anexo E; IMPLEMENTATION.md §10.4). Funções PURAS: o mesmo
+ * dado dá o mesmo texto, sem relógio nem banco (o "agora" e o fuso entram por parâmetro), então o texto é testado por igualdade.
+ *
+ * Três regras valem em todo texto daqui:
+ *  - dinheiro é inteiro em centavos de USD até o último instante e só vira "US$ 1.234,56" na borda (INV-010);
+ *  - todo horário é do relógio do dono (`TZ_OPERATOR`), nunca UTC (INV-010);
+ *  - o que um agente escreveu (a justificativa de uma proposta, o título de um produto) é DADO: entra no texto cortado e em linha
+ *    única, nunca como instrução (INV-004). Quem lê é o dono, não um modelo.
+ */
+import type { ApprovalCard } from '@homefy/contracts';
+import { addDays, localDate, zonedParts } from '@homefy/core';
+
+const pad2 = (n: number): string => String(n).padStart(2, '0');
+
+/** `1234567` centavos → `US$ 12.345,67`. Só inteiros: nada de ponto flutuante com dinheiro (INV-010). */
+export function formatUsd(cents: number): string {
+  const negative = cents < 0;
+  const abs = Math.abs(cents);
+  const whole = String(Math.trunc(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${negative ? '-' : ''}US$ ${whole},${pad2(abs % 100)}`;
+}
+
+/**
+ * Micro-dólares (o custo de IA) → `US$ 0,00`. Arredonda PARA CIMA ao centavo: o gasto nunca aparece menor do que é, e um gasto
+ * de fração de centavo aparece como US$ 0,01 em vez de sumir.
+ */
+export function formatMicros(micros: number): string {
+  return formatUsd(Math.floor((micros + 9_999) / 10_000));
+}
+
+/** `hoje às 18:00`, `amanhã às 08:30` ou `17/10 às 18:00`, no relógio de `timeZone`. */
+export function formatWhen(instant: Date, timeZone: string, now: Date): string {
+  const p = zonedParts(instant, timeZone);
+  const hm = `${pad2(p.hour)}:${pad2(p.minute)}`;
+  const day = localDate(instant, timeZone);
+  const today = localDate(now, timeZone);
+  if (day === today) return `hoje às ${hm}`;
+  if (day === addDays(today, 1)) return `amanhã às ${hm}`;
+  if (day === addDays(today, -1)) return `ontem às ${hm}`;
+  return `${pad2(p.day)}/${pad2(p.month)} às ${hm}`;
+}
+
+/** `3 h`, `45 min`, `2 d`: quanto tempo faz (ou falta) entre dois instantes, sem sinal. */
+export function formatSpan(from: Date, to: Date): string {
+  const minutes = Math.max(0, Math.round(Math.abs(to.getTime() - from.getTime()) / 60_000));
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `${hours} h`;
+  return `${Math.round(hours / 24)} d`;
+}
+
+/** Uma linha só, sem quebras nem espaços repetidos, cortada no tamanho (com reticências). */
+export function oneLine(text: string, max: number): string {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  return flat.length <= max ? flat : `${flat.slice(0, Math.max(0, max - 1)).trimEnd()}…`;
+}
+
+/** O teto do corpo de uma mensagem (o banco recusa mais que 4000). */
+export const MAX_MESSAGE_CHARS = 4000;
+
+/** Corta uma mensagem longa demais no teto, avisando que foi cortada. */
+const CUT_NOTICE = '\n… (mensagem cortada; veja o resto no Jarvis)';
+export function fitMessage(text: string): string {
+  if (text.length <= MAX_MESSAGE_CHARS) return text;
+  return `${text.slice(0, MAX_MESSAGE_CHARS - CUT_NOTICE.length).trimEnd()}${CUT_NOTICE}`;
+}
+
+const RISK: Record<ApprovalCard['risk'], string> = { low: 'baixo', medium: 'médio', high: 'alto' };
+export const riskLabel = (risk: ApprovalCard['risk']): string => RISK[risk];
+
+/** O que a ação é, em português curto. Tipo sem rótulo próprio aparece pelo nome técnico (nunca some). */
+export function actionLabel(actionType: string): string {
+  switch (actionType) {
+    case 'shopify.publish_page':
+      return 'publicar a página do produto';
+    case 'shopify.update_description':
+      return 'atualizar a descrição do produto';
+    case 'shopify.rollback':
+      return 'reverter uma publicação';
+    default:
+      return actionType;
+  }
+}
+
+const VIA: Record<NonNullable<ApprovalCard['decidedVia']>, string> = {
+  jarvis: 'no Jarvis',
+  whatsapp: 'pelo WhatsApp',
+  voice: 'por voz',
+};
+
+const STATUS_TEXT: Record<ApprovalCard['status'], string> = {
+  pending_policy: 'em avaliação pela política',
+  allowed: 'liberado pela política',
+  awaiting_approval: 'aberto, esperando você',
+  approved: 'aprovado, esperando a execução',
+  denied: 'anulado pela política: nada foi feito',
+  rejected: 'rejeitado: nada será feito',
+  expired: 'vencido: nada foi feito',
+  executing: 'em execução',
+  executed: 'executado',
+  failed: 'a execução falhou',
+  rolled_back: 'revertido',
+};
+
+/** `aprovado no Jarvis`, `adiado pelo WhatsApp`... a decisão do dono, ou o estado da proposta quando ele não decidiu. */
+export function describeOutcome(card: ApprovalCard): string {
+  if (card.decision !== null && card.decidedVia !== null && card.status === 'awaiting_approval') {
+    return `adiado ${VIA[card.decidedVia]} e ainda aberto`;
+  }
+  const base = STATUS_TEXT[card.status];
+  if (card.decision === 'approve' && card.decidedVia !== null && card.status !== 'denied') {
+    return `${base} (aprovado ${VIA[card.decidedVia]})`;
+  }
+  if (card.decision === 'reject' && card.decidedVia !== null) {
+    return `${base} (${VIA[card.decidedVia]})`;
+  }
+  return base;
+}
+
+/** A linha "Dados:" do cartão: o que o dono precisa ver para decidir, só do que o banco sabe. */
+function dataLine(card: ApprovalCard): string | null {
+  if (card.summary.kind === 'publish_page') {
+    const parts: string[] = [];
+    if (card.summary.bytes !== null) {
+      parts.push(`página de ${Math.max(1, Math.round(card.summary.bytes / 1024))} KB`);
+    }
+    if (card.summary.sections.length > 0) parts.push(`${card.summary.sections.length} seções`);
+    const verdict = card.summary.verdict;
+    parts.push(
+      verdict === 'NONE'
+        ? 'sem auditoria'
+        : `auditoria ${verdict}${card.summary.issueCount > 0 ? ` (${card.summary.issueCount} avisos)` : ''}`,
+    );
+    return parts.join(' · ');
+  }
+  return null;
+}
+
+export interface CardTextContext {
+  /** O fuso do dono (`TZ_OPERATOR`). */
+  timeZone: string;
+  now: Date;
+  /** Quanto "adiar" empurra o prazo (`APPROVAL_DEFER_HOURS`). */
+  deferHours: number;
+  /** Acima deste valor em risco (centavos) aprovar exige a passkey, então não se aprova pelo WhatsApp (`APPROVAL_STRONG_ABOVE_CENTS`). */
+  strongAboveCents: number;
+}
+
+/**
+ * O cartão de decisão (Anexo E). Aberto: pergunta e as respostas numeradas. Já decidido, vencido ou anulado: o estado dele, sem
+ * respostas (responder um cartão fechado só geraria "já foi decidido").
+ */
+export function formatCard(card: ApprovalCard, ctx: CardTextContext): string {
+  const lines = [`DECISÃO #${card.shortCode} · ${actionLabel(card.actionType)}`];
+  if (card.product) lines.push(`Produto: ${oneLine(card.product.title, 120)}`);
+  const data = dataLine(card);
+  if (data) lines.push(`Dados: ${data}`);
+  lines.push(`Recomendação: ${oneLine(card.rationale, 300)}`);
+  const money = card.moneyAtRiskCents > 0 ? ` · ${formatUsd(card.moneyAtRiskCents)} em risco` : '';
+  lines.push(`Risco: ${riskLabel(card.risk)}${money}`);
+
+  if (card.status !== 'awaiting_approval') {
+    lines.push(`Situação: ${describeOutcome(card)}`);
+    return fitMessage(lines.join('\n'));
+  }
+
+  const expires = new Date(card.expiresAt);
+  lines.push(
+    `Prazo: responda até ${formatWhen(expires, ctx.timeZone, ctx.now)}; sem resposta, nada muda`,
+  );
+  const answers: string[] = [];
+  if (card.strongRequired) {
+    lines.push(
+      `Valor em risco acima de ${formatUsd(ctx.strongAboveCents)}: para aprovar, use o Jarvis (passkey).`,
+    );
+  } else {
+    answers.push('1 Aprovar');
+  }
+  answers.push('2 Rejeitar');
+  if (card.defersLeft > 0) answers.push(`3 Adiar ${ctx.deferHours} h`);
+  lines.push(answers.join(' · '));
+  return fitMessage(lines.join('\n'));
+}
+
+/** O que o Alfred entende (a mesma tabela do §10.4). */
+export const HELP_TEXT = [
+  'Comandos que eu entendo:',
+  '1 · 2 · 3 — aprovar, rejeitar ou adiar o cartão (responda citando o cartão, ou escreva "1 214")',
+  'CARTAO 214 — reenvia o cartão',
+  'STATUS — como está a operação',
+  'CUSTOS — custo de IA de hoje e do mês',
+  'PRODUTO <link> <notas> — envia um produto novo',
+  'SEM ESCALA · PAUSAR ANUNCIOS · PARAR — kill switch nos níveis 1, 2 e 3',
+  'RETOMAR — voltar de um kill switch é no Jarvis',
+].join('\n');

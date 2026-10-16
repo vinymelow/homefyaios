@@ -114,14 +114,14 @@ T-101 a T-105: o leitor, o sincronizador, os webhooks, a reconciliação noturna
 
 ### M4 — WhatsApp e voz
 
-Conceito: ADR-039 (canais com o dono) e ADR-040 (voz), reconciliações G-76 a G-91, pergunta ao dono no Q-12. Tudo é construído contra a Evolution e a Ultravox falsas; nada toca o seu número, o WhatsApp real nem a chave da Ultravox.
+Conceito: ADR-039 (canais com o dono) e ADR-040 (voz), reconciliações G-76 a G-93, pergunta ao dono no Q-12. Tudo é construído contra a Evolution e a Ultravox falsas; nada toca o seu número, o WhatsApp real nem a chave da Ultravox.
 
 | ID | Ticket | Depende de | Aceito quando | Status |
 | --- | --- | --- | --- | --- |
 | T-401 | Analisador de comandos do dono (`parseOwnerCommand`, puro e isomórfico, em `packages/contracts/src/commands.ts`; o WhatsApp e a paleta do Jarvis falam o mesmo vocabulário) | M3 | 100% de ramificações; `1`, `1 214`, `aprovar 214`, `CARTAO 214`, `STATUS`, `CUSTOS`, `PRODUTO <link> <notas>`, `SEM ESCALA`, `PAUSAR ANUNCIOS`, `PARAR`, `RETOMAR`; maiúsculas, acentos e `#` tolerados; texto livre não vira comando | Pronto (em falso) |
 | T-402 | Conector Evolution (envio, webhook, conexão) e a Evolution falsa de rede (`fake-evolution`) | M3 | O cliente fala com a falsa como falaria com a real; fixtures do webhook e do envio no teste de contrato; a falsa só sobe em desenvolvimento e teste | Pronto (em falso) |
 | T-403 | Entrada: `POST /webhooks/evolution/:slug` e a caixa de entrada (`messages`) | T-402 | Segredo errado: 401 sem gravar nada. Outro número, grupo, `fromMe`, encaminhada, antiga, que não é texto e repetida: ignoradas (sem corpo). Uma linha e um `message.received` por mensagem válida, na mesma transação | Pronto (em falso) |
-| T-404 | Comandos: decidir cartão, `CARTAO`, `STATUS`, `CUSTOS`, `PRODUTO`, kill switch, `RETOMAR` e ajuda (`channels.inbound`) | T-401, T-403 | `PARAR` sobe o kill switch a 3 em menos de 10 s; `RETOMAR` nunca baixa; aprovar acima de US$ 100 é recusado; decidir é idempotente pelo id da mensagem | A fazer |
+| T-404 | Comandos: decidir cartão, `CARTAO`, `STATUS`, `CUSTOS`, `PRODUTO`, kill switch, `RETOMAR` e ajuda (`channels.inbound`) | T-401, T-403 | `PARAR` sobe o kill switch a 3 em menos de 10 s; `RETOMAR` nunca baixa; aprovar acima de US$ 100 é recusado; decidir é idempotente pelo id da mensagem (os 10 s do `PARAR` são medidos no e2e, T-410) | Pronto (em falso) |
 | T-405 | Saída: caixa de saída e o X3 no executor | T-402 | A mesma `dedupe_key` nunca envia duas vezes; só o número do dono; falha tenta de novo e levanta `health.degraded`; envio continua com o kill switch no nível 3 | A fazer |
 | T-406 | Cartões no WhatsApp (formato do Anexo E), cota de 5 por dia, horário silencioso, janela do briefing, crítico, paridade entre canais e avisos | T-405 | Cartão normal só na janela e até a cota, nunca no silêncio; crítico sai na hora; decidir no Jarvis responde "Decidido no Jarvis" na mensagem do cartão; vencimento e resultado da ação viram aviso | A fazer |
 | T-407 | Briefing das 08:30 e 20:00 (fuso de Lisboa) | T-406 | Duas ocorrências por dia; cada número com a comparação; "sem dados" onde falta; os cartões fora da cota entram como linha curta | A fazer |

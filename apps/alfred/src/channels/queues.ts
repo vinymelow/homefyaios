@@ -7,6 +7,13 @@
  */
 import type { QueueSpec } from '@homefy/db';
 
+/**
+ * A fila do enviador (X3): alimentada pelo `alfred-api` (que grava a linha `queued`), consumida SÓ pelo `alfred-executor`. O nome
+ * mora aqui, e não em `executors/`, porque `channels/**` lê conteúdo não confiável e nunca importa o executor (INV-001);
+ * `executors/queues.ts` usa este mesmo nome.
+ */
+export const X3_QUEUE = 'executor.x3';
+
 export const CHANNEL_QUEUES = {
   /** Uma mensagem do dono à espera do cumprimento (`message.received`, alimentada pelo despachante). */
   inbound: 'channels.inbound',

@@ -5,7 +5,7 @@
 import { createPool, raiseKillswitch } from '@homefy/db';
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { defineWorker } from '../src/lib/worker';
+import { defineWorker, FREEZE_EXEMPT_WORKERS } from '../src/lib/worker';
 import {
   captureLogger,
   createSinkQueues,
@@ -135,5 +135,42 @@ describe('padrão seguro: parar', () => {
     await sleep(2_000);
 
     expect(ran).toEqual([]);
+  });
+});
+
+describe('G-82: a exceção fechada dos workers que falam com o dono', () => {
+  it('a lista é exatamente esta (crescer exige decisão escrita, ADR-039 ponto 8)', () => {
+    expect([...FREEZE_EXEMPT_WORKERS]).toEqual([
+      'channels-inbound',
+      'channels-outbound',
+      'channels-briefing',
+      'executor-x3',
+    ]);
+  });
+
+  it('um worker fora da lista não pode pedir freezeAtLevel: null (o registro recusa)', async () => {
+    await expect(register({ name: 'orchestrator', freezeAtLevel: null })).rejects.toThrow(
+      /lista de exceções é fechada/,
+    );
+    await expect(register({ name: 'executor-run', freezeAtLevel: null })).rejects.toThrow(
+      /lista de exceções é fechada/,
+    );
+  });
+
+  it('com o kill switch no nível 3, o worker isento continua trabalhando — e o comum continua congelado', async () => {
+    await setLevel(3);
+    await register({ name: 'channels-inbound', freezeAtLevel: null });
+    await inst.queue.send(SINK_A, { n: 3 });
+    await waitFor('o worker isento rodar com tudo parado', async () => ran.length === 1);
+    expect(ran).toEqual([{ n: 3 }]);
+  });
+
+  it('o worker isento nem lê o nível: uma leitura que falha não cala o PARAR', async () => {
+    const brokenPool = createPool(db.url('scheduler_rw'), { max: 1 });
+    await brokenPool.end();
+    await register({ name: 'channels-inbound', freezeAtLevel: null, db: brokenPool });
+    await inst.queue.send(SINK_A, { n: 4 });
+    await waitFor('o worker isento rodar sem ler o nível', async () => ran.length === 1);
+    expect(ran).toEqual([{ n: 4 }]);
   });
 });

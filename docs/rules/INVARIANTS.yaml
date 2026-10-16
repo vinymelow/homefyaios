@@ -67,6 +67,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/executors/loop.test.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/executors/revert.test.ts, milestone: M3, status: present }
       - { kind: test, path: e2e/tests/m3.spec.ts, milestone: M3, status: present }
+      - { kind: test, path: apps/alfred/test/channels/inbound.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/executors/x3.test.ts, milestone: M4, status: planned }
 
   - id: INV-004
@@ -94,7 +95,7 @@ invariants:
       - { kind: test, path: packages/contracts/test/commands.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/connectors/evolution-webhook.contract.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/evolution-webhook.test.ts, milestone: M4, status: present }
-      - { kind: test, path: apps/alfred/test/channels/whatsapp-handler.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/channels/inbound.test.ts, milestone: M4, status: present }
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
 
   - id: INV-005
@@ -249,7 +250,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/orchestrator/engine.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/agents/worker.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/executors/worker.test.ts, milestone: M3, status: present }
-      - { kind: test, path: apps/alfred/test/channels/freeze-exemption.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/channels/inbound.test.ts, milestone: M4, status: present }
 
   - id: INV-015
     title: Subir o kill switch é livre; baixar exige o Jarvis com passkey recente
@@ -263,7 +264,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/http/killswitch.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/jarvis/test/components/killswitch-control.test.tsx, milestone: M0, status: present }
       - { kind: test, path: e2e/tests/m0.spec.ts, milestone: M0, status: present }
-      - { kind: test, path: apps/alfred/test/channels/whatsapp-commands.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/channels/inbound.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/voice-tools.test.ts, milestone: M4, status: planned }
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
 
@@ -384,7 +385,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/connectors/evolution-webhook.contract.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/evolution-webhook.test.ts, milestone: M4, status: present }
-      - { kind: test, path: apps/alfred/test/channels/whatsapp-handler.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/channels/inbound.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/executors/x3.test.ts, milestone: M4, status: planned }
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
 

@@ -5,12 +5,13 @@
  * é registrada na ação (`actions.error`) e não se repete sozinha.
  */
 import type { QueueSpec } from '@homefy/db';
+import { X3_QUEUE } from '../channels/queues';
 
 export const EXECUTOR_QUEUES = {
   /** Uma proposta liberada (pela política ou pelo dono) à espera da escrita. */
   run: 'executor.run',
   /** Uma mensagem ao dono à espera do envio pelo WhatsApp (X3; M4, ADR-039). Alimentada pelo `alfred-api`, que grava a linha `queued`. */
-  x3: 'executor.x3',
+  x3: X3_QUEUE,
 } as const;
 
 export const EXECUTOR_QUEUE_SPECS: readonly QueueSpec[] = [
