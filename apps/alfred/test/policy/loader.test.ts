@@ -32,17 +32,124 @@ const PERFECT_PAGE = {
 } as const;
 
 describe('knowledge/policies compila', () => {
-  it('as regras do M2 e do M3 estão carregadas e a versão é o hash do conteúdo', () => {
+  it('as regras do M2, do M3 e do M5 estão carregadas e a versão é o hash do conteúdo', () => {
     expect(config.rules.map((r) => r.id).sort()).toEqual([
       'POL-PAGE-001',
       'POL-PAGE-002',
       'POL-REVERT-001',
+      'POL-VIDEO-001',
     ]);
     expect(config.denyRules.map((r) => r.id)).toContain('DENY-DELETE');
-    expect(config.limits.map((l) => l.id)).toEqual(['LIM-ADS-DAILY']);
+    expect(config.limits.map((l) => l.id)).toEqual([
+      'LIM-ADS-DAILY',
+      'LIM-AI-VIDEO',
+      'LIM-AI-DAILY',
+      'LIM-AI-PRODUCT',
+    ]);
     expect(config.escalationActions).toEqual(['ads.activate']);
     expect(config.version).toMatch(/^[0-9a-f]{64}$/);
     expect(loadPolicyConfig().version).toBe(config.version);
+  });
+});
+
+describe('o vídeo (M5, POL-VIDEO-001 e os três tetos de POL-LIMITS-001)', () => {
+  const PERFECT_VIDEO = {
+    'creative.audit_passed': true,
+    'creative.ai_disclosure_ok': true,
+    'creative.provider_ok': true,
+    'account.ai_spend_after_cents': 126,
+    'product.ai_cost_after_micros': 1_260_000,
+  } as const;
+  const CAPS = {
+    'ai.video_max_cents': 600,
+    'ai.daily_cap_cents': 4_000,
+    'ai.cost_per_product_cap_micros': 50_000_000,
+  } as const;
+  // Como `loadSnapshot` monta: o dinheiro em risco da proposta também é um fato (o teto por vídeo o observa).
+  const video = (f: FactSnapshot, moneyAtRiskCents = 126, cfg: PolicyConfig = config) =>
+    evaluate(
+      { actionType: 'video.generate', risk: 'low', moneyAtRiskCents },
+      { ...f, facts: { 'proposal.money_at_risk_cents': moneyAtRiskCents, ...f.facts } },
+      cfg,
+    );
+
+  it('com os três tetos definidos e tudo em ordem, libera sozinha, sem cartão; a ação nasce no nível 0 e a regra aceita (INV-011 é dos tetos)', () => {
+    expect(video(snapshot({ limits: CAPS, facts: PERFECT_VIDEO }))).toMatchObject({
+      decision: 'ALLOW',
+      ruleIds: ['POL-VIDEO-001'],
+    });
+  });
+
+  it('sem nenhum dos tetos definidos pelo dono (P8) o vídeo é NEGADO, um por um, na ordem do arquivo (INV-011)', () => {
+    const order: Array<[keyof typeof CAPS, string]> = [
+      ['ai.video_max_cents', 'LIM-AI-VIDEO'],
+      ['ai.daily_cap_cents', 'LIM-AI-DAILY'],
+      ['ai.cost_per_product_cap_micros', 'LIM-AI-PRODUCT'],
+    ];
+    for (const [missing, id] of order) {
+      const { [missing]: _removed, ...others } = CAPS;
+      const d = video(snapshot({ limits: others, facts: PERFECT_VIDEO }));
+      expect(d, missing).toMatchObject({ decision: 'DENY', ruleIds: [id] });
+    }
+  });
+
+  it('o teto vale no limite: igual passa, um acima nega; fato de gasto ausente nega (sem dado, sem gasto)', () => {
+    const at = (key: string, value: number, fact: string, observed: number) =>
+      video(
+        snapshot({
+          limits: { ...CAPS, [key]: value },
+          facts: { ...PERFECT_VIDEO, [fact]: observed },
+        }),
+      );
+    expect(at('ai.daily_cap_cents', 4_000, 'account.ai_spend_after_cents', 4_000).decision).toBe(
+      'ALLOW',
+    );
+    expect(at('ai.daily_cap_cents', 4_000, 'account.ai_spend_after_cents', 4_001).ruleIds).toEqual([
+      'LIM-AI-DAILY',
+    ]);
+    expect(
+      at('ai.cost_per_product_cap_micros', 50_000_000, 'product.ai_cost_after_micros', 50_000_001)
+        .ruleIds,
+    ).toEqual(['LIM-AI-PRODUCT']);
+    expect(video(snapshot({ limits: CAPS, facts: PERFECT_VIDEO }), 601).ruleIds).toEqual([
+      'LIM-AI-VIDEO',
+    ]);
+    const { 'account.ai_spend_after_cents': _gone, ...withoutSpend } = PERFECT_VIDEO;
+    expect(video(snapshot({ limits: CAPS, facts: withoutSpend })).ruleIds).toEqual([
+      'LIM-AI-DAILY',
+    ]);
+  });
+
+  it('uma condição que falha leva ao dono, uma por uma, com o fato certo na lista', () => {
+    for (const fact of [
+      'creative.audit_passed',
+      'creative.ai_disclosure_ok',
+      'creative.provider_ok',
+    ] as const) {
+      const d = video(snapshot({ limits: CAPS, facts: { ...PERFECT_VIDEO, [fact]: false } }));
+      expect(d.decision, fact).toBe('REQUIRE_APPROVAL');
+      expect(
+        d.failed?.map((c) => c.fact),
+        fact,
+      ).toEqual([fact]);
+      expect(d.approval).toEqual({ expiresInMs: 2 * 86_400_000, maxDefers: 2, push: 'jarvis' });
+    }
+  });
+
+  it('o kill switch nega o vídeo antes de qualquer teto, e o nível mínimo da regra manda o vídeo ao dono quando sobe', () => {
+    expect(
+      video(snapshot({ killswitch: { level: 3 }, limits: CAPS, facts: PERFECT_VIDEO })),
+    ).toMatchObject({
+      decision: 'DENY',
+    });
+    const strict: PolicyConfig = {
+      ...config,
+      rules: config.rules.map((r) =>
+        r.action === 'video.generate' ? { ...r, minLevelForAuto: 1 } : r,
+      ),
+    };
+    const d = video(snapshot({ limits: CAPS, facts: PERFECT_VIDEO }), 126, strict);
+    expect(d.decision).toBe('REQUIRE_APPROVAL');
   });
 });
 

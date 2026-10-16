@@ -1,0 +1,17 @@
+# Gerar um vídeo de criativo no provedor (video.generate, X5). IMPLEMENTATION.md §10.6, ADR-041 pontos 3 e 4, RECONCILIATION G-115.
+# O que autoriza o GASTO são os três tetos em dinheiro de POL-LIMITS-001 (ai.video_max_cents, ai.daily_cap_cents e
+# ai.cost_per_product_cap_micros): sem eles definidos por você (P8), a proposta é NEGADA antes de chegar aqui (INV-011), e com eles os
+# vídeos saem sem um cartão cada. Quem quiser aprovar cada vídeo à mão sobe min_level_for_auto para 1 (a ação nasce no nível 0).
+# Cada condição abaixo vale de novo no instante da execução (INV-002), com os fatos de agora.
+id: POL-VIDEO-001
+version: 1.0.0
+action: video.generate
+min_level_for_auto: 0
+allow_if:
+  - { fact: creative.audit_passed, op: eq, value: true } # o Auditor aprovou o roteiro (PASS) antes de gastar
+  - { fact: creative.ai_disclosure_ok, op: eq, value: true } # vídeo com pessoa ou voz de IA leva a divulgação de IA (G-116)
+  - { fact: creative.provider_ok, op: eq, value: true } # o provedor existe, tem licença comercial confirmada (P3) e aceita a duração
+approval:
+  expires_in: 2d
+  max_defers: 2
+  push: jarvis

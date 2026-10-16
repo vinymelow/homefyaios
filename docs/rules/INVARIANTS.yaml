@@ -57,6 +57,8 @@ invariants:
       - { kind: test, path: e2e/tests/m2.spec.ts, milestone: M2, status: present }
       - { kind: test, path: packages/policy/test/execution.test.ts, milestone: M3, status: present }
       - { kind: test, path: e2e/tests/m3.spec.ts, milestone: M3, status: present }
+      - { kind: test, path: apps/alfred/test/executors/x5.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/policy/video-policy.test.ts, milestone: M5, status: present }
 
   - id: INV-003
     title: Toda ação externa é idempotente, reversível e deixa evento no Ledger
@@ -73,6 +75,7 @@ invariants:
       - { kind: test, path: e2e/tests/m3.spec.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/channels/inbound.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/executors/x3.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/executors/x5.test.ts, milestone: M5, status: present }
 
   - id: INV-004
     title: Entradas externas são dados não confiáveis; nunca viram instruções
@@ -110,6 +113,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/channels/inbound.test.ts, milestone: M4, status: present }
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/messages.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/executors/x5-provider.test.ts, milestone: M5, status: present }
 
   - id: INV-005
     title: Saída de agente e payload de evento são JSON validado por schema
@@ -187,6 +191,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/channels/briefing.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/limits.test.ts, milestone: M4, status: present }
       - { kind: db, path: packages/db/test/creatives.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/executors/x5.test.ts, milestone: M5, status: present }
 
   - id: INV-010
     title: Dinheiro é inteiro em centavos; tempo é UTC e só vira fuso na borda
@@ -205,6 +210,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/channels/briefing.test.ts, milestone: M4, status: present }
       - { kind: db, path: packages/db/test/creatives.test.ts, milestone: M5, status: present }
       - { kind: test, path: packages/contracts/test/creatives.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/executors/x5.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/policy/video-policy.test.ts, milestone: M5, status: present }
 
   - id: INV-011
     title: O padrão seguro é parar
@@ -245,6 +252,9 @@ invariants:
       - { kind: test, path: apps/alfred/test/http/overview-channels.test.ts, milestone: M4, status: present }
       - { kind: db, path: packages/db/test/creatives.test.ts, milestone: M5, status: present }
       - { kind: test, path: packages/contracts/test/creatives.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/executors/x5-provider.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/policy/video-policy.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/executors/x5.test.ts, milestone: M5, status: present }
 
   - id: INV-012
     title: Testes de banco usam Postgres real

@@ -24,6 +24,7 @@ import { createScrubber } from './lib/redact';
 import { installShutdown } from './lib/shutdown';
 import { ORCHESTRATOR_QUEUES } from './orchestrator/queues';
 import { PolicyEngine } from './policy/engine';
+import { loadVideoProviders } from './connectors/video/config';
 import { loadPolicyConfig } from './policy/loader';
 import { PolicySweeper } from './policy/sweeper';
 import { registerPolicyWorker } from './policy/workers';
@@ -63,6 +64,8 @@ async function main(): Promise<void> {
     logger,
     deferHours: config.policy.deferHours,
     strongAboveCents: config.policy.strongAboveCents,
+    videoProviders: loadVideoProviders(), // arquivo inválido impede o boot, com a lista dos problemas
+    ownerTimeZone: config.timeZones.operator,
   });
   const queue = new PgBossQueue({ pool, logger });
   await queue.start();

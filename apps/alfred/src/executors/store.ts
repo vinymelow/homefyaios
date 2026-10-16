@@ -15,11 +15,26 @@ import { emit } from '../ledger/emit';
 import type { StoredProposal } from '../policy/facts';
 import { PROPOSAL_COLUMNS, toStored, type ProposalSql } from '../policy/stored';
 
-export const EXECUTOR_ACTOR = 'executor:X1';
-export const EXECUTOR_ID = 'X1';
+/**
+ * Quem escreve a ação: o X1 (Shopify) ou o X5 (vídeo, ADR-041). O papel do banco é o mesmo (`executor_rw`); o que muda é o id em
+ * `actions.executor`, o ator dos eventos e o prefixo da chave de idempotência (uma proposta, uma ação, ADR-036 ponto 3).
+ */
+export interface ExecutorIdentity {
+  id: 'X1' | 'X5';
+  actor: string;
+  keyPrefix: string;
+}
+export const X1_IDENTITY: ExecutorIdentity = { id: 'X1', actor: 'executor:X1', keyPrefix: 'x1' };
+export const X5_IDENTITY: ExecutorIdentity = { id: 'X5', actor: 'executor:X5', keyPrefix: 'x5' };
+
+export const EXECUTOR_ACTOR = X1_IDENTITY.actor;
+export const EXECUTOR_ID = X1_IDENTITY.id;
 
 /** A chave de idempotência de uma ação (ADR-036 ponto 3): uma proposta, uma ação. */
-export const idempotencyKeyOf = (proposalId: string): string => `x1:${proposalId}`;
+export const idempotencyKeyOf = (
+  proposalId: string,
+  identity: ExecutorIdentity = X1_IDENTITY,
+): string => `${identity.keyPrefix}:${proposalId}`;
 
 export type ActionStatus = 'started' | 'succeeded' | 'failed' | 'rolled_back';
 
@@ -228,22 +243,34 @@ export interface Cause {
  */
 export async function startAction(
   pool: Pool,
-  input: { proposal: StoredProposal; request: Record<string, unknown>; cause: Cause },
+  input: {
+    proposal: StoredProposal;
+    request: Record<string, unknown>;
+    cause: Cause;
+    identity?: ExecutorIdentity;
+  },
 ): Promise<string> {
   const { proposal, request, cause } = input;
+  const identity = input.identity ?? X1_IDENTITY;
   return withTransaction(pool, async (tx) => {
     await markProposal(tx, proposal.id, 'executing');
     const actionId = uuidv7();
     await tx.query(
       `INSERT INTO actions (id, proposal_id, executor, idempotency_key, status, request)
        VALUES ($1, $2, $3, $4, 'started', $5::jsonb)`,
-      [actionId, proposal.id, EXECUTOR_ID, idempotencyKeyOf(proposal.id), JSON.stringify(request)],
+      [
+        actionId,
+        proposal.id,
+        identity.id,
+        idempotencyKeyOf(proposal.id, identity),
+        JSON.stringify(request),
+      ],
     );
     await emit(tx, {
       type: 'action.started',
       subject: { type: 'action', id: actionId },
-      actor: EXECUTOR_ACTOR,
-      payload: { actionId, proposalId: proposal.id, executor: EXECUTOR_ID },
+      actor: identity.actor,
+      payload: { actionId, proposalId: proposal.id, executor: identity.id },
       correlationId: cause.correlationId,
       causationId: cause.causationId,
       idempotencyKey: `action.started:${actionId}`,
@@ -297,6 +324,13 @@ export interface Conclusion {
   actionId: string;
   proposalId: string;
   cause: Cause;
+  /** Quem concluiu (padrão: o X1). */
+  identity?: ExecutorIdentity;
+  /**
+   * O que mais precisa valer na MESMA transação da conclusão (o X5 move o vídeo de estado e emite os eventos dele aqui): ou tudo
+   * existe, ou nada (INV-009).
+   */
+  inside?: (tx: Queryable) => Promise<void>;
 }
 
 /** Etapa 7, caso de sucesso: a ação, a proposta e os eventos viram um fato só. */
@@ -307,11 +341,12 @@ export async function finishSucceeded(
     rollback: Record<string, unknown>;
     externalRef: string;
     /** `shopify.publish_page` e `shopify.update_description` emitem `page.published`; a reversão, não. */
-    published: EventPayload<'page.published'> | null;
+    published?: EventPayload<'page.published'> | null;
     /** Reversão: a ação desfeita e a proposta dela (ambas viram `rolled_back`). */
     reverts?: { actionId: string; proposalId: string; snapshotId: string };
   },
 ): Promise<void> {
+  const identity = input.identity ?? X1_IDENTITY;
   await withTransaction(pool, async (tx) => {
     const done = await tx.query(
       `UPDATE actions SET status = 'succeeded', response = $2::jsonb, rollback = $3::jsonb, external_ref = $4,
@@ -328,10 +363,11 @@ export async function finishSucceeded(
       throw new InvariantError(`a ação ${input.actionId} já foi concluída por outro caminho`);
     }
     await markProposal(tx, input.proposalId, 'executed');
+    if (input.inside) await input.inside(tx);
     await emit(tx, {
       type: 'action.succeeded',
       subject: { type: 'action', id: input.actionId },
-      actor: EXECUTOR_ACTOR,
+      actor: identity.actor,
       payload: { actionId: input.actionId, externalRef: input.externalRef },
       correlationId: input.cause.correlationId,
       causationId: input.cause.causationId,
@@ -341,7 +377,7 @@ export async function finishSucceeded(
       await emit(tx, {
         type: 'page.published',
         subject: { type: 'product', id: input.published.productId },
-        actor: EXECUTOR_ACTOR,
+        actor: identity.actor,
         payload: input.published,
         correlationId: input.cause.correlationId,
         causationId: input.cause.causationId,
@@ -360,7 +396,7 @@ export async function finishSucceeded(
       await emit(tx, {
         type: 'action.rolled_back',
         subject: { type: 'action', id: input.reverts.actionId },
-        actor: EXECUTOR_ACTOR,
+        actor: identity.actor,
         payload: { actionId: input.reverts.actionId, snapshotId: input.reverts.snapshotId },
         correlationId: input.cause.correlationId,
         causationId: input.cause.causationId,
@@ -382,6 +418,7 @@ export async function finishFailed(
     restoredSnapshotId?: string;
   },
 ): Promise<boolean> {
+  const identity = input.identity ?? X1_IDENTITY;
   return withTransaction(pool, async (tx) => {
     const done = await tx.query(
       `UPDATE actions SET status = 'failed', error = $2, response = $3::jsonb, finished_at = now()
@@ -390,10 +427,11 @@ export async function finishFailed(
     );
     if (done.rowCount !== 1) return false; // outro caminho já concluiu esta ação
     await markProposal(tx, input.proposalId, 'failed');
+    if (input.inside) await input.inside(tx);
     await emit(tx, {
       type: 'action.failed',
       subject: { type: 'action', id: input.actionId },
-      actor: EXECUTOR_ACTOR,
+      actor: identity.actor,
       payload: { actionId: input.actionId, error: input.message.slice(0, 1000) },
       correlationId: input.cause.correlationId,
       causationId: input.cause.causationId,
@@ -403,7 +441,7 @@ export async function finishFailed(
       await emit(tx, {
         type: 'action.rolled_back',
         subject: { type: 'action', id: input.actionId },
-        actor: EXECUTOR_ACTOR,
+        actor: identity.actor,
         payload: { actionId: input.actionId, snapshotId: input.restoredSnapshotId },
         correlationId: input.cause.correlationId,
         causationId: input.cause.causationId,

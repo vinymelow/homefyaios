@@ -19,6 +19,8 @@ import type { FactSnapshot, FactValue } from '@homefy/policy';
 import { auditPage } from '../audit/auditor';
 import { loadAuditInput } from '../audit/input';
 import { mergeVerdicts } from '../audit/merge';
+import type { VideoProviderCatalog } from '../connectors/video/config';
+import { videoFacts } from './video-facts';
 
 /** A proposta como está no banco (o que o motor precisa para decidir e para explicar). */
 export interface StoredProposal {
@@ -41,6 +43,10 @@ export interface FactsDeps {
   now: Date;
   /** Raiz de `knowledge/` (os testes apontam para um sandbox). */
   root?: string | undefined;
+  /** Os provedores de vídeo (`video-providers.yaml`): sem eles `creative.provider_ok` fica ausente e o vídeo não é liberado (INV-011). */
+  videoProviders?: VideoProviderCatalog | undefined;
+  /** O fuso do dono: "o dia" do teto diário de IA e vídeo (padrão Europe/Lisbon). */
+  ownerTimeZone?: string | undefined;
 }
 
 type ProposalFacts = (
@@ -54,6 +60,7 @@ const ACTION_FACTS: Readonly<Record<string, ProposalFacts>> = {
   'shopify.publish_page': pageFacts,
   'shopify.update_description': pageFacts,
   'shopify.revert_page': revertFacts,
+  'video.generate': videoFacts,
 };
 
 export async function loadSnapshot(

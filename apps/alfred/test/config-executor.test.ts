@@ -9,6 +9,7 @@ import { FAKE_OPERATOR_DIGITS } from '../src/connectors/evolution/fake/server';
 import {
   DEFAULT_EXECUTOR_SETTINGS,
   DEFAULT_X3_SETTINGS,
+  DEFAULT_X5_SETTINGS,
   loadExecutorConfig,
 } from '../src/executors/config';
 
@@ -344,5 +345,204 @@ describe('o WhatsApp do X3 (M4, ADR-039): a Evolution de escrita e o único dest
       'a chave da Ultravox no ambiente do alfred-executor (INV-026): ULTRAVOX_API_KEY existe só no alfred-api',
     ]);
     expect(problems.join()).not.toContain(key);
+  });
+});
+
+describe('o vídeo do X5 (M5, ADR-041): provedor, armazenamento e ritmo', () => {
+  /** Montado em tempo de execução: o varredor de segredos (INV-008) barra literal com cara de credencial, até em teste. */
+  const secret = (name: string): string => ['seg', name, 'longo', '0123456789abcdef'].join('-');
+  const ACCOUNT = '0123456789abcdef0123456789abcdef';
+  const REAL_VIDEO = {
+    ...REAL,
+    VIDEO_PROVIDER: 'kling',
+    KLING_API_KEY_WRITE: secret('kling-acesso'),
+    KLING_API_SECRET_WRITE: secret('kling-segredo'),
+    R2_ENDPOINT: `https://${ACCOUNT}.r2.cloudflarestorage.com`,
+    R2_BUCKET: 'homefy-criativos',
+    R2_ACCESS_KEY_WRITE: secret('r2-acesso'),
+    R2_SECRET_KEY_WRITE: secret('r2-segredo'),
+  };
+
+  it('sem VIDEO_PROVIDER o X5 não gera nada (INV-011): nem provedor, nem armazenamento, e o ritmo nos padrões', () => {
+    const config = loadExecutorConfig({ DATABASE_URL: DB });
+    expect(config.video).toBeNull();
+    expect(config.media).toBeNull();
+    expect(config.x5).toEqual(DEFAULT_X5_SETTINGS);
+    expect(DEFAULT_X5_SETTINGS).toEqual({
+      pollSeconds: 30,
+      maxWaitMinutes: 30,
+      maxVideoBytes: 104_857_600,
+      sweepIntervalSeconds: 30,
+      staleSeconds: 300,
+      maxResumes: 3,
+    });
+    // O armazenamento só é lido quando há provedor: R2_* sozinho não liga nada.
+    expect(
+      loadExecutorConfig({ DATABASE_URL: DB, R2_BUCKET: 'homefy-criativos' }).media,
+    ).toBeNull();
+  });
+
+  it('em desenvolvimento: VIDEO_PROVIDER=fake é o provedor de processo, sem rede, sem chave e com a mídia em memória', () => {
+    const config = loadExecutorConfig({ DATABASE_URL: DB, VIDEO_PROVIDER: 'fake' });
+    expect(config.video).toEqual({ mode: 'fake', provider: 'fake' });
+    expect(config.media).toEqual({ mode: 'fake' });
+    expect(
+      problemsOf({ DATABASE_URL: DB, VIDEO_PROVIDER: 'fake', VIDEO_FAKE_URL: 'http://v:4040' }),
+    ).toEqual([
+      'VIDEO_FAKE_URL não vale com VIDEO_PROVIDER=fake (o provedor falso de processo não usa rede)',
+    ]);
+    expect(problemsOf({ DATABASE_URL: DB, VIDEO_PROVIDER: 'sora' })[0]).toMatch(/VIDEO_PROVIDER/);
+  });
+
+  it('o fake-video e o fake-r2 de rede valem só com conectores falsos (INV-013), como http://host:porta', () => {
+    const env = {
+      DATABASE_URL: DB,
+      VIDEO_PROVIDER: 'kling',
+      VIDEO_FAKE_URL: 'http://fake-video:4040',
+      R2_ENDPOINT: 'http://fake-r2:4050',
+      R2_BUCKET: 'homefy-criativos',
+    };
+    const config = loadExecutorConfig(env);
+    expect(config.video).toEqual({
+      mode: 'fake',
+      provider: 'kling',
+      fakeUrl: 'http://fake-video:4040',
+    });
+    expect(config.media).toEqual({
+      mode: 'fake',
+      endpoint: 'http://fake-r2:4050',
+      bucket: 'homefy-criativos',
+    });
+    expect(problemsOf({ DATABASE_URL: DB, VIDEO_PROVIDER: 'veo' })).toEqual([
+      'VIDEO_PROVIDER=veo com conectores falsos precisa de VIDEO_FAKE_URL (o serviço fake-video); ou use VIDEO_PROVIDER=fake',
+    ]);
+    for (const bad of [
+      'fake-video:4040',
+      'https://fake-video:4040',
+      'http://u:p@fake-video:4040',
+      'http://fake-video:4040/x',
+      'http://fake-video:4040/?a=1',
+    ]) {
+      expect(problemsOf({ ...env, VIDEO_FAKE_URL: bad }), bad).toEqual([
+        'VIDEO_FAKE_URL deve ser http://host:porta, sem credencial, caminho ou parâmetros',
+      ]);
+    }
+    expect(problemsOf({ ...env, R2_ENDPOINT: 'http://fake-r2:4050/x' })).toEqual([
+      'R2_ENDPOINT deve ser http://host:porta (o fake-r2), sem credencial, caminho ou parâmetros',
+    ]);
+    expect(problemsOf({ ...env, R2_BUCKET: 'Bucket_Inválido' })).toEqual([
+      'R2_BUCKET não é um nome de bucket válido (minúsculas, dígitos, ponto e hífen)',
+    ]);
+  });
+
+  it('em homologação com a Kling: as duas chaves de ESCRITA e o R2, tudo só no executor', () => {
+    const config = loadExecutorConfig(REAL_VIDEO);
+    expect(config.video).toEqual({
+      mode: 'real',
+      provider: 'kling',
+      accessKeyWrite: REAL_VIDEO.KLING_API_KEY_WRITE,
+      secretKeyWrite: REAL_VIDEO.KLING_API_SECRET_WRITE,
+    });
+    expect(config.media).toEqual({
+      mode: 'real',
+      endpoint: `https://${ACCOUNT}.r2.cloudflarestorage.com`,
+      bucket: 'homefy-criativos',
+      accessKeyWrite: REAL_VIDEO.R2_ACCESS_KEY_WRITE,
+      secretKeyWrite: REAL_VIDEO.R2_SECRET_KEY_WRITE,
+    });
+    // Só a chave do provedor ESCOLHIDO é exigida: o Veo pede uma, e a da Kling não faz falta.
+    const veo = loadExecutorConfig({
+      ...REAL_VIDEO,
+      VIDEO_PROVIDER: 'veo',
+      KLING_API_KEY_WRITE: undefined,
+      KLING_API_SECRET_WRITE: undefined,
+      VEO_API_KEY_WRITE: secret('veo'),
+    });
+    expect(veo.video).toEqual({ mode: 'real', provider: 'veo', apiKeyWrite: secret('veo') });
+  });
+
+  it('sem as chaves, o R2 ou o endereço certo: não sobe, a mensagem lista tudo de uma vez e nunca repete uma chave', () => {
+    const none = problemsOf({ ...REAL, VIDEO_PROVIDER: 'kling' });
+    expect(none).toEqual([
+      'KLING_API_KEY_WRITE é obrigatória com VIDEO_PROVIDER=kling (o provedor cobra ao aceitar o pedido)',
+      'KLING_API_SECRET_WRITE é obrigatória com VIDEO_PROVIDER=kling (o provedor cobra ao aceitar o pedido)',
+      'R2_ENDPOINT é obrigatória com CONNECTORS_MODE=real (o executor guarda o vídeo)',
+      'R2_BUCKET é obrigatória com CONNECTORS_MODE=real',
+      'R2_ACCESS_KEY_WRITE é obrigatória com CONNECTORS_MODE=real (o executor escreve no armazenamento)',
+      'R2_SECRET_KEY_WRITE é obrigatória com CONNECTORS_MODE=real (o executor escreve no armazenamento)',
+    ]);
+    const bad = problemsOf({
+      ...REAL_VIDEO,
+      R2_ENDPOINT: 'http://exemplo.com',
+      KLING_API_SECRET_WRITE: 'curta',
+    });
+    expect(bad).toEqual([
+      'KLING_API_SECRET_WRITE parece incompleta (menos de 8 caracteres)',
+      'R2_ENDPOINT deve ser https://<conta>.r2.cloudflarestorage.com, sem credencial, caminho ou parâmetros',
+    ]);
+    expect(bad.join()).not.toContain(REAL_VIDEO.KLING_API_KEY_WRITE);
+    expect(bad.join()).not.toContain(REAL_VIDEO.R2_SECRET_KEY_WRITE);
+  });
+
+  it('o provedor falso e as falsas de rede somem do boot real (INV-013)', () => {
+    expect(problemsOf({ ...REAL_VIDEO, VIDEO_PROVIDER: 'fake' })).toEqual([
+      'VIDEO_PROVIDER=fake só vale com CONNECTORS_MODE=fake (INV-013)',
+    ]);
+    expect(problemsOf({ ...REAL_VIDEO, VIDEO_FAKE_URL: 'http://fake-video:4040' })).toEqual([
+      'VIDEO_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)',
+    ]);
+  });
+
+  it('o ritmo do X5 é configuração, com limites', () => {
+    const config = loadExecutorConfig({
+      DATABASE_URL: DB,
+      X5_POLL_SECONDS: '10',
+      X5_MAX_WAIT_MINUTES: '45',
+      X5_MAX_VIDEO_BYTES: '52428800',
+      X5_SWEEP_SECONDS: '15',
+      X5_STALE_SECONDS: '600',
+      X5_MAX_RESUMES: '2',
+    });
+    expect(config.x5).toEqual({
+      pollSeconds: 10,
+      maxWaitMinutes: 45,
+      maxVideoBytes: 52_428_800,
+      sweepIntervalSeconds: 15,
+      staleSeconds: 600,
+      maxResumes: 2,
+    });
+    const cases: Array<[string, string, string]> = [
+      ['X5_POLL_SECONDS', '0', 'entre 1 e 300'],
+      ['X5_MAX_WAIT_MINUTES', '241', 'entre 1 e 240'],
+      ['X5_MAX_VIDEO_BYTES', '1000', 'entre 1048576 e 1073741824'],
+      ['X5_SWEEP_SECONDS', '4', 'entre 5 e 3600'],
+      ['X5_STALE_SECONDS', '29', 'entre 30 e 3600'],
+      ['X5_MAX_RESUMES', '11', 'entre 1 e 10'],
+    ];
+    for (const [name, value, range] of cases) {
+      expect(problemsOf({ DATABASE_URL: DB, [name]: value }), name).toEqual([
+        `${name} deve ser um inteiro ${range}`,
+      ]);
+    }
+    expect(problemsOf({ DATABASE_URL: DB, X5_POLL_SECONDS: '1.5' })).toEqual([
+      'X5_POLL_SECONDS deve ser um inteiro entre 1 e 300',
+    ]);
+  });
+
+  it('INV-001 · as chaves do vídeo e do R2 valem só no executor: a API, os agentes e o scheduler recusam as mesmas variáveis', () => {
+    for (const name of [
+      'KLING_API_KEY_WRITE',
+      'KLING_API_SECRET_WRITE',
+      'VEO_API_KEY_WRITE',
+      'R2_ACCESS_KEY_WRITE',
+      'R2_SECRET_KEY_WRITE',
+    ]) {
+      const env = { DATABASE_URL: DB, [name]: secret('chave') };
+      for (const load of [loadApiConfig, loadAgentsConfig, loadSchedulerConfig]) {
+        expect(() => load(env), name).toThrow(
+          new RegExp(`credencial de escrita no ambiente do .*${name}`),
+        );
+      }
+    }
   });
 });

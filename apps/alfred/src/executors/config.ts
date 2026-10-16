@@ -22,12 +22,16 @@ import { parseEvolutionUrl } from '../connectors/evolution/transport';
 import { EVOLUTION_INSTANCE_PATTERN } from '../connectors/evolution/version';
 import type { EvolutionWriteConfig } from '../connectors/evolution/writer-access';
 import type { ShopifyWriteConfig } from '../connectors/shopify/writer-access';
+import { assertBucketName, parseMediaEndpoint } from '../connectors/storage/endpoint';
+import type { MediaWriteConfig } from '../connectors/storage/writer-access';
+import { parseFakeVideoUrl } from '../connectors/video/fake/remote';
+import type { VideoWriteConfig } from '../connectors/video/writer-access';
 import type { LogLevel } from '../lib/log';
 
 type Env = Readonly<Record<string, string | undefined>>;
 type NodeEnv = 'development' | 'test' | 'production';
 
-export type { EvolutionWriteConfig, ShopifyWriteConfig };
+export type { EvolutionWriteConfig, MediaWriteConfig, ShopifyWriteConfig, VideoWriteConfig };
 
 /** Parâmetros do laço do executor (ADR-036): vivem em configuração, nunca fixos no código. */
 export interface ExecutorSettings {
@@ -70,6 +74,31 @@ export const DEFAULT_X3_SETTINGS: X3Settings = Object.freeze({
   retryMaxSeconds: 300,
 });
 
+/** Parâmetros do vídeo, X5 (M5; ADR-041 ponto 4): vivem em configuração, nunca fixos no código. */
+export interface X5Settings {
+  /** De quanto em quanto tempo consultar o provedor sobre um vídeo em geração, em segundos (a Especificação §10.6 diz 30). */
+  pollSeconds: number;
+  /** Quanto esperar por um vídeo, depois que o provedor aceitou o pedido, antes de desistir, em minutos. */
+  maxWaitMinutes: number;
+  /** O maior arquivo de vídeo aceito, em bytes. */
+  maxVideoBytes: number;
+  /** De quanto em quanto tempo a varredura procura propostas de vídeo liberadas e vídeos parados, em segundos. */
+  sweepIntervalSeconds: number;
+  /** Quanto tempo um vídeo em geração pode ficar sem andar antes de a varredura o retomar, em segundos. */
+  staleSeconds: number;
+  /** Quantas retomadas uma geração aguenta antes de terminar `failed`. */
+  maxResumes: number;
+}
+
+export const DEFAULT_X5_SETTINGS: X5Settings = Object.freeze({
+  pollSeconds: 30,
+  maxWaitMinutes: 30,
+  maxVideoBytes: 104_857_600,
+  sweepIntervalSeconds: 30,
+  staleSeconds: 300,
+  maxResumes: 3,
+});
+
 export interface ExecutorConfig {
   env: AlfredEnv;
   nodeEnv: NodeEnv;
@@ -85,6 +114,13 @@ export interface ExecutorConfig {
   evolution: EvolutionWriteConfig;
   operatorDigits: string;
   x3: X3Settings;
+  /**
+   * O vídeo (M5; ADR-041): o provedor que gera (`VIDEO_PROVIDER`) e o armazenamento do vídeo. `null`: sem `VIDEO_PROVIDER` o X5 não
+   * gera nada (INV-011) e o armazenamento nem é configurado.
+   */
+  video: VideoWriteConfig | null;
+  media: MediaWriteConfig | null;
+  x5: X5Settings;
   logLevel: LogLevel;
 }
 
@@ -144,6 +180,178 @@ function readEvolutionWrite(
     problems.push('EVOLUTION_API_KEY_WRITE parece incompleta (menos de 16 caracteres)');
   }
   return { mode: 'real', url, instance: instance ?? '', apiKeyWrite: apiKeyWrite ?? '' };
+}
+
+const VIDEO_PROVIDERS = ['kling', 'veo', 'fake'] as const;
+
+/**
+ * `VIDEO_PROVIDER` e as credenciais do provedor escolhido (ADR-041, ponto 12; G-117). Sem `VIDEO_PROVIDER` o X5 não gera nada
+ * (INV-011). Só a credencial do provedor escolhido é exigida. `fake` e `VIDEO_FAKE_URL` só valem com conectores falsos (INV-013).
+ */
+function readVideoWrite(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  problems: string[],
+): VideoWriteConfig | null {
+  const provider = base.oneOf('VIDEO_PROVIDER', VIDEO_PROVIDERS);
+  const fakeRaw = base.get('VIDEO_FAKE_URL');
+  const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
+  if (provider === undefined) return null;
+
+  if (!real) {
+    if (provider === 'fake') {
+      if (fakeRaw !== undefined) {
+        problems.push(
+          'VIDEO_FAKE_URL não vale com VIDEO_PROVIDER=fake (o provedor falso de processo não usa rede)',
+        );
+      }
+      return { mode: 'fake', provider: 'fake' };
+    }
+    if (mode !== 'fake' && fakeRaw !== undefined) {
+      problems.push('VIDEO_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)');
+    }
+    if (fakeRaw === undefined) {
+      problems.push(
+        `VIDEO_PROVIDER=${provider} com conectores falsos precisa de VIDEO_FAKE_URL (o serviço fake-video); ou use VIDEO_PROVIDER=fake`,
+      );
+      return null;
+    }
+    const url = parseFakeVideoUrl(fakeRaw);
+    if (url === null) {
+      problems.push(
+        'VIDEO_FAKE_URL deve ser http://host:porta, sem credencial, caminho ou parâmetros',
+      );
+      return null;
+    }
+    return { mode: 'fake', provider, fakeUrl: url.origin };
+  }
+
+  if (provider === 'fake') {
+    problems.push('VIDEO_PROVIDER=fake só vale com CONNECTORS_MODE=fake (INV-013)');
+    return null;
+  }
+  if (fakeRaw !== undefined)
+    problems.push('VIDEO_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)');
+  const need = (name: string): string => {
+    const value = base.get(name);
+    if (value === undefined) {
+      problems.push(
+        `${name} é obrigatória com VIDEO_PROVIDER=${provider} (o provedor cobra ao aceitar o pedido)`,
+      );
+      return '';
+    }
+    if (value.length < 8) problems.push(`${name} parece incompleta (menos de 8 caracteres)`);
+    return value;
+  };
+  if (provider === 'kling') {
+    return {
+      mode: 'real',
+      provider: 'kling',
+      accessKeyWrite: need('KLING_API_KEY_WRITE'),
+      secretKeyWrite: need('KLING_API_SECRET_WRITE'),
+    };
+  }
+  return { mode: 'real', provider: 'veo', apiKeyWrite: need('VEO_API_KEY_WRITE') };
+}
+
+/** O armazenamento do vídeo (`R2_*`): só é lido quando há provedor. Com conectores falsos o endereço é do `fake-r2`, ou nenhum (memória). */
+function readMediaWrite(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  video: VideoWriteConfig | null,
+  problems: string[],
+): MediaWriteConfig | null {
+  if (video === null) return null;
+  const endpointRaw = base.get('R2_ENDPOINT');
+  const bucket = base.get('R2_BUCKET');
+  const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
+  if (bucket !== undefined) {
+    try {
+      assertBucketName(bucket);
+    } catch {
+      problems.push(
+        'R2_BUCKET não é um nome de bucket válido (minúsculas, dígitos, ponto e hífen)',
+      );
+    }
+  }
+  if (!real) {
+    if (endpointRaw === undefined)
+      return { mode: 'fake', ...(bucket === undefined ? {} : { bucket }) };
+    try {
+      return {
+        mode: 'fake',
+        endpoint: parseMediaEndpoint(endpointRaw, 'fake').origin,
+        ...(bucket === undefined ? {} : { bucket }),
+      };
+    } catch {
+      problems.push(
+        'R2_ENDPOINT deve ser http://host:porta (o fake-r2), sem credencial, caminho ou parâmetros',
+      );
+      return { mode: 'fake' };
+    }
+  }
+  let endpoint = '';
+  if (endpointRaw === undefined) {
+    problems.push('R2_ENDPOINT é obrigatória com CONNECTORS_MODE=real (o executor guarda o vídeo)');
+  } else {
+    try {
+      endpoint = parseMediaEndpoint(endpointRaw, 'real').origin;
+    } catch {
+      problems.push(
+        'R2_ENDPOINT deve ser https://<conta>.r2.cloudflarestorage.com, sem credencial, caminho ou parâmetros',
+      );
+    }
+  }
+  if (bucket === undefined) problems.push('R2_BUCKET é obrigatória com CONNECTORS_MODE=real');
+  const need = (name: string): string => {
+    const value = base.get(name);
+    if (value === undefined) {
+      problems.push(
+        `${name} é obrigatória com CONNECTORS_MODE=real (o executor escreve no armazenamento)`,
+      );
+      return '';
+    }
+    if (value.length < 8) problems.push(`${name} parece incompleta (menos de 8 caracteres)`);
+    return value;
+  };
+  return {
+    mode: 'real',
+    endpoint,
+    bucket: bucket ?? '',
+    accessKeyWrite: need('R2_ACCESS_KEY_WRITE'),
+    secretKeyWrite: need('R2_SECRET_KEY_WRITE'),
+  };
+}
+
+function readX5Settings(base: EnvironmentBase, problems: string[]): X5Settings {
+  const integer = (name: string, fallback: number, min: number, max: number): number => {
+    const raw = base.get(name);
+    if (raw === undefined) return fallback;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < min || n > max) {
+      problems.push(`${name} deve ser um inteiro entre ${min} e ${max}`);
+      return fallback;
+    }
+    return n;
+  };
+  return {
+    pollSeconds: integer('X5_POLL_SECONDS', DEFAULT_X5_SETTINGS.pollSeconds, 1, 300),
+    maxWaitMinutes: integer('X5_MAX_WAIT_MINUTES', DEFAULT_X5_SETTINGS.maxWaitMinutes, 1, 240),
+    maxVideoBytes: integer(
+      'X5_MAX_VIDEO_BYTES',
+      DEFAULT_X5_SETTINGS.maxVideoBytes,
+      1_048_576,
+      1_073_741_824,
+    ),
+    sweepIntervalSeconds: integer(
+      'X5_SWEEP_SECONDS',
+      DEFAULT_X5_SETTINGS.sweepIntervalSeconds,
+      5,
+      3600,
+    ),
+    staleSeconds: integer('X5_STALE_SECONDS', DEFAULT_X5_SETTINGS.staleSeconds, 30, 3600),
+    maxResumes: integer('X5_MAX_RESUMES', DEFAULT_X5_SETTINGS.maxResumes, 1, 10),
+  };
 }
 
 function readShopifyWrite(
@@ -269,6 +477,9 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
   const evolution = readEvolutionWrite(base, connectorsMode, problems);
   const operatorDigits = readOperatorWhatsapp(base, problems);
   const x3 = readX3Settings(base, problems);
+  const video = readVideoWrite(base, connectorsMode, problems);
+  const media = readMediaWrite(base, connectorsMode, video, problems);
+  const x5 = readX5Settings(base, problems);
 
   if (problems.length > 0) throw new ConfigError(problems);
   return Object.freeze({
@@ -283,6 +494,9 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
     evolution: Object.freeze(evolution),
     operatorDigits,
     x3: Object.freeze(x3),
+    video: video === null ? null : Object.freeze(video),
+    media: media === null ? null : Object.freeze(media),
+    x5: Object.freeze(x5),
     logLevel: base.logLevel,
   });
 }

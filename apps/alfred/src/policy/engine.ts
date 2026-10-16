@@ -24,7 +24,9 @@ import {
 } from '@homefy/policy';
 import { emit } from '../ledger/emit';
 import { noopLogger, type Logger } from '../lib/logger';
-import { loadSnapshot, type StoredProposal } from './facts';
+import type { VideoProviderCatalog } from '../connectors/video/config';
+import { loadSnapshot, type FactsDeps, type StoredProposal } from './facts';
+import { ACTION_VIDEO, lockVideoBudget } from './video-facts';
 import {
   failedJson,
   PROPOSAL_COLUMNS,
@@ -54,6 +56,10 @@ export interface PolicyEngineOptions {
   clock?: () => Date;
   /** Quem monta o retrato dos fatos. Os testes trocam para provar ramos que dependem de dados que o M2 ainda não tem. */
   loadFacts?: typeof loadSnapshot;
+  /** Os provedores de vídeo (M5): sem eles o vídeo nunca é liberado (INV-011). */
+  videoProviders?: VideoProviderCatalog;
+  /** O fuso do dono (M5): o dia do teto diário de IA e vídeo. */
+  ownerTimeZone?: string;
 }
 
 export type EvaluateResult =
@@ -94,6 +100,8 @@ export class PolicyEngine {
   readonly #strongAbove: number;
   readonly #clock: () => Date;
   readonly #loadFacts: typeof loadSnapshot;
+  readonly #videoProviders: VideoProviderCatalog | undefined;
+  readonly #ownerTimeZone: string | undefined;
 
   constructor(options: PolicyEngineOptions) {
     this.#pool = options.pool;
@@ -104,6 +112,18 @@ export class PolicyEngine {
     this.#strongAbove = options.strongAboveCents ?? DEFAULT_STRONG_ABOVE_CENTS;
     this.#clock = options.clock ?? (() => new Date());
     this.#loadFacts = options.loadFacts ?? loadSnapshot;
+    this.#videoProviders = options.videoProviders;
+    this.#ownerTimeZone = options.ownerTimeZone;
+  }
+
+  /** Os fatos de agora (o instante, a raiz de `knowledge/`, os provedores de vídeo e o fuso do dono). */
+  #deps(): FactsDeps {
+    return {
+      now: this.#clock(),
+      root: this.#root,
+      videoProviders: this.#videoProviders,
+      ownerTimeZone: this.#ownerTimeZone,
+    };
   }
 
   /** A versão (hash) do conjunto de regras que decide: vai em cada `policy_decisions.policy_version`. */
@@ -139,10 +159,9 @@ export class PolicyEngine {
       if (proposal.status !== 'pending_policy')
         return { evaluated: false, reason: 'already_evaluated' };
 
-      const snapshot = await this.#loadFacts(tx, proposal, {
-        now: this.#clock(),
-        root: this.#root,
-      });
+      // O gasto de vídeo se decide em fila (T-507): quem lê a conta e grava a decisão de uma proposta de cada vez.
+      if (proposal.actionType === ACTION_VIDEO) await lockVideoBudget(tx);
+      const snapshot = await this.#loadFacts(tx, proposal, this.#deps());
       const decision = evaluate(
         {
           actionType: proposal.actionType,
@@ -376,7 +395,8 @@ export class PolicyEngine {
         `a proposta ${proposal.id} está no cartão mas não tem decisão de pedido`,
       );
     }
-    const snapshot = await this.#loadFacts(tx, proposal, { now: this.#clock(), root: this.#root });
+    if (proposal.actionType === ACTION_VIDEO) await lockVideoBudget(tx);
+    const snapshot = await this.#loadFacts(tx, proposal, this.#deps());
     const fresh = evaluate(
       {
         actionType: proposal.actionType,

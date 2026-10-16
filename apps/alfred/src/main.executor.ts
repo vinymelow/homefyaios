@@ -8,6 +8,8 @@
  *  - recusa subir se o token de escrita puder mais do que `write_products` (INV-001) ou se a loja não for em dólar (INV-010);
  *  - o X1 cumpre `shopify.publish_page`, `shopify.update_description` e `shopify.revert_page` pelo laço de sete etapas, sob o
  *    kill switch (`defineWorker`, INV-014), e uma varredura reenfileira o que o aviso do Ledger não entregou;
+ *  - o X5 (M5, ADR-041) gera o vídeo do criativo no provedor e o guarda no R2: assíncrono (cada passada é um job `executor.x5`), grava
+ *    o estado antes de cada efeito, não paga duas vezes por dúvida (G-113) e recusa provedor sem licença comercial confirmada;
  *  - o X3 (M4, ADR-039) envia ao WhatsApp do dono o que o `alfred-api` deixou na caixa de saída: o ÚNICO processo com a chave de
  *    escrita da Evolution, só para o número do dono (INV-001, INV-025), e que o kill switch no nível 3 não para (G-82).
  */
@@ -15,12 +17,17 @@ import { createPool } from '@homefy/db';
 import { ConfigError, maskNumber } from './config';
 import { createExecutorEvolution } from './connectors/evolution/writer-access';
 import { createExecutorShopify } from './connectors/shopify/writer-access';
+import { createExecutorMedia } from './connectors/storage/writer-access';
+import { loadVideoProviders } from './connectors/video/config';
+import { createExecutorVideo } from './connectors/video/writer-access';
 import { loadExecutorConfig } from './executors/config';
 import { EXECUTOR_QUEUES } from './executors/queues';
 import { ExecutorSweeper } from './executors/sweeper';
 import { registerExecutorWorker } from './executors/worker';
 import { X1Executor } from './executors/x1';
 import { registerX3Worker, X3Sender, X3Sweeper } from './executors/x3';
+import { X5Executor } from './executors/x5';
+import { registerX5Worker, X5Sweeper } from './executors/x5-worker';
 import { createLogger } from './lib/log';
 import { PgBossQueue } from './lib/queue';
 import { createScrubber } from './lib/redact';
@@ -41,6 +48,14 @@ async function main(): Promise<void> {
     ...(config.shopifyRead.mode === 'real' ? [config.shopifyRead.tokenRead] : []),
     ...(config.shopifyWrite.mode === 'real' ? [config.shopifyWrite.tokenWrite] : []),
     ...(config.evolution.mode === 'real' ? [config.evolution.apiKeyWrite] : []),
+    ...(config.video?.mode === 'real'
+      ? config.video.provider === 'kling'
+        ? [config.video.accessKeyWrite, config.video.secretKeyWrite]
+        : [config.video.apiKeyWrite]
+      : []),
+    ...(config.media?.mode === 'real'
+      ? [config.media.accessKeyWrite, config.media.secretKeyWrite]
+      : []),
   ];
   const logger = createLogger({ level: config.logLevel, service: 'executor', secrets });
   shutdown.useLogger(logger);
@@ -63,7 +78,7 @@ async function main(): Promise<void> {
 
   const queue = new PgBossQueue({ pool, logger });
   await queue.start();
-  await queue.assertQueues([EXECUTOR_QUEUES.run, EXECUTOR_QUEUES.x3]);
+  await queue.assertQueues([EXECUTOR_QUEUES.run, EXECUTOR_QUEUES.x3, EXECUTOR_QUEUES.x5]);
 
   const executor = new X1Executor({
     pool,
@@ -74,7 +89,7 @@ async function main(): Promise<void> {
     staleSeconds: config.executor.staleSeconds,
     maxResumes: config.executor.maxResumes,
   });
-  await registerExecutorWorker({ jobs: queue, db: pool, executor, logger });
+  await registerExecutorWorker({ jobs: queue, db: pool, executor, videoEnabled: true, logger });
   const sweeper = new ExecutorSweeper({
     executor,
     jobs: queue,
@@ -82,6 +97,32 @@ async function main(): Promise<void> {
     logger,
   });
   sweeper.start();
+
+  // O X5 (M5; ADR-041): o vídeo. Sem `VIDEO_PROVIDER` ele não gera nada (INV-011): cada proposta de vídeo liberada termina `failed`
+  // com a frase "sem provedor configurado", em vez de esperar para sempre. A licença (`commercial_use_ok`) e os preços vêm do arquivo.
+  const videoProviders = loadVideoProviders(); // arquivo inválido impede o boot, com a lista dos problemas
+  const video = config.video
+    ? createExecutorVideo(config.video, { catalog: videoProviders })
+    : null;
+  const media = config.media ? createExecutorMedia(config.media, { logger }) : null;
+  const x5 = new X5Executor({
+    pool,
+    provider: video,
+    catalog: videoProviders,
+    media,
+    policy,
+    settings: config.x5,
+    ownerTimeZone: config.timeZones.operator,
+    logger,
+  });
+  await registerX5Worker({ jobs: queue, db: pool, executor: x5, logger });
+  const x5Sweeper = new X5Sweeper({
+    executor: x5,
+    jobs: queue,
+    intervalMs: config.x5.sweepIntervalSeconds * 1000,
+    logger,
+  });
+  x5Sweeper.start();
 
   // O X3 (M4): a Evolution de escrita e o ÚNICO destinatário, o número do dono, vêm da configuração deste processo (INV-025).
   const evolution = createExecutorEvolution(config.evolution, { logger });
@@ -119,6 +160,15 @@ async function main(): Promise<void> {
       politica: policy.version.slice(0, 12),
       varredura: `${config.executor.sweepIntervalSeconds} s`,
       acaoParada: `${config.executor.staleSeconds} s`,
+      video: video
+        ? {
+            provedor: video.id,
+            licencaComercialConfirmada: videoProviders.get(video.id).commercial_use_ok,
+            precoVerificado: videoProviders.get(video.id).verified,
+            consulta: `${config.x5.pollSeconds} s`,
+            armazenamento: config.media?.mode === 'real' ? 'R2' : 'falso',
+          }
+        : 'sem provedor configurado (VIDEO_PROVIDER): o X5 não gera nada',
       whatsapp: {
         dono: maskNumber(config.operatorDigits),
         evolution: evolution.writer.mode === 'real' ? connection : `falsa (${connection})`,
@@ -132,6 +182,7 @@ async function main(): Promise<void> {
   shutdown.arm(async () => {
     await sweeper.stop();
     await x3Sweeper.stop();
+    await x5Sweeper.stop();
     await queue.stop();
     await pool.end();
   });

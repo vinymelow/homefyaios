@@ -12,6 +12,7 @@ import {
 describe('textos das decisões (§13.3)', () => {
   it('a ação aparece por extenso; ação desconhecida aparece pelo nome técnico, nunca escondida', () => {
     expect(actionLabel('shopify.publish_page')).toBe('Publicar a página do produto');
+    expect(actionLabel('video.generate')).toBe('Gerar um vídeo de criativo');
     expect(actionLabel('ads.activate')).toBe('ads.activate');
   });
 
@@ -30,6 +31,17 @@ describe('textos das decisões (§13.3)', () => {
     expect(factLabel('product.page_matches_shopify')).toBe('Preço e variantes batem com a Shopify');
     expect(factLabel('outro.fato')).toBe('outro.fato');
   });
+
+  it('os fatos do vídeo (M5) têm nome para gente', () => {
+    for (const key of [
+      'creative.audit_passed',
+      'creative.ai_disclosure_ok',
+      'creative.provider_ok',
+      'account.ai_spend_after_cents',
+      'product.ai_cost_after_micros',
+    ])
+      expect(factLabel(key), key).not.toBe(key);
+  });
 });
 
 describe('formatFactValue', () => {
@@ -38,6 +50,9 @@ describe('formatFactValue', () => {
     ['product.regulated', false, 'não'],
     ['product.page_matches_shopify', null, 'sem dado'],
     ['proposal.money_at_risk_cents', 12_345, 'US$ 123,45'],
+    ['account.ai_spend_after_cents', 252, 'US$ 2,52'],
+    ['product.ai_cost_after_micros', 2_760_000, 'US$ 2,7600'],
+    ['creative.provider_ok', false, 'não'],
     ['audit.html_bytes', 61_440, '60,0 KB'],
     ['audit.html_bytes', 900, '900 B'],
     ['audit.issue_count', 3, '3'],

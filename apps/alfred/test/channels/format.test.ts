@@ -91,6 +91,7 @@ describe('rótulos', () => {
     expect(riskLabel('high')).toBe('alto');
     expect(actionLabel('shopify.publish_page')).toBe('publicar a página do produto');
     expect(actionLabel('shopify.update_description')).toBe('atualizar a descrição do produto');
+    expect(actionLabel('video.generate')).toBe('gerar um vídeo de criativo');
     expect(actionLabel('meta.scale_budget')).toBe('meta.scale_budget');
   });
 });

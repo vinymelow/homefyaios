@@ -10,13 +10,14 @@ import type {
   ProposalStatus,
   Risk,
 } from '@homefy/contracts';
-import { formatCents } from './format';
+import { formatCents, formatMicroUsd } from './format';
 import { labelOf } from './lookup';
 
 const ACTION_LABEL: Record<string, string> = {
   'shopify.publish_page': 'Publicar a página do produto',
   'shopify.update_description': 'Atualizar a descrição do produto',
   'shopify.revert_page': 'Reverter a publicação da página',
+  'video.generate': 'Gerar um vídeo de criativo',
 };
 
 /** O que a ação faz, na voz do cartão. Ação que o Jarvis ainda não conhece aparece pelo nome técnico, nunca escondida. */
@@ -49,6 +50,7 @@ export const isOpen = (card: Pick<ApprovalCard, 'status'>): boolean =>
 
 /** Os fatos que a política compara, com nome para gente (a chave técnica fica como dica). */
 const FACT_LABEL: Record<string, string> = {
+  'account.ai_spend_after_cents': 'Gasto de IA e vídeo do dia, com este vídeo',
   'audit.verdict': 'Veredicto do Auditor',
   'audit.issue_count': 'Problemas apontados pelo Auditor',
   'audit.blocking_issue_count': 'Problemas que bloqueiam',
@@ -56,6 +58,10 @@ const FACT_LABEL: Record<string, string> = {
   'audit.html_valid': 'HTML dentro da lista permitida',
   'audit.html_bytes': 'Tamanho do HTML',
   'audit.legal_review_suggested': 'Revisão jurídica sugerida',
+  'creative.audit_passed': 'O Auditor aprovou o roteiro (PASS)',
+  'creative.ai_disclosure_ok': 'Divulgação de IA no vídeo, quando há pessoa ou voz de IA',
+  'creative.provider_ok': 'Provedor com licença comercial confirmada e duração aceita',
+  'product.ai_cost_after_micros': 'Custo de IA e vídeo do produto, com este vídeo',
   'product.regulated': 'Produto com restrição (regulado)',
   'product.page_matches_shopify': 'Preço e variantes batem com a Shopify',
   'product.has_unit_cost': 'Custo unitário informado',
@@ -97,6 +103,7 @@ export function formatFactValue(key: string, value: PolicyFactValue): string {
   if (typeof value === 'boolean') return value ? 'sim' : 'não';
   if (typeof value === 'number') {
     if (key.endsWith('_cents')) return formatCents(value);
+    if (key.endsWith('_micros')) return formatMicroUsd(value);
     if (key === 'audit.html_bytes') return formatBytes(value);
     return String(value);
   }

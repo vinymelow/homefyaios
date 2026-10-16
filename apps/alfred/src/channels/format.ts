@@ -78,6 +78,8 @@ export function actionLabel(actionType: string): string {
       return 'atualizar a descrição do produto';
     case 'shopify.revert_page':
       return 'reverter uma publicação';
+    case 'video.generate':
+      return 'gerar um vídeo de criativo';
     default:
       return actionType;
   }

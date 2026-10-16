@@ -71,6 +71,8 @@ function actionDone(actionType: string): string {
       return 'descrição atualizada';
     case 'shopify.revert_page':
       return 'página revertida';
+    case 'video.generate':
+      return 'vídeo gerado';
     default:
       return `executado (${actionType})`;
   }

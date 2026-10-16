@@ -12,6 +12,7 @@ import { loadChannelLimits, type ChannelLimits } from '../channels/limits';
 import type { VoiceSessionDeps } from '../channels/voice/session';
 import type { ApiConfig } from '../config';
 import { createUltravoxFor, type UltravoxClient } from '../connectors/ultravox';
+import { loadVideoProviders } from '../connectors/video/config';
 import { PolicyEngine } from '../policy/engine';
 import { loadPolicyConfig } from '../policy/loader';
 import { EventHub } from '../stream/hub';
@@ -132,6 +133,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       logger: deps.logger,
       deferHours: deps.config.policy.deferHours,
       strongAboveCents: deps.config.policy.strongAboveCents,
+      videoProviders: loadVideoProviders(),
+      ownerTimeZone: deps.config.timeZones.operator,
     });
 
   const sessions = new SessionStore(deps.pool, deps.config.sessionSecret);
