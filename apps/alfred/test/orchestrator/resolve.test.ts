@@ -459,11 +459,86 @@ describe('mensagens para o dono', () => {
     'proposal_rejected',
     'proposal_expired',
     'proposal_failed',
+    'engine_failed',
   ];
   it.each(reasons)('%s tem texto em português e aceita um detalhe', (reason) => {
     const plain = describeBlock(reason, '');
     expect(plain.length).toBeGreaterThan(10);
     expect(plain.endsWith('.')).toBe(true);
     expect(describeBlock(reason, 'detalhe X')).toBe(`${plain} detalhe X`);
+  });
+});
+
+describe('o passo de motor (M5; ADR-041 ponto 2)', () => {
+  const engines = compilePlaybook(
+    `id: PLB-TEST-002
+version: 1.0.0
+subject: product
+trigger: { event: creatives.requested }
+sla_minutes: 60
+max_cost_usd: 3.00
+steps:
+  - key: produce
+    kind: engine
+    engine: creatives.produce
+    stage: CREATIVES
+  - key: review
+    kind: engine
+    engine: creatives.review
+    stage: CREATIVE_REVIEW
+    needs: [produce]
+  - key: block
+    kind: terminal
+    stage: BLOCKED
+`,
+    'motores.yaml',
+  );
+  const go = (history: StepRecord[]): Decision => resolveNext(engines, history, OPTIONS);
+
+  it('começa pelo primeiro motor e espera enquanto ele trabalha', () => {
+    expect(startOf(go([])).step).toMatchObject({ key: 'produce', kind: 'engine' });
+    for (const status of ['running', 'waiting'] as const) {
+      expect(go(timeline(['produce', status]))).toEqual({ kind: 'wait' });
+    }
+  });
+
+  it('motor concluído leva ao seguinte; o último fecha a execução (nunca cai no terminal)', () => {
+    expect(startOf(go(timeline(['produce', 'succeeded']))).step.key).toBe('review');
+    expect(go(timeline(['produce', 'succeeded'], ['review', 'succeeded']))).toMatchObject({
+      kind: 'complete',
+      after: { key: 'review' },
+    });
+  });
+
+  it('motor que falhou PARA com o motivo e a frase dele: repetir o mesmo passo daria o mesmo resultado, quem repete é o dono', () => {
+    const d = finishOf(
+      go(timeline(['produce', 'failed', { failure: 'engine_failed', message: 'faltou o brief.' }])),
+    );
+    expect(d).toMatchObject({
+      reason: 'engine_failed',
+      detail: 'faltou o brief.',
+      terminal: { key: 'block' },
+    });
+  });
+
+  it('o teto de custo e as entradas valem para o motor como para qualquer passo', () => {
+    const unmet = relaunchLast(
+      engines,
+      timeline(['review', 'failed', { failure: 'engine_failed', message: 'x' }]),
+      { floorSeq: 1, costMicros: 0 },
+    );
+    expect(finishOf(unmet as Decision).reason).toBe('needs_unmet');
+    const capped = resolveNext(engines, timeline(['produce', 'succeeded']), {
+      floorSeq: 0,
+      costMicros: engines.maxCostMicros,
+    });
+    expect(finishOf(capped).reason).toBe('cost_cap');
+  });
+
+  it('repetir o passo de motor bloqueado cria a tentativa seguinte', () => {
+    const history = timeline(['produce', 'failed', { failure: 'engine_failed', message: 'x' }]);
+    const d = startOf(relaunchLast(engines, history, { floorSeq: 1, costMicros: 0 }) as Decision);
+    expect(d).toMatchObject({ attempt: 2, delaySeconds: 0 });
+    expect(d.step.key).toBe('produce');
   });
 });

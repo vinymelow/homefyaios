@@ -40,7 +40,9 @@ export interface Rig {
 }
 
 export async function createRig(
-  options: Partial<Pick<OrchestratorOptions, 'clock' | 'proposalTtlSeconds' | 'playbooks'>> = {},
+  options: Partial<
+    Pick<OrchestratorOptions, 'clock' | 'proposalTtlSeconds' | 'playbooks' | 'engines'>
+  > = {},
 ): Promise<Rig> {
   const db = await createTestDatabase();
   await installQueueSchema(db.admin, { queues: allQueueSpecs() });
@@ -55,6 +57,7 @@ export async function createRig(
     logger: log,
     ...(options.clock ? { clock: options.clock } : {}),
     ...(options.proposalTtlSeconds ? { proposalTtlSeconds: options.proposalTtlSeconds } : {}),
+    ...(options.engines ? { engines: options.engines } : {}),
   });
   await orchestrator.register();
   return {

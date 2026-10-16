@@ -156,13 +156,15 @@ export async function insertStep(
     key: string;
     attempt: number;
     seq: number;
-    status: 'queued' | 'waiting';
+    /** `running`: um passo de motor, que já nasce trabalhando (`startedAt` é o instante do avanço). */
+    status: 'queued' | 'waiting' | 'running';
     outcome: StepOutcome | null;
+    startedAt?: Date;
   },
 ): Promise<void> {
   await db.query(
-    `INSERT INTO workflow_steps (id, run_id, step_key, attempt, seq, status, outcome)
-     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
+    `INSERT INTO workflow_steps (id, run_id, step_key, attempt, seq, status, outcome, started_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)`,
     [
       step.id,
       step.runId,
@@ -171,6 +173,7 @@ export async function insertStep(
       step.seq,
       step.status,
       step.outcome === null ? null : JSON.stringify(step.outcome),
+      step.startedAt ?? null,
     ],
   );
 }

@@ -68,6 +68,23 @@ export const ProposalStep = strict({
   }).optional(),
 });
 
+/**
+ * Os motores que um passo `engine` pode chamar (ADR-041 ponto 2; M5). Lista FECHADA: um motor é código determinístico, sem modelo e
+ * sem credencial, que mora no `alfred-scheduler`; um playbook não inventa motor, só escolhe um destes. `creatives.produce` transforma
+ * o brief auditado em vídeos e propostas e espera a produção; `creatives.review` espera a revisão do dono e fecha o que falta.
+ */
+export const ENGINE_IDS = ['creatives.produce', 'creatives.review'] as const;
+export const EngineId = z.enum(ENGINE_IDS);
+export type EngineId = z.infer<typeof EngineId>;
+
+export const EngineStep = strict({
+  key: StepKey,
+  kind: z.literal('engine'),
+  engine: EngineId,
+  stage: ProductStage,
+  needs: z.array(StepKey).default([]),
+});
+
 export const TerminalStep = strict({
   key: StepKey,
   kind: z.literal('terminal'),
@@ -75,11 +92,16 @@ export const TerminalStep = strict({
   notify: z.enum(['operator']).optional(),
 });
 
-/** Tipos de passo que o orquestrador do M2 executa. `engine`, `wait_event` e `fanout` chegam com os marcos que os usam. */
-export const PlaybookStep = z.discriminatedUnion('kind', [AgentStep, ProposalStep, TerminalStep]);
+/** Tipos de passo que o orquestrador executa. `wait_event` e `fanout` chegam com os marcos que os usam. */
+export const PlaybookStep = z.discriminatedUnion('kind', [
+  AgentStep,
+  ProposalStep,
+  EngineStep,
+  TerminalStep,
+]);
 export type PlaybookStep = z.infer<typeof PlaybookStep>;
-export const SUPPORTED_STEP_KINDS = ['agent', 'proposal', 'terminal'] as const;
-export const FUTURE_STEP_KINDS = ['engine', 'wait_event', 'fanout'] as const;
+export const SUPPORTED_STEP_KINDS = ['agent', 'proposal', 'engine', 'terminal'] as const;
+export const FUTURE_STEP_KINDS = ['wait_event', 'fanout'] as const;
 
 export const Playbook = strict({
   id: z.string().regex(/^PLB-[A-Z]+-\d{3}$/, 'id deve ser PLB-<ÁREA>-<nnn>'),

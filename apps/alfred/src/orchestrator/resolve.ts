@@ -25,7 +25,10 @@ import {
 export type StepStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'waiting';
 export type Verdict = 'PASS' | 'REWORK' | 'BLOCK';
 
-/** Por que um passo falhou. Os três primeiros vêm do runtime de agentes; os demais, do ciclo de vida da proposta. */
+/**
+ * Por que um passo falhou. Os três primeiros vêm do runtime de agentes; os quatro seguintes, do ciclo de vida da proposta; o
+ * último, de um motor determinístico (M5), que diz o que não conseguiu fazer.
+ */
 export type Failure =
   | 'invalid_output'
   | 'budget_exceeded'
@@ -33,7 +36,8 @@ export type Failure =
   | 'denied'
   | 'rejected'
   | 'expired'
-  | 'proposal_failed';
+  | 'proposal_failed'
+  | 'engine_failed';
 
 /** O que fica gravado em `workflow_steps.outcome`. */
 export interface StepOutcome {
@@ -76,7 +80,8 @@ export type BlockReason =
   | 'proposal_denied'
   | 'proposal_rejected'
   | 'proposal_expired'
-  | 'proposal_failed';
+  | 'proposal_failed'
+  | 'engine_failed';
 
 export type WorkStep = WorkPlaybookStep;
 
@@ -127,6 +132,7 @@ const BLOCK_TEXT: Record<BlockReason, string> = {
   proposal_expired:
     'O prazo da proposta venceu antes de ela ser decidida ou executada: nada foi feito.',
   proposal_failed: 'A execução da proposta falhou.',
+  engine_failed: 'Um passo automático do fluxo não conseguiu terminar.',
 };
 
 /** O texto para o dono (português do Brasil): o motivo e, se houver, o detalhe. */
@@ -256,6 +262,8 @@ export function resolveNext(
   const afterFailure = (step: WorkStep, last: StepRecord): Decision => {
     const failure = failureOf(last);
     const detail = last.outcome?.message ?? '';
+    // Um motor é código determinístico: repetir o mesmo passo daria o mesmo resultado. Quem repete é o dono (`retry`), depois de ler o motivo.
+    if (step.kind === 'engine') return stop('engine_failed', detail);
     const proposalReason = PROPOSAL_REASON[failure];
     if (step.kind === 'proposal' || proposalReason) {
       return stop(proposalReason ?? 'proposal_failed', detail);
@@ -305,7 +313,7 @@ export function resolveNext(
 
   if (step.kind === 'agent' && step.branches) return afterLabel(step, last);
   // Uma proposta concluída (executada) fecha o fluxo; os demais passos andam para o seguinte, se houver.
-  const next = step.kind === 'agent' ? nextInOrder(def, step.key) : undefined;
+  const next = step.kind === 'proposal' ? undefined : nextInOrder(def, step.key);
   return next ? launch(next) : { kind: 'complete', after: step };
 }
 

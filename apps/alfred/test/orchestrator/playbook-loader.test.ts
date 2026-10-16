@@ -240,11 +240,13 @@ describe('playbook inválido impede o boot, com a lista de problemas (T-201)', (
   });
 
   it('passo de marco futuro sem chave também é recusado, apontando "?" no lugar do nome', () => {
-    const problems = problemsOf(mutate('  - key: research', '  - kind: engine\n  - key: research'));
-    expect(problems[0]).toContain('o tipo de passo "engine" (?) chega com um marco seguinte');
+    const problems = problemsOf(
+      mutate('  - key: research', '  - kind: wait_event\n  - key: research'),
+    );
+    expect(problems[0]).toContain('o tipo de passo "wait_event" (?) chega com um marco seguinte');
   });
 
-  it.each(['engine', 'wait_event', 'fanout'])(
+  it.each(['wait_event', 'fanout'])(
     'tipo de passo de marco futuro (%s) é recusado com mensagem clara',
     (kind) => {
       const text = mutate(
@@ -258,6 +260,57 @@ describe('playbook inválido impede o boot, com a lista de problemas (T-201)', (
       );
     },
   );
+
+  it('o gatilho creatives.requested é suportado (M5), e o passo de motor carrega', () => {
+    const text = `id: PLB-TEST-003
+version: 1.0.0
+subject: product
+trigger: { event: creatives.requested }
+sla_minutes: 60
+max_cost_usd: 3.00
+steps:
+  - key: produce
+    kind: engine
+    engine: creatives.produce
+    stage: CREATIVES
+  - key: block
+    kind: terminal
+    stage: BLOCKED
+`;
+    expect(problemsOf(text)).toEqual([]);
+    const loaded = compilePlaybook(text, 'motor.yaml');
+    expect(loaded.definition.steps[0]).toMatchObject({
+      kind: 'engine',
+      engine: 'creatives.produce',
+      needs: [],
+    });
+  });
+
+  it('motor que não está na lista fechada, ou entrada que vem depois, impede o boot', () => {
+    const base = (engine: string, needs = '') => `id: PLB-TEST-004
+version: 1.0.0
+subject: product
+trigger: { event: creatives.requested }
+sla_minutes: 60
+max_cost_usd: 3.00
+steps:
+  - key: produce
+    kind: engine
+    engine: ${engine}
+    stage: CREATIVES${needs}
+  - key: review
+    kind: engine
+    engine: creatives.review
+    stage: CREATIVE_REVIEW
+  - key: block
+    kind: terminal
+    stage: BLOCKED
+`;
+    expect(problemsOf(base('creatives.fly')).join('\n')).toContain('engine');
+    expect(problemsOf(base('creatives.produce', '\n    needs: [review]')).join('\n')).toContain(
+      'needs cita "review", que não vem antes',
+    );
+  });
 
   it('teto de IA com mais de duas casas decimais é recusado (dinheiro não passa por float, INV-010)', () => {
     expect(problemsOf(mutate('max_cost_usd: 3.00', 'max_cost_usd: 0.005')).join('\n')).toContain(

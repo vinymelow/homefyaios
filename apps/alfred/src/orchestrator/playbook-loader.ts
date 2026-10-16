@@ -22,8 +22,8 @@ import { parse } from 'yaml';
 import type { z } from 'zod';
 import { knowledgePath } from '../lib/resources';
 
-/** Eventos que o orquestrador do M2 sabe transformar em início de execução. */
-export const SUPPORTED_TRIGGERS: readonly string[] = ['product.submitted'];
+/** Eventos que o orquestrador sabe transformar em início de execução: o envio do produto (M2) e o pedido de criativos (M5). */
+export const SUPPORTED_TRIGGERS: readonly string[] = ['product.submitted', 'creatives.requested'];
 
 export class PlaybookLoadError extends Error {
   readonly problems: string[];
@@ -47,9 +47,10 @@ export interface LoadedPlaybook {
 type StepOf<K extends PlaybookStep['kind']> = Extract<PlaybookStep, { kind: K }>;
 export type AgentPlaybookStep = StepOf<'agent'>;
 export type ProposalPlaybookStep = StepOf<'proposal'>;
+export type EnginePlaybookStep = StepOf<'engine'>;
 export type TerminalPlaybookStep = StepOf<'terminal'>;
 /** Os passos que trabalham (os que não são terminal). */
-export type WorkPlaybookStep = AgentPlaybookStep | ProposalPlaybookStep;
+export type WorkPlaybookStep = AgentPlaybookStep | ProposalPlaybookStep | EnginePlaybookStep;
 
 /** O terminal para onde vão as paradas (falha sem retentativa, veto, teto de custo): o primeiro com estágio BLOCKED. */
 export const blockingTerminal = (pb: Playbook): TerminalPlaybookStep | undefined =>
@@ -279,7 +280,7 @@ export function compilePlaybook(text: string, label: string): LoadedPlaybook {
       throw new PlaybookLoadError(
         future.map(
           (s) =>
-            `${label}: o tipo de passo "${s.kind}" (${String(s.key ?? '?')}) chega com um marco seguinte; o orquestrador do M2 executa agent, proposal e terminal`,
+            `${label}: o tipo de passo "${s.kind}" (${String(s.key ?? '?')}) chega com um marco seguinte; o orquestrador executa agent, proposal, engine e terminal`,
         ),
       );
     }

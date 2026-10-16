@@ -37,7 +37,14 @@ import { emit } from '../ledger/emit';
 import type { StoredEvent } from '../ledger/event-job';
 import { noopLogger, type Logger } from '../lib/logger';
 import type { JobQueue } from '../lib/queue';
-import type { LoadedPlaybook, PlaybookRegistry } from './playbook-loader';
+import {
+  EngineRefusal,
+  engineRegistry,
+  type EngineContext,
+  type EngineRegistry,
+  type StepEngine,
+} from './engines';
+import type { EnginePlaybookStep, LoadedPlaybook, PlaybookRegistry } from './playbook-loader';
 import { describeOutcome } from './outcome-text';
 import { ORCHESTRATOR_QUEUES } from './queues';
 import {
@@ -109,6 +116,11 @@ export interface OrchestratorOptions {
   clock?: () => Date;
   /** Quanto tempo uma proposta criada pelo orquestrador espera por política, aprovação e execução, em segundos. */
   proposalTtlSeconds?: number;
+  /**
+   * Os motores dos passos `engine` (M5): código determinístico que roda na transação do avanço. Todo motor que um playbook carregado
+   * usa precisa estar aqui, senão o orquestrador não sobe (um fluxo de produção com defeito não pode sobrar para o meio de uma execução).
+   */
+  engines?: readonly StepEngine[];
 }
 
 /** Como o dono vê cada agente (no Pipeline e no feed). */
@@ -126,6 +138,13 @@ const AGENT_NAMES: Record<(typeof AGENT_IDS)[number], string> = {
 };
 
 const DEFAULT_PROPOSAL_TTL_SECONDS = 86_400;
+/** Quantos passos de motor seguidos um único avanço atravessa (um motor que termina na hora leva ao seguinte na mesma transação). */
+const MAX_ENGINE_HOPS = 8;
+/** O que o dono lê no feed enquanto o motor trabalha. */
+const ENGINE_LABELS: Record<EnginePlaybookStep['engine'], string> = {
+  'creatives.produce': 'Gerando os vídeos dos criativos',
+  'creatives.review': 'Esperando a sua revisão dos vídeos',
+};
 const VERDICTS: readonly Verdict[] = ['PASS', 'REWORK', 'BLOCK'];
 
 interface TaskRow {
@@ -143,6 +162,7 @@ export class Orchestrator {
   readonly #log: Logger;
   readonly #clock: () => Date;
   readonly #proposalTtl: number;
+  readonly #engines: EngineRegistry;
 
   constructor(options: OrchestratorOptions) {
     this.#pool = options.pool;
@@ -151,6 +171,25 @@ export class Orchestrator {
     this.#log = options.logger ?? noopLogger;
     this.#clock = options.clock ?? (() => new Date());
     this.#proposalTtl = options.proposalTtlSeconds ?? DEFAULT_PROPOSAL_TTL_SECONDS;
+    this.#engines = engineRegistry(options.engines ?? []);
+    const missing = this.#playbooks
+      .all()
+      .flatMap((pb) =>
+        pb.definition.steps.flatMap((step) =>
+          step.kind === 'engine' && !this.#engines.has(step.engine)
+            ? [
+                `${pb.definition.id}/${step.key} usa o motor ${step.engine}, que não está registrado`,
+              ]
+            : [],
+        ),
+      );
+    if (missing.length > 0) throw new Error(`playbook sem motor:\n  - ${missing.join('\n  - ')}`);
+  }
+
+  #engineFor(id: EnginePlaybookStep['engine']): StepEngine {
+    const engine = this.#engines.get(id);
+    if (!engine) throw new InvariantError(`o motor ${id} não está registrado`);
+    return engine;
   }
 
   /** Grava no banco as versões dos playbooks carregados (é o que deixa uma execução antiga seguir com o playbook dela). */
@@ -301,9 +340,10 @@ export class Orchestrator {
     run: RunRow,
     pb: LoadedPlaybook,
     cause: string | undefined,
+    hops = 0,
   ): Promise<AdvanceResult> {
     let steps = await loadSteps(tx, run.id);
-    steps = await this.#settle(tx, pb, steps);
+    steps = await this.#settle(tx, run, pb, steps, cause);
     const history: StepRecord[] = steps;
     const decision = resolveNext(pb, history, {
       floorSeq: run.context.floorSeq ?? 0,
@@ -327,9 +367,20 @@ export class Orchestrator {
         result = { outcome: 'waiting', state, stepKey: last.key };
         break;
       }
-      case 'start':
+      case 'start': {
         result = await this.#launch(tx, run, pb, steps, decision, cause);
+        // Um motor que termina na hora (nada a esperar) deixa o fluxo andar no MESMO avanço: ninguém mais acordaria a execução.
+        if (result.outcome === 'started' && decision.step.kind === 'engine') {
+          if (hops >= MAX_ENGINE_HOPS) {
+            throw new InvariantError(
+              `a execução ${run.id} atravessou ${MAX_ENGINE_HOPS} passos de motor num avanço só`,
+            );
+          }
+          const fresh = (await lockRun(tx, run.id)) as RunRow;
+          return this.#step(tx, fresh, pb, cause, hops + 1);
+        }
         break;
+      }
       case 'finish':
         result = await this.#finish(tx, run, decision, cause);
         break;
@@ -345,7 +396,13 @@ export class Orchestrator {
 
   // --- Fechar o passo em andamento, a partir do que de fato aconteceu --------------------------------------------
 
-  async #settle(tx: Tx, pb: LoadedPlaybook, steps: StepRow[]): Promise<StepRow[]> {
+  async #settle(
+    tx: Tx,
+    run: RunRow,
+    pb: LoadedPlaybook,
+    steps: StepRow[],
+    cause: string | undefined,
+  ): Promise<StepRow[]> {
     const last = steps[steps.length - 1];
     if (
       !last ||
@@ -362,8 +419,64 @@ export class Orchestrator {
     const settled =
       def.kind === 'agent'
         ? await this.#settleAgent(tx, last, def.agent)
-        : await this.#settleProposal(tx, last);
+        : def.kind === 'engine'
+          ? await this.#settleEngine(tx, run, last, def, cause)
+          : await this.#settleProposal(tx, last);
     return settled ? [...steps.slice(0, -1), settled] : steps;
+  }
+
+  /** O contexto que um motor recebe a cada chamada. */
+  async #engineContext(
+    tx: Tx,
+    run: RunRow,
+    step: Pick<StepRow, 'id' | 'key' | 'attempt'>,
+    def: EnginePlaybookStep,
+    cause: string | undefined,
+  ): Promise<EngineContext> {
+    return {
+      tx,
+      run,
+      step: { id: step.id, key: step.key, attempt: step.attempt },
+      inputs: await this.#inputsFor(tx, run.id, def.needs),
+      now: this.#clock(),
+      cause,
+    };
+  }
+
+  /** Pergunta ao motor se o passo terminou, a cada avanço: o mundo é que diz, não o evento que acordou o orquestrador. */
+  async #settleEngine(
+    tx: Tx,
+    run: RunRow,
+    step: StepRow,
+    def: EnginePlaybookStep,
+    cause: string | undefined,
+  ): Promise<StepRow | undefined> {
+    const settled = await this.#engineFor(def.engine).settle(
+      await this.#engineContext(tx, run, step, def, cause),
+    );
+    switch (settled.state) {
+      case 'waiting':
+        return undefined;
+      case 'done': {
+        // O estágio do produto no fim do passo (o motor sabe se o resultado foi o esperado) e o passo, na mesma transação.
+        if (settled.stage)
+          await this.#setStage(tx, run, settled.stage.to, settled.stage.reason, cause);
+        await closeStep(tx, step.id, { status: 'succeeded', outcome: settled.outcome });
+        return { ...step, status: 'succeeded', outcome: settled.outcome };
+      }
+      case 'failed':
+        return this.#failEngineStep(tx, step, settled.message);
+    }
+  }
+
+  async #failEngineStep(tx: Tx, step: StepRow, message: string): Promise<StepRow> {
+    const outcome: StepOutcome = { failure: 'engine_failed', message };
+    await closeStep(tx, step.id, {
+      status: 'failed',
+      outcome,
+      error: { code: 'engine_failed', message },
+    });
+    return { ...step, status: 'failed', outcome };
   }
 
   async #settleAgent(tx: Tx, step: StepRow, agent: string): Promise<StepRow | undefined> {
@@ -638,6 +751,8 @@ export class Orchestrator {
       return { outcome: 'started', stepKey: step.key, attempt, stepId, state: 'waiting' };
     }
 
+    if (step.kind === 'engine') return this.#launchEngine(tx, run, stepId, seq, decision, cause);
+
     await insertStep(tx, {
       id: stepId,
       runId: run.id,
@@ -663,6 +778,79 @@ export class Orchestrator {
     });
     this.#log.info({ runId: run.id, step: step.key, attempt, agent: step.agent }, 'passo criado');
     return { outcome: 'started', stepKey: step.key, attempt, stepId, state: 'running' };
+  }
+
+  /**
+   * Um passo de motor nasce trabalhando (ou esperando o dono, conforme o motor), e o motor faz o trabalho de entrada NESTA transação.
+   * Se ele recusa começar (`EngineRefusal`, lançada antes de gravar qualquer coisa), o passo termina `failed` com a frase dele, e
+   * `resolveNext` leva a execução ao terminal de BLOCKED. Qualquer outro erro desfaz o avanço inteiro: o job tenta de novo.
+   */
+  async #launchEngine(
+    tx: Tx,
+    run: RunRow,
+    stepId: string,
+    seq: number,
+    decision: StartDecision,
+    cause: string | undefined,
+  ): Promise<AdvanceResult> {
+    const { step, attempt } = decision;
+    if (step.kind !== 'engine') throw new InvariantError(`o passo "${step.key}" não é de motor`);
+    const engine = this.#engineFor(step.engine);
+    const owner = engine.waitsFor === 'owner';
+    const state: RunState = owner ? 'waiting' : 'running';
+    const startedAt = this.#clock();
+    await insertStep(tx, {
+      id: stepId,
+      runId: run.id,
+      key: step.key,
+      attempt,
+      seq,
+      status: owner ? 'waiting' : 'running',
+      outcome: null,
+      startedAt,
+    });
+    await this.#setStage(
+      tx,
+      run,
+      step.stage,
+      attempt > 1
+        ? `${ENGINE_LABELS[step.engine]} (tentativa ${attempt})`
+        : `${ENGINE_LABELS[step.engine]} (passo "${step.key}")`,
+      cause,
+    );
+    await updateRun(tx, run.id, {
+      state,
+      currentStep: step.key,
+      blockReason: null,
+      context: run.context,
+    });
+    const record = { id: stepId, key: step.key, attempt, runId: run.id } as const;
+    // O motor trabalha dentro de um ponto de salvamento: uma recusa descarta o que ele tenha começado a gravar.
+    await tx.query('SAVEPOINT engine_start');
+    try {
+      await engine.start(await this.#engineContext(tx, run, record, step, cause));
+      await tx.query('RELEASE SAVEPOINT engine_start');
+    } catch (error) {
+      if (!(error instanceof EngineRefusal)) throw error;
+      await tx.query('ROLLBACK TO SAVEPOINT engine_start');
+      await this.#failEngineStep(
+        tx,
+        {
+          ...record,
+          seq,
+          status: owner ? 'waiting' : 'running',
+          outcome: null,
+          outputArtifact: null,
+          startedAt,
+        },
+        error.message,
+      );
+    }
+    this.#log.info(
+      { runId: run.id, step: step.key, attempt, engine: step.engine },
+      'passo de motor criado',
+    );
+    return { outcome: 'started', stepKey: step.key, attempt, stepId, state };
   }
 
   async #enqueueAgent(
