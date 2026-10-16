@@ -133,3 +133,27 @@ export function apiPost(
     headers: { 'idempotency-key': opts.key ?? newKey(), ...opts.headers },
   });
 }
+
+/** PUT em /api/* como o Jarvis faz: sessão, CSRF e Idempotency-Key. */
+export function apiPut(
+  t: TestApp,
+  url: string,
+  body: unknown,
+  opts: {
+    cookie?: string | undefined;
+    key?: string | undefined;
+    headers?: Record<string, string>;
+  } = {},
+): Promise<LightMyRequestResponse> {
+  return t.app.inject({
+    method: 'PUT',
+    url,
+    headers: {
+      ...JARVIS_HEADERS,
+      ...(opts.cookie ? { cookie: `${SESSION_COOKIE}=${opts.cookie}` } : {}),
+      'idempotency-key': opts.key ?? newKey(),
+      ...opts.headers,
+    },
+    payload: JSON.stringify(body),
+  });
+}

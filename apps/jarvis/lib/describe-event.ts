@@ -151,6 +151,12 @@ const DESCRIBERS: Describers = {
     return p.to > p.from ? alert(text) : neutral(text);
   },
   'limit.breached': (p) => alert(`Limite ${p.limitKey} estourado: ${p.observed} (teto ${p.value})`),
+  'limit.changed': (p) =>
+    neutral(
+      p.from === null
+        ? `Teto ${p.limitKey} definido: ${p.to}`
+        : `Teto ${p.limitKey} alterado de ${p.from} para ${p.to}`,
+    ),
   'message.received': (p) => neutral(`Mensagem recebida (${p.channel})`),
   'message.sent': (p) => neutral(`Mensagem enviada (${p.channel})`),
   'health.degraded': (p) => warn(`${p.component} degradado: ${p.detail}`),

@@ -498,6 +498,20 @@ export const EVENTS = {
     example: { limitKey: 'ads.daily_spend_cap_cents', value: 50_000, observed: 51_200 },
   }),
 
+  'limit.changed': defineEvent({
+    payload: strict({
+      limitKey: z.string().regex(/^[a-z][a-z0-9_.]*$/),
+      /** O valor de antes; `null` na primeira vez que o dono define este teto. */
+      from: z.number().nullable(),
+      to: z.number(),
+      reason: z.string().min(1).nullable(),
+    }),
+    subjects: ['limit'],
+    actors: ['operator'],
+    consumers: ['Jarvis'],
+    example: { limitKey: 'voice.daily_minutes_cap', from: null, to: 30, reason: null },
+  }),
+
   // --- Comunicação --------------------------------------------------------------------------------
   'message.received': defineEvent({
     payload: strict({

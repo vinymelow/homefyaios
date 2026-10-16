@@ -1,0 +1,94 @@
+/**
+ * Contrato dos tetos do dono (`PUT /api/limits/:key`, IMPLEMENTATION.md §11.2; G-94). A lista de chaves é FECHADA: uma chave que
+ * o Alfred ainda não sabe usar é recusada (INV-011). Cada chave declara a faixa e se aceita só inteiros.
+ */
+import { describe, expect, it } from 'vitest';
+import {
+  EVENTS,
+  isLimitKey,
+  LIMIT_DEFINITIONS,
+  LIMIT_KEYS,
+  LimitSetRequest,
+  LimitSetResponse,
+} from '../src';
+
+describe('LIMIT_DEFINITIONS', () => {
+  it('cada chave tem o formato que o banco aceita (CHECK de `limits.key`) e uma faixa coerente', () => {
+    expect(LIMIT_KEYS.length).toBeGreaterThan(0);
+    for (const key of LIMIT_KEYS) {
+      expect(key, key).toMatch(/^[a-z][a-z0-9_.]*$/);
+      const def = LIMIT_DEFINITIONS[key];
+      expect(def.min, key).toBeGreaterThanOrEqual(0);
+      expect(def.max, key).toBeGreaterThan(def.min);
+      expect(def.label.length, key).toBeGreaterThan(0);
+      expect(def.unit.length, key).toBeGreaterThan(0);
+    }
+  });
+
+  it('o teto de minutos de voz existe, em minutos inteiros por dia', () => {
+    expect(LIMIT_DEFINITIONS['voice.daily_minutes_cap']).toMatchObject({
+      integer: true,
+      min: 0,
+      unit: 'minutos por dia',
+    });
+  });
+
+  it('isLimitKey só reconhece as chaves da lista (nada herdado do protótipo de Object)', () => {
+    expect(isLimitKey('voice.daily_minutes_cap')).toBe(true);
+    for (const bad of ['ads.daily_spend_cap_cents', 'toString', '__proto__', 'constructor', '']) {
+      expect(isLimitKey(bad), bad).toBe(false);
+    }
+  });
+});
+
+describe('LimitSetRequest / LimitSetResponse', () => {
+  it('o pedido é estrito: valor numérico, motivo opcional e sem campo a mais', () => {
+    expect(LimitSetRequest.parse({ value: 30 })).toEqual({ value: 30 });
+    expect(LimitSetRequest.parse({ value: 0, reason: '  teto inicial ' })).toEqual({
+      value: 0,
+      reason: 'teto inicial',
+    });
+    for (const bad of [
+      {},
+      { value: '30' },
+      { value: null },
+      { value: 1, extra: 1 },
+      { value: 1, reason: ' ' },
+    ]) {
+      expect(LimitSetRequest.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    }
+  });
+
+  it('a resposta diz o valor de antes (nulo na primeira vez) e se algo mudou', () => {
+    const ok = {
+      key: 'voice.daily_minutes_cap',
+      value: 30,
+      previous: null,
+      changed: true,
+      updatedAt: '2026-10-16T12:00:00.000Z',
+    };
+    expect(LimitSetResponse.parse(ok)).toEqual(ok);
+    expect(LimitSetResponse.safeParse({ ...ok, previous: 'x' }).success).toBe(false);
+    expect(LimitSetResponse.safeParse({ ...ok, extra: 1 }).success).toBe(false);
+  });
+});
+
+describe('o evento limit.changed', () => {
+  it('aceita a primeira definição (de nulo) e a mudança, e recusa o que foge do contrato', () => {
+    const schema = EVENTS['limit.changed'].payload;
+    expect(schema.safeParse(EVENTS['limit.changed'].example).success).toBe(true);
+    expect(
+      schema.safeParse({ limitKey: 'voice.daily_minutes_cap', from: 20, to: 30, reason: 'subi' })
+        .success,
+    ).toBe(true);
+    expect(schema.safeParse({ limitKey: 'Voice', from: null, to: 1, reason: null }).success).toBe(
+      false,
+    );
+    expect(schema.safeParse({ limitKey: 'a.b', from: null, to: 1 }).success).toBe(false);
+  });
+
+  it('só o dono emite, e sobre um assunto `limit`', () => {
+    expect(EVENTS['limit.changed'].actors).toEqual(['operator']);
+    expect(EVENTS['limit.changed'].subjects).toEqual(['limit']);
+  });
+});

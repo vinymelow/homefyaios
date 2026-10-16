@@ -617,6 +617,7 @@ Chaves de idempotência seguem formatos fixos: `shopify:wh:<X-Shopify-Webhook-Id
 | `rule.fired` | E1, E2 | `rule`, `entity`, `facts` | gera proposta |
 | `killswitch.changed` | api ou gatilho automático | `from`, `to`, `reason` | todos os processos |
 | `limit.breached` | E2, E3, executor | `limitKey`, `value`, `observed` | kill switch, Jarvis |
+| `limit.changed` | api (`PUT /api/limits/:key`, passkey recente; assunto `limit`) | `limitKey`, `from` (nulo na primeira vez), `to`, `reason` | Jarvis |
 | `message.received` / `.sent` | api (o webhook da Evolution; assunto `message`, id da linha de `messages`), X3 | `channel`, `externalId`, `parsedCommand` (só na entrada) | `channels.inbound` (o `.received`) |
 | `health.degraded` / `.recovered` | heartbeat | `component`, `detail` | Jarvis, WhatsApp |
 | `briefing.sent` | api (agendado pelo scheduler, G-76) | `kind`, `period` | — |
@@ -1126,7 +1127,7 @@ O Jarvis e o Alfred são servidos na mesma origem interna (`https://hq.<sua-tail
 | `GET /api/ops/exceptions` | Exceções de pedido e estoque | — |
 | `GET /api/costs?from=&to=&groupBy=` | Custos por produto, provedor ou dia | — |
 | `GET /api/governance` | Níveis, limites, kill switch, negações recentes | — |
-| `PUT /api/limits/:key` | Mudar um limite | passkey recente |
+| `PUT /api/limits/:key` | `{ value, reason? }` → `{ key, value, previous, changed, updatedAt }`. Define um teto numa lista fechada de chaves (`LIMIT_DEFINITIONS`: hoje `voice.daily_minutes_cap`, minutos inteiros por dia, de 0 a 600); grava `limit.changed` (G-94) | passkey recente |
 | `POST /api/killswitch` | `{ level, reason, expectedLevel? }` | subir: imediato · descer: passkey recente, e só a partir do `expectedLevel` (409 `killswitch.level_changed` se o nível atual for outro) |
 | `GET /api/ledger?subject=&type=&cursor=` | Auditoria do Ledger | — |
 | `POST /api/voice/session` · `POST /api/voice/session/:callId/heard` · `POST /api/voice/session/:callId/end` | Cria a chamada Ultravox e devolve `callId`, `joinUrl`, `expiresAt` e `mode` · relata a fala final do usuário (prova do `decide`, ADR-040) · encerra a chamada | `Idempotency-Key` (criar e encerrar); recusa sem teto de minutos |

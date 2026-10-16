@@ -163,6 +163,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/orchestrator/engine.test.ts, milestone: M2, status: present }
       - { kind: test, path: e2e/tests/m2.spec.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/channels/briefing.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/http/limits.test.ts, milestone: M4, status: present }
 
   - id: INV-010
     title: Dinheiro é inteiro em centavos; tempo é UTC e só vira fuso na borda
@@ -209,6 +210,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/channels/planner.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/plan.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/briefing.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/http/limits.test.ts, milestone: M4, status: present }
+      - { kind: test, path: packages/contracts/test/limits.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/voice-session.test.ts, milestone: M4, status: planned }
 
   - id: INV-012
@@ -286,6 +289,7 @@ invariants:
     mechanisms:
       - { kind: test, path: apps/alfred/test/auth/session.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/auth/csrf.test.ts, milestone: M0, status: present }
+      - { kind: test, path: apps/alfred/test/http/limits.test.ts, milestone: M4, status: present }
 
   - id: INV-017
     title: A rota de injeção de eventos de teste jamais existe em produção
