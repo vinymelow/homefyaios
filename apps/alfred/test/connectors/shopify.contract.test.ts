@@ -18,11 +18,11 @@ import {
   buildSchema,
   Kind,
   parse,
-  validate,
   type GraphQLSchema,
   type IntrospectionQuery,
 } from 'graphql';
 import { describe, expect, it } from 'vitest';
+import { validateOperation } from './validate-operation';
 import { ALL_QUERIES, PRODUCT_BY_ID, PRODUCTS_PAGE } from '../../src/connectors/shopify/queries';
 import { SHOPIFY_SDL } from '../../src/connectors/shopify/fake/sdl';
 import { SHOPIFY_API_VERSION } from '../../src/connectors/shopify/version';
@@ -48,7 +48,7 @@ const subset = buildSchema(SHOPIFY_SDL);
 const real = realSchema();
 
 const messages = (schema: GraphQLSchema, source: string): string[] =>
-  validate(schema, parse(source)).map((e) => e.message);
+  validateOperation(schema, parse(source)).map((e) => e.message);
 
 describe.each([
   ['subconjunto escrito à mão', subset, false],
