@@ -3,7 +3,8 @@
  *
  *   INV-011 a tabela `limits` sai vazia: o teto só existe depois que o dono o define, e só com a lista fechada de chaves;
  *   INV-009 cada mudança grava `limit.changed` com o valor de antes e o de depois, na mesma transação do valor;
- *   INV-016 exige a sessão, o CSRF e a passkey recente (mexer num teto é decisão sobre dinheiro).
+ *   INV-016 exige a sessão, o CSRF e a passkey recente (mexer num teto é decisão sobre dinheiro);
+ *   INV-026 é por esta rota que o dono define o teto diário de minutos de voz, sem o qual não há sessão de voz.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SoftwareAuthenticator } from '../auth/authenticator';

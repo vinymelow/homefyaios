@@ -46,7 +46,7 @@ export interface CommandResult {
 /** O motivo gravado no Ledger quando o dono sobe o kill switch pelo WhatsApp (o planejador não repete o aviso: ele já recebeu a resposta). */
 export const WHATSAPP_KILLSWITCH_REASON = 'pedido do dono pelo WhatsApp';
 
-type Attempt<T> = { ok: true; value: T } | { ok: false; error: AppError };
+export type Attempt<T> = { ok: true; value: T } | { ok: false; error: AppError };
 
 /** Recusas que o dono pode entender e corrigir; qualquer outro erro é falha de verdade e faz o job tentar de novo. */
 const OWNER_FACING = new Set<AppError['kind']>([
@@ -60,7 +60,7 @@ const OWNER_FACING = new Set<AppError['kind']>([
  * Roda `fn` sob um ponto de salvamento: se ela recusar com um erro que o dono entende, desfaz o que ela tiver escrito e devolve o
  * erro para virar resposta; qualquer outro erro sobe (e a transação inteira, com ele, desfaz).
  */
-async function attempt<T>(tx: PoolClient, fn: () => Promise<T>): Promise<Attempt<T>> {
+export async function attempt<T>(tx: PoolClient, fn: () => Promise<T>): Promise<Attempt<T>> {
   await tx.query('SAVEPOINT owner_command');
   try {
     const value = await fn();

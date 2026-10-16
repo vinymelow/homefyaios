@@ -15,6 +15,7 @@ import { registerInboundWorker } from './channels/inbound';
 import { loadChannelLimits } from './channels/limits';
 import { registerPlannerWorker } from './channels/planner';
 import { CHANNEL_QUEUES, X3_QUEUE } from './channels/queues';
+import { VoiceSweeper } from './channels/voice/session';
 import { ConfigError, describeConfig, loadApiConfig } from './config';
 import { buildServer } from './http/server';
 import { createLogger } from './lib/log';
@@ -40,6 +41,8 @@ async function main(): Promise<void> {
       config.sessionSecret,
       config.shopify.clientSecret,
       config.whatsapp.webhookSecret,
+      // A chave da Ultravox (só existe aqui, INV-026): vazia fora do modo real, e o filtro ignora o que é vazio.
+      config.voice.apiKey,
       ...secretsOf(config.databaseUrl),
     ],
   });
@@ -108,6 +111,9 @@ async function main(): Promise<void> {
     logger,
   });
   channelHealth.start();
+  // A conversa por voz que o navegador esqueceu de encerrar vence pelo prazo, contando o prazo inteiro (ADR-040 ponto 5).
+  const voiceSweeper = new VoiceSweeper({ deps: { pool, voice: config.voice, logger } });
+  voiceSweeper.start();
   const sweeper = new PolicySweeper({
     engine,
     intervalMs: config.policy.sweepIntervalSeconds * 1000,
@@ -120,6 +126,7 @@ async function main(): Promise<void> {
     pool,
     logger,
     engine,
+    channelLimits: limits,
     // A rota de teste do briefing (G-90) existe só com ALLOW_TEST_INJECTION=1 (INV-017); o servidor a registra ou não.
     briefing: (kind: BriefingKind, day?: string) =>
       handleBriefing(
@@ -134,6 +141,7 @@ async function main(): Promise<void> {
   shutdown.arm(async () => {
     await app.close(); // primeiro a porta: ninguém novo entra
     await sweeper.stop();
+    await voiceSweeper.stop();
     await channelHealth.stop();
     await queue.stop(); // espera a avaliação em andamento terminar
     await pool.end();

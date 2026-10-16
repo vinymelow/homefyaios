@@ -8,7 +8,10 @@ import type { Pool } from '@homefy/db';
 import cookie from '@fastify/cookie';
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify';
 import { SessionStore } from '../auth/sessions';
+import { loadChannelLimits, type ChannelLimits } from '../channels/limits';
+import type { VoiceSessionDeps } from '../channels/voice/session';
 import type { ApiConfig } from '../config';
+import { createUltravoxFor, type UltravoxClient } from '../connectors/ultravox';
 import { PolicyEngine } from '../policy/engine';
 import { loadPolicyConfig } from '../policy/loader';
 import { EventHub } from '../stream/hub';
@@ -30,6 +33,8 @@ import { registerRunRoutes } from './routes/runs';
 import { registerShopifyWebhookRoutes } from './routes/shopify-webhooks';
 import { registerStreamRoutes, type StreamRouteDeps } from './routes/stream';
 import { registerTestEventRoutes, type BriefingTrigger } from './routes/test-events';
+import { registerVoiceRoutes } from './routes/voice';
+import { registerVoiceToolRoutes } from './routes/voice-tools';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -60,7 +65,13 @@ export interface ServerDeps {
   webhookLimiter?: RateLimiter;
   /** Limitador por IP do webhook da Evolution (padrão: 300 por minuto por IP: ao reconectar ela entrega o atraso de uma vez). */
   evolutionLimiter?: RateLimiter;
-  /** O "agora" da conferência de idade das mensagens do WhatsApp. Os testes o fixam. */
+  /** Limitador por IP das ferramentas de voz (padrão: 120 por minuto por IP). Os testes injetam o seu. */
+  voiceToolsLimiter?: RateLimiter;
+  /** A Ultravox da voz. Padrão: a que a configuração manda (`createUltravoxFor`); `null` = voz desligada. Os testes injetam a deles. */
+  ultravox?: UltravoxClient | null;
+  /** Os parâmetros dos canais (fuso do dono, teto de custo de IA). O processo (`main.api.ts`) passa os que carregou no boot. */
+  channelLimits?: ChannelLimits;
+  /** O "agora" da conferência de idade das mensagens do WhatsApp e das contas da voz. Os testes o fixam. */
   clock?: () => Date;
   /**
    * Monta e enfileira o briefing AGORA (`POST /api/test/briefing`, G-90). O processo (`main.api.ts`) o liga; a rota só é registrada
@@ -153,6 +164,33 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     ...(deps.clock === undefined ? {} : { clock: deps.clock }),
   });
 
+  // A voz (M4; ADR-040): a sessão nasce no servidor, e as ferramentas do modelo entram por uma porta pública protegida pelo token da
+  // chamada, FORA de /api (sem sessão nem CSRF).
+  const channelLimits = deps.channelLimits ?? loadChannelLimits(deps.config.timeZones.operator);
+  const voiceSession: VoiceSessionDeps = {
+    pool: deps.pool,
+    ultravox: deps.ultravox !== undefined ? deps.ultravox : createUltravoxFor(deps.config.voice),
+    voice: deps.config.voice,
+    limits: channelLimits,
+    sessionSecret: deps.config.sessionSecret,
+    publicUrl: deps.config.publicUrl,
+    logger: deps.logger,
+    ...(deps.clock === undefined ? {} : { clock: deps.clock }),
+  };
+  registerVoiceToolRoutes(app, {
+    pool: deps.pool,
+    sessionSecret: deps.config.sessionSecret,
+    limiter: deps.voiceToolsLimiter ?? createRateLimiter({ windowMs: 60_000, max: 120 }),
+    tools: {
+      pool: deps.pool,
+      engine,
+      limits: channelLimits,
+      confirmSeconds: deps.config.voice.confirmSeconds,
+      deferHours: deps.config.policy.deferHours,
+      ...(deps.clock === undefined ? {} : { clock: deps.clock }),
+    },
+  });
+
   // Tudo em /api exige sessão. O CSRF (global, acima) já rodou antes deste gancho.
   const hub = new EventHub({
     pool: deps.pool,
@@ -179,6 +217,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
         revertTtlMinutes: deps.config.policy.revertTtlMinutes,
       });
       registerApprovalRoutes(api, { pool: deps.pool, engine });
+      registerVoiceRoutes(api, { pool: deps.pool, session: voiceSession });
       registerRunRoutes(api, { pool: deps.pool });
       streams = registerStreamRoutes(api, {
         pool: deps.pool,

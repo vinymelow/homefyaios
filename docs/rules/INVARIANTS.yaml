@@ -88,6 +88,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/agents/web-fetch.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/agents/tools.test.ts, milestone: M2, status: present }
       - { kind: test, path: packages/html/test/extract.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/channels/voice-tools.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/jarvis/test/page-preview.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/jarvis/test/components/product-tabs.test.tsx, milestone: M2, status: present }
       - { kind: test, path: e2e/tests/m2.spec.ts, milestone: M2, status: present }
@@ -137,6 +138,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/connectors/shopify.writer.contract.test.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/connectors/evolution.contract.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/connectors/evolution-webhook.contract.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/ultravox.contract.test.ts, milestone: M4, status: present }
 
   - id: INV-008
     title: Nenhum segredo no repositório, nos logs ou no front-end
@@ -212,7 +214,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/channels/briefing.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/limits.test.ts, milestone: M4, status: present }
       - { kind: test, path: packages/contracts/test/limits.test.ts, milestone: M4, status: present }
-      - { kind: test, path: apps/alfred/test/channels/voice-session.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/channels/voice-session.test.ts, milestone: M4, status: present }
 
   - id: INV-012
     title: Testes de banco usam Postgres real
@@ -239,6 +241,7 @@ invariants:
       - { kind: test, path: tools/test/infra.test.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/connectors/fake-evolution.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/config-executor.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/fake-ultravox.test.ts, milestone: M4, status: present }
 
   - id: INV-014
     title: O kill switch nível 3 congela todo processamento
@@ -275,7 +278,7 @@ invariants:
       - { kind: test, path: apps/jarvis/test/components/killswitch-control.test.tsx, milestone: M0, status: present }
       - { kind: test, path: e2e/tests/m0.spec.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/channels/inbound.test.ts, milestone: M4, status: present }
-      - { kind: test, path: apps/alfred/test/channels/voice-tools.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/channels/voice-tools.test.ts, milestone: M4, status: present }
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
 
   - id: INV-016
@@ -413,8 +416,14 @@ invariants:
       - { kind: db, path: packages/db/test/channels.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/config-executor.test.ts, milestone: M4, status: present }
-      - { kind: test, path: apps/alfred/test/channels/voice-session.test.ts, milestone: M4, status: planned }
-      - { kind: test, path: apps/alfred/test/channels/voice-tools.test.ts, milestone: M4, status: planned }
-      - { kind: test, path: apps/alfred/test/connectors/ultravox.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/channels/voice-phrase.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/channels/voice-prompt.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/channels/voice-session.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/channels/voice-tools.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/channels/voice-network.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/ultravox.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/ultravox.contract.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/fake-ultravox.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/http/limits.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/jarvis/test/components/voice-button.test.tsx, milestone: M4, status: planned }
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }

@@ -28,6 +28,8 @@ import {
 import { FAKE_OPERATOR_DIGITS } from './connectors/evolution/fake/server';
 import { parseFakeShopifyUrl } from './connectors/shopify/fake/remote';
 import { SHOP_DOMAIN_PATTERN, SHOPIFY_API_VERSION } from './connectors/shopify/version';
+import { parseFakeUltravoxUrl } from './connectors/ultravox/fake/remote';
+import { ULTRAVOX_API_ORIGIN } from './connectors/ultravox/version';
 import type { LogLevel } from './lib/log';
 import { findWriteCredentials } from './security/write-credentials';
 
@@ -87,6 +89,8 @@ export interface ApiConfig {
   whatsapp: WhatsappInboundConfig;
   /** O planejador dos avisos ao dono (M4; ADR-039): prazo curto, varredura de saúde, e o desligamento do silêncio em teste. */
   channels: ChannelsConfig;
+  /** A voz do Jarvis (M4; ADR-040): a Ultravox, a duração da chamada, a janela da confirmação e o custo estimado. */
+  voice: VoiceConfig;
   logLevel: LogLevel;
 }
 
@@ -156,6 +160,152 @@ function readChannels(base: EnvironmentBase, problems: string[]): ChannelsConfig
       5,
       720,
     ),
+  };
+}
+
+/**
+ * A voz do Jarvis no lado da API (ADR-040; INV-026). A chave da Ultravox existe só neste processo. `off`: o ambiente é de verdade
+ * mas não tem chave, então a voz simplesmente não está ligada (o Jarvis continua com tudo menos o botão); `fake`: a Ultravox
+ * falsa, dentro do processo ou no serviço `fake-ultravox` (INV-013); `real`: a Ultravox de verdade, só em `https://api.ultravox.ai`.
+ */
+export type VoiceBackend = 'off' | 'fake' | 'real';
+
+export interface VoiceConfig {
+  mode: VoiceBackend;
+  /** A chave da Ultravox (`X-API-Key`). Contém segredo: nunca registrar. Vazia fora do modo `real`. */
+  apiKey: string;
+  /** Para onde vai a chamada real. Só `https://api.ultravox.ai` vale (a chave viaja nesse destino). */
+  apiUrl: string;
+  /** Modelo e voz da Ultravox; `null`: valem os padrões dela. */
+  model: string | null;
+  voice: string | null;
+  /** Só no modo `fake`: o serviço `fake-ultravox` de rede. `null`: a Ultravox falsa roda dentro do processo. */
+  fakeUrl: string | null;
+  /** Duração máxima da chamada e validade do token de voz, em segundos. Padrão: 600 (60 a 3600). */
+  maxCallSeconds: number;
+  /** Quanto tempo a segunda fase do `decide` por voz espera a fala do dono, em segundos. Padrão: 60 (15 a 300). */
+  confirmSeconds: number;
+  /** Custo ESTIMADO por minuto, em micro-dólares (a fatura real da Ultravox manda). Padrão: 50000 = US$ 0,05 (1 a 5000000). */
+  costPerMinuteMicros: number;
+}
+
+export const DEFAULT_VOICE: Readonly<
+  Pick<VoiceConfig, 'maxCallSeconds' | 'confirmSeconds' | 'costPerMinuteMicros'>
+> = Object.freeze({ maxCallSeconds: 600, confirmSeconds: 60, costPerMinuteMicros: 50_000 });
+
+const MIN_ULTRAVOX_KEY_LENGTH = 20;
+const ULTRAVOX_NAME = /^[A-Za-z0-9][A-Za-z0-9._/:-]{0,99}$/;
+
+function readVoice(base: EnvironmentBase, mode: ConnectorsMode, problems: string[]): VoiceConfig {
+  const integer = (name: string, fallback: number, min: number, max: number): number => {
+    const raw = base.get(name);
+    if (raw === undefined) return fallback;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < min || n > max) {
+      problems.push(`${name} deve ser um inteiro entre ${min} e ${max}`);
+      return fallback;
+    }
+    return n;
+  };
+  const name = (variable: string): string | null => {
+    const raw = base.get(variable);
+    if (raw === undefined) return null;
+    if (!ULTRAVOX_NAME.test(raw)) {
+      problems.push(`${variable} deve ter só letras, números e . _ / : - (até 100 caracteres)`);
+      return null;
+    }
+    return raw;
+  };
+  const settings = {
+    maxCallSeconds: integer('VOICE_MAX_CALL_SECONDS', DEFAULT_VOICE.maxCallSeconds, 60, 3600),
+    confirmSeconds: integer('VOICE_CONFIRM_SECONDS', DEFAULT_VOICE.confirmSeconds, 15, 300),
+    costPerMinuteMicros: integer(
+      'VOICE_COST_PER_MINUTE_MICROS',
+      DEFAULT_VOICE.costPerMinuteMicros,
+      1,
+      5_000_000,
+    ),
+  };
+  const model = name('ULTRAVOX_MODEL');
+  const voice = name('ULTRAVOX_VOICE');
+  const fakeRaw = base.get('ULTRAVOX_FAKE_URL');
+  const apiKey = base.get('ULTRAVOX_API_KEY');
+  const apiUrlRaw = base.get('ULTRAVOX_API_URL');
+
+  // Modo real num ambiente que não o admite já foi recusado por `readConnectorsMode`: não empilha problemas por cima.
+  const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
+  if (!real) {
+    let fakeUrl: string | null = null;
+    if (fakeRaw !== undefined) {
+      if (mode !== 'fake') {
+        problems.push('ULTRAVOX_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)');
+      } else {
+        try {
+          fakeUrl = parseFakeUltravoxUrl(fakeRaw).origin;
+        } catch {
+          problems.push(
+            'ULTRAVOX_FAKE_URL deve ser http://host:porta, sem credencial, caminho ou parâmetros',
+          );
+        }
+      }
+    }
+    return {
+      mode: 'fake',
+      apiKey: '',
+      apiUrl: ULTRAVOX_API_ORIGIN,
+      model,
+      voice,
+      fakeUrl,
+      ...settings,
+    };
+  }
+
+  if (fakeRaw !== undefined)
+    problems.push('ULTRAVOX_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)');
+  if (apiUrlRaw !== undefined) {
+    let accepted = false;
+    try {
+      const url = new URL(apiUrlRaw);
+      accepted =
+        url.origin === ULTRAVOX_API_ORIGIN &&
+        url.pathname === '/' &&
+        url.search === '' &&
+        url.hash === '' &&
+        url.username === '';
+    } catch {
+      /* URL inválida: recusada abaixo */
+    }
+    if (!accepted) {
+      problems.push(
+        `ULTRAVOX_API_URL só aceita ${ULTRAVOX_API_ORIGIN} com CONNECTORS_MODE=real (a chave de API viaja nesse destino)`,
+      );
+    }
+  }
+  if (apiKey === undefined) {
+    // Sem chave a voz não está ligada: o resto do Jarvis funciona, e a rota de sessão responde isso ao dono.
+    return {
+      mode: 'off',
+      apiKey: '',
+      apiUrl: ULTRAVOX_API_ORIGIN,
+      model,
+      voice,
+      fakeUrl: null,
+      ...settings,
+    };
+  }
+  if (apiKey.length < MIN_ULTRAVOX_KEY_LENGTH) {
+    problems.push(
+      `ULTRAVOX_API_KEY parece incompleta (menos de ${MIN_ULTRAVOX_KEY_LENGTH} caracteres)`,
+    );
+  }
+  return {
+    mode: 'real',
+    apiKey,
+    apiUrl: ULTRAVOX_API_ORIGIN,
+    model,
+    voice,
+    fakeUrl: null,
+    ...settings,
   };
 }
 
@@ -588,6 +738,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
   const policy = readPolicySettings(base, problems);
   const whatsapp = readWhatsappInbound(base, problems);
   const channels = readChannels(base, problems);
+  const voice = readVoice(base, connectorsMode, problems);
 
   if (problems.length > 0) throw new ConfigError(problems);
 
@@ -611,6 +762,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     policy: Object.freeze(policy),
     whatsapp: Object.freeze(whatsapp),
     channels: Object.freeze(channels),
+    voice: Object.freeze(voice),
     logLevel,
   });
 }
@@ -1195,6 +1347,69 @@ export function loadFakeEvolutionConfig(env: Env = process.env): FakeEvolutionCo
   });
 }
 
+/**
+ * O serviço `fake-ultravox` (ADR-040 ponto 8): a Ultravox falsa de rede. Só em desenvolvimento e teste (INV-013): com conectores
+ * reais, ou fora de `ALFRED_ENV=local`, ele NÃO sobe. Como todo processo que não é o `alfred-api`, ele recusa a chave da Ultravox
+ * (INV-026): a chave que a falsa confere é uma constante do código dela, claramente falsa.
+ */
+export interface FakeUltravoxConfig {
+  env: AlfredEnv;
+  nodeEnv: NodeEnv;
+  host: string;
+  port: number;
+  /** A origem do `alfred-api` na rede interna, onde as ferramentas são chamadas; `null`: valem os endereços das definições. */
+  toolsOrigin: string | null;
+  logLevel: LogLevel;
+}
+
+export function loadFakeUltravoxConfig(env: Env = process.env): FakeUltravoxConfig {
+  const problems: string[] = [];
+  const base = readEnvironment(env, 'fake-ultravox', problems);
+
+  const mode = base.oneOf('CONNECTORS_MODE', CONNECTORS_MODES) ?? 'fake';
+  if (mode !== 'fake') problems.push('a Ultravox falsa só roda com CONNECTORS_MODE=fake (INV-013)');
+  if (!base.isLocal) {
+    problems.push(
+      'a Ultravox falsa só roda com ALFRED_ENV=local (INV-013): staging e produção usam a Ultravox de verdade',
+    );
+  }
+
+  const port = ((): number => {
+    const raw = base.get('PORT');
+    if (raw === undefined) return 4030;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 65_535) {
+      problems.push('PORT deve ser um inteiro entre 1 e 65535');
+      return 4030;
+    }
+    return n;
+  })();
+
+  let toolsOrigin: string | null = null;
+  const toolsRaw = base.get('FAKE_ULTRAVOX_TOOLS_URL');
+  if (toolsRaw !== undefined) {
+    try {
+      const parsed = new URL(toolsRaw);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error();
+      if (parsed.pathname !== '/' || parsed.search !== '' || parsed.username !== '')
+        throw new Error();
+      toolsOrigin = parsed.origin;
+    } catch {
+      problems.push('FAKE_ULTRAVOX_TOOLS_URL deve ser a origem do alfred-api (http://host:porta)');
+    }
+  }
+
+  if (problems.length > 0) throw new ConfigError(problems);
+  return Object.freeze({
+    env: base.env,
+    nodeEnv: base.nodeEnv,
+    host: base.get('HOST') ?? '127.0.0.1',
+    port,
+    toolsOrigin,
+    logLevel: base.logLevel,
+  });
+}
+
 /** Resumo para o log de partida: sem segredos, sem a URL do banco. */
 export function describeConfig(config: ApiConfig): Record<string, unknown> {
   return {
@@ -1218,6 +1433,16 @@ export function describeConfig(config: ApiConfig): Record<string, unknown> {
       varreduraDeSaude: `${config.channels.sweepIntervalSeconds} s`,
       silencioDesligado: config.channels.quietHoursOff,
       atrasoMaximoDoBriefing: `${config.channels.briefingMaxLateMinutes} min`,
+    },
+    // Nunca a chave da Ultravox: só o modo e os parâmetros (INV-008).
+    voz: {
+      modo: config.voice.mode,
+      modelo: config.voice.model ?? 'padrão da Ultravox',
+      voz: config.voice.voice ?? 'padrão da Ultravox',
+      duracaoMaxima: `${config.voice.maxCallSeconds} s`,
+      janelaDaConfirmacao: `${config.voice.confirmSeconds} s`,
+      custoEstimadoPorMinuto: `${config.voice.costPerMinuteMicros} micro-dólares`,
+      ultravoxFalsaDeRede: config.voice.fakeUrl !== null,
     },
     logLevel: config.logLevel,
   };

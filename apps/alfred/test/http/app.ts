@@ -57,6 +57,9 @@ export interface TestAppOptions {
     | 'engine'
     | 'clock'
     | 'briefing'
+    | 'ultravox'
+    | 'channelLimits'
+    | 'voiceToolsLimiter'
   >;
 }
 
@@ -78,6 +81,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
       config.sessionSecret,
       config.shopify.clientSecret,
       config.whatsapp.webhookSecret,
+      config.voice.apiKey,
       ...passwordsOf(config.databaseUrl),
     ],
     service: 'api-test',

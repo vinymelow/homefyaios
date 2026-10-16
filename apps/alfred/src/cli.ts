@@ -140,6 +140,8 @@ function knownSecrets(): string[] {
       key === 'SESSION_SECRET' ||
       key === 'SHOPIFY_CLIENT_SECRET' ||
       key === 'SHOPIFY_TOKEN_READ' ||
+      key === 'ULTRAVOX_API_KEY' ||
+      key === 'EVOLUTION_WEBHOOK_SECRET' ||
       key.startsWith('DB_PASSWORD_')
     ) {
       secrets.push(value);

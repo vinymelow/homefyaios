@@ -1,0 +1,22 @@
+{
+  "callId": "6f1c2d34-5a7b-4c8d-9e0f-1a2b3c4d5e6f",
+  "clientVersion": null,
+  "created": "2026-10-16T12:00:00.123456Z",
+  "joined": null,
+  "ended": null,
+  "endReason": null,
+  "firstSpeaker": "FIRST_SPEAKER_AGENT",
+  "inactivityMessages": [],
+  "initialOutputMedium": "MESSAGE_MEDIUM_VOICE",
+  "joinTimeout": "30s",
+  "joinUrl": "wss://voice.example.invalid/calls/6f1c2d34-5a7b-4c8d-9e0f-1a2b3c4d5e6f/join",
+  "languageHint": "pt-BR",
+  "maxDuration": "600s",
+  "medium": { "webRtc": {} },
+  "model": "fixie-ai/ultravox",
+  "recordingEnabled": false,
+  "systemPrompt": "texto do prompt (omitido)",
+  "temperature": 0.2,
+  "timeExceededMessage": "",
+  "voice": "Mark"
+}

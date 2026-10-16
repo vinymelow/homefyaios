@@ -1,0 +1,64 @@
+{
+  "systemPrompt": "PROMPT DE TESTE",
+  "voice": "Mark",
+  "languageHint": "pt-BR",
+  "temperature": 0.2,
+  "maxDuration": "600s",
+  "selectedTools": [
+    {
+      "temporaryTool": {
+        "modelToolName": "decide",
+        "description": "Registra a decisão do dono sobre UM cartão.",
+        "dynamicParameters": [
+          {
+            "name": "code",
+            "location": "PARAMETER_LOCATION_BODY",
+            "schema": { "type": "integer", "minimum": 1, "description": "O código do cartão." },
+            "required": true
+          },
+          {
+            "name": "decision",
+            "location": "PARAMETER_LOCATION_BODY",
+            "schema": {
+              "type": "string",
+              "enum": ["approve", "reject", "defer"],
+              "description": "approve, reject ou defer."
+            },
+            "required": true
+          }
+        ],
+        "http": {
+          "baseUrlPattern": "https://alfred.example.com/voice/tools/decide",
+          "httpMethod": "POST"
+        },
+        "requirements": {
+          "httpSecurityOptions": {
+            "options": [
+              {
+                "requirements": {
+                  "voiceToken": { "headerApiKey": { "name": "X-Voice-Token" } }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "authTokens": { "voiceToken": "tokenExampleQueNaoValeNada0123456789abcdef" }
+    },
+    {
+      "temporaryTool": {
+        "modelToolName": "show_card",
+        "description": "Mostra o cartão na tela do dono.",
+        "dynamicParameters": [
+          {
+            "name": "code",
+            "location": "PARAMETER_LOCATION_BODY",
+            "schema": { "type": "integer", "minimum": 1, "description": "O código do cartão." },
+            "required": true
+          }
+        ],
+        "client": {}
+      }
+    }
+  ]
+}

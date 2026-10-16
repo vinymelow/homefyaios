@@ -9,6 +9,7 @@ import {
   ConfigError,
   DEFAULT_CHANNELS,
   DEFAULT_MAX_COMMAND_AGE_SECONDS,
+  DEFAULT_VOICE,
   describeConfig,
   LOCAL_EVOLUTION_WEBHOOK_SECRET,
   LOCAL_SESSION_SECRET,
@@ -441,6 +442,160 @@ describe('o planejador de avisos ao dono (M4, ADR-039 ponto 6; G-79)', () => {
         atrasoMaximoDoBriefing: '120 min',
       },
     });
+  });
+});
+
+describe('a voz do Jarvis (M4, ADR-040; INV-013, INV-026)', () => {
+  const KEY = ['ultravox', 'k'.repeat(30)].join('-');
+  const staging = { NODE_ENV: 'production', ALFRED_ENV: 'staging', DATABASE_URL: DB };
+  const stagingReal = { ...staging, ...stagingBits, CONNECTORS_MODE: 'real' };
+
+  it('os padrões: chamada de até 10 min, 60 s para a fala do dono e US$ 0,05 por minuto estimado', () => {
+    const { voice } = loadApiConfig({ DATABASE_URL: DB });
+    expect(voice).toEqual({
+      mode: 'fake',
+      apiKey: '',
+      apiUrl: 'https://api.ultravox.ai',
+      model: null,
+      voice: null,
+      fakeUrl: null,
+      maxCallSeconds: 600,
+      confirmSeconds: 60,
+      costPerMinuteMicros: 50_000,
+    });
+    expect(DEFAULT_VOICE).toEqual({
+      maxCallSeconds: 600,
+      confirmSeconds: 60,
+      costPerMinuteMicros: 50_000,
+    });
+  });
+
+  it('INV-013 · em desenvolvimento a Ultravox é sempre a falsa, mesmo com uma chave no ambiente (que nunca é usada)', () => {
+    const { voice } = loadApiConfig({ DATABASE_URL: DB, ULTRAVOX_API_KEY: KEY });
+    expect(voice.mode).toBe('fake');
+    expect(voice.apiKey).toBe('');
+  });
+
+  it('com conectores reais e sem chave a voz fica DESLIGADA (o resto do Jarvis funciona), sem erro de boot', () => {
+    const { voice } = loadApiConfig(stagingReal);
+    expect(voice).toMatchObject({ mode: 'off', apiKey: '', fakeUrl: null });
+    expect(loadApiConfig(production).voice.mode).toBe('off');
+  });
+
+  it('com conectores reais e a chave, a voz é real, só em https://api.ultravox.ai', () => {
+    const { voice } = loadApiConfig({ ...stagingReal, ULTRAVOX_API_KEY: KEY });
+    expect(voice).toMatchObject({
+      mode: 'real',
+      apiKey: KEY,
+      apiUrl: 'https://api.ultravox.ai',
+    });
+    expect(
+      loadApiConfig({
+        ...stagingReal,
+        ULTRAVOX_API_KEY: KEY,
+        ULTRAVOX_API_URL: 'https://api.ultravox.ai/',
+      }).voice.mode,
+    ).toBe('real');
+  });
+
+  it('a chave viaja no cabeçalho: outro destino (ou http) com conectores reais derruba o boot', () => {
+    for (const url of [
+      'https://evil.example.com',
+      'http://api.ultravox.ai',
+      'https://api.ultravox.ai/outro',
+      'https://user:pw@api.ultravox.ai',
+      'nao-e-url',
+    ]) {
+      expect(
+        problemsOf({ ...stagingReal, ULTRAVOX_API_KEY: KEY, ULTRAVOX_API_URL: url }),
+        url,
+      ).toEqual([
+        'ULTRAVOX_API_URL só aceita https://api.ultravox.ai com CONNECTORS_MODE=real (a chave de API viaja nesse destino)',
+      ]);
+    }
+  });
+
+  it('uma chave que parece incompleta é recusada', () => {
+    expect(problemsOf({ ...stagingReal, ULTRAVOX_API_KEY: 'curta' })).toEqual([
+      'ULTRAVOX_API_KEY parece incompleta (menos de 20 caracteres)',
+    ]);
+  });
+
+  it('INV-013 · ULTRAVOX_FAKE_URL só vale com conectores falsos, e só como http://host:porta', () => {
+    expect(
+      loadApiConfig({ DATABASE_URL: DB, ULTRAVOX_FAKE_URL: 'http://fake-ultravox:4030' }).voice,
+    ).toMatchObject({ mode: 'fake', fakeUrl: 'http://fake-ultravox:4030' });
+    expect(problemsOf({ ...stagingReal, ULTRAVOX_FAKE_URL: 'http://fake-ultravox:4030' })).toEqual([
+      'ULTRAVOX_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)',
+    ]);
+    expect(
+      problemsOf({
+        DATABASE_URL: DB,
+        CONNECTORS_MODE: 'record',
+        ULTRAVOX_FAKE_URL: 'http://fake-ultravox:4030',
+      }),
+    ).toEqual(['ULTRAVOX_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)']);
+    for (const bad of ['https://fake-ultravox:4030', 'http://u:p@fake:1', 'http://fake:1/x', 'x']) {
+      expect(problemsOf({ DATABASE_URL: DB, ULTRAVOX_FAKE_URL: bad }), bad).toEqual([
+        'ULTRAVOX_FAKE_URL deve ser http://host:porta, sem credencial, caminho ou parâmetros',
+      ]);
+    }
+  });
+
+  it('duração, janela da confirmação e custo estimado são configuração, com limites', () => {
+    expect(
+      loadApiConfig({
+        DATABASE_URL: DB,
+        VOICE_MAX_CALL_SECONDS: '60',
+        VOICE_CONFIRM_SECONDS: '15',
+        VOICE_COST_PER_MINUTE_MICROS: '1',
+      }).voice,
+    ).toMatchObject({ maxCallSeconds: 60, confirmSeconds: 15, costPerMinuteMicros: 1 });
+    expect(
+      loadApiConfig({
+        DATABASE_URL: DB,
+        VOICE_MAX_CALL_SECONDS: '3600',
+        VOICE_CONFIRM_SECONDS: '300',
+        VOICE_COST_PER_MINUTE_MICROS: '5000000',
+      }).voice,
+    ).toMatchObject({ maxCallSeconds: 3600, confirmSeconds: 300, costPerMinuteMicros: 5_000_000 });
+    for (const bad of ['59', '3601', '1.5', 'x']) {
+      expect(problemsOf({ DATABASE_URL: DB, VOICE_MAX_CALL_SECONDS: bad }), bad).toEqual([
+        'VOICE_MAX_CALL_SECONDS deve ser um inteiro entre 60 e 3600',
+      ]);
+    }
+    for (const bad of ['14', '301', 'x']) {
+      expect(problemsOf({ DATABASE_URL: DB, VOICE_CONFIRM_SECONDS: bad }), bad).toEqual([
+        'VOICE_CONFIRM_SECONDS deve ser um inteiro entre 15 e 300',
+      ]);
+    }
+    for (const bad of ['0', '5000001', 'x']) {
+      expect(problemsOf({ DATABASE_URL: DB, VOICE_COST_PER_MINUTE_MICROS: bad }), bad).toEqual([
+        'VOICE_COST_PER_MINUTE_MICROS deve ser um inteiro entre 1 e 5000000',
+      ]);
+    }
+  });
+
+  it('modelo e voz são opcionais e só aceitam um nome seguro', () => {
+    expect(
+      loadApiConfig({
+        DATABASE_URL: DB,
+        ULTRAVOX_MODEL: 'fixie-ai/ultravox',
+        ULTRAVOX_VOICE: 'Tanya-Portuguese',
+      }).voice,
+    ).toMatchObject({ model: 'fixie-ai/ultravox', voice: 'Tanya-Portuguese' });
+    expect(problemsOf({ DATABASE_URL: DB, ULTRAVOX_MODEL: 'a b; rm -rf' })).toEqual([
+      'ULTRAVOX_MODEL deve ter só letras, números e . _ / : - (até 100 caracteres)',
+    ]);
+  });
+
+  it('INV-008 · o resumo de partida mostra os parâmetros da voz e nunca a chave', () => {
+    const summary = JSON.stringify(
+      describeConfig(loadApiConfig({ ...stagingReal, ULTRAVOX_API_KEY: KEY })),
+    );
+    expect(summary).toContain('"modo":"real"');
+    expect(summary).toContain('duracaoMaxima');
+    expect(summary).not.toContain(KEY);
   });
 });
 
