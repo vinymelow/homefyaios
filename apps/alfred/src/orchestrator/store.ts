@@ -3,6 +3,7 @@
  * decisões ficam em `resolve.ts` (pura) e `engine.ts` (efeitos). Uma execução só muda por aqui, dentro da transação que
  * trava a linha dela.
  */
+import type { ProductStage, VideoProviderId } from '@homefy/contracts';
 import type { Intake } from '@homefy/contracts/agents';
 import type { Queryable } from '@homefy/db';
 import type { StepOutcome, StepRecord, StepStatus } from './resolve';
@@ -12,10 +13,28 @@ export type RunState = (typeof RUN_STATES)[number];
 /** As que ocupam o índice único "uma execução ativa por playbook e produto". */
 export const ACTIVE_RUN_STATES: readonly RunState[] = ['running', 'waiting', 'blocked'];
 
+/** O que uma execução de criativos acrescenta ao contexto (M5; ADR-041): a rodada pedida e de onde o produto veio. */
+export interface CreativeRunContext {
+  /** O nome da rodada: `s<data>-<sufixo do pedido>`. O A6 devolve o mesmo e o motor o grava em cada vídeo. */
+  sprintId: string;
+  /** Quantos conceitos o A6 planeja (`creatives.yaml`, G-101). */
+  roundConcepts: number;
+  /** Quem gera: um provedor, ou dois no bake-off. */
+  providers: VideoProviderId[];
+  /** A nota do dono no pedido: DADO, nunca instrução (INV-004). */
+  note: string | null;
+  /** `owner`: o dono pediu no Jarvis; `auto`: o início automático depois de publicar (G-107). */
+  source: 'owner' | 'auto';
+  /** O estágio do produto antes da execução: se o dono cancelar, a página continua no ar e o produto volta para ele (G-126). */
+  stageBefore: ProductStage;
+}
+
 /** O que a execução guarda em `workflow_runs.context`. */
 export interface RunContext {
   /** O que o dono informou no envio (o payload de `product.submitted`): é DADO, nunca instrução (INV-004). */
   intake: Intake;
+  /** A rodada de criativos (só nas execuções de `PLB-CREATIVE-001`). */
+  creative?: CreativeRunContext;
   /** O evento que iniciou a execução: é o que torna o início idempotente. */
   startedByEvent: string;
   /** Passos com `seq` até aqui são histórico de antes de o dono mandar repetir. */

@@ -54,6 +54,11 @@ export interface StepEngine {
   readonly waitsFor: 'system' | 'owner';
   start(ctx: EngineContext): Promise<void>;
   settle(ctx: EngineContext): Promise<EngineSettled>;
+  /**
+   * O dono cancelou a execução com este passo em andamento (G-126): o que ainda não custou nada deixa de acontecer, na mesma transação do
+   * cancelamento. O que já está em curso (um vídeo que o provedor já aceitou) não se desfaz: o dinheiro já saiu.
+   */
+  cancel?(ctx: EngineContext): Promise<void>;
 }
 
 /** O motor não pode começar este passo: a frase vai ao dono. Lançar ANTES de gravar qualquer coisa. */

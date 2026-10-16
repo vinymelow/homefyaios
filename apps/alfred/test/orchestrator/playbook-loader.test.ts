@@ -79,6 +79,55 @@ describe('o playbook do repositório', () => {
   });
 });
 
+describe('o playbook de criativos do repositório (M5; ADR-041 ponto 1)', () => {
+  const text = readFileSync(knowledgePath('playbooks', 'PLB-CREATIVE-001.yaml'), 'utf8');
+  const loaded = compilePlaybook(text, 'PLB-CREATIVE-001.yaml');
+
+  it('é iniciado por creatives.requested e tem teto de IA de US$ 4,00 (a soma do A6 e do A5 até três vezes cada, por causa do laço)', () => {
+    expect(loaded.definition.id).toBe('PLB-CREATIVE-001');
+    expect(loaded.definition.trigger.event).toBe('creatives.requested');
+    expect(loaded.maxCostMicros).toBe(4_000_000);
+    const registry = new PlaybookRegistry([compilePlaybook(REAL, 'PLB-SALES-001.yaml'), loaded]);
+    expect(registry.forTrigger('creatives.requested')).toBe(loaded);
+    expect(registry.forTrigger('product.submitted')?.definition.id).toBe('PLB-SALES-001');
+  });
+
+  it('brief → script_audit → produce → review → block, cada um no estágio do produto que o G-108 manda', () => {
+    expect(
+      loaded.definition.steps.map(
+        (s) => `${s.key}:${s.kind}${s.kind === 'engine' ? `(${s.engine})` : ''}:${s.stage}`,
+      ),
+    ).toEqual([
+      'brief:agent:CREATIVE_BRIEF',
+      'script_audit:agent:CREATIVE_BRIEF',
+      'produce:engine(creatives.produce):CREATIVES',
+      'review:engine(creatives.review):CREATIVE_REVIEW',
+      'block:terminal:BLOCKED',
+    ]);
+  });
+
+  it('o roteiro é auditado antes de qualquer vídeo: PASS segue, REWORK volta ao brief até duas vezes, BLOCK para', () => {
+    const audit = loaded.definition.steps.find((s) => s.key === 'script_audit');
+    expect(audit?.kind === 'agent' && audit.agent).toBe('A5');
+    expect(audit?.kind === 'agent' && audit.branches).toEqual({
+      PASS: 'produce',
+      REWORK: { goto: 'brief', max: 2, then: 'block' },
+      BLOCK: 'block',
+    });
+    // o motor de produção só roda depois do brief E do Auditor
+    const produce = loaded.definition.steps.find((s) => s.key === 'produce');
+    expect(produce?.kind === 'engine' && produce.needs).toEqual(['brief', 'script_audit']);
+  });
+
+  it('o A6 produz o brief (creative_brief) e o Auditor não produz artefato', () => {
+    const brief = loaded.definition.steps.find((s) => s.key === 'brief');
+    expect(brief?.kind === 'agent' && [brief.agent, brief.output]).toEqual([
+      'A6',
+      'creative_brief',
+    ]);
+  });
+});
+
 describe('hash do conteúdo', () => {
   it('é estável com quebras de linha do Windows e muda com qualquer edição do texto', () => {
     expect(hashPlaybookText(REAL.replace(/\n/g, '\r\n'))).toBe(hashPlaybookText(REAL));
@@ -336,7 +385,7 @@ describe('carregar a pasta', () => {
       loadPlaybooks()
         .all()
         .map((p) => p.definition.id),
-    ).toEqual(['PLB-SALES-001']);
+    ).toEqual(['PLB-CREATIVE-001', 'PLB-SALES-001']);
   });
 
   it('pasta sem playbook é erro, e um arquivo ruim derruba o conjunto com o nome do arquivo', () => {

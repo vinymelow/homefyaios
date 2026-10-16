@@ -33,6 +33,13 @@ import {
 import type { ProductStage } from '@homefy/contracts';
 import { InvariantError, uuidv7 } from '@homefy/core';
 import { getKillswitch, withTransaction, type Pool, type Queryable } from '@homefy/db';
+import type { CreativesConfig } from '../creatives/config';
+import {
+  CREATIVE_START_STAGES,
+  hasActiveCreativeRun,
+  lastIntake,
+  missingForCreatives,
+} from '../creatives/preflight';
 import { emit } from '../ledger/emit';
 import type { StoredEvent } from '../ledger/event-job';
 import { noopLogger, type Logger } from '../lib/logger';
@@ -46,6 +53,7 @@ import {
 } from './engines';
 import type { EnginePlaybookStep, LoadedPlaybook, PlaybookRegistry } from './playbook-loader';
 import { describeOutcome } from './outcome-text';
+import { insertSystemProposal } from './proposal-store';
 import { ORCHESTRATOR_QUEUES } from './queues';
 import {
   describeBlock,
@@ -90,8 +98,18 @@ export type StartResult =
   | { started: true; runId: string }
   | {
       started: false;
-      reason: 'no_playbook' | 'bad_subject' | 'already_started' | 'active_run_exists';
+      reason:
+        | 'no_playbook'
+        | 'bad_subject'
+        | 'already_started'
+        | 'active_run_exists'
+        // Criativos (M5): o produto não está num estágio que aceita uma rodada, falta o que o A6 lê ou o envio que originou o produto.
+        | 'bad_stage'
+        | 'not_ready'
+        | 'no_intake';
       runId?: string;
+      /** Em português, para o dono: o que falta (só nos recusos dos criativos). */
+      detail?: string;
     };
 
 export type ControlResult =
@@ -121,6 +139,11 @@ export interface OrchestratorOptions {
    * usa precisa estar aqui, senão o orquestrador não sobe (um fluxo de produção com defeito não pode sobrar para o meio de uma execução).
    */
   engines?: readonly StepEngine[];
+  /**
+   * Os parâmetros de `knowledge/ops/creatives.yaml` (M5): o tamanho da rodada e o início automático. Obrigatório para quem carrega um
+   * playbook disparado por `creatives.requested`.
+   */
+  creatives?: CreativesConfig;
 }
 
 /** Como o dono vê cada agente (no Pipeline e no feed). */
@@ -138,6 +161,10 @@ const AGENT_NAMES: Record<(typeof AGENT_IDS)[number], string> = {
 };
 
 const DEFAULT_PROPOSAL_TTL_SECONDS = 86_400;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** `s20261016-3fa9c1`: a data do pedido e um sufixo do evento que o criou (único por pedido, igual a cada reentrega). */
+export const sprintIdOf = (now: Date, eventId: string): string =>
+  `s${now.toISOString().slice(0, 10).replaceAll('-', '')}-${eventId.replaceAll('-', '').slice(-6)}`;
 /** Quantos passos de motor seguidos um único avanço atravessa (um motor que termina na hora leva ao seguinte na mesma transação). */
 const MAX_ENGINE_HOPS = 8;
 /** O que o dono lê no feed enquanto o motor trabalha. */
@@ -163,6 +190,7 @@ export class Orchestrator {
   readonly #clock: () => Date;
   readonly #proposalTtl: number;
   readonly #engines: EngineRegistry;
+  readonly #creatives: CreativesConfig | undefined;
 
   constructor(options: OrchestratorOptions) {
     this.#pool = options.pool;
@@ -172,6 +200,15 @@ export class Orchestrator {
     this.#clock = options.clock ?? (() => new Date());
     this.#proposalTtl = options.proposalTtlSeconds ?? DEFAULT_PROPOSAL_TTL_SECONDS;
     this.#engines = engineRegistry(options.engines ?? []);
+    this.#creatives = options.creatives;
+    if (
+      !this.#creatives &&
+      this.#playbooks.all().some((pb) => pb.definition.trigger.event === 'creatives.requested')
+    ) {
+      throw new Error(
+        'playbook de criativos sem parâmetros: passe os de knowledge/ops/creatives.yaml ao orquestrador',
+      );
+    }
     const missing = this.#playbooks
       .all()
       .flatMap((pb) =>
@@ -209,6 +246,31 @@ export class Orchestrator {
             { eventId: event.id, reason: result.reason },
             'envio não iniciou execução',
           );
+        return;
+      }
+      case 'creatives.requested': {
+        const result = await this.startFromEvent(event);
+        if (!result.started)
+          this.#log.info(
+            { eventId: event.id, reason: result.reason, detail: result.detail },
+            'pedido de criativos não iniciou execução',
+          );
+        return;
+      }
+      case 'page.published':
+        await this.#autostartCreatives(event);
+        return;
+      // O que acontece com um vídeo acorda a execução que o pediu: o motor do passo relê as linhas e diz se terminou.
+      case 'creative.ready':
+      case 'creative.checked':
+      case 'creative.audited':
+      case 'creative.reviewed':
+      case 'creative.failed': {
+        const { rows } = await this.#pool.query<{ run_id: string | null }>(
+          'SELECT run_id FROM creatives WHERE id = $1',
+          [event.subject_id],
+        );
+        if (rows[0]?.run_id) await this.advance(rows[0].run_id, event.id);
         return;
       }
       case 'agent.task.finished': {
@@ -261,23 +323,24 @@ export class Orchestrator {
 
   // --- Início ---------------------------------------------------------------------------------------------------
 
-  /** `product.submitted` → uma execução nova do playbook que tem este gatilho. Idempotente por evento. */
+  /**
+   * O evento que dispara um playbook → uma execução nova dele. Idempotente por evento. `product.submitted` abre o fluxo da página
+   * (M2); `creatives.requested` abre o dos criativos (M5), para um produto que já está no ar.
+   */
   async startFromEvent(event: StoredEvent): Promise<StartResult> {
     const pb = this.#playbooks.forTrigger(event.type);
     if (!pb) return { started: false, reason: 'no_playbook' };
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event.subject_id)) {
-      return { started: false, reason: 'bad_subject' };
-    }
-    const intake = Intake.parse(event.payload);
+    if (!UUID_PATTERN.test(event.subject_id)) return { started: false, reason: 'bad_subject' };
+    return event.type === 'creatives.requested'
+      ? this.#startCreatives(event, pb)
+      : this.#startSales(event, pb);
+  }
 
+  async #startSales(event: StoredEvent, pb: LoadedPlaybook): Promise<StartResult> {
+    const intake = Intake.parse(event.payload);
     return withTransaction(this.#pool, async (tx) => {
-      const prior = await tx.query<{ id: string }>(
-        `SELECT id FROM workflow_runs WHERE context ->> 'startedByEvent' = $1`,
-        [event.id],
-      );
-      if (prior.rows[0]) {
-        return { started: false, reason: 'already_started', runId: prior.rows[0].id } as const;
-      }
+      const prior = await this.#priorRun(tx, event);
+      if (prior) return prior;
       const product = await tx.query<{ id: string }>('SELECT id FROM products WHERE id = $1', [
         event.subject_id,
       ]);
@@ -285,37 +348,154 @@ export class Orchestrator {
         // O envio grava o produto e o evento na mesma transação: produto ausente é defeito, e o job tenta de novo.
         throw new InvariantError(`o produto ${event.subject_id} do envio ${event.id} não existe`);
       }
+      return this.#openRun(tx, event, pb, { intake, startedByEvent: event.id }, 'INTAKE');
+    });
+  }
 
-      const runId = uuidv7();
-      const context: RunContext = { intake, startedByEvent: event.id };
-      const inserted = await tx.query<{ id: string }>(
-        `INSERT INTO workflow_runs
-           (id, playbook_id, playbook_version, playbook_hash, subject_type, subject_id, state, context,
-            correlation_id, sla_due_at)
-         VALUES ($1, $2, $3, $4, 'product', $5, 'running', $6::jsonb, $7, now() + make_interval(mins => $8))
-         ON CONFLICT DO NOTHING RETURNING id`,
-        [
-          runId,
-          pb.definition.id,
-          pb.definition.version,
-          pb.hash,
-          event.subject_id,
-          JSON.stringify(context),
-          event.correlation_id,
-          pb.definition.sla_minutes,
-        ],
+  /**
+   * Um pedido de criativos só abre execução para um produto que a página já pôs no ar, que tem o que o A6 lê (Intel Brief e copy
+   * auditada) e que veio de um envio (o job do agente leva o `intake`). Recusar aqui custa nada; o Jarvis dá a mesma resposta ANTES de
+   * emitir o evento (`POST /api/products/:id/creatives`), então este é o segundo portão, não o primeiro.
+   */
+  async #startCreatives(event: StoredEvent, pb: LoadedPlaybook): Promise<StartResult> {
+    const config = this.#creatives;
+    if (!config) {
+      throw new InvariantError('o orquestrador não recebeu os parâmetros de criativos');
+    }
+    const request = parsePayload('creatives.requested', event.payload);
+    return withTransaction(this.#pool, async (tx) => {
+      const prior = await this.#priorRun(tx, event);
+      if (prior) return prior;
+      const product = await tx.query<{ stage: ProductStage }>(
+        'SELECT stage FROM products WHERE id = $1 FOR UPDATE',
+        [event.subject_id],
       );
-      // O índice único "uma execução ativa por playbook e produto" recusou: já há uma andando para este produto.
-      if (!inserted.rows[0]) return { started: false, reason: 'active_run_exists' } as const;
+      const stage = product.rows[0]?.stage;
+      if (!stage) {
+        throw new InvariantError(`o produto ${event.subject_id} do pedido ${event.id} não existe`);
+      }
+      // Uma rodada que anda (ou parou à espera do dono) já mudou o estágio do produto: a resposta certa é "já há uma", não "estágio errado" (G-125).
+      if (await hasActiveCreativeRun(tx, event.subject_id)) {
+        return { started: false, reason: 'active_run_exists' } as const;
+      }
+      if (!CREATIVE_START_STAGES.includes(stage)) {
+        return {
+          started: false,
+          reason: 'bad_stage',
+          detail: `O produto está em ${stage}: criativos só depois de a página estar no ar.`,
+        } as const;
+      }
+      const intake = await lastIntake(tx, event.subject_id);
+      if (!intake) {
+        return {
+          started: false,
+          reason: 'no_intake',
+          detail:
+            'Este produto não passou pelo envio do Alfred: não há o que o Diretor de Criação ler.',
+        } as const;
+      }
+      const missing = await missingForCreatives(tx, event.subject_id);
+      if (missing) return { started: false, reason: 'not_ready', detail: missing } as const;
 
-      const run = (await lockRun(tx, runId)) as RunRow;
-      await this.#setStage(tx, run, 'INTAKE', `playbook ${pb.definition.id} iniciado`, event.id);
-      await this.#step(tx, run, pb, event.id);
-      this.#log.info(
-        { runId, playbook: pb.definition.id, productId: event.subject_id },
-        'execução iniciada',
+      const context: RunContext = {
+        intake,
+        startedByEvent: event.id,
+        creative: {
+          sprintId: sprintIdOf(this.#clock(), event.id),
+          roundConcepts: config.round.concepts,
+          providers: request.providers,
+          note: request.note,
+          source: request.source,
+          stageBefore: stage,
+        },
+      };
+      // O estágio muda com o primeiro passo (CREATIVE_BRIEF): o produto não volta a INTAKE só porque uma rodada começou.
+      return this.#openRun(tx, event, pb, context, null);
+    });
+  }
+
+  async #priorRun(tx: Tx, event: StoredEvent): Promise<StartResult | null> {
+    const prior = await tx.query<{ id: string }>(
+      `SELECT id FROM workflow_runs WHERE context ->> 'startedByEvent' = $1`,
+      [event.id],
+    );
+    return prior.rows[0]
+      ? { started: false, reason: 'already_started', runId: prior.rows[0].id }
+      : null;
+  }
+
+  /** Cria a execução, trava a linha e dá o primeiro passo. `initialStage`: o estágio com que o fluxo começa, se ele muda o produto. */
+  async #openRun(
+    tx: Tx,
+    event: StoredEvent,
+    pb: LoadedPlaybook,
+    context: RunContext,
+    initialStage: ProductStage | null,
+  ): Promise<StartResult> {
+    const runId = uuidv7();
+    const inserted = await tx.query<{ id: string }>(
+      `INSERT INTO workflow_runs
+         (id, playbook_id, playbook_version, playbook_hash, subject_type, subject_id, state, context,
+          correlation_id, sla_due_at)
+       VALUES ($1, $2, $3, $4, 'product', $5, 'running', $6::jsonb, $7, now() + make_interval(mins => $8))
+       ON CONFLICT DO NOTHING RETURNING id`,
+      [
+        runId,
+        pb.definition.id,
+        pb.definition.version,
+        pb.hash,
+        event.subject_id,
+        JSON.stringify(context),
+        event.correlation_id,
+        pb.definition.sla_minutes,
+      ],
+    );
+    // O índice único "uma execução ativa por playbook e produto" recusou: já há uma andando para este produto.
+    if (!inserted.rows[0]) return { started: false, reason: 'active_run_exists' };
+
+    const run = (await lockRun(tx, runId)) as RunRow;
+    if (initialStage) {
+      await this.#setStage(
+        tx,
+        run,
+        initialStage,
+        `playbook ${pb.definition.id} iniciado`,
+        event.id,
       );
-      return { started: true, runId } as const;
+    }
+    await this.#step(tx, run, pb, event.id);
+    this.#log.info(
+      { runId, playbook: pb.definition.id, productId: event.subject_id },
+      'execução iniciada',
+    );
+    return { started: true, runId };
+  }
+
+  /**
+   * `page.published` + `autostart_after_publish` ligado → o orquestrador pede a rodada pelo dono (G-107, G-128). Desligado (o padrão), nada
+   * acontece. O produto só chega a PUBLISHED quando o orquestrador processa o `action.succeeded` da mesma publicação; se este evento
+   * chegar antes, o erro faz o job tentar de novo (a fila do orquestrador repete), em vez de perder o início.
+   */
+  async #autostartCreatives(event: StoredEvent): Promise<void> {
+    const config = this.#creatives;
+    if (!config?.autostart_after_publish) return;
+    const { rows } = await this.#pool.query<{ stage: ProductStage }>(
+      'SELECT stage FROM products WHERE id = $1',
+      [event.subject_id],
+    );
+    if (rows[0]?.stage !== 'PUBLISHED') {
+      throw new Error(
+        `o produto ${event.subject_id} ainda não está em PUBLISHED (${rows[0]?.stage ?? 'inexistente'}): o início automático dos criativos espera`,
+      );
+    }
+    await emit(this.#pool, {
+      type: 'creatives.requested',
+      subject: { type: 'product', id: event.subject_id },
+      actor: 'system',
+      payload: { source: 'auto', providers: [config.default_provider], note: null },
+      correlationId: event.correlation_id,
+      causationId: event.id,
+      idempotencyKey: `creatives-autostart:${event.id}`,
     });
   }
 
@@ -718,29 +898,16 @@ export class Orchestrator {
         `proposta ${built.action} aguardando a política (passo "${step.key}")`,
         cause,
       );
-      await tx.query(
-        `INSERT INTO proposals
-           (id, run_id, agent_task_id, proposed_by, action_type, target, payload, rationale, risk,
-            money_at_risk_cents, expires_at)
-         VALUES ($1, $2, NULL, 'system', $3, $4::jsonb, $5::jsonb, $6, $7, $8,
-                 now() + make_interval(secs => $9))`,
-        [
-          proposalId,
-          run.id,
-          built.action,
-          JSON.stringify(built.target),
-          JSON.stringify(built.payload),
-          built.rationale,
-          built.risk,
-          built.moneyAtRiskCents,
-          this.#proposalTtl,
-        ],
-      );
-      await emit(tx, {
-        type: 'proposal.created',
-        subject: { type: 'proposal', id: proposalId },
-        actor: 'system',
-        payload: { proposalId, actionType: built.action, risk: built.risk },
+      await insertSystemProposal(tx, {
+        id: proposalId,
+        runId: run.id,
+        actionType: built.action,
+        target: built.target,
+        payload: built.payload,
+        rationale: built.rationale,
+        risk: built.risk,
+        moneyAtRiskCents: built.moneyAtRiskCents,
+        ttlSeconds: this.#proposalTtl,
         correlationId: run.correlationId,
         causationId: cause ?? null,
       });
@@ -883,6 +1050,14 @@ export class Orchestrator {
       inputs: await this.#inputsFor(tx, run.id, step.needs),
       retryNote: decision.retryNote,
       reworkOfTask,
+      creativeRound: run.context.creative
+        ? {
+            sprintId: run.context.creative.sprintId,
+            roundConcepts: run.context.creative.roundConcepts,
+            providers: run.context.creative.providers,
+            note: run.context.creative.note,
+          }
+        : null,
     });
     await this.#jobs.send(ORCHESTRATOR_QUEUES.agents, job, {
       tx,
@@ -1073,7 +1248,7 @@ export class Orchestrator {
         if (run.state !== 'running' && run.state !== 'waiting' && run.state !== 'blocked') {
           return refuse('not_active', run.correlationId);
         }
-        await this.#cancel(tx, run, note, event.id);
+        await this.#cancel(tx, run, pb, note, event.id);
         return resolve({ applied: true, command }, run.correlationId);
       }
 
@@ -1102,10 +1277,23 @@ export class Orchestrator {
     });
   }
 
-  async #cancel(tx: Tx, run: RunRow, note: string, eventId: string): Promise<void> {
+  async #cancel(
+    tx: Tx,
+    run: RunRow,
+    pb: LoadedPlaybook,
+    note: string,
+    eventId: string,
+  ): Promise<void> {
     // O que ainda estava em andamento não vai terminar: o histórico não pode deixar passo "rodando" numa execução cancelada.
     for (const step of await loadSteps(tx, run.id)) {
       if (step.status === 'queued' || step.status === 'running' || step.status === 'waiting') {
+        // Um motor desfaz o que ainda não custou nada (um vídeo que o provedor não aceitou) antes de o passo fechar.
+        const def = pb.definition.steps[pb.index.get(step.key) ?? -1];
+        if (def?.kind === 'engine') {
+          await this.#engineFor(def.engine).cancel?.(
+            await this.#engineContext(tx, run, step, def, eventId),
+          );
+        }
         const message = 'execução cancelada pelo dono';
         await closeStep(tx, step.id, {
           status: 'failed',
@@ -1120,10 +1308,11 @@ export class Orchestrator {
       blockReason: run.blockReason,
       context: { ...run.context, cancelled: { note, eventId } },
     });
+    // Uma rodada de criativos cancelada devolve o produto ao estágio de antes: a página continua no ar, nada de BLOCKED por isso (G-126).
     await this.#setStage(
       tx,
       run,
-      'BLOCKED',
+      run.context.creative?.stageBefore ?? 'BLOCKED',
       `execução cancelada por você${note ? `: ${note}` : ''}`,
       eventId,
     );

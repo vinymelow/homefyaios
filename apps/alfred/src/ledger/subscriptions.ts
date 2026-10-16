@@ -2,7 +2,8 @@
  * Quem recebe cada tipo de evento (IMPLEMENTATION.md §6.1, passo 4). O despachante cria um job por assinante.
  * Cada milestone registra os seus consumidores aqui: no M0 não havia nenhum; o M1 acrescenta o sincronizador de catálogo; o
  * M2, o orquestrador (anda as execuções) e o motor de políticas (avalia as propostas); o M3, o executor (escreve o que foi
- * liberado, ADR-036) e o orquestrador também escuta o que o executor faz; o M4, os canais com o dono (ADR-039).
+ * liberado, ADR-036) e o orquestrador também escuta o que o executor faz; o M4, os canais com o dono (ADR-039); o M5, o orquestrador
+ * também escuta o pedido de criativos e o que acontece com cada vídeo (ADR-041).
  */
 import { EVENT_TYPES, type EventType } from '@homefy/contracts';
 import { CHANNEL_QUEUES } from '../channels/queues';
@@ -76,4 +77,14 @@ export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   'limit.breached': [channelsOutbound],
   'health.degraded': [channelsOutbound],
   'health.recovered': [channelsOutbound],
+  // M5: o pedido de criativos abre a execução de `PLB-CREATIVE-001` (ADR-041 ponto 1), e tudo o que acontece com um vídeo acorda a
+  // execução que o pediu: o motor do passo relê as linhas de `creatives` e diz se terminou. `page.published` só faz algo com
+  // `autostart_after_publish` ligado (G-107). O motor de checagens e o Auditor de cada vídeo chegam com o T-509.
+  'creatives.requested': [orchestrator],
+  'page.published': [orchestrator],
+  'creative.ready': [orchestrator],
+  'creative.checked': [orchestrator],
+  'creative.audited': [orchestrator],
+  'creative.reviewed': [orchestrator],
+  'creative.failed': [orchestrator],
 });

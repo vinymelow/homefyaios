@@ -44,6 +44,8 @@ export interface TestApp {
 export interface TestAppOptions {
   /** Variáveis de ambiente a mais (ou a sobrescrever) sobre o ambiente local de teste. */
   env?: Record<string, string>;
+  /** Campos da configuração já carregada a trocar (por exemplo, o modo dos conectores, que `env` não troca sem as credenciais reais). */
+  config?: Partial<ApiConfig>;
   /** Banco já existente (para compartilhar entre aplicações do mesmo teste). Padrão: cria um novo. */
   db?: TestDatabase;
   extra?: Pick<
@@ -60,6 +62,8 @@ export interface TestAppOptions {
     | 'ultravox'
     | 'channelLimits'
     | 'voiceToolsLimiter'
+    | 'creatives'
+    | 'videoProviders'
   >;
 }
 
@@ -67,12 +71,15 @@ export const TEST_ORIGIN = 'http://localhost:3000';
 
 export async function createTestApp(options: TestAppOptions = {}): Promise<TestApp> {
   const db = options.db ?? (await createTestDatabase());
-  const config = loadApiConfig({
-    NODE_ENV: 'test',
-    DATABASE_URL: db.url('api_rw'),
-    LOG_LEVEL: 'debug',
-    ...options.env,
-  });
+  const config: ApiConfig = {
+    ...loadApiConfig({
+      NODE_ENV: 'test',
+      DATABASE_URL: db.url('api_rw'),
+      LOG_LEVEL: 'debug',
+      ...options.env,
+    }),
+    ...options.config,
+  };
   const log = memoryLog();
   const logger = createLogger({
     level: config.logLevel,

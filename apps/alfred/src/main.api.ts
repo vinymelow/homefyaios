@@ -24,6 +24,7 @@ import { createScrubber } from './lib/redact';
 import { installShutdown } from './lib/shutdown';
 import { ORCHESTRATOR_QUEUES } from './orchestrator/queues';
 import { PolicyEngine } from './policy/engine';
+import { loadCreativesConfig } from './creatives/config';
 import { loadVideoProviders } from './creatives/video-providers';
 import { loadPolicyConfig } from './policy/loader';
 import { PolicySweeper } from './policy/sweeper';
@@ -58,13 +59,17 @@ async function main(): Promise<void> {
   }
 
   // --- Motor de políticas (E3; M2): decide cada proposta e vence o que ninguém respondeu --------------------
+  // A política vem primeiro: é o arquivo que o dono mais edita, então é o erro que ele precisa ler antes dos outros (INV-011).
+  const policyConfig = loadPolicyConfig(); // política inválida impede o boot, com a lista dos problemas
+  const videoProviders = loadVideoProviders(); // idem, com a lista dos problemas
+  const creatives = loadCreativesConfig(); // idem (M5): o provedor padrão do pedido de criativos
   const engine = new PolicyEngine({
     pool,
-    config: loadPolicyConfig(), // política inválida impede o boot, com a lista dos problemas
+    config: policyConfig,
     logger,
     deferHours: config.policy.deferHours,
     strongAboveCents: config.policy.strongAboveCents,
-    videoProviders: loadVideoProviders(), // arquivo inválido impede o boot, com a lista dos problemas
+    videoProviders,
     ownerTimeZone: config.timeZones.operator,
   });
   const queue = new PgBossQueue({ pool, logger });
@@ -129,6 +134,8 @@ async function main(): Promise<void> {
     pool,
     logger,
     engine,
+    creatives,
+    videoProviders,
     channelLimits: limits,
     // A rota de teste do briefing (G-90) existe só com ALLOW_TEST_INJECTION=1 (INV-017); o servidor a registra ou não.
     briefing: (kind: BriefingKind, day?: string) =>

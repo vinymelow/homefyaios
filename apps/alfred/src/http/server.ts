@@ -12,7 +12,8 @@ import { loadChannelLimits, type ChannelLimits } from '../channels/limits';
 import type { VoiceSessionDeps } from '../channels/voice/session';
 import type { ApiConfig } from '../config';
 import { createUltravoxFor, type UltravoxClient } from '../connectors/ultravox';
-import { loadVideoProviders } from '../creatives/video-providers';
+import { loadCreativesConfig, type CreativesConfig } from '../creatives/config';
+import { loadVideoProviders, type VideoProviderCatalog } from '../creatives/video-providers';
 import { PolicyEngine } from '../policy/engine';
 import { loadPolicyConfig } from '../policy/loader';
 import { EventHub } from '../stream/hub';
@@ -24,6 +25,7 @@ import { createRateLimiter, type RateLimiter } from './rate-limit';
 import { registerActionRoutes } from './routes/actions';
 import { registerApprovalRoutes } from './routes/approvals';
 import { registerAuthRoutes } from './routes/auth';
+import { registerCreativeRoutes } from './routes/creatives';
 import { registerEvolutionWebhookRoutes } from './routes/evolution-webhooks';
 import { registerKillswitchRoutes } from './routes/killswitch';
 import { registerLimitRoutes } from './routes/limits';
@@ -75,6 +77,10 @@ export interface ServerDeps {
   channelLimits?: ChannelLimits;
   /** O "agora" da conferência de idade das mensagens do WhatsApp e das contas da voz. Os testes o fixam. */
   clock?: () => Date;
+  /** `knowledge/ops/creatives.yaml` (M5): o provedor padrão do pedido de criativos. O processo passa o que carregou no boot. */
+  creatives?: CreativesConfig;
+  /** `knowledge/ops/video-providers.yaml` (M5): a licença e as durações de cada provedor. O processo passa o que carregou no boot. */
+  videoProviders?: VideoProviderCatalog;
   /**
    * Monta e enfileira o briefing AGORA (`POST /api/test/briefing`, G-90). O processo (`main.api.ts`) o liga; a rota só é registrada
    * com `ALLOW_TEST_INJECTION=1` (INV-017).
@@ -125,6 +131,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   app.decorateRequest('auth', null);
   registerCsrfGuard(app, deps.config.jarvisOrigin);
 
+  const videoProviders = deps.videoProviders ?? loadVideoProviders();
+  const creatives = deps.creatives ?? loadCreativesConfig();
   const engine =
     deps.engine ??
     new PolicyEngine({
@@ -133,7 +141,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       logger: deps.logger,
       deferHours: deps.config.policy.deferHours,
       strongAboveCents: deps.config.policy.strongAboveCents,
-      videoProviders: loadVideoProviders(),
+      videoProviders,
       ownerTimeZone: deps.config.timeZones.operator,
     });
 
@@ -229,6 +237,12 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       registerApprovalRoutes(api, { pool: deps.pool, engine });
       registerVoiceRoutes(api, { pool: deps.pool, session: voiceSession });
       registerRunRoutes(api, { pool: deps.pool });
+      registerCreativeRoutes(api, {
+        pool: deps.pool,
+        creatives,
+        videoProviders,
+        fakeConnectors: deps.config.connectorsMode === 'fake',
+      });
       streams = registerStreamRoutes(api, {
         pool: deps.pool,
         hub,

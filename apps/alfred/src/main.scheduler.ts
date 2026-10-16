@@ -4,7 +4,8 @@
  *  - SUPERVISIONA a fila (expira, arquiva e limpa jobs). Só um processo faz isto;
  *  - (M1) SINCRONIZA o catálogo da Shopify: a carga inicial, os webhooks de produto e de estoque e a reconciliação
  *    noturna, com o token de LEITURA. Nunca recebe uma variável terminada em `_WRITE` (INV-001);
- *  - (M2) ORQUESTRA o Product Engine (ADR-033): anda as execuções dos playbooks, sem LLM e sem token externo;
+ *  - (M2) ORQUESTRA o Product Engine (ADR-033): anda as execuções dos playbooks, sem LLM e sem token externo; (M5) inclui os motores
+ *    determinísticos do fluxo de criativos (ADR-041), que gravam os vídeos e as propostas na transação do passo;
  *  - (M4) MARCA a hora dos briefings do dono (08:30 e 20:00 no fuso dele): só enfileira `channels.briefing`; quem compõe e grava na
  *    caixa de saída é o `alfred-api` (ADR-039, G-76). O scheduler não ganha privilégio nenhum sobre as mensagens.
  * Conecta como `scheduler_rw`, que escreve só as colunas de espelho do catálogo, as execuções e o estágio do produto.
@@ -14,6 +15,9 @@ import { briefingSchedules } from './channels/briefing';
 import { loadChannelLimits } from './channels/limits';
 import { ConfigError, loadSchedulerConfig } from './config';
 import { createShopifyReaderFor } from './connectors/shopify';
+import { loadCreativesConfig } from './creatives/config';
+import { createCreativeEngines } from './creatives/engines';
+import { loadVideoProviders } from './creatives/video-providers';
 import { ensureInitialSync } from './jobs/catalog/boot';
 import { CATALOG_QUEUES } from './jobs/catalog/queues';
 import { CatalogSync } from './jobs/catalog/sync';
@@ -103,12 +107,17 @@ async function main(): Promise<void> {
 
   // --- Product Engine (M2): o orquestrador anda as execuções dos playbooks (T-201, T-202) ----------
   const playbooks = loadPlaybooks(); // playbook inválido impede o boot, com a lista dos problemas
+  // Criativos (M5): os parâmetros e os provedores são lidos no boot (arquivo inválido impede subir, como o playbook); os motores
+  // `creatives.produce` e `creatives.review` rodam aqui, sem modelo e sem credencial (ADR-041 ponto 2).
+  const creativesConfig = loadCreativesConfig();
   const orchestrator = new Orchestrator({
     pool,
     jobs: queue,
     playbooks,
     logger,
     proposalTtlSeconds: config.orchestrator.proposalTtlHours * 3600,
+    creatives: creativesConfig,
+    engines: createCreativeEngines({ providers: loadVideoProviders(), config: creativesConfig }),
   });
   await orchestrator.register(); // grava a versão (hash) de cada playbook: execução antiga segue com o dela
   await registerOrchestratorWorkers({ jobs: queue, db: pool, orchestrator, logger });

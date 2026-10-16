@@ -1,0 +1,48 @@
+# Da página no ar a um banco de vídeos curtos, verdadeiros e rotulados, prontos para o teste de anúncios (ADR-041; IMPLEMENTATION.md §10.6).
+# É um playbook PRÓPRIO, iniciado por `creatives.requested` (o dono pede no Jarvis; o início automático depois de publicar existe, mas vem
+# desligado em knowledge/ops/creatives.yaml, G-107). Não estende o PLB-SALES-001: ele termina em PUBLISHED, e fazê-lo seguir gastaria em
+# A6 e em vídeo toda vez que uma página sobe. Este arquivo é validado no boot, como o outro (passo, agente ou motor que não existe,
+# ciclo sem limite e tipo de passo não suportado impedem o Alfred de subir). O hash do conteúdo é gravado em cada execução.
+#
+# brief         o Diretor de Criação (A6) planeja a rodada: conceitos distintos, três ganchos de tipos diferentes, roteiro com tempo
+# script_audit  o Auditor (A5) lê o ROTEIRO antes de se gastar um centavo de vídeo; REWORK volta ao brief até 2 vezes
+# produce       motor: uma linha de `creatives` e uma proposta `video.generate` por vídeo; espera a produção (o dono não decide cada um:
+#               os três tetos de IA e vídeo, definidos por ele, são a autorização do gasto; sem eles o motor recusa e nada é gasto)
+# review        motor: espera a revisão do dono (checagens, Auditor e amostragem já rodaram); fecha em AD_TEST_READY se há aprovados
+#               o bastante, senão o produto fica em CREATIVE_REVIEW e a frase diz quantos faltam (G-108)
+id: PLB-CREATIVE-001
+version: 1.0.0
+subject: product
+trigger: { event: creatives.requested }
+sla_minutes: 240 # a produção espera os provedores (minutos por clipe); a revisão do dono não conta (o passo espera por ele)
+max_cost_usd: 4.00 # teto de IA do fluxo (A6 e A5 até três vezes cada, por causa do laço); o dinheiro do VÍDEO é dos três tetos do dono
+steps:
+  - key: brief
+    kind: agent
+    agent: A6
+    stage: CREATIVE_BRIEF
+    output: creative_brief
+    on: { invalid_output: retry_once, budget_exceeded: block, error: retry }
+  - key: script_audit
+    kind: agent
+    agent: A5
+    stage: CREATIVE_BRIEF
+    needs: [brief]
+    branches:
+      PASS: produce
+      REWORK: { goto: brief, max: 2, then: block }
+      BLOCK: block
+  - key: produce
+    kind: engine
+    engine: creatives.produce
+    stage: CREATIVES
+    needs: [brief, script_audit]
+  - key: review
+    kind: engine
+    engine: creatives.review
+    stage: CREATIVE_REVIEW
+    needs: [produce]
+  - key: block
+    kind: terminal
+    stage: BLOCKED
+    notify: operator

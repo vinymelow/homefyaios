@@ -1,0 +1,57 @@
+# Parameters of the creative pipeline (M5; ADR-041 points 1, 7, 9 and 11; RECONCILIATION G-101, G-107, G-108, G-109).
+# Read at boot by alfred-scheduler and alfred-api. An invalid or incomplete file stops the process, with the full list of problems
+# (same rule as channels.yaml and video-providers.yaml). No agent cites this file, on purpose: changing a file an agent cites forces a
+# new evaluation of that agent (G-31).
+#
+# Money is NOT here. The three caps that authorize video spend (ai.video_max_cents, ai.daily_cap_cents, ai.cost_per_product_cap_micros)
+# live in the `limits` table and only the owner sets them, with the passkey (pending item P8): without them no video is generated.
+version: 1
+
+# How big the first round of a product is (G-101, Q-13a). Blueprint 8.2: 5 angles x 3 hooks = 15 videos per product; the Creative Director
+# sheet and the Manual say 3 concepts for a new product. The A6 receives this number in the task input (creativeRound.roundConcepts).
+round:
+  concepts: 5 # 2 to 5
+  hooks_per_concept: 3 # the CreativeBrief contract requires exactly 3 hooks of different types per concept
+
+# Start a round right after page.published, without the owner asking (Specification 14.1). OFF until M5 is accepted on real accounts:
+# the owner asks for the round in Jarvis (G-107, Q-13c). Turning it on is editing this reviewed file.
+autostart_after_publish: false
+
+# The provider used when a request names none (video-providers.yaml has the price, the limits and the license of each one).
+default_provider: kling # kling or veo; the fake provider only exists with fake connectors and is never the default
+
+# A round ends in AD_TEST_READY only with at least this many approved videos; with fewer the product stays in CREATIVE_REVIEW and the
+# run finishes saying how many are missing (G-108). Nothing is approved by omission (INV-011).
+min_approved_for_test: 3
+
+video:
+  # How long a video request waits for the policy, the owner's card (when POL-VIDEO-001 asks for one) and the executor before it expires.
+  proposal_ttl_hours: 48
+
+# Thresholds of the automatic checks (creatives/checks.ts, T-509). Each check records pass, fail or unknown with the reason; only "pass"
+# in all of them counts as "passed the checks" (the 70% bar of the milestone).
+checks:
+  # CK-FORMAT: an MP4 container with a video track of one of these codecs (the sample entry type the probe reads).
+  video_codecs: [avc1]
+  # CK-ASPECT: the displayed picture is 9:16 within this tolerance (Blueprint 8.2: ad video is vertical).
+  aspect:
+    width: 9
+    height: 16
+    tolerance_pct: 2
+  # CK-DURATION: inside the provider's minimum and maximum, and close to the length the brief asked for.
+  duration:
+    tolerance_seconds: 1.5
+  # CK-SIZE: a file outside this range is not a usable clip.
+  size:
+    min_bytes: 50000
+    max_bytes: 104857600
+  # CK-AUDIO: an audio track when the brief asks for a voice.
+  audio:
+    required_when_voice: true
+
+# Who reviews what (G-109): a pure function of the creative, the history and these numbers (creatives/review.ts, T-509).
+sampling:
+  first_per_category: 20 # the first N videos that passed the checks and the Auditor in a category go ALL to the owner
+  sample_pct: 20 # afterwards, this percentage by a deterministic hash of the creative id (never Math.random)
+  escalate_if_rejected_pct: 25 # if more than this share of the last reviews of the category were rejections, back to 100%
+  escalate_window: 10 # how many reviews that rate looks at

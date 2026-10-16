@@ -13,6 +13,7 @@ import { loadPlaybooks } from '../../src/orchestrator/playbook-loader';
 import {
   INTAKE,
   agentJobs,
+  creativeKit,
   createRig,
   eventsOf,
   finishStep,
@@ -294,6 +295,7 @@ describe('dois workers não criam passo duplicado (§7.3, T-202)', () => {
       pool: rig.db.pool('scheduler_rw'),
       jobs: rig.queue,
       playbooks: loadPlaybooks(),
+      ...creativeKit(),
     });
     const results = await Promise.all([
       rig.orchestrator.advance(runId),
@@ -992,7 +994,13 @@ describe('mudar o playbook nunca altera uma execução em andamento (G-25)', () 
     const v2 = playbookVariant((t) => t.replace('max_cost_usd: 3.00', 'max_cost_usd: 0.01'));
     const restarted = new Orchestrator({ pool: rig.pool, jobs: rig.queue, playbooks: v2 });
     await restarted.register();
-    expect(await count('SELECT count(*) AS n FROM playbook_versions')).toBe(2);
+    // a v1 do fluxo da página, a v1 do fluxo de criativos (o rig registra os dois) e a v2 da página
+    expect(await count('SELECT count(*) AS n FROM playbook_versions')).toBe(3);
+    expect(
+      await count(
+        `SELECT count(*) AS n FROM playbook_versions WHERE playbook_id = 'PLB-SALES-001'`,
+      ),
+    ).toBe(2);
 
     await runAgent(rig, runId, { cost: 500_000 }); // com a v2 isto estouraria o teto; com a v1 (a da execução) não
     expect(await restarted.advance(runId)).toMatchObject({

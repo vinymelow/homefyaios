@@ -24,7 +24,7 @@ describe('assinaturas', () => {
     expect(queuesOf(subs)).toEqual(['q.a', 'q.b']);
   });
 
-  it('no M4 os consumidores são o catálogo (M1), o orquestrador, o motor de políticas (M2), o executor (M3) e a entrada do WhatsApp', () => {
+  it('os consumidores são o catálogo (M1), o orquestrador, o motor de políticas (M2), o executor (M3) e os canais do WhatsApp (M4); o M5 só acrescenta eventos ao orquestrador', () => {
     expect(queuesOf(SUBSCRIPTIONS)).toEqual([
       'catalog.inventory.sync',
       'catalog.product.sync',
@@ -46,11 +46,18 @@ describe('assinaturas', () => {
       'approval.decided',
       'approval.expired',
       'approval.requested',
+      'creative.audited',
+      'creative.checked',
+      'creative.failed',
+      'creative.ready',
+      'creative.reviewed',
+      'creatives.requested',
       'health.degraded',
       'health.recovered',
       'killswitch.changed',
       'limit.breached',
       'message.received',
+      'page.published',
       'policy.decided',
       'product.submitted',
       'proposal.created',
@@ -75,6 +82,14 @@ describe('assinaturas', () => {
       'action.succeeded',
       'action.failed',
       'action.rolled_back',
+      // M5 (ADR-041): o pedido de criativos, o início automático depois de publicar e tudo o que acontece com um vídeo.
+      'creatives.requested',
+      'page.published',
+      'creative.ready',
+      'creative.checked',
+      'creative.audited',
+      'creative.reviewed',
+      'creative.failed',
     ] as const) {
       expect(orchestrator(type), type).toBe(true);
     }

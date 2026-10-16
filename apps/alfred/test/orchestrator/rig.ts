@@ -9,6 +9,9 @@ import { AGENT_OUTPUTS, AgentJob } from '@homefy/contracts/agents';
 import { uuidv7 } from '@homefy/core';
 import { createPool, installQueueSchema, type Pool } from '@homefy/db';
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
+import { loadCreativesConfig, type CreativesConfig } from '../../src/creatives/config';
+import { createCreativeEngines } from '../../src/creatives/engines';
+import { loadVideoProviders } from '../../src/creatives/video-providers';
 import { emit } from '../../src/ledger/emit';
 import { loadEvent, type StoredEvent } from '../../src/ledger/event-job';
 import { PgBossQueue } from '../../src/lib/queue';
@@ -39,9 +42,26 @@ export interface Rig {
   close(): Promise<void>;
 }
 
+/**
+ * Os parâmetros de `creatives.yaml` e os motores do fluxo de criativos (M5): todo orquestrador que carrega `loadPlaybooks()` precisa
+ * deles, senão o boot recusa (um fluxo de produção com defeito não pode sobrar para o meio de uma execução).
+ */
+export function creativeKit(config: CreativesConfig = loadCreativesConfig()): {
+  creatives: CreativesConfig;
+  engines: ReturnType<typeof createCreativeEngines>;
+} {
+  return {
+    creatives: config,
+    engines: createCreativeEngines({ providers: loadVideoProviders(), config }),
+  };
+}
+
 export async function createRig(
   options: Partial<
-    Pick<OrchestratorOptions, 'clock' | 'proposalTtlSeconds' | 'playbooks' | 'engines'>
+    Pick<
+      OrchestratorOptions,
+      'clock' | 'proposalTtlSeconds' | 'playbooks' | 'engines' | 'creatives'
+    >
   > = {},
 ): Promise<Rig> {
   const db = await createTestDatabase();
@@ -50,6 +70,8 @@ export async function createRig(
   const queue = new PgBossQueue({ pool });
   await queue.start();
   const log = captureLogger();
+  const defaults = creativeKit(options.creatives);
+  const kit = { creatives: defaults.creatives, engines: options.engines ?? defaults.engines };
   const orchestrator = new Orchestrator({
     pool,
     jobs: queue,
@@ -57,7 +79,7 @@ export async function createRig(
     logger: log,
     ...(options.clock ? { clock: options.clock } : {}),
     ...(options.proposalTtlSeconds ? { proposalTtlSeconds: options.proposalTtlSeconds } : {}),
-    ...(options.engines ? { engines: options.engines } : {}),
+    ...kit,
   });
   await orchestrator.register();
   return {
