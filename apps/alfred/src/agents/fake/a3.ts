@@ -10,7 +10,7 @@
 import type { CopyDoc } from '@homefy/contracts/agents';
 import { call, clip, contentOf, firstWords, type FakeScript, type Json } from './common';
 
-interface PageFact {
+export interface PageFact {
   id: string;
   key: string;
   value: string;
@@ -27,10 +27,10 @@ const ANGLE_BY_CATEGORY: Readonly<Record<string, string>> = {
   'seasonal-holiday': 'gift',
 };
 
-const withUnit = (f: PageFact): string => (f.unit ? `${f.value} ${f.unit}` : f.value);
+export const withUnit = (f: PageFact): string => (f.unit ? `${f.value} ${f.unit}` : f.value);
 
 /** Cada fato vira uma frase de benefício e uma pergunta de FAQ: o número do texto é o do fato. */
-const FROM_FACT: readonly {
+export const FROM_FACT: readonly {
   key: string;
   benefit: (f: PageFact) => string;
   question: string;

@@ -10,7 +10,7 @@
 import { uuidv7 } from '@homefy/core';
 import type { TestDatabase } from '@homefy/db/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { VideoProviderCatalog } from '../../src/connectors/video/config';
+import type { VideoProviderCatalog } from '../../src/creatives/video-providers';
 import { PolicyEngine } from '../../src/policy/engine';
 import { loadSnapshot } from '../../src/policy/facts';
 import { loadPolicyConfig } from '../../src/policy/loader';

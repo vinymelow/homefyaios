@@ -89,13 +89,38 @@ describe('playbook (§7.1)', () => {
     });
   });
 
-  it('recusa passo de tipo que o M2 não executa, dizendo quais existem', () => {
+  it('recusa passo de tipo que o orquestrador ainda não executa, dizendo quais existem', () => {
     const result = load((d) => {
-      steps(d)[0] = { key: 'media', kind: 'engine', engine: 'E1', stage: 'TESTING' };
+      steps(d)[0] = { key: 'media', kind: 'wait_event', event: 'page.published' };
     });
     expect(result.success).toBe(false);
-    expect([...SUPPORTED_STEP_KINDS]).toEqual(['agent', 'proposal', 'terminal']);
-    expect([...FUTURE_STEP_KINDS]).toEqual(['engine', 'wait_event', 'fanout']);
+    expect([...SUPPORTED_STEP_KINDS]).toEqual(['agent', 'proposal', 'engine', 'terminal']);
+    expect([...FUTURE_STEP_KINDS]).toEqual(['wait_event', 'fanout']);
+  });
+
+  it('o passo `engine` escolhe um motor da lista fechada (M5): motor inventado não existe', () => {
+    const ok = load((d) => {
+      steps(d)[0] = {
+        key: 'produce',
+        kind: 'engine',
+        engine: 'creatives.produce',
+        stage: 'CREATIVES',
+      };
+    });
+    expect(ok.success).toBe(true);
+    const bad = load((d) => {
+      steps(d)[0] = {
+        key: 'produce',
+        kind: 'engine',
+        engine: 'creatives.invented',
+        stage: 'CREATIVES',
+      };
+    });
+    expect(bad.success).toBe(false);
+    const noEngine = load((d) => {
+      steps(d)[0] = { key: 'produce', kind: 'engine', stage: 'CREATIVES' };
+    });
+    expect(noEngine.success).toBe(false);
   });
 
   it.each([

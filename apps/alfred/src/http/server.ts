@@ -12,7 +12,7 @@ import { loadChannelLimits, type ChannelLimits } from '../channels/limits';
 import type { VoiceSessionDeps } from '../channels/voice/session';
 import type { ApiConfig } from '../config';
 import { createUltravoxFor, type UltravoxClient } from '../connectors/ultravox';
-import { loadVideoProviders } from '../connectors/video/config';
+import { loadVideoProviders } from '../creatives/video-providers';
 import { PolicyEngine } from '../policy/engine';
 import { loadPolicyConfig } from '../policy/loader';
 import { EventHub } from '../stream/hub';

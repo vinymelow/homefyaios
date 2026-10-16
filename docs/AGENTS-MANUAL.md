@@ -708,11 +708,11 @@ ai_disclosure, seasonal_version, assets_needed[]}], naming[] using
 
 | Ferramenta | Tipo | Para quê |
 | --- | --- | --- |
-| `get_strategy`, `get_copy`, `list_facts` | leitura | O que pode ser dito |
+| `get_intel_brief`, `get_copy`, `list_facts` | leitura | O que pode ser dito (a estratégia está dentro da copy) |
 | `list_product_media` | leitura | Que imagens reais existem |
-| `get_concept_history` | leitura | Conceitos já testados, com taxa de gancho, retenção, CTR e CPA |
+| `get_concept_history` | leitura | Conceitos já feitos para o produto, os vivos nos outros produtos, os ids livres e o que o dono rejeitou e por quê. Taxa de gancho, retenção, CTR e CPA chegam com o M6 (não há anúncio no ar antes dele) |
 | `get_active_offers`, `get_calendar` | leitura | Ofertas e versões sazonais |
-| `request_video` | proposta | Pedido ao X5, com custo estimado; passa pela política de custo |
+| ~~`request_video`~~ | — | **O A6 não pede vídeo** (G-103): quando o Auditor passa o brief, o motor `creatives.produce` transforma cada par conceito × gancho numa proposta `video.generate`, que passa pela política de custo |
 
 - **Carrega:** `frameworks/ugc-structure.md`, `frameworks/hook-library.md`, `frameworks/awareness-levels.md`, `frameworks/fatigue-signals.md`, `compliance/ftc-endorsements-ai.md`, `compliance/meta-ad-policies.md`, `categories/*` do produto, `brand/voice.md`.
 - **Skills:** `concept-matrix` (como garantir diferença real entre conceitos), `ugc-script` (completa na seção 16), `hook-library`, `bfcm-creative-set` (versões de Black Friday e criativo próprio de Cyber Monday), `ai-ugc-disclosure`, `claude-ads` (o modo de uso do método de anúncios, ADR-038) e `ads-creative-specs` (portão do conceito: limites de posicionamento verificados, política, direitos e a linha do que o conceito testa).

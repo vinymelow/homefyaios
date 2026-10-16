@@ -155,6 +155,12 @@ export function artifactTools(ctx: ToolContext): AgentTool[] {
       'html',
       'O HTML da página em revisão (com o relatório de validação do construtor): a versão que o passo recebeu.',
     ),
+    artifactTool(
+      ctx,
+      'get_creative_brief',
+      'creative_brief',
+      'O brief de criativos do A6 em revisão (conceitos, ganchos e roteiros com tempo): a versão que o passo recebeu.',
+    ),
 
     defineTool({
       name: 'list_facts',

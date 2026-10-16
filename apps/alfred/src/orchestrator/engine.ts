@@ -564,11 +564,14 @@ export class Orchestrator {
     );
   }
 
-  /** O veredicto do Auditor fecha o ciclo dos rascunhos: PASS os dá como auditados; REWORK e BLOCK, como rejeitados. */
+  /**
+   * O veredicto do Auditor fecha o ciclo dos rascunhos: PASS os dá como auditados; REWORK e BLOCK, como rejeitados. Vale para a
+   * página (copy e html) e para o roteiro de vídeo (`creative_brief`, M5): só o brief AUDITADO vira pedido de vídeo.
+   */
   async #markAudited(tx: Tx, runId: string, verdict: Verdict): Promise<void> {
     await tx.query(
       `UPDATE artifacts SET status = $2
-        WHERE status = 'draft' AND kind IN ('copy', 'html')
+        WHERE status = 'draft' AND kind IN ('copy', 'html', 'creative_brief')
           AND id IN (SELECT output_artifact FROM workflow_steps WHERE run_id = $1 AND output_artifact IS NOT NULL)`,
       [runId, verdict === 'PASS' ? 'audited' : 'rejected'],
     );

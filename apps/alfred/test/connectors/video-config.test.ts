@@ -11,7 +11,7 @@ import {
   parseVideoProviders,
   supportsImageToVideo,
   VideoProvidersError,
-} from '../../src/connectors/video/config';
+} from '../../src/creatives/video-providers';
 import { estimateVideoCost, secondsFit } from '../../src/connectors/video/pricing';
 import {
   buildVideoPrompt,

@@ -7,7 +7,10 @@
  *  - o A5 não tem `get_forbidden_claims`: a ficha dele não o cita e o conhecimento já vai no prompt (ADR-029);
  *  - o A3 recebe `get_returns_policy`: a copy tem `guarantee_line`, e a garantia só existe se o dono a definiu;
  *  - o A1 recebe `list_facts` (numa nova rodada ele precisa ver o que o dono já confirmou) e o A5 recebe `audit_page` (as
- *    verificações determinísticas que o código já sabe fazer; o runtime as junta ao veredicto de qualquer A5).
+ *    verificações determinísticas que o código já sabe fazer; o runtime as junta ao veredicto de qualquer A5);
+ *  - M5 (G-103, G-104): o A6 NÃO tem `request_video` (o motor `creatives.produce` cria os pedidos a partir do brief auditado) nem
+ *    `get_strategy` (a estratégia é o `CopyDoc`) nem `search_lessons` (as lições são do M7); recebe `get_concept_history`. O A5 ganha
+ *    `get_creative_brief` e `audit_creative` (o roteiro, antes de qualquer vídeo ser pago).
  */
 import type { OutputAgentId } from '@homefy/contracts/agents';
 import { makeToolbox } from './base';
@@ -15,6 +18,7 @@ import type { Toolbox } from '../runner';
 import { artifactTools } from './artifacts';
 import { auditTools } from './audit';
 import type { ToolContext } from './context';
+import { creativeTools } from './creative';
 import { pageTools } from './page';
 import { policyTools } from './policy';
 import { productTools } from './product';
@@ -56,15 +60,26 @@ export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
   A5: [
     'get_html',
     'get_copy',
+    'get_creative_brief',
     'list_facts',
     'check_claims',
     'audit_page',
+    'audit_creative',
     'get_shopify_product',
     'get_active_offers',
     'get_shipping_policy',
     'get_returns_policy',
     'get_christmas_cutoff',
     'validate_html',
+  ],
+  A6: [
+    'get_intel_brief',
+    'get_copy',
+    'list_facts',
+    'list_product_media',
+    'get_active_offers',
+    'get_calendar',
+    'get_concept_history',
   ],
 };
 
@@ -75,6 +90,7 @@ export const AGENT_BUILTIN_TOOLS: Readonly<Record<OutputAgentId, readonly string
   A3: [],
   A4: [],
   A5: [],
+  A6: [],
 };
 
 export function buildToolbox(agent: OutputAgentId, ctx: ToolContext): Toolbox {
@@ -84,6 +100,7 @@ export function buildToolbox(agent: OutputAgentId, ctx: ToolContext): Toolbox {
     ...policyTools(ctx),
     ...pageTools(ctx),
     ...auditTools(ctx),
+    ...creativeTools(ctx),
   ];
   const byName = new Map(all.map((t) => [t.name, t]));
   const tools = AGENT_TOOLS[agent].map((name) => {
@@ -102,4 +119,5 @@ export const ALL_TOOL_NAMES = (ctx: ToolContext): string[] =>
     ...policyTools(ctx),
     ...pageTools(ctx),
     ...auditTools(ctx),
+    ...creativeTools(ctx),
   ].map((t) => t.name);

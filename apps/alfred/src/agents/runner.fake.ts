@@ -1,5 +1,5 @@
 /**
- * O `AgentRunner` do modo falso (ADR-034, INV-013): faz o papel do Claude com roteiros determinísticos (`fake/a1.ts` a `a5.ts`).
+ * O `AgentRunner` do modo falso (ADR-034, INV-013): faz o papel do Claude com roteiros determinísticos (`fake/a1.ts` a `a6.ts`).
  * É o padrão do desenvolvimento, dos testes e do e2e: sem chave, sem chamada, sem custo. Os roteiros chamam as MESMAS
  * ferramentas de leitura do agente de verdade e escrevem a saída do mesmo contrato; validação, gravação, custo e eventos são do
  * runtime e valem igual nos dois modos.
@@ -8,8 +8,9 @@
  * que contar; `sdkSessionId` fica nulo, o que marca a tarefa como simulada.
  *
  * Diretivas (`fake:<ação>[:A#]`) nas anotações do envio dirigem o roteiro e injetam falhas, para o e2e provar cada caminho da
- * máquina de estados sem tocar no código: `rework`, `block`, `thin` (o A3); `invalid-once`, `invalid-always`, `error-once`,
- * `budget`, `expensive` (qualquer agente; o A1 se não disser qual). Só este runner as lê, e ele nunca é montado em modo real.
+ * máquina de estados sem tocar no código: `rework`, `block`, `thin` (o A3; `rework:A6` e `block:A6` fazem o mesmo no roteiro de
+ * vídeo); `invalid-once`, `invalid-always`, `error-once`, `budget`, `expensive` (qualquer agente; o A1 se não disser qual). Só
+ * este runner as lê, e ele nunca é montado em modo real.
  */
 import type { OutputAgentId } from '@homefy/contracts/agents';
 import { a1 } from './fake/a1';
@@ -17,6 +18,7 @@ import { a2 } from './fake/a2';
 import { a3 } from './fake/a3';
 import { a4 } from './fake/a4';
 import { a5 } from './fake/a5';
+import { a6 } from './fake/a6';
 import { slug, type FakeScript } from './fake/common';
 import type { AgentRunner, AgentRunSpec, RunOutcome, Usage } from './runner';
 import { FIXTURE_COMPETITORS } from './web/fixtures';
@@ -28,6 +30,7 @@ export const FAKE_SCRIPTS: Readonly<Record<OutputAgentId, FakeScript>> = {
   A3: a3,
   A4: a4,
   A5: a5,
+  A6: a6,
 };
 
 /** Preço simulado por token, em micro-dólares: entrada e saída (haiku, sonnet e opus). */
@@ -60,7 +63,7 @@ export function parseDirectives(text: string): FakeDirective[] {
     const action = m[1] as string;
     if (!(action in DEFAULT_AGENT)) continue;
     // Um agente que não existe neste marco invalida a diretiva inteira (nada de cair no agente padrão por engano).
-    if (m[2] !== undefined && !/^A[1-5]$/.test(m[2])) continue;
+    if (m[2] !== undefined && !/^A[1-6]$/.test(m[2])) continue;
     found.push({
       action,
       agent: (m[2] as OutputAgentId | undefined) ?? (DEFAULT_AGENT[action] as OutputAgentId),

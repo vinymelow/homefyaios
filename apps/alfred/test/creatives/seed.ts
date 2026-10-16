@@ -10,7 +10,7 @@ import type { Pool } from '@homefy/db';
 import { installQueueSchema } from '@homefy/db';
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
 import type { PolicyConfig } from '@homefy/policy';
-import { loadVideoProviders, type VideoProviderCatalog } from '../../src/connectors/video/config';
+import { loadVideoProviders, type VideoProviderCatalog } from '../../src/creatives/video-providers';
 import { allQueueSpecs } from '../../src/queues';
 import { PolicyEngine } from '../../src/policy/engine';
 import type { StoredProposal } from '../../src/policy/facts';

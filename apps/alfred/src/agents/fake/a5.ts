@@ -1,14 +1,17 @@
 /**
- * Roteiro do A5 (Auditor) no modo falso: o veredicto são as verificações determinísticas do código (`audit_page`): léxico das
- * regras C3 a C8, números contra os fatos, promessa de entrega contra a faixa do fornecedor, garantia e devolução contra a
- * política do dono, e o validador de HTML. É também a rede de segurança do A5 de verdade: o runtime junta o veredicto de qualquer
- * modelo com este (INV-019). O que um modelo acrescenta é o julgamento que regra nenhuma enxerga (C1 em sentido amplo, C10).
+ * Roteiro do A5 (Auditor) no modo falso: o veredicto são as verificações determinísticas do código: `audit_page` na página (léxico
+ * das regras C3 a C8, números contra os fatos, promessa de entrega contra a faixa do fornecedor, garantia e devolução contra a
+ * política do dono, validador de HTML) e `audit_creative` no roteiro de vídeo (as mesmas regras sobre falas e textos na tela, mais
+ * fatos citados, oferta ativa, quem fala não ter usado o produto e a divulgação de IA). É também a rede de segurança do A5 de
+ * verdade: o runtime junta o veredicto de qualquer modelo com este (INV-019). O que um modelo acrescenta é o julgamento que regra
+ * nenhuma enxerga (C1 em sentido amplo, C10).
  */
 import type { AuditVerdict } from '@homefy/contracts/agents';
+import { isScriptAudit } from '../task-input';
 import { call, contentOf, type FakeScript } from './common';
 
 export const a5: FakeScript = async (ctx) => {
-  const audit = await call(ctx, 'audit_page');
+  const audit = await call(ctx, isScriptAudit(ctx.input) ? 'audit_creative' : 'audit_page');
   if (!audit.ok) throw new Error(`não há o que auditar: ${audit.reason}`);
   return {
     target: audit.target,

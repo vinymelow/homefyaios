@@ -19,7 +19,7 @@ import type { FactSnapshot, FactValue } from '@homefy/policy';
 import { auditPage } from '../audit/auditor';
 import { loadAuditInput } from '../audit/input';
 import { mergeVerdicts } from '../audit/merge';
-import type { VideoProviderCatalog } from '../connectors/video/config';
+import type { VideoProviderCatalog } from '../creatives/video-providers';
 import { videoFacts } from './video-facts';
 
 /** A proposta como está no banco (o que o motor precisa para decidir e para explicar). */

@@ -20,6 +20,7 @@ import {
   pageClaims,
   type AgentJob,
   type ArtifactKind,
+  type CreativeBrief,
   type IntelBrief,
   type OutputAgentId,
 } from '@homefy/contracts/agents';
@@ -28,11 +29,17 @@ import { withTransaction, type Pool, type PoolClient } from '@homefy/db';
 import { validateHtml } from '@homefy/html';
 import { z } from 'zod';
 import { checkClaims, type FactRef } from '../audit/claims';
+import {
+  allowedSeconds,
+  supportsImageToVideo,
+  type VideoProviderCatalog,
+} from '../creatives/video-providers';
 import { emit } from '../ledger/emit';
 import { contentHashOf } from '../lib/canonical';
 import { noopLogger, type Logger } from '../lib/logger';
 import type { AssembledPrompt } from './prompts';
 import { mergeVerdicts } from '../audit/merge';
+import { readOwnConcepts } from './creative-history';
 import { planFacts, type EvidenceRef, type LiveFact } from './facts-plan';
 import {
   EMPTY_USAGE,
@@ -43,13 +50,25 @@ import {
   type Usage,
 } from './runner';
 import type { AgentSettings } from './settings';
-import { buildTaskInput, taskPrompt, type PreviousAudit, type TaskInput } from './task-input';
+import {
+  buildTaskInput,
+  taskPrompt,
+  type PreviousAudit,
+  type ProviderLimits,
+  type TaskInput,
+} from './task-input';
 import { UnknownToolError } from './tools/base';
 import { readArtifact, readFacts } from './tools/artifacts';
 import { runDeterministicAudit } from './tools/audit';
 import type { ApifyRunner, ToolContext } from './tools/context';
 import { AGENT_BUILTIN_TOOLS, buildToolbox } from './tools/registry';
-import { evidencePackProblems, intelBriefProblems, joinProblems, normalizeUrl } from './validators';
+import {
+  creativeBriefProblems,
+  evidencePackProblems,
+  intelBriefProblems,
+  joinProblems,
+  normalizeUrl,
+} from './validators';
 import type { PageFetcher } from './web/fetch';
 
 export type TaskStatus = 'succeeded' | 'invalid_output' | 'budget_exceeded' | 'error';
@@ -72,6 +91,11 @@ export interface AgentRuntimeOptions {
   clock?: () => Date;
   /** Quanto tempo depois do prazo uma tarefa `running` ainda conta como viva (outro worker a segue). Padrão: 60 s. */
   staleGraceMs?: number;
+  /**
+   * `video-providers.yaml` (M5): as durações que cada provedor aceita entram no input do A6 e valem na conferência do brief (G-112,
+   * G-118). Sem ele, o runtime recusa qualquer tarefa que traga uma rodada de criativos.
+   */
+  videoProviders?: VideoProviderCatalog;
 }
 
 export interface ToolCallRecord {
@@ -143,6 +167,7 @@ export class AgentRuntime {
   readonly #log: Logger;
   readonly #clock: () => Date;
   readonly #staleGraceMs: number;
+  readonly #videoProviders: VideoProviderCatalog | null;
 
   constructor(options: AgentRuntimeOptions) {
     this.#pool = options.pool;
@@ -156,6 +181,7 @@ export class AgentRuntime {
     this.#log = options.logger ?? noopLogger;
     this.#clock = options.clock ?? (() => new Date());
     this.#staleGraceMs = options.staleGraceMs ?? 60_000;
+    this.#videoProviders = options.videoProviders ?? null;
   }
 
   get mode(): 'sdk' | 'fake' {
@@ -177,7 +203,7 @@ export class AgentRuntime {
     if (existing) return { kind: 'skipped', reason: existing };
 
     const previousAudit = await this.#previousAudit(job);
-    const input = buildTaskInput(job, previousAudit);
+    const input = buildTaskInput(job, previousAudit, this.#providerLimits(job));
     const taskId = uuidv7();
     const actor = `agent:${agent}`;
 
@@ -258,7 +284,7 @@ export class AgentRuntime {
       durationMs: outcome.usage.durationMs || Date.now() - started,
     };
 
-    const judged = await this.#judge(agent, settings, outcome, usage, ctx, trace);
+    const judged = await this.#judge(agent, settings, outcome, usage, ctx, trace, input);
     this.#log.info(
       {
         taskId,
@@ -287,6 +313,28 @@ export class AgentRuntime {
       if (error instanceof SupersededError) return { kind: 'skipped', reason: 'superseded' };
       throw error;
     }
+  }
+
+  /** O que cada provedor do pedido aceita, do `video-providers.yaml` (uma fonte só, G-112). Sem rodada, nada. */
+  #providerLimits(job: AgentJob): ProviderLimits[] {
+    const round = job.creativeRound;
+    if (!round) return [];
+    const catalog = this.#videoProviders;
+    if (!catalog) {
+      throw new Error(
+        'o runtime não tem o catálogo de provedores de vídeo (video-providers.yaml), mas a tarefa traz uma rodada de criativos',
+      );
+    }
+    return round.providers.map((id) => {
+      const config = catalog.get(id);
+      return {
+        id,
+        minSeconds: config.min_seconds,
+        maxSeconds: config.max_seconds,
+        allowedSeconds: allowedSeconds(config),
+        imageToVideo: supportsImageToVideo(config),
+      };
+    });
   }
 
   // --- Duplicata e tarefa interrompida -----------------------------------------------------------------------------
@@ -333,6 +381,7 @@ export class AgentRuntime {
     usage: Usage,
     ctx: ToolContext,
     trace: readonly ToolCallRecord[],
+    input: TaskInput,
   ): Promise<Judged> {
     const fail = (status: TaskStatus, message: string): Judged => ({
       status,
@@ -439,6 +488,7 @@ export class AgentRuntime {
         return { status: 'succeeded', message: null, output: stored.data, extras: {} };
       }
       case 'A5': {
+        // Página ou roteiro de vídeo: `runDeterministicAudit` escolhe pelo que o passo entregou (`isScriptAudit`).
         const model = output as AuditVerdict;
         const deterministic = await runDeterministicAudit(ctx);
         return {
@@ -447,6 +497,31 @@ export class AgentRuntime {
           output: mergeVerdicts(model, deterministic),
           extras: {},
         };
+      }
+      case 'A6': {
+        const round = input.creativeRound;
+        if (!round) return fail('error', 'a tarefa do A6 chegou sem a rodada de criativos');
+        const [facts, existing] = await Promise.all([
+          readFacts(ctx, { includeSuperseded: true }),
+          readOwnConcepts(ctx.db, ctx.productId),
+        ]);
+        const problems = creativeBriefProblems(output as CreativeBrief, {
+          sprintId: round.sprintId,
+          roundConcepts: round.roundConcepts,
+          providers: round.providers.map((p) => ({ id: p.id, allowedSeconds: p.allowedSeconds })),
+          facts: facts.map((f) => ({ id: f.id, class: f.class, supersededBy: f.supersededBy })),
+          existing: existing.map((c) => ({
+            conceptId: c.conceptId,
+            angle: c.angle,
+            format: c.format,
+            persona: c.persona,
+            setting: c.setting,
+            proofType: c.proofType,
+            made: c.made,
+          })),
+        });
+        if (problems.length > 0) return fail('invalid_output', joinProblems(problems));
+        return { status: 'succeeded', message: null, output, extras: {} };
       }
     }
   }

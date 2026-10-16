@@ -437,9 +437,11 @@ describe('parâmetros dos agentes', () => {
     }
   });
 
-  it('a soma dos tetos de A1 a A5 é o pior caso do lançamento da Especificação: US$ 2,70', () => {
-    expect(OUTPUT_AGENT_IDS).toEqual(['A1', 'A2', 'A3', 'A4', 'A5']);
+  it('a soma dos tetos de A1 a A5 é o pior caso do lançamento da Especificação: US$ 2,70 (o A6 é de outro playbook)', () => {
+    expect(OUTPUT_AGENT_IDS).toEqual(['A1', 'A2', 'A3', 'A4', 'A5', 'A6']);
     expect(sumBudgetMicros(DEFAULT_AGENT_SETTINGS)).toBe(2_700_000);
+    // o A6 tem teto próprio e não entra na conta do lançamento da página
+    expect(DEFAULT_AGENT_SETTINGS.A6).toMatchObject({ model: 'sonnet', maxBudgetMicros: 800_000 });
     expect(DEFAULT_AGENT_SETTINGS.A3.model).toBe('opus');
     expect(DEFAULT_AGENT_SETTINGS.A5.model).toBe('opus');
   });
@@ -463,7 +465,12 @@ describe('rótulos de saída (ramificação do playbook)', () => {
     expect(AGENT_OUTPUTS.A3.labels).toEqual(['OK', 'THIN_FACTS']);
     expect(AGENT_OUTPUTS.A5.labels).toEqual(['PASS', 'REWORK', 'BLOCK']);
     expect([AGENT_OUTPUTS.A2.labels, AGENT_OUTPUTS.A4.labels]).toEqual([[], []]);
-    expect(Object.keys(FAKE_SCRIPTS)).toEqual(['A1', 'A2', 'A3', 'A4', 'A5']);
+    expect(AGENT_OUTPUTS.A6).toMatchObject({
+      artifact: 'creative_brief',
+      labels: [],
+      labelField: null,
+    });
+    expect(Object.keys(FAKE_SCRIPTS)).toEqual(['A1', 'A2', 'A3', 'A4', 'A5', 'A6']);
   });
 });
 

@@ -156,7 +156,7 @@ describe('INV-001 · só o executor importa os escritores de vídeo e de mídia 
     await expectClean('apps/alfred/test/connectors/fake-video.test.ts', code);
     await expectClean(
       'apps/alfred/src/http/routes/creatives.ts',
-      "import { createMediaReader } from '../../connectors/storage/reader';\nimport { estimateVideoCost } from '../../connectors/video/pricing';\nimport { loadVideoProviders } from '../../connectors/video/config';\nexport const a = [createMediaReader, estimateVideoCost, loadVideoProviders];\n",
+      "import { createMediaReader } from '../../connectors/storage/reader';\nimport { estimateVideoCost } from '../../connectors/video/pricing';\nimport { loadVideoProviders } from '../../creatives/video-providers';\nexport const a = [createMediaReader, estimateVideoCost, loadVideoProviders];\n",
     );
   });
 });

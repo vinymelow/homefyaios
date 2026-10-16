@@ -1,19 +1,27 @@
 /**
- * `audit_page`: as verificações do Auditor que NÃO precisam de modelo (léxico, fatos, política do dono, validador de HTML;
- * `audit/auditor.ts`) rodadas sobre a página que o passo recebeu. Serve a três usos:
+ * `audit_page` e `audit_creative`: as verificações do Auditor que NÃO precisam de modelo (léxico, fatos, política do dono;
+ * `audit/auditor.ts` para a página, `audit/brief.ts` para o roteiro de vídeo) rodadas sobre o que o passo recebeu. Servem a três usos:
  *  - o A5 de verdade parte dos achados em vez de rediscuti-los (e complementa com julgamento);
  *  - o A5 do modo falso É este resultado;
  *  - o runtime roda a mesma função sobre o veredicto de QUALQUER A5 e junta o que o modelo deixou passar (rede de segurança:
  *    um modelo distraído não derruba um bloqueio que o código enxerga).
+ * A tarefa do A5 é sobre o roteiro quando o passo entregou um `creative_brief` (`isScriptAudit`); senão, é sobre a página.
  */
 import type { AuditVerdict } from '@homefy/contracts/agents';
 import { auditPage } from '../../audit/auditor';
-import { loadAuditInput, type AuditInputResult } from '../../audit/input';
+import { auditBrief } from '../../audit/brief';
+import {
+  loadAuditInput,
+  loadBriefAuditInput,
+  type AuditInputResult,
+  type BriefAuditInputResult,
+} from '../../audit/input';
 import type { AgentTool } from '../runner';
+import { isScriptAudit } from '../task-input';
 import { defineTool, untrusted } from './base';
 import type { ToolContext } from './context';
 
-export type { AuditInputResult };
+export type { AuditInputResult, BriefAuditInputResult };
 
 /** A entrada da auditoria desta tarefa: a versão EXATA do HTML (e da copy) que o orquestrador entregou. */
 export function buildAuditInput(ctx: ToolContext): Promise<AuditInputResult> {
@@ -27,10 +35,39 @@ export function buildAuditInput(ctx: ToolContext): Promise<AuditInputResult> {
   });
 }
 
-/** O veredicto determinístico da página, ou `null` se ainda não há página para auditar. */
+/** A entrada da auditoria do roteiro: a versão EXATA do brief que o orquestrador entregou. */
+export function buildBriefAuditInput(ctx: ToolContext): Promise<BriefAuditInputResult> {
+  return loadBriefAuditInput(ctx.db, {
+    productId: ctx.productId,
+    briefArtifactId: ctx.inputs.find((i) => i.kind === 'creative_brief')?.artifactId,
+    supplierFallback: ctx.intake.supplier,
+    now: ctx.now(),
+    root: ctx.root,
+  });
+}
+
+/** O veredicto determinístico do que o passo deve auditar (a página, ou o roteiro), ou `null` se ainda não há o que auditar. */
 export async function runDeterministicAudit(ctx: ToolContext): Promise<AuditVerdict | null> {
+  if (isScriptAudit(ctx)) {
+    const built = await buildBriefAuditInput(ctx);
+    return built.ok ? auditBrief(built.input) : null;
+  }
   const built = await buildAuditInput(ctx);
   return built.ok ? auditPage(built.input) : null;
+}
+
+/** O que as duas ferramentas devolvem: o veredicto, com os achados dentro do envelope de dado. */
+function reportOf(verdict: AuditVerdict): Record<string, unknown> {
+  return {
+    ok: true,
+    target: verdict.target,
+    verdict: verdict.verdict,
+    legal_review_suggested: verdict.legal_review_suggested,
+    checked_at: verdict.checked_at,
+    inputs_hash: verdict.inputs_hash,
+    issueCount: verdict.issues.length,
+    ...untrusted('audit_findings', verdict.issues),
+  };
 }
 
 export function auditTools(ctx: ToolContext): AgentTool[] {
@@ -43,17 +80,19 @@ export function auditTools(ctx: ToolContext): AgentTool[] {
       run: async () => {
         const built = await buildAuditInput(ctx);
         if (!built.ok) return { ok: false, reason: built.reason };
-        const verdict = auditPage(built.input);
-        return {
-          ok: true,
-          target: verdict.target,
-          verdict: verdict.verdict,
-          legal_review_suggested: verdict.legal_review_suggested,
-          checked_at: verdict.checked_at,
-          inputs_hash: verdict.inputs_hash,
-          issueCount: verdict.issues.length,
-          ...untrusted('audit_findings', verdict.issues),
-        };
+        return reportOf(auditPage(built.input));
+      },
+    }),
+
+    defineTool({
+      name: 'audit_creative',
+      description:
+        'Roda as verificações determinísticas do Auditor sobre o roteiro de vídeo em revisão (o brief do A6), ANTES de qualquer vídeo ser pago: termos proibidos (C3 a C8) nas falas e nos textos na tela, marcas de terceiros e vigilância no que o vídeo mostra, fatos citados que existem e sustentam texto, números contra os fatos, oferta ativa, e quem fala não ter usado o produto. Devolve os achados com regra, trecho e correção. Parta deles e complemente com o seu julgamento; não os reabra.',
+      shape: {},
+      run: async () => {
+        const built = await buildBriefAuditInput(ctx);
+        if (!built.ok) return { ok: false, reason: built.reason };
+        return reportOf(auditBrief(built.input));
       },
     }),
   ];

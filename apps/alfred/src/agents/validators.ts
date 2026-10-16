@@ -4,7 +4,16 @@
  * problema vira texto em português que o orquestrador anexa ao prompt da nova tentativa (§7.4), então diz o que corrigir.
  * Funções puras: nada de banco, rede ou relógio.
  */
-import type { EvidencePack, IntelBrief } from '@homefy/contracts/agents';
+import {
+  MAX_ITERATION_DIMENSIONS_CHANGED,
+  MIN_DIMENSIONS_CHANGED,
+  SUPPORTING_FACT_CLASSES,
+  dimensionsDiffering,
+  type CreativeBrief,
+  type EvidencePack,
+  type FactClass,
+  type IntelBrief,
+} from '@homefy/contracts/agents';
 
 /** O limite de pontos do rubrica de 100 pontos (skill product-scoring). */
 export const RUBRIC_MAX_POINTS = 100;
@@ -117,6 +126,126 @@ export function evidencePackProblems(pack: EvidencePack, context: EvidenceCheckC
   const band = pack.price_band;
   if (band && !(band.low_cents <= band.median_cents && band.median_cents <= band.high_cents)) {
     problems.push('price_band: o mínimo, a mediana e o máximo precisam estar em ordem');
+  }
+  return problems;
+}
+
+export interface BriefProviderLimit {
+  id: string;
+  /** As durações que a API do provedor aceita (G-118). */
+  allowedSeconds: readonly number[];
+}
+
+export interface BriefExistingConcept {
+  conceptId: string;
+  angle: string;
+  format: string;
+  persona: string;
+  setting: string;
+  proofType: string;
+  /** A ideia chegou a ser produzida e julgada: repeti-la é repetir (vídeo que só falhou por motivo técnico não conta). */
+  made: boolean;
+}
+
+export interface CreativeBriefContext {
+  /** O nome da rodada que o pedido fixou: o brief devolve o mesmo. */
+  sprintId: string;
+  /** Quantos conceitos o pedido manda planejar (`creatives.yaml`, G-101). */
+  roundConcepts: number;
+  /** Os provedores do pedido: o vídeo só vale com uma duração que TODOS aceitam (G-112). */
+  providers: readonly BriefProviderLimit[];
+  /** Todos os fatos do produto, com os substituídos. */
+  facts: readonly { id: string; class: FactClass; supersededBy: string | null }[];
+  /** Os conceitos que o produto já tem, de qualquer rodada (G-123). */
+  existing: readonly BriefExistingConcept[];
+}
+
+const asDimensions = (e: BriefExistingConcept) => ({
+  angle: e.angle,
+  format: e.format,
+  persona: e.persona,
+  setting: e.setting,
+  proof_type: e.proofType,
+});
+
+/**
+ * O que se confere no brief do A6 olhando para FORA dele (o contrato já conferiu o que se vê só nele: `briefProblems`): o nome da
+ * rodada e o número de conceitos pedidos, a duração de cada vídeo contra o que o provedor aceita, o id de cada conceito não ter sido
+ * usado pelo produto, a distância contra o que o produto já fez e cada fato citado existir, estar ativo e poder sustentar texto de
+ * venda (INV-020). O que o brief afirma sobre oferta, marcas e quem fala é do Auditor (`audit/brief.ts`).
+ */
+export function creativeBriefProblems(
+  brief: CreativeBrief,
+  context: CreativeBriefContext,
+): string[] {
+  const problems: string[] = [];
+  if (brief.sprint_id !== context.sprintId) {
+    problems.push(`sprint_id deve ser "${context.sprintId}" (veio "${brief.sprint_id}")`);
+  }
+  if (brief.concepts.length !== context.roundConcepts) {
+    problems.push(
+      `a rodada pede ${context.roundConcepts} conceitos e o brief traz ${brief.concepts.length}`,
+    );
+  }
+  const facts = new Map(context.facts.map((f) => [f.id, f]));
+  const taken = new Set(context.existing.map((e) => e.conceptId));
+  const made = context.existing.filter((e) => e.made);
+  const inBrief = new Map(brief.concepts.map((c) => [c.concept_id, c]));
+
+  for (const concept of brief.concepts) {
+    const who = concept.concept_id;
+    if (taken.has(who)) {
+      problems.push(
+        `o id ${who} já foi usado por este produto: use um id livre (get_concept_history, freeConceptIds)`,
+      );
+    }
+    for (const provider of context.providers) {
+      if (!provider.allowedSeconds.includes(concept.video_brief.length_s)) {
+        problems.push(
+          `${who}: o vídeo pede ${concept.video_brief.length_s} s, mas ${provider.id} só aceita ${provider.allowedSeconds.join(', ')} s (creativeRound.providers)`,
+        );
+      }
+    }
+    for (const beat of concept.beats) {
+      for (const id of new Set(beat.fact_ids)) {
+        const fact = facts.get(id);
+        if (!fact) {
+          problems.push(`${who}: o fato ${id} não existe neste produto (use só ids de list_facts)`);
+        } else if (fact.supersededBy !== null) {
+          problems.push(`${who}: o fato ${id} foi substituído por outro mais novo (list_facts)`);
+        } else if (!SUPPORTING_FACT_CLASSES.includes(fact.class)) {
+          problems.push(
+            `${who}: o fato ${id} é ${fact.class}; só FACT e INFERENCE sustentam texto de venda`,
+          );
+        }
+      }
+    }
+
+    if (concept.type === 'new') {
+      for (const other of made) {
+        const changed = dimensionsDiffering(concept, asDimensions(other));
+        if (changed.length < MIN_DIMENSIONS_CHANGED) {
+          problems.push(
+            `${who} muda só ${changed.length} das cinco dimensões em relação a ${other.conceptId}, que este produto já fez (um conceito novo muda ao menos ${MIN_DIMENSIONS_CHANGED})`,
+          );
+        }
+      }
+    } else if (concept.parent_concept_id !== null && !inBrief.has(concept.parent_concept_id)) {
+      // O pai de uma iteração fora do brief é um conceito de uma rodada anterior: tem que existir, e a iteração muda uma só.
+      const parent = context.existing.find((e) => e.conceptId === concept.parent_concept_id);
+      if (!parent) {
+        problems.push(
+          `${who}: o conceito pai ${concept.parent_concept_id} não existe neste produto nem neste brief`,
+        );
+      } else {
+        const changed = dimensionsDiffering(concept, asDimensions(parent));
+        if (changed.length > MAX_ITERATION_DIMENSIONS_CHANGED) {
+          problems.push(
+            `a iteração ${who} muda ${changed.length} dimensões do pai ${parent.conceptId} (uma iteração muda o gancho ou uma dimensão)`,
+          );
+        }
+      }
+    }
   }
   return problems;
 }

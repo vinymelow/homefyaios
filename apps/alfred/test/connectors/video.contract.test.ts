@@ -9,7 +9,7 @@ import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { loadVideoProviders } from '../../src/connectors/video/config';
+import { loadVideoProviders } from '../../src/creatives/video-providers';
 import { VideoProviderError } from '../../src/connectors/video/errors';
 import { createJsonClient, type FetchApi, type FetchInit } from '../../src/connectors/video/http';
 import { signKlingJwt } from '../../src/connectors/video/kling/jwt';

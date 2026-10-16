@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfigError, loadFakeVideoConfig } from '../../src/config';
-import { loadVideoProviders } from '../../src/connectors/video/config';
+import { loadVideoProviders } from '../../src/creatives/video-providers';
 import { VideoProviderError } from '../../src/connectors/video/errors';
 import {
   FAKE_KLING_ACCESS_KEY,

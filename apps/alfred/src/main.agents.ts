@@ -1,5 +1,5 @@
 /**
- * Ponto de entrada do processo `alfred-agents` (IMPLEMENTATION.md §4.1, §8; ADR-034). Roda os agentes com LLM (A1 a A5 neste
+ * Ponto de entrada do processo `alfred-agents` (IMPLEMENTATION.md §4.1, §8; ADR-034). Roda os agentes com LLM (A1 a A6 neste
  * marco) e mais nada:
  *  - conecta como `agents_rw`: lê o catálogo e insere o que os agentes produzem (artefatos, fatos, evidências, custos, eventos).
  *    Não toca política, aprovação, limite, execução nem kill switch (só lê o nível);
@@ -18,6 +18,7 @@ import { registerAgentWorker } from './agents/worker';
 import { FixturePageFetcher } from './agents/web/fixture-fetcher';
 import { HttpPageFetcher, type PageFetcher } from './agents/web/fetch';
 import { ConfigError, loadAgentsConfig } from './config';
+import { loadVideoProviders } from './creatives/video-providers';
 import { createLogger } from './lib/log';
 import { PgBossQueue } from './lib/queue';
 import { createScrubber } from './lib/redact';
@@ -83,6 +84,8 @@ async function main(): Promise<void> {
     settings: config.agents,
     timeZone: config.timeZones.store,
     logger,
+    // As durações que cada provedor de vídeo aceita entram no input do A6 (G-112); arquivo inválido impede o boot.
+    videoProviders: loadVideoProviders(),
   });
   await registerAgentWorker({ jobs: queue, db: pool, runtime, logger });
 

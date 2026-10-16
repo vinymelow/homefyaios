@@ -6,7 +6,9 @@
  */
 import type { OutputAgentId } from '@homefy/contracts/agents';
 
-export const OUTPUT_AGENT_IDS: readonly OutputAgentId[] = ['A1', 'A2', 'A3', 'A4', 'A5'];
+export const OUTPUT_AGENT_IDS: readonly OutputAgentId[] = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'];
+/** Os agentes do lançamento de uma página (PLB-SALES-001): a soma dos tetos deles é o pior caso comparado ao teto do playbook. */
+export const SALES_AGENT_IDS: readonly OutputAgentId[] = ['A1', 'A2', 'A3', 'A4', 'A5'];
 
 export const MODEL_ALIASES = ['haiku', 'sonnet', 'opus'] as const;
 export type ModelAlias = (typeof MODEL_ALIASES)[number];
@@ -45,6 +47,14 @@ export const DEFAULT_AGENT_SETTINGS: Readonly<Record<OutputAgentId, AgentSetting
     maxFetches: 0,
   },
   A5: { model: 'opus', maxTurns: 10, maxBudgetMicros: 500_000, timeoutMs: 240_000, maxFetches: 0 },
+  // O Diretor de Criativos (M5; ficha: model sonnet, até 30 turnos): lê fatos, copy e histórico e escreve o brief da rodada inteira.
+  A6: {
+    model: 'sonnet',
+    maxTurns: 20,
+    maxBudgetMicros: 800_000,
+    timeoutMs: 300_000,
+    maxFetches: 0,
+  },
 };
 
 /** "0.40" → 400000; `null` se não for um valor em dólares com até 6 casas. */
@@ -56,4 +66,4 @@ export function dollarsToMicros(text: string): number | null {
 
 /** A soma dos tetos por tarefa de A1 a A5: o pior caso de um lançamento (comparado ao teto do playbook). */
 export const sumBudgetMicros = (settings: Readonly<Record<OutputAgentId, AgentSettings>>): number =>
-  OUTPUT_AGENT_IDS.reduce((sum, id) => sum + settings[id].maxBudgetMicros, 0);
+  SALES_AGENT_IDS.reduce((sum, id) => sum + settings[id].maxBudgetMicros, 0);

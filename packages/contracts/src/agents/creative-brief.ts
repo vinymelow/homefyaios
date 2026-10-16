@@ -25,6 +25,8 @@ export const MIN_DIMENSIONS_CHANGED = 2;
 export const MAX_ITERATION_DIMENSIONS_CHANGED = 1;
 export const HOOKS_PER_CONCEPT = 3;
 export const MAX_CONCEPTS_PER_BRIEF = 5;
+/** O menos que uma rodada pede (Manual §11: produto novo 3; produto já em teste 2 novos e 2 iterações: nunca menos de 2). */
+export const MIN_ROUND_CONCEPTS = 2;
 
 /** Os tipos de gancho da ficha: pergunta, afirmação ousada, surpresa visual, chamada à pessoa, revelação antes e depois. */
 export const HOOK_TYPES = [

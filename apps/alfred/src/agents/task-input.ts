@@ -3,12 +3,36 @@
  * `agent_tasks.input` para reproduzir a tarefa depois (§7.5). Tudo que o dono digitou ou que veio de um agente anterior entra
  * como DADO, dentro de `untrusted` (INV-004): as anotações do envio e a auditoria anterior, por exemplo.
  */
+import type { VideoProviderId } from '@homefy/contracts';
 import type { AgentJob, ArtifactRef, AuditVerdict, OutputAgentId } from '@homefy/contracts/agents';
+import { HOOKS_PER_CONCEPT } from '@homefy/contracts/agents';
 import { untrusted, type Untrusted } from './tools/base';
 
 export interface PreviousAudit {
   verdict: AuditVerdict['verdict'];
   issues: AuditVerdict['issues'];
+}
+
+/** O que um provedor de vídeo aceita (de `video-providers.yaml`): o brief só vale com uma duração destas, e o A6 NUNCA a afirma de memória (G-112). */
+export interface ProviderLimits {
+  id: VideoProviderId;
+  minSeconds: number;
+  maxSeconds: number;
+  /** As durações que a API aceita, da menor para a maior. */
+  allowedSeconds: number[];
+  /** Faz vídeo a partir da foto do produto? (Falso até o dono conferir a proporção no bake-off, G-119.) */
+  imageToVideo: boolean;
+}
+
+/** A rodada de criativos que a tarefa do A6 (e a do Auditor do roteiro) conhece (M5; ADR-041). */
+export interface CreativeRoundInput {
+  sprintId: string;
+  roundConcepts: number;
+  hooksPerConcept: number;
+  /** Os provedores do pedido, com os limites de duração de cada um. */
+  providers: ProviderLimits[];
+  /** A nota do dono no pedido: é DADO, nunca instrução (INV-004). */
+  ownerNote: Untrusted<{ note: string }> | null;
 }
 
 export interface TaskInput {
@@ -26,6 +50,8 @@ export interface TaskInput {
   retryNote: string | null;
   /** O que o Auditor mandou refazer: os problemas, com a correção de cada um. */
   previousAudit: Untrusted<PreviousAudit> | null;
+  /** A rodada de criativos; `null` nos fluxos de venda. */
+  creativeRound: CreativeRoundInput | null;
 }
 
 export const TASK_TEXT: Readonly<Record<OutputAgentId, string>> = {
@@ -34,9 +60,19 @@ export const TASK_TEXT: Readonly<Record<OutputAgentId, string>> = {
   A3: 'Write the strategy, the product page copy and the ad blocks with your tools and return the CopyDoc. Cite fact ids.',
   A4: 'Assemble the product page from the approved copy and the approved components and return the HtmlFragment.',
   A5: 'Audit the product page and its copy independently and return the AuditVerdict.',
+  A6: 'Plan the creative round for this product with your tools and return the CreativeBrief: the number of distinct concepts in creativeRound.roundConcepts, three hooks of different types each, timed beats at a length every provider in creativeRound.providers accepts, every claim tied to fact ids.',
 };
 
-export function buildTaskInput(job: AgentJob, previousAudit: PreviousAudit | null): TaskInput {
+/** O Auditor do roteiro (M5) lê o brief, não a página: a tarefa diz o que auditar e qual é o alvo do veredicto. */
+const A5_SCRIPT_TEXT =
+  'Audit the creative brief (the video scripts) independently, before any video is paid for, and return the AuditVerdict with target.type "script" and target.ref the brief artifact id.';
+
+export function buildTaskInput(
+  job: AgentJob,
+  previousAudit: PreviousAudit | null,
+  providers: readonly ProviderLimits[] = [],
+): TaskInput {
+  const round = job.creativeRound;
   return {
     product: { id: job.productId },
     intake: {
@@ -50,12 +86,28 @@ export function buildTaskInput(job: AgentJob, previousAudit: PreviousAudit | nul
     attempt: job.attempt,
     retryNote: job.retryNote,
     previousAudit: previousAudit ? untrusted('previous_audit', previousAudit) : null,
+    creativeRound: round
+      ? {
+          sprintId: round.sprintId,
+          roundConcepts: round.roundConcepts,
+          hooksPerConcept: HOOKS_PER_CONCEPT,
+          providers: round.providers.flatMap((id) => providers.filter((p) => p.id === id)),
+          ownerNote: round.note ? untrusted('creatives_note', { note: round.note }) : null,
+        }
+      : null,
   };
 }
 
 /** O que a tarefa manda o modelo (ou o roteiro do modo falso) ler. */
 export const taskPrompt = (agent: OutputAgentId, input: TaskInput): string =>
-  JSON.stringify({ task: TASK_TEXT[agent], input });
+  JSON.stringify({
+    task: agent === 'A5' && isScriptAudit(input) ? A5_SCRIPT_TEXT : TASK_TEXT[agent],
+    input,
+  });
+
+/** A tarefa do Auditor é sobre o roteiro (e não sobre a página) quando o passo entregou um brief. */
+export const isScriptAudit = (task: { inputs: readonly ArtifactRef[] }): boolean =>
+  task.inputs.some((i) => i.kind === 'creative_brief');
 
 /** As anotações do dono, de volta do envelope. */
 export const notesOf = (input: TaskInput): string => input.intake.untrusted.content.notes;

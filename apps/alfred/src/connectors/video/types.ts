@@ -6,7 +6,7 @@
  * que o contrato prevê, nunca o repete ao dono e nunca o trata como instrução.
  */
 import type { VideoProviderId } from '@homefy/contracts';
-import type { ProviderConfig } from './config';
+import type { ProviderConfig } from '../../creatives/video-providers';
 
 /** O pedido de UM vídeo. `clientRef` é a referência que o Alfred gravou ANTES de chamar (G-113). */
 export interface VideoJob {

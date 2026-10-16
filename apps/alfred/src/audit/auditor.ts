@@ -17,22 +17,20 @@
  * C10 (criativo) é de vídeo e imagem: fora desta camada.
  */
 import { createHash } from 'node:crypto';
-import {
-  AuditVerdict,
-  BLOCKING_CHECKS,
-  pageClaims,
-  type CopyDoc,
-  type FactClass,
-} from '@homefy/contracts/agents';
+import { AuditVerdict, pageClaims, type CopyDoc, type FactClass } from '@homefy/contracts/agents';
 import { textRuns, validateHtml } from '@homefy/html';
 import { CATALOG_FIELD_FIX, isCatalogField } from './catalog-fields';
 import { checkClaims, type FactRef } from './claims';
 import {
-  christmasCutoff,
-  slowestDeliveryDays,
-  type PolicyFacts,
-  type SupplierRange,
-} from './knowledge-facts';
+  clip,
+  judgeHit,
+  norm,
+  numbersOf,
+  summarizeFindings,
+  type Finding,
+  type HitContext,
+} from './hits';
+import type { PolicyFacts, SupplierRange } from './knowledge-facts';
 import {
   BRAND_RULE,
   FIXED_RULES,
@@ -43,10 +41,12 @@ import {
   scan,
   type BrandIndex,
   type Check,
-  type Hit,
   type LexiconRule,
   type Severity,
 } from './lexicon';
+
+export { numbersOf };
+export type { Finding };
 
 export interface AuditFact {
   id: string;
@@ -83,29 +83,8 @@ export interface AuditInput {
   brands?: BrandIndex;
 }
 
-export interface Finding {
-  rule_id: string;
-  check: Check;
-  severity: Severity;
-  location: string;
-  quote: string;
-  evidence: string;
-  fix: string;
-}
-
-const MAX_ISSUES = 60;
-const clip = (text: string, max: number): string =>
-  text.length > max ? `${text.slice(0, max - 1)}…` : text;
-const norm = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, '');
 const same = (a: string | null, b: string): boolean =>
   a !== null && a.trim().toLowerCase() === b.trim().toLowerCase();
-
-/** Os números de um texto, sem separador de milhar (`1,240` e `1240` são o mesmo número). */
-export function numbersOf(text: string): string[] {
-  return [...text.matchAll(/\d+(?:[.,]\d+)*/g)].map((m) =>
-    m[0].replace(/,(?=\d{3}\b)/g, '').replace(',', '.'),
-  );
-}
 
 function supplierOf(product: AuditProduct, policies: PolicyFacts): SupplierRange | undefined {
   return policies.suppliers.find(
@@ -132,21 +111,6 @@ function unitsOf(input: AuditInput): Unit[] {
   return units;
 }
 
-/** Procura a mesma frase entre as permitidas pelas ofertas ATIVAS (a única fonte de oferta e urgência). */
-function allowedByOffer(quote: string, policies: PolicyFacts): boolean {
-  const q = quote.toLowerCase();
-  return policies.activeOffers.some(
-    (o) =>
-      o.urgencyAllowed.some((u) => u.toLowerCase().includes(q) || q.includes(u.toLowerCase())) ||
-      o.label.toLowerCase().includes(q),
-  );
-}
-
-function deliveryDays(quote: string): number | null {
-  const nums = numbersOf(quote).map(Number).filter(Number.isFinite);
-  return nums.length === 0 ? null : Math.max(...nums);
-}
-
 export function auditPage(input: AuditInput): AuditVerdict {
   const { product, policies, facts, now } = input;
   const brands = input.brands ?? brandsFromDisk();
@@ -171,6 +135,14 @@ export function auditPage(input: AuditInput): AuditVerdict {
   const factsText = facts.map((f) => `${f.key} ${f.value} ${f.unit ?? ''}`).join(' ');
   const factsNorm = norm(factsText);
   const supplier = supplierOf(product, policies);
+  const hitContext: HitContext = {
+    policies,
+    supplier,
+    supplierName: product.supplierName,
+    inventoryTotal: product.inventoryTotal,
+    factsNorm,
+    now,
+  };
 
   // --- C3 a C8 e o resto do léxico, em cada texto ---------------------------------------------------------------
   for (const unit of unitsOf(input)) {
@@ -180,7 +152,7 @@ export function auditPage(input: AuditInput): AuditVerdict {
     const fixed = (fix: string): string =>
       store ? `${fix.trimEnd().replace(/[.;:,]+$/, '')}. ${CATALOG_FIELD_FIX}` : fix;
     for (const hit of scan(unit.text, rules)) {
-      const handled = handleHit(hit);
+      const handled = judgeHit(hit, hitContext);
       if (handled) {
         const rule = store ? { ...handled.rule, severity: 'block' as const } : handled.rule;
         add(rule, unit.location, hit.quote, handled.evidence, fixed(handled.fix));
@@ -222,80 +194,6 @@ export function auditPage(input: AuditInput): AuditVerdict {
           );
         }
       }
-    }
-  }
-
-  /** Decide o que fazer com um achado do léxico; `null` = permitido. */
-  function handleHit(hit: Hit): {
-    rule: { id: string; check: Check; severity: Severity };
-    evidence: string;
-    fix: string;
-  } | null {
-    const r = hit.rule;
-    const base = {
-      rule: { id: r.id, check: r.check, severity: r.severity },
-      evidence: r.why,
-      fix: r.fix,
-    };
-    switch (r.id) {
-      case 'C3-time':
-      case 'C3-price':
-      case 'C3-offer':
-        return allowedByOffer(hit.quote, policies) ? null : base;
-      case 'C3-stock': {
-        const n = numbersOf(hit.quote).map(Number)[0];
-        if (n !== undefined && product.inventoryTotal !== null && product.inventoryTotal <= n)
-          return null;
-        return {
-          ...base,
-          evidence:
-            product.inventoryTotal === null
-              ? `${r.why}; o produto ainda não tem estoque real conhecido`
-              : `${r.why}; estoque real: ${product.inventoryTotal}`,
-        };
-      }
-      case 'C1-cert': {
-        // Documento nos fatos sustenta a afirmação ("waterproof" com IPX7 nos fatos, por exemplo).
-        const key = norm(hit.quote).replace(/certified|listed|approved/g, '');
-        return key.length >= 3 && factsNorm.includes(key) ? null : base;
-      }
-      case 'C4-range': {
-        if (!supplier) {
-          return {
-            rule: { id: 'C4-missing', check: 'C4', severity: 'block' },
-            evidence: `o fornecedor "${product.supplierName ?? 'desconhecido'}" não tem faixa medida em shipping_policy.md: sem faixa, ninguém promete prazo`,
-            fix: 'remover o prazo; usar "Shipping and delivery details are shown at checkout."',
-          };
-        }
-        const promised = deliveryDays(hit.quote);
-        const needed =
-          /ship/i.test(hit.quote) && !/deliver|arriv/i.test(hit.quote)
-            ? supplier.processingMax
-            : slowestDeliveryDays(supplier);
-        if (promised !== null && promised >= needed && !/next|same|by\b/i.test(hit.quote))
-          return null;
-        return {
-          ...base,
-          evidence: `${r.why}; para ${supplier.name} a faixa mais lenta é de ${needed} dias úteis${promised === null ? '' : ` e o texto promete ${promised}`}`,
-        };
-      }
-      case 'C4-xmas': {
-        if (!supplier) {
-          return {
-            rule: { id: 'C4-missing', check: 'C4', severity: 'block' },
-            evidence: `sem faixa do fornecedor "${product.supplierName ?? 'desconhecido'}" não há como calcular o limite de pedido de Natal`,
-            fix: 'remover qualquer promessa de Natal',
-          };
-        }
-        const cutoff = christmasCutoff(supplier, now.getUTCFullYear());
-        if (now.toISOString().slice(0, 10) <= cutoff.lastOrderDate) return null;
-        return {
-          ...base,
-          evidence: `${r.why}; o limite de ${supplier.name} foi ${cutoff.lastOrderDate} (${cutoff.rule})`,
-        };
-      }
-      default:
-        return base;
     }
   }
 
@@ -382,19 +280,8 @@ export function auditPage(input: AuditInput): AuditVerdict {
     );
   }
 
-  // --- Veredicto (a regra do A5) -----------------------------------------------------------------------------------
-  const rank: Record<Severity, number> = { block: 0, high: 1, medium: 2, low: 3 };
-  const unique = [
-    ...new Map(
-      findings.map((f) => [`${f.rule_id}|${f.location}|${f.quote}|${f.evidence}`, f]),
-    ).values(),
-  ].sort((a, b) => rank[a.severity] - rank[b.severity]);
-  const blocking = unique.some(
-    (i) => i.severity === 'block' || BLOCKING_CHECKS.includes(i.check as never),
-  );
-  const issues = unique.slice(0, MAX_ISSUES);
-  const verdict = issues.length === 0 ? 'PASS' : blocking ? 'BLOCK' : 'REWORK';
-  const legal = issues.some((i) => i.check === 'C5' || i.rule_id === 'C1-cert');
+  // --- Veredicto (a regra do A5, compartilhada com o roteiro de vídeo: `summarizeFindings`) --------------------------
+  const { issues, verdict, legalReviewSuggested: legal } = summarizeFindings(findings);
   const inputsHash = createHash('sha256')
     .update(
       JSON.stringify({

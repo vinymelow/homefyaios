@@ -5,7 +5,7 @@
  * programar respostas perdidas e falhas de envio (`server.configure`), para exercitar o caminho de desfecho desconhecido (G-113).
  */
 import { VideoProviderError, reasonForStatus } from '../errors';
-import type { ProviderConfig } from '../config';
+import type { ProviderConfig } from '../../../creatives/video-providers';
 import { estimateVideoCost, secondsFit } from '../pricing';
 import type { Estimate, PollResult, VideoAsset, VideoJob, VideoProvider } from '../types';
 import { FakeVideoServer } from './server';

@@ -7,7 +7,7 @@ import { expect } from 'vitest';
 import { MediaStoreError } from '../../src/connectors/storage/errors';
 import { InMemoryMediaStore } from '../../src/connectors/storage/memory';
 import type { MediaWriter } from '../../src/connectors/storage/types';
-import { VideoProviderCatalog } from '../../src/connectors/video/config';
+import { VideoProviderCatalog } from '../../src/creatives/video-providers';
 import {
   VideoProviderError,
   type VideoProviderErrorReason,

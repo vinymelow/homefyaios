@@ -1,5 +1,7 @@
 /**
- * A configuração dos provedores de vídeo (`knowledge/ops/video-providers.yaml`; ADR-041, pontos 5 e 11). Preço, limites de duração,
+ * A configuração dos provedores de vídeo (`knowledge/ops/video-providers.yaml`; ADR-041, pontos 5 e 11). Mora em `creatives/` e
+ * não em `connectors/` porque é só leitura de arquivo, sem credencial nem rede: o runtime dos agentes a usa (G-112) e o código dos
+ * agentes não importa nada de `connectors/**` (INV-001, `test/security/agents-env.test.ts`). Preço, limites de duração,
  * licença e endereço vivem em arquivo, nunca fixos no código: o orquestrador lê só a estimativa (sem credencial) e o X5 as usa para
  * conferir de novo ao executar. Arquivo inválido derruba o boot com a lista completa dos problemas, como os de canais (G-79).
  *
@@ -11,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { VIDEO_PROVIDER_IDS, type VideoProviderId } from '@homefy/contracts';
 import { parse } from 'yaml';
 import { z } from 'zod';
-import { knowledgePath } from '../../lib/resources';
+import { knowledgePath } from '../lib/resources';
 
 export class VideoProvidersError extends Error {
   readonly problems: string[];

@@ -71,9 +71,16 @@ describe('registro de ferramentas', () => {
     );
   });
 
-  it('o A4 e o A5 não têm internet; só o A2 recebe uma ferramenta nativa (WebSearch)', async () => {
+  it('o A4, o A5 e o A6 não têm internet; só o A2 recebe uma ferramenta nativa (WebSearch)', async () => {
     const { AGENT_BUILTIN_TOOLS } = await import('../../src/agents/tools/registry');
-    expect(AGENT_BUILTIN_TOOLS).toEqual({ A1: [], A2: ['WebSearch'], A3: [], A4: [], A5: [] });
+    expect(AGENT_BUILTIN_TOOLS).toEqual({
+      A1: [],
+      A2: ['WebSearch'],
+      A3: [],
+      A4: [],
+      A5: [],
+      A6: [],
+    });
   });
 });
 

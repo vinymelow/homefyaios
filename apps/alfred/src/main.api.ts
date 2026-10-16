@@ -24,7 +24,7 @@ import { createScrubber } from './lib/redact';
 import { installShutdown } from './lib/shutdown';
 import { ORCHESTRATOR_QUEUES } from './orchestrator/queues';
 import { PolicyEngine } from './policy/engine';
-import { loadVideoProviders } from './connectors/video/config';
+import { loadVideoProviders } from './creatives/video-providers';
 import { loadPolicyConfig } from './policy/loader';
 import { PolicySweeper } from './policy/sweeper';
 import { registerPolicyWorker } from './policy/workers';

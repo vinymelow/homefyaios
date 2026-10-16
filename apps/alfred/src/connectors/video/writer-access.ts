@@ -10,7 +10,7 @@
  * Mora ao lado dos escritores e leva o nome deles de propósito: a regra de lint `writer*` só deixa o executor importá-lo.
  */
 import { InvariantError } from '@homefy/core';
-import type { VideoProviderCatalog } from './config';
+import type { VideoProviderCatalog } from '../../creatives/video-providers';
 import { FAKE_KLING_ACCESS_KEY, FAKE_KLING_SECRET_KEY, FAKE_VEO_API_KEY } from './fake/keys';
 import { FakeVideoProvider } from './fake/provider';
 import type { FakeVideoServer } from './fake/server';

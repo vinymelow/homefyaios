@@ -8,6 +8,7 @@ import type { AgentId } from '../primitives';
 import type { ArtifactKind } from './common';
 import { AuditVerdict } from './audit-verdict';
 import { CopyDoc } from './copy-doc';
+import { CreativeBrief } from './creative-brief';
 import { EvidencePack } from './evidence-pack';
 import { HtmlFragment } from './html-fragment';
 import { IntelBrief, PRODUCT_DECISIONS } from './intel-brief';
@@ -25,7 +26,7 @@ export * from './jobs';
 export const COPY_STATUSES = ['OK', 'THIN_FACTS'] as const;
 
 /**
- * O que cada agente do M2 devolve, e em que tipo de artefato isso é guardado (`null`: o veredicto não vira artefato).
+ * O que cada agente devolve (A1 a A5 no M2, A6 no M5), e em que tipo de artefato isso é guardado (`null`: o veredicto não vira artefato).
  *
  * `labels` e `labelField` dizem qual campo da saída nomeia o DESFECHO do passo, e é por ele que o playbook ramifica
  * (`branches`): a decisão do A1, o status do A3 e o veredicto do A5. O A2 e o A4 não ramificam (`labels` vazio): sempre seguem
@@ -53,6 +54,8 @@ export const AGENT_OUTPUTS = {
     labels: ['PASS', 'REWORK', 'BLOCK'],
     labelField: 'verdict',
   },
+  /** O Diretor de Criativos (M5; ADR-041): o brief da rodada. Não ramifica: o Auditor (A5) é quem diz se segue. */
+  A6: { schema: CreativeBrief, artifact: 'creative_brief', labels: [], labelField: null },
 } as const satisfies Partial<
   Record<
     z.infer<typeof AgentId>,

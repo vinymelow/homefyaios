@@ -114,6 +114,7 @@ invariants:
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/messages.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/executors/x5-provider.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/agents/creative-agents.test.ts, milestone: M5, status: present }
 
   - id: INV-005
     title: Saída de agente e payload de evento são JSON validado por schema
@@ -126,6 +127,7 @@ invariants:
       - { kind: db, path: packages/db/test/ledger.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/agents/output-validation.test.ts, milestone: M2, status: present }
       - { kind: test, path: packages/contracts/test/creatives.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/agents/creative-agents.test.ts, milestone: M5, status: present }
 
   - id: INV-006
     title: Anúncios nascem pausados; nada é apagado automaticamente
@@ -373,6 +375,7 @@ invariants:
       - { kind: eval, path: evals/a5-auditor/planted-violations.yaml, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/audit/corpus.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/agents/output-validation.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/agents/creative-agents.test.ts, milestone: M5, status: present }
 
   - id: INV-020
     title: Frase de copy sem fato não existe
@@ -384,6 +387,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/audit/claims.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/agents/pipeline.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/agents/batch.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/agents/creative-agents.test.ts, milestone: M5, status: present }
 
   - id: INV-021
     title: Privilégio mínimo, com decisão explícita por tabela e por papel

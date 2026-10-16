@@ -6,9 +6,16 @@
  *
  * Só lê. Quem chama escolhe a versão exata do HTML (e da copy); sem escolha, vale a mais recente.
  */
-import { CopyDoc, HtmlFragment, type ArtifactKind, type FactClass } from '@homefy/contracts/agents';
+import {
+  CopyDoc,
+  CreativeBrief,
+  HtmlFragment,
+  type ArtifactKind,
+  type FactClass,
+} from '@homefy/contracts/agents';
 import type { Queryable } from '@homefy/db';
 import type { AuditFact, AuditInput } from './auditor';
+import type { BriefAuditInput } from './brief';
 import { readPolicyFacts } from './knowledge-facts';
 
 export type AuditInputResult =
@@ -160,6 +167,92 @@ export async function loadAuditInput(
       now: options.now,
       ref: htmlRow.id,
       ...(parsedCopy ? { awareness: parsedCopy.strategy.awareness } : {}),
+    },
+  };
+}
+
+// --- O roteiro de vídeo (M5) ---------------------------------------------------------------------------------------
+
+export type BriefAuditInputResult =
+  | {
+      ok: true;
+      input: BriefAuditInput;
+      /** O brief que entrou na auditoria (a versão exata). */
+      briefArtifactId: string;
+      brief: CreativeBrief;
+    }
+  | { ok: false; reason: string };
+
+export interface BriefAuditInputOptions {
+  productId: string;
+  /** A versão exata do brief a auditar; sem ela, a mais recente. */
+  briefArtifactId?: string | undefined;
+  /** O nome do fornecedor do envio, para quando o produto ainda não tem fornecedor cadastrado. */
+  supplierFallback?: string | null | undefined;
+  now: Date;
+  /** Raiz de `knowledge/` (os testes apontam para um sandbox). */
+  root?: string | undefined;
+}
+
+/** Os fatos do produto (todos, com os substituídos: o Auditor diz que o fato citado foi substituído). */
+export async function loadAuditFacts(db: Queryable, productId: string): Promise<AuditFact[]> {
+  const { rows } = await db.query<{
+    id: string;
+    key: string;
+    value: string;
+    unit: string | null;
+    class: FactClass;
+    superseded_by: string | null;
+  }>(
+    `SELECT id, key, value, unit, class, superseded_by FROM product_facts
+      WHERE product_id = $1 ORDER BY key, created_at, id`,
+    [productId],
+  );
+  return rows.map((f) => ({
+    id: f.id,
+    key: f.key,
+    value: f.value,
+    unit: f.unit,
+    class: f.class,
+    supersededBy: f.superseded_by,
+  }));
+}
+
+/** A entrada da auditoria determinística de um brief (`auditBrief`), a partir do banco. Só lê. */
+export async function loadBriefAuditInput(
+  db: Queryable,
+  options: BriefAuditInputOptions,
+): Promise<BriefAuditInputResult> {
+  const { productId } = options;
+  const row = await readArtifactRow(db, productId, 'creative_brief', options.briefArtifactId);
+  if (!row) return { ok: false, reason: 'este produto ainda não tem brief de criativos' };
+  const brief = CreativeBrief.safeParse(row.content);
+  if (!brief.success) return { ok: false, reason: 'o brief guardado não bate com o contrato' };
+
+  const product = await db.query<{ supplier_name: string | null }>(
+    `SELECT s.name AS supplier_name FROM products p LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.id = $1`,
+    [productId],
+  );
+  if (!product.rows[0]) return { ok: false, reason: 'produto inexistente' };
+  const stock = await db.query<{ total: number | null }>(
+    `SELECT sum(inventory_qty)::int AS total FROM product_variants WHERE product_id = $1 AND removed_at IS NULL`,
+    [productId],
+  );
+  return {
+    ok: true,
+    briefArtifactId: row.id,
+    brief: brief.data,
+    input: {
+      brief: brief.data,
+      ref: row.id,
+      product: {
+        id: productId,
+        supplierName: product.rows[0].supplier_name ?? options.supplierFallback ?? null,
+        inventoryTotal: stock.rows[0]?.total ?? null,
+      },
+      facts: await loadAuditFacts(db, productId),
+      policies: readPolicyFacts(options.now, options.root),
+      now: options.now,
     },
   };
 }

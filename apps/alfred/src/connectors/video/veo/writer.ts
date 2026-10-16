@@ -13,7 +13,7 @@
  * do dono): `options.image_to_video` fica falso.
  */
 import { VideoProviderError, reasonForStatus } from '../errors';
-import type { ProviderConfig } from '../config';
+import type { ProviderConfig } from '../../../creatives/video-providers';
 import { downloadVideo } from '../download';
 import { createJsonClient, type FetchApi, type JsonResult } from '../http';
 import { estimateVideoCost } from '../pricing';

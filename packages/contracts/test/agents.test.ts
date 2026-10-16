@@ -362,6 +362,7 @@ describe('JSON Schema para o modelo', () => {
       A3: 'copy',
       A4: 'html',
       A5: null,
+      A6: 'creative_brief',
     });
   });
 });
@@ -402,7 +403,8 @@ describe('AgentJob: o que o orquestrador entrega ao runtime de agentes', () => {
   };
 
   it('aceita o job completo e o intake é o payload de product.submitted', () => {
-    expect(AgentJob.parse(job)).toEqual(job);
+    // sem rodada de criativos o job fica com `creativeRound: null` (os fluxos de venda não a têm)
+    expect(AgentJob.parse(job)).toEqual({ ...job, creativeRound: null });
   });
 
   it('é estrito: campo extra (ex.: uma credencial) e campo faltando são recusados', () => {

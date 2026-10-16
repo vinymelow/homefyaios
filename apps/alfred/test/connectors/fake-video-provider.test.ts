@@ -3,7 +3,7 @@
  * processo só usam (o X5 contra o Postgres de verdade). Cobra no contador da falsa e deixa programar respostas perdidas e falhas.
  */
 import { describe, expect, it } from 'vitest';
-import { loadVideoProviders } from '../../src/connectors/video/config';
+import { loadVideoProviders } from '../../src/creatives/video-providers';
 import { VideoProviderError } from '../../src/connectors/video/errors';
 import { FakeVideoProvider, FakeVideoServer, readManifest } from '../../src/connectors/video/fake';
 import type { VideoJob } from '../../src/connectors/video/types';

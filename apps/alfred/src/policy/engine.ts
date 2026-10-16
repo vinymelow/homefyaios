@@ -24,7 +24,7 @@ import {
 } from '@homefy/policy';
 import { emit } from '../ledger/emit';
 import { noopLogger, type Logger } from '../lib/logger';
-import type { VideoProviderCatalog } from '../connectors/video/config';
+import type { VideoProviderCatalog } from '../creatives/video-providers';
 import { loadSnapshot, type FactsDeps, type StoredProposal } from './facts';
 import { ACTION_VIDEO, lockVideoBudget } from './video-facts';
 import {

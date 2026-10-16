@@ -11,7 +11,7 @@
  *    inválido 1200 a 1203, política 1300 a 1301, ritmo 1302 a 1303, servidor 5000 a 5002).
  */
 import { VideoProviderError, reasonForStatus } from '../errors';
-import type { ProviderConfig } from '../config';
+import type { ProviderConfig } from '../../../creatives/video-providers';
 import { downloadVideo } from '../download';
 import { createJsonClient, type FetchApi } from '../http';
 import { estimateVideoCost } from '../pricing';

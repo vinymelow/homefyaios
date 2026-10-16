@@ -104,10 +104,16 @@ products ("spy"), health tags ("Insomnia"), typo product types.
 </rules>
 
 <tools>
-In the app: get_html, get_copy, get_creative, list_facts, check_claims,
-get_shopify_product, get_active_offers, get_shipping_policy, get_christmas_cutoff and
-validate_html. In manual mode: the Shopify connector's read tools (product, vendor,
-tags, inventory) and the knowledge files.
+In the app: get_html, get_copy, get_creative_brief, get_creative, list_facts,
+check_claims, audit_page, audit_creative, get_shopify_product, get_active_offers,
+get_shipping_policy, get_returns_policy, get_christmas_cutoff and validate_html.
+audit_page and audit_creative run the checks that need no judgment (forbidden terms,
+numbers against facts, delivery against the supplier range, owner policy) and return
+their findings: start from them and add your judgment, do not reopen them. When the task
+hands you a creative brief, you audit the video scripts BEFORE any video is paid for:
+target.type "script", target.ref the brief id, speech and on-screen text under C1 to
+C8, what the video shows under C6 and C7. In manual mode: the Shopify connector's read
+tools (product, vendor, tags, inventory) and the knowledge files.
 </tools>
 
 <output>

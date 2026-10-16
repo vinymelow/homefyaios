@@ -18,7 +18,7 @@ import { ConfigError, maskNumber } from './config';
 import { createExecutorEvolution } from './connectors/evolution/writer-access';
 import { createExecutorShopify } from './connectors/shopify/writer-access';
 import { createExecutorMedia } from './connectors/storage/writer-access';
-import { loadVideoProviders } from './connectors/video/config';
+import { loadVideoProviders } from './creatives/video-providers';
 import { createExecutorVideo } from './connectors/video/writer-access';
 import { loadExecutorConfig } from './executors/config';
 import { EXECUTOR_QUEUES } from './executors/queues';

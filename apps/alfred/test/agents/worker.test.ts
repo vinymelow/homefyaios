@@ -104,10 +104,22 @@ describe('o worker de agentes', () => {
     );
     const entry = log.entries.find((e) => e.msg?.includes('malformado'));
     expect(entry?.level).toBe('error');
-    const job = await rig.admin.query<{ state: string }>(
-      `SELECT state FROM pgboss.job WHERE name = $1 AND data = '{"qualquer":"coisa"}'::jsonb`,
-      [ORCHESTRATOR_QUEUES.agents],
+    // o registro sai antes de o handler devolver: o pg-boss marca o job como concluído logo depois
+    const stateOfJob = async (): Promise<string | undefined> =>
+      (
+        await rig.admin.query<{ state: string }>(
+          `SELECT state FROM pgboss.job WHERE name = $1 AND data = '{"qualquer":"coisa"}'::jsonb`,
+          [ORCHESTRATOR_QUEUES.agents],
+        )
+      ).rows[0]?.state;
+    await waitFor(
+      'o job malformado ser concluído',
+      async () => (await stateOfJob()) === 'completed',
+      {
+        timeoutMs: 10_000,
+        everyMs: 100,
+      },
     );
-    expect(job.rows[0]?.state).toBe('completed');
+    expect(await stateOfJob()).toBe('completed');
   });
 });

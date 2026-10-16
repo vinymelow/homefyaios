@@ -3,7 +3,7 @@
  * credencial. É por isso que o orquestrador (sem token) a usa para propor e o X5 a repete ao executar (ADR-041, ponto 5). Dinheiro é
  * micro-dólar inteiro (INV-010): preço por segundo × segundos inteiros, sem ponto flutuante.
  */
-import type { ProviderConfig } from './config';
+import type { ProviderConfig } from '../../creatives/video-providers';
 import type { Estimate } from './types';
 
 /** A duração é uma das que o provedor aceita? (Dentro de [min, max] e, se o provedor lista as aceitas, uma delas.) */

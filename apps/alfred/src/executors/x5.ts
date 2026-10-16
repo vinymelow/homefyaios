@@ -45,7 +45,7 @@ import {
   type ReleasedBy,
 } from '@homefy/policy';
 import { formatMicros } from '../channels/format';
-import type { VideoProviderCatalog } from '../connectors/video/config';
+import type { VideoProviderCatalog } from '../creatives/video-providers';
 import { isVideoProviderError, type VideoProviderError } from '../connectors/video/errors';
 import { secondsFit } from '../connectors/video/pricing';
 import { buildVideoPrompt } from '../connectors/video/prompt';

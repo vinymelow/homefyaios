@@ -9,6 +9,7 @@ import { AgentRuntime, type RunResult } from '../../src/agents/runtime';
 import { DEFAULT_AGENT_SETTINGS } from '../../src/agents/settings';
 import { FixturePageFetcher } from '../../src/agents/web/fixture-fetcher';
 import type { PageFetcher } from '../../src/agents/web/fetch';
+import { loadVideoProviders } from '../../src/creatives/video-providers';
 import { captureLogger } from '../helpers';
 import { agentJobs, lastStep, runOf, startRun, type Rig } from '../orchestrator/rig';
 
@@ -43,6 +44,7 @@ export function pipelineFor(rig: Rig) {
       settings: DEFAULT_AGENT_SETTINGS,
       clock: () => NOW,
       logger: captureLogger(),
+      videoProviders: loadVideoProviders(),
     });
   const runtime = makeRuntime();
 
