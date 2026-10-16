@@ -259,6 +259,48 @@ describe('o que falta para falar (INV-011)', () => {
     expect(await screen.findByTestId('voice-cap-error')).toHaveTextContent('de 0 a 600');
   });
 
+  it('com o teto definido, o dono ainda o muda (e zera) sem sair do painel, atrás de "Mudar o teto diário"', async () => {
+    let cap = 30;
+    const { user, api } = await open(voiceOverview(READY), {
+      'GET /api/overview': () =>
+        json(
+          200,
+          voiceOverview(
+            cap === 0
+              ? { ...READY, state: 'cap_reached', capMinutes: 0, remainingSeconds: 0 }
+              : READY,
+          ),
+        ),
+      'PUT /api/limits/voice.daily_minutes_cap': () => {
+        cap = 0;
+        return json(200, {
+          key: 'voice.daily_minutes_cap',
+          value: 0,
+          previous: 30,
+          changed: true,
+          updatedAt: '2026-10-10T12:00:00.000Z',
+        });
+      },
+    });
+    const change = screen.getByTestId('voice-cap-change');
+    expect(change).not.toHaveAttribute('open');
+    expect(screen.getByTestId('voice-start')).toBeInTheDocument();
+    await user.click(screen.getByText('Mudar o teto diário'));
+    expect(change).toHaveAttribute('open');
+    expect(screen.getByTestId('voice-cap-form')).toHaveTextContent('(hoje: 30)');
+
+    await user.type(screen.getByTestId('voice-cap-input'), '0');
+    await user.click(screen.getByTestId('voice-cap-save'));
+    const [put] = api.to('PUT /api/limits/voice.daily_minutes_cap');
+    expect(put?.body).toEqual({ value: 0 });
+    // Zerado, o Núcleo é relido: o painel diz que o teto acabou e some com "Começar conversa".
+    expect(await screen.findByTestId('voice-cap-reached')).toHaveTextContent(
+      'O teto de hoje (0 min)',
+    );
+    expect(screen.queryByTestId('voice-start')).toBeNull();
+    expect(screen.queryByTestId('voice-cap-change')).toBeNull();
+  });
+
   it('dia gasto: diz que a voz volta amanhã, mostra o teto de hoje e deixa subir; não oferece começar', async () => {
     await open(
       voiceOverview({

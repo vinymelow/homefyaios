@@ -1,7 +1,7 @@
 'use client';
 
 import type { OverviewResponse } from '@homefy/contracts';
-import { Mic, MicOff, PhoneOff } from 'lucide-react';
+import { Info, Mic, MicOff, PhoneOff } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { initialPress, pressCancel, pressDown, pressUp, type PressState } from '@/lib/voice/press';
@@ -37,7 +37,8 @@ export function VoicePanel({ channel }: { channel: VoiceChannel }) {
   return (
     <div className="mt-2 flex flex-col gap-3 text-sm">
       {channel.mode === 'fake' ? (
-        <p data-testid="voice-fake-badge" className="text-xs text-working">
+        <p data-testid="voice-fake-badge" className="flex items-center gap-1.5 text-xs text-dim">
+          <Info aria-hidden className="size-3.5 shrink-0 text-working" />
           Voz simulada: nenhuma Ultravox de verdade, nenhum áudio.
         </p>
       ) : null}
@@ -65,7 +66,10 @@ export function VoicePanel({ channel }: { channel: VoiceChannel }) {
       {conversing ? (
         <ActiveCall />
       ) : channel.state === 'ready' ? (
-        <StartCall channel={channel} />
+        <>
+          <StartCall channel={channel} />
+          <ChangeCap current={channel.capMinutes} />
+        </>
       ) : null}
 
       {voice.error ? (
@@ -74,6 +78,21 @@ export function VoicePanel({ channel }: { channel: VoiceChannel }) {
         </p>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * O teto já definido pode mudar (subir, baixar ou zerar para desligar a voz) sem sair do painel. Fica atrás de um `<details>`
+ * (nativo: abre e fecha pelo teclado) para o formulário não disputar o lugar do botão de começar a conversa.
+ */
+function ChangeCap({ current }: { current: number | null }) {
+  return (
+    <details data-testid="voice-cap-change" className="text-sm">
+      <summary className="w-fit cursor-pointer text-dim underline-offset-2 hover:underline">
+        Mudar o teto diário
+      </summary>
+      <VoiceCapForm current={current} />
+    </details>
   );
 }
 
