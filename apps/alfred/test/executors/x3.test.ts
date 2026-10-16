@@ -431,19 +431,48 @@ describe('a varredura', () => {
     expect((await rowOf(id)).status).toBe('sending');
   });
 
-  it('o temporizador só enfileira; o worker envia — sem job perdido, sem envio duplicado', async () => {
+  /** Quantos jobs ESPERAM (`created`) pela mensagem. */
+  const waitingJobsOf = async (messageId: string): Promise<number> =>
+    (
+      await rows<{ n: number }>(
+        `SELECT count(*)::int AS n FROM pgboss.job WHERE name = $1 AND data ->> 'messageId' = $2 AND state = 'created'`,
+        [X3_QUEUE, messageId],
+      )
+    )[0]?.n ?? 0;
+
+  it('o temporizador só enfileira; o worker envia — recria o job que sumiu, sem empilhar duplicata (G-100)', async () => {
     const id = await outbox();
     await db.admin.query(
       `UPDATE messages SET send_after = now() - interval '1 minute' WHERE id = $1`,
       [id],
     );
     const sweeper = new X3Sweeper({ sender, jobs: queue, intervalMs: 60_000, logger: log });
-    expect(await sweeper.runOnce()).toBeGreaterThanOrEqual(1);
-    const jobs = await rows<{ n: number }>(
-      `SELECT count(*)::int AS n FROM pgboss.job WHERE name = $1 AND data ->> 'messageId' = $2`,
-      [X3_QUEUE, id],
+    // O job que a própria caixa de saída criou ainda espera: a varredura NÃO põe um segundo atrás dele.
+    expect(await waitingJobsOf(id)).toBe(1);
+    expect(await sweeper.runOnce()).toBe(0);
+    expect(await waitingJobsOf(id)).toBe(1);
+
+    // Perdido (a fila foi esvaziada, o processo reiniciou): a varredura recria UM, e repetir não empilha outro.
+    await db.admin.query(`DELETE FROM pgboss.job WHERE name = $1 AND data ->> 'messageId' = $2`, [
+      X3_QUEUE,
+      id,
+    ]);
+    expect(await waitingJobsOf(id)).toBe(0);
+    expect(await sweeper.runOnce()).toBe(1);
+    expect(await sweeper.runOnce()).toBe(0);
+    expect(await waitingJobsOf(id)).toBe(1);
+    await sweeper.stop();
+  });
+
+  it('varreduras seguidas sobre um backlog não o multiplicam: um job esperando por mensagem, nunca mais', async () => {
+    const ids = [await outbox(), await outbox(), await outbox()];
+    await db.admin.query(
+      `UPDATE messages SET send_after = now() - interval '1 minute' WHERE id = ANY($1::uuid[])`,
+      [ids],
     );
-    expect(jobs[0]?.n).toBeGreaterThanOrEqual(1);
+    const sweeper = new X3Sweeper({ sender, jobs: queue, intervalMs: 60_000, logger: log });
+    for (let i = 0; i < 6; i += 1) await sweeper.runOnce();
+    for (const id of ids) expect(await waitingJobsOf(id)).toBe(1);
     await sweeper.stop();
   });
 });

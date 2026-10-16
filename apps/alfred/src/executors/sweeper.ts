@@ -2,7 +2,8 @@
  * A varredura do executor (ADR-036, ponto 1): a cada `EXECUTOR_SWEEP_SECONDS` procura o que o aviso do Ledger não entregou e
  * enfileira em `executor.run`: propostas liberadas (`allowed` ou `approved`) ainda sem ação e ações `started` paradas além de
  * `EXECUTOR_STALE_SECONDS`. Um aviso perdido nunca é uma publicação perdida; um aviso repetido nunca é uma publicação dupla,
- * porque o laço é idempotente e `singletonKey` impede o mesmo job duas vezes na fila.
+ * porque o laço é idempotente (a chave `x1:<proposalId>` e o estado gravado antes de cada efeito). A fila `executor.run` é
+ * `standard`, então um job repetido entra na fila e o laço o encerra sem fazer nada.
  *
  * É um temporizador, não um worker: só enfileira. Quem executa é o worker, sob o kill switch.
  */

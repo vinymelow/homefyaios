@@ -12,9 +12,10 @@ export const QUEUE_SCHEMA = 'pgboss';
 export interface QueueSpec {
   name: string;
   /**
-   * Quantos jobs a fila aceita ao mesmo tempo. `standard` (padrão): quantos chegarem. `short`: no máximo UM job esperando
-   * (um pedido novo, enquanto outro espera, é recusado: serve a "sincronize" repetido). `singleton`, `stately` e
-   * `exclusive` limitam também os ativos. NÃO muda depois que a fila existe: trocar exige recriá-la.
+   * Quantos jobs a fila aceita ao mesmo tempo. `standard` (padrão): quantos chegarem, e a `singletonKey` NÃO deduplica nada.
+   * `short`: no máximo UM job esperando por `singletonKey` (sem chave, um só para a fila inteira; um pedido novo, enquanto
+   * outro da mesma chave espera, é recusado: serve a "sincronize" repetido e à varredura que reenfileira). `singleton`,
+   * `stately` e `exclusive` limitam também os ativos. NÃO muda depois que a fila existe: trocar exige recriá-la.
    */
   policy?: 'standard' | 'short' | 'singleton' | 'stately' | 'exclusive';
   /** Quantas vezes um job que falhou é tentado de novo antes de ser dado como falho. Padrão do pg-boss: 2. */

@@ -17,7 +17,11 @@ export interface QueuedJob<T = unknown> {
 }
 
 export interface SendOptions {
-  /** Impede um segundo job idêntico enquanto o primeiro estiver na fila. A dedupe permanente é do chamador. */
+  /**
+   * Chave de um job único. SÓ tem efeito em fila de política `short` (no máximo um job esperando por chave), `singleton`, `stately`
+   * ou `exclusive` (`QueueSpec.policy`, definida pelo migrador); na `standard` o pg-boss não deduplica nada. Nesse caso `send`
+   * devolve `null` quando o job foi recusado. A dedupe permanente é do chamador.
+   */
   singletonKey?: string;
   /** Conexão com a transação aberta de quem chama; sem ela, o job é enfileirado numa transação própria. */
   tx?: Queryable;

@@ -247,7 +247,10 @@ export async function registerX3Worker(options: {
       const result = await options.sender.send(job.data.messageId);
       // A espera da próxima tentativa vive na linha; o job acompanha para não depender só da varredura.
       if (result.outcome === 'retry') {
-        await options.jobs.send(X3_QUEUE, job.data, { startAfterSeconds: result.delaySeconds });
+        await options.jobs.send(X3_QUEUE, job.data, {
+          singletonKey: job.data.messageId,
+          startAfterSeconds: result.delaySeconds,
+        });
       }
     },
   });
@@ -281,7 +284,7 @@ export class X3Sweeper {
     await this.#inFlight?.catch(() => undefined);
   }
 
-  /** Uma varredura; devolve quantas mensagens foram reenfileiradas. Chamadas simultâneas se fundem; uma falha vai para o log. */
+  /** Uma varredura; devolve quantos jobs ENTRARAM na fila. Chamadas simultâneas se fundem; uma falha vai para o log. */
   runOnce(): Promise<number> {
     this.#inFlight ??= this.#sweep()
       .catch((error: unknown) => {
@@ -299,13 +302,17 @@ export class X3Sweeper {
 
   async #sweep(): Promise<number> {
     const ids = await this.#sender.sweep();
+    let enqueued = 0;
     for (const messageId of ids) {
-      await this.#jobs.send(X3_QUEUE, { messageId } satisfies X3JobData, {
+      // A fila é `short` (executors/queues.ts): se a mensagem já tem um job esperando, o pg-boss recusa o segundo (`null`) e a
+      // varredura não empilha duplicata atrás do backlog; só o job que sumiu de verdade é recriado.
+      const job = await this.#jobs.send(X3_QUEUE, { messageId } satisfies X3JobData, {
         singletonKey: messageId,
       });
+      if (job !== null) enqueued += 1;
     }
-    if (ids.length > 0)
-      this.#log.info({ mensagens: ids.length }, 'a varredura do X3 reenfileirou mensagens');
-    return ids.length;
+    if (enqueued > 0)
+      this.#log.info({ mensagens: enqueued }, 'a varredura do X3 reenfileirou mensagens');
+    return enqueued;
   }
 }

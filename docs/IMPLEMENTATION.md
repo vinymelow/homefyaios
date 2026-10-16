@@ -552,7 +552,7 @@ Acrescentado pelos tickets T-401 a T-410 (migração `0013`), sem renomear nada 
 - **`voice_confirmations`** (G-86): `id`, `call_id`, `short_code`, `decision`, `phrase`, `created_at`, `expires_at`, `heard_at`, `consumed_at`. Só o `api_rw` escreve; `heard_at` e `consumed_at` só passam de NULL para um instante, e nunca depois do prazo.
 - **Privilégios** (INV-021): `messages` — `api_rw` `SELECT` e `INSERT` mais `UPDATE(status,handled_note,handled_at)`; `executor_rw` `SELECT` e `UPDATE(status,external_id,attempts,last_error,send_after,sent_at)`; `scheduler_rw` e `agents_rw` só leem o necessário (nada). `voice_calls` e `voice_confirmations`: só o `api_rw`. `cost_ledger` ganha `INSERT` para o `api_rw` (G-87).
 - **Eventos** (G-87): `voice.session.started` e `voice.session.ended` entram em `event_types`; o tipo de assunto `voice_call` entra no catálogo de assuntos.
-- **Filas**: `channels.inbound`, `channels.outbound`, `channels.briefing` (consumidas pelo `alfred-api`) e `executor.x3` (consumida pelo `alfred-executor`), todas criadas pelo migrador.
+- **Filas**: `channels.inbound`, `channels.outbound`, `channels.briefing` (consumidas pelo `alfred-api`) e `executor.x3` (consumida pelo `alfred-executor`), todas criadas pelo migrador. `executor.x3` tem a política `short` (um job esperando por mensagem, a `singletonKey` é o id dela): sem ela o pg-boss não deduplica, e a varredura empilhava duplicatas atrás do backlog (G-100).
 
 ## 6. Ledger, outbox e catálogo de eventos
 
