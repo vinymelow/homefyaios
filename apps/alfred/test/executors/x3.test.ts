@@ -4,6 +4,7 @@
  *
  *   T-405   a mesma `dedupe_key` nunca envia duas vezes; só o número do dono; a falha tenta de novo, com espera; o envio
  *           continua com o kill switch no nível 3;
+ *   INV-014 o kill switch no nível 3 não para o X3 (lista fechada, G-82): ele só fala com o dono;
  *   INV-001 a chave de escrita da Evolution é só deste processo; o API só grava a linha `queued`;
  *   INV-003 o estado vai para o banco ANTES do efeito (`sending`, tentativa contada) e DEPOIS (`sent` com o id, ou a espera);
  *   INV-025 o destinatário vem da configuração do processo, nunca de uma linha do banco: o texto pode citar qualquer número.

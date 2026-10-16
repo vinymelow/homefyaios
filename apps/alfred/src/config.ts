@@ -85,7 +85,66 @@ export interface ApiConfig {
   policy: PolicySettings;
   /** O WhatsApp do dono, no lado da API (M4; ADR-039): quem manda, com que segredo e quão recente. */
   whatsapp: WhatsappInboundConfig;
+  /** O planejador dos avisos ao dono (M4; ADR-039): prazo curto, varredura de saúde, e o desligamento do silêncio em teste. */
+  channels: ChannelsConfig;
   logLevel: LogLevel;
+}
+
+/**
+ * Parâmetros do planejador de avisos (ADR-039 ponto 6; G-79). A cota, o horário silencioso e as janelas do briefing são de
+ * `knowledge/ops/*.yaml` (`channels/limits.ts`); aqui ficam os que mudam por ambiente.
+ */
+export interface ChannelsConfig {
+  /** Quanto antes do prazo um cartão de prazo curto sai fora da janela do briefing, em minutos. Padrão: 60 (0 a 720). */
+  expiryLeadMinutes: number;
+  /** De quanto em quanto tempo a varredura de saúde dos canais olha, em segundos. Padrão: 60 (5 a 3600). */
+  sweepIntervalSeconds: number;
+  /** `true` desliga o horário silencioso. SÓ em `ALFRED_ENV=local`: é o que deixa o e2e independer da hora em que roda. */
+  quietHoursOff: boolean;
+}
+
+export const DEFAULT_CHANNELS: Readonly<ChannelsConfig> = Object.freeze({
+  expiryLeadMinutes: 60,
+  sweepIntervalSeconds: 60,
+  quietHoursOff: false,
+});
+
+function readChannels(base: EnvironmentBase, problems: string[]): ChannelsConfig {
+  const integer = (name: string, fallback: number, min: number, max: number): number => {
+    const raw = base.get(name);
+    if (raw === undefined) return fallback;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < min || n > max) {
+      problems.push(`${name} deve ser um inteiro entre ${min} e ${max}`);
+      return fallback;
+    }
+    return n;
+  };
+  const override = base.get('CHANNELS_QUIET_HOURS_OVERRIDE');
+  let quietHoursOff = false;
+  if (override !== undefined) {
+    if (override !== 'off') problems.push('CHANNELS_QUIET_HOURS_OVERRIDE só aceita o valor "off"');
+    else if (!base.isLocal) {
+      problems.push(
+        `CHANNELS_QUIET_HOURS_OVERRIDE só vale com ALFRED_ENV=local (o horário silencioso protege o dono em ${base.env})`,
+      );
+    } else quietHoursOff = true;
+  }
+  return {
+    expiryLeadMinutes: integer(
+      'CHANNELS_EXPIRY_LEAD_MINUTES',
+      DEFAULT_CHANNELS.expiryLeadMinutes,
+      0,
+      720,
+    ),
+    sweepIntervalSeconds: integer(
+      'CHANNELS_SWEEP_SECONDS',
+      DEFAULT_CHANNELS.sweepIntervalSeconds,
+      5,
+      3600,
+    ),
+    quietHoursOff,
+  };
 }
 
 /**
@@ -516,6 +575,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
 
   const policy = readPolicySettings(base, problems);
   const whatsapp = readWhatsappInbound(base, problems);
+  const channels = readChannels(base, problems);
 
   if (problems.length > 0) throw new ConfigError(problems);
 
@@ -538,6 +598,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     allowTestInjection,
     policy: Object.freeze(policy),
     whatsapp: Object.freeze(whatsapp),
+    channels: Object.freeze(channels),
     logLevel,
   });
 }
@@ -1139,6 +1200,11 @@ export function describeConfig(config: ApiConfig): Record<string, unknown> {
     whatsapp: {
       dono: maskNumber(config.whatsapp.operatorDigits),
       idadeMaximaDoComando: `${config.whatsapp.maxCommandAgeSeconds} s`,
+    },
+    canais: {
+      antecedenciaDoPrazoCurto: `${config.channels.expiryLeadMinutes} min`,
+      varreduraDeSaude: `${config.channels.sweepIntervalSeconds} s`,
+      silencioDesligado: config.channels.quietHoursOff,
     },
     logLevel: config.logLevel,
   };

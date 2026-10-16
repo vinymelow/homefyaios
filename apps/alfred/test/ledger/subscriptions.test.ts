@@ -29,6 +29,7 @@ describe('assinaturas', () => {
       'catalog.inventory.sync',
       'catalog.product.sync',
       'channels.inbound',
+      'channels.outbound',
       'executor.run',
       'orchestrator.events',
       'policy.evaluate',
@@ -44,6 +45,11 @@ describe('assinaturas', () => {
       'agent.task.finished',
       'approval.decided',
       'approval.expired',
+      'approval.requested',
+      'health.degraded',
+      'health.recovered',
+      'killswitch.changed',
+      'limit.breached',
       'message.received',
       'policy.decided',
       'product.submitted',
@@ -82,6 +88,30 @@ describe('assinaturas', () => {
       { name: 'channels-inbound', queue: 'channels.inbound' },
     ]);
     expect(SUBSCRIPTIONS['message.sent']).toEqual([]);
+  });
+
+  it('o planejador de avisos recebe só o que o dono precisa saber (ADR-039 ponto 4) — e nunca a mensagem que ele mesmo escreveu', () => {
+    const planner = Object.entries(SUBSCRIPTIONS)
+      .filter(([, subs]) => subs.some((s) => s.queue === 'channels.outbound'))
+      .map(([type]) => type)
+      .sort();
+    expect(planner).toEqual([
+      'action.failed',
+      'action.rolled_back',
+      'action.succeeded',
+      'approval.decided',
+      'approval.expired',
+      'approval.requested',
+      'health.degraded',
+      'health.recovered',
+      'killswitch.changed',
+      'limit.breached',
+    ]);
+    // o que o planejador dispara não volta para ele: nenhum laço (a mensagem enviada e a recebida não o acordam)
+    expect(SUBSCRIPTIONS['message.sent']).toEqual([]);
+    expect(SUBSCRIPTIONS['message.received'].some((s) => s.queue === 'channels.outbound')).toBe(
+      false,
+    );
   });
 
   it('o executor só recebe o que libera uma proposta: a decisão da política e a resposta do dono (ADR-036, ponto 1)', () => {

@@ -76,7 +76,7 @@ export function actionLabel(actionType: string): string {
       return 'publicar a página do produto';
     case 'shopify.update_description':
       return 'atualizar a descrição do produto';
-    case 'shopify.rollback':
+    case 'shopify.revert_page':
       return 'reverter uma publicação';
     default:
       return actionType;

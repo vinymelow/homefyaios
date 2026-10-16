@@ -50,7 +50,8 @@ describe('o que as políticas decidem de verdade', () => {
   it('a página começa em aprovação, mesmo perfeita: o nível de autonomia nasce zerado (INV-011)', () => {
     const d = decide('shopify.publish_page', snapshot({ facts: PERFECT_PAGE }));
     expect(d).toMatchObject({ decision: 'REQUIRE_APPROVAL', ruleIds: ['POL-PAGE-001'] });
-    expect(d.approval).toEqual({ expiresInMs: 2 * 86_400_000, maxDefers: 2, push: 'jarvis' });
+    // G-84: a página vai ao WhatsApp, na janela do briefing e dentro da cota de 5 por dia
+    expect(d.approval).toEqual({ expiresInMs: 2 * 86_400_000, maxDefers: 2, push: 'whatsapp' });
   });
 
   it('com o nível alto e tudo perfeito, libera; uma única falha volta para a aprovação', () => {

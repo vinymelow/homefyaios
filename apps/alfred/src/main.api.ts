@@ -9,8 +9,10 @@
  * (`knowledge/policies`) é carregada AQUI, no boot: um arquivo inválido impede o processo de subir.
  */
 import { createPool } from '@homefy/db';
+import { ChannelHealthSweeper } from './channels/health';
 import { registerInboundWorker } from './channels/inbound';
 import { loadChannelLimits } from './channels/limits';
+import { registerPlannerWorker } from './channels/planner';
 import { CHANNEL_QUEUES, X3_QUEUE } from './channels/queues';
 import { ConfigError, describeConfig, loadApiConfig } from './config';
 import { buildServer } from './http/server';
@@ -61,7 +63,12 @@ async function main(): Promise<void> {
   const queue = new PgBossQueue({ pool, logger });
   await queue.start();
   // A fila é criada pelo migrador: melhor recusar subir do que perder proposta.
-  await queue.assertQueues([ORCHESTRATOR_QUEUES.policy, CHANNEL_QUEUES.inbound, X3_QUEUE]);
+  await queue.assertQueues([
+    ORCHESTRATOR_QUEUES.policy,
+    CHANNEL_QUEUES.inbound,
+    CHANNEL_QUEUES.outbound,
+    X3_QUEUE,
+  ]);
   await registerPolicyWorker({ jobs: queue, db: pool, engine, logger });
 
   // --- Canais com o dono (M4; ADR-039): a mensagem que o webhook gravou vira comando aqui -----------------
@@ -74,6 +81,22 @@ async function main(): Promise<void> {
     deferHours: config.policy.deferHours,
     logger,
   });
+  // O planejador decide SE, QUANDO e O QUÊ avisar (cota, silêncio, crítico); quem envia é o X3, no executor.
+  await registerPlannerWorker({
+    pool,
+    jobs: queue,
+    engine,
+    limits,
+    channels: config.channels,
+    deferHours: config.policy.deferHours,
+    logger,
+  });
+  const channelHealth = new ChannelHealthSweeper({
+    pool,
+    intervalMs: config.channels.sweepIntervalSeconds * 1000,
+    logger,
+  });
+  channelHealth.start();
   const sweeper = new PolicySweeper({
     engine,
     intervalMs: config.policy.sweepIntervalSeconds * 1000,
@@ -88,6 +111,7 @@ async function main(): Promise<void> {
   shutdown.arm(async () => {
     await app.close(); // primeiro a porta: ninguém novo entra
     await sweeper.stop();
+    await channelHealth.stop();
     await queue.stop(); // espera a avaliação em andamento terminar
     await pool.end();
   });

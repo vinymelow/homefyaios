@@ -173,7 +173,8 @@ describe('a proposta de publicação da página chega e a política decide', () 
     const [requested] = await eventsOf(rig, 'approval.requested', approval?.id);
     expect(requested).toMatchObject({
       actor: 'system',
-      payload: { proposalId, shortCode: approval?.short_code, channels: ['jarvis'] },
+      // G-84: a página pede o WhatsApp (janela do briefing e cota de 5 por dia); o Jarvis sempre mostra
+      payload: { proposalId, shortCode: approval?.short_code, channels: ['whatsapp', 'jarvis'] },
     });
     // O fluxo é o da execução que pediu a proposta (INV-009: um Ledger só conta a história inteira).
     expect(decided?.correlation_id).toBe((await runOf(rig, runId)).correlation_id);

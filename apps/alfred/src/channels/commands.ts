@@ -43,6 +43,9 @@ export interface CommandResult {
   severity?: 'normal' | 'critical';
 }
 
+/** O motivo gravado no Ledger quando o dono sobe o kill switch pelo WhatsApp (o planejador não repete o aviso: ele já recebeu a resposta). */
+export const WHATSAPP_KILLSWITCH_REASON = 'pedido do dono pelo WhatsApp';
+
 type Attempt<T> = { ok: true; value: T } | { ok: false; error: AppError };
 
 /** Recusas que o dono pode entender e corrigir; qualquer outro erro é falha de verdade e faz o job tentar de novo. */
@@ -230,7 +233,7 @@ async function raise(
   // Sobe na hora, sem pedir nada (INV-015): parar é sempre mais seguro que continuar. O banco só deixa subir.
   const change = await raiseKillswitch(ctx.tx, {
     level: command.level,
-    reason: 'pedido do dono pelo WhatsApp',
+    reason: WHATSAPP_KILLSWITCH_REASON,
     actor: 'operator',
   });
   const label = killswitchLabel(change.to);

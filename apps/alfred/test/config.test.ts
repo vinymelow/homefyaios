@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ConfigError,
+  DEFAULT_CHANNELS,
   DEFAULT_MAX_COMMAND_AGE_SECONDS,
   describeConfig,
   LOCAL_EVOLUTION_WEBHOOK_SECRET,
@@ -346,6 +347,77 @@ describe('o WhatsApp do dono na API (M4, ADR-039; INV-025)', () => {
     expect(summary).not.toContain(WHATSAPP_REAL.EVOLUTION_WEBHOOK_SECRET);
     expect(maskNumber('351912345678')).toBe('+•••••••••678');
     expect(maskNumber('12')).toBe('•••');
+  });
+});
+
+describe('o planejador de avisos ao dono (M4, ADR-039 ponto 6; G-79)', () => {
+  const staging = { NODE_ENV: 'production', ALFRED_ENV: 'staging', DATABASE_URL: DB };
+  const stagingReal = { ...staging, ...stagingBits, CONNECTORS_MODE: 'real' };
+
+  it('os padrões: avisar prazo curto 60 min antes, olhar a saúde a cada 60 s e o horário silencioso valendo', () => {
+    expect(loadApiConfig({ DATABASE_URL: DB }).channels).toEqual({
+      expiryLeadMinutes: 60,
+      sweepIntervalSeconds: 60,
+      quietHoursOff: false,
+    });
+    expect(DEFAULT_CHANNELS).toEqual({
+      expiryLeadMinutes: 60,
+      sweepIntervalSeconds: 60,
+      quietHoursOff: false,
+    });
+  });
+
+  it('são configuração, com limites: antecedência de 0 a 720 min e varredura de 5 a 3600 s', () => {
+    expect(
+      loadApiConfig({
+        DATABASE_URL: DB,
+        CHANNELS_EXPIRY_LEAD_MINUTES: '0',
+        CHANNELS_SWEEP_SECONDS: '5',
+      }).channels,
+    ).toMatchObject({ expiryLeadMinutes: 0, sweepIntervalSeconds: 5 });
+    expect(
+      loadApiConfig({
+        DATABASE_URL: DB,
+        CHANNELS_EXPIRY_LEAD_MINUTES: '720',
+        CHANNELS_SWEEP_SECONDS: '3600',
+      }).channels,
+    ).toMatchObject({ expiryLeadMinutes: 720, sweepIntervalSeconds: 3600 });
+    for (const bad of ['-1', '721', '1.5', 'x']) {
+      expect(problemsOf({ DATABASE_URL: DB, CHANNELS_EXPIRY_LEAD_MINUTES: bad }), bad).toEqual([
+        'CHANNELS_EXPIRY_LEAD_MINUTES deve ser um inteiro entre 0 e 720',
+      ]);
+    }
+    for (const bad of ['4', '3601', 'x']) {
+      expect(problemsOf({ DATABASE_URL: DB, CHANNELS_SWEEP_SECONDS: bad }), bad).toEqual([
+        'CHANNELS_SWEEP_SECONDS deve ser um inteiro entre 5 e 3600',
+      ]);
+    }
+  });
+
+  it('o silêncio só se desliga em ALFRED_ENV=local (é o que deixa o e2e independer da hora); fora dele o boot recusa', () => {
+    expect(
+      loadApiConfig({ DATABASE_URL: DB, CHANNELS_QUIET_HOURS_OVERRIDE: 'off' }).channels
+        .quietHoursOff,
+    ).toBe(true);
+    for (const env of [stagingReal, { ...production }]) {
+      expect(problemsOf({ ...env, CHANNELS_QUIET_HOURS_OVERRIDE: 'off' })).toEqual([
+        expect.stringMatching(/^CHANNELS_QUIET_HOURS_OVERRIDE só vale com ALFRED_ENV=local/),
+      ]);
+    }
+    expect(problemsOf({ DATABASE_URL: DB, CHANNELS_QUIET_HOURS_OVERRIDE: 'on' })).toEqual([
+      'CHANNELS_QUIET_HOURS_OVERRIDE só aceita o valor "off"',
+    ]);
+  });
+
+  it('o resumo de partida mostra os parâmetros e nenhum segredo', () => {
+    const summary = describeConfig(loadApiConfig(production));
+    expect(summary).toMatchObject({
+      canais: {
+        antecedenciaDoPrazoCurto: '60 min',
+        varreduraDeSaude: '60 s',
+        silencioDesligado: false,
+      },
+    });
   });
 });
 

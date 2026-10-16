@@ -1,7 +1,7 @@
 # Escrever a descrição de um produto em RASCUNHO na Shopify (shopify.update_description, X1): o produto ainda não está à
 # venda, então o risco é menor e a ação começa no nível 2 (§10.2). As mesmas condições da publicação valem.
 id: POL-PAGE-002
-version: 1.0.0
+version: 1.1.0
 action: shopify.update_description
 min_level_for_auto: 2
 allow_if:
@@ -15,4 +15,4 @@ allow_if:
 approval:
   expires_in: 2d
   max_defers: 2
-  push: jarvis
+  push: whatsapp # G-84: vai na janela do briefing, dentro da cota de 5 cartões por dia

@@ -194,7 +194,7 @@ Quando o código obriga a mudar um nome contratado ou a acrescentar ao contrato,
 | ADR-038 | `IMPLEMENTATION.md` | Novo §8.6: contrato do A8 em auditoria; A7 e A6 sem campos novos | Nomes de campos do `InsightReport` são contrato (CLAUDE.md) |
 | ADR-038 | `OPERATING-PLAYBOOK.md`, `runbooks/manual-mode.md` | Playbook 5 (revisão de anúncios da Meta); tabelas de skills (45) e as linhas de A6, A7 e A8 | Dizer ao modo manual quem chamar e com que skills |
 | ADR-039/040 | `IMPLEMENTATION.md` | §4.3 (variáveis de canais e de voz), §5.5 (`messages`, `voice_calls`, `voice_confirmations`), §6.3 (`voice.session.started` e `voice.session.ended`; quem emite `briefing.sent`), §10.4 e §10.5 ("Contrato do M4"), §11.2 (rotas `/webhooks/evolution/:slug`, `/api/voice/session*`, `/api/messages`, `/api/test/briefing`), §12.4 e §13.1 (componentes), §18.5 (tickets) | G-76 a G-93 |
-| ADR-039 | `knowledge/policies/POL-PAGE-001.yaml`, `POL-PAGE-002.yaml`, `knowledge/ops/limits.yaml` | `push: whatsapp` nas duas políticas de página; nova seção `channels` em `limits.yaml` (horários de briefing) | G-84 e G-79 |
+| ADR-039 | `knowledge/policies/POL-PAGE-001.yaml`, `POL-PAGE-002.yaml`, `knowledge/ops/channels.yaml` (novo) | `push: whatsapp` nas duas políticas de página (versão 1.1.0); os horários do briefing num arquivo que nenhum agente cita (`limits.yaml` fica como está: mexer nele obrigaria a reavaliar A0, A7 e A8, G-31) | G-84, G-79 e G-93 |
 
 ## 7. Diagramas reconstruídos
 

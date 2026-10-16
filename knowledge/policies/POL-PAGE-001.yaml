@@ -3,7 +3,7 @@
 # Só chega a liberar sozinha depois de o job de subida de nível provar 20 publicações seguidas com Auditor PASS e nenhuma
 # edição sua depois (§9.5), e mesmo assim cada condição abaixo precisa valer no instante da execução.
 id: POL-PAGE-001
-version: 1.0.0
+version: 1.1.0
 action: shopify.publish_page
 min_level_for_auto: 3
 allow_if:
@@ -18,4 +18,4 @@ allow_if:
 approval:
   expires_in: 2d
   max_defers: 2
-  push: jarvis # não gasta a cota de 5 cartões por dia no WhatsApp; aparece no briefing
+  push: whatsapp # G-84: vai na janela do briefing, dentro da cota de 5 cartões por dia (é o lote de cinco páginas do T-304)

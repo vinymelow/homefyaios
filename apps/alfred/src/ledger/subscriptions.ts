@@ -43,6 +43,7 @@ const orchestrator: Subscriber = { name: 'orchestrator', queue: ORCHESTRATOR_QUE
 const policy: Subscriber = { name: 'policy-evaluate', queue: ORCHESTRATOR_QUEUES.policy };
 const executor: Subscriber = { name: 'executor-run', queue: EXECUTOR_QUEUES.run };
 const channelsInbound: Subscriber = { name: 'channels-inbound', queue: CHANNEL_QUEUES.inbound };
+const channelsOutbound: Subscriber = { name: 'channels-outbound', queue: CHANNEL_QUEUES.outbound };
 
 export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   // M1: a Shopify avisou que um produto nasceu, mudou ou teve o estoque alterado. O worker relê o produto na loja.
@@ -55,17 +56,24 @@ export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   'product.submitted': [orchestrator],
   'agent.task.finished': [orchestrator],
   'policy.decided': [orchestrator, executor],
-  'approval.decided': [orchestrator, executor],
-  'approval.expired': [orchestrator],
+  'approval.decided': [orchestrator, executor, channelsOutbound],
+  'approval.expired': [orchestrator, channelsOutbound],
   'run.control_requested': [orchestrator],
   // M3: a proposta liberada chega ao executor (ele ignora o que não libera nada), e o orquestrador anda o passo `publish` quando
   // a escrita termina, falha ou é revertida (G-70).
-  'action.succeeded': [orchestrator],
-  'action.failed': [orchestrator],
-  'action.rolled_back': [orchestrator],
+  'action.succeeded': [orchestrator, channelsOutbound],
+  'action.failed': [orchestrator, channelsOutbound],
+  'action.rolled_back': [orchestrator, channelsOutbound],
   // M2: o E3 (motor de políticas, no alfred-api) avalia cada proposta nova (ADR-033).
   'proposal.created': [policy],
   // M4: a mensagem do dono que a Evolution entregou vira comando no `alfred-api` (ADR-039 ponto 3). O despachante só enfileira;
   // quem cumpre é o worker `channels.inbound`, pelos mesmos serviços das rotas HTTP.
   'message.received': [channelsInbound],
+  // M4: o planejador de avisos ao dono (ADR-039 ponto 4) decide SE, QUANDO e O QUÊ mandar: o cartão que abriu, a decisão tomada em
+  // outro canal, o vencimento, o resultado da ação, o kill switch que subiu, o limite estourado e a saúde dos componentes.
+  'approval.requested': [channelsOutbound],
+  'killswitch.changed': [channelsOutbound],
+  'limit.breached': [channelsOutbound],
+  'health.degraded': [channelsOutbound],
+  'health.recovered': [channelsOutbound],
 });
