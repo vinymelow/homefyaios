@@ -64,9 +64,13 @@ function stub(upstream: 'alfred' | 'jarvis'): Promise<http.Server> {
       }, 1500);
       return;
     }
+    // Só responde depois de ler o corpo inteiro. Um upstream que responde sem ler deixa a resposta ganhar a corrida contra o corte da
+    // borda quando a máquina está carregada (o `Caddy` devolveria o 200 em vez do 413 de um corpo acima do teto).
+    req.on('end', () => {
+      res.writeHead(200, { 'content-type': 'text/plain' });
+      res.end(`${upstream}:${req.url}`);
+    });
     req.resume();
-    res.writeHead(200, { 'content-type': 'text/plain' });
-    res.end(`${upstream}:${req.url}`);
   });
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }

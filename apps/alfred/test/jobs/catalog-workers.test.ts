@@ -80,9 +80,16 @@ describe('webhook de produto → espelho', () => {
       return row?.title === 'Titulo novo vindo do webhook';
     });
 
+    // O espelho muda e, logo em seguida, o `catalog.synced` é gravado (duas gravações): numa máquina carregada o teste enxerga o
+    // título novo antes do evento. Espera o evento em vez de contar com a ordem.
+    const syncedQuery = `SELECT causation_id, payload FROM events
+        WHERE type = 'catalog.synced' AND subject_id = 'shopify:product'`;
+    await waitFor(
+      'o catalog.synced do webhook',
+      async () => (await one(syncedQuery)) !== undefined,
+    );
     const synced = await one<{ causation_id: string; payload: { diff: { updated: number } } }>(
-      `SELECT causation_id, payload FROM events
-        WHERE type = 'catalog.synced' AND subject_id = 'shopify:product'`,
+      syncedQuery,
     );
     expect(synced?.causation_id).toBe(event.id); // o evento do webhook causou a atualização do espelho
     expect(synced?.payload.diff.updated).toBe(1);
