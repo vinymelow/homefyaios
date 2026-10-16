@@ -22,7 +22,7 @@ Ordem de leitura do estado atual: seção 2 (marcos), seção 3 (tickets), seç�
 | **M2** Product Engine | Agentes A1 a A5, orquestrador, política, telas Pipeline e Decisões | 10 produtos reescritos em rascunho, ≥ 90% com Auditor PASS em até 2 rodadas, < 10 min do dono por produto, nenhum claim sem fato | **Aceito** (sem a medida do seu tempo, que só existe no real) | Depende da chave da Anthropic com limite mensal e da rodada real do T-214 (10 produtos do catálogo, nota do avaliador); os "< 10 min por produto" só se medem com você decidindo |
 | **M3** Publicação | Executor X1 com snapshot e reversão | Páginas pendentes publicadas, 3 reversões testadas, nenhum arquivo de tema alterado | **Aceito** (contra a Shopify falsa de rede; nenhuma página foi enviada à loja real) | Depende do app de escrita (Q-06), da dev store (T-302) e da sua aprovação em lotes de 5 (T-304); só aí se vê como a Shopify de verdade reformata e responde |
 | **M4** WhatsApp e voz | Cartões de decisão, briefing, kill switch por mensagem e por voz | 10 decisões reais só pelo celular; `PARAR` congela os executores em < 10 s | **Aceito** (contra a Evolution e a Ultravox falsas de rede; nenhuma mensagem nem chamada de verdade) | Depende do número dedicado, da Evolution implantada, da chave da Ultravox e do teto de minutos (Q-12); as 10 decisões reais só pelo celular só existem aí |
-| **M5** Criativos UGC | A6, X5, checagens automáticas, revisão por amostragem, bake-off | 30 vídeos para 2 produtos, ≥ 70% passam nas checagens, custo médio por vídeo aprovado medido | A fazer | A fazer |
+| **M5** Criativos UGC | A6, X5, checagens automáticas, revisão por amostragem, bake-off | 30 vídeos para 2 produtos, ≥ 70% passam nas checagens, custo médio por vídeo aprovado medido | Em andamento (conceito pronto: ADR-041) | A fazer |
 | **M6** Anúncios (sombra) | X2 (Meta, tudo pausado), métricas, E1 e E2 propondo sem executar | 14 dias com ≥ 80% de concordância e zero violação de limite | A fazer | A fazer |
 | **M7** Autonomia limitada | L3 para pausar e ajustar orçamento dentro dos tetos; Klaviyo; retro semanal | 30 dias sem incidente de gasto; kill switch testado toda semana | A fazer | A fazer |
 | **M8** Operações e canais | Exceções de pedido e estoque, TikTok, Google (leitura) | Exceções chegam como cartões e o tempo de resolução é medido | A fazer | A fazer |
@@ -133,11 +133,31 @@ Conceito: ADR-039 (canais com o dono) e ADR-040 (voz), reconciliações G-76 a G
 
 **Falta o que só o dono tem** (§4): o número de WhatsApp dedicado, a Evolution API implantada (o repositório não leva a imagem, G-85), pareada e com o webhook registrado, e a primeira conversa de verdade (a forma exata dos corpos da Evolution foi escrita a partir da documentação); a conta e a chave da Ultravox, o teto diário de minutos de voz e a primeira chamada de verdade (as formas de `maxDuration`, `temporaryTool` e `headerApiKey` foram escritas a partir da documentação); a confirmação das decisões G-78, G-79 e G-84 (Q-12); o kill switch acionado pelos três canais (go-live §19.1); e o que o M3 ainda espera (Q-06, T-304). **Nenhuma mensagem foi enviada nem recebida de verdade, e nenhuma chamada de voz de verdade foi feita nesta construção.** Sem esses portões o M4 fica aceito só em falso.
 
-### M5 a M8 — tickets principais
+### M5 — Criativos UGC
 
-Detalhados quando o marco anterior estiver aceito em falso (Especificação §18.5). O M4 está detalhado logo acima; M5 a M8 seguem como resumo.
+Conceito: ADR-041, reconciliações G-101 a G-116, parâmetro P-10, pergunta ao dono no Q-13. Tudo é construído contra o provedor de vídeo, o R2 e o modelo falsos; nada gasta dinheiro, e a sua conta de provedor e o seu R2 não são tocados. **Sem os três tetos de IA e vídeo definidos por você, nenhum vídeo é gerado** (P-08, INV-011).
 
-- **M5:** A6 com matriz ângulo × gancho, interface de provedor de vídeo com dois adaptadores, checagens automáticas, tela Criativos, bake-off de 10 vídeos por caminho.
+| ID | Ticket | Depende de | Aceito quando | Status |
+| --- | --- | --- | --- | --- |
+| T-501 | Conceito do M5: ADR-041, reconciliações G-101 a G-116, pergunta Q-13, contratos no IMPLEMENTATION e tickets | M4 | As fontes que se contradizem estão registradas e os nomes novos (tabelas, eventos, rotas, variáveis) estão escritos antes do código | Pronto |
+| T-502 | Contratos: `CreativeBrief` (A6) com as regras de distinção e de limite de duração, proposta `video.generate`, os eventos novos e o `creative.ready` com `costUsdMicros`, DTOs da API e os três tetos em `PUT /api/limits/:key` | T-501 | Brief com dois conceitos que diferem numa dimensão só, gancho sem fato ou duração fora do limite é recusado; o payload de cada evento serializa e volta; chave de teto fora da lista é 400 | A fazer |
+| T-503 | Banco: migração `0015_creatives` (`creatives`, `creative_reviews`), privilégios por coluna, gatilho de transições por papel, tipos de evento e fila `executor.x5` | T-502 | Cada papel só escreve as suas colunas; transição fora da tabela falha; `creative_reviews` só aceita acréscimo; migração reversível | A fazer |
+| T-504 | Provedor de vídeo: porta `VideoProvider`, estimativa pura e `video-providers.yaml`, adaptadores Kling e Veo, `fake-video` de rede (os dois protocolos) e as fixtures de MP4 | T-502 | Contrato dos dois adaptadores contra a falsa; `commercial_use_ok` falso é recusado; resposta fora do contrato para sem gastar; o `ffprobe` confirma as fixtures | A fazer |
+| T-505 | Mídia: porta `MediaStore`, adaptador S3/R2 (SigV4), `fake-r2` de rede e a sonda de MP4 em código puro | T-502 | `put`, `head` e `get` com `Range` contra a falsa; a sonda lê duração, dimensões, codec e áudio e recusa o que não é MP4 | A fazer |
+| T-506 | X5 no executor: laço assíncrono (envio idempotente, poll, download, guarda, custo, `creative.ready`), retomada e varredura | T-503 a T-505, T-507 | Nenhum vídeo é pago duas vezes (queda no meio do envio, job repetido, dois workers); `commercial_use_ok` falso, kill switch 3 e teto estourado não gastam; o arquivo nunca é apagado | A fazer |
+| T-507 | Política do vídeo: `POL-VIDEO-001`, tetos em `POL-LIMITS-001` (`ai.video_max_cents`, `ai.daily_cap_cents`, `ai.cost_per_product_cap_micros`), fatos (gasto do dia e do produto com o que está em voo) e o cartão `video.generate` | T-502 | Sem os três tetos, `DENY`; com eles, `ALLOW` dentro e `DENY` acima; quinze propostas ao mesmo tempo não passam pelo mesmo saldo | A fazer |
+| T-508 | A6 e o playbook: ficha e lock do A6, ferramentas, A6 falso, `PLB-CREATIVE-001`, passo `engine` e os motores `creatives.produce` e `creatives.review`, `POST /api/products/:id/creatives` | T-502, T-507 | Um produto publicado vira brief auditado e 15 propostas; REWORK volta ao brief até 2 vezes; o mesmo pedido não abre duas execuções; as execuções do M2 e do M3 não mudam | A fazer |
+| T-509 | Checagens, Auditor de criativos e amostragem: `checks.ts`, `FrameInspector`, A5 por vídeo (`get_creative_brief`, `get_creative`, `audit_creative`), `decideReview` e o motor de criativos | T-506, T-508 | Cada checagem tem teste de passa e de falha; vale o pior do modelo e do determinístico; a amostragem é reproduzível e os 20 primeiros da categoria vão todos ao dono | A fazer |
+| T-510 | API de criativos: lista, detalhe, mídia (proxy com `Range`), revisão e recurso, relatório por provedor | T-509 | O vídeo só sai pelo proxy e como `video/mp4`; a revisão grava `creative_reviews` e o evento; o relatório dá o custo por vídeo aprovado | A fazer |
+| T-511 | Jarvis: tela Criativos (matriz e modo revisão), painel dos tetos, "Pedir criativos" no produto | T-510 | Revisar 15 vídeos em menos de 5 minutos só com o teclado ou no celular; axe nos dois temas; 250 KB na primeira carga | A fazer |
+| T-512 | Infra e runbook: variáveis, segredos, imagens, `fake-video` e `fake-r2` no Compose e na pilha nativa, `docs/runbooks/creatives.md` | T-506 | O executor sobe sem as chaves reais e recusa gerar; só o `executor.env` tem `*_WRITE` | A fazer |
+| T-513 | Aceite do M5 em falso (e2e nas duas pilhas) | T-501 a T-512 | 30 vídeos para 2 produtos, ≥ 70% passam nas checagens, custo médio por vídeo aprovado medido e abaixo do teto definido | A fazer |
+| T-514 | Bake-off de 10 vídeos por caminho, com contas reais | T-513 | Relatório por provedor (custo, tempo, taxa de aprovação) e a licença comercial lida | A fazer (portão do dono) |
+
+### M6 a M8 — tickets principais
+
+Detalhados quando o marco anterior estiver aceito em falso (Especificação §18.5). O M5 está detalhado logo acima; M6 a M8 seguem como resumo.
+
 - **M6:** conector MCP da Meta com `tools.lock.json`, ingestão de métricas a cada 3 h, E2, E1, X2 criando tudo pausado, tela Anúncios, relatório de concordância.
 - **M7:** nível 3 para pausar e ajustar orçamento, fluxos do Klaviyo, A8 com retro semanal, A9, job de subida de nível com evidência.
 - **M8:** exceções de pedido e estoque, TikTok com lock de ferramentas, leitura do Google Ads.
@@ -153,7 +173,7 @@ Fonte: Especificação §1.2, §1.3, §19 e a lista de pendências P1 a P9.
 | M2 | Chave da Anthropic com limite mensal; revisar `voice.md` e `forbidden_claims.md`; garantia real (**P7**); planilha de custo, frete e prazo dos 68 produtos; decisões **Q-02** e **Q-03** |
 | M3 | Escopo `write_products` e dev store; consulta jurídica de privacidade (**P6**); cópia de segurança restaurada; alerta do healthchecks.io testado; kill switch acionado pelos três canais (go-live §19.1) |
 | M4 | Número de WhatsApp dedicado; chave da Ultravox; Evolution API implantada |
-| M5 | Provedor de vídeo e licença comercial (**P3**); três tetos financeiros (**P8**); R2 |
+| M5 | Provedor de vídeo e licença de uso comercial (**P3**: as duas APIs nascem com `commercial_use_ok` falso até você ler os termos); os tetos de IA e vídeo por vídeo, por dia e por produto (**P8**, definidos no Jarvis com a passkey; sem eles nada é gerado); conta do R2 com bucket e dois tokens (escrita para o executor, só leitura para a API). Os adaptadores do Kling e do Veo foram escritos a partir da documentação: a primeira chamada real e o bake-off de 10 vídeos por caminho são seus |
 | M6 | Token Meta de leitura; fuso e moeda da conta (**P1**); limite de gasto na conta e regras do MCP; planilha de custos |
 | M7 | Go-live §19.2 inteiro; Klaviyo; revisão jurídica de UGC com IA; divulgação de IA no MCP (**P2**) |
 | M8 | App de fulfillment (**P4**); contas TikTok e Google |
@@ -164,4 +184,4 @@ Lista do Blueprint §11: os 16 agentes como LLMs separados; várias lojas; liga�
 
 ## 6. Pendências do dono
 
-Consolidadas em `docs/RECONCILIATION.md` §5 (decisões Q-02 a Q-12; a Q-01, repositório privado, foi resolvida em 15/10/2026) e Especificação §19.3 (P1 a P9).
+Consolidadas em `docs/RECONCILIATION.md` §5 (decisões Q-02 a Q-13; a Q-01, repositório privado, foi resolvida em 15/10/2026) e Especificação §19.3 (P1 a P9).

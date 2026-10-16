@@ -46,3 +46,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [038](ADR-038-claude-ads-adaptado-fixado-e-nunca-executado.md) | claude-ads adaptado, fixado e nunca executado | Proposta |
 | [039](ADR-039-canais-com-o-dono-caixa-de-entrada-e-saida-x3-e-planejador-de-cartoes.md) | Canais com o dono: caixa de entrada e de saída, X3 no executor e planejador de cartões | Proposta |
 | [040](ADR-040-voz-sessao-criada-no-servidor-token-por-chamada-e-decisao-com-prova-de-fala.md) | Voz: sessão criada no servidor, token por chamada e decisão com prova de fala | Proposta |
+| [041](ADR-041-criativos-ugc-playbook-proprio-proposta-por-video-x5-assincrono-e-revisao-por-amostragem.md) | Criativos UGC: playbook próprio, uma proposta por vídeo, X5 assíncrono e revisão por amostragem | Proposta |
