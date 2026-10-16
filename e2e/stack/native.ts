@@ -2,8 +2,9 @@
  * Pilha NATIVA (padrão; IMPLEMENTATION.md §15.1): Postgres 17 REAL (a imagem de produção, via Testcontainers, ou o
  * servidor de `TEST_DATABASE_URL`), as migrações e os papéis de verdade, a Alfred (API e agendador) como processos
  * separados (API, agendador e agentes), cada um com o seu papel de banco, e o Jarvis em BUILD DE PRODUÇÃO. Conectores
- * falsos (INV-013), com a Shopify falsa de rede (ADR-037) que o agendador lê e que o executor lê e escreve.
- * O executor NÃO sobe aqui: o spec do M3 o liga (e2e/stack/executor.ts). Os marcos anteriores provam o que o sistema faz sem ele
+ * falsos (INV-013), com a Shopify falsa de rede (ADR-037) que o agendador lê e que o executor lê e escreve, a Evolution falsa
+ * (o WhatsApp, ADR-039) e a Ultravox falsa (a voz, ADR-040).
+ * O executor NÃO sobe aqui: os specs do M3 e do M4 o ligam (e2e/stack/executor.ts). Os marcos anteriores provam o que o sistema faz sem ele
  * (aprovar não escreve nada, INV-002).
  * É a pilha do dia a dia: sobe em segundos e não precisa de imagens.
  */
@@ -21,8 +22,13 @@ import {
   ALFRED_URL,
   ALFRED_VIA_GATE,
   apiEnv,
+  EVOLUTION_WEBHOOK_SECRET,
+  FAKE_EVOLUTION_PORT,
+  FAKE_EVOLUTION_URL,
   FAKE_SHOPIFY_PORT,
   FAKE_SHOPIFY_URL,
+  FAKE_ULTRAVOX_PORT,
+  FAKE_ULTRAVOX_URL,
   JARVIS_PORT,
   SHOPIFY_CLIENT_SECRET,
 } from './env';
@@ -36,6 +42,8 @@ export async function setupNative(): Promise<() => Promise<void>> {
   rmSync(RUN_DIR, { recursive: true, force: true });
   // O client secret dos webhooks da Shopify desta execução: a Alfred o confere e os testes assinam com ele.
   process.env.E2E_SHOPIFY_CLIENT_SECRET = randomBytes(24).toString('base64url');
+  // O segredo do webhook do WhatsApp desta execução: a Alfred o confere e a Evolution falsa assina com ele.
+  process.env.E2E_EVOLUTION_WEBHOOK_SECRET = randomBytes(24).toString('base64url');
 
   // --- Banco ---------------------------------------------------------------------------------------
   let adminUrl = process.env.TEST_DATABASE_URL;
@@ -93,10 +101,43 @@ export async function setupNative(): Promise<() => Promise<void>> {
       FAKE_SHOPIFY_WEBHOOK_SECRET: SHOPIFY_CLIENT_SECRET(),
     },
   );
+  // --- O WhatsApp e a voz falsos (ADR-039, ADR-040) ---------------------------------------------------------
+  // A Evolution falsa entrega ao api, assinada, o que o "celular do dono" manda; a Ultravox falsa chama as ferramentas de voz do api.
+  const fakeEvolution = start(
+    'fake-evolution',
+    NODE,
+    ['--import', 'tsx', 'apps/alfred/src/main.fake-evolution.ts'],
+    {
+      NODE_ENV: 'development',
+      ALFRED_ENV: 'local',
+      LOG_LEVEL: 'info',
+      CONNECTORS_MODE: 'fake',
+      HOST: '127.0.0.1',
+      PORT: String(FAKE_EVOLUTION_PORT),
+      FAKE_EVOLUTION_WEBHOOK_URL: ALFRED_URL,
+      FAKE_EVOLUTION_WEBHOOK_SECRET: EVOLUTION_WEBHOOK_SECRET(),
+    },
+  );
+  const fakeUltravox = start(
+    'fake-ultravox',
+    NODE,
+    ['--import', 'tsx', 'apps/alfred/src/main.fake-ultravox.ts'],
+    {
+      NODE_ENV: 'development',
+      ALFRED_ENV: 'local',
+      LOG_LEVEL: 'info',
+      CONNECTORS_MODE: 'fake',
+      HOST: '127.0.0.1',
+      PORT: String(FAKE_ULTRAVOX_PORT),
+      FAKE_ULTRAVOX_TOOLS_URL: ALFRED_URL,
+    },
+  );
   try {
     await waitForUrl('fake-shopify', `${FAKE_SHOPIFY_URL}/healthz`, fakeShopify);
+    await waitForUrl('fake-evolution', `${FAKE_EVOLUTION_URL}/healthz`, fakeEvolution);
+    await waitForUrl('fake-ultravox', `${FAKE_ULTRAVOX_URL}/healthz`, fakeUltravox);
   } catch (error) {
-    await stop(fakeShopify);
+    await Promise.all([fakeShopify, fakeEvolution, fakeUltravox].map((p) => stop(p)));
     throw error;
   }
 
@@ -153,7 +194,7 @@ export async function setupNative(): Promise<() => Promise<void>> {
     join(REPO, 'apps', 'jarvis'),
   );
 
-  const procs: Proc[] = [fakeShopify, api, scheduler, agents, jarvis];
+  const procs: Proc[] = [fakeShopify, fakeEvolution, fakeUltravox, api, scheduler, agents, jarvis];
   try {
     await waitForUrl('alfred-api', `${ALFRED_URL}/readyz`, api);
     await waitForUrl('jarvis', `http://127.0.0.1:${JARVIS_PORT}/login`, jarvis);

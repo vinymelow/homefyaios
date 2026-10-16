@@ -27,10 +27,13 @@ próprio boot de cada processo recusam o contrário. O gerador local **não** cr
 Shopify falsa e na Evolution falsa, que não pedem credencial de verdade. A chave da Ultravox (`ULTRAVOX_API_KEY`, a voz) é a
 outra exceção de quem pode ter o quê: existe **só** no `api.env` (INV-026), e o boot dos outros processos a recusa.
 
-Só em desenvolvimento e testes existe também o `fake-shopify.env` (o serviço da Shopify falsa de rede, ADR-037;
-`infra/compose.fake.yml`), sem modelo `.env.example` de propósito: ele nunca existe em homologação nem produção (INV-013).
-O gerador local o preenche com a porta e com o endereço e o segredo que a loja falsa usa para assinar os webhooks que entrega ao
-`alfred-api` (o mesmo `SHOPIFY_CLIENT_SECRET` do `api.env`).
+Só em desenvolvimento e testes existem também `fake-shopify.env`, `fake-evolution.env` e `fake-ultravox.env` (os serviços das
+plataformas falsas de rede: a loja, ADR-037; o WhatsApp, ADR-039; a voz, ADR-040; `infra/compose.fake.yml`), sem modelo
+`.env.example` de propósito: eles nunca existem em homologação nem produção (INV-013). O gerador local os preenche com a porta e
+com o que cada serviço precisa para falar com o `alfred-api`: a loja e o WhatsApp falsos assinam o que entregam com o mesmo segredo
+que o `api.env` usa para conferir (`SHOPIFY_CLIENT_SECRET`, `EVOLUTION_WEBHOOK_SECRET`), e a voz falsa recebe o endereço interno
+do `alfred-api` onde chama as ferramentas de voz. O gerador local **não** cria `ULTRAVOX_API_KEY`, `EVOLUTION_API_KEY_WRITE` nem o
+`OPERATOR_WHATSAPP` (o número do dono vale o de desenvolvimento, que só a Evolution falsa conhece).
 
 ## Local e testes
 

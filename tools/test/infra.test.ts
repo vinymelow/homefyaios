@@ -223,11 +223,12 @@ describe('INV-013 · a Shopify falsa de rede só em desenvolvimento e testes (AD
 
   it('quem usa a loja só sobe depois que ela responde (o scheduler lê, o executor lê e escreve)', () => {
     const { services } = compose('compose.fake.yml');
-    for (const name of ['alfred-scheduler', 'alfred-executor']) {
-      expect(services[name]?.depends_on, name).toEqual({
-        'fake-shopify': { condition: 'service_healthy' },
-      });
-    }
+    expect(services['alfred-scheduler']?.depends_on).toEqual({
+      'fake-shopify': { condition: 'service_healthy' },
+    });
+    expect(services['alfred-executor']?.depends_on).toMatchObject({
+      'fake-shopify': { condition: 'service_healthy' },
+    });
   });
 
   it('nenhum modelo de segredo (homologação e produção) cita a loja falsa', () => {
@@ -244,6 +245,95 @@ describe('INV-013 · a Shopify falsa de rede só em desenvolvimento e testes (AD
     expect(fake.cap_drop).toEqual(['ALL']);
     expect(fake.security_opt).toEqual(['no-new-privileges:true']);
     expect(fake.tmpfs).toEqual(base.tmpfs);
+  });
+});
+
+describe('INV-013 · a Evolution e a Ultravox falsas de rede só em desenvolvimento e testes (ADR-039, ADR-040)', () => {
+  const FAKES = [
+    {
+      name: 'fake-evolution',
+      entry: 'main.fake-evolution',
+      env: 'fake-evolution.env',
+      port: 4020,
+      e2e: 4120,
+    },
+    {
+      name: 'fake-ultravox',
+      entry: 'main.fake-ultravox',
+      env: 'fake-ultravox.env',
+      port: 4030,
+      e2e: 4130,
+    },
+  ] as const;
+
+  it.each(FAKES)(
+    '$name mora só em compose.fake.yml (o e2e só publica a porta, em 127.0.0.1)',
+    (fake) => {
+      for (const file of ['compose.yml', 'compose.prod.yml', 'compose.local.yml']) {
+        expect(compose(file).services[fake.name], `${file} → ${fake.name}`).toBeUndefined();
+      }
+      const service = compose('compose.fake.yml').services[fake.name] as Service;
+      expect(service.command).toEqual(['node', `dist/${fake.entry}.js`]);
+      expect(service.env_file).toEqual([{ path: `\${SECRETS_DIR:-secrets}/${fake.env}` }]);
+      expect(compose('compose.e2e.yml').services[fake.name]).toEqual({
+        ports: [
+          `127.0.0.1:\${E2E_${fake.name.toUpperCase().replace('-', '_')}_PORT:-${fake.e2e}}:${fake.port}`,
+        ],
+      });
+    },
+  );
+
+  it.each(FAKES)(
+    '$name tem o mesmo endurecimento das outras imagens: somente leitura, sem capacidades, sem novos privilégios',
+    (fake) => {
+      const base = compose('compose.yml').services['alfred-api'] as Service;
+      const service = compose('compose.fake.yml').services[fake.name] as Service;
+      expect(service.image).toBe(base.image);
+      expect(service.read_only).toBe(true);
+      expect(service.cap_drop).toEqual(['ALL']);
+      expect(service.security_opt).toEqual(['no-new-privileges:true']);
+      expect(service.tmpfs).toEqual(base.tmpfs);
+      expect(JSON.stringify(service.healthcheck)).toContain(`127.0.0.1:${fake.port}/healthz`);
+    },
+  );
+
+  it('o executor só sobe depois da Evolution e o api depois da Ultravox; o api NÃO espera a Evolution (ela só entrega quando o teste manda)', () => {
+    const { services } = compose('compose.fake.yml');
+    expect(services['alfred-executor']?.depends_on).toEqual({
+      'fake-shopify': { condition: 'service_healthy' },
+      'fake-evolution': { condition: 'service_healthy' },
+    });
+    expect(services['alfred-api']?.depends_on).toEqual({
+      'fake-ultravox': { condition: 'service_healthy' },
+    });
+  });
+
+  it('o e2e liga o ritmo de teste do enviador e desliga o horário silencioso, só no e2e (nunca na base nem na produção)', () => {
+    const e2e = compose('compose.e2e.yml').services;
+    expect((e2e['alfred-api'] as Service).environment).toMatchObject({
+      CHANNELS_QUIET_HOURS_OVERRIDE: 'off',
+    });
+    expect((e2e['alfred-executor'] as Service).environment).toMatchObject({
+      X3_MIN_GAP_MS: '0',
+    });
+    for (const file of [
+      'compose.yml',
+      'compose.prod.yml',
+      'compose.local.yml',
+      'compose.fake.yml',
+    ]) {
+      expect(JSON.stringify(compose(file)), file).not.toMatch(
+        /CHANNELS_QUIET_HOURS_OVERRIDE|X3_MIN_GAP_MS/,
+      );
+    }
+  });
+
+  it('nenhum modelo de segredo (homologação e produção) cita as plataformas falsas', () => {
+    for (const file of EXAMPLES) {
+      expect(read(`infra/secrets/${file}`), file).not.toMatch(
+        /EVOLUTION_FAKE_URL|FAKE_EVOLUTION|ULTRAVOX_FAKE_URL|FAKE_ULTRAVOX/,
+      );
+    }
   });
 });
 
@@ -371,7 +461,9 @@ describe('infra/scripts/init-secrets.mjs', () => {
       'agents.env',
       'api.env',
       'executor.env',
+      'fake-evolution.env',
       'fake-shopify.env',
+      'fake-ultravox.env',
       'jarvis.env',
       'migrate.env',
       'postgres.env',
@@ -447,6 +539,47 @@ describe('infra/scripts/init-secrets.mjs', () => {
     // O client secret não vai para quem não o usa.
     expect(scheduler).not.toHaveProperty('SHOPIFY_CLIENT_SECRET');
     expect(executor).not.toHaveProperty('SHOPIFY_CLIENT_SECRET');
+  });
+
+  it('o WhatsApp falso: o executor o encontra, e ele entrega ao api com o segredo que o api confere; a voz falsa chama as ferramentas do api', () => {
+    const dir = fresh();
+    run(dir);
+    const api = envOf(dir, 'api.env');
+    const executor = envOf(dir, 'executor.env');
+    const evolution = envOf(dir, 'fake-evolution.env');
+    const ultravox = envOf(dir, 'fake-ultravox.env');
+
+    expect(executor.EVOLUTION_FAKE_URL).toBe('http://fake-evolution:4020');
+    expect(evolution.FAKE_EVOLUTION_WEBHOOK_SECRET).toBe(api.EVOLUTION_WEBHOOK_SECRET);
+    expect(evolution.FAKE_EVOLUTION_WEBHOOK_URL).toBe('http://alfred-api:3001');
+    expect(api.EVOLUTION_WEBHOOK_SECRET?.length).toBeGreaterThanOrEqual(43);
+    expect(api.ULTRAVOX_FAKE_URL).toBe('http://fake-ultravox:4030');
+    expect(ultravox.FAKE_ULTRAVOX_TOOLS_URL).toBe('http://alfred-api:3001');
+    // Só em desenvolvimento e testes (INV-013): os serviços recusam subir com qualquer outra coisa.
+    expect(evolution).toMatchObject({ ALFRED_ENV: 'local', CONNECTORS_MODE: 'fake', PORT: '4020' });
+    expect(ultravox).toMatchObject({ ALFRED_ENV: 'local', CONNECTORS_MODE: 'fake', PORT: '4030' });
+    // O segredo do webhook de entrada fica só com quem o usa (o api que confere e a Evolution falsa que assina).
+    for (const other of [
+      'scheduler.env',
+      'agents.env',
+      'executor.env',
+      'migrate.env',
+      'jarvis.env',
+    ]) {
+      expect(envOf(dir, other), other).not.toHaveProperty('EVOLUTION_WEBHOOK_SECRET');
+    }
+  });
+
+  it('nenhuma chave de plataforma de verdade nasce no gerador local: nem a da Ultravox (INV-026), nem a de escrita da Evolution (INV-001)', () => {
+    const dir = fresh();
+    run(dir);
+    for (const file of readdirSync(dir)) {
+      for (const key of Object.keys(envOf(dir, file))) {
+        expect(key, file).not.toBe('ULTRAVOX_API_KEY');
+        expect(key, file).not.toBe('EVOLUTION_API_KEY_WRITE');
+        expect(key, file).not.toBe('OPERATOR_WHATSAPP'); // o número do dono é o de desenvolvimento (a Evolution falsa)
+      }
+    }
   });
 
   it('o executor local roda com conectores falsos: nenhuma variável de escrita, nenhuma chave de modelo, e o papel é o dele (INV-001)', () => {
@@ -536,12 +669,21 @@ describe.skipIf(!hasDocker())('docker compose config', () => {
       .sort();
   };
 
-  it('a produção entrega o executor e NÃO entrega a Shopify falsa; o desenvolvimento entrega as duas (ADR-037)', () => {
+  it('a produção entrega o executor e NÃO entrega as plataformas falsas; o desenvolvimento entrega todas (ADR-037, ADR-039, ADR-040)', () => {
     const prod = services('compose.yml', 'compose.prod.yml');
     expect(prod).toContain('alfred-executor');
-    expect(prod).not.toContain('fake-shopify');
+    for (const fake of ['fake-shopify', 'fake-evolution', 'fake-ultravox']) {
+      expect(prod, fake).not.toContain(fake);
+    }
     const dev = services('compose.yml', 'compose.fake.yml', 'compose.local.yml');
-    expect(dev).toEqual(expect.arrayContaining(['alfred-executor', 'fake-shopify']));
+    expect(dev).toEqual(
+      expect.arrayContaining([
+        'alfred-executor',
+        'fake-shopify',
+        'fake-evolution',
+        'fake-ultravox',
+      ]),
+    );
   });
 
   it('existem os arquivos que o Compose referencia', () => {

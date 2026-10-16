@@ -15,6 +15,14 @@ export const ALFRED_PORT = Number(process.env.E2E_ALFRED_PORT ?? 3101);
  */
 export const FAKE_SHOPIFY_PORT = Number(process.env.E2E_FAKE_SHOPIFY_PORT ?? 4110);
 export const FAKE_SHOPIFY_URL = `http://127.0.0.1:${FAKE_SHOPIFY_PORT}`;
+/**
+ * A Evolution FALSA (o WhatsApp; ADR-039) e a Ultravox FALSA (a voz; ADR-040), uma só de cada para o api, o executor e o teste. O
+ * teste fala direto com elas: lê o que o Alfred mandou ao WhatsApp, responde como o "celular do dono" e faz o papel do modelo de voz.
+ */
+export const FAKE_EVOLUTION_PORT = Number(process.env.E2E_FAKE_EVOLUTION_PORT ?? 4120);
+export const FAKE_EVOLUTION_URL = `http://127.0.0.1:${FAKE_EVOLUTION_PORT}`;
+export const FAKE_ULTRAVOX_PORT = Number(process.env.E2E_FAKE_ULTRAVOX_PORT ?? 4130);
+export const FAKE_ULTRAVOX_URL = `http://127.0.0.1:${FAKE_ULTRAVOX_PORT}`;
 /** O navegador usa `localhost` (e não 127.0.0.1): é o que a passkey (RP ID `localhost`) e o cookie `Secure` aceitam. */
 export const JARVIS_ORIGIN = `http://localhost:${JARVIS_PORT}`;
 export const ALFRED_URL = `http://127.0.0.1:${ALFRED_PORT}`;
@@ -44,6 +52,13 @@ export const ROLE_DB_URL = (role: string): string => {
  */
 export const SHOPIFY_CLIENT_SECRET = (): string => required('E2E_SHOPIFY_CLIENT_SECRET');
 
+/**
+ * O segredo com que a Alfred confere o webhook do WhatsApp (`X-Evolution-Secret`) nesta execução. Na pilha nativa o setup sorteia
+ * um por execução; no Compose é o que `init-secrets.mjs` gerou em api.env. A Evolution falsa entrega com ele, e o teste o usa para
+ * provar que um segredo errado é recusado sem gravar nada.
+ */
+export const EVOLUTION_WEBHOOK_SECRET = (): string => required('E2E_EVOLUTION_WEBHOOK_SECRET');
+
 function required(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`${name} não definida: o global-setup do Playwright não rodou`);
@@ -67,4 +82,9 @@ export const apiEnv = (databaseUrl: string): Record<string, string> => ({
   WEBAUTHN_RP_ID: 'localhost',
   ALLOW_TEST_INJECTION: '1',
   SHOPIFY_CLIENT_SECRET: SHOPIFY_CLIENT_SECRET(),
+  // O WhatsApp e a voz falsos (M4): o webhook que a Evolution falsa assina, a Ultravox falsa onde as chamadas nascem e o horário
+  // silencioso desligado (o resultado do teste não pode depender da hora em que ele roda; só vale em ALFRED_ENV=local).
+  EVOLUTION_WEBHOOK_SECRET: EVOLUTION_WEBHOOK_SECRET(),
+  ULTRAVOX_FAKE_URL: FAKE_ULTRAVOX_URL,
+  CHANNELS_QUIET_HOURS_OVERRIDE: 'off',
 });

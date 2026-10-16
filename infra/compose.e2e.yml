@@ -2,7 +2,9 @@
 # Publica as portas só em 127.0.0.1 e liga a rota de injeção de eventos de teste, que jamais existe em produção
 # (INV-017: o boot recusa essa combinação). Projeto separado (-p homefy-e2e): não toca a pilha de desenvolvimento.
 # Vai sempre com compose.fake.yml: a loja falsa de rede é onde o teste confere o que o executor escreveu (o registro das
-# requisições) e de onde edita um produto "como o dono no admin" para provar a deriva (ADR-036, ponto 7).
+# requisições) e de onde edita um produto "como o dono no admin" para provar a deriva (ADR-036, ponto 7); a Evolution falsa é
+# onde ele lê o que o Alfred mandou ao WhatsApp e de onde o "celular do dono" responde; a Ultravox falsa, onde ele faz o papel do
+# modelo de voz (ADR-039, ADR-040).
 services:
   postgres:
     ports: ['127.0.0.1:${E2E_POSTGRES_PORT:-55432}:5432']
@@ -11,7 +13,20 @@ services:
     environment:
       ALLOW_TEST_INJECTION: '1'
       JARVIS_ORIGIN: http://localhost:${E2E_JARVIS_PORT:-3100}
+      # O horário silencioso (23:00 a 08:00 no fuso do dono) protege o dono de verdade; no e2e ele não pode fazer o resultado
+      # depender da hora em que o teste roda. Só vale em ALFRED_ENV=local (o boot recusa em outro ambiente).
+      CHANNELS_QUIET_HOURS_OVERRIDE: 'off'
+  alfred-executor:
+    environment:
+      # Ritmo de teste do enviador X3 e do laço (os padrões protegem o número de verdade: 1,5 s entre mensagens, varredura de 30 s).
+      X3_MIN_GAP_MS: '0'
+      X3_SWEEP_SECONDS: '5'
+      EXECUTOR_SWEEP_SECONDS: '5'
   jarvis:
     ports: ['127.0.0.1:${E2E_JARVIS_PORT:-3100}:3000']
   fake-shopify:
     ports: ['127.0.0.1:${E2E_FAKE_SHOPIFY_PORT:-4110}:4010']
+  fake-evolution:
+    ports: ['127.0.0.1:${E2E_FAKE_EVOLUTION_PORT:-4120}:4020']
+  fake-ultravox:
+    ports: ['127.0.0.1:${E2E_FAKE_ULTRAVOX_PORT:-4130}:4030']

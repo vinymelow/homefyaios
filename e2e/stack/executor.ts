@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startExecutorContainer, stopExecutorContainer } from './compose';
-import { COMPOSE, FAKE_SHOPIFY_URL, ROLE_DB_URL } from './env';
+import { COMPOSE, FAKE_EVOLUTION_URL, FAKE_SHOPIFY_URL, ROLE_DB_URL } from './env';
 import { REPO, RUN_DIR, start, stop, waitUntil, type Proc } from './processes';
 
 let native: Proc | null = null;
@@ -31,8 +31,13 @@ export async function startExecutor(): Promise<void> {
       CONNECTORS_MODE: 'fake',
       DATABASE_URL: ROLE_DB_URL('executor_rw'),
       SHOPIFY_FAKE_URL: FAKE_SHOPIFY_URL,
+      // O WhatsApp FALSO: o enviador X3 manda por ele, e o teste lê o que saiu (ADR-039).
+      EVOLUTION_FAKE_URL: FAKE_EVOLUTION_URL,
       // Varredura curta: o que o aviso do Ledger não entregou, o executor acha sozinho em segundos (no padrão são 30 s).
       EXECUTOR_SWEEP_SECONDS: '5',
+      // Ritmo de teste do enviador X3 (os padrões protegem o número de verdade: 1,5 s entre mensagens, varredura de 30 s).
+      X3_MIN_GAP_MS: '0',
+      X3_SWEEP_SECONDS: '5',
     },
     REPO,
   );

@@ -18,6 +18,9 @@ export default defineConfig({
   globalSetup: './stack/global-setup.ts',
   use: {
     baseURL: JARVIS_ORIGIN,
+    // O anel 3D só carrega com o movimento reduzido DESLIGADO (G-99): por padrão os testes rodam com o anel em SVG, que é o que o
+    // orçamento mede e o que não depende de WebGL por software. O spec do M4 liga o 3D num contexto próprio.
+    reducedMotion: 'reduce',
     trace: 'retain-on-failure',
     ...(executablePath ? { launchOptions: { executablePath } } : {}),
   },

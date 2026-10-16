@@ -47,7 +47,7 @@ Conferir:
 
 1. `$COMPOSE ps`: `alfred-api`, `jarvis` e `postgres` saudáveis; `migrate` com saída 0; `alfred-scheduler`, `alfred-agents` e
    `alfred-executor` rodando. O executor (`infra/secrets/executor.env`) é o único com o token de escrita da Shopify e só sobe com os
-   dois tokens distintos (`docs/runbooks/executor.md`, seção 2); a loja falsa (`fake-shopify`) **não** existe aqui. O `alfred-agents` usa `infra/secrets/agents.env` e, com `CONNECTORS_MODE=fake`, responde com roteiros sem
+   dois tokens distintos (`docs/runbooks/executor.md`, seção 2); a loja, o WhatsApp e a voz falsos (`fake-shopify`, `fake-evolution`, `fake-ultravox`) **não** existem aqui (WhatsApp: `docs/runbooks/whatsapp.md`; voz: `docs/runbooks/voice.md`). O `alfred-agents` usa `infra/secrets/agents.env` e, com `CONNECTORS_MODE=fake`, responde com roteiros sem
    modelo; ligar o modelo de verdade é um portão seu (`docs/runbooks/agents.md`, seção 7). **[dono]**
 2. De **fora** da Tailscale: `curl -i https://alfred.homefyshop.online/api/overview` deve dar **404** (só os três
    prefixos de webhook/voz existem na internet) e `https://hq.<sua-tailnet>.ts.net` não deve nem resolver.

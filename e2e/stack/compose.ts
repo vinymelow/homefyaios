@@ -11,7 +11,9 @@ import {
   ALFRED_PORT,
   ALFRED_URL,
   COMPOSE_PROJECT,
+  FAKE_EVOLUTION_PORT,
   FAKE_SHOPIFY_PORT,
+  FAKE_ULTRAVOX_PORT,
   JARVIS_PORT,
   POSTGRES_PORT,
 } from './env';
@@ -37,6 +39,8 @@ const composeEnv = (): NodeJS.ProcessEnv => ({
   E2E_ALFRED_PORT: String(ALFRED_PORT),
   E2E_JARVIS_PORT: String(JARVIS_PORT),
   E2E_FAKE_SHOPIFY_PORT: String(FAKE_SHOPIFY_PORT),
+  E2E_FAKE_EVOLUTION_PORT: String(FAKE_EVOLUTION_PORT),
+  E2E_FAKE_ULTRAVOX_PORT: String(FAKE_ULTRAVOX_PORT),
 });
 
 const args = (rest: string[]): string[] => ['compose', '-p', COMPOSE_PROJECT, ...FILES, ...rest];
@@ -56,7 +60,12 @@ export async function composeAsync(rest: string[], timeoutMs = 120_000): Promise
 }
 
 /** Sobe tudo do zero: segredos novos, volume novo, e espera todos os serviços ficarem saudáveis. */
-export function composeUp(): { adminUrl: string; dbName: string; shopifyClientSecret: string } {
+export function composeUp(): {
+  adminUrl: string;
+  dbName: string;
+  shopifyClientSecret: string;
+  evolutionWebhookSecret: string;
+} {
   rmSync(SECRETS_DIR, { recursive: true, force: true });
   execFileSync(
     process.execPath,
@@ -88,10 +97,14 @@ export function composeUp(): { adminUrl: string; dbName: string; shopifyClientSe
   const apiEnv = readFileSync(join(SECRETS_DIR, 'api.env'), 'utf8');
   const shopifyClientSecret = /^SHOPIFY_CLIENT_SECRET=(.+)$/m.exec(apiEnv)?.[1];
   if (!shopifyClientSecret) throw new Error('api.env sem SHOPIFY_CLIENT_SECRET');
+  // O segredo do webhook do WhatsApp: a Evolution falsa assina com ele (o mesmo valor, no fake-evolution.env) e o teste prova a recusa de outro.
+  const evolutionWebhookSecret = /^EVOLUTION_WEBHOOK_SECRET=(.+)$/m.exec(apiEnv)?.[1];
+  if (!evolutionWebhookSecret) throw new Error('api.env sem EVOLUTION_WEBHOOK_SECRET');
   return {
     adminUrl: `postgres://postgres:${password}@127.0.0.1:${POSTGRES_PORT}/${dbName}`,
     dbName,
     shopifyClientSecret,
+    evolutionWebhookSecret,
   };
 }
 
