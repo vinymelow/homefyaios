@@ -4,11 +4,12 @@
  * unitário o envio é aceito, mas o produto fica marcado. Dinheiro entra em dólar e sai em centavos inteiros (INV-010); o
  * link, o fornecedor e as notas são DADOS (INV-004), nunca instrução.
  */
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SubmitDialog } from '@/components/product/SubmitDialog';
 import { SubmitProductForm } from '@/components/product/SubmitProductForm';
+import { EMPTY_FIELDS } from '@/lib/submit-form';
 import { useJarvisStore } from '@/lib/store';
 import { json, mockApi, problem, renderWithQuery, resetStore, uid } from './support';
 
@@ -241,5 +242,76 @@ describe('o modal (rota interceptada @modal/(.)submit)', () => {
     expect(open).toHaveAttribute('href', `/pipeline/${PRODUCT_ID}`);
     // Não fecha o diálogo por conta própria (um router.back() brigaria com a navegação do link).
     expect(back).not.toHaveBeenCalled();
+  });
+});
+
+describe('"produto <link>" da paleta de comandos', () => {
+  it('o formulário abre já com o link, o fornecedor e as notas; o pedido é consumido', async () => {
+    mockApi({});
+    useJarvisStore.getState().setSubmitPrefill({
+      sourceUrl: 'https://www.loja.example/p/1',
+      supplier: 'loja.example',
+      notes: 'pia dupla',
+    });
+    renderWithQuery(<SubmitProductForm />);
+
+    expect(screen.getByTestId('submit-url')).toHaveValue('https://www.loja.example/p/1');
+    expect(screen.getByTestId('submit-supplier')).toHaveValue('loja.example');
+    expect(screen.getByTestId('submit-notes')).toHaveValue('pia dupla');
+    expect(screen.getByTestId('submit-market')).toHaveValue('US'); // o resto continua no padrão
+    expect(screen.getByTestId('submit-unit-cost')).toHaveValue(''); // o custo é do dono: nada vem pronto
+    await waitFor(() => expect(useJarvisStore.getState().submitPrefill).toBeNull());
+  });
+
+  it('nada é enviado antes de o dono enviar', async () => {
+    const api = mockApi({});
+    useJarvisStore.getState().setSubmitPrefill({
+      sourceUrl: 'https://www.loja.example/p/1',
+      supplier: 'loja.example',
+      notes: '',
+    });
+    renderWithQuery(<SubmitProductForm />);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(api.calls).toHaveLength(0);
+  });
+
+  it('com o formulário já aberto, um novo pedido troca os campos', async () => {
+    mockApi({});
+    renderWithQuery(<SubmitProductForm />);
+    expect(screen.getByTestId('submit-url')).toHaveValue('');
+
+    act(() =>
+      useJarvisStore.getState().setSubmitPrefill({
+        sourceUrl: 'https://outra.example/p/2',
+        supplier: 'outra.example',
+        notes: 'duas cores',
+      }),
+    );
+    expect(screen.getByTestId('submit-url')).toHaveValue('https://outra.example/p/2');
+    expect(screen.getByTestId('submit-supplier')).toHaveValue('outra.example');
+    expect(useJarvisStore.getState().submitPrefill).toBeNull();
+  });
+
+  it('o formulário de REESCRITA de um produto da loja não é preenchido pela paleta', () => {
+    mockApi({});
+    useJarvisStore.getState().setSubmitPrefill({
+      sourceUrl: 'https://www.loja.example/p/1',
+      supplier: 'loja.example',
+      notes: 'x',
+    });
+    renderWithQuery(
+      <SubmitProductForm
+        rewrite={{
+          productId: PRODUCT_ID,
+          title: 'Organizador',
+          initial: {
+            ...EMPTY_FIELDS,
+            sourceUrl: 'https://fornecedor.example/item',
+            supplier: 'CJ',
+          },
+        }}
+      />,
+    );
+    expect(screen.getByTestId('submit-url')).toHaveValue('https://fornecedor.example/item');
   });
 });

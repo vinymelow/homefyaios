@@ -6,7 +6,7 @@
  *   INV-015  subir é livre, descer exige a passkey.
  */
 import { startAuthentication } from '@simplewebauthn/browser';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KillSwitchControl } from '@/components/hud/KillSwitchControl';
@@ -312,6 +312,87 @@ describe('diálogo', () => {
 
     await open(user);
     expect(screen.getByTestId('killswitch-reason')).toHaveValue('Acionado no Jarvis');
+    expect(screen.queryByTestId('killswitch-confirm')).toBeNull();
+  });
+});
+
+describe('pedido da paleta de comandos ("parar", "sem escala", "retomar")', () => {
+  const ask = (level: 1 | 2 | 3 | null) =>
+    act(() => useJarvisStore.getState().requestKillswitch(level));
+
+  it('"parar": abre a confirmação já com o nível 3 ARMADO; nada é enviado até o dono confirmar', async () => {
+    const api = mockApi({
+      'POST /api/killswitch': () => json(200, { from: 0, to: 3, changed: true }),
+    });
+    const { user } = setup(0);
+    expect(dialog()).not.toHaveAttribute('open');
+
+    ask(3);
+    expect(dialog()).toHaveAttribute('open');
+    expect(screen.getByTestId('killswitch-raise-3')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('killswitch-raise-1')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('killswitch-confirm')).toBeEnabled();
+    expect(killswitchPost(api)).toHaveLength(0); // um pedido da paleta nunca sobe o nível sozinho
+    expect(useJarvisStore.getState().killswitchRequest).toBeNull(); // o pedido foi consumido
+
+    await user.click(screen.getByTestId('killswitch-confirm'));
+    await waitFor(() => expect(dialog()).not.toHaveAttribute('open'));
+    expect(killswitchPost(api)[0]?.body).toEqual({
+      level: 3,
+      reason: 'Acionado no Jarvis',
+      expectedLevel: 0,
+    });
+  });
+
+  it('"sem escala" e "pausar anuncios" armam o nível 1 e o 2', () => {
+    mockApi({});
+    setup(0);
+    ask(1);
+    expect(screen.getByTestId('killswitch-raise-1')).toHaveAttribute('aria-pressed', 'true');
+    act(() => (dialog() as HTMLDialogElement).close());
+    ask(2);
+    expect(screen.getByTestId('killswitch-raise-2')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('killswitch-raise-1')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('"retomar": só abre, sem armar nada (baixar continua pedindo a passkey e um motivo)', () => {
+    mockApi({});
+    setup(2);
+    ask(null);
+    expect(dialog()).toHaveAttribute('open');
+    expect(screen.queryByTestId('killswitch-confirm')).toBeNull();
+    expect(screen.getByTestId('killswitch-lower-0')).toBeDisabled(); // ainda sem um motivo seu
+  });
+
+  it('pedir um nível que não está acima do atual não arma nada e explica', () => {
+    mockApi({});
+    setup(2);
+    ask(1);
+    expect(dialog()).toHaveAttribute('open');
+    expect(screen.queryByTestId('killswitch-confirm')).toBeNull();
+    expect(screen.getByTestId('killswitch-requested-note')).toHaveTextContent(
+      'já está em "Anúncios pausados"',
+    );
+  });
+
+  it('pedir duas vezes seguidas abre as duas vezes (cada pedido é um evento)', () => {
+    mockApi({});
+    setup(0);
+    ask(3);
+    act(() => (dialog() as HTMLDialogElement).close());
+    expect(dialog()).not.toHaveAttribute('open');
+    ask(3);
+    expect(dialog()).toHaveAttribute('open');
+    expect(screen.getByTestId('killswitch-raise-3')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('abrir pelo botão depois de um pedido da paleta volta ao painel sem nível armado', async () => {
+    mockApi({});
+    const { user } = setup(0);
+    ask(3);
+    act(() => (dialog() as HTMLDialogElement).close());
+    await user.click(screen.getByTestId('killswitch-trigger'));
+    expect(screen.getByTestId('killswitch-raise-3')).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByTestId('killswitch-confirm')).toBeNull();
   });
 });

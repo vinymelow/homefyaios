@@ -3,7 +3,7 @@
 import { KillswitchChangeResponse } from '@homefy/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Fingerprint, OctagonX } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ApiError, apiPost } from '@/lib/api';
 import { LEVEL_DETAIL, LEVEL_LABEL, LEVELS, type Level } from '@/lib/killswitch';
 import { selectIsStale, useJarvisStore } from '@/lib/store';
@@ -30,7 +30,24 @@ export function KillSwitchControl({ level }: { level: Level | undefined }) {
   const [announcement, setAnnouncement] = useState('');
   // Aviso que sobrevive à troca do painel: quando o nível muda por baixo do dono, o painel recomeça e o motivo some.
   const [notice, setNotice] = useState<string | null>(null);
+  // O nível que a paleta pediu (`null`: abriu pelo botão ou pelo "retomar"): o painel o arma, e o dono ainda confirma.
+  const [requested, setRequested] = useState<Level | null>(null);
   const current: Level = level ?? 0;
+
+  // A paleta de comandos ("parar", "sem escala"...) pede ESTA confirmação; ela nunca sobe o nível sozinha.
+  useEffect(
+    () =>
+      useJarvisStore.subscribe((state, previous) => {
+        const request = state.killswitchRequest;
+        if (!request || request === previous.killswitchRequest) return;
+        setRequested(request.level);
+        setOpening((n) => n + 1);
+        setNotice(null);
+        if (!dialog.current?.hasAttribute('open')) dialog.current?.showModal();
+        state.clearKillswitchRequest();
+      }),
+    [],
+  );
 
   return (
     <>
@@ -39,6 +56,7 @@ export function KillSwitchControl({ level }: { level: Level | undefined }) {
         variant={current === 0 ? 'secondary' : 'danger'}
         aria-haspopup="dialog"
         onClick={() => {
+          setRequested(null);
           setOpening((n) => n + 1);
           setNotice(null);
           dialog.current?.showModal();
@@ -70,6 +88,7 @@ export function KillSwitchControl({ level }: { level: Level | undefined }) {
           key={`${opening}-${current}`}
           titleId={titleId}
           current={current}
+          requested={requested}
           onClose={() => dialog.current?.close()}
           onLevelChanged={setNotice}
           onChanged={(to) => {
@@ -85,12 +104,15 @@ export function KillSwitchControl({ level }: { level: Level | undefined }) {
 function KillSwitchPanel({
   titleId,
   current,
+  requested,
   onClose,
   onChanged,
   onLevelChanged,
 }: {
   titleId: string;
   current: Level;
+  /** O nível que a paleta pediu. Só vira "armado" se for MAIS ALTO que o atual; o dono confirma de qualquer jeito. */
+  requested: Level | null;
   onClose: () => void;
   onChanged: (to: Level) => void;
   onLevelChanged: (message: string) => void;
@@ -99,7 +121,9 @@ function KillSwitchPanel({
   const queryClient = useQueryClient();
   const stale = useJarvisStore(selectIsStale);
   const [reason, setReason] = useState(DEFAULT_RAISE_REASON);
-  const [armed, setArmed] = useState<Level | null>(null);
+  const [armed, setArmed] = useState<Level | null>(
+    requested !== null && requested > current ? requested : null,
+  );
 
   const change = useMutation({
     mutationFn: async (target: Level) => {
@@ -136,6 +160,13 @@ function KillSwitchPanel({
         Agora: <strong className="text-text">{LEVEL_LABEL[current]}</strong>.{' '}
         {LEVEL_DETAIL[current]}
       </p>
+
+      {requested !== null && requested <= current ? (
+        <p data-testid="killswitch-requested-note" className="mt-2 text-sm">
+          Você pediu &quot;{LEVEL_LABEL[requested]}&quot;, mas o kill switch já está em &quot;
+          {LEVEL_LABEL[current]}&quot;: não há o que subir.
+        </p>
+      ) : null}
 
       <label htmlFor={reasonId} className="mt-4 block text-sm font-medium">
         Motivo <span className="font-normal text-dim">(fica registrado no Ledger)</span>

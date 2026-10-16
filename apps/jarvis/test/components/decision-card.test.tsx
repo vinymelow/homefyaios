@@ -7,7 +7,7 @@
  */
 import type { ApprovalCard } from '@homefy/contracts';
 import { startAuthentication } from '@simplewebauthn/browser';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DecisionCardView } from '@/components/decisions/DecisionCardView';
@@ -763,5 +763,102 @@ describe('o andamento da execução depois da decisão (M3)', () => {
     const execution = await section();
     expect(execution).toHaveAttribute('data-state', 'waiting');
     expect(api.to(`GET /api/proposals/${card.proposalId}`).length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('pedido da paleta de comandos ("aprovar 214")', () => {
+  const arm = (decision: 'approve' | 'reject' | 'defer', code = CODE) =>
+    useJarvisStore.getState().requestArm({ code, decision });
+
+  it('o cartão abre com a resposta ARMADA, esperando a confirmação; nada é enviado', async () => {
+    const { api } = serve();
+    arm('approve');
+    setup();
+    await loaded();
+
+    expect(await screen.findByTestId('decision-confirm-panel')).toHaveTextContent(
+      'Aprovar esta decisão?',
+    );
+    expect(screen.getByTestId('decision-approve')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('decision-confirm')).toHaveFocus();
+    expect(post(api)).toHaveLength(0); // armar nunca decide
+    expect(useJarvisStore.getState().armRequest).toBeNull(); // o pedido foi consumido
+  });
+
+  it.each([
+    ['reject', 'Rejeitar esta decisão?'],
+    ['defer', 'Adiar esta decisão?'],
+  ] as const)('"%s" arma a resposta certa', async (decision, text) => {
+    serve();
+    arm(decision);
+    setup();
+    expect(await screen.findByTestId('decision-confirm-panel')).toHaveTextContent(text);
+  });
+
+  it('só o dono confirma: depois de armada, Confirmar envia a decisão', async () => {
+    const { api } = serve();
+    arm('approve');
+    const { user } = setup();
+    await user.click(await screen.findByTestId('decision-confirm'));
+    await waitFor(() => expect(post(api)).toHaveLength(1));
+    expect(post(api)[0]?.body).toEqual({ decision: 'approve', note: '' });
+  });
+
+  it('o pedido de OUTRO cartão não arma este', async () => {
+    serve();
+    arm('approve', 999);
+    setup();
+    await loaded();
+    expect(screen.queryByTestId('decision-confirm-panel')).toBeNull();
+  });
+
+  it('"adiar" num cartão sem adiamentos sobrando não arma nada', async () => {
+    serve(approvalCard({ shortCode: CODE, defersLeft: 0 }));
+    arm('defer');
+    setup();
+    await loaded();
+    expect(screen.queryByTestId('decision-confirm-panel')).toBeNull();
+  });
+
+  it('com os dados possivelmente atrasados (sem conexão em tempo real) nada é armado', async () => {
+    serve();
+    useJarvisStore.setState({ connection: 'stale' });
+    arm('approve');
+    setup();
+    await loaded();
+    expect(screen.queryByTestId('decision-confirm-panel')).toBeNull();
+    expect(screen.getByTestId('decision-disabled')).toBeInTheDocument();
+  });
+
+  it('com o cartão já aberto na tela, o pedido chega depois e arma do mesmo jeito', async () => {
+    serve();
+    setup();
+    await loaded();
+    expect(screen.queryByTestId('decision-confirm-panel')).toBeNull();
+
+    act(() => arm('reject'));
+    expect(await screen.findByTestId('decision-confirm-panel')).toHaveTextContent(
+      'Rejeitar esta decisão?',
+    );
+    expect(useJarvisStore.getState().armRequest).toBeNull();
+  });
+
+  it('cartão que já foi decidido: não há resposta para armar, e o pedido não sobra para uma visita futura', async () => {
+    serve(approvalCard({ shortCode: CODE, status: 'approved', decision: 'approve' }));
+    arm('approve');
+    const { unmount } = setup();
+    await loaded();
+    expect(screen.queryByTestId('decision-approve')).toBeNull();
+    expect(useJarvisStore.getState().armRequest).not.toBeNull(); // ninguém o consumiu...
+    unmount();
+    expect(useJarvisStore.getState().armRequest).toBeNull(); // ...e sair da tela do cartão o descarta
+  });
+
+  it('sair de OUTRA tela de cartão não descarta o pedido que acabou de ser feito para este', async () => {
+    serve(approvalCard({ shortCode: 300 }));
+    const { unmount } = renderWithQuery(<DecisionCardView code={300} />);
+    arm('approve', CODE);
+    unmount();
+    expect(useJarvisStore.getState().armRequest).toEqual({ code: CODE, decision: 'approve' });
   });
 });

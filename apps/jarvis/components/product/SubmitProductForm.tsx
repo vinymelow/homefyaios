@@ -4,7 +4,7 @@ import { ProductRewriteResponse, ProductSubmitResponse } from '@homefy/contracts
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { apiPost, errorMessage } from '@/lib/api';
 import { selectIsStale, useJarvisStore } from '@/lib/store';
 import {
@@ -39,7 +39,10 @@ export function SubmitProductForm({
 }) {
   const queryClient = useQueryClient();
   const stale = useJarvisStore(selectIsStale);
-  const [fields, setFields] = useState<SubmitFields>(rewrite?.initial ?? EMPTY_FIELDS);
+  // O "produto <link>" da paleta chega pelo store: o formulário abre já com o link, o fornecedor e as notas (o dono confere e envia).
+  const [fields, setFields] = useState<SubmitFields>(
+    () => rewrite?.initial ?? { ...EMPTY_FIELDS, ...useJarvisStore.getState().submitPrefill },
+  );
   const [errors, setErrors] = useState<FieldErrors>({});
   const ids = {
     url: useId(),
@@ -80,6 +83,19 @@ export function SubmitProductForm({
       void queryClient.invalidateQueries({ queryKey: ['ledger'] });
     },
   });
+
+  const rewriting = rewrite !== undefined;
+  useEffect(() => {
+    useJarvisStore.getState().clearSubmitPrefill(); // o que valia já entrou no estado inicial
+    if (rewriting) return;
+    // Já com o formulário aberto, um novo pedido da paleta troca os campos.
+    return useJarvisStore.subscribe((state, previous) => {
+      const prefill = state.submitPrefill;
+      if (!prefill || prefill === previous.submitPrefill) return;
+      state.clearSubmitPrefill();
+      setFields((current) => ({ ...current, ...prefill }));
+    });
+  }, [rewriting]);
 
   const set = <K extends keyof SubmitFields>(key: K, value: SubmitFields[K]) =>
     setFields((current) => ({ ...current, [key]: value }));

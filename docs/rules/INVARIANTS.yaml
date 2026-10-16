@@ -98,6 +98,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/http/evolution-webhook.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/jarvis/test/components/comms-drawer.test.tsx, milestone: M4, status: present }
       - { kind: test, path: apps/jarvis/test/messages.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/jarvis/test/palette.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/inbound.test.ts, milestone: M4, status: present }
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
       - { kind: test, path: apps/alfred/test/http/messages.test.ts, milestone: M4, status: present }
@@ -288,6 +289,8 @@ invariants:
       - { kind: test, path: e2e/tests/m0.spec.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/channels/inbound.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/voice-tools.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/jarvis/test/palette.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/jarvis/test/components/command-palette.test.tsx, milestone: M4, status: present }
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
 
   - id: INV-016

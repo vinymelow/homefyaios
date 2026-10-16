@@ -44,6 +44,16 @@ export function DecisionCardView({ code }: { code: number }) {
   // resultado, seja a recusa da Alfred (por exemplo, o cartão já tinha sido decidido em outro canal).
   const [notice, setNotice] = useState<Notice>(null);
 
+  // Um pedido da paleta ("aprovar 214") que não chegou a armar nada (o cartão já foi decidido, a página falhou) não fica esperando
+  // para armar a resposta numa visita futura: sai junto com a tela do cartão.
+  useEffect(
+    () => () => {
+      const request = useJarvisStore.getState().armRequest;
+      if (request?.code === code) useJarvisStore.getState().clearArmRequest();
+    },
+    [code],
+  );
+
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4">
       <Link
@@ -345,6 +355,18 @@ const CONFIRM_TEXT: Record<ApprovalDecision, string> = {
 };
 const KEYS: Record<string, ApprovalDecision> = { a: 'approve', r: 'reject', d: 'defer' };
 
+/** A resposta que um pedido da paleta arma neste cartão, ou `null` se não vale (outro cartão, dados atrasados, sem adiamentos). */
+function armedBy(
+  request: { code: number; decision: ApprovalDecision } | null,
+  code: number,
+  canDefer: boolean,
+  disabled: boolean,
+): ApprovalDecision | null {
+  if (!request || request.code !== code || disabled) return null;
+  if (request.decision === 'defer' && !canDefer) return null;
+  return request.decision;
+}
+
 /**
  * Aprovar, Rejeitar e Adiar. A, R e D no teclado ARMAM a resposta (abrem a confirmação com o foco no botão), nunca respondem
  * sozinhas: aprovar não tem "desfazer" (§13.3), então uma tecla solta não decide nada. Enter no botão confirma; Esc desarma.
@@ -358,13 +380,29 @@ function AnswerPanel({
   onFailure,
 }: { card: ApprovalCard; disabled: boolean } & AnswerHandlers) {
   const decide = useDecideApproval(card.shortCode);
-  const [armed, setArmed] = useState<ApprovalDecision | null>(null);
+  const canDefer = card.defersLeft > 0;
+  // Se a paleta pediu esta resposta ("aprovar 214"), a tela já abre com ela ARMADA, esperando a confirmação (G-98). Com os dados
+  // possivelmente atrasados nada é armado (§12.2), e "adiar" sem adiamentos sobrando também não.
+  const [armed, setArmed] = useState<ApprovalDecision | null>(() =>
+    armedBy(useJarvisStore.getState().armRequest, card.shortCode, canDefer, disabled),
+  );
   const [note, setNote] = useState('');
   const confirm = useRef<HTMLButtonElement>(null);
   const noteId = useId();
   const busy = decide.isPending;
-  const canDefer = card.defersLeft > 0;
   const locked = disabled || busy;
+
+  useEffect(() => {
+    const { armRequest, clearArmRequest } = useJarvisStore.getState();
+    if (armRequest?.code === card.shortCode) clearArmRequest(); // o que valia já entrou no estado inicial
+    // Com a tela já aberta neste cartão, o pedido chega depois: é um evento, e o dono ainda confirma.
+    return useJarvisStore.subscribe((state, previous) => {
+      const request = state.armRequest;
+      if (!request || request === previous.armRequest || request.code !== card.shortCode) return;
+      state.clearArmRequest();
+      setArmed(armedBy(request, card.shortCode, canDefer, disabled));
+    });
+  }, [card.shortCode, canDefer, disabled]);
 
   useEffect(() => {
     if (locked) return;

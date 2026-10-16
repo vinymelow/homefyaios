@@ -8,11 +8,12 @@ import type { ConnectionStatus } from '@/lib/event-stream';
 import type { Level } from '@/lib/killswitch';
 import { useJarvisStore } from '@/lib/store';
 import { CommsDrawer } from '../comms/CommsDrawer';
+import { CommandPalette } from '../palette/CommandPalette';
 import { VoiceButton } from '../voice/VoiceButton';
 import { KillSwitchControl } from './KillSwitchControl';
 
 /**
- * Faixa superior fixa (§12.4): ambiente, modo dos conectores, conexão em tempo real, a conversa com o Alfred, voz e kill switch. Cada estado tem
+ * Faixa superior fixa (§12.4): ambiente, modo dos conectores, conexão em tempo real, a paleta de comandos, a conversa com o Alfred, voz e kill switch. Cada estado tem
  * ícone E texto (nunca só cor). "Conectores falsos" fica sempre à vista (INV-013): é como o dono sabe que nada
  * toca plataformas reais.
  */
@@ -81,6 +82,7 @@ export function StatusStrip() {
       </span>
 
       <div className="ml-auto flex items-center gap-2">
+        <CommandPalette />
         <CommsDrawer />
         <VoiceButton />
         <KillSwitchControl level={data?.killswitch.level as Level | undefined} />

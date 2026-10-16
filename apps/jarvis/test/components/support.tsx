@@ -92,8 +92,14 @@ export function renderWithQuery(ui: ReactElement) {
   return { client, ...view };
 }
 
-/** O store é um singleton do módulo: cada teste recomeça de "conectando". */
-export const resetStore = (): void => useJarvisStore.setState({ connection: 'connecting' });
+/** O store é um singleton do módulo: cada teste recomeça de "conectando" e sem pedidos da paleta. */
+export const resetStore = (): void =>
+  useJarvisStore.setState({
+    connection: 'connecting',
+    armRequest: null,
+    killswitchRequest: null,
+    submitPrefill: null,
+  });
 
 export const overview = (over: Partial<OverviewResponse> = {}): OverviewResponse => ({
   generatedAt: '2026-10-10T12:00:00.000Z',
