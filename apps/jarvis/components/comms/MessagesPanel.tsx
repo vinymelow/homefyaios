@@ -10,10 +10,27 @@ import { Button } from '../ui/button';
 import { EmptyState, ErrorState, Skeleton } from '../ui/states';
 import { useMessages } from './queries';
 
-const TONE: Record<Tone, { icon: typeof Info; label: string; className: string }> = {
-  neutral: { icon: Info, label: '', className: 'text-dim' },
-  warn: { icon: TriangleAlert, label: 'Atenção: ', className: 'text-working' },
-  alert: { icon: AlertOctagon, label: 'Problema: ', className: 'text-attention' },
+/**
+ * A cor do estado vai no ÍCONE (3:1 basta para um ícone); o TEXTO pequeno precisa de 4,5:1, e o amarelo do estado de atenção
+ * (`text-working`) no tema claro tem 3,93:1. Por isso o texto de atenção usa a cor normal; o de problema passa (5,9:1).
+ */
+const TONE: Record<
+  Tone,
+  { icon: typeof Info; label: string; iconClass: string; textClass: string }
+> = {
+  neutral: { icon: Info, label: '', iconClass: 'text-dim', textClass: 'text-dim' },
+  warn: {
+    icon: TriangleAlert,
+    label: 'Atenção: ',
+    iconClass: 'text-working',
+    textClass: 'text-text',
+  },
+  alert: {
+    icon: AlertOctagon,
+    label: 'Problema: ',
+    iconClass: 'text-attention',
+    textClass: 'text-attention',
+  },
 };
 
 /**
@@ -98,7 +115,7 @@ export function MessagesPanel({ onNavigate }: { onNavigate: () => void }) {
 
 function MessageItem({ message, onNavigate }: { message: MessageView; onNavigate: () => void }) {
   const status = describeStatus(message);
-  const { icon: StatusIcon, label, className } = TONE[status.tone];
+  const { icon: StatusIcon, label, iconClass, textClass } = TONE[status.tone];
   const mine = message.direction === 'in';
   return (
     <li
@@ -133,7 +150,7 @@ function MessageItem({ message, onNavigate }: { message: MessageView; onNavigate
       )}
 
       <p
-        className={`mt-2 flex items-start gap-1.5 text-xs ${className}`}
+        className={`mt-2 flex items-start gap-1.5 text-xs ${textClass}`}
         data-testid="comms-status"
       >
         {message.status === 'sent' ? (
@@ -141,7 +158,7 @@ function MessageItem({ message, onNavigate }: { message: MessageView; onNavigate
         ) : message.status === 'queued' || message.status === 'sending' ? (
           <Clock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
         ) : (
-          <StatusIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          <StatusIcon aria-hidden className={`mt-0.5 size-3.5 shrink-0 ${iconClass}`} />
         )}
         <span>
           <span className="sr-only">{label}</span>

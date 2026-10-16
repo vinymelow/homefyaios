@@ -174,6 +174,29 @@ describe('a conversa', () => {
     );
   });
 
+  it('a cor do estado de atenção vai no ícone, não no texto pequeno (o amarelo tem 3,93:1 no tema claro; o texto precisa de 4,5:1)', async () => {
+    await open({
+      'GET /api/messages': () =>
+        json(
+          200,
+          page([
+            message({
+              direction: 'in',
+              kind: 'text',
+              status: 'ignored',
+              body: null,
+              ignoredReason: 'group',
+              sentAt: null,
+            }),
+          ]),
+        ),
+    });
+    const status = within(await screen.findByTestId('comms-item')).getByTestId('comms-status');
+    expect(status).not.toHaveClass('text-working');
+    expect(status).toHaveClass('text-text');
+    expect(status.querySelector('svg')).toHaveClass('text-working');
+  });
+
   it('o estado do envio é escrito: na fila (programada), falhou (com tentativas), crítica, não enviada', async () => {
     await open({
       'GET /api/messages': () =>
