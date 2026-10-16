@@ -44,6 +44,7 @@ export const SUBJECT_TYPES = [
   'message',
   'component',
   'briefing',
+  'voice_call',
 ] as const;
 export const SubjectType = z.enum(SUBJECT_TYPES);
 export type SubjectType = z.infer<typeof SubjectType>;
@@ -543,6 +544,39 @@ export const EVENTS = {
     actors: ['system'],
     consumers: [],
     example: { kind: 'morning', period: '2026-10-10' },
+  }),
+
+  // --- Voz (alfred-api; ADR-040) ------------------------------------------------------------------
+  'voice.session.started': defineEvent({
+    payload: strict({
+      callId: Uuid,
+      /** O `callId` da Ultravox (`null` se a chamada ainda não tinha um quando o evento foi emitido). */
+      externalCallId: z.string().min(1).nullable(),
+      expiresAt: IsoDateTime,
+      mode: z.enum(['real', 'fake']),
+    }),
+    subjects: ['voice_call'],
+    actors: ['operator'],
+    consumers: ['Jarvis', 'custos'],
+    example: {
+      callId: ids.corr,
+      externalCallId: 'a1b2c3d4-0000-4000-8000-000000000001',
+      expiresAt: '2026-10-10T12:10:00Z',
+      mode: 'real',
+    },
+  }),
+  'voice.session.ended': defineEvent({
+    payload: strict({
+      callId: Uuid,
+      seconds: z.number().int().min(0),
+      /** O custo ESTIMADO (segundos × `VOICE_COST_PER_MINUTE_MICROS`); a fatura da Ultravox é a verdade. */
+      costUsdMicros: MicroUsd,
+      endedBy: z.enum(['client', 'expired']),
+    }),
+    subjects: ['voice_call'],
+    actors: ['operator', 'system'],
+    consumers: ['Jarvis', 'custos'],
+    example: { callId: ids.corr, seconds: 184, costUsdMicros: 153_333, endedBy: 'client' },
   }),
 } as const;
 

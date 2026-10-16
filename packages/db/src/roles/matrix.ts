@@ -161,10 +161,26 @@ export const TABLE_GRANTS: Record<string, Grants> = {
   },
   copy_claims: { ...everyoneReads, agents_rw: ['SELECT', 'INSERT'] },
   // Dinheiro (custo de IA): o processo de agentes só INSERE; não lê o que já foi gasto (ADR-028).
+  // M4 (G-87): a API também INSERE (o custo estimado da chamada de voz); a tabela segue imutável por gatilho.
   cost_ledger: {
-    api_rw: ['SELECT'],
+    api_rw: ['SELECT', 'INSERT'],
     agents_rw: ['INSERT'],
     scheduler_rw: ['SELECT'],
+  },
+
+  // --- Canais com o dono (M4; ADR-039, ADR-040) -------------------------------------------------
+  // `messages`: só a API cria linhas (a entrada do webhook, a saída em `queued`) e trata a entrada; só o executor (X3) anda com o
+  // envio, e nada mais. O scheduler e os agentes não enxergam a conversa do dono (nem o texto dos cartões): INV-025.
+  messages: {
+    api_rw: ['SELECT', 'INSERT', 'UPDATE(status,handled_note,handled_at)'],
+    executor_rw: ['SELECT', 'UPDATE(status,external_id,attempts,last_error,send_after,sent_at)'],
+  },
+  // A voz é da API: a chave da Ultravox só existe nela (INV-026), então só ela guarda a chamada e a confirmação.
+  voice_calls: {
+    api_rw: ['SELECT', 'INSERT', 'UPDATE(ended_at,ended_by,seconds,cost_usd_micros)'],
+  },
+  voice_confirmations: {
+    api_rw: ['SELECT', 'INSERT', 'UPDATE(heard_at,consumed_at)'],
   },
 
   // --- Identidade (só a API toca) ---------------------------------------------------------------
@@ -211,6 +227,11 @@ export const FUNCTION_GRANTS: Record<string, readonly RoleName[]> = {
   product_facts_guard: [],
   copy_claims_guard: [],
   shopify_snapshots_insert_guard: [],
+  message_transition_ok: [],
+  messages_insert_guard: [],
+  messages_guard: [],
+  voice_calls_guard: [],
+  voice_confirmations_guard: [],
 };
 
 /**

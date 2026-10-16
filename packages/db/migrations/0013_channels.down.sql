@@ -1,0 +1,13 @@
+DROP TRIGGER IF EXISTS voice_confirmations_guard ON voice_confirmations;
+DROP FUNCTION IF EXISTS voice_confirmations_guard();
+DROP TABLE IF EXISTS voice_confirmations;
+DROP TRIGGER IF EXISTS voice_calls_guard ON voice_calls;
+DROP FUNCTION IF EXISTS voice_calls_guard();
+DROP TABLE IF EXISTS voice_calls;
+DROP TRIGGER IF EXISTS messages_guard ON messages;
+DROP TRIGGER IF EXISTS messages_insert_guard ON messages;
+DROP FUNCTION IF EXISTS messages_guard();
+DROP FUNCTION IF EXISTS messages_insert_guard();
+DROP FUNCTION IF EXISTS message_transition_ok(text, text, text);
+DROP TABLE IF EXISTS messages;
+DELETE FROM event_types WHERE type IN ('voice.session.started', 'voice.session.ended') AND added_in = '0013';

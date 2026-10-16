@@ -1,3 +1,4 @@
+import { EVENT_TYPES } from '@homefy/contracts';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createTestDatabase, type TestDatabase } from '../src/testing/harness';
 
@@ -30,7 +31,7 @@ describe('INV-012 — harness de teste com Postgres real', () => {
     const { rows } = await db.admin.query<{ n: number }>(
       'SELECT count(*)::int AS n FROM event_types',
     );
-    expect(rows[0]?.n).toBe(38);
+    expect(rows[0]?.n).toBe(EVENT_TYPES.length); // o catálogo do código é o do banco (INV-005)
     const ks = await db.admin.query<{ level: number }>('SELECT level FROM killswitch WHERE id = 1');
     expect(ks.rows[0]?.level).toBe(0);
   });

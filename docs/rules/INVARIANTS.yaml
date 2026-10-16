@@ -323,7 +323,7 @@ invariants:
     mechanisms:
       - { kind: db, path: packages/db/test/roles.test.ts, milestone: M0, status: present }
       - { kind: test, path: packages/db/test/catalog.test.ts, milestone: M1, status: present }
-      - { kind: test, path: packages/db/test/channels.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: packages/db/test/channels.test.ts, milestone: M4, status: present }
 
   - id: INV-022
     title: Cada evento do Ledger é roteado a cada assinante exatamente uma vez
@@ -373,7 +373,7 @@ invariants:
       não do banco, e a caixa de saída só é escrita pelo alfred-api.
     source: ["IMPLEMENTATION.md §10.4 e §16.1", "BLUEPRINT.md §5.3", "ADR-039", "RECONCILIATION.md G-77, G-80, G-81"]
     mechanisms:
-      - { kind: db, path: packages/db/test/channels.test.ts, milestone: M4, status: planned }
+      - { kind: db, path: packages/db/test/channels.test.ts, milestone: M4, status: present }
       - { kind: test, path: packages/contracts/test/commands.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/evolution-webhook.test.ts, milestone: M4, status: planned }
       - { kind: test, path: apps/alfred/test/channels/whatsapp-handler.test.ts, milestone: M4, status: planned }
@@ -389,7 +389,7 @@ invariants:
       sobe o kill switch, nunca o baixa, e não muda limite. A chave da Ultravox existe só no alfred-api.
     source: ["IMPLEMENTATION.md §10.5 e §16.1", "ADR-017", "ADR-040", "RECONCILIATION.md G-86 a G-89"]
     mechanisms:
-      - { kind: db, path: packages/db/test/channels.test.ts, milestone: M4, status: planned }
+      - { kind: db, path: packages/db/test/channels.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/voice-session.test.ts, milestone: M4, status: planned }
       - { kind: test, path: apps/alfred/test/channels/voice-tools.test.ts, milestone: M4, status: planned }
       - { kind: test, path: apps/alfred/test/connectors/ultravox.test.ts, milestone: M4, status: planned }

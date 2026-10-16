@@ -66,6 +66,10 @@ const SYNC_LABEL: Record<string, string> = {
   'shopify:product': 'Produto sincronizado',
 };
 
+/** 184 → "3 min 4 s"; menos de um minuto → "42 s". */
+const spoken = (seconds: number): string =>
+  seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+
 const level = (n: number): string => LEVEL_LABEL[n as keyof typeof LEVEL_LABEL] ?? String(n);
 const neutral = (text: string): EventDescription => ({ text, tone: 'neutral' });
 const warn = (text: string): EventDescription => ({ text, tone: 'warn' });
@@ -153,6 +157,12 @@ const DESCRIBERS: Describers = {
   'health.recovered': (p) => neutral(`${p.component} recuperado: ${p.detail}`),
   'briefing.sent': (p) =>
     neutral(`Briefing ${p.kind === 'morning' ? 'da manhã' : 'da noite'} enviado (${p.period})`),
+  'voice.session.started': (p) =>
+    neutral(`Conversa por voz iniciada${p.mode === 'fake' ? ' (simulada)' : ''}`),
+  'voice.session.ended': (p) =>
+    neutral(
+      `Conversa por voz encerrada${p.endedBy === 'expired' ? ' pelo prazo' : ''}: ${spoken(p.seconds)} · custo estimado ${formatMicroUsd(p.costUsdMicros)}`,
+    ),
 };
 
 export function describeEvent(event: StreamEvent): EventDescription {

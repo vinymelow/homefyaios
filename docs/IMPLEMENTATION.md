@@ -619,6 +619,7 @@ Chaves de idempotência seguem formatos fixos: `shopify:wh:<X-Shopify-Webhook-Id
 | `message.received` / `.sent` | api (o webhook da Evolution; assunto `message`, id da linha de `messages`), X3 | `channel`, `externalId`, `parsedCommand` (só na entrada) | `channels.inbound` (o `.received`) |
 | `health.degraded` / `.recovered` | heartbeat | `component`, `detail` | Jarvis, WhatsApp |
 | `briefing.sent` | api (agendado pelo scheduler, G-76) | `kind`, `period` | — |
+| `voice.session.started` / `.ended` | api (assunto `voice_call`) | `callId`, `externalCallId`, `expiresAt`, `mode` · `callId`, `seconds`, `costUsdMicros`, `endedBy` | Jarvis, custos |
 
 Adicionar um tipo exige três coisas no mesmo pull request: o schema zod do payload, a linha nesta tabela e um teste de contrato que serializa e lê de volta um exemplo.
 

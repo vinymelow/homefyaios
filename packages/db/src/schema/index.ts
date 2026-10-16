@@ -540,6 +540,87 @@ export const costLedger = pgTable('cost_ledger', {
   refId: text('ref_id'),
 });
 
+// --- Canais com o dono (M4; migração 0013; ADR-039, ADR-040) --------------------------------------------------
+export const MESSAGE_KINDS = ['command', 'text', 'card', 'briefing', 'alert', 'reply'] as const;
+export type MessageKind = (typeof MESSAGE_KINDS)[number];
+export const MESSAGE_STATUSES = [
+  'received',
+  'handled',
+  'ignored',
+  'queued',
+  'sending',
+  'sent',
+  'failed',
+  'skipped',
+] as const;
+export type MessageStatus = (typeof MESSAGE_STATUSES)[number];
+export const IGNORED_REASONS = [
+  'not_operator',
+  'group',
+  'from_me',
+  'not_text',
+  'forwarded',
+  'too_old',
+  'unverified_sender',
+] as const;
+export type IgnoredReason = (typeof IGNORED_REASONS)[number];
+
+/** A caixa de entrada e a de saída do WhatsApp (G-76): a entrada é dado, a saída só sai pelo X3. */
+export const messages = pgTable('messages', {
+  id: uuid('id').primaryKey(),
+  channel: text('channel').notNull().$type<'whatsapp'>(),
+  direction: text('direction').notNull().$type<'in' | 'out'>(),
+  kind: text('kind').notNull().$type<MessageKind>(),
+  status: text('status').notNull().$type<MessageStatus>(),
+  severity: text('severity').notNull().default('normal').$type<'normal' | 'critical'>(),
+  externalId: text('external_id'),
+  quotedExternalId: text('quoted_external_id'),
+  /** `NULL` nas mensagens ignoradas: o que veio de fora e foi descartado não fica (INV-004). */
+  body: text('body'),
+  /** O `ParsedCommand` (entrada). */
+  parsedCommand: jsonb('parsed_command').$type<Record<string, unknown>>(),
+  approvalId: uuid('approval_id').references(() => approvals.id),
+  dedupeKey: text('dedupe_key'),
+  sendAfter: tstz('send_after'),
+  attempts: integer('attempts').notNull().default(0),
+  lastError: text('last_error'),
+  ignoredReason: text('ignored_reason').$type<IgnoredReason>(),
+  handledNote: text('handled_note'),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+  sentAt: tstz('sent_at'),
+  handledAt: tstz('handled_at'),
+});
+
+/** A chamada de voz: o HMAC do token (nunca o token), o encerramento numa só atualização (G-88). */
+export const voiceCalls = pgTable('voice_calls', {
+  id: uuid('id').primaryKey(),
+  externalCallId: text('external_call_id'),
+  tokenHash: text('token_hash').notNull().unique(),
+  promptHash: text('prompt_hash').notNull(),
+  mode: text('mode').notNull().$type<'real' | 'fake'>(),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+  expiresAt: tstz('expires_at').notNull(),
+  endedAt: tstz('ended_at'),
+  endedBy: text('ended_by').$type<'client' | 'expired'>(),
+  seconds: integer('seconds'),
+  costUsdMicros: bigint('cost_usd_micros', { mode: 'number' }),
+});
+
+/** A segunda fase do `decide` por voz: só vale o que o dono foi ouvido dizendo (G-86). */
+export const voiceConfirmations = pgTable('voice_confirmations', {
+  id: uuid('id').primaryKey(),
+  callId: uuid('call_id')
+    .notNull()
+    .references(() => voiceCalls.id),
+  shortCode: integer('short_code').notNull(),
+  decision: text('decision').notNull().$type<'approve' | 'reject' | 'defer'>(),
+  phrase: text('phrase').notNull(),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+  expiresAt: tstz('expires_at').notNull(),
+  heardAt: tstz('heard_at'),
+  consumedAt: tstz('consumed_at'),
+});
+
 /** Todas as tabelas de domínio descritas aqui (o teste de deriva percorre esta lista). */
 export const allTables = {
   eventTypes,
@@ -574,4 +655,7 @@ export const allTables = {
   productFacts,
   copyClaims,
   costLedger,
+  messages,
+  voiceCalls,
+  voiceConfirmations,
 };
