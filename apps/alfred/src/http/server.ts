@@ -26,6 +26,7 @@ import { registerAuthRoutes } from './routes/auth';
 import { registerEvolutionWebhookRoutes } from './routes/evolution-webhooks';
 import { registerKillswitchRoutes } from './routes/killswitch';
 import { registerLimitRoutes } from './routes/limits';
+import { registerMessageRoutes } from './routes/messages';
 import { registerOverviewRoutes } from './routes/overview';
 import { registerProductEngineRoutes } from './routes/product-engine';
 import { registerProductRoutes } from './routes/products';
@@ -208,7 +209,13 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       api.addHook('onRequest', hooks.requireSession);
       registerKillswitchRoutes(api, { pool: deps.pool, hooks });
       registerLimitRoutes(api, { pool: deps.pool, hooks });
-      registerOverviewRoutes(api, { pool: deps.pool, config: deps.config });
+      registerOverviewRoutes(api, {
+        pool: deps.pool,
+        config: deps.config,
+        limits: channelLimits,
+        ...(deps.clock === undefined ? {} : { clock: deps.clock }),
+      });
+      registerMessageRoutes(api, { pool: deps.pool });
       registerProductRoutes(api, { pool: deps.pool });
       registerProductEngineRoutes(api, { pool: deps.pool });
       registerActionRoutes(api, {

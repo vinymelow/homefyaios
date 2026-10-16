@@ -5,6 +5,7 @@ export * from './auth';
 export * from './facts';
 export * from './killswitch';
 export * from './limits';
+export * from './messages';
 export * from './overview';
 export * from './products';
 export * from './runs';

@@ -98,6 +98,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/http/evolution-webhook.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/inbound.test.ts, milestone: M4, status: present }
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/http/messages.test.ts, milestone: M4, status: present }
 
   - id: INV-005
     title: Saída de agente e payload de evento são JSON validado por schema
@@ -215,6 +216,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/http/limits.test.ts, milestone: M4, status: present }
       - { kind: test, path: packages/contracts/test/limits.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/voice-session.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/http/overview-channels.test.ts, milestone: M4, status: present }
 
   - id: INV-012
     title: Testes de banco usam Postgres real
@@ -403,6 +405,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/channels/inbound.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/executors/x3.test.ts, milestone: M4, status: present }
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/http/messages.test.ts, milestone: M4, status: present }
 
   - id: INV-026
     title: A voz não decide pela palavra do modelo e não gasta sem teto

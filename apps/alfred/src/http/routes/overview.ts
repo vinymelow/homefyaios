@@ -12,6 +12,8 @@ import {
 import { getKillswitch, type Pool } from '@homefy/db';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { readChannelsOverview } from '../../channels/overview';
+import type { ChannelLimits } from '../../channels/limits';
 import type { ApiConfig } from '../../config';
 import { EVENT_COLUMNS, toStreamEvent } from '../../stream/hub';
 
@@ -32,9 +34,15 @@ const LedgerQuery = z.object({
 
 export function registerOverviewRoutes(
   api: FastifyInstance,
-  deps: { pool: Pool; config: Pick<ApiConfig, 'env' | 'connectorsMode'> },
+  deps: {
+    pool: Pool;
+    config: Pick<ApiConfig, 'env' | 'connectorsMode' | 'voice' | 'channels'>;
+    limits: Pick<ChannelLimits, 'ownerTimeZone' | 'cardsPerDayMax' | 'quietHours'>;
+    clock?: () => Date;
+  },
 ): void {
   const { pool, config } = deps;
+  const clock = deps.clock ?? (() => new Date());
 
   api.get('/overview', async () => {
     const [state, ledger, approvals] = await Promise.all([
@@ -52,6 +60,12 @@ export function registerOverviewRoutes(
       ),
     ]);
     const open = approvals.rows[0];
+    const channels = await readChannelsOverview(pool, {
+      voice: config.voice,
+      limits: deps.limits,
+      quietHoursOff: config.channels.quietHoursOff,
+      now: clock(),
+    });
     return OverviewResponse.parse({
       generatedAt: new Date().toISOString(),
       environment: config.env,
@@ -68,6 +82,7 @@ export function registerOverviewRoutes(
         oldestRequestedAt: open?.oldest?.toISOString() ?? null,
         nextExpiresAt: open?.next_expires?.toISOString() ?? null,
       },
+      channels,
     });
   });
 

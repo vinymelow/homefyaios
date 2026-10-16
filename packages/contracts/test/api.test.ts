@@ -89,6 +89,27 @@ describe('OverviewResponse e LedgerPage', () => {
     },
     ledger: { head: 10, eventsLast24h: 4 },
     approvals: { open: 2, oldestRequestedAt: '2026-10-10T09:00:00.000Z', nextExpiresAt: null },
+    channels: {
+      whatsapp: {
+        state: 'idle',
+        queued: 0,
+        failedLast24h: 0,
+        lastSentAt: null,
+        lastReceivedAt: null,
+        degraded: [],
+        cardsToday: 0,
+        cardsPerDayMax: 5,
+        quietNow: false,
+      },
+      voice: {
+        state: 'needs_cap',
+        mode: 'fake',
+        capMinutes: null,
+        usedSeconds: 0,
+        remainingSeconds: null,
+        openCall: null,
+      },
+    },
   };
 
   it('o Núcleo tem ambiente, modo dos conectores, kill switch, o pulso do Ledger e os cartões abertos', () => {
@@ -110,6 +131,7 @@ describe('OverviewResponse e LedgerPage', () => {
     ['contagem negativa', { ...overview, ledger: { head: 10, eventsLast24h: -1 } }],
     ['cartões abertos negativos', { ...overview, approvals: { ...overview.approvals, open: -1 } }],
     ['sem o bloco de cartões', { ...overview, approvals: undefined }],
+    ['sem o bloco de canais', { ...overview, channels: undefined }],
     ['campo a mais', { ...overview, vendas: 1 }],
   ])('recusa %s', (_name, body) => {
     expect(OverviewResponse.safeParse(body).success).toBe(false);

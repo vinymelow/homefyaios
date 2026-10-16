@@ -42,6 +42,7 @@ import {
 import { enqueueOwnerMessage, type OwnerMessage } from './outbox';
 import { afterQuietHours, planCardPush } from './plan';
 import { CHANNEL_QUEUES } from './queues';
+import { cardsPerDay } from './quota';
 
 export interface PlannerDeps {
   /** Pool do papel `api_rw`: lê tudo o que o cartão mostra e grava na caixa de saída. */
@@ -102,21 +103,6 @@ function quietAware(ctx: Ctx, message: Omit<OwnerMessage, 'sendAfter'>): OwnerMe
 const enqueue = (ctx: Ctx, message: OwnerMessage) =>
   enqueueOwnerMessage(ctx.tx, ctx.jobs, message, ctx.now);
 
-/** Quantos cartões NORMAIS já estão programados ou enviados para cada dia do relógio do dono, a partir de hoje. */
-async function cardsPerDay(ctx: Ctx): Promise<Map<string, number>> {
-  const { rows } = await ctx.tx.query<{ day: string; n: number }>(
-    `SELECT to_char((coalesce(send_after, created_at) AT TIME ZONE $1)::date, 'YYYY-MM-DD') AS day,
-            count(*)::int AS n
-       FROM messages
-      WHERE direction = 'out' AND kind = 'card' AND severity = 'normal'
-        AND status IN ('queued', 'sending', 'sent')
-        AND coalesce(send_after, created_at) >= now() - interval '2 days'
-      GROUP BY 1`,
-    [ctx.limits.ownerTimeZone],
-  );
-  return new Map(rows.map((r) => [r.day, r.n]));
-}
-
 async function onApprovalRequested(ctx: Ctx): Promise<PlannerOutcome> {
   const payload = parsePayload('approval.requested', ctx.event.payload);
   const card = await getApprovalCard(ctx.tx, payload.shortCode, ctx.engine);
@@ -124,7 +110,7 @@ async function onApprovalRequested(ctx: Ctx): Promise<PlannerOutcome> {
 
   // Dois cartões planejados ao mesmo tempo contariam a cota do mesmo jeito: a trava serializa só esta decisão.
   await ctx.tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('channels:card-quota', 0))`);
-  const used = await cardsPerDay(ctx);
+  const used = await cardsPerDay(ctx.tx, ctx.limits.ownerTimeZone);
   const plan = planCardPush({
     now: ctx.now,
     expiresAt: new Date(card.expiresAt),

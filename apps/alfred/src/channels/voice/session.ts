@@ -27,9 +27,9 @@ import {
   VOICE_TOKEN_PATTERN,
 } from '../../connectors/ultravox/call-request';
 import type { UltravoxClient } from '../../connectors/ultravox/client';
-import { readLimit } from '../../http/routes/limits';
 import { emit } from '../../ledger/emit';
 import { keyedHash } from '../../lib/crypto';
+import { readLimit } from '../../lib/limits';
 import { noopLogger, type Logger } from '../../lib/logger';
 import type { ChannelLimits } from '../limits';
 import { matchesPhrase } from './phrase';

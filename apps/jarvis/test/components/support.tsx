@@ -107,6 +107,27 @@ export const overview = (over: Partial<OverviewResponse> = {}): OverviewResponse
   },
   ledger: { head: 42, eventsLast24h: 17 },
   approvals: { open: 0, oldestRequestedAt: null, nextExpiresAt: null },
+  channels: {
+    whatsapp: {
+      state: 'idle',
+      queued: 0,
+      failedLast24h: 0,
+      lastSentAt: null,
+      lastReceivedAt: null,
+      degraded: [],
+      cardsToday: 0,
+      cardsPerDayMax: 5,
+      quietNow: false,
+    },
+    voice: {
+      state: 'needs_cap',
+      mode: 'fake',
+      capMinutes: null,
+      usedSeconds: 0,
+      remainingSeconds: null,
+      openCall: null,
+    },
+  },
   ...over,
 });
 

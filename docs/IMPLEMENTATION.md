@@ -1107,7 +1107,7 @@ O Jarvis e o Alfred são servidos na mesma origem interna (`https://hq.<sua-tail
 
 | Método e rota | Uso | Proteção extra |
 | --- | --- | --- |
-| `GET /api/overview` | Núcleo do HUD: saúde, gasto e vendas do dia, pipeline, kill switch, custo de IA e os **cartões abertos** (`approvals`: quantos, quando o mais antigo foi pedido e o prazo que vence primeiro; o mesmo critério da fila de Decisões, G-57) | — |
+| `GET /api/overview` | Núcleo do HUD: saúde, gasto e vendas do dia, pipeline, kill switch, custo de IA e os **cartões abertos** (`approvals`: quantos, quando o mais antigo foi pedido e o prazo que vence primeiro; o mesmo critério da fila de Decisões, G-57) e os **canais** (`channels`, G-90): `whatsapp` (`state` ok/degraded/idle pelos avisos `health.*` de `evolution`, `evolution-contract` e `evolution-webhook`; mensagens na fila; falhas das últimas 24 h; último envio e última entrada; cartões de hoje contra a cota; silêncio agora) e `voice` (`state` off/needs_cap/ready/cap_reached; modo; teto de minutos; gasto do dia, com a chamada aberta contada pelo prazo inteiro; o que sobra; a chamada ainda aberta) | — |
 | `GET /api/stream` | SSE de eventos (seção 11.3) | — |
 | `GET /api/products?stage=&macro=&filter=&q=&cursor=&limit=` | Lista do pipeline (`filter`: `no_html`, `no_text`, `draft`, `no_cost`, `no_supplier`, `removed`) | — |
 | `GET /api/products/summary` | Contagens do Pipeline: por coluna, por pendência, removidos e a última sincronização | — |
@@ -1137,7 +1137,7 @@ O Jarvis e o Alfred são servidos na mesma origem interna (`https://hq.<sua-tail
 | `POST /voice/tools/:name` | Ferramentas de voz (pública) | token de voz por chamada |
 | `POST /webhooks/shopify/:slug` | Webhooks Shopify (pública); `slug` é o tópico com `-` (`products-update`) | HMAC + loja + tópico + deduplicação |
 | `POST /webhooks/evolution/:slug` | Mensagens WhatsApp (pública); só o slug `messages-upsert` é tratado (G-81) | cabeçalho secreto + remetente único + deduplicação + idade máxima |
-| `GET /api/messages?cursor=&limit=` | A conversa com o Alfred (gaveta de comunicação, §12.4): entrada e saída, da mais nova para a mais antiga, com o estado de cada envio | — |
+| `GET /api/messages?cursor=&limit=` | A conversa com o Alfred (gaveta de comunicação, §12.4): entrada e saída, da mais nova para a mais antiga (30 por página, até 100), com o estado de cada envio, o cartão citado (`approvalCode`), o comando que o analisador entendeu e, na saída na fila, quando está programada. A entrada ignorada vem SEM corpo e com o motivo (INV-004, INV-025); o texto do erro do envio nunca sai (só as tentativas). Cursor sobre `(created_at, id)` com microssegundos | sessão |
 | `POST /api/test/briefing` | `{ kind: 'morning' \| 'evening', day?: 'AAAA-MM-DD' }` → `201 { outcome: 'queued' \| 'duplicate', period, messageId }`: monta e enfileira agora o briefing (G-90). Ignora a trava de atraso e a do silêncio, não a de duplicata. Só é registrada com `ALLOW_TEST_INJECTION=1` (INV-017) | sessão + `Idempotency-Key` |
 | `GET /healthz` · `GET /readyz` | Vida do processo · prontidão (banco, fila, conectores) | só rede interna |
 

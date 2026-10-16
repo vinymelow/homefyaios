@@ -13,28 +13,18 @@ import {
   LIMIT_DEFINITIONS,
   LimitSetRequest,
   LimitSetResponse,
-  type LimitKey,
 } from '@homefy/contracts';
 import { ValidationError } from '@homefy/core';
-import type { Pool, Queryable } from '@homefy/db';
+import type { Pool } from '@homefy/db';
 import type { FastifyInstance } from 'fastify';
 import { emit } from '../../ledger/emit';
+import { readLimit } from '../../lib/limits';
 import type { AuthHooks } from '../auth-hooks';
 import { runIdempotent } from '../idempotency';
 
 export interface LimitRouteDeps {
   pool: Pool;
   hooks: AuthHooks;
-}
-
-/** O teto atual de uma chave, ou `null` se o dono nunca o definiu. */
-export async function readLimit(db: Queryable, key: LimitKey): Promise<number | null> {
-  const { rows } = await db.query<{ value: string }>(
-    'SELECT value::text AS value FROM limits WHERE key = $1',
-    [key],
-  );
-  const row = rows[0];
-  return row === undefined ? null : Number(row.value);
 }
 
 export function registerLimitRoutes(api: FastifyInstance, deps: LimitRouteDeps): void {
