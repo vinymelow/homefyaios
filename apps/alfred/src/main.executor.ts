@@ -7,16 +7,20 @@
  *  - não roda modelo de linguagem: o boot recusa a chave da Anthropic no ambiente;
  *  - recusa subir se o token de escrita puder mais do que `write_products` (INV-001) ou se a loja não for em dólar (INV-010);
  *  - o X1 cumpre `shopify.publish_page`, `shopify.update_description` e `shopify.revert_page` pelo laço de sete etapas, sob o
- *    kill switch (`defineWorker`, INV-014), e uma varredura reenfileira o que o aviso do Ledger não entregou.
+ *    kill switch (`defineWorker`, INV-014), e uma varredura reenfileira o que o aviso do Ledger não entregou;
+ *  - o X3 (M4, ADR-039) envia ao WhatsApp do dono o que o `alfred-api` deixou na caixa de saída: o ÚNICO processo com a chave de
+ *    escrita da Evolution, só para o número do dono (INV-001, INV-025), e que o kill switch no nível 3 não para (G-82).
  */
 import { createPool } from '@homefy/db';
-import { ConfigError } from './config';
+import { ConfigError, maskNumber } from './config';
+import { createExecutorEvolution } from './connectors/evolution/writer-access';
 import { createExecutorShopify } from './connectors/shopify/writer-access';
 import { loadExecutorConfig } from './executors/config';
 import { EXECUTOR_QUEUES } from './executors/queues';
 import { ExecutorSweeper } from './executors/sweeper';
 import { registerExecutorWorker } from './executors/worker';
 import { X1Executor } from './executors/x1';
+import { registerX3Worker, X3Sender, X3Sweeper } from './executors/x3';
 import { createLogger } from './lib/log';
 import { PgBossQueue } from './lib/queue';
 import { createScrubber } from './lib/redact';
@@ -36,6 +40,7 @@ async function main(): Promise<void> {
     ...(password ? [decodeURIComponent(password)] : []),
     ...(config.shopifyRead.mode === 'real' ? [config.shopifyRead.tokenRead] : []),
     ...(config.shopifyWrite.mode === 'real' ? [config.shopifyWrite.tokenWrite] : []),
+    ...(config.evolution.mode === 'real' ? [config.evolution.apiKeyWrite] : []),
   ];
   const logger = createLogger({ level: config.logLevel, service: 'executor', secrets });
   shutdown.useLogger(logger);
@@ -58,7 +63,7 @@ async function main(): Promise<void> {
 
   const queue = new PgBossQueue({ pool, logger });
   await queue.start();
-  await queue.assertQueues([EXECUTOR_QUEUES.run]);
+  await queue.assertQueues([EXECUTOR_QUEUES.run, EXECUTOR_QUEUES.x3]);
 
   const executor = new X1Executor({
     pool,
@@ -78,6 +83,32 @@ async function main(): Promise<void> {
   });
   sweeper.start();
 
+  // O X3 (M4): a Evolution de escrita e o ÚNICO destinatário, o número do dono, vêm da configuração deste processo (INV-025).
+  const evolution = createExecutorEvolution(config.evolution, { logger });
+  const sender = new X3Sender({
+    pool,
+    writer: evolution.writer,
+    operatorDigits: config.operatorDigits,
+    settings: config.x3,
+    logger,
+  });
+  await registerX3Worker({ jobs: queue, db: pool, sender, logger });
+  const x3Sweeper = new X3Sweeper({
+    sender,
+    jobs: queue,
+    intervalMs: config.x3.sweepIntervalSeconds * 1000,
+    logger,
+  });
+  x3Sweeper.start();
+  // A Evolution fora do ar NÃO impede o boot: a mensagem espera na caixa de saída e é enviada quando ela voltar.
+  const connection = await evolution.writer.connectionState().catch((error: unknown) => {
+    logger.warn(
+      { err: error },
+      'não consegui ver a conexão da Evolution; as mensagens esperam na caixa de saída',
+    );
+    return 'desconhecida';
+  });
+
   logger.info(
     {
       env: config.env,
@@ -88,12 +119,19 @@ async function main(): Promise<void> {
       politica: policy.version.slice(0, 12),
       varredura: `${config.executor.sweepIntervalSeconds} s`,
       acaoParada: `${config.executor.staleSeconds} s`,
+      whatsapp: {
+        dono: maskNumber(config.operatorDigits),
+        evolution: evolution.writer.mode === 'real' ? connection : `falsa (${connection})`,
+        ritmoMinimo: `${config.x3.minGapMs} ms`,
+        tentativas: config.x3.maxAttempts,
+      },
     },
     'alfred-executor no ar',
   );
 
   shutdown.arm(async () => {
     await sweeper.stop();
+    await x3Sweeper.stop();
     await queue.stop();
     await pool.end();
   });

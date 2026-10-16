@@ -55,6 +55,10 @@ export interface X3Settings {
   sweepIntervalSeconds: number;
   /** Quanto tempo uma linha `sending` pode ficar parada antes de voltar a `queued`, em segundos. */
   staleSeconds: number;
+  /** A espera antes da 2ª tentativa de um envio que falhou, em segundos; dobra a cada tentativa até `retryMaxSeconds`. */
+  retryBaseSeconds: number;
+  /** O teto da espera entre tentativas, em segundos. */
+  retryMaxSeconds: number;
 }
 
 export const DEFAULT_X3_SETTINGS: X3Settings = Object.freeze({
@@ -62,6 +66,8 @@ export const DEFAULT_X3_SETTINGS: X3Settings = Object.freeze({
   maxAttempts: 5,
   sweepIntervalSeconds: 30,
   staleSeconds: 120,
+  retryBaseSeconds: 10,
+  retryMaxSeconds: 300,
 });
 
 export interface ExecutorConfig {
@@ -187,6 +193,13 @@ function readX3Settings(base: EnvironmentBase, problems: string[]): X3Settings {
       3600,
     ),
     staleSeconds: integer('X3_STALE_SECONDS', DEFAULT_X3_SETTINGS.staleSeconds, 30, 3600),
+    retryBaseSeconds: integer(
+      'X3_RETRY_BASE_SECONDS',
+      DEFAULT_X3_SETTINGS.retryBaseSeconds,
+      1,
+      600,
+    ),
+    retryMaxSeconds: integer('X3_RETRY_MAX_SECONDS', DEFAULT_X3_SETTINGS.retryMaxSeconds, 10, 3600),
   };
 }
 

@@ -186,6 +186,8 @@ describe('o WhatsApp do X3 (M4, ADR-039): a Evolution de escrita e o único dest
       maxAttempts: 5,
       sweepIntervalSeconds: 30,
       staleSeconds: 120,
+      retryBaseSeconds: 10,
+      retryMaxSeconds: 300,
     });
   });
 
@@ -286,19 +288,23 @@ describe('o WhatsApp do X3 (M4, ADR-039): a Evolution de escrita e o único dest
     ]);
   });
 
-  it('os parâmetros do enviador são configuração, com limites (0 a 60000 ms, 1 a 20, 5 a 3600 s, 30 a 3600 s)', () => {
+  it('os parâmetros do enviador são configuração, com limites (0 a 60000 ms, 1 a 20, 5 a 3600 s, 30 a 3600 s, 1 a 600 s, 10 a 3600 s)', () => {
     const config = loadExecutorConfig({
       DATABASE_URL: DB,
       X3_MIN_GAP_MS: '0',
       X3_MAX_ATTEMPTS: '8',
       X3_SWEEP_SECONDS: '10',
       X3_STALE_SECONDS: '600',
+      X3_RETRY_BASE_SECONDS: '2',
+      X3_RETRY_MAX_SECONDS: '60',
     });
     expect(config.x3).toEqual({
       minGapMs: 0,
       maxAttempts: 8,
       sweepIntervalSeconds: 10,
       staleSeconds: 600,
+      retryBaseSeconds: 2,
+      retryMaxSeconds: 60,
     });
     const bounds: Array<[string, string, string]> = [
       ['X3_MIN_GAP_MS', '-1', '0 e 60000'],
@@ -309,6 +315,10 @@ describe('o WhatsApp do X3 (M4, ADR-039): a Evolution de escrita e o único dest
       ['X3_SWEEP_SECONDS', '3601', '5 e 3600'],
       ['X3_STALE_SECONDS', '29', '30 e 3600'],
       ['X3_STALE_SECONDS', 'x', '30 e 3600'],
+      ['X3_RETRY_BASE_SECONDS', '0', '1 e 600'],
+      ['X3_RETRY_BASE_SECONDS', '601', '1 e 600'],
+      ['X3_RETRY_MAX_SECONDS', '9', '10 e 3600'],
+      ['X3_RETRY_MAX_SECONDS', '3601', '10 e 3600'],
     ];
     for (const [name, value, range] of bounds) {
       expect(problemsOf({ DATABASE_URL: DB, [name]: value }), `${name}=${value}`).toEqual([
