@@ -354,16 +354,18 @@ describe('o planejador de avisos ao dono (M4, ADR-039 ponto 6; G-79)', () => {
   const staging = { NODE_ENV: 'production', ALFRED_ENV: 'staging', DATABASE_URL: DB };
   const stagingReal = { ...staging, ...stagingBits, CONNECTORS_MODE: 'real' };
 
-  it('os padrões: avisar prazo curto 60 min antes, olhar a saúde a cada 60 s e o horário silencioso valendo', () => {
+  it('os padrões: avisar prazo curto 60 min antes, olhar a saúde a cada 60 s, o silêncio valendo e o briefing aguentando 2 h de atraso', () => {
     expect(loadApiConfig({ DATABASE_URL: DB }).channels).toEqual({
       expiryLeadMinutes: 60,
       sweepIntervalSeconds: 60,
       quietHoursOff: false,
+      briefingMaxLateMinutes: 120,
     });
     expect(DEFAULT_CHANNELS).toEqual({
       expiryLeadMinutes: 60,
       sweepIntervalSeconds: 60,
       quietHoursOff: false,
+      briefingMaxLateMinutes: 120,
     });
   });
 
@@ -394,6 +396,26 @@ describe('o planejador de avisos ao dono (M4, ADR-039 ponto 6; G-79)', () => {
     }
   });
 
+  it('o atraso que o briefing aguenta (T-407) é configuração, de 5 a 720 min; passado isso ele é descartado, não enviado tarde', () => {
+    for (const [raw, minutes] of [
+      ['5', 5],
+      ['30', 30],
+      ['720', 720],
+    ] as const) {
+      expect(
+        loadApiConfig({ DATABASE_URL: DB, CHANNELS_BRIEFING_MAX_LATE_MINUTES: raw }).channels
+          .briefingMaxLateMinutes,
+        raw,
+      ).toBe(minutes);
+    }
+    for (const bad of ['0', '4', '721', '1.5', 'x']) {
+      expect(
+        problemsOf({ DATABASE_URL: DB, CHANNELS_BRIEFING_MAX_LATE_MINUTES: bad }),
+        bad,
+      ).toEqual(['CHANNELS_BRIEFING_MAX_LATE_MINUTES deve ser um inteiro entre 5 e 720']);
+    }
+  });
+
   it('o silêncio só se desliga em ALFRED_ENV=local (é o que deixa o e2e independer da hora); fora dele o boot recusa', () => {
     expect(
       loadApiConfig({ DATABASE_URL: DB, CHANNELS_QUIET_HOURS_OVERRIDE: 'off' }).channels
@@ -416,6 +438,7 @@ describe('o planejador de avisos ao dono (M4, ADR-039 ponto 6; G-79)', () => {
         antecedenciaDoPrazoCurto: '60 min',
         varreduraDeSaude: '60 s',
         silencioDesligado: false,
+        atrasoMaximoDoBriefing: '120 min',
       },
     });
   });

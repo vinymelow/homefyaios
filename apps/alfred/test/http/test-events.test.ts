@@ -9,7 +9,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { loadApiConfig } from '../../src/config';
 import { SoftwareAuthenticator } from '../auth/authenticator';
 import { apiPost, registerFirstPasskey } from '../auth/flows';
-import { createTestApp, type TestApp } from './app';
+import type { BriefingTrigger } from '../../src/http/routes/test-events';
+import { createTestApp, type TestApp, type TestAppOptions } from './app';
 
 let t: TestApp;
 let open = false;
@@ -18,8 +19,11 @@ afterEach(async () => {
   open = false;
 });
 
-async function start(env: Record<string, string> = {}): Promise<string> {
-  t = await createTestApp({ env });
+async function start(
+  env: Record<string, string> = {},
+  extra: TestAppOptions['extra'] = {},
+): Promise<string> {
+  t = await createTestApp({ env, extra });
   open = true;
   const phone = new SoftwareAuthenticator({
     rpId: t.config.webauthn.rpId,
@@ -158,6 +162,110 @@ describe('ligada (ALLOW_TEST_INJECTION=1, fora de produção)', () => {
       { cookie },
     );
     expect(res.statusCode).toBe(400);
+  });
+});
+
+/** `POST /api/test/briefing` (G-90): o e2e pede o briefing AGORA, sem esperar 08:30 nem 20:00. A montagem em si tem testes próprios. */
+describe('POST /api/test/briefing (G-90)', () => {
+  const MESSAGE_ID = '0199f5a0-7b1c-7d2e-8f3a-123456789abc';
+  type Outcome = Awaited<ReturnType<BriefingTrigger>>;
+
+  function recorder(
+    result: Outcome = { outcome: 'queued', messageId: MESSAGE_ID, period: '2026-10-16' },
+  ) {
+    const calls: Array<{ kind: string; day: string | undefined }> = [];
+    const trigger: BriefingTrigger = async (kind, day) => {
+      calls.push({ kind, day });
+      return result;
+    };
+    return { calls, trigger };
+  }
+  const evening = { kind: 'evening', day: '2026-10-16' };
+
+  it('com a injeção desligada a rota não existe (404), mesmo com o compositor ligado', async () => {
+    const { calls, trigger } = recorder();
+    const cookie = await start({}, { briefing: trigger });
+    const res = await apiPost(t, '/api/test/briefing', evening, { cookie });
+    expect(res.statusCode).toBe(404);
+    expect(calls).toEqual([]);
+  });
+
+  it('com a injeção ligada mas sem o compositor (um processo que não monta briefing), a rota também não existe', async () => {
+    const cookie = await start({ ALLOW_TEST_INJECTION: '1' });
+    expect((await apiPost(t, '/api/test/briefing', evening, { cookie })).statusCode).toBe(404);
+  });
+
+  it('exige sessão', async () => {
+    const { calls, trigger } = recorder();
+    await start({ ALLOW_TEST_INJECTION: '1' }, { briefing: trigger });
+    expect((await apiPost(t, '/api/test/briefing', evening)).statusCode).toBe(401);
+    expect(calls).toEqual([]);
+  });
+
+  it('monta o briefing do tipo e do dia pedidos e devolve 201 com o período e o id da mensagem', async () => {
+    const { calls, trigger } = recorder();
+    const cookie = await start({ ALLOW_TEST_INJECTION: '1' }, { briefing: trigger });
+
+    const res = await apiPost(t, '/api/test/briefing', evening, { cookie });
+
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toEqual({ outcome: 'queued', period: '2026-10-16', messageId: MESSAGE_ID });
+    expect(calls).toEqual([{ kind: 'evening', day: '2026-10-16' }]);
+  });
+
+  it('sem o dia, o compositor decide (hoje no relógio do dono); `duplicate` também é 201', async () => {
+    const { calls, trigger } = recorder({
+      outcome: 'duplicate',
+      messageId: MESSAGE_ID,
+      period: '2026-10-16',
+    });
+    const cookie = await start({ ALLOW_TEST_INJECTION: '1' }, { briefing: trigger });
+
+    const res = await apiPost(t, '/api/test/briefing', { kind: 'morning' }, { cookie });
+
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toMatchObject({ outcome: 'duplicate' });
+    expect(calls).toEqual([{ kind: 'morning', day: undefined }]);
+  });
+
+  it('a mesma Idempotency-Key não monta duas vezes', async () => {
+    const { calls, trigger } = recorder();
+    const cookie = await start({ ALLOW_TEST_INJECTION: '1' }, { briefing: trigger });
+    const key = 'briefing-repetido-0001';
+
+    await apiPost(t, '/api/test/briefing', evening, { cookie, key });
+    const again = await apiPost(t, '/api/test/briefing', evening, { cookie, key });
+
+    expect(again.headers['idempotency-replayed']).toBe('true');
+    expect(calls).toHaveLength(1);
+  });
+
+  it('tipo fora de manhã/noite, dia mal formado ou campo a mais: 400, e o compositor não é chamado', async () => {
+    const { calls, trigger } = recorder();
+    const cookie = await start({ ALLOW_TEST_INJECTION: '1' }, { briefing: trigger });
+    for (const body of [
+      { kind: 'afternoon' },
+      { kind: 'evening', day: '16/10/2026' },
+      { kind: 'evening', day: 'hoje' },
+      { kind: 'evening', extra: 1 },
+      {},
+    ]) {
+      expect((await apiPost(t, '/api/test/briefing', body, { cookie })).statusCode).toBe(400);
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it('um briefing descartado por atraso ou silêncio nunca vira sucesso: 500, e a chave não fica gravada para repetir', async () => {
+    const { trigger } = recorder({ outcome: 'late', period: '2026-10-16' });
+    const cookie = await start({ ALLOW_TEST_INJECTION: '1' }, { briefing: trigger });
+    const key = 'briefing-descartado-001';
+
+    const res = await apiPost(t, '/api/test/briefing', evening, { cookie, key });
+
+    expect(res.statusCode).toBe(500);
+    expect(
+      (await t.db.admin.query(`SELECT 1 FROM api_idempotency WHERE key = $1`, [key])).rowCount,
+    ).toBe(0);
   });
 });
 

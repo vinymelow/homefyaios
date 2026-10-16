@@ -9,6 +9,8 @@ import {
   LedgerPage,
   OverviewResponse,
   StreamEvent,
+  TestBriefingRequest,
+  TestBriefingResponse,
   TestEventRequest,
 } from '../src';
 
@@ -136,5 +138,33 @@ describe('TestEventRequest (INV-017)', () => {
     expect(TestEventRequest.safeParse({ ...ok, type: 'nao.existe' }).success).toBe(false);
     expect(TestEventRequest.safeParse({ ...ok, actor: 'agent:A99' }).success).toBe(false);
     expect(TestEventRequest.safeParse({ ...ok, extra: 1 }).success).toBe(false);
+  });
+});
+
+describe('TestBriefingRequest / TestBriefingResponse (INV-017; G-90)', () => {
+  it('o pedido: manhã ou noite, o dia é opcional e no formato AAAA-MM-DD, sem campo a mais', () => {
+    expect(TestBriefingRequest.parse({ kind: 'morning' })).toEqual({ kind: 'morning' });
+    expect(TestBriefingRequest.parse({ kind: 'evening', day: '2026-10-16' })).toEqual({
+      kind: 'evening',
+      day: '2026-10-16',
+    });
+    for (const bad of [
+      {},
+      { kind: 'afternoon' },
+      { kind: 'evening', day: '16/10/2026' },
+      { kind: 'evening', day: '2026-1-6' },
+      { kind: 'evening', extra: 1 },
+    ]) {
+      expect(TestBriefingRequest.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    }
+  });
+
+  it('a resposta: só `queued` ou `duplicate` (o teste força o atraso e o silêncio, então não há "descartado"), com o id da mensagem', () => {
+    const ok = { outcome: 'queued', period: '2026-10-16', messageId: uuid };
+    expect(TestBriefingResponse.parse(ok)).toEqual(ok);
+    expect(TestBriefingResponse.safeParse({ ...ok, outcome: 'duplicate' }).success).toBe(true);
+    expect(TestBriefingResponse.safeParse({ ...ok, outcome: 'late' }).success).toBe(false);
+    expect(TestBriefingResponse.safeParse({ ...ok, messageId: 'nao-e-uuid' }).success).toBe(false);
+    expect(TestBriefingResponse.safeParse({ ...ok, extra: 1 }).success).toBe(false);
   });
 });

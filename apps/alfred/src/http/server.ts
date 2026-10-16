@@ -28,7 +28,7 @@ import { registerProductRoutes } from './routes/products';
 import { registerRunRoutes } from './routes/runs';
 import { registerShopifyWebhookRoutes } from './routes/shopify-webhooks';
 import { registerStreamRoutes, type StreamRouteDeps } from './routes/stream';
-import { registerTestEventRoutes } from './routes/test-events';
+import { registerTestEventRoutes, type BriefingTrigger } from './routes/test-events';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -61,6 +61,11 @@ export interface ServerDeps {
   evolutionLimiter?: RateLimiter;
   /** O "agora" da conferência de idade das mensagens do WhatsApp. Os testes o fixam. */
   clock?: () => Date;
+  /**
+   * Monta e enfileira o briefing AGORA (`POST /api/test/briefing`, G-90). O processo (`main.api.ts`) o liga; a rota só é registrada
+   * com `ALLOW_TEST_INJECTION=1` (INV-017).
+   */
+  briefing?: BriefingTrigger;
   /**
    * O motor de políticas que responde aos cartões. O processo (`main.api.ts`) o monta uma vez e o compartilha com o worker e a
    * varredura; sem ele, o servidor monta o seu a partir das regras de `knowledge/policies` (os testes).
@@ -187,7 +192,12 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
           : { maxBufferedBytes: deps.stream.maxBufferedBytes }),
       });
       // INV-017: sem ALLOW_TEST_INJECTION=1 a rota nem é registrada (404).
-      if (deps.config.allowTestInjection) registerTestEventRoutes(api, { pool: deps.pool });
+      if (deps.config.allowTestInjection) {
+        registerTestEventRoutes(api, {
+          pool: deps.pool,
+          ...(deps.briefing === undefined ? {} : { briefing: deps.briefing }),
+        });
+      }
       done();
     },
     { prefix: '/api' },

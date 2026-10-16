@@ -9,6 +9,7 @@
  * (`knowledge/policies`) é carregada AQUI, no boot: um arquivo inválido impede o processo de subir.
  */
 import { createPool } from '@homefy/db';
+import { handleBriefing, registerBriefingWorker, type BriefingKind } from './channels/briefing';
 import { ChannelHealthSweeper } from './channels/health';
 import { registerInboundWorker } from './channels/inbound';
 import { loadChannelLimits } from './channels/limits';
@@ -67,6 +68,7 @@ async function main(): Promise<void> {
     ORCHESTRATOR_QUEUES.policy,
     CHANNEL_QUEUES.inbound,
     CHANNEL_QUEUES.outbound,
+    CHANNEL_QUEUES.briefing,
     X3_QUEUE,
   ]);
   await registerPolicyWorker({ jobs: queue, db: pool, engine, logger });
@@ -91,6 +93,15 @@ async function main(): Promise<void> {
     deferHours: config.policy.deferHours,
     logger,
   });
+  // O briefing das 08:30 e das 20:00: o scheduler só marca a hora; compor e gravar na caixa de saída é daqui.
+  const briefingDeps = {
+    pool,
+    jobs: queue,
+    limits,
+    channels: config.channels,
+    logger,
+  };
+  await registerBriefingWorker(briefingDeps);
   const channelHealth = new ChannelHealthSweeper({
     pool,
     intervalMs: config.channels.sweepIntervalSeconds * 1000,
@@ -104,7 +115,19 @@ async function main(): Promise<void> {
   });
   sweeper.start();
 
-  const app = await buildServer({ config, pool, logger, engine });
+  const app = await buildServer({
+    config,
+    pool,
+    logger,
+    engine,
+    // A rota de teste do briefing (G-90) existe só com ALLOW_TEST_INJECTION=1 (INV-017); o servidor a registra ou não.
+    briefing: (kind: BriefingKind, day?: string) =>
+      handleBriefing(
+        briefingDeps,
+        { kind, dueAt: new Date().toISOString() },
+        { force: true, ...(day === undefined ? {} : { day }) },
+      ),
+  });
   await app.listen({ host: config.host, port: config.port });
   logger.info(describeConfig(config), 'alfred-api no ar');
 

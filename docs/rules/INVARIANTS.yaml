@@ -162,6 +162,7 @@ invariants:
       - { kind: test, path: e2e/tests/m1.spec.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/orchestrator/engine.test.ts, milestone: M2, status: present }
       - { kind: test, path: e2e/tests/m2.spec.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/channels/briefing.test.ts, milestone: M4, status: present }
 
   - id: INV-010
     title: Dinheiro é inteiro em centavos; tempo é UTC e só vira fuso na borda
@@ -177,6 +178,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/connectors/shopify.reader.test.ts, milestone: M1, status: present }
       - { kind: test, path: packages/db/test/catalog.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/http/products.test.ts, milestone: M1, status: present }
+      - { kind: test, path: apps/alfred/test/channels/briefing.test.ts, milestone: M4, status: present }
 
   - id: INV-011
     title: O padrão seguro é parar
@@ -206,6 +208,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/boot.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/channels/planner.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/plan.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/channels/briefing.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/voice-session.test.ts, milestone: M4, status: planned }
 
   - id: INV-012
@@ -254,6 +257,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/channels/inbound.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/planner.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/executors/x3.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/channels/briefing.test.ts, milestone: M4, status: present }
 
   - id: INV-015
     title: Subir o kill switch é livre; baixar exige o Jarvis com passkey recente
@@ -286,8 +290,9 @@ invariants:
   - id: INV-017
     title: A rota de injeção de eventos de teste jamais existe em produção
     statement: >
-      POST /api/test/events só é registrada com ALLOW_TEST_INJECTION=1, e o boot recusa essa combinação em produção.
-    source: ["RECONCILIATION.md G-03"]
+      POST /api/test/events e POST /api/test/briefing só são registradas com ALLOW_TEST_INJECTION=1, e o boot recusa
+      essa combinação em produção.
+    source: ["RECONCILIATION.md G-03 e G-90"]
     mechanisms:
       - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/http/test-events.test.ts, milestone: M0, status: present }

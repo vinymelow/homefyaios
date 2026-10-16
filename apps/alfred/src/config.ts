@@ -101,12 +101,18 @@ export interface ChannelsConfig {
   sweepIntervalSeconds: number;
   /** `true` desliga o horário silencioso. SÓ em `ALFRED_ENV=local`: é o que deixa o e2e independer da hora em que roda. */
   quietHoursOff: boolean;
+  /**
+   * Quanto um briefing pode atrasar (o scheduler caiu na hora marcada) e ainda sair, em minutos. Passado isso ele é descartado:
+   * um briefing da manhã às 14:00, ou às 03:00, é pior que nenhum (INV-011). Padrão: 120 (5 a 720).
+   */
+  briefingMaxLateMinutes: number;
 }
 
 export const DEFAULT_CHANNELS: Readonly<ChannelsConfig> = Object.freeze({
   expiryLeadMinutes: 60,
   sweepIntervalSeconds: 60,
   quietHoursOff: false,
+  briefingMaxLateMinutes: 120,
 });
 
 function readChannels(base: EnvironmentBase, problems: string[]): ChannelsConfig {
@@ -144,6 +150,12 @@ function readChannels(base: EnvironmentBase, problems: string[]): ChannelsConfig
       3600,
     ),
     quietHoursOff,
+    briefingMaxLateMinutes: integer(
+      'CHANNELS_BRIEFING_MAX_LATE_MINUTES',
+      DEFAULT_CHANNELS.briefingMaxLateMinutes,
+      5,
+      720,
+    ),
   };
 }
 
@@ -1205,6 +1217,7 @@ export function describeConfig(config: ApiConfig): Record<string, unknown> {
       antecedenciaDoPrazoCurto: `${config.channels.expiryLeadMinutes} min`,
       varreduraDeSaude: `${config.channels.sweepIntervalSeconds} s`,
       silencioDesligado: config.channels.quietHoursOff,
+      atrasoMaximoDoBriefing: `${config.channels.briefingMaxLateMinutes} min`,
     },
     logLevel: config.logLevel,
   };

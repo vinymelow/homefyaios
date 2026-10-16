@@ -56,6 +56,7 @@ export interface TestAppOptions {
     | 'stream'
     | 'engine'
     | 'clock'
+    | 'briefing'
   >;
 }
 

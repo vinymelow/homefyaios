@@ -30,11 +30,11 @@ const KILLSWITCH_LABEL = ['normal', 'sem escala', 'anúncios pausados', 'tudo pa
 export const killswitchLabel = (level: number): string => KILLSWITCH_LABEL[level] ?? 'desconhecido';
 
 /** Quantos por cento `micros` (micro-dólares) são de `capCents` (centavos), em inteiros: o gasto arredondado para cima ao centavo. */
-const percentOf = (micros: number, capCents: number): number =>
+export const percentOf = (micros: number, capCents: number): number =>
   Math.min(999, Math.floor((Math.floor((micros + 9_999) / 10_000) * 100) / capCents));
 
 /** Quanto se gastou entre dois instantes, total e por fornecedor (do maior para o menor). */
-async function costBetween(
+export async function costBetween(
   db: Queryable,
   from: Date,
   to: Date,

@@ -4,10 +4,14 @@
  *  - SUPERVISIONA a fila (expira, arquiva e limpa jobs). Só um processo faz isto;
  *  - (M1) SINCRONIZA o catálogo da Shopify: a carga inicial, os webhooks de produto e de estoque e a reconciliação
  *    noturna, com o token de LEITURA. Nunca recebe uma variável terminada em `_WRITE` (INV-001);
- *  - (M2) ORQUESTRA o Product Engine (ADR-033): anda as execuções dos playbooks, sem LLM e sem token externo.
+ *  - (M2) ORQUESTRA o Product Engine (ADR-033): anda as execuções dos playbooks, sem LLM e sem token externo;
+ *  - (M4) MARCA a hora dos briefings do dono (08:30 e 20:00 no fuso dele): só enfileira `channels.briefing`; quem compõe e grava na
+ *    caixa de saída é o `alfred-api` (ADR-039, G-76). O scheduler não ganha privilégio nenhum sobre as mensagens.
  * Conecta como `scheduler_rw`, que escreve só as colunas de espelho do catálogo, as execuções e o estágio do produto.
  */
 import { createPool } from '@homefy/db';
+import { briefingSchedules } from './channels/briefing';
+import { loadChannelLimits } from './channels/limits';
 import { ConfigError, loadSchedulerConfig } from './config';
 import { createShopifyReaderFor } from './connectors/shopify';
 import { ensureInitialSync } from './jobs/catalog/boot';
@@ -89,6 +93,9 @@ async function main(): Promise<void> {
         queue: CATALOG_QUEUES.sync,
         data: { kind: 'reconcile', trigger: 'schedule' },
       },
+      // Os briefings do dono (M4): uma ocorrência por janela de `knowledge/ops/channels.yaml`, no relógio de parede do fuso dele.
+      // Arquivo inválido, ou com fuso diferente do TZ_OPERATOR, impede o boot (como no alfred-api).
+      ...briefingSchedules(loadChannelLimits(config.timeZones.operator)),
     ],
   });
   daily.start();
