@@ -49,6 +49,20 @@ describe('HudCore', () => {
     expect(screen.getByText('FALANDO')).toBeInTheDocument();
   });
 
+  it('o texto do centro pode ser dado por quem sabe o que está acontecendo (a voz pensando)', () => {
+    render(
+      <HudCore
+        state="working"
+        workingCount={0}
+        center={{ title: 'PENSANDO', subtitle: 'Jarvis' }}
+      />,
+    );
+    expect(screen.getByText('PENSANDO')).toBeInTheDocument();
+    expect(screen.queryByText(/tarefas em andamento/)).toBeNull();
+    expect(screen.getByRole('img')).toHaveAccessibleName('Estado do sistema: pensando, Jarvis');
+    expect(screen.getByRole('img')).toHaveAttribute('data-state', 'working');
+  });
+
   it('só o trabalho gira e só o alerta pulsa (com movimento reduzido o CSS desliga as duas)', () => {
     const ringOf = (state: (typeof HUD_STATES)[number]) => {
       const { container, unmount } = render(<HudCore state={state} />);

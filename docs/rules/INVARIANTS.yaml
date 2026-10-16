@@ -215,6 +215,9 @@ invariants:
       - { kind: test, path: apps/alfred/test/channels/briefing.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/limits.test.ts, milestone: M4, status: present }
       - { kind: test, path: packages/contracts/test/limits.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/jarvis/test/components/voice-button.test.tsx, milestone: M4, status: present }
+      - { kind: test, path: apps/jarvis/test/voice-controller.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/jarvis/test/voice-cap.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/voice-session.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/overview-channels.test.ts, milestone: M4, status: present }
 
@@ -244,6 +247,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/connectors/fake-evolution.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/config-executor.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/connectors/fake-ultravox.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/jarvis/test/voice-transport.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/jarvis/test/components/voice-button.test.tsx, milestone: M4, status: present }
 
   - id: INV-014
     title: O kill switch nível 3 congela todo processamento
@@ -428,5 +433,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/connectors/ultravox.contract.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/connectors/fake-ultravox.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/limits.test.ts, milestone: M4, status: present }
-      - { kind: test, path: apps/jarvis/test/components/voice-button.test.tsx, milestone: M4, status: planned }
+      - { kind: test, path: apps/jarvis/test/components/voice-button.test.tsx, milestone: M4, status: present }
+      - { kind: test, path: apps/jarvis/test/voice-controller.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/jarvis/test/voice-transport.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/jarvis/test/voice-cap.test.ts, milestone: M4, status: present }
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }

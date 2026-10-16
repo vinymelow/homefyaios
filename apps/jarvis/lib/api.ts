@@ -77,10 +77,12 @@ interface RequestOptions {
   /** Reusa a chave ao repetir o MESMO pedido (ex.: depois da confirmação por passkey). */
   idempotencyKey?: string;
   signal?: AbortSignal;
+  /** O pedido sobrevive ao fechamento da aba (encerrar a conversa por voz ao sair; o navegador limita o corpo a 64 KB). */
+  keepalive?: boolean;
 }
 
 async function send<S extends z.ZodType>(
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PUT',
   path: string,
   schema: S | null,
   body: unknown,
@@ -94,6 +96,7 @@ async function send<S extends z.ZodType>(
       credentials: 'same-origin',
       cache: 'no-store',
       ...(options.signal ? { signal: options.signal } : {}),
+      ...(options.keepalive ? { keepalive: true } : {}),
       headers: {
         accept: 'application/json',
         ...(mutates ? { 'content-type': 'application/json', 'x-jarvis': '1' } : {}),
@@ -129,6 +132,13 @@ export const apiPost = <S extends z.ZodType>(
   schema: S,
   options: RequestOptions = {},
 ) => send('POST', path, schema, body, options);
+
+export const apiPut = <S extends z.ZodType>(
+  path: string,
+  body: unknown,
+  schema: S,
+  options: RequestOptions = {},
+) => send('PUT', path, schema, body, options);
 
 /** POST cuja resposta não importa (204). */
 export async function apiPostVoid(

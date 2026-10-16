@@ -14,6 +14,8 @@ export interface HudCoreProps {
   level?: Level;
   /** Tarefas de agente em andamento. */
   workingCount?: number;
+  /** Texto do centro quando o do estado não diz o que está acontecendo (a voz "pensando"). */
+  center?: { title: string; subtitle: string } | undefined;
   className?: string;
 }
 
@@ -33,10 +35,11 @@ const ANIMATION: Record<HudState, string> = {
   alert: 'ring-alert',
 };
 
-function centerOf({ state, level = 0, workingCount = 0 }: HudCoreProps): {
+function centerOf({ state, level = 0, workingCount = 0, center }: HudCoreProps): {
   title: string;
   subtitle: string;
 } {
+  if (center) return center;
   switch (state) {
     case 'alert':
       return { title: `NÍVEL ${level}`, subtitle: LEVEL_LABEL[level] };

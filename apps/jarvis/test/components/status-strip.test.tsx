@@ -74,6 +74,15 @@ describe('StatusStrip', () => {
     expect(screen.queryByTestId('env-badge')).toBeNull();
   });
 
+  it('o botão de voz aparece ao lado do kill switch quando o Núcleo diz o estado da voz', async () => {
+    serve(overview());
+    renderWithQuery(<StatusStrip />);
+    const voice = await screen.findByTestId('voice-trigger');
+    const stop = screen.getByTestId('killswitch-trigger');
+    expect(voice).toHaveTextContent('Voz');
+    expect(voice.parentElement).toBe(stop.parentElement); // lado a lado, à direita da faixa
+  });
+
   it('o botão do kill switch acompanha o nível vindo do Núcleo', async () => {
     serve(withLevel(2));
     renderWithQuery(<StatusStrip />);

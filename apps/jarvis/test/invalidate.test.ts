@@ -129,7 +129,25 @@ describe('invalidationsFor (tabela da Especificação §11.3)', () => {
     }
   });
 
-  it('um evento sem regra própria só relê o básico', () => {
-    expect(keys('briefing.sent')).toEqual(['["ledger"]', '["overview"]']);
+  it.each(['message.received', 'message.sent', 'briefing.sent'])(
+    '%s relê a gaveta da conversa com o Alfred (M4)',
+    (type) => {
+      expect(keys(type, { type: 'message', id: 'm-1' })).toEqual([
+        '["ledger"]',
+        '["overview"]',
+        '["messages"]',
+      ]);
+    },
+  );
+
+  it('um evento sem regra própria só relê o básico (a voz já vem no bloco `channels` do Núcleo)', () => {
+    expect(keys('voice.session.started', { type: 'voice_call', id: 'c-1' })).toEqual([
+      '["ledger"]',
+      '["overview"]',
+    ]);
+    expect(keys('limit.changed', { type: 'limit', id: 'voice.daily_minutes_cap' })).toEqual([
+      '["ledger"]',
+      '["overview"]',
+    ]);
   });
 });

@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 /** Núcleo (§13.1): "está tudo bem e precisa de mim?" em três segundos. */
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Nucleo } from '@/components/hud/Nucleo';
 import { useJarvisStore } from '@/lib/store';
+import { createVoiceController } from '@/lib/voice/controller';
+import { VoiceProvider } from '@/lib/voice/provider';
+import type { VoiceTransport, VoiceTransportHandlers } from '@/lib/voice/transport';
 import {
   json,
   ledgerEvent,
@@ -200,5 +203,93 @@ describe('Núcleo', () => {
       expect(child.querySelectorAll('dd')).toHaveLength(1);
     }
     expect(blocks).not.toContainElement(screen.getByText(/aparecem aqui conforme cada marco/));
+  });
+});
+
+describe('Núcleo: o anel acompanha a conversa por voz (§12.4)', () => {
+  const CALL = '0197a5c0-0000-7000-8000-0000000000c1';
+
+  /** Uma conversa já ativa, com o transporte conduzido à mão para pôr o anel em cada estado. */
+  async function talking(data = overview()) {
+    serve(data);
+    let handlers!: VoiceTransportHandlers;
+    const transport: VoiceTransport = {
+      kind: 'fake',
+      connect: async (_joinUrl, next) => {
+        handlers = next;
+        next.onStatus('idle');
+      },
+      setTalking: () => undefined,
+      disconnect: async () => undefined,
+    };
+    const controller = createVoiceController({
+      createSession: async () => ({
+        callId: CALL,
+        joinUrl: `fake:${CALL}`,
+        expiresAt: '2026-10-10T12:10:00.000Z',
+        mode: 'fake',
+      }),
+      endSession: async () => undefined,
+      reportHeard: async () => undefined,
+      createTransport: async () => transport,
+      storage: null,
+    });
+    renderWithQuery(
+      <VoiceProvider controller={controller}>
+        <Nucleo />
+      </VoiceProvider>,
+    );
+    await screen.findByRole('img');
+    await act(() => controller.start());
+    return {
+      controller,
+      status: (s: Parameters<VoiceTransportHandlers['onStatus']>[0]) =>
+        act(() => handlers.onStatus(s)),
+    };
+  }
+
+  it('o Jarvis fala: o anel diz "FALANDO"; volta ao repouso quando ele cala', async () => {
+    const { status } = await talking();
+    expect(screen.getByRole('img')).toHaveAttribute('data-state', 'idle');
+
+    status('speaking');
+    expect(screen.getByRole('img')).toHaveAttribute('data-state', 'speaking');
+    expect(screen.getByText('FALANDO')).toBeInTheDocument();
+
+    status('idle');
+    expect(screen.getByRole('img')).toHaveAttribute('data-state', 'idle');
+  });
+
+  it('pensando: o anel trabalha e diz "PENSANDO" (e não "0 tarefas em andamento")', async () => {
+    const { status } = await talking();
+    status('thinking');
+    expect(screen.getByRole('img')).toHaveAttribute('data-state', 'working');
+    expect(screen.getByText('PENSANDO')).toBeInTheDocument();
+    expect(screen.queryByText(/tarefas em andamento/)).toBeNull();
+  });
+
+  it('ouvindo SÓ com o microfone aberto: aguardando com o microfone fechado o anel fica em repouso', async () => {
+    const { controller, status } = await talking();
+    status('listening');
+    expect(screen.getByRole('img')).toHaveAttribute('data-state', 'idle');
+
+    act(() => controller.setTalking(true));
+    expect(screen.getByRole('img')).toHaveAttribute('data-state', 'listening');
+    expect(screen.getByText('OUVINDO')).toBeInTheDocument();
+  });
+
+  it('o alerta do kill switch vale mais que a conversa: o nível continua escrito no anel', async () => {
+    const { status } = await talking(withLevel(2));
+    status('speaking');
+    const ring = screen.getByRole('img');
+    expect(ring).toHaveAttribute('data-state', 'alert');
+    expect(ring).toHaveAccessibleName(/nível 2/);
+  });
+
+  it('encerrada a conversa, o anel volta ao repouso', async () => {
+    const { controller, status } = await talking();
+    status('speaking');
+    await act(() => controller.end());
+    expect(screen.getByRole('img')).toHaveAttribute('data-state', 'idle');
   });
 });

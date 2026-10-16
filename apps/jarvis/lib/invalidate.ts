@@ -46,6 +46,10 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   // O Pipeline mostra o estado da última sincronização: uma queda ou recuperação dela chega como `health.*`.
   'health.degraded': ['governance', 'products'],
   'health.recovered': ['governance', 'products'],
+  // M4: a conversa com o Alfred no WhatsApp (a gaveta) e os briefings. O bloco `channels` do Núcleo já vem de `overview`.
+  'message.received': ['messages'],
+  'message.sent': ['messages'],
+  'briefing.sent': ['messages'],
 };
 
 export function invalidationsFor(event: Pick<StreamEvent, 'type' | 'subject'>): QueryKey[] {

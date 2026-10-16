@@ -5,6 +5,7 @@ import {
   apiGet,
   apiPost,
   apiPostVoid,
+  apiPut,
   RECENT_PASSKEY_REQUIRED,
   setUnauthorizedHandler,
 } from '../lib/api';
@@ -49,6 +50,33 @@ describe('GET', () => {
   it('resposta fora do contrato é recusada em vez de usada', async () => {
     fetchMock.mockResolvedValue(respond(200, { n: 'um' }));
     await expect(apiGet('/api/thing', Thing)).rejects.toThrow();
+  });
+});
+
+describe('PUT (os tetos que o dono define)', () => {
+  it('envia X-Jarvis, JSON e Idempotency-Key como o POST, com o método PUT', async () => {
+    fetchMock.mockResolvedValue(respond(200, { n: 3 }));
+    await expect(
+      apiPut('/api/limits/voice.daily_minutes_cap', { value: 30 }, Thing, {
+        idempotencyKey: 'chave-do-teto',
+      }),
+    ).resolves.toEqual({ n: 3 });
+    expect(lastInit()).toMatchObject({ method: 'PUT', body: '{"value":30}' });
+    expect(lastHeaders()).toMatchObject({
+      'x-jarvis': '1',
+      'content-type': 'application/json',
+      'idempotency-key': 'chave-do-teto',
+    });
+  });
+});
+
+describe('keepalive (encerrar a conversa por voz ao fechar a aba)', () => {
+  it('só vai no pedido quando pedido; sem ele o pedido é um fetch comum', async () => {
+    fetchMock.mockImplementation(async () => respond(200, { n: 2 }));
+    await apiPost('/api/voice/session/c-1/end', {}, Thing, { keepalive: true });
+    expect(lastInit()).toMatchObject({ keepalive: true });
+    await apiPost('/api/voice/session/c-1/end', {}, Thing);
+    expect(lastInit()).not.toHaveProperty('keepalive');
   });
 });
 

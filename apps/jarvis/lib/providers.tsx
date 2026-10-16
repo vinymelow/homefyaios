@@ -10,6 +10,7 @@ import { ApiError, setUnauthorizedHandler } from './api';
 import { connectEventStream } from './event-stream';
 import { invalidationsFor } from './invalidate';
 import { useJarvisStore } from './store';
+import { VoiceProvider } from './voice/provider';
 import { fetchAuthState } from './webauthn';
 
 function makeQueryClient(): QueryClient {
@@ -68,7 +69,7 @@ export function Providers({ children }: { children: ReactNode }): ReactNode {
   return (
     <QueryClientProvider client={queryClient}>
       <RealtimeBridge />
-      {children}
+      <VoiceProvider>{children}</VoiceProvider>
     </QueryClientProvider>
   );
 }

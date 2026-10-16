@@ -8,6 +8,8 @@ import { age } from '@/lib/countdown';
 import { LEVEL_LABEL, type Level } from '@/lib/killswitch';
 import { selectIsStale, useJarvisStore } from '@/lib/store';
 import { useNow } from '@/lib/use-now';
+import { useVoice } from '@/lib/voice/provider';
+import { voiceRing } from '@/lib/voice/status';
 import { EventFeed } from './EventFeed';
 import { HudCore } from './HudCore';
 import { Countdown } from '../decisions/Countdown';
@@ -24,9 +26,12 @@ export function Nucleo() {
   });
   const catalog = usePipelineSummary().data;
   const now = useNow();
+  const voice = useVoice();
   const data = overview.data;
   const level = (data?.killswitch.level ?? 0) as Level;
   const cards = data?.approvals;
+  // O alerta do kill switch vale mais que tudo; depois vem a conversa por voz; senão, repouso.
+  const ring = level > 0 ? null : voiceRing(voice.phase, voice.status, voice.talking);
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4">
@@ -41,7 +46,11 @@ export function Nucleo() {
         ) : overview.isError ? (
           <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />
         ) : (
-          <HudCore state={level > 0 ? 'alert' : 'idle'} level={level} />
+          <HudCore
+            state={level > 0 ? 'alert' : (ring?.state ?? 'idle')}
+            level={level}
+            center={ring?.center}
+          />
         )}
 
         <div className="flex flex-col gap-3 text-sm">
