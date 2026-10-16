@@ -1,0 +1,16 @@
+{
+  "key": {
+    "remoteJid": "351912345678@s.whatsapp.net",
+    "fromMe": true,
+    "id": "BAE5F4CA4B4D3B9B"
+  },
+  "pushName": "Homefy",
+  "status": "PENDING",
+  "message": {
+    "conversation": "Aprovado #214"
+  },
+  "messageType": "conversation",
+  "messageTimestamp": 1792092602,
+  "instanceId": "0b2f7f2e-3b7a-4d7e-8f4e-6c1d2a3b4c5d",
+  "source": "unknown"
+}

@@ -5,12 +5,19 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ConfigError, loadAgentsConfig, loadApiConfig, loadSchedulerConfig } from '../src/config';
-import { DEFAULT_EXECUTOR_SETTINGS, loadExecutorConfig } from '../src/executors/config';
+import { FAKE_OPERATOR_DIGITS } from '../src/connectors/evolution/fake/server';
+import {
+  DEFAULT_EXECUTOR_SETTINGS,
+  DEFAULT_X3_SETTINGS,
+  loadExecutorConfig,
+} from '../src/executors/config';
 
 const DB = 'postgres://executor_rw:senha@db:5432/homefy';
 
 /** Montado em tempo de execução: o varredor de segredos (INV-008) barra literal com cara de credencial, até em teste. */
 const token = (name: string): string => ['shpat', name, 'longo', '0123456789abcdef'].join('_');
+/** Também montado em tempo de execução, pelo mesmo motivo do `token`. */
+const evolutionKey = (name: string): string => ['evo', name, 'longa', '0123456789abcdef'].join('-');
 const REAL = {
   NODE_ENV: 'production',
   ALFRED_ENV: 'staging',
@@ -20,6 +27,10 @@ const REAL = {
   SHOPIFY_API_VERSION: '2026-10',
   SHOPIFY_TOKEN_READ: token('leitura'),
   SHOPIFY_TOKEN_WRITE: token('escrita'),
+  EVOLUTION_URL: 'https://evolution.exemplo.com',
+  EVOLUTION_INSTANCE: 'homefy',
+  EVOLUTION_API_KEY_WRITE: evolutionKey('escrita'),
+  OPERATOR_WHATSAPP: '+351 912 345 678',
 };
 
 const problemsOf = (env: Record<string, string | undefined>): readonly string[] => {
@@ -40,6 +51,9 @@ describe('desenvolvimento local', () => {
       shopifyRead: { mode: 'fake' },
       shopifyWrite: { mode: 'fake' },
       executor: DEFAULT_EXECUTOR_SETTINGS,
+      evolution: { mode: 'fake' },
+      operatorDigits: FAKE_OPERATOR_DIGITS,
+      x3: DEFAULT_X3_SETTINGS,
       timeZones: { store: 'America/Denver', operator: 'Europe/Lisbon' },
     });
     expect(DEFAULT_EXECUTOR_SETTINGS).toEqual({
@@ -158,5 +172,167 @@ describe('conectores reais (INV-013) e os dois apps da Shopify (Q-06)', () => {
     expect(problemsOf({ ...REAL, ALFRED_ENV: 'production', CONNECTORS_MODE: 'record' })).toContain(
       'CONNECTORS_MODE=record ainda não é suportado pelo alfred-executor',
     );
+  });
+});
+
+describe('o WhatsApp do X3 (M4, ADR-039): a Evolution de escrita e o único destinatário', () => {
+  it('em desenvolvimento: a Evolution falsa em processo, o número do celular falso e os padrões do enviador', () => {
+    const config = loadExecutorConfig({ DATABASE_URL: DB });
+    expect(config.evolution).toEqual({ mode: 'fake' });
+    expect(config.operatorDigits).toBe(FAKE_OPERATOR_DIGITS);
+    expect(config.x3).toEqual(DEFAULT_X3_SETTINGS);
+    expect(DEFAULT_X3_SETTINGS).toEqual({
+      minGapMs: 1500,
+      maxAttempts: 5,
+      sweepIntervalSeconds: 30,
+      staleSeconds: 120,
+    });
+  });
+
+  it('a Evolution falsa de rede vale só com conectores falsos (INV-013), como http://host:porta, e some do boot real', () => {
+    const config = loadExecutorConfig({
+      DATABASE_URL: DB,
+      EVOLUTION_FAKE_URL: 'http://fake-evolution:4020',
+    });
+    expect(config.evolution).toEqual({ mode: 'fake', fakeUrl: 'http://fake-evolution:4020' });
+    for (const bad of [
+      'fake-evolution:4020',
+      'http://u:p@fake:4020',
+      'http://fake:4020/x',
+      'https://fake:4020',
+    ]) {
+      expect(problemsOf({ DATABASE_URL: DB, EVOLUTION_FAKE_URL: bad }), bad).toEqual([
+        'EVOLUTION_FAKE_URL deve ser http://host:porta, sem credencial, caminho ou parâmetros',
+      ]);
+    }
+    expect(problemsOf({ ...REAL, EVOLUTION_FAKE_URL: 'http://fake-evolution:4020' })).toEqual([
+      'EVOLUTION_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)',
+    ]);
+    expect(
+      problemsOf({
+        DATABASE_URL: DB,
+        CONNECTORS_MODE: 'record',
+        EVOLUTION_FAKE_URL: 'http://fake:4020',
+      }),
+    ).toContain('EVOLUTION_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)');
+  });
+
+  it('em homologação: a URL da instância, o nome dela e a chave de ESCRITA (só do executor), e o número do dono em dígitos', () => {
+    const config = loadExecutorConfig(REAL);
+    expect(config.evolution).toEqual({
+      mode: 'real',
+      url: 'https://evolution.exemplo.com',
+      instance: 'homefy',
+      apiKeyWrite: evolutionKey('escrita'),
+    });
+    expect(config.operatorDigits).toBe('351912345678');
+  });
+
+  it('sem a URL, a instância, a chave ou o número: não sobe, e a mensagem lista tudo de uma vez', () => {
+    const {
+      EVOLUTION_URL: _u,
+      EVOLUTION_INSTANCE: _i,
+      EVOLUTION_API_KEY_WRITE: _k,
+      OPERATOR_WHATSAPP: _n,
+      ...rest
+    } = REAL;
+    expect(problemsOf(rest)).toEqual([
+      'EVOLUTION_URL é obrigatória com CONNECTORS_MODE=real',
+      'EVOLUTION_INSTANCE é obrigatória com CONNECTORS_MODE=real',
+      'EVOLUTION_API_KEY_WRITE é obrigatória com CONNECTORS_MODE=real (o executor envia mensagens)',
+      'OPERATOR_WHATSAPP é obrigatória em ALFRED_ENV=staging (o seu número, E.164)',
+    ]);
+  });
+
+  it('a URL só aceita https (ou http dentro da rede do Compose), sem credencial, caminho ou parâmetros', () => {
+    for (const bad of [
+      'evolution.exemplo.com',
+      'https://u:p@evolution.exemplo.com',
+      'https://evolution.exemplo.com/manager',
+      'https://evolution.exemplo.com/?a=1',
+      'http://evolution.exemplo.com',
+      'ftp://evolution.exemplo.com',
+    ]) {
+      expect(problemsOf({ ...REAL, EVOLUTION_URL: bad }), bad).toEqual([
+        'EVOLUTION_URL deve ser https://host (ou http://serviço:porta na rede interna do Compose), sem credencial, caminho ou parâmetros',
+      ]);
+    }
+    expect(
+      loadExecutorConfig({ ...REAL, EVOLUTION_URL: 'http://evolution:8080' }).evolution,
+    ).toMatchObject({
+      url: 'http://evolution:8080',
+    });
+  });
+
+  it('o nome da instância e o tamanho da chave são validados (e a chave nunca é repetida na mensagem)', () => {
+    for (const bad of ['com espaço', 'a/b', '..', 'x'.repeat(65), 'ação']) {
+      expect(problemsOf({ ...REAL, EVOLUTION_INSTANCE: bad }), bad).toEqual([
+        'EVOLUTION_INSTANCE deve ter só letras, números, ponto, hífen e sublinhado (até 64)',
+      ]);
+    }
+    const problems = problemsOf({ ...REAL, EVOLUTION_API_KEY_WRITE: 'curta-demais' });
+    expect(problems).toEqual([
+      'EVOLUTION_API_KEY_WRITE parece incompleta (menos de 16 caracteres)',
+    ]);
+    expect(problems.join()).not.toContain('curta-demais');
+  });
+
+  it('o número do dono: E.164 de verdade, e o de desenvolvimento nunca vale fora do desenvolvimento', () => {
+    expect(problemsOf({ ...REAL, OPERATOR_WHATSAPP: '00351912345678' })).toEqual([
+      'OPERATOR_WHATSAPP deve ser um número E.164 (ex.: +351912345678)',
+    ]);
+    expect(problemsOf({ ...REAL, OPERATOR_WHATSAPP: `+${FAKE_OPERATOR_DIGITS}` })).toEqual([
+      'OPERATOR_WHATSAPP de desenvolvimento não vale em ALFRED_ENV=staging',
+    ]);
+  });
+
+  it('os parâmetros do enviador são configuração, com limites (0 a 60000 ms, 1 a 20, 5 a 3600 s, 30 a 3600 s)', () => {
+    const config = loadExecutorConfig({
+      DATABASE_URL: DB,
+      X3_MIN_GAP_MS: '0',
+      X3_MAX_ATTEMPTS: '8',
+      X3_SWEEP_SECONDS: '10',
+      X3_STALE_SECONDS: '600',
+    });
+    expect(config.x3).toEqual({
+      minGapMs: 0,
+      maxAttempts: 8,
+      sweepIntervalSeconds: 10,
+      staleSeconds: 600,
+    });
+    const bounds: Array<[string, string, string]> = [
+      ['X3_MIN_GAP_MS', '-1', '0 e 60000'],
+      ['X3_MIN_GAP_MS', '60001', '0 e 60000'],
+      ['X3_MAX_ATTEMPTS', '0', '1 e 20'],
+      ['X3_MAX_ATTEMPTS', '21', '1 e 20'],
+      ['X3_SWEEP_SECONDS', '4', '5 e 3600'],
+      ['X3_SWEEP_SECONDS', '3601', '5 e 3600'],
+      ['X3_STALE_SECONDS', '29', '30 e 3600'],
+      ['X3_STALE_SECONDS', 'x', '30 e 3600'],
+    ];
+    for (const [name, value, range] of bounds) {
+      expect(problemsOf({ DATABASE_URL: DB, [name]: value }), `${name}=${value}`).toEqual([
+        `${name} deve ser um inteiro entre ${range}`,
+      ]);
+    }
+  });
+
+  it('INV-001 · a chave de escrita da Evolution vale só no executor: a API, os agentes e o scheduler recusam a mesma variável', () => {
+    const env = { DATABASE_URL: DB, EVOLUTION_API_KEY_WRITE: evolutionKey('escrita') };
+    expect(problemsOf(env)).toEqual([]);
+    for (const load of [loadApiConfig, loadAgentsConfig, loadSchedulerConfig]) {
+      expect(() => load(env)).toThrow(
+        /credencial de escrita no ambiente do .*EVOLUTION_API_KEY_WRITE/,
+      );
+    }
+  });
+
+  it('INV-026 · a chave da Ultravox no ambiente do executor derruba o boot, sem repetir o valor', () => {
+    const key = ['uv', 'k'.repeat(30)].join('-');
+    const problems = problemsOf({ DATABASE_URL: DB, ULTRAVOX_API_KEY: key });
+    expect(problems).toEqual([
+      'a chave da Ultravox no ambiente do alfred-executor (INV-026): ULTRAVOX_API_KEY existe só no alfred-api',
+    ]);
+    expect(problems.join()).not.toContain(key);
   });
 });

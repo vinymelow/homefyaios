@@ -10,19 +10,24 @@ import {
   databaseUrlOf,
   readConnectorsMode,
   readEnvironment,
+  readOperatorWhatsapp,
   readShopifyRead,
   type AlfredEnv,
   type ConnectorsMode,
   type EnvironmentBase,
   type ShopifyReadConfig,
 } from '../config';
+import { parseFakeEvolutionUrl } from '../connectors/evolution/fake/remote';
+import { parseEvolutionUrl } from '../connectors/evolution/transport';
+import { EVOLUTION_INSTANCE_PATTERN } from '../connectors/evolution/version';
+import type { EvolutionWriteConfig } from '../connectors/evolution/writer-access';
 import type { ShopifyWriteConfig } from '../connectors/shopify/writer-access';
 import type { LogLevel } from '../lib/log';
 
 type Env = Readonly<Record<string, string | undefined>>;
 type NodeEnv = 'development' | 'test' | 'production';
 
-export type { ShopifyWriteConfig };
+export type { EvolutionWriteConfig, ShopifyWriteConfig };
 
 /** Parâmetros do laço do executor (ADR-036): vivem em configuração, nunca fixos no código. */
 export interface ExecutorSettings {
@@ -40,6 +45,25 @@ export const DEFAULT_EXECUTOR_SETTINGS: ExecutorSettings = Object.freeze({
   maxResumes: 3,
 });
 
+/** Parâmetros do enviador X3 (ADR-039): vivem em configuração, nunca fixos no código. */
+export interface X3Settings {
+  /** Ritmo mínimo entre dois envios, em ms: o Baileys pune ritmo inumano. */
+  minGapMs: number;
+  /** Quantas tentativas uma mensagem tem antes de terminar `failed`. */
+  maxAttempts: number;
+  /** De quanto em quanto tempo a varredura reenfileira o que ficou `queued` e devolve o que ficou `sending` parado, em segundos. */
+  sweepIntervalSeconds: number;
+  /** Quanto tempo uma linha `sending` pode ficar parada antes de voltar a `queued`, em segundos. */
+  staleSeconds: number;
+}
+
+export const DEFAULT_X3_SETTINGS: X3Settings = Object.freeze({
+  minGapMs: 1500,
+  maxAttempts: 5,
+  sweepIntervalSeconds: 30,
+  staleSeconds: 120,
+});
+
 export interface ExecutorConfig {
   env: AlfredEnv;
   nodeEnv: NodeEnv;
@@ -51,7 +75,69 @@ export interface ExecutorConfig {
   shopifyRead: ShopifyReadConfig;
   shopifyWrite: ShopifyWriteConfig;
   executor: ExecutorSettings;
+  /** O WhatsApp do X3 (M4; ADR-039): a Evolution de escrita e o ÚNICO destinatário (`OPERATOR_WHATSAPP`, só dígitos). */
+  evolution: EvolutionWriteConfig;
+  operatorDigits: string;
+  x3: X3Settings;
   logLevel: LogLevel;
+}
+
+/**
+ * `EVOLUTION_FAKE_URL`: onde está a Evolution falsa de rede (ADR-039). Só vale com `CONNECTORS_MODE=fake` (INV-013): num ambiente
+ * com conectores reais a variável é um erro de montagem, e o processo não sobe em vez de falar com a falsa por engano.
+ */
+function readEvolutionWrite(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  problems: string[],
+): EvolutionWriteConfig {
+  const fakeRaw = base.get('EVOLUTION_FAKE_URL');
+  if (mode !== 'real' || base.isLocal || base.nodeEnv === 'test') {
+    if (fakeRaw === undefined) return { mode: 'fake' };
+    if (mode !== 'fake') {
+      problems.push('EVOLUTION_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)');
+      return { mode: 'fake' };
+    }
+    try {
+      return { mode: 'fake', fakeUrl: parseFakeEvolutionUrl(fakeRaw).origin };
+    } catch {
+      problems.push(
+        'EVOLUTION_FAKE_URL deve ser http://host:porta, sem credencial, caminho ou parâmetros',
+      );
+      return { mode: 'fake' };
+    }
+  }
+  if (fakeRaw !== undefined)
+    problems.push('EVOLUTION_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)');
+  const rawUrl = base.get('EVOLUTION_URL');
+  let url = '';
+  if (rawUrl === undefined) {
+    problems.push('EVOLUTION_URL é obrigatória com CONNECTORS_MODE=real');
+  } else {
+    const origin = parseEvolutionUrl(rawUrl);
+    if (origin === null) {
+      problems.push(
+        'EVOLUTION_URL deve ser https://host (ou http://serviço:porta na rede interna do Compose), sem credencial, caminho ou parâmetros',
+      );
+    } else url = origin;
+  }
+  const instance = base.get('EVOLUTION_INSTANCE');
+  if (instance === undefined) {
+    problems.push('EVOLUTION_INSTANCE é obrigatória com CONNECTORS_MODE=real');
+  } else if (!EVOLUTION_INSTANCE_PATTERN.test(instance)) {
+    problems.push(
+      'EVOLUTION_INSTANCE deve ter só letras, números, ponto, hífen e sublinhado (até 64)',
+    );
+  }
+  const apiKeyWrite = base.get('EVOLUTION_API_KEY_WRITE');
+  if (apiKeyWrite === undefined) {
+    problems.push(
+      'EVOLUTION_API_KEY_WRITE é obrigatória com CONNECTORS_MODE=real (o executor envia mensagens)',
+    );
+  } else if (apiKeyWrite.length < 16) {
+    problems.push('EVOLUTION_API_KEY_WRITE parece incompleta (menos de 16 caracteres)');
+  }
+  return { mode: 'real', url, instance: instance ?? '', apiKeyWrite: apiKeyWrite ?? '' };
 }
 
 function readShopifyWrite(
@@ -77,6 +163,30 @@ function readShopifyWrite(
     shopDomain: read.shopDomain,
     apiVersion: read.apiVersion,
     tokenWrite: tokenWrite ?? '',
+  };
+}
+
+function readX3Settings(base: EnvironmentBase, problems: string[]): X3Settings {
+  const integer = (name: string, fallback: number, min: number, max: number): number => {
+    const raw = base.get(name);
+    if (raw === undefined) return fallback;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < min || n > max) {
+      problems.push(`${name} deve ser um inteiro entre ${min} e ${max}`);
+      return fallback;
+    }
+    return n;
+  };
+  return {
+    minGapMs: integer('X3_MIN_GAP_MS', DEFAULT_X3_SETTINGS.minGapMs, 0, 60_000),
+    maxAttempts: integer('X3_MAX_ATTEMPTS', DEFAULT_X3_SETTINGS.maxAttempts, 1, 20),
+    sweepIntervalSeconds: integer(
+      'X3_SWEEP_SECONDS',
+      DEFAULT_X3_SETTINGS.sweepIntervalSeconds,
+      5,
+      3600,
+    ),
+    staleSeconds: integer('X3_STALE_SECONDS', DEFAULT_X3_SETTINGS.staleSeconds, 30, 3600),
   };
 }
 
@@ -143,6 +253,9 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
   const shopifyRead = readShopifyRead(base, connectorsMode, problems);
   const shopifyWrite = readShopifyWrite(base, shopifyRead, problems);
   const executor = readExecutorSettings(base, problems);
+  const evolution = readEvolutionWrite(base, connectorsMode, problems);
+  const operatorDigits = readOperatorWhatsapp(base, problems);
+  const x3 = readX3Settings(base, problems);
 
   if (problems.length > 0) throw new ConfigError(problems);
   return Object.freeze({
@@ -154,6 +267,9 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
     shopifyRead: Object.freeze(shopifyRead),
     shopifyWrite: Object.freeze(shopifyWrite),
     executor: Object.freeze(executor),
+    evolution: Object.freeze(evolution),
+    operatorDigits,
+    x3: Object.freeze(x3),
     logLevel: base.logLevel,
   });
 }

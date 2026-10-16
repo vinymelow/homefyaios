@@ -109,6 +109,11 @@ export default tseslint.config(
           message:
             'INV-001: o conector de escrita da Shopify só existe no processo alfred-executor (executors/** e main.executor.ts).',
         },
+        {
+          group: ['**/connectors/evolution/writer*'],
+          message:
+            'INV-001: o conector de escrita da Evolution (WhatsApp) só existe no processo alfred-executor (executors/** e main.executor.ts).',
+        },
       ],
     ),
   },
@@ -135,6 +140,11 @@ export default tseslint.config(
           group: ['**/connectors/shopify/writer*'],
           message:
             'INV-001: o conector de escrita da Shopify só existe no processo alfred-executor (executors/** e main.executor.ts).',
+        },
+        {
+          group: ['**/connectors/evolution/writer*'],
+          message:
+            'INV-001: o conector de escrita da Evolution (WhatsApp) só existe no processo alfred-executor (executors/** e main.executor.ts).',
         },
       ],
     ),

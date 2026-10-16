@@ -33,7 +33,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/boot-executor.test.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/executors/imports.test.ts, milestone: M3, status: present }
       - { kind: test, path: tools/test/infra.test.ts, milestone: M3, status: present }
-      - { kind: test, path: apps/alfred/test/connectors/evolution.test.ts, milestone: M4, status: planned }
+      - { kind: test, path: apps/alfred/test/connectors/evolution.writer.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/config-executor.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/executors/x3.test.ts, milestone: M4, status: planned }
 
   - id: INV-002
@@ -91,6 +92,7 @@ invariants:
       - { kind: test, path: e2e/tests/m2.spec.ts, milestone: M2, status: present }
       - { kind: test, path: tools/test/vendor-claude-ads.test.ts, milestone: M3, status: present }
       - { kind: test, path: packages/contracts/test/commands.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/evolution-webhook.contract.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/evolution-webhook.test.ts, milestone: M4, status: planned }
       - { kind: test, path: apps/alfred/test/channels/whatsapp-handler.test.ts, milestone: M4, status: planned }
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
@@ -132,6 +134,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/connectors/shopify.reader.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/connectors/meta-tools-lock.test.ts, milestone: M6, status: planned }
       - { kind: test, path: apps/alfred/test/connectors/shopify.writer.contract.test.ts, milestone: M3, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/evolution.contract.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/evolution-webhook.contract.test.ts, milestone: M4, status: present }
 
   - id: INV-008
     title: Nenhum segredo no repositório, nos logs ou no front-end
@@ -225,6 +229,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/connectors/fake-shopify.test.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/boot-fake-shopify.test.ts, milestone: M3, status: present }
       - { kind: test, path: tools/test/infra.test.ts, milestone: M3, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/fake-evolution.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/config-executor.test.ts, milestone: M4, status: present }
 
   - id: INV-014
     title: O kill switch nível 3 congela todo processamento
@@ -375,6 +381,8 @@ invariants:
     mechanisms:
       - { kind: db, path: packages/db/test/channels.test.ts, milestone: M4, status: present }
       - { kind: test, path: packages/contracts/test/commands.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/evolution-webhook.contract.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/http/evolution-webhook.test.ts, milestone: M4, status: planned }
       - { kind: test, path: apps/alfred/test/channels/whatsapp-handler.test.ts, milestone: M4, status: planned }
       - { kind: test, path: apps/alfred/test/executors/x3.test.ts, milestone: M4, status: planned }
@@ -390,6 +398,8 @@ invariants:
     source: ["IMPLEMENTATION.md §10.5 e §16.1", "ADR-017", "ADR-040", "RECONCILIATION.md G-86 a G-89"]
     mechanisms:
       - { kind: db, path: packages/db/test/channels.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/config-executor.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/voice-session.test.ts, milestone: M4, status: planned }
       - { kind: test, path: apps/alfred/test/channels/voice-tools.test.ts, milestone: M4, status: planned }
       - { kind: test, path: apps/alfred/test/connectors/ultravox.test.ts, milestone: M4, status: planned }

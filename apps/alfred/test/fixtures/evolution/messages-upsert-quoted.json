@@ -1,0 +1,34 @@
+{
+  "event": "messages.upsert",
+  "instance": "homefy",
+  "data": {
+    "key": {
+      "remoteJid": "351912345678@s.whatsapp.net",
+      "fromMe": false,
+      "id": "3EB0B1C2D3E4F5061728"
+    },
+    "pushName": "Dono",
+    "status": "DELIVERY_ACK",
+    "message": {
+      "extendedTextMessage": {
+        "text": "1",
+        "contextInfo": {
+          "stanzaId": "BAE5F4CA4B4D3B9B",
+          "participant": "351900000000@s.whatsapp.net",
+          "quotedMessage": {
+            "conversation": "DECISÃO #214 · publicar a página?"
+          }
+        }
+      }
+    },
+    "messageType": "extendedTextMessage",
+    "messageTimestamp": 1792092600,
+    "instanceId": "0b2f7f2e-3b7a-4d7e-8f4e-6c1d2a3b4c5d",
+    "source": "ios"
+  },
+  "destination": "https://alfred.exemplo.com/webhooks/evolution/messages-upsert",
+  "date_time": "2026-10-15T19:30:00.000Z",
+  "sender": "351900000000@s.whatsapp.net",
+  "server_url": "https://evolution.exemplo.com",
+  "apikey": "example-instance-api-key-not-real"
+}

@@ -16,14 +16,22 @@ import {
   loadMigrateConfig,
   loadSchedulerConfig,
 } from '../src/config';
+import {
+  DEFAULT_EXECUTOR_SETTINGS,
+  DEFAULT_X3_SETTINGS,
+  loadExecutorConfig,
+} from '../src/executors/config';
 
 const INFRA = fileURLToPath(new URL('../../../infra', import.meta.url));
+
+/** Os marcadores que não aceitam texto qualquer: o número do dono é E.164 (M4). O resto vira texto longo. */
+const FILLS: Record<string, string> = { 'seu-numero-e164': '+351912345678' };
 
 /** `<senha-do-papel-api_rw>` vira um valor de teste válido e longo; o resto do arquivo fica como está. */
 function parseExample(text: string): Record<string, string> {
   const filled = text.replace(
     /<([^>]+)>/g,
-    (_, name: string) => `${name.replace(/[^a-z0-9_-]/gi, '')}-${'z'.repeat(40)}`,
+    (_, name: string) => FILLS[name] ?? `${name.replace(/[^a-z0-9_-]/gi, '')}-${'z'.repeat(40)}`,
   );
   return Object.fromEntries(
     filled
@@ -48,6 +56,33 @@ describe('modelos de produção (infra/secrets/*.env.example)', () => {
     expect(new URL(config.databaseUrl).username).toBe('api_rw');
     expect(config.jarvisOrigin).toMatch(/^https:\/\/hq\./);
     expect(config.publicUrl).toBe('https://alfred.homefyshop.online');
+    // O WhatsApp (M4): o número do dono e o segredo do webhook; nunca a chave de escrita da Evolution.
+    expect(config.whatsapp).toMatchObject({
+      operatorDigits: '351912345678',
+      maxCommandAgeSeconds: 600,
+    });
+    expect(config.whatsapp.webhookSecret).toMatch(/^segredo-do-webhook-da-evolution-z+$/);
+  });
+
+  it('executor.env.example passa pelo validador do alfred-executor: papel executor_rw, os dois apps da Shopify e a Evolution de escrita', () => {
+    const config = loadExecutorConfig(example('executor'));
+    expect(config).toMatchObject({ env: 'production', connectorsMode: 'real' });
+    expect(new URL(config.databaseUrl).username).toBe('executor_rw');
+    expect(config.shopifyWrite).toMatchObject({ mode: 'real', apiVersion: '2026-10' });
+    expect(config.evolution).toMatchObject({ mode: 'real', instance: 'homefy' });
+    expect(config.evolution.mode === 'real' && config.evolution.url).toMatch(
+      /^https:\/\/evolution\.seu-dominio-z+$/,
+    );
+    expect(config.operatorDigits).toBe('351912345678');
+    // Os padrões do laço e do enviador valem quando o modelo não os troca.
+    expect(config.executor).toEqual(DEFAULT_EXECUTOR_SETTINGS);
+    expect(config.x3).toEqual(DEFAULT_X3_SETTINGS);
+  });
+
+  it('o número do dono é o mesmo no api e no executor: quem recebe a ordem e quem envia o aviso falam do mesmo celular', () => {
+    expect(loadApiConfig(example('api')).whatsapp.operatorDigits).toBe(
+      loadExecutorConfig(example('executor')).operatorDigits,
+    );
   });
 
   it('scheduler.env.example passa pelo validador do alfred-scheduler (com o sinal de vida obrigatório em produção)', () => {
@@ -138,6 +173,15 @@ describe('segredos locais gerados por init-secrets.mjs', () => {
     const agents = loadAgentsConfig(load('agents'));
     expect(agents).toMatchObject({ env: 'local', connectorsMode: 'fake', anthropicApiKey: null });
     expect(new URL(agents.databaseUrl).username).toBe('agents_rw');
+    // O executor local escreve na loja e fala com o WhatsApp FALSOS: nenhuma credencial de escrita nasce aqui (INV-001).
+    const executor = loadExecutorConfig(load('executor'));
+    expect(executor).toMatchObject({
+      env: 'local',
+      connectorsMode: 'fake',
+      shopifyWrite: { mode: 'fake' },
+    });
+    expect(executor.evolution.mode).toBe('fake');
+    expect(new URL(executor.databaseUrl).username).toBe('executor_rw');
   });
 });
 

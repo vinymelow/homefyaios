@@ -1,0 +1,25 @@
+{
+  "event": "messages.upsert",
+  "instance": "homefy",
+  "data": {
+    "key": {
+      "remoteJid": "351933333333@s.whatsapp.net",
+      "fromMe": false,
+      "id": "3EB1132435465768798A"
+    },
+    "pushName": "Dono",
+    "status": "DELIVERY_ACK",
+    "message": {
+      "conversation": "1 214"
+    },
+    "messageType": "conversation",
+    "messageTimestamp": 1792092600,
+    "instanceId": "0b2f7f2e-3b7a-4d7e-8f4e-6c1d2a3b4c5d",
+    "source": "ios"
+  },
+  "destination": "https://alfred.exemplo.com/webhooks/evolution/messages-upsert",
+  "date_time": "2026-10-15T19:30:00.000Z",
+  "sender": "351900000000@s.whatsapp.net",
+  "server_url": "https://evolution.exemplo.com",
+  "apikey": "example-instance-api-key-not-real"
+}

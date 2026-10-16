@@ -7,14 +7,20 @@
 import { describe, expect, it } from 'vitest';
 import {
   ConfigError,
+  DEFAULT_MAX_COMMAND_AGE_SECONDS,
   describeConfig,
+  LOCAL_EVOLUTION_WEBHOOK_SECRET,
   LOCAL_SESSION_SECRET,
   LOCAL_SHOPIFY_CLIENT_SECRET,
   loadApiConfig,
+  loadFakeEvolutionConfig,
   loadMigrateConfig,
   loadSchedulerConfig,
+  maskNumber,
+  normalizeOperatorNumber,
   rolePasswordVariable,
 } from '../src/config';
+import { FAKE_OPERATOR_DIGITS } from '../src/connectors/evolution/fake/server';
 
 const DB = 'postgres://api_rw:senha-do-banco@db:5432/homefy';
 const SECRET = 'x'.repeat(48);
@@ -24,6 +30,12 @@ const SHOPIFY_REAL = {
   SHOPIFY_SHOP_DOMAIN: 'homefy.myshopify.com',
   SHOPIFY_API_VERSION: '2026-10',
   SHOPIFY_CLIENT_SECRET: `shpss_${'k'.repeat(32)}`,
+};
+
+/** O que a API precisa para receber o WhatsApp do dono fora do desenvolvimento (M4, ADR-039). */
+const WHATSAPP_REAL = {
+  OPERATOR_WHATSAPP: '+351 912 345 678',
+  EVOLUTION_WEBHOOK_SECRET: 'w'.repeat(32),
 };
 
 /** Ambiente mínimo de produção: tudo explícito. */
@@ -37,6 +49,7 @@ const production = {
   SESSION_SECRET: SECRET,
   CONNECTORS_MODE: 'real',
   ...SHOPIFY_REAL,
+  ...WHATSAPP_REAL,
 };
 
 const stagingBits = {
@@ -45,6 +58,7 @@ const stagingBits = {
   WEBAUTHN_RP_ID: 'hq-staging.example.ts.net',
   SESSION_SECRET: SECRET,
   ...SHOPIFY_REAL,
+  ...WHATSAPP_REAL,
 };
 
 const problemsOf = (env: Record<string, string | undefined>): readonly string[] => {
@@ -211,6 +225,263 @@ describe('webhooks da Shopify na API (T-103)', () => {
     const summary = JSON.stringify(describeConfig(loadApiConfig(production)));
     expect(summary).not.toContain(SHOPIFY_REAL.SHOPIFY_CLIENT_SECRET);
     expect(summary).toContain('homefy.myshopify.com');
+  });
+});
+
+describe('o WhatsApp do dono na API (M4, ADR-039; INV-025)', () => {
+  const staging = { NODE_ENV: 'production', ALFRED_ENV: 'staging', DATABASE_URL: DB };
+  const stagingReal = { ...staging, ...stagingBits, CONNECTORS_MODE: 'real' };
+
+  it('em desenvolvimento: o número do celular falso e o segredo local, sem configurar nada; a idade máxima é 10 minutos', () => {
+    expect(loadApiConfig({ DATABASE_URL: DB }).whatsapp).toEqual({
+      operatorDigits: FAKE_OPERATOR_DIGITS,
+      webhookSecret: LOCAL_EVOLUTION_WEBHOOK_SECRET,
+      maxCommandAgeSeconds: DEFAULT_MAX_COMMAND_AGE_SECONDS,
+    });
+    expect(DEFAULT_MAX_COMMAND_AGE_SECONDS).toBe(600);
+  });
+
+  it('o número aceita +, espaços, parênteses e hífens, e vira só dígitos (como a Evolution o entrega)', () => {
+    for (const written of [
+      '+351 912 345 678',
+      '351912345678',
+      '(351) 912-345-678',
+      '+351.912.345.678',
+    ]) {
+      expect(normalizeOperatorNumber(written), written).toBe('351912345678');
+    }
+    expect(
+      loadApiConfig({ ...stagingReal, OPERATOR_WHATSAPP: '+1 (415) 555-0132' }).whatsapp,
+    ).toMatchObject({
+      operatorDigits: '14155550132',
+    });
+  });
+
+  it('E.164 de verdade: curto, longo, com letra, vazio ou começando em 0 (inclusive o 00 da discagem) são recusados', () => {
+    for (const bad of [
+      'abc',
+      '+35',
+      '1234567',
+      '1234567890123456',
+      '+351 912 345 67a',
+      '00351912345678',
+      '0912345678',
+    ]) {
+      expect(normalizeOperatorNumber(bad), bad).toBeNull();
+      expect(problemsOf({ ...stagingReal, OPERATOR_WHATSAPP: bad }), bad).toEqual([
+        'OPERATOR_WHATSAPP deve ser um número E.164 (ex.: +351912345678)',
+      ]);
+    }
+    // variável vazia = variável ausente (nunca se cai num número por esquecimento)
+    expect(normalizeOperatorNumber('')).toBeNull();
+    expect(problemsOf({ ...stagingReal, OPERATOR_WHATSAPP: '   ' })).toEqual([
+      'OPERATOR_WHATSAPP é obrigatória em ALFRED_ENV=staging (o seu número, E.164)',
+    ]);
+  });
+
+  it('fora do desenvolvimento exige o número e o segredo do webhook, e a mensagem lista os dois de uma vez', () => {
+    const { OPERATOR_WHATSAPP: _n, EVOLUTION_WEBHOOK_SECRET: _s, ...without } = stagingReal;
+    expect(problemsOf(without)).toEqual([
+      'OPERATOR_WHATSAPP é obrigatória em ALFRED_ENV=staging (o seu número, E.164)',
+      'EVOLUTION_WEBHOOK_SECRET é obrigatória em ALFRED_ENV=staging',
+    ]);
+  });
+
+  it('o número e o segredo de desenvolvimento nunca valem em homologação nem em produção', () => {
+    expect(problemsOf({ ...stagingReal, OPERATOR_WHATSAPP: `+${FAKE_OPERATOR_DIGITS}` })).toEqual([
+      'OPERATOR_WHATSAPP de desenvolvimento não vale em ALFRED_ENV=staging',
+    ]);
+    expect(
+      problemsOf({ ...stagingReal, EVOLUTION_WEBHOOK_SECRET: LOCAL_EVOLUTION_WEBHOOK_SECRET }),
+    ).toEqual(['EVOLUTION_WEBHOOK_SECRET de desenvolvimento não vale em ALFRED_ENV=staging']);
+    expect(problemsOf({ ...production, OPERATOR_WHATSAPP: `+${FAKE_OPERATOR_DIGITS}` })).toEqual([
+      'OPERATOR_WHATSAPP de desenvolvimento não vale em ALFRED_ENV=production',
+    ]);
+  });
+
+  it('o segredo do webhook precisa de ao menos 16 caracteres', () => {
+    expect(problemsOf({ ...stagingReal, EVOLUTION_WEBHOOK_SECRET: 'curto' })).toEqual([
+      'EVOLUTION_WEBHOOK_SECRET deve ter ao menos 16 caracteres',
+    ]);
+    expect(
+      loadApiConfig({ ...stagingReal, EVOLUTION_WEBHOOK_SECRET: 'x'.repeat(16) }).whatsapp
+        .webhookSecret,
+    ).toBe('x'.repeat(16));
+  });
+
+  it('a idade máxima da ordem é configuração, de 60 a 3600 s', () => {
+    expect(
+      loadApiConfig({ DATABASE_URL: DB, WHATSAPP_MAX_COMMAND_AGE_SECONDS: '900' }).whatsapp
+        .maxCommandAgeSeconds,
+    ).toBe(900);
+    for (const bad of ['59', '3601', '0', '-1', '1.5', 'dez']) {
+      expect(problemsOf({ DATABASE_URL: DB, WHATSAPP_MAX_COMMAND_AGE_SECONDS: bad }), bad).toEqual([
+        'WHATSAPP_MAX_COMMAND_AGE_SECONDS deve ser um inteiro entre 60 e 3600',
+      ]);
+    }
+    expect(
+      loadApiConfig({ DATABASE_URL: DB, WHATSAPP_MAX_COMMAND_AGE_SECONDS: '60' }).whatsapp
+        .maxCommandAgeSeconds,
+    ).toBe(60);
+    expect(
+      loadApiConfig({ DATABASE_URL: DB, WHATSAPP_MAX_COMMAND_AGE_SECONDS: '3600' }).whatsapp
+        .maxCommandAgeSeconds,
+    ).toBe(3600);
+  });
+
+  it('INV-008 · as mensagens de erro nunca repetem o número nem o segredo', () => {
+    const text = problemsOf({
+      ...stagingReal,
+      OPERATOR_WHATSAPP: '+35 voce-sabe',
+      EVOLUTION_WEBHOOK_SECRET: 'segredo-curto',
+    }).join('\n');
+    expect(text).not.toContain('voce-sabe');
+    expect(text).not.toContain('segredo-curto');
+  });
+
+  it('o resumo de partida mascara o número e não traz o segredo', () => {
+    const summary = JSON.stringify(describeConfig(loadApiConfig(production)));
+    expect(summary).toContain(maskNumber('351912345678'));
+    expect(summary).not.toContain('351912345678');
+    expect(summary).not.toContain(WHATSAPP_REAL.EVOLUTION_WEBHOOK_SECRET);
+    expect(maskNumber('351912345678')).toBe('+•••••••••678');
+    expect(maskNumber('12')).toBe('•••');
+  });
+});
+
+describe('fake-evolution (a Evolution falsa de rede, ADR-037 e ADR-039)', () => {
+  const problemsOfFake = (env: Record<string, string | undefined>): readonly string[] => {
+    try {
+      loadFakeEvolutionConfig(env);
+    } catch (error) {
+      if (error instanceof ConfigError) return error.problems;
+      throw error;
+    }
+    return [];
+  };
+
+  it('sem configurar nada: o celular do dono falso, na porta 4020, sem entregar webhook', () => {
+    expect(loadFakeEvolutionConfig({})).toEqual({
+      env: 'local',
+      nodeEnv: 'development',
+      host: '127.0.0.1',
+      port: 4020,
+      operatorDigits: FAKE_OPERATOR_DIGITS,
+      webhook: null,
+      logLevel: 'info',
+    });
+  });
+
+  it('com a origem do alfred-api e o segredo, entrega o webhook em /webhooks/evolution', () => {
+    const config = loadFakeEvolutionConfig({
+      HOST: '0.0.0.0',
+      PORT: '4020',
+      FAKE_EVOLUTION_WEBHOOK_URL: 'http://alfred-api:3001',
+      FAKE_EVOLUTION_WEBHOOK_SECRET: 'w'.repeat(32),
+    });
+    expect(config.webhook).toEqual({
+      url: 'http://alfred-api:3001/webhooks/evolution',
+      secret: 'w'.repeat(32),
+    });
+    expect(config.host).toBe('0.0.0.0');
+  });
+
+  it('a URL e o segredo vêm juntos, e a URL é só a origem (http/https), sem caminho, parâmetros ou credencial', () => {
+    expect(problemsOfFake({ FAKE_EVOLUTION_WEBHOOK_URL: 'http://alfred-api:3001' })).toEqual([
+      'FAKE_EVOLUTION_WEBHOOK_URL e FAKE_EVOLUTION_WEBHOOK_SECRET vêm juntas (o celular entrega com o segredo)',
+    ]);
+    expect(problemsOfFake({ FAKE_EVOLUTION_WEBHOOK_SECRET: 'w'.repeat(32) })).toEqual([
+      'FAKE_EVOLUTION_WEBHOOK_URL e FAKE_EVOLUTION_WEBHOOK_SECRET vêm juntas (o celular entrega com o segredo)',
+    ]);
+    for (const bad of [
+      'alfred-api:3001',
+      'ftp://alfred-api',
+      'http://u:p@alfred-api:3001',
+      'http://alfred-api:3001/x',
+      'http://alfred-api:3001/?a=1',
+    ]) {
+      expect(
+        problemsOfFake({
+          FAKE_EVOLUTION_WEBHOOK_URL: bad,
+          FAKE_EVOLUTION_WEBHOOK_SECRET: 'w'.repeat(32),
+        }),
+        bad,
+      ).toEqual(['FAKE_EVOLUTION_WEBHOOK_URL deve ser a origem do alfred-api (http://host:porta)']);
+    }
+    expect(
+      problemsOfFake({
+        FAKE_EVOLUTION_WEBHOOK_URL: 'http://alfred-api:3001',
+        FAKE_EVOLUTION_WEBHOOK_SECRET: 'curto',
+      }),
+    ).toEqual(['FAKE_EVOLUTION_WEBHOOK_SECRET deve ter ao menos 16 caracteres']);
+  });
+
+  it('INV-013 · só roda em ALFRED_ENV=local com conectores falsos (staging e produção usam a Evolution de verdade)', () => {
+    expect(problemsOfFake({ CONNECTORS_MODE: 'real' })).toEqual([
+      'a Evolution falsa só roda com CONNECTORS_MODE=fake (INV-013)',
+    ]);
+    for (const alfredEnv of ['staging', 'production']) {
+      expect(
+        problemsOfFake({
+          NODE_ENV: 'production',
+          ALFRED_ENV: alfredEnv,
+          OPERATOR_WHATSAPP: '+351912345678',
+        }),
+        alfredEnv,
+      ).toEqual([
+        'a Evolution falsa só roda com ALFRED_ENV=local (INV-013): staging e produção usam a Evolution de verdade',
+      ]);
+    }
+  });
+
+  it('a porta e o número do dono são validados', () => {
+    for (const bad of ['0', '65536', 'x', '1.5']) {
+      expect(problemsOfFake({ PORT: bad }), bad).toEqual([
+        'PORT deve ser um inteiro entre 1 e 65535',
+      ]);
+    }
+    expect(loadFakeEvolutionConfig({ OPERATOR_WHATSAPP: '+351 911 111 111' }).operatorDigits).toBe(
+      '351911111111',
+    );
+    expect(problemsOfFake({ OPERATOR_WHATSAPP: '00351911111111' })).toEqual([
+      'OPERATOR_WHATSAPP deve ser um número E.164 (ex.: +351912345678)',
+    ]);
+  });
+
+  it('INV-001 e INV-026 · nem credencial de escrita nem a chave da voz no ambiente dela', () => {
+    expect(problemsOfFake({ EVOLUTION_API_KEY_WRITE: 'k'.repeat(32) }).join('\n')).toMatch(
+      /credencial de escrita no ambiente do fake-evolution \(INV-001\): EVOLUTION_API_KEY_WRITE/,
+    );
+    expect(problemsOfFake({ ULTRAVOX_API_KEY: 'k'.repeat(32) }).join('\n')).toMatch(
+      /chave da Ultravox no ambiente do fake-evolution \(INV-026\)/,
+    );
+  });
+});
+
+describe('INV-026 · a chave da Ultravox existe só no alfred-api', () => {
+  const key = { ULTRAVOX_API_KEY: ['uv', 'k'.repeat(30)].join('-') };
+  const refusal = (name: string): RegExp =>
+    new RegExp(
+      `chave da Ultravox no ambiente do ${name} \\(INV-026\\): ULTRAVOX_API_KEY existe só no alfred-api`,
+    );
+
+  it('o alfred-api aceita a variável (a voz é dele); o scheduler, os agentes e a migração recusam, sem repetir o valor', () => {
+    expect(problemsOf({ DATABASE_URL: DB, ...key })).toEqual([]);
+    const run = (fn: () => unknown): string => {
+      try {
+        fn();
+      } catch (error) {
+        if (error instanceof ConfigError) return error.problems.join('\n');
+        throw error;
+      }
+      return '';
+    };
+    const scheduler = run(() =>
+      loadSchedulerConfig({ DATABASE_URL: 'postgres://scheduler_rw:senha@db/homefy', ...key }),
+    );
+    expect(scheduler).toMatch(refusal('alfred-scheduler'));
+    expect(scheduler).not.toContain(key.ULTRAVOX_API_KEY);
+    expect(run(() => loadMigrateConfig({ ...key }))).toMatch(refusal('alfred-migrate'));
   });
 });
 

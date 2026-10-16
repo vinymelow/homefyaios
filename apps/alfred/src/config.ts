@@ -25,6 +25,7 @@ import {
   dollarsToMicros,
   type AgentSettings,
 } from './agents/settings';
+import { FAKE_OPERATOR_DIGITS } from './connectors/evolution/fake/server';
 import { parseFakeShopifyUrl } from './connectors/shopify/fake/remote';
 import { SHOP_DOMAIN_PATTERN, SHOPIFY_API_VERSION } from './connectors/shopify/version';
 import type { LogLevel } from './lib/log';
@@ -55,6 +56,10 @@ export const LOCAL_SESSION_SECRET = 'local-development-only-session-secret-do-no
 /** O client secret da Shopify de desenvolvimento (assina os webhooks de teste): só vale em `ALFRED_ENV=local`. */
 export const LOCAL_SHOPIFY_CLIENT_SECRET = 'local-development-only-shopify-client-secret-not-real';
 
+/** O segredo do webhook da Evolution de desenvolvimento (a falsa assina com ele): só vale em `ALFRED_ENV=local`. */
+export const LOCAL_EVOLUTION_WEBHOOK_SECRET =
+  'local-development-only-evolution-webhook-secret-not-real';
+
 /** A loja da Shopify FALSA (68 produtos sintéticos): de quem os webhooks locais dizem vir. */
 export const FAKE_SHOP_DOMAIN_DEFAULT = 'homefy-fixture.myshopify.com';
 
@@ -78,8 +83,89 @@ export interface ApiConfig {
   allowTestInjection: boolean;
   /** O motor de políticas (E3) que roda dentro da API (M2; ADR-033). */
   policy: PolicySettings;
+  /** O WhatsApp do dono, no lado da API (M4; ADR-039): quem manda, com que segredo e quão recente. */
+  whatsapp: WhatsappInboundConfig;
   logLevel: LogLevel;
 }
+
+/**
+ * Entrada do WhatsApp na API (ADR-039; G-81). Só o número do dono dá ordens; o segredo é o do cabeçalho `X-Evolution-Secret`;
+ * mensagem mais velha que `maxCommandAgeSeconds` é ignorada (a Evolution reentrega o atraso quando reconecta).
+ */
+export interface WhatsappInboundConfig {
+  /** O número do dono, só dígitos (E.164 sem "+"). */
+  operatorDigits: string;
+  /** Contém segredo: nunca registrar. */
+  webhookSecret: string;
+  maxCommandAgeSeconds: number;
+}
+
+export const DEFAULT_MAX_COMMAND_AGE_SECONDS = 600;
+
+/**
+ * `+351 912 345 678`, `351912345678` ou `(351) 912-345-678` → `351912345678`; qualquer outra coisa é erro. E.164 nunca começa
+ * em 0 (nem `00` de discagem internacional): um número assim jamais casaria com o do remetente que a Evolution entrega.
+ */
+export function normalizeOperatorNumber(raw: string): string | null {
+  const match = /^\+?([1-9]\d{7,14})$/.exec(raw.replace(/[\s().-]/g, ''));
+  return match ? (match[1] as string) : null;
+}
+
+/** `OPERATOR_WHATSAPP`: único remetente que dá ordens e único destinatário do X3. Em desenvolvimento vale o número da Evolution falsa. */
+export function readOperatorWhatsapp(base: EnvironmentBase, problems: string[]): string {
+  const raw = base.get('OPERATOR_WHATSAPP');
+  if (raw === undefined) {
+    if (base.isLocal) return FAKE_OPERATOR_DIGITS;
+    problems.push(
+      `OPERATOR_WHATSAPP é obrigatória em ALFRED_ENV=${base.env} (o seu número, E.164)`,
+    );
+    return '';
+  }
+  const digits = normalizeOperatorNumber(raw);
+  if (digits === null) {
+    problems.push('OPERATOR_WHATSAPP deve ser um número E.164 (ex.: +351912345678)');
+    return '';
+  }
+  if (!base.isLocal && digits === FAKE_OPERATOR_DIGITS) {
+    problems.push(`OPERATOR_WHATSAPP de desenvolvimento não vale em ALFRED_ENV=${base.env}`);
+  }
+  return digits;
+}
+
+function readWhatsappInbound(base: EnvironmentBase, problems: string[]): WhatsappInboundConfig {
+  const operatorDigits = readOperatorWhatsapp(base, problems);
+  const secret =
+    base.get('EVOLUTION_WEBHOOK_SECRET') ??
+    (base.isLocal ? LOCAL_EVOLUTION_WEBHOOK_SECRET : undefined);
+  let webhookSecret = secret ?? '';
+  if (secret === undefined) {
+    problems.push(`EVOLUTION_WEBHOOK_SECRET é obrigatória em ALFRED_ENV=${base.env}`);
+  } else if (secret.length < 16) {
+    problems.push('EVOLUTION_WEBHOOK_SECRET deve ter ao menos 16 caracteres');
+    webhookSecret = '';
+  } else if (!base.isLocal && secret === LOCAL_EVOLUTION_WEBHOOK_SECRET) {
+    problems.push(`EVOLUTION_WEBHOOK_SECRET de desenvolvimento não vale em ALFRED_ENV=${base.env}`);
+    webhookSecret = '';
+  }
+  const age = ((): number => {
+    const raw = base.get('WHATSAPP_MAX_COMMAND_AGE_SECONDS');
+    if (raw === undefined) return DEFAULT_MAX_COMMAND_AGE_SECONDS;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 60 || n > 3600) {
+      problems.push('WHATSAPP_MAX_COMMAND_AGE_SECONDS deve ser um inteiro entre 60 e 3600');
+      return DEFAULT_MAX_COMMAND_AGE_SECONDS;
+    }
+    return n;
+  })();
+  return { operatorDigits, webhookSecret, maxCommandAgeSeconds: age };
+}
+
+/** O número sem expor tudo: `+•••••••••678`. Para o log de partida. */
+export const maskNumber = (digits: string): string =>
+  digits.length <= 3 ? '•••' : `+${'•'.repeat(digits.length - 3)}${digits.slice(-3)}`;
+
+/** Quem recebe as variáveis dos canais: o `alfred-api` recebe a chave da Ultravox; nenhum outro processo (INV-026). */
+const ULTRAVOX_KEY = 'ULTRAVOX_API_KEY';
 
 /** Parâmetros do §9.4 e do §11.2: vivem em configuração, nunca fixos no código. */
 export interface PolicySettings {
@@ -182,9 +268,14 @@ export function readEnvironment(
   env: Env,
   processName: string,
   problems: string[],
-  options: { allowWriteCredentials?: boolean } = {},
+  options: { allowWriteCredentials?: boolean; allowUltravoxKey?: boolean } = {},
 ) {
   const { get, oneOf } = createReader(env, problems);
+  if (!options.allowUltravoxKey && get(ULTRAVOX_KEY) !== undefined) {
+    problems.push(
+      `a chave da Ultravox no ambiente do ${processName} (INV-026): ${ULTRAVOX_KEY} existe só no alfred-api`,
+    );
+  }
   const writeCredentials = options.allowWriteCredentials ? [] : findWriteCredentials(env);
   if (writeCredentials.length > 0) {
     problems.push(
@@ -284,7 +375,7 @@ const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
 export function loadApiConfig(env: Env = process.env): ApiConfig {
   const problems: string[] = [];
-  const base = readEnvironment(env, 'alfred-api', problems);
+  const base = readEnvironment(env, 'alfred-api', problems, { allowUltravoxKey: true });
   const { get, nodeEnv, isLocal, logLevel } = base;
   const env_ = base.env;
   const isProduction = env_ === 'production';
@@ -424,6 +515,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
   })();
 
   const policy = readPolicySettings(base, problems);
+  const whatsapp = readWhatsappInbound(base, problems);
 
   if (problems.length > 0) throw new ConfigError(problems);
 
@@ -445,6 +537,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     shopify: Object.freeze(shopify),
     allowTestInjection,
     policy: Object.freeze(policy),
+    whatsapp: Object.freeze(whatsapp),
     logLevel,
   });
 }
@@ -950,6 +1043,85 @@ export function loadFakeShopifyConfig(env: Env = process.env): FakeShopifyConfig
   });
 }
 
+/**
+ * O serviço `fake-evolution` (ADR-039 ponto 10): a Evolution falsa de rede. Só em desenvolvimento e teste (INV-013): com
+ * conectores reais ou fora de `ALFRED_ENV=local` ele NÃO sobe, e nenhum segredo de WhatsApp de verdade passa por aqui.
+ */
+export interface FakeEvolutionConfig {
+  env: AlfredEnv;
+  nodeEnv: NodeEnv;
+  host: string;
+  port: number;
+  /** O número do dono que o "celular" usa. */
+  operatorDigits: string;
+  /** Onde o "celular" entrega o webhook (a origem do `alfred-api`) e com que segredo; `null` = não entrega. */
+  webhook: { url: string; secret: string } | null;
+  logLevel: LogLevel;
+}
+
+export function loadFakeEvolutionConfig(env: Env = process.env): FakeEvolutionConfig {
+  const problems: string[] = [];
+  const base = readEnvironment(env, 'fake-evolution', problems);
+
+  const mode = base.oneOf('CONNECTORS_MODE', CONNECTORS_MODES) ?? 'fake';
+  if (mode !== 'fake')
+    problems.push('a Evolution falsa só roda com CONNECTORS_MODE=fake (INV-013)');
+  if (!base.isLocal) {
+    problems.push(
+      'a Evolution falsa só roda com ALFRED_ENV=local (INV-013): staging e produção usam a Evolution de verdade',
+    );
+  }
+
+  const port = ((): number => {
+    const raw = base.get('PORT');
+    if (raw === undefined) return 4020;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 65_535) {
+      problems.push('PORT deve ser um inteiro entre 1 e 65535');
+      return 4020;
+    }
+    return n;
+  })();
+
+  const operatorDigits = readOperatorWhatsapp(base, problems);
+
+  const url = base.get('FAKE_EVOLUTION_WEBHOOK_URL');
+  const secret = base.get('FAKE_EVOLUTION_WEBHOOK_SECRET');
+  let webhook: FakeEvolutionConfig['webhook'] = null;
+  if ((url === undefined) !== (secret === undefined)) {
+    problems.push(
+      'FAKE_EVOLUTION_WEBHOOK_URL e FAKE_EVOLUTION_WEBHOOK_SECRET vêm juntas (o celular entrega com o segredo)',
+    );
+  } else if (url !== undefined && secret !== undefined) {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error();
+      if (parsed.pathname !== '/' || parsed.search !== '' || parsed.username !== '') {
+        throw new Error();
+      }
+      webhook = { url: `${parsed.origin}/webhooks/evolution`, secret };
+    } catch {
+      problems.push(
+        'FAKE_EVOLUTION_WEBHOOK_URL deve ser a origem do alfred-api (http://host:porta)',
+      );
+    }
+    if (secret.length < 16) {
+      problems.push('FAKE_EVOLUTION_WEBHOOK_SECRET deve ter ao menos 16 caracteres');
+    }
+  }
+
+  if (problems.length > 0) throw new ConfigError(problems);
+  return Object.freeze({
+    env: base.env,
+    nodeEnv: base.nodeEnv,
+    host: base.get('HOST') ?? '127.0.0.1',
+    port,
+    operatorDigits,
+    webhook,
+    logLevel: base.logLevel,
+  });
+}
+
 /** Resumo para o log de partida: sem segredos, sem a URL do banco. */
 export function describeConfig(config: ApiConfig): Record<string, unknown> {
   return {
@@ -964,6 +1136,10 @@ export function describeConfig(config: ApiConfig): Record<string, unknown> {
     shopifyShop: config.shopify.shopDomain,
     allowTestInjection: config.allowTestInjection,
     politica: config.policy,
+    whatsapp: {
+      dono: maskNumber(config.whatsapp.operatorDigits),
+      idadeMaximaDoComando: `${config.whatsapp.maxCommandAgeSeconds} s`,
+    },
     logLevel: config.logLevel,
   };
 }

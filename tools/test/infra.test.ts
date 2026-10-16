@@ -67,11 +67,14 @@ describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
     }
   });
 
-  it('o modelo do executor tem exatamente UMA credencial de escrita, a do app só de escrita da Shopify (Q-06)', () => {
+  it('o modelo do executor tem exatamente DUAS credenciais de escrita: o app só de escrita da Shopify (Q-06) e a chave da Evolution (X3)', () => {
     const lines = read(EXECUTOR_EXAMPLE)
       .split('\n')
       .filter((l) => /^[A-Z][A-Z0-9_]*_WRITE=/.test(l));
-    expect(lines).toEqual(['SHOPIFY_TOKEN_WRITE=<token-de-escrita-da-shopify>']);
+    expect(lines).toEqual([
+      'SHOPIFY_TOKEN_WRITE=<token-de-escrita-da-shopify>',
+      'EVOLUTION_API_KEY_WRITE=<chave-da-api-da-evolution>',
+    ]);
     // e o token de leitura é OUTRO (um app só carregaria todos os escopos no mesmo token)
     expect(read(EXECUTOR_EXAMPLE)).toMatch(/^SHOPIFY_TOKEN_READ=<token-de-leitura-da-shopify>$/m);
   });
@@ -105,8 +108,8 @@ describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
       }
     }
     expect(vars('scheduler')).not.toContain('SESSION_SECRET');
-    // O executor recebe a senha do papel dele, as DUAS credenciais da loja e parâmetros do laço: nada de modelo de linguagem,
-    // de sessão nem de assinatura de webhook (INV-001, §4.2).
+    // O executor recebe a senha do papel dele, as DUAS credenciais da loja, a Evolution de escrita e o número do dono, e os
+    // parâmetros do laço: nada de modelo de linguagem, de sessão nem de assinatura de webhook (INV-001, §4.2).
     expect(vars('executor')).toEqual([
       'NODE_ENV',
       'ALFRED_ENV',
@@ -119,9 +122,28 @@ describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
       'SHOPIFY_API_VERSION',
       'SHOPIFY_TOKEN_READ',
       'SHOPIFY_TOKEN_WRITE',
+      'EVOLUTION_URL',
+      'EVOLUTION_INSTANCE',
+      'EVOLUTION_API_KEY_WRITE',
+      'OPERATOR_WHATSAPP',
     ]);
     for (const other of ['api', 'agents', 'jarvis']) {
       expect(vars(other), `${other}.env.example`).not.toContain('SHOPIFY_TOKEN_WRITE');
+      expect(vars(other), `${other}.env.example`).not.toContain('EVOLUTION_API_KEY_WRITE');
+    }
+    // A API só RECEBE o WhatsApp: o número do dono e o segredo do webhook (INV-001, INV-025). Nenhuma outra variável da Evolution.
+    expect(vars('api')).toEqual(
+      expect.arrayContaining(['OPERATOR_WHATSAPP', 'EVOLUTION_WEBHOOK_SECRET']),
+    );
+    expect(vars('api').filter((v) => v.startsWith('EVOLUTION_'))).toEqual([
+      'EVOLUTION_WEBHOOK_SECRET',
+    ]);
+    // Os agentes com LLM e o scheduler não sabem que o WhatsApp existe (INV-001, INV-004).
+    for (const other of ['agents', 'scheduler']) {
+      expect(
+        vars(other).filter((v) => /^(EVOLUTION_|OPERATOR_WHATSAPP|ULTRAVOX_)/.test(v)),
+        `${other}.env.example`,
+      ).toEqual([]);
     }
     // O alfred-agents recebe a senha do papel dele, a chave da Anthropic e parâmetros: NADA de plataforma (INV-001, §4.2).
     expect(vars('agents')).toEqual([

@@ -1,0 +1,10 @@
+{
+  "enabled": true,
+  "url": "https://alfred.exemplo.com/webhooks/evolution",
+  "webhookByEvents": true,
+  "webhookBase64": false,
+  "events": ["MESSAGES_UPSERT"],
+  "headers": {
+    "X-Evolution-Secret": "***"
+  }
+}
