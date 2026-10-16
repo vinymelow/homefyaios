@@ -49,6 +49,21 @@ describe('HudCore', () => {
     expect(screen.getByText('FALANDO')).toBeInTheDocument();
   });
 
+  it('o anel 3D é uma camada por cima do SVG: enquanto não está pronto o SVG segue; pronto, o SVG sai e o texto fica', () => {
+    const { rerender } = render(
+      <HudCore state="idle" ring={<canvas data-testid="canvas-3d" />} ringReady={false} />,
+    );
+    const svg = () => screen.getByRole('img').querySelector('svg');
+    expect(screen.getByTestId('canvas-3d')).toBeInTheDocument();
+    expect(svg()).not.toHaveClass('hidden');
+    expect(screen.getByRole('img')).toHaveAttribute('data-ring', 'svg');
+
+    rerender(<HudCore state="idle" ring={<canvas data-testid="canvas-3d" />} ringReady />);
+    expect(svg()).toHaveClass('hidden');
+    expect(screen.getByRole('img')).toHaveAttribute('data-ring', '3d');
+    expect(screen.getByText('EM REPOUSO')).toBeInTheDocument();
+  });
+
   it('o texto do centro pode ser dado por quem sabe o que está acontecendo (a voz pensando)', () => {
     render(
       <HudCore

@@ -12,7 +12,7 @@ import { useVoice } from '@/lib/voice/provider';
 import { voiceRing } from '@/lib/voice/status';
 import { ChannelHealth } from './ChannelHealth';
 import { EventFeed } from './EventFeed';
-import { HudCore } from './HudCore';
+import { HudRing } from './HudRing';
 import { Countdown } from '../decisions/Countdown';
 import { usePipelineSummary } from '../pipeline/queries';
 import { buttonVariants } from '../ui/button';
@@ -47,7 +47,7 @@ export function Nucleo() {
         ) : overview.isError ? (
           <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />
         ) : (
-          <HudCore
+          <HudRing
             state={level > 0 ? 'alert' : (ring?.state ?? 'idle')}
             level={level}
             center={ring?.center}

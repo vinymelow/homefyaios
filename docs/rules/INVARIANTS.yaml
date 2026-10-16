@@ -383,6 +383,8 @@ invariants:
       - { kind: test, path: tools/test/eslint-barriers.test.ts, milestone: M0, status: present }
       - { kind: test, path: e2e/tests/m0.spec.ts, milestone: M0, status: present }
       - { kind: test, path: e2e/tests/m1.spec.ts, milestone: M1, status: present }
+      - { kind: test, path: apps/jarvis/test/hud-3d.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/jarvis/test/components/hud-ring.test.tsx, milestone: M4, status: present }
       - { kind: test, path: e2e/tests/m4.spec.ts, milestone: M4, status: planned }
 
   - id: INV-024

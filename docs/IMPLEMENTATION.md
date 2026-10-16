@@ -1231,7 +1231,7 @@ Tipografia: Geist Sans para interface e Geist Mono para números, sempre com alg
 
 | Componente | Função |
 | --- | --- |
-| `HudCore` | Anel 3D (React Three Fiber, carregado sob demanda depois da primeira pintura e fora do orçamento de 250 KB); o fallback em SVG/CSS fica sempre no lugar e é o que aparece sem WebGL, com bateria baixa, com economia de dados ou com `prefers-reduced-motion` (M4). O texto do centro e a leitura de tela são os mesmos nos dois |
+| `HudCore` | O anel do Núcleo. O anel em SVG/CSS está SEMPRE no lugar e é o que aparece sem WebGL, com bateria baixa, com economia de dados ou com `prefers-reduced-motion`; o texto do centro e a leitura de tela são os mesmos nos dois. O anel 3D (React Three Fiber, `HudCore3D`) é uma melhoria: `HudRing` o pede DEPOIS da primeira pintura (navegador ocioso, no máximo 2 s) e só se `lib/hud-3d.ts` deixar; o pacote 3D (`three`, `@react-three/fiber`) é um pedaço à parte, fora dos 250 KB, e só é baixado nesse instante. O SVG só sai quando o 3D já desenha; se o 3D falha ou o contexto WebGL se perde, o SVG volta e o 3D não é tentado de novo; ligar o movimento reduzido no meio do uso também devolve o SVG (G-99) |
 | `StatusStrip` | Faixa superior fixa: saúde por conector, gasto do dia contra o teto, kill switch |
 | `KillSwitchControl` | Sempre visível; subir é um toque com confirmação; descer pede passkey |
 | `DecisionCard` | O cartão de decisão, igual ao do WhatsApp, com fatos e contagem regressiva |
