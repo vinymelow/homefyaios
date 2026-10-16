@@ -10,6 +10,7 @@ import { selectIsStale, useJarvisStore } from '@/lib/store';
 import { useNow } from '@/lib/use-now';
 import { useVoice } from '@/lib/voice/provider';
 import { voiceRing } from '@/lib/voice/status';
+import { ChannelHealth } from './ChannelHealth';
 import { EventFeed } from './EventFeed';
 import { HudCore } from './HudCore';
 import { Countdown } from '../decisions/Countdown';
@@ -113,6 +114,7 @@ export function Nucleo() {
               </dd>
             </div>
           </dl>
+          {data ? <ChannelHealth channels={data.channels} now={now} /> : null}
           <Link
             href="/submit"
             data-testid="nucleo-new-product"
