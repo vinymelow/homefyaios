@@ -1,0 +1,88 @@
+/**
+ * O provedor de vídeo do EXECUTOR (ADR-041, pontos 5 e 12; INV-001, INV-013): o provedor que gera (`VIDEO_PROVIDER`), escolhido pelo
+ * modo dos conectores. Só a chave do provedor escolhido existe no processo.
+ *
+ *  - `fake` + `fake`: o provedor falso DE PROCESSO (`FakeVideoProvider`), sem rede e sem chave;
+ *  - `fake` + `kling` ou `veo`: o MESMO adaptador de produção apontado para o `fake-video` de rede (`VIDEO_FAKE_URL`), com as chaves
+ *    constantes da falsa e a trava de endereço privado desligada só para o host da falsa (INV-013);
+ *  - `real` + `kling` / `veo`: o adaptador de verdade, com a chave de ESCRITA (o provedor cobra ao aceitar o pedido).
+ *
+ * Mora ao lado dos escritores e leva o nome deles de propósito: a regra de lint `writer*` só deixa o executor importá-lo.
+ */
+import { InvariantError } from '@homefy/core';
+import type { VideoProviderCatalog } from './config';
+import { FAKE_KLING_ACCESS_KEY, FAKE_KLING_SECRET_KEY, FAKE_VEO_API_KEY } from './fake/keys';
+import { FakeVideoProvider } from './fake/provider';
+import type { FakeVideoServer } from './fake/server';
+import { KlingProvider } from './kling/writer';
+import type { VideoProvider } from './types';
+import { VeoProvider } from './veo/writer';
+
+export type VideoWriteConfig =
+  | {
+      mode: 'fake';
+      provider: 'fake';
+    }
+  | {
+      mode: 'fake';
+      provider: 'kling' | 'veo';
+      /** O `fake-video` de rede (`http://host:porta`). */
+      fakeUrl: string;
+    }
+  | {
+      mode: 'real';
+      provider: 'kling';
+      /** Contém segredo: nunca registrar. */
+      accessKeyWrite: string;
+      /** Contém segredo: nunca registrar. */
+      secretKeyWrite: string;
+    }
+  | {
+      mode: 'real';
+      provider: 'veo';
+      /** Contém segredo: nunca registrar. */
+      apiKeyWrite: string;
+    };
+
+export function createExecutorVideo(
+  config: VideoWriteConfig,
+  options: { catalog: VideoProviderCatalog; fakeServer?: FakeVideoServer },
+): VideoProvider {
+  const { catalog } = options;
+  if (config.mode === 'fake') {
+    if (config.provider === 'fake') {
+      return new FakeVideoProvider({
+        config: catalog.get('fake'),
+        ...(options.fakeServer === undefined ? {} : { server: options.fakeServer }),
+      });
+    }
+    const url = new URL(config.fakeUrl);
+    const moved = catalog.withBaseUrl(config.provider, url.origin).get(config.provider);
+    if (config.provider === 'kling') {
+      return new KlingProvider({
+        config: moved,
+        accessKey: FAKE_KLING_ACCESS_KEY,
+        secretKey: FAKE_KLING_SECRET_KEY,
+        extraDownloadHosts: [url.hostname],
+        allowPrivate: true,
+      });
+    }
+    return new VeoProvider({
+      config: moved,
+      apiKey: FAKE_VEO_API_KEY,
+      extraDownloadHosts: [url.hostname],
+      allowPrivate: true,
+    });
+  }
+  if (config.provider === 'kling') {
+    return new KlingProvider({
+      config: catalog.get('kling'),
+      accessKey: config.accessKeyWrite,
+      secretKey: config.secretKeyWrite,
+    });
+  }
+  if (config.provider === 'veo') {
+    return new VeoProvider({ config: catalog.get('veo'), apiKey: config.apiKeyWrite });
+  }
+  throw new InvariantError('provedor de vídeo desconhecido');
+}

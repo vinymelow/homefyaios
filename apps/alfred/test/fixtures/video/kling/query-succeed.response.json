@@ -1,0 +1,21 @@
+{
+  "code": 0,
+  "message": "SUCCEED",
+  "request_id": "req-example-0003",
+  "data": {
+    "task_id": "831234567890123456",
+    "task_status": "succeed",
+    "task_info": { "external_task_id": "cr-0123456789abcdef" },
+    "task_result": {
+      "videos": [
+        {
+          "id": "v-example-0001",
+          "url": "https://v1.klingai.com/example/video.mp4",
+          "duration": "10"
+        }
+      ]
+    },
+    "created_at": 1722769557708,
+    "updated_at": 1722769620000
+  }
+}

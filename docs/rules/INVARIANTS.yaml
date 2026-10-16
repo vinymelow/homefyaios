@@ -37,6 +37,9 @@ invariants:
       - { kind: test, path: apps/alfred/test/config-executor.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/executors/x3.test.ts, milestone: M4, status: present }
       - { kind: db, path: packages/db/test/creatives.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/storage.contract.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/boot-fake-video.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/boot-fake-r2.test.ts, milestone: M5, status: present }
 
   - id: INV-002
     title: Executores só aceitam proposta liberada pela política ou aprovada por humano
@@ -93,6 +96,10 @@ invariants:
       - { kind: test, path: apps/jarvis/test/page-preview.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/jarvis/test/components/product-tabs.test.tsx, milestone: M2, status: present }
       - { kind: test, path: e2e/tests/m2.spec.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/video.contract.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/video-download.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/storage.contract.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/creatives/mp4.test.ts, milestone: M5, status: present }
       - { kind: test, path: tools/test/vendor-claude-ads.test.ts, milestone: M3, status: present }
       - { kind: test, path: packages/contracts/test/commands.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/connectors/evolution-webhook.contract.test.ts, milestone: M4, status: present }
@@ -130,6 +137,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/executors/revert.test.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/http/actions.test.ts, milestone: M3, status: present }
       - { kind: db, path: packages/db/test/creatives.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/fake-r2.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/boot-fake-r2.test.ts, milestone: M5, status: present }
 
   - id: INV-007
     title: Versão de toda API externa fixada, com teste de contrato
@@ -147,6 +156,9 @@ invariants:
       - { kind: test, path: apps/alfred/test/connectors/evolution-webhook.contract.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/connectors/ultravox.contract.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/connectors/validate-operation.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/video.contract.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/storage.contract.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/fake-video.test.ts, milestone: M5, status: present }
 
   - id: INV-008
     title: Nenhum segredo no repositório, nos logs ou no front-end
@@ -262,6 +274,10 @@ invariants:
       - { kind: test, path: apps/alfred/test/connectors/fake-ultravox.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/jarvis/test/voice-transport.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/jarvis/test/components/voice-button.test.tsx, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/fake-video.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/fake-r2.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/boot-fake-video.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/boot-fake-r2.test.ts, milestone: M5, status: present }
 
   - id: INV-014
     title: O kill switch nível 3 congela todo processamento

@@ -1,0 +1,9 @@
+{
+  "model_name": "kling-v2-6",
+  "image": "https://cdn.example.com/products/p1.jpg",
+  "prompt": "Vertical 9:16 social ad, exactly 5 seconds, natural handheld phone look.",
+  "negative_prompt": "logo, watermark",
+  "mode": "std",
+  "duration": "5",
+  "external_task_id": "cr-0123456789abcdef"
+}

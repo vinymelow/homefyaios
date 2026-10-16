@@ -106,7 +106,9 @@ async function openCard(
       JSON.stringify(productId ? { productId } : {}),
       options.risk ?? 'low',
       options.money ?? 0,
-      new Date(NOW.getTime() + (options.hours ?? 24) * 3_600_000),
+      // O banco confere `expires_at > created_at` com o relógio de VERDADE (`created_at` é o `now()` dele), e os prazos do teste são
+      // montados a partir do `NOW` fixo: nasce com um prazo longe, e abaixo (gatilhos desligados) vira o prazo exato do teste.
+      new Date(Date.now() + 48 * 3_600_000),
     ],
   );
   await engine.evaluateProposal(proposalId);
@@ -120,9 +122,12 @@ async function openCard(
   await rig.admin.query('ALTER TABLE approvals DISABLE TRIGGER approvals_guard');
   try {
     const expires = new Date(NOW.getTime() + (options.hours ?? 24) * 3_600_000);
-    await rig.admin.query(`UPDATE proposals SET expires_at = $2 WHERE id = $1`, [
+    // `created_at` também volta para o relógio do teste, senão `expires_at > created_at` depende da hora em que o teste roda.
+    const created = new Date(NOW.getTime() - 3_600_000);
+    await rig.admin.query(`UPDATE proposals SET created_at = $3, expires_at = $2 WHERE id = $1`, [
       proposalId,
       expires,
+      created,
     ]);
     await rig.admin.query(`UPDATE approvals SET expires_at = $2 WHERE proposal_id = $1`, [
       proposalId,

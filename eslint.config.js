@@ -114,6 +114,16 @@ export default tseslint.config(
           message:
             'INV-001: o conector de escrita da Evolution (WhatsApp) só existe no processo alfred-executor (executors/** e main.executor.ts).',
         },
+        {
+          group: ['**/connectors/video/**/writer*'],
+          message:
+            'INV-001: os conectores de vídeo (Kling e Veo cobram ao aceitar o pedido) só existem no processo alfred-executor (executors/** e main.executor.ts).',
+        },
+        {
+          group: ['**/connectors/storage/writer*'],
+          message:
+            'INV-001: o escritor da mídia (credencial de escrita do R2) só existe no processo alfred-executor (executors/** e main.executor.ts).',
+        },
       ],
     ),
   },
@@ -145,6 +155,16 @@ export default tseslint.config(
           group: ['**/connectors/evolution/writer*'],
           message:
             'INV-001: o conector de escrita da Evolution (WhatsApp) só existe no processo alfred-executor (executors/** e main.executor.ts).',
+        },
+        {
+          group: ['**/connectors/video/**/writer*'],
+          message:
+            'INV-001: os conectores de vídeo (Kling e Veo cobram ao aceitar o pedido) só existem no processo alfred-executor (executors/** e main.executor.ts).',
+        },
+        {
+          group: ['**/connectors/storage/writer*'],
+          message:
+            'INV-001: o escritor da mídia (credencial de escrita do R2) só existe no processo alfred-executor (executors/** e main.executor.ts).',
         },
       ],
     ),

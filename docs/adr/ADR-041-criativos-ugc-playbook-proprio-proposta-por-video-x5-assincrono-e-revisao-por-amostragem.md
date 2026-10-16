@@ -1,7 +1,7 @@
 # ADR-041 — Criativos UGC: playbook próprio, uma proposta por vídeo, X5 assíncrono e revisão por amostragem
 
 - **Status:** Proposta
-- **Origem:** Blueprint §8, §10.1, §10.5; Especificação §5.5, §6.3, §10.6, §13.5, §14.1, §18.5, §19.3 (P3, P8); Manual §10 (A5) e §11 (A6); ADR-019, ADR-033, ADR-036, ADR-038; INV-001, INV-003, INV-004, INV-005, INV-006, INV-009, INV-010, INV-011; RECONCILIATION G-101 a G-116 e P-08
+- **Origem:** Blueprint §8, §10.1, §10.5; Especificação §5.5, §6.3, §10.6, §13.5, §14.1, §18.5, §19.3 (P3, P8); Manual §10 (A5) e §11 (A6); ADR-019, ADR-033, ADR-036, ADR-038; INV-001, INV-003, INV-004, INV-005, INV-006, INV-009, INV-010, INV-011; RECONCILIATION G-101 a G-119 e P-08
 - **Data:** 2026-10-16
 
 ## Contexto
@@ -15,7 +15,7 @@ O M5 transforma um produto publicado num banco de vídeos curtos, verdadeiros e 
 - **(e)** o que "passa nas checagens" quer dizer sem modelo de visão e sem a chave da Anthropic (a barra de ≥ 70% do marco precisa de checagens que existam de verdade);
 - **(f)** quanto da revisão é humana, e como a amostragem do Blueprint ("100% dos 20 primeiros de cada categoria; depois 20% e os rejeitados com recurso") vira regra executável e testável.
 
-Há também contradições entre as fontes (tamanho da rodada, `request_video`, "dois adaptadores", `R2_KEY_WRITE`, `costCents`), registradas em G-101 a G-116.
+Há também contradições entre as fontes (tamanho da rodada, `request_video`, "dois adaptadores", `R2_KEY_WRITE`, `costCents`), registradas em G-101 a G-119.
 
 ## Decisão
 

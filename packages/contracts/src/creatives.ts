@@ -102,6 +102,7 @@ export type RejectedBy = z.infer<typeof RejectedBy>;
 /** Por que um vídeo não foi gerado (ou não terminou). O texto para o dono acompanha, em português. */
 export const CREATIVE_FAILURE_CODES = [
   'provider_not_licensed',
+  'provider_unavailable',
   'provider_limit',
   'needs_real_creator',
   'policy_changed',

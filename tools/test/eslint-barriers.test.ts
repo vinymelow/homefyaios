@@ -120,6 +120,47 @@ describe('INV-001 · só o executor importa o conector de escrita da Shopify', (
   });
 });
 
+describe('INV-001 · só o executor importa os escritores de vídeo e de mídia (M5)', () => {
+  const importers = [
+    'apps/alfred/src/agents/runtime.ts',
+    'apps/alfred/src/engines/margin.ts',
+    'apps/alfred/src/policy/engine.ts',
+    'apps/alfred/src/orchestrator/engine.ts',
+    'apps/alfred/src/creatives/checks.ts',
+    'apps/alfred/src/jobs/catalog/sync.ts',
+    'apps/alfred/src/http/routes/creatives.ts',
+    'apps/alfred/src/main.api.ts',
+    'apps/alfred/src/main.scheduler.ts',
+    'apps/alfred/src/main.agents.ts',
+  ];
+  const writers = [
+    "import { KlingProvider } from '../connectors/video/kling/writer';\nexport const a = KlingProvider;\n",
+    "import { VeoProvider } from '../connectors/video/veo/writer';\nexport const a = VeoProvider;\n",
+    "import { createExecutorVideo } from '../connectors/video/writer-access';\nexport const a = createExecutorVideo;\n",
+    "import { createMediaWriter } from '../connectors/storage/writer';\nexport const a = createMediaWriter;\n",
+    "import { createExecutorMedia } from '../connectors/storage/writer-access';\nexport const a = createExecutorMedia;\n",
+  ];
+
+  it.each(importers.flatMap((file) => writers.map((code) => [file, code] as const)))(
+    '%s importando o escritor é barrado',
+    async (file, code) => {
+      await expectBlocked(file, code, 'INV-001');
+    },
+  );
+
+  it('o executor, os conectores e os testes podem importá-los; o leitor da mídia e a configuração dos provedores são livres', async () => {
+    const code = writers[0] as string;
+    await expectClean('apps/alfred/src/executors/x5-video.ts', code);
+    await expectClean('apps/alfred/src/main.executor.ts', code);
+    await expectClean('apps/alfred/src/connectors/video/fake/provider.ts', code);
+    await expectClean('apps/alfred/test/connectors/fake-video.test.ts', code);
+    await expectClean(
+      'apps/alfred/src/http/routes/creatives.ts',
+      "import { createMediaReader } from '../../connectors/storage/reader';\nimport { estimateVideoCost } from '../../connectors/video/pricing';\nimport { loadVideoProviders } from '../../connectors/video/config';\nexport const a = [createMediaReader, estimateVideoCost, loadVideoProviders];\n",
+    );
+  });
+});
+
 describe('INV-012 · nada de banco falso', () => {
   it.each(['pg-mem', 'better-sqlite3', 'sqlite3', 'sql.js', 'mock-knex'])(
     'importar %s é barrado em qualquer lugar',

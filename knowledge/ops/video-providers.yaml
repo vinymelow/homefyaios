@@ -1,0 +1,61 @@
+# Video providers of the creative pipeline (M5; ADR-041 points 5 and 11; RECONCILIATION G-105, G-112).
+# Read at boot by alfred-scheduler, alfred-api and alfred-executor (price and limits only; the credentials live in the executor).
+# No agent cites this file, on purpose: knowledge/ops/limits.yaml is cited by agent prompts, and changing a file an agent cites forces
+# a new evaluation of that agent (G-31). Money is integer micro-dollars (INV-010).
+#
+# commercial_use_ok: the owner read the provider's license and confirmed commercial use for paid ads (pending item P3). It starts FALSE
+#   for both real providers, and the executor (X5) refuses to generate with a provider that does not have it (Specification 10.6).
+# verified: price, durations and request/response shapes below come from public documentation and secondary sources; none of them has
+#   been checked in a real call yet. The first real call is the owner's (pending item P3); until then the adapters validate every
+#   response against a strict schema and stop, without spending, when the shape is not the expected one.
+# min_seconds / max_seconds: per CALL (providers generate short clips; the Alfred does not stitch clips, G-112). The A6 receives the
+#   limit of the active provider and the brief contract refuses a length outside it.
+# allowed_seconds: only when the API does not take every integer in the range (Kling takes 5 or 10; Veo takes 4, 6 or 8). Ascending; the
+#   first and the last value are min_seconds and max_seconds. The executor refuses any other length before spending.
+# options.image_to_video: the provider makes a video from the product photo (PRODUCT_DEMO). FALSE for both real providers until the
+#   owner checks, in the bake-off (T-514), that the aspect ratio of the result is usable: image-to-video usually keeps the proportion
+#   of the photo, and a square photo does not become a 9:16 video.
+# download_hosts: where the finished video may be downloaded from. The URL the provider returns is untrusted data (INV-004): any
+#   other host is refused. A leading dot means "and all subdomains".
+version: 1
+providers:
+  kling:
+    commercial_use_ok: false # TODO(owner) P3: read the Kling API license for commercial/paid-ad use, then change this
+    verified: false
+    price_per_second_usd_micros: 84000 # Blueprint 8.3: about US$ 0.084 per second (reference of Oct 2026, to be confirmed)
+    min_seconds: 5
+    max_seconds: 10
+    allowed_seconds: [5, 10]
+    base_url: https://api.klingai.com
+    download_hosts: [".klingai.com", ".kling.ai"]
+    options:
+      model_name: kling-v2-6
+      mode: std
+      image_to_video: false
+
+  veo:
+    commercial_use_ok: false # TODO(owner) P3: read the Gemini API / Veo terms for commercial/paid-ad use, then change this
+    verified: false
+    price_per_second_usd_micros: 400000 # Blueprint 8.3: about US$ 0.40 to 0.75 per second; the lower bound, to be confirmed
+    min_seconds: 4
+    max_seconds: 8
+    allowed_seconds: [4, 6, 8]
+    base_url: https://generativelanguage.googleapis.com
+    download_hosts: [".googleapis.com", ".googleusercontent.com"]
+    options:
+      model: veo-3.1-generate-preview
+      resolution: 720p
+      image_to_video: false
+
+  # Only with CONNECTORS_MODE=fake (INV-013): the in-process provider of the unit tests. The network fake (fake-video) speaks the
+  # Kling and Veo protocols and is reached through the two entries above, with their base_url replaced by VIDEO_FAKE_URL.
+  fake:
+    commercial_use_ok: true
+    verified: true
+    price_per_second_usd_micros: 84000
+    min_seconds: 5
+    max_seconds: 30
+    base_url: null
+    download_hosts: []
+    options:
+      image_to_video: true

@@ -28,8 +28,11 @@ import {
 import { FAKE_OPERATOR_DIGITS } from './connectors/evolution/fake/server';
 import { parseFakeShopifyUrl } from './connectors/shopify/fake/remote';
 import { SHOP_DOMAIN_PATTERN, SHOPIFY_API_VERSION } from './connectors/shopify/version';
+import { assertBucketName } from './connectors/storage/endpoint';
+import { FAKE_R2_BUCKET } from './connectors/storage/fake/keys';
 import { parseFakeUltravoxUrl } from './connectors/ultravox/fake/remote';
 import { ULTRAVOX_API_ORIGIN } from './connectors/ultravox/version';
+import { DEFECT_KINDS, type DefectKind } from './connectors/video/fake/defects';
 import type { LogLevel } from './lib/log';
 import { findWriteCredentials } from './security/write-credentials';
 
@@ -1406,6 +1409,172 @@ export function loadFakeUltravoxConfig(env: Env = process.env): FakeUltravoxConf
     host: base.get('HOST') ?? '127.0.0.1',
     port,
     toolsOrigin,
+    logLevel: base.logLevel,
+  });
+}
+
+/**
+ * O serviço `fake-video` (ADR-041, ponto 11): o provedor de vídeo falso de rede (protocolos da Kling e do Veo). Só em desenvolvimento
+ * e teste (INV-013): com conectores reais, ou fora de `ALFRED_ENV=local`, ele NÃO sobe. Como todo processo que não é o
+ * `alfred-executor`, recusa qualquer variável `*_WRITE` (INV-001): as chaves que confere são constantes do código dele.
+ */
+export interface FakeVideoConfig {
+  env: AlfredEnv;
+  nodeEnv: NodeEnv;
+  host: string;
+  port: number;
+  /** A origem que os endereços de download usam quando o cliente não manda `Host`; `null`: a que o serviço escuta. */
+  publicUrl: string | null;
+  /** O comportamento inicial (o teste muda depois por `POST /__fake/config`). */
+  settings: {
+    pollsToSucceed?: number;
+    defectEvery?: number | null;
+    defectKinds?: DefectKind[];
+    delayMs?: number;
+  };
+  logLevel: LogLevel;
+}
+
+export function loadFakeVideoConfig(env: Env = process.env): FakeVideoConfig {
+  const problems: string[] = [];
+  const base = readEnvironment(env, 'fake-video', problems);
+
+  const mode = base.oneOf('CONNECTORS_MODE', CONNECTORS_MODES) ?? 'fake';
+  if (mode !== 'fake')
+    problems.push('o provedor de vídeo falso só roda com CONNECTORS_MODE=fake (INV-013)');
+  if (!base.isLocal) {
+    problems.push(
+      'o provedor de vídeo falso só roda com ALFRED_ENV=local (INV-013): staging e produção usam a Kling ou o Veo de verdade',
+    );
+  }
+
+  const integer = (name: string, min: number, max: number): number | undefined => {
+    const raw = base.get(name);
+    if (raw === undefined) return undefined;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < min || n > max) {
+      problems.push(`${name} deve ser um inteiro entre ${min} e ${max}`);
+      return undefined;
+    }
+    return n;
+  };
+
+  const port = integer('PORT', 1, 65_535) ?? 4040;
+
+  let publicUrl: string | null = null;
+  const publicRaw = base.get('FAKE_VIDEO_PUBLIC_URL');
+  if (publicRaw !== undefined) {
+    try {
+      const parsed = new URL(publicRaw);
+      if (
+        parsed.protocol !== 'http:' ||
+        parsed.pathname !== '/' ||
+        parsed.search !== '' ||
+        parsed.username !== ''
+      ) {
+        throw new Error();
+      }
+      publicUrl = parsed.origin;
+    } catch {
+      problems.push(
+        'FAKE_VIDEO_PUBLIC_URL deve ser http://host:porta, sem caminho, parâmetros ou credencial',
+      );
+    }
+  }
+
+  const settings: FakeVideoConfig['settings'] = {};
+  const polls = integer('FAKE_VIDEO_POLLS', 0, 50);
+  if (polls !== undefined) settings.pollsToSucceed = polls;
+  const every = integer('FAKE_VIDEO_DEFECT_EVERY', 1, 1_000);
+  if (every !== undefined) settings.defectEvery = every;
+  const delay = integer('FAKE_VIDEO_DELAY_MS', 0, 30_000);
+  if (delay !== undefined) settings.delayMs = delay;
+  const kindsRaw = base.get('FAKE_VIDEO_DEFECT_KINDS');
+  if (kindsRaw !== undefined) {
+    const kinds = kindsRaw
+      .split(',')
+      .map((kind) => kind.trim())
+      .filter((kind) => kind !== '');
+    const bad = kinds.filter((kind) => !(DEFECT_KINDS as readonly string[]).includes(kind));
+    if (kinds.length === 0 || bad.length > 0) {
+      problems.push(
+        `FAKE_VIDEO_DEFECT_KINDS deve listar, separados por vírgula, defeitos entre: ${DEFECT_KINDS.join(', ')}`,
+      );
+    } else {
+      settings.defectKinds = kinds as DefectKind[];
+    }
+  }
+
+  if (problems.length > 0) throw new ConfigError(problems);
+  return Object.freeze({
+    env: base.env,
+    nodeEnv: base.nodeEnv,
+    host: base.get('HOST') ?? '127.0.0.1',
+    port,
+    publicUrl,
+    settings,
+    logLevel: base.logLevel,
+  });
+}
+
+/**
+ * O serviço `fake-r2` (ADR-041, ponto 11): o armazenamento S3 falso de rede. Só em desenvolvimento e teste (INV-013): com conectores
+ * reais, ou fora de `ALFRED_ENV=local`, ele NÃO sobe. Recusa qualquer variável `*_WRITE` (INV-001) e as chaves de LEITURA também: as
+ * que confere são constantes do código dele (`connectors/storage/fake/keys.ts`), então uma chave de verdade aqui é um erro de montagem.
+ */
+export interface FakeR2Config {
+  env: AlfredEnv;
+  nodeEnv: NodeEnv;
+  host: string;
+  port: number;
+  bucket: string;
+  logLevel: LogLevel;
+}
+
+export function loadFakeR2Config(env: Env = process.env): FakeR2Config {
+  const problems: string[] = [];
+  const base = readEnvironment(env, 'fake-r2', problems);
+
+  const mode = base.oneOf('CONNECTORS_MODE', CONNECTORS_MODES) ?? 'fake';
+  if (mode !== 'fake') problems.push('o R2 falso só roda com CONNECTORS_MODE=fake (INV-013)');
+  if (!base.isLocal) {
+    problems.push(
+      'o R2 falso só roda com ALFRED_ENV=local (INV-013): staging e produção usam o R2 de verdade',
+    );
+  }
+  for (const name of ['R2_ACCESS_KEY_READ', 'R2_SECRET_KEY_READ']) {
+    if (base.get(name) !== undefined) {
+      problems.push(
+        `${name} no ambiente do fake-r2: as chaves da falsa são constantes do código dela; uma chave de verdade aqui é erro de montagem`,
+      );
+    }
+  }
+
+  const port = ((): number => {
+    const raw = base.get('PORT');
+    if (raw === undefined) return 4050;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 65_535) {
+      problems.push('PORT deve ser um inteiro entre 1 e 65535');
+      return 4050;
+    }
+    return n;
+  })();
+
+  const bucket = base.get('R2_BUCKET') ?? FAKE_R2_BUCKET;
+  try {
+    assertBucketName(bucket);
+  } catch {
+    problems.push('R2_BUCKET não é um nome de bucket válido (minúsculas, dígitos, ponto e hífen)');
+  }
+
+  if (problems.length > 0) throw new ConfigError(problems);
+  return Object.freeze({
+    env: base.env,
+    nodeEnv: base.nodeEnv,
+    host: base.get('HOST') ?? '127.0.0.1',
+    port,
+    bucket,
     logLevel: base.logLevel,
   });
 }

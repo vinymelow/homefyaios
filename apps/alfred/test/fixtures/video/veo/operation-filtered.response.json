@@ -1,0 +1,11 @@
+{
+  "name": "models/veo-3.1-generate-preview/operations/example0001abcd",
+  "done": true,
+  "response": {
+    "@type": "type.googleapis.com/google.ai.generativelanguage.v1beta.PredictLongRunningResponse",
+    "generateVideoResponse": {
+      "raiMediaFilteredCount": 1,
+      "raiMediaFilteredReasons": ["blocked by the provider safety filter"]
+    }
+  }
+}

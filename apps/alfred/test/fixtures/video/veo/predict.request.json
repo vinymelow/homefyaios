@@ -1,0 +1,11 @@
+{
+  "instances": [
+    { "prompt": "Vertical 9:16 social ad, exactly 8 seconds, natural handheld phone look." }
+  ],
+  "parameters": {
+    "aspectRatio": "9:16",
+    "durationSeconds": 8,
+    "resolution": "720p",
+    "negativePrompt": "logo, watermark"
+  }
+}

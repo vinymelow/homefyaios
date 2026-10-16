@@ -51,7 +51,7 @@ CREATE TABLE creatives (
                          'failed', 'denied', 'cancelled')),
   proposal_id         uuid UNIQUE REFERENCES proposals (id),
   failure_code        text CHECK (failure_code IN
-                        ('provider_not_licensed', 'provider_limit', 'needs_real_creator', 'policy_changed', 'kill_switch',
+                        ('provider_not_licensed', 'provider_unavailable', 'provider_limit', 'needs_real_creator', 'policy_changed', 'kill_switch',
                          'submit_refused', 'submission_unknown', 'generation_failed', 'generation_timeout', 'fetch_failed',
                          'not_mp4', 'too_large', 'store_failed', 'stuck', 'run_cancelled')),
   failure_message     text CHECK (failure_message <> ''),
