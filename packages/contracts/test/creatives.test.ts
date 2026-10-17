@@ -15,7 +15,9 @@ import {
   CreativeListQuery,
   CreativeReport,
   CreativeReviewRequest,
+  CreativesOptionsResponse,
   CreativesRequestBody,
+  CreativesSummaryResponse,
   GENERATED_PRODUCTION_MODES,
   LIMIT_DEFINITIONS,
   PRODUCTION_MODES,
@@ -590,6 +592,72 @@ describe('DTOs da API de criativos', () => {
         ?.costPerApprovedUsdMicros,
     ).toBeNull();
     expect(CreativeReport.safeParse({ by: 'product', groups: [], totals }).success).toBe(false);
+  });
+
+  it('o resumo por produto traz os onze estados (todos, com zero) e recusa um estado que não existe ou falta', () => {
+    const counts = Object.fromEntries(CREATIVE_STATUSES.map((status) => [status, 0]));
+    const card = {
+      productId: PRODUCT,
+      title: 'Organizador de geladeira',
+      stage: 'CREATIVES',
+      total: 0,
+      counts,
+      run: null,
+      canRequest: false,
+      lastActivityAt: null,
+    };
+    expect(CreativesSummaryResponse.parse({ products: [card], inReview: 0 }).products).toHaveLength(
+      1,
+    );
+    const { in_review: _gone, ...missing } = counts;
+    expect(
+      CreativesSummaryResponse.safeParse({
+        products: [{ ...card, counts: missing }],
+        inReview: 0,
+      }).success,
+    ).toBe(false);
+    expect(
+      CreativesSummaryResponse.safeParse({
+        products: [{ ...card, counts: { ...counts, aprovadinho: 1 } }],
+        inReview: 0,
+      }).success,
+    ).toBe(false);
+    expect(
+      CreativesSummaryResponse.safeParse({
+        products: [
+          { ...card, run: { id: CREATIVE, state: 'done', step: null, blockReason: null } },
+        ],
+        inReview: 0,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('as opções do pedido dizem a licença e o preço de cada provedor, em micro-dólar inteiro', () => {
+    const options = {
+      concepts: 5,
+      hooksPerConcept: 3,
+      defaultProvider: 'kling',
+      minApprovedForTest: 3,
+      providers: [
+        {
+          id: 'kling',
+          commercialUseOk: false,
+          verified: false,
+          pricePerSecondUsdMicros: 84_000,
+          allowedSeconds: [5, 10],
+        },
+      ],
+      simulated: false,
+    };
+    expect(CreativesOptionsResponse.parse(options).providers[0]?.commercialUseOk).toBe(false);
+    for (const bad of [
+      { ...options, providers: [{ ...options.providers[0], pricePerSecondUsdMicros: 0.084 }] },
+      { ...options, providers: [{ ...options.providers[0], allowedSeconds: [] }] },
+      { ...options, providers: [{ ...options.providers[0], id: 'sora' }] },
+      { ...options, concepts: 0 },
+    ]) {
+      expect(CreativesOptionsResponse.safeParse(bad).success).toBe(false);
+    }
   });
 
   it('o detalhe não carrega ids de fato nem texto cru do provedor: só o que o Alfred mediu', () => {

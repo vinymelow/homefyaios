@@ -135,7 +135,7 @@ Conceito: ADR-039 (canais com o dono) e ADR-040 (voz), reconciliações G-76 a G
 
 ### M5 — Criativos UGC
 
-Conceito: ADR-041, reconciliações G-101 a G-133, parâmetro P-10, perguntas ao dono em Q-13 e Q-14. Tudo é construído contra o provedor de vídeo, o R2 e o modelo falsos; nada gasta dinheiro, e a sua conta de provedor e o seu R2 não são tocados. **Sem os três tetos de IA e vídeo definidos por você, nenhum vídeo é gerado** (P-08, INV-011).
+Conceito: ADR-041, reconciliações G-101 a G-136, parâmetro P-10, perguntas ao dono em Q-13 e Q-14. Tudo é construído contra o provedor de vídeo, o R2 e o modelo falsos; nada gasta dinheiro, e a sua conta de provedor e o seu R2 não são tocados. **Sem os três tetos de IA e vídeo definidos por você, nenhum vídeo é gerado** (P-08, INV-011).
 
 | ID | Ticket | Depende de | Aceito quando | Status |
 | --- | --- | --- | --- | --- |
@@ -148,7 +148,7 @@ Conceito: ADR-041, reconciliações G-101 a G-133, parâmetro P-10, perguntas ao
 | T-507 | Política do vídeo: `POL-VIDEO-001`, tetos em `POL-LIMITS-001` (`ai.video_max_cents`, `ai.daily_cap_cents`, `ai.cost_per_product_cap_micros`), fatos (gasto do dia e do produto com o que está em voo) e o cartão `video.generate` | T-502 | Sem os três tetos, `DENY`; com eles, `ALLOW` dentro e `DENY` acima; quinze propostas ao mesmo tempo não passam pelo mesmo saldo | Pronto |
 | T-508 | A6 e o playbook: ficha e lock do A6, ferramentas, A6 falso, `PLB-CREATIVE-001`, passo `engine` e os motores `creatives.produce` e `creatives.review`, `POST /api/products/:id/creatives` | T-502, T-507 | Um produto publicado vira brief auditado e 15 propostas; REWORK volta ao brief até 2 vezes; o mesmo pedido não abre duas execuções; as execuções do M2 e do M3 não mudam | Pronto (em falso) |
 | T-509 | Checagens, Auditor de criativos e amostragem: `checks.ts`, `FrameInspector`, A5 por vídeo (`get_creative_brief`, `get_creative`, `audit_creative`), `decideReview` e o motor de criativos | T-506, T-508 | Cada checagem tem teste de passa e de falha; vale o pior do modelo e do determinístico; a amostragem é reproduzível e os 20 primeiros da categoria vão todos ao dono | Pronto (em falso) |
-| T-510 | API de criativos: lista, detalhe, mídia (proxy com `Range`), revisão e recurso, relatório por provedor | T-509 | O vídeo só sai pelo proxy e como `video/mp4`; a revisão grava `creative_reviews` e o evento; o relatório dá o custo por vídeo aprovado | A fazer |
+| T-510 | API de criativos: lista, detalhe, resumo por produto, opções do pedido, mídia (proxy com `Range`), revisão e recurso, relatório por provedor, e `GET /api/limits` para a tela dos tetos | T-509 | O vídeo só sai pelo proxy e como `video/mp4`; a revisão grava `creative_reviews` e o evento; o relatório dá o custo por vídeo aprovado | Pronto (em falso) |
 | T-511 | Jarvis: tela Criativos (matriz e modo revisão), painel dos tetos, "Pedir criativos" no produto | T-510 | Revisar 15 vídeos em menos de 5 minutos só com o teclado ou no celular; axe nos dois temas; 250 KB na primeira carga | A fazer |
 | T-512 | Infra e runbook: variáveis, segredos, imagens, `fake-video` e `fake-r2` no Compose e na pilha nativa, `docs/runbooks/creatives.md` | T-506 | O executor sobe sem as chaves reais e recusa gerar; só o `executor.env` tem `*_WRITE` | A fazer |
 | T-513 | Aceite do M5 em falso (e2e nas duas pilhas) | T-501 a T-512 | 30 vídeos para 2 produtos, ≥ 70% passam nas checagens, custo médio por vídeo aprovado medido e abaixo do teto definido | A fazer |

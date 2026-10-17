@@ -76,3 +76,25 @@ export const LimitSetResponse = z.strictObject({
   updatedAt: IsoDateTime,
 });
 export type LimitSetResponse = z.infer<typeof LimitSetResponse>;
+
+/** Um teto na tela dos tetos (`GET /api/limits`): a definição, o valor que o dono pôs e a referência do pacote. */
+export const LimitView = z.strictObject({
+  key: z.string(),
+  label: z.string(),
+  unit: z.string(),
+  min: z.number(),
+  max: z.number(),
+  integer: z.boolean(),
+  /** O valor definido pelo dono; `null` = nunca definido (e, para o que gasta, nada acontece, INV-011). */
+  value: z.number().nullable(),
+  updatedAt: IsoDateTime.nullable(),
+  /**
+   * O número que o pacote de planejamento sugeria (`knowledge/ops/limits.yaml`), na MESMA unidade do teto. É só uma referência a
+   * confirmar (G-115): a tela o mostra como dica, nunca como valor preenchido, e o Alfred nunca o usa no lugar do valor do dono.
+   */
+  reference: z.number().nullable(),
+});
+export type LimitView = z.infer<typeof LimitView>;
+
+export const LimitsResponse = z.strictObject({ items: z.array(LimitView) });
+export type LimitsResponse = z.infer<typeof LimitsResponse>;

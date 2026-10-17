@@ -19,7 +19,7 @@ import {
   ReviewRequiredReason,
   VideoProviderId,
 } from '../creatives';
-import { IsoDateTime, MicroUsd, Uuid } from '../primitives';
+import { IsoDateTime, MicroUsd, ProductStage, Uuid } from '../primitives';
 
 const strict = z.strictObject;
 
@@ -194,7 +194,7 @@ export const CreativeReportGroup = strict({
   costPerGeneratedUsdMicros: MicroUsd.nullable(),
   /** Custo total ÷ vídeos aprovados; `null` sem nenhum aprovado (não se inventa a média). */
   costPerApprovedUsdMicros: MicroUsd.nullable(),
-  /** Média de segundos entre o pedido e o vídeo pronto; `null` sem nenhum. */
+  /** Média de segundos entre o envio ao provedor e o vídeo guardado; `null` sem nenhum. */
   avgSecondsToReady: z.number().int().min(0).nullable(),
 });
 export type CreativeReportGroup = z.infer<typeof CreativeReportGroup>;
@@ -211,3 +211,68 @@ export const CreativeReportQuery = strict({
   product: Uuid.optional(),
 });
 export type CreativeReportQuery = z.infer<typeof CreativeReportQuery>;
+
+// --- Resumo por produto e opções do pedido (a tela /creatives) ---------------------------------------------------------------
+
+/** A rodada que anda (ou parou) para o produto, `PLB-CREATIVE-001`: o passo e, se parou, o motivo. O detalhe está na aba Execuções. */
+export const CreativeRunView = strict({
+  id: Uuid,
+  state: z.enum(['running', 'waiting', 'blocked']),
+  /** `brief`, `script_audit`, `produce` ou `review`. */
+  step: z.string().nullable(),
+  blockReason: z.string().nullable(),
+});
+export type CreativeRunView = z.infer<typeof CreativeRunView>;
+
+export const CreativeProductSummary = strict({
+  productId: Uuid,
+  /** O título da loja: sempre texto puro. */
+  title: z.string().nullable(),
+  stage: ProductStage,
+  /** Quantos vídeos o produto tem, em qualquer estado. */
+  total: z.number().int().min(0),
+  /** Quantos em cada estado (todos os estados, com zero). */
+  counts: z.record(CreativeStatus, z.number().int().min(0)),
+  run: CreativeRunView.nullable(),
+  /**
+   * Dá para pedir uma rodada agora: o estágio serve e nenhuma rodada anda. O resto (envio de origem, copy, provedor, tetos) o
+   * `POST /api/products/:id/creatives` confere e explica em português.
+   */
+  canRequest: z.boolean(),
+  lastActivityAt: IsoDateTime.nullable(),
+});
+export type CreativeProductSummary = z.infer<typeof CreativeProductSummary>;
+
+export const CreativesSummaryResponse = strict({
+  /** Os produtos com vídeo, os que estão num estágio de criativos e os que já podem pedir uma rodada. */
+  products: z.array(CreativeProductSummary),
+  /** Quantos vídeos esperam o dono, em todos os produtos. */
+  inReview: z.number().int().min(0),
+});
+export type CreativesSummaryResponse = z.infer<typeof CreativesSummaryResponse>;
+
+export const CreativeProviderOption = strict({
+  id: VideoProviderId,
+  /** O dono confirmou a licença de uso comercial (P3). Sem isso o pedido é recusado e nada é gerado. */
+  commercialUseOk: z.boolean(),
+  /** Preço, duração e formato foram conferidos numa chamada de verdade; falso = vêm da documentação pública. */
+  verified: z.boolean(),
+  pricePerSecondUsdMicros: MicroUsd,
+  /** As durações (em segundos) que a API do provedor aceita. */
+  allowedSeconds: z.array(z.number().int().min(1)).min(1),
+});
+export type CreativeProviderOption = z.infer<typeof CreativeProviderOption>;
+
+/** `GET /api/creatives/options`: o que o diálogo "Pedir criativos" precisa para dizer a verdade antes de o dono pedir. */
+export const CreativesOptionsResponse = strict({
+  /** A rodada: conceitos × ganchos por conceito = vídeos por provedor (`creatives.yaml`). */
+  concepts: z.number().int().min(1),
+  hooksPerConcept: z.number().int().min(1),
+  defaultProvider: VideoProviderId,
+  /** Quantos aprovados o produto precisa para ir ao teste de anúncios. */
+  minApprovedForTest: z.number().int().min(1),
+  providers: z.array(CreativeProviderOption),
+  /** `CONNECTORS_MODE=fake`: o provedor falso existe, e nenhum vídeo é de verdade. */
+  simulated: z.boolean(),
+});
+export type CreativesOptionsResponse = z.infer<typeof CreativesOptionsResponse>;

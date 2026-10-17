@@ -12,8 +12,11 @@ import { loadChannelLimits, type ChannelLimits } from '../channels/limits';
 import type { VoiceSessionDeps } from '../channels/voice/session';
 import type { ApiConfig } from '../config';
 import { createUltravoxFor, type UltravoxClient } from '../connectors/ultravox';
+import { createApiMedia } from '../connectors/storage/reader-access';
+import type { MediaReader } from '../connectors/storage/types';
 import { loadCreativesConfig, type CreativesConfig } from '../creatives/config';
 import { loadVideoProviders, type VideoProviderCatalog } from '../creatives/video-providers';
+import { loadLimitReferences, type LimitReferences } from '../lib/limit-references';
 import { PolicyEngine } from '../policy/engine';
 import { loadPolicyConfig } from '../policy/loader';
 import { EventHub } from '../stream/hub';
@@ -82,6 +85,15 @@ export interface ServerDeps {
   /** `knowledge/ops/video-providers.yaml` (M5): a licença e as durações de cada provedor. O processo passa o que carregou no boot. */
   videoProviders?: VideoProviderCatalog;
   /**
+   * O leitor do armazenamento dos vídeos (M5, proxy `GET /api/creatives/:id/media`, só leitura). Padrão: o que a configuração manda
+   * (`config.media`); `null` = proxy desligado (503). Os testes injetam o deles.
+   */
+  media?: MediaReader | null;
+  /** O tamanho da janela de leitura do proxy do vídeo (os testes o encurtam). */
+  mediaWindowBytes?: number;
+  /** Os números de referência dos tetos (`knowledge/ops/limits.yaml`, G-115). Padrão: o arquivo; os testes injetam os deles. */
+  limitReferences?: LimitReferences;
+  /**
    * Monta e enfileira o briefing AGORA (`POST /api/test/briefing`, G-90). O processo (`main.api.ts`) o liga; a rota só é registrada
    * com `ALLOW_TEST_INJECTION=1` (INV-017).
    */
@@ -133,6 +145,13 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   const videoProviders = deps.videoProviders ?? loadVideoProviders();
   const creatives = deps.creatives ?? loadCreativesConfig();
+  const media =
+    deps.media !== undefined
+      ? deps.media
+      : deps.config.media === null
+        ? null
+        : createApiMedia(deps.config.media);
+  const limitReferences = deps.limitReferences ?? loadLimitReferences();
   const engine =
     deps.engine ??
     new PolicyEngine({
@@ -219,7 +238,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     (api, _options, done) => {
       api.addHook('onRequest', hooks.requireSession);
       registerKillswitchRoutes(api, { pool: deps.pool, hooks });
-      registerLimitRoutes(api, { pool: deps.pool, hooks });
+      registerLimitRoutes(api, { pool: deps.pool, hooks, references: limitReferences });
       registerOverviewRoutes(api, {
         pool: deps.pool,
         config: deps.config,
@@ -242,6 +261,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
         creatives,
         videoProviders,
         fakeConnectors: deps.config.connectorsMode === 'fake',
+        media,
+        ...(deps.mediaWindowBytes === undefined ? {} : { mediaWindowBytes: deps.mediaWindowBytes }),
       });
       streams = registerStreamRoutes(api, {
         pool: deps.pool,

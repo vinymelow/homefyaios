@@ -132,12 +132,17 @@ export async function generate(
     media?: Record<string, unknown>;
     visual?: Record<string, unknown> | null;
     bytes?: number;
+    /** O `media_uri` e o hash do arquivo (o X5 grava a chave `creatives/<produto>/<criativo>/<sha256>.mp4`). */
+    mediaUri?: string;
+    sha256?: string;
+    /** Quanto o provedor levou (do envio ao vídeo pronto), em segundos: o envio é gravado esse tanto no passado. */
+    latencySeconds?: number;
   } = {},
 ): Promise<void> {
   await rig.admin.query(
     `UPDATE creatives SET status = 'generating', provider_state = 'submitted', provider_job_id = $2,
-            submit_started_at = now(), submitted_at = now() WHERE id = $1`,
-    [id, `job-${id}`],
+            submit_started_at = now() - make_interval(secs => $3), submitted_at = now() WHERE id = $1`,
+    [id, `job-${id}`, patch.latencySeconds ?? 0],
   );
   const { rows } = await rig.admin.query<{ length_s: number }>(
     `SELECT (script -> 'video_brief' ->> 'length_s')::int AS length_s FROM creatives WHERE id = $1`,
@@ -167,8 +172,8 @@ export async function generate(
       WHERE id = $1`,
     [
       id,
-      `r2:creatives/test/${id}.mp4`,
-      'a'.repeat(64),
+      patch.mediaUri ?? `r2:creatives/test/${id}.mp4`,
+      patch.sha256 ?? 'a'.repeat(64),
       patch.bytes ?? 123_456,
       JSON.stringify(probe),
       visual === null ? null : JSON.stringify(visual),
@@ -181,30 +186,40 @@ export async function judge(
   rig: Rig,
   id: string,
   final: 'in_review' | 'approved' | 'rejected_by_checks' | 'rejected_by_auditor',
+  options: {
+    /** O resultado de cada checagem (`[]` por padrão: o teste não olha para elas). */
+    checks?: Array<{ id: string; result: 'pass' | 'fail' | 'unknown'; detail: string }>;
+    /** Os problemas que o Auditor apontou (`[]` por padrão). */
+    issues?: Array<Record<string, unknown>>;
+    /** Por que o vídeo foi à revisão do dono (`first_in_category` por padrão). */
+    sampleReason?: 'first_in_category' | 'sampled' | 'visual_unverified' | 'rejection_rate_high';
+  } = {},
 ): Promise<void> {
+  const checks = JSON.stringify(options.checks ?? []);
+  const issues = JSON.stringify(options.issues ?? []);
   if (final === 'rejected_by_checks') {
     await rig.admin.query(
-      `UPDATE creatives SET status = 'rejected', rejected_by = 'checks', checks = '[]'::jsonb, checks_passed = false, checked_at = now() WHERE id = $1`,
-      [id],
+      `UPDATE creatives SET status = 'rejected', rejected_by = 'checks', checks = $2::jsonb, checks_passed = false, checked_at = now() WHERE id = $1`,
+      [id, checks],
     );
     return;
   }
   await rig.admin.query(
-    `UPDATE creatives SET status = 'checked', checks = '[]'::jsonb, checks_passed = true, checked_at = now() WHERE id = $1`,
-    [id],
+    `UPDATE creatives SET status = 'checked', checks = $2::jsonb, checks_passed = true, checked_at = now() WHERE id = $1`,
+    [id, checks],
   );
   if (final === 'rejected_by_auditor') {
     await rig.admin.query(
-      `UPDATE creatives SET status = 'rejected', rejected_by = 'auditor', audit_verdict = 'BLOCK', audit_issues = '[]'::jsonb, audited_at = now() WHERE id = $1`,
-      [id],
+      `UPDATE creatives SET status = 'rejected', rejected_by = 'auditor', audit_verdict = 'BLOCK', audit_issues = $2::jsonb, audited_at = now() WHERE id = $1`,
+      [id, issues],
     );
     return;
   }
   if (final === 'in_review') {
     await rig.admin.query(
-      `UPDATE creatives SET status = 'in_review', audit_verdict = 'PASS', audit_issues = '[]'::jsonb, audited_at = now(),
-              sampled = true, sample_reason = 'first_in_category' WHERE id = $1`,
-      [id],
+      `UPDATE creatives SET status = 'in_review', audit_verdict = 'PASS', audit_issues = $2::jsonb, audited_at = now(),
+              sampled = true, sample_reason = $3 WHERE id = $1`,
+      [id, issues, options.sampleReason ?? 'first_in_category'],
     );
     return;
   }

@@ -64,6 +64,9 @@ export interface TestAppOptions {
     | 'voiceToolsLimiter'
     | 'creatives'
     | 'videoProviders'
+    | 'media'
+    | 'mediaWindowBytes'
+    | 'limitReferences'
   >;
 }
 

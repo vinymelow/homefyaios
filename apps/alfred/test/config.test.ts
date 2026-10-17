@@ -599,6 +599,110 @@ describe('a voz do Jarvis (M4, ADR-040; INV-013, INV-026)', () => {
   });
 });
 
+describe('o armazenamento dos vídeos na API (M5, ADR-041 ponto 6; G-106; INV-001, INV-008, INV-013)', () => {
+  /** Montado em tempo de execução: o varredor de segredos (INV-008) barra literal com cara de credencial, até em teste. */
+  const secret = (name: string): string => ['seg', name, 'longo', '0123456789abcdef'].join('-');
+  const ACCOUNT = '0123456789abcdef0123456789abcdef';
+  const staging = { NODE_ENV: 'production', ALFRED_ENV: 'staging', DATABASE_URL: DB };
+  const stagingReal = { ...staging, ...stagingBits, CONNECTORS_MODE: 'real' };
+  const R2_REAL = {
+    R2_ENDPOINT: `https://${ACCOUNT}.r2.cloudflarestorage.com`,
+    R2_BUCKET: 'homefy-criativos',
+    R2_ACCESS_KEY_READ: secret('r2-leitura-acesso'),
+    R2_SECRET_KEY_READ: secret('r2-leitura-segredo'),
+  };
+
+  it('sem R2_ENDPOINT o proxy do vídeo fica desligado e a API sobe do mesmo jeito (INV-011)', () => {
+    expect(loadApiConfig({ DATABASE_URL: DB }).media).toBeNull();
+    expect(loadApiConfig({ ...stagingReal }).media).toBeNull();
+    // Só o bucket, sem endereço, em desenvolvimento: nada liga.
+    expect(loadApiConfig({ DATABASE_URL: DB, R2_BUCKET: 'homefy-criativos' }).media).toBeNull();
+  });
+
+  it('com conectores falsos o endereço é o do fake-r2 (http://host:porta) e as chaves são as constantes da falsa', () => {
+    const { media } = loadApiConfig({
+      DATABASE_URL: DB,
+      R2_ENDPOINT: 'http://fake-r2:4050',
+      R2_BUCKET: 'homefy-criativos',
+      // Chave de verdade no ambiente de uma falsa: ignorada, nunca usada.
+      R2_ACCESS_KEY_READ: secret('ignorada'),
+    });
+    expect(media).toEqual({
+      mode: 'fake',
+      endpoint: 'http://fake-r2:4050',
+      bucket: 'homefy-criativos',
+    });
+    expect(JSON.stringify(media)).not.toContain(secret('ignorada'));
+    expect(problemsOf({ DATABASE_URL: DB, R2_ENDPOINT: 'http://fake-r2:4050/x' })).toEqual([
+      'R2_ENDPOINT deve ser http://host:porta (o fake-r2), sem credencial, caminho ou parâmetros',
+    ]);
+    expect(
+      problemsOf({ DATABASE_URL: DB, R2_ENDPOINT: 'http://fake-r2:4050', R2_BUCKET: 'Ruim_Mesmo' }),
+    ).toEqual(['R2_BUCKET não é um nome de bucket válido (minúsculas, dígitos, ponto e hífen)']);
+  });
+
+  it('em homologação: o R2 de verdade, com as chaves de LEITURA', () => {
+    expect(loadApiConfig({ ...stagingReal, ...R2_REAL }).media).toEqual({
+      mode: 'real',
+      endpoint: `https://${ACCOUNT}.r2.cloudflarestorage.com`,
+      bucket: 'homefy-criativos',
+      accessKeyRead: R2_REAL.R2_ACCESS_KEY_READ,
+      secretKeyRead: R2_REAL.R2_SECRET_KEY_READ,
+    });
+  });
+
+  it('é tudo ou nada: o que falta é listado de uma vez e nenhuma chave é repetida', () => {
+    expect(problemsOf({ ...stagingReal, R2_ENDPOINT: R2_REAL.R2_ENDPOINT })).toEqual([
+      'R2_BUCKET é obrigatória quando R2_ENDPOINT está definida',
+      'R2_ACCESS_KEY_READ é obrigatória quando R2_ENDPOINT está definida (a API só lê o vídeo)',
+      'R2_SECRET_KEY_READ é obrigatória quando R2_ENDPOINT está definida (a API só lê o vídeo)',
+    ]);
+    expect(
+      problemsOf({
+        ...stagingReal,
+        R2_BUCKET: R2_REAL.R2_BUCKET,
+        R2_ACCESS_KEY_READ: R2_REAL.R2_ACCESS_KEY_READ,
+      }),
+    ).toEqual([
+      'R2_ENDPOINT é obrigatória quando o armazenamento dos vídeos está configurado (R2_BUCKET e as chaves de leitura)',
+    ]);
+    const bad = problemsOf({
+      ...stagingReal,
+      ...R2_REAL,
+      R2_ENDPOINT: 'http://exemplo.com',
+      R2_SECRET_KEY_READ: 'curta',
+    });
+    expect(bad).toEqual([
+      'R2_ENDPOINT deve ser https://<conta>.r2.cloudflarestorage.com, sem credencial, caminho ou parâmetros',
+      'R2_SECRET_KEY_READ parece incompleta (menos de 8 caracteres)',
+    ]);
+    expect(bad.join()).not.toContain(R2_REAL.R2_ACCESS_KEY_READ);
+  });
+
+  it('INV-001 · uma chave de ESCRITA do R2 no ambiente da API derruba o boot, sem repetir o valor', () => {
+    const problems = problemsOf({
+      ...stagingReal,
+      ...R2_REAL,
+      R2_ACCESS_KEY_WRITE: secret('r2-escrita'),
+    });
+    expect(problems).toEqual([
+      'credencial de escrita no ambiente do alfred-api (INV-001): R2_ACCESS_KEY_WRITE. Só o alfred-executor recebe variáveis terminadas em _WRITE',
+    ]);
+    expect(problems.join()).not.toContain(secret('r2-escrita'));
+  });
+
+  it('INV-008 · o resumo de partida diz o modo e o destino, nunca as chaves', () => {
+    const summary = JSON.stringify(describeConfig(loadApiConfig({ ...stagingReal, ...R2_REAL })));
+    expect(summary).toContain('armazenamentoDosVideos');
+    expect(summary).toContain(`${ACCOUNT}.r2.cloudflarestorage.com`);
+    expect(summary).not.toContain(R2_REAL.R2_ACCESS_KEY_READ);
+    expect(summary).not.toContain(R2_REAL.R2_SECRET_KEY_READ);
+    expect(JSON.stringify(describeConfig(loadApiConfig({ DATABASE_URL: DB })))).toContain(
+      'desligado (sem R2_ENDPOINT)',
+    );
+  });
+});
+
 describe('fake-evolution (a Evolution falsa de rede, ADR-037 e ADR-039)', () => {
   const problemsOfFake = (env: Record<string, string | undefined>): readonly string[] => {
     try {

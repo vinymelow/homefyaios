@@ -50,7 +50,7 @@ import { isVideoProviderError, type VideoProviderError } from '../connectors/vid
 import { secondsFit } from '../connectors/video/pricing';
 import { buildVideoPrompt } from '../connectors/video/prompt';
 import type { VideoJob, VideoProvider } from '../connectors/video/types';
-import { isMediaKey, mediaKey, sha256Hex } from '../connectors/storage/key';
+import { isMediaKey, mediaKey, mediaUriOf, sha256Hex } from '../connectors/storage/key';
 import { isMediaStoreError } from '../connectors/storage/errors';
 import type { MediaWriter } from '../connectors/storage/types';
 import {
@@ -98,9 +98,6 @@ import {
 } from './x5-store';
 
 export { ACTION_VIDEO };
-
-/** O prefixo do endereço guardado em `creatives.media_uri` (o objeto do armazenamento; a chave não leva o nome do bucket). */
-export const MEDIA_URI_PREFIX = 'r2:';
 
 export type X5IgnoredReason =
   | 'not_found'
@@ -895,7 +892,7 @@ export class X5Executor {
       inside: async (tx) => {
         const moved = await markGenerated(tx, {
           creativeId: creative.id,
-          mediaUri: `${MEDIA_URI_PREFIX}${key}`,
+          mediaUri: mediaUriOf(key),
           sha256,
           bytes: bytes.byteLength,
           mediaType: 'video/mp4',

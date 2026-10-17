@@ -29,5 +29,20 @@ export function assertMediaKey(key: string): void {
   }
 }
 
+/**
+ * O que o banco guarda em `creatives.media_uri`: `r2:` e a chave do objeto (o nome do bucket não entra). Quem escreve é o X5, quem lê
+ * é o proxy do vídeo da API; os dois falam por aqui, e o valor lido do banco só vira chave se for exatamente uma chave válida.
+ */
+export const MEDIA_URI_PREFIX = 'r2:';
+
+export const mediaUriOf = (key: string): string => `${MEDIA_URI_PREFIX}${key}`;
+
+/** A chave de um `media_uri`, ou `null` se ele não tem o formato (nunca devolve texto que não seja uma chave válida). */
+export function keyOfMediaUri(uri: string): string | null {
+  if (!uri.startsWith(MEDIA_URI_PREFIX)) return null;
+  const key = uri.slice(MEDIA_URI_PREFIX.length);
+  return isMediaKey(key) ? key : null;
+}
+
 export const sha256Hex = (bytes: Uint8Array): string =>
   createHash('sha256').update(bytes).digest('hex');

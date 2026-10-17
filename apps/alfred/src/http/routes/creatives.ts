@@ -1,6 +1,7 @@
 /**
- * Os criativos pela API (M5; IMPLEMENTATION.md §10.6 e §11.2; ADR-041): o pedido de uma rodada, e (com o T-510) a lista, o detalhe, o
- * proxy do vídeo, a revisão do dono e o relatório por provedor.
+ * Os criativos pela API (M5; IMPLEMENTATION.md §10.6 e §11.2; ADR-041): o pedido de uma rodada (aqui) e, com o T-510, a leitura
+ * (`creatives-read.ts`: lista, detalhe, resumo, opções e relatório por provedor), o proxy do vídeo (`creatives-media.ts`) e a revisão
+ * do dono (`creatives-review.ts`).
  *
  * `POST /api/products/:id/creatives` é um PEDIDO, como cancelar e repetir uma execução: a rota confere se a rodada faz sentido AGORA
  * (para o dono receber o motivo na hora, em português, e nada ser gasto à toa), grava `creatives.requested` no Ledger e responde `202`.
@@ -17,6 +18,7 @@ import { ConflictError, NotFoundError, ValidationError } from '@homefy/core';
 import type { Pool } from '@homefy/db';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import type { MediaReader } from '../../connectors/storage/types';
 import type { CreativesConfig } from '../../creatives/config';
 import {
   CREATIVE_START_STAGES,
@@ -31,6 +33,9 @@ import {
 import type { VideoProviderCatalog } from '../../creatives/video-providers';
 import { emit } from '../../ledger/emit';
 import { runIdempotent } from '../idempotency';
+import { registerCreativeMediaRoutes } from './creatives-media';
+import { registerCreativeReadRoutes } from './creatives-read';
+import { registerCreativeReviewRoutes } from './creatives-review';
 
 export interface CreativeRouteDeps {
   pool: Pool;
@@ -40,10 +45,27 @@ export interface CreativeRouteDeps {
   videoProviders: VideoProviderCatalog;
   /** `CONNECTORS_MODE=fake`: só então o provedor falso existe (INV-013). */
   fakeConnectors: boolean;
+  /** O leitor do armazenamento dos vídeos (credencial só de leitura). `null` = não configurado: o proxy responde 503. */
+  media: MediaReader | null;
+  /** O tamanho da janela de leitura do proxy do vídeo; os testes o encurtam. */
+  mediaWindowBytes?: number;
 }
 
 export function registerCreativeRoutes(api: FastifyInstance, deps: CreativeRouteDeps): void {
   const { pool, creatives, videoProviders } = deps;
+
+  registerCreativeReadRoutes(api, {
+    pool,
+    creatives,
+    videoProviders,
+    fakeConnectors: deps.fakeConnectors,
+  });
+  registerCreativeMediaRoutes(api, {
+    pool,
+    media: deps.media,
+    ...(deps.mediaWindowBytes === undefined ? {} : { windowBytes: deps.mediaWindowBytes }),
+  });
+  registerCreativeReviewRoutes(api, { pool });
 
   api.post('/products/:id/creatives', async (request, reply) => {
     const { id } = z.object({ id: z.uuid() }).parse(request.params);

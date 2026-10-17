@@ -1,5 +1,6 @@
 /**
- * `PUT /api/limits/:key` (IMPLEMENTATION.md §11.2; ADR-040; G-94) — o dono define o teto diário de minutos de voz.
+ * `GET /api/limits` e `PUT /api/limits/:key` (IMPLEMENTATION.md §11.2; ADR-040, ADR-041; G-94, G-115) — o dono vê e define os tetos
+ * (o diário de minutos de voz e os três de IA e vídeo).
  *
  *   INV-011 a tabela `limits` sai vazia: o teto só existe depois que o dono o define, e só com a lista fechada de chaves;
  *   INV-009 cada mudança grava `limit.changed` com o valor de antes e o de depois, na mesma transação do valor;
@@ -8,7 +9,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SoftwareAuthenticator } from '../auth/authenticator';
-import { apiPut, registerFirstPasskey } from '../auth/flows';
+import { LimitsResponse, LIMIT_KEYS } from '@homefy/contracts';
+import { apiPut, get, registerFirstPasskey } from '../auth/flows';
 import { createTestApp, type TestApp } from './app';
 
 let t: TestApp;
@@ -172,5 +174,85 @@ describe('o que a rota recusa (400, nada gravado)', () => {
   it('motivo vazio ou comprido demais', async () => {
     expect((await put(30, { reason: '   ' })).statusCode).toBe(400);
     expect((await put(30, { reason: 'x'.repeat(501) })).statusCode).toBe(400);
+  });
+});
+
+describe('GET /api/limits: os tetos como a tela dos tetos os mostra (M5, ADR-041 ponto 13; G-115)', () => {
+  const REFERENCES = { 'ai.daily_cap_cents': 4000, 'ai.video_max_cents': 600 } as const;
+  let withReferences: TestApp;
+  beforeEach(async () => {
+    withReferences = await createTestApp({
+      db: t.db,
+      extra: { limitReferences: REFERENCES },
+    });
+  });
+  afterEach(async () => {
+    await withReferences.close();
+  });
+
+  const list = async () => {
+    const res = await get(withReferences, '/api/limits', cookie);
+    expect(res.statusCode, res.body).toBe(200);
+    return LimitsResponse.parse(res.json());
+  };
+
+  it('exige a sessão, mas não a passkey recente (só leitura)', async () => {
+    expect((await get(t, '/api/limits')).statusCode).toBe(401);
+    await loseStrong();
+    expect((await get(t, '/api/limits', cookie)).statusCode).toBe(200);
+  });
+
+  it('lista a lista fechada de chaves, em ordem, com a definição de cada uma', async () => {
+    const { items } = await list();
+    expect(items.map((item) => item.key)).toEqual(LIMIT_KEYS);
+    expect(items.map((item) => item.key)).toEqual([
+      'voice.daily_minutes_cap',
+      'ai.video_max_cents',
+      'ai.daily_cap_cents',
+      'ai.cost_per_product_cap_micros',
+    ]);
+    expect(items.find((item) => item.key === 'ai.video_max_cents')).toMatchObject({
+      label: 'Teto por vídeo',
+      unit: 'centavos de dólar por vídeo',
+      min: 0,
+      max: 10_000,
+      integer: true,
+    });
+  });
+
+  it('INV-011 · a tabela sai vazia: nenhum teto tem valor, e a referência do pacote NUNCA vira o valor', async () => {
+    const { items } = await list();
+    expect(items.every((item) => item.value === null && item.updatedAt === null)).toBe(true);
+    // O número do pacote aparece só como referência a confirmar; o teto continua indefinido (e o que gasta, negado).
+    const byKey = Object.fromEntries(items.map((item) => [item.key, item]));
+    expect(byKey['ai.daily_cap_cents']).toMatchObject({ value: null, reference: 4000 });
+    expect(byKey['ai.video_max_cents']).toMatchObject({ value: null, reference: 600 });
+    expect(byKey['ai.cost_per_product_cap_micros']).toMatchObject({ value: null, reference: null });
+    expect(byKey['voice.daily_minutes_cap']).toMatchObject({ value: null, reference: null });
+  });
+
+  it('depois de o dono definir: o valor e o instante; zero continua zero (desliga), não vira "indefinido"', async () => {
+    expect((await put(45)).statusCode).toBe(200);
+    expect(
+      (await apiPut(t, '/api/limits/ai.video_max_cents', { value: 0 }, { cookie })).statusCode,
+    ).toBe(200);
+    const { items } = await list();
+    const byKey = Object.fromEntries(items.map((item) => [item.key, item]));
+    expect(byKey[KEY]).toMatchObject({ value: 45 });
+    expect(byKey[KEY]?.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(byKey['ai.video_max_cents']).toMatchObject({ value: 0, reference: 600 });
+    expect(byKey['ai.daily_cap_cents']).toMatchObject({ value: null });
+  });
+
+  it('sem os números do pacote, nenhuma referência', async () => {
+    const bare = await createTestApp({ db: t.db, extra: { limitReferences: {} } });
+    try {
+      const res = await get(bare, '/api/limits', cookie);
+      expect(LimitsResponse.parse(res.json()).items.every((item) => item.reference === null)).toBe(
+        true,
+      );
+    } finally {
+      await bare.close();
+    }
   });
 });

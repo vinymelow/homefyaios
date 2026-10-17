@@ -8,6 +8,7 @@ import {
   isLimitKey,
   LIMIT_DEFINITIONS,
   LIMIT_KEYS,
+  LimitsResponse,
   LimitSetRequest,
   LimitSetResponse,
 } from '../src';
@@ -90,5 +91,40 @@ describe('o evento limit.changed', () => {
   it('só o dono emite, e sobre um assunto `limit`', () => {
     expect(EVENTS['limit.changed'].actors).toEqual(['operator']);
     expect(EVENTS['limit.changed'].subjects).toEqual(['limit']);
+  });
+});
+
+describe('LimitsResponse (GET /api/limits)', () => {
+  const item = {
+    key: 'ai.video_max_cents',
+    label: 'Teto por vídeo',
+    unit: 'centavos de dólar por vídeo',
+    min: 0,
+    max: 10_000,
+    integer: true,
+    value: null,
+    updatedAt: null,
+    reference: 600,
+  };
+
+  it('um teto nunca definido tem valor nulo; a referência do pacote é outro campo e nunca o valor', () => {
+    const parsed = LimitsResponse.parse({ items: [item] });
+    expect(parsed.items[0]).toMatchObject({ value: null, reference: 600 });
+    expect(
+      LimitsResponse.parse({
+        items: [{ ...item, value: 0, updatedAt: '2026-10-17T10:00:00.000Z' }],
+      }).items[0]?.value,
+    ).toBe(0);
+  });
+
+  it('é estrito: campo a mais, valor em texto ou instante fora do formato são recusados', () => {
+    for (const bad of [
+      { ...item, extra: 1 },
+      { ...item, value: '600' },
+      { ...item, updatedAt: 'ontem' },
+      { ...item, reference: undefined },
+    ]) {
+      expect(LimitsResponse.safeParse({ items: [bad] }).success).toBe(false);
+    }
   });
 });

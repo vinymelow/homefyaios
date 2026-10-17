@@ -28,8 +28,9 @@ import {
 import { FAKE_OPERATOR_DIGITS } from './connectors/evolution/fake/server';
 import { parseFakeShopifyUrl } from './connectors/shopify/fake/remote';
 import { SHOP_DOMAIN_PATTERN, SHOPIFY_API_VERSION } from './connectors/shopify/version';
-import { assertBucketName } from './connectors/storage/endpoint';
+import { assertBucketName, parseMediaEndpoint } from './connectors/storage/endpoint';
 import { FAKE_R2_BUCKET } from './connectors/storage/fake/keys';
+import type { MediaReadConfig } from './connectors/storage/reader-access';
 import { parseFakeUltravoxUrl } from './connectors/ultravox/fake/remote';
 import { ULTRAVOX_API_ORIGIN } from './connectors/ultravox/version';
 import { DEFECT_KINDS, type DefectKind } from './connectors/video/fake/defects';
@@ -94,6 +95,11 @@ export interface ApiConfig {
   channels: ChannelsConfig;
   /** A voz do Jarvis (M4; ADR-040): a Ultravox, a duração da chamada, a janela da confirmação e o custo estimado. */
   voice: VoiceConfig;
+  /**
+   * O armazenamento dos vídeos visto da API (M5; ADR-041 ponto 6): só LEITURA, para o proxy `GET /api/creatives/:id/media`. `null` =
+   * `R2_ENDPOINT` não definido: o proxy responde 503 e o resto da API funciona (INV-011: sem armazenamento, sem vídeo na tela).
+   */
+  media: MediaReadConfig | null;
   logLevel: LogLevel;
 }
 
@@ -594,6 +600,83 @@ function readShopifyWebhooks(
   return { clientSecret, shopDomain: shopDomain ?? FAKE_SHOP_DOMAIN_DEFAULT };
 }
 
+/**
+ * O armazenamento dos vídeos na API (M5; ADR-041 ponto 6; G-106): `R2_ENDPOINT` e `R2_BUCKET`, e as chaves de LEITURA
+ * (`R2_ACCESS_KEY_READ`, `R2_SECRET_KEY_READ`). As de escrita não existem aqui (INV-001): `readEnvironment` derruba o boot se
+ * aparecerem. É tudo ou nada: sem `R2_ENDPOINT` o proxy do vídeo fica desligado (503) e o resto da API funciona; com ele, o que falta
+ * é listado. Com conectores falsos o endereço é do `fake-r2` e as chaves são as constantes da falsa (nunca as do ambiente).
+ */
+function readMediaRead(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  problems: string[],
+): MediaReadConfig | null {
+  const endpointRaw = base.get('R2_ENDPOINT');
+  const bucket = base.get('R2_BUCKET');
+  const accessKey = base.get('R2_ACCESS_KEY_READ');
+  const secretKey = base.get('R2_SECRET_KEY_READ');
+  const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
+  if (bucket !== undefined) {
+    try {
+      assertBucketName(bucket);
+    } catch {
+      problems.push(
+        'R2_BUCKET não é um nome de bucket válido (minúsculas, dígitos, ponto e hífen)',
+      );
+    }
+  }
+
+  if (!real) {
+    if (endpointRaw === undefined) return null;
+    try {
+      return {
+        mode: 'fake',
+        endpoint: parseMediaEndpoint(endpointRaw, 'fake').origin,
+        ...(bucket === undefined ? {} : { bucket }),
+      };
+    } catch {
+      problems.push(
+        'R2_ENDPOINT deve ser http://host:porta (o fake-r2), sem credencial, caminho ou parâmetros',
+      );
+      return null;
+    }
+  }
+
+  if (endpointRaw === undefined) {
+    if (bucket !== undefined || accessKey !== undefined || secretKey !== undefined) {
+      problems.push(
+        'R2_ENDPOINT é obrigatória quando o armazenamento dos vídeos está configurado (R2_BUCKET e as chaves de leitura)',
+      );
+    }
+    return null;
+  }
+  let endpoint = '';
+  try {
+    endpoint = parseMediaEndpoint(endpointRaw, 'real').origin;
+  } catch {
+    problems.push(
+      'R2_ENDPOINT deve ser https://<conta>.r2.cloudflarestorage.com, sem credencial, caminho ou parâmetros',
+    );
+  }
+  if (bucket === undefined)
+    problems.push('R2_BUCKET é obrigatória quando R2_ENDPOINT está definida');
+  const need = (name: string, value: string | undefined): string => {
+    if (value === undefined) {
+      problems.push(`${name} é obrigatória quando R2_ENDPOINT está definida (a API só lê o vídeo)`);
+      return '';
+    }
+    if (value.length < 8) problems.push(`${name} parece incompleta (menos de 8 caracteres)`);
+    return value;
+  };
+  return {
+    mode: 'real',
+    endpoint,
+    bucket: bucket ?? '',
+    accessKeyRead: need('R2_ACCESS_KEY_READ', accessKey),
+    secretKeyRead: need('R2_SECRET_KEY_READ', secretKey),
+  };
+}
+
 const HOSTNAME = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/;
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
@@ -742,6 +825,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
   const whatsapp = readWhatsappInbound(base, problems);
   const channels = readChannels(base, problems);
   const voice = readVoice(base, connectorsMode, problems);
+  const media = readMediaRead(base, connectorsMode, problems);
 
   if (problems.length > 0) throw new ConfigError(problems);
 
@@ -766,6 +850,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     whatsapp: Object.freeze(whatsapp),
     channels: Object.freeze(channels),
     voice: Object.freeze(voice),
+    media: media === null ? null : Object.freeze(media),
     logLevel,
   });
 }
@@ -1613,6 +1698,11 @@ export function describeConfig(config: ApiConfig): Record<string, unknown> {
       custoEstimadoPorMinuto: `${config.voice.costPerMinuteMicros} micro-dólares`,
       ultravoxFalsaDeRede: config.voice.fakeUrl !== null,
     },
+    // Nunca as chaves do R2: só o modo e o destino (INV-008).
+    armazenamentoDosVideos:
+      config.media === null
+        ? 'desligado (sem R2_ENDPOINT)'
+        : { modo: config.media.mode, destino: config.media.endpoint },
     logLevel: config.logLevel,
   };
 }
