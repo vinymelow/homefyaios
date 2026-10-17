@@ -24,12 +24,13 @@ describe('assinaturas', () => {
     expect(queuesOf(subs)).toEqual(['q.a', 'q.b']);
   });
 
-  it('os consumidores são o catálogo (M1), o orquestrador, o motor de políticas (M2), o executor (M3) e os canais do WhatsApp (M4); o M5 só acrescenta eventos ao orquestrador', () => {
+  it('os consumidores são o catálogo (M1), o orquestrador, o motor de políticas (M2), o executor (M3), os canais do WhatsApp (M4) e o motor de criativos (M5)', () => {
     expect(queuesOf(SUBSCRIPTIONS)).toEqual([
       'catalog.inventory.sync',
       'catalog.product.sync',
       'channels.inbound',
       'channels.outbound',
+      'creatives.advance',
       'executor.run',
       'orchestrator.events',
       'policy.evaluate',
@@ -66,6 +67,17 @@ describe('assinaturas', () => {
       'shopify.product.created',
       'shopify.product.updated',
     ]);
+  });
+
+  it('o motor de criativos (M5-g) escuta só o vídeo que o X5 guardou e o fim das tarefas de agente (que ele filtra pelo Auditor de vídeo)', () => {
+    const judge = (type: keyof typeof SUBSCRIPTIONS) =>
+      SUBSCRIPTIONS[type].some(
+        (s) => s.name === 'creatives-judge' && s.queue === 'creatives.advance',
+      );
+    const listening = Object.keys(SUBSCRIPTIONS).filter((t) =>
+      judge(t as keyof typeof SUBSCRIPTIONS),
+    );
+    expect(listening.sort()).toEqual(['agent.task.finished', 'creative.ready']);
   });
 
   it('o orquestrador recebe os eventos que andam uma execução; o motor de políticas, só as propostas novas', () => {

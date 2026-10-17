@@ -11,12 +11,14 @@
  * Ledger (INV-009), e toda linha pedida tem UMA proposta que a política decide antes de o executor tocar nela (INV-002).
  */
 import { readFileSync } from 'node:fs';
+import { CreativeAuditJob } from '@homefy/contracts/agents';
 import { uuidv7 } from '@homefy/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { a6 } from '../../src/agents/fake/a6';
 import { FakeAgentRunner } from '../../src/agents/runner.fake';
 import { loadCreativesConfig } from '../../src/creatives/config';
 import { createCreativeEngines } from '../../src/creatives/engines';
+import { CreativeJudge } from '../../src/creatives/judge';
 import { loadVideoProviders, parseVideoProviders } from '../../src/creatives/video-providers';
 import { knowledgePath } from '../../src/lib/resources';
 import { emit } from '../../src/ledger/emit';
@@ -710,5 +712,81 @@ describe('o início automático depois de publicar (G-107) e os eventos que acor
     });
     await rig.orchestrator.handleEvent(await loadEvent(rig.pool, sent.id));
     expect((await creativesOf(rig, runId))[0]?.status).toBe('cancelled');
+  });
+});
+
+describe('com o motor de criativos de verdade (M5-g): da geração à revisão do dono', () => {
+  it('o X5 guarda, o motor checa, o Auditor julga e a amostragem decide: os 13 bons chegam ao dono, os 2 com defeito caem nas checagens, e o dono fecha o produto em AD_TEST_READY', async () => {
+    const { runId, productId } = await toProduce();
+    await decideAll(runId);
+    const rows = await creativesOf(rig, runId);
+    // A bancada é compartilhada: os vídeos aprovados pelos testes anteriores já contam na categoria. Aqui o assunto é o fluxo, então
+    // TODOS os que o Auditor passa vão ao dono (a regra dos 20 primeiros vale para a categoria inteira; a conta está em review.test.ts).
+    const judger = new CreativeJudge({
+      pool: rig.pool,
+      jobs: rig.queue,
+      config: { ...config, sampling: { ...config.sampling, first_per_category: 1000 } },
+      providers: loadVideoProviders(),
+    });
+
+    // O que o X5 guardaria: dois vídeos com defeito (um deitado, um com o produto errado) e treze bons.
+    await generate(rig, (rows[0] as { id: string }).id, { media: { width: 1920, height: 1080 } });
+    await generate(rig, (rows[1] as { id: string }).id, {
+      visual: { inspector: 'fake-manifest', product: 'mismatch', text: 'legible', brands: 'none' },
+    });
+    for (const row of rows.slice(2)) await generate(rig, row.id);
+
+    // As checagens: dois rejeitados (sem gastar o Auditor), treze seguem.
+    for (const row of rows) await judger.advance(row.id);
+    expect((await creativesOf(rig, runId)).map((r) => r.status)).toEqual([
+      'rejected',
+      'rejected',
+      ...Array.from({ length: 13 }, () => 'checked'),
+    ]);
+
+    // O Auditor (A5 em modo falso, no runtime de verdade) julga os treze; o motor aplica cada veredicto.
+    const correlationId = (await runOf(rig, runId)).correlation_id;
+    for (const row of rows.slice(2)) {
+      await p.runtime.auditCreative(
+        CreativeAuditJob.parse({ creativeId: row.id, productId, correlationId }),
+      );
+      await judger.advance(row.id);
+    }
+    const after = await creativesOf(rig, runId);
+    // Todos os que o Auditor passa vão ao dono.
+    expect(after.slice(2).every((r) => r.status === 'in_review')).toBe(true);
+    expect(await eventsOf(rig, 'creative.audited', after[2]?.id)).toHaveLength(1);
+
+    // O que o motor de verdade emite acorda a execução: a produção termina e a revisão passa a esperar o dono.
+    await rig.orchestrator.advance(runId);
+    expect(await stepSummary(runId)).toEqual([
+      'brief#1:succeeded',
+      'script_audit#1:succeeded',
+      'produce#1:succeeded',
+      'review#1:waiting',
+    ]);
+    expect((await stepsOf(rig, runId))[2]?.outcome?.message).toBe(
+      '15 de 15 vídeos foram gerados; 2 reprovados nas checagens ou pelo Auditor.',
+    );
+    expect(await stageOf(rig, productId)).toBe('CREATIVE_REVIEW');
+
+    // O dono aprova os treze (a tela do T-510 fará isto); o último fecha o passo e o produto vai a AD_TEST_READY.
+    for (const row of after.slice(2)) {
+      await ownerApproves(rig, row.id);
+      const sent = await emit(rig.api, {
+        type: 'creative.reviewed',
+        subject: { type: 'creative', id: row.id },
+        actor: 'operator',
+        payload: {
+          decision: 'approved',
+          via: 'owner',
+          reasons: [],
+          requiredReason: 'first_in_category',
+        },
+      });
+      await rig.orchestrator.handleEvent(await loadEvent(rig.pool, sent.id));
+    }
+    expect((await runOf(rig, runId)).state).toBe('done');
+    expect(await stageOf(rig, productId)).toBe('AD_TEST_READY');
   });
 });

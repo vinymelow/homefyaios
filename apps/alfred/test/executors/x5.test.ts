@@ -11,6 +11,10 @@
 import { createHash } from 'node:crypto';
 import { raiseKillswitch } from '@homefy/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  UnavailableFrameInspector,
+  type FrameInspector,
+} from '../../src/creatives/frame-inspector';
 import { probeMp4 } from '../../src/creatives/mp4';
 import {
   COST_MICROS,
@@ -176,6 +180,70 @@ describe('o laço do X5 com o provedor falso', () => {
     const media = creative.media as { width: number; height: number };
     expect(media.width).toBeGreaterThan(media.height);
     expect(await t.costs(s.creativeId)).toHaveLength(1);
+  });
+
+  it('o inspetor de quadros olha o arquivo com os bytes na mão e o X5 só GUARDA o que ele viu, sem julgar (M5-g)', async () => {
+    const clean = await t.allowed();
+    expect(await t.finish(clean.proposalId)).toMatchObject({ kind: 'succeeded' });
+    expect((await t.creative(clean.creativeId)).visual).toEqual({
+      inspector: 'fake-manifest',
+      product: 'match',
+      text: 'legible',
+      brands: 'none',
+    });
+
+    // Um defeito do que o vídeo "mostra" não impede o X5 de guardar: o custo já foi gasto, e quem reprova é o motor de criativos.
+    t.server.configure({ nextDefects: ['wrong_product'] });
+    const wrong = await t.allowed();
+    expect(await t.finish(wrong.proposalId)).toMatchObject({ kind: 'succeeded' });
+    const stored = await t.creative(wrong.creativeId);
+    expect(stored.status).toBe('generated');
+    expect(stored.visual).toMatchObject({ inspector: 'fake-manifest', product: 'mismatch' });
+
+    t.server.configure({ nextDefects: ['garbled_text'] });
+    const garbled = await t.allowed();
+    expect(await t.finish(garbled.proposalId)).toMatchObject({ kind: 'succeeded' });
+    expect((await t.creative(garbled.creativeId)).visual).toMatchObject({ text: 'garbled' });
+
+    t.server.configure({ nextDefects: ['brand_visible'] });
+    const branded = await t.allowed();
+    expect(await t.finish(branded.proposalId)).toMatchObject({ kind: 'succeeded' });
+    expect((await t.creative(branded.creativeId)).visual).toMatchObject({ brands: 'visible' });
+  });
+
+  it('sem inspetor de verdade (o padrão fora do modo falso) ninguém viu os quadros: tudo `unknown`, e o vídeo vai ao dono', async () => {
+    const s = await t.allowed();
+    const x5 = t.executor({ inspector: new UnavailableFrameInspector() });
+    expect(await t.finish(s.proposalId, x5)).toMatchObject({ kind: 'succeeded' });
+    expect((await t.creative(s.creativeId)).visual).toEqual({
+      inspector: 'none',
+      product: 'unknown',
+      text: 'unknown',
+      brands: 'unknown',
+    });
+  });
+
+  it('um inspetor que quebra não perde o vídeo (o custo já foi gasto): ele segue guardado, sem resposta visual', async () => {
+    const s = await t.allowed();
+    const broken: FrameInspector = {
+      id: 'fake-manifest',
+      inspect: () => Promise.reject(new Error('o modelo de visão caiu')),
+    };
+    const x5 = t.executor({ inspector: broken });
+    expect(await t.finish(s.proposalId, x5)).toMatchObject({ kind: 'succeeded' });
+    const creative = await t.creative(s.creativeId);
+    expect(creative.status).toBe('generated');
+    expect(creative.visual).toEqual({
+      inspector: 'fake-manifest',
+      product: 'unknown',
+      text: 'unknown',
+      brands: 'unknown',
+    });
+    expect(
+      t.log.entries.some(
+        (e) => e.level === 'warn' && /inspetor de quadros falhou/.test(e.msg ?? ''),
+      ),
+    ).toBe(true);
   });
 
   it('nada do que o provedor diz vai para a frase do dono: só o motivo estável e a frase do próprio Alfred', async () => {

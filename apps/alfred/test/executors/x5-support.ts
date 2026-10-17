@@ -12,7 +12,11 @@ import {
   VideoProviderError,
   type VideoProviderErrorReason,
 } from '../../src/connectors/video/errors';
-import { FakeVideoProvider, type FakeVideoServer } from '../../src/connectors/video/fake';
+import {
+  FakeFrameInspector,
+  FakeVideoProvider,
+  type FakeVideoServer,
+} from '../../src/connectors/video/fake';
 import type { VideoProvider } from '../../src/connectors/video/types';
 import { DEFAULT_X5_SETTINGS, type X5Settings } from '../../src/executors/config';
 import { X5Executor, type X5Options, type X5Outcome } from '../../src/executors/x5';
@@ -46,6 +50,7 @@ export interface CreativeView {
   media_bytes: number | null;
   media_type: string | null;
   media: Record<string, unknown> | null;
+  visual: Record<string, unknown> | null;
   submit_started_at: Date | null;
   submitted_at: Date | null;
   generated_at: Date | null;
@@ -126,6 +131,7 @@ export async function createX5Bench(
       provider,
       catalog: rig.catalog,
       media,
+      inspector: new FakeFrameInspector(),
       policy: rig.policy,
       settings,
       logger: log,
@@ -157,7 +163,7 @@ export async function createX5Bench(
     async creative(id) {
       const { rows } = await admin.query<CreativeView>(
         `SELECT status, provider_state, provider_job_id, resumes, failure_code, failure_message,
-                cost_usd_micros::float8 AS cost, media_uri, media_sha256, media_bytes::float8 AS media_bytes, media_type, media,
+                cost_usd_micros::float8 AS cost, media_uri, media_sha256, media_bytes::float8 AS media_bytes, media_type, media, visual,
                 submit_started_at, submitted_at, generated_at
            FROM creatives WHERE id = $1`,
         [id],

@@ -8,6 +8,7 @@ import { z } from 'zod';
 import {
   AGENT_OUTPUTS,
   AgentJob,
+  CreativeAuditJob,
   AuditVerdict,
   CopyDoc,
   EvidencePack,
@@ -421,5 +422,27 @@ describe('AgentJob: o que o orquestrador entrega ao runtime de agentes', () => {
     expect(() =>
       AgentJob.parse({ ...job, inputs: [{ ...job.inputs[0], kind: 'video' }] }),
     ).toThrow();
+  });
+});
+
+describe('CreativeAuditJob: a auditoria de UM vídeo (A5 sem passo de playbook; M5)', () => {
+  const job = {
+    creativeId: '0197a5c0-0000-7000-8000-0000000000c1',
+    productId: '0197a5c0-0000-7000-8000-0000000000a3',
+    correlationId: '0197a5c0-0000-7000-8000-0000000000a4',
+  };
+
+  it('leva só ids: o runtime lê o resto do banco', () => {
+    expect(CreativeAuditJob.parse(job)).toEqual(job);
+  });
+
+  it('é estrito: campo extra (nada do provedor, nenhuma credencial) e campo faltando são recusados (INV-004)', () => {
+    expect(() =>
+      CreativeAuditJob.parse({ ...job, mediaUrl: 'https://cdn.example/x.mp4' }),
+    ).toThrow();
+    expect(() => CreativeAuditJob.parse({ ...job, token: 'segredo' })).toThrow();
+    const { productId: _omit, ...missing } = job;
+    expect(() => CreativeAuditJob.parse(missing)).toThrow();
+    expect(() => CreativeAuditJob.parse({ ...job, creativeId: 'não-é-uuid' })).toThrow();
   });
 });

@@ -72,6 +72,14 @@ export const CreativesConfig = strict({
     }),
     audio: strict({ required_when_voice: z.boolean() }),
   }),
+  /** O Auditor de cada vídeo: com que pausas tenta de novo, por quanto tempo as tentativas contam e quando uma tarefa parada conta como morta (G-131). */
+  audit: strict({
+    /** A pausa antes de cada nova tentativa depois de uma que falhou; as tentativas são a primeira mais uma por pausa. */
+    retry_after_seconds: z.array(z.number().int().min(0).max(86_400)).max(9),
+    /** Só as tentativas desta janela contam para o limite: passada ela, o Alfred tenta de novo sozinho. */
+    window_hours: z.number().int().min(1).max(168),
+    stale_after_minutes: z.number().int().min(1).max(240),
+  }),
   /** Quem revisa o quê (G-109). */
   sampling: strict({
     first_per_category: z.number().int().min(0).max(1000),

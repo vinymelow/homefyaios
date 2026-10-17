@@ -121,18 +121,58 @@ export async function creativesOf(rig: Rig, runId: string): Promise<CreativeRow[
   return rows;
 }
 
-/** `requested → generating → generated`: o arquivo existe e o custo foi contado (as colunas que o X5 grava). */
-export async function generate(rig: Rig, id: string): Promise<void> {
+/**
+ * `requested → generating → generated`: o arquivo existe e o custo foi contado (as colunas que o X5 grava). O vídeo dura o que o roteiro
+ * pediu, é vertical, tem áudio e o inspetor falso o achou limpo; `patch` troca o que o teste quer estragar.
+ */
+export async function generate(
+  rig: Rig,
+  id: string,
+  patch: {
+    media?: Record<string, unknown>;
+    visual?: Record<string, unknown> | null;
+    bytes?: number;
+  } = {},
+): Promise<void> {
   await rig.admin.query(
     `UPDATE creatives SET status = 'generating', provider_state = 'submitted', provider_job_id = $2,
             submit_started_at = now(), submitted_at = now() WHERE id = $1`,
     [id, `job-${id}`],
   );
+  const { rows } = await rig.admin.query<{ length_s: number }>(
+    `SELECT (script -> 'video_brief' ->> 'length_s')::int AS length_s FROM creatives WHERE id = $1`,
+    [id],
+  );
+  const probe = {
+    container: 'mp4',
+    brand: 'isom',
+    durationMs: (rows[0]?.length_s ?? 10) * 1000,
+    width: 1080,
+    height: 1920,
+    rotation: 0,
+    videoCodec: 'avc1',
+    audioCodec: 'mp4a',
+    hasAudio: true,
+    fragmented: false,
+    bytes: patch.bytes ?? 123_456,
+    ...patch.media,
+  };
+  const visual =
+    patch.visual === undefined
+      ? { inspector: 'fake-manifest', product: 'match', text: 'legible', brands: 'none' }
+      : patch.visual;
   await rig.admin.query(
     `UPDATE creatives SET status = 'generated', provider_state = 'succeeded', generated_at = now(), cost_usd_micros = 840000,
-            media_uri = $2, media_sha256 = $3, media_bytes = 123456, media_type = 'video/mp4',
-            media = '{"container":"mp4","width":1080,"height":1920,"durationMs":10000}'::jsonb WHERE id = $1`,
-    [id, `r2:creatives/test/${id}.mp4`, 'a'.repeat(64)],
+            media_uri = $2, media_sha256 = $3, media_bytes = $4, media_type = 'video/mp4', media = $5::jsonb, visual = $6::jsonb
+      WHERE id = $1`,
+    [
+      id,
+      `r2:creatives/test/${id}.mp4`,
+      'a'.repeat(64),
+      patch.bytes ?? 123_456,
+      JSON.stringify(probe),
+      visual === null ? null : JSON.stringify(visual),
+    ],
   );
 }
 

@@ -3,10 +3,12 @@
  * Cada milestone registra os seus consumidores aqui: no M0 não havia nenhum; o M1 acrescenta o sincronizador de catálogo; o
  * M2, o orquestrador (anda as execuções) e o motor de políticas (avalia as propostas); o M3, o executor (escreve o que foi
  * liberado, ADR-036) e o orquestrador também escuta o que o executor faz; o M4, os canais com o dono (ADR-039); o M5, o orquestrador
- * também escuta o pedido de criativos e o que acontece com cada vídeo (ADR-041).
+ * também escuta o pedido de criativos e o que acontece com cada vídeo, e o motor de criativos checa e manda auditar o vídeo que o X5
+ * guardou e aplica o veredicto do Auditor (ADR-041).
  */
 import { EVENT_TYPES, type EventType } from '@homefy/contracts';
 import { CHANNEL_QUEUES } from '../channels/queues';
+import { CREATIVE_QUEUES } from '../creatives/queues';
 import { EXECUTOR_QUEUES } from '../executors/queues';
 import { CATALOG_QUEUES } from '../jobs/catalog/queues';
 import { ORCHESTRATOR_QUEUES } from '../orchestrator/queues';
@@ -43,6 +45,7 @@ const inventorySync: Subscriber = {
 const orchestrator: Subscriber = { name: 'orchestrator', queue: ORCHESTRATOR_QUEUES.events };
 const policy: Subscriber = { name: 'policy-evaluate', queue: ORCHESTRATOR_QUEUES.policy };
 const executor: Subscriber = { name: 'executor-run', queue: EXECUTOR_QUEUES.run };
+const creativesJudge: Subscriber = { name: 'creatives-judge', queue: CREATIVE_QUEUES.advance };
 const channelsInbound: Subscriber = { name: 'channels-inbound', queue: CHANNEL_QUEUES.inbound };
 const channelsOutbound: Subscriber = { name: 'channels-outbound', queue: CHANNEL_QUEUES.outbound };
 
@@ -55,7 +58,7 @@ export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   // decide, quando o dono decide (ou deixa expirar) e quando manda cancelar ou repetir. Cada handler relê o estado: o evento
   // só diz ONDE olhar.
   'product.submitted': [orchestrator],
-  'agent.task.finished': [orchestrator],
+  'agent.task.finished': [orchestrator, creativesJudge],
   'policy.decided': [orchestrator, executor],
   'approval.decided': [orchestrator, executor, channelsOutbound],
   'approval.expired': [orchestrator, channelsOutbound],
@@ -79,10 +82,11 @@ export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   'health.recovered': [channelsOutbound],
   // M5: o pedido de criativos abre a execução de `PLB-CREATIVE-001` (ADR-041 ponto 1), e tudo o que acontece com um vídeo acorda a
   // execução que o pediu: o motor do passo relê as linhas de `creatives` e diz se terminou. `page.published` só faz algo com
-  // `autostart_after_publish` ligado (G-107). O motor de checagens e o Auditor de cada vídeo chegam com o T-509.
+  // `autostart_after_publish` ligado (G-107). O motor de criativos (T-509) escuta `creative.ready` (checa o vídeo) e o fim da tarefa do
+  // Auditor (aplica o veredicto); o `agent.task.finished` de um agente que não é o Auditor de um vídeo passa sem efeito.
   'creatives.requested': [orchestrator],
   'page.published': [orchestrator],
-  'creative.ready': [orchestrator],
+  'creative.ready': [orchestrator, creativesJudge],
   'creative.checked': [orchestrator],
   'creative.audited': [orchestrator],
   'creative.reviewed': [orchestrator],

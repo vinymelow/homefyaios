@@ -14,10 +14,12 @@ import { FakeAgentRunner } from './agents/runner.fake';
 import type { AgentRunner } from './agents/runner';
 import { loadSdk, SdkAgentRunner } from './agents/runner.sdk';
 import { AgentRuntime } from './agents/runtime';
+import { registerCreativeAuditWorker } from './agents/audit-worker';
 import { registerAgentWorker } from './agents/worker';
 import { FixturePageFetcher } from './agents/web/fixture-fetcher';
 import { HttpPageFetcher, type PageFetcher } from './agents/web/fetch';
 import { ConfigError, loadAgentsConfig } from './config';
+import { CREATIVE_QUEUES } from './creatives/queues';
 import { loadVideoProviders } from './creatives/video-providers';
 import { createLogger } from './lib/log';
 import { PgBossQueue } from './lib/queue';
@@ -61,7 +63,7 @@ async function main(): Promise<void> {
 
   const queue = new PgBossQueue({ pool, logger });
   await queue.start();
-  await queue.assertQueues([ORCHESTRATOR_QUEUES.agents]);
+  await queue.assertQueues([ORCHESTRATOR_QUEUES.agents, CREATIVE_QUEUES.audit]);
 
   let runner: AgentRunner;
   let fetcher: PageFetcher;
@@ -88,6 +90,8 @@ async function main(): Promise<void> {
     videoProviders: loadVideoProviders(),
   });
   await registerAgentWorker({ jobs: queue, db: pool, runtime, logger });
+  // M5-g (ADR-041 ponto 8): a auditoria de cada vídeo gerado, uma tarefa do A5 por vídeo, sem passo de playbook.
+  await registerCreativeAuditWorker({ jobs: queue, db: pool, runtime, logger });
 
   logger.info(
     {

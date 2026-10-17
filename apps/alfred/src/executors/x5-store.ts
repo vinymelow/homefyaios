@@ -14,6 +14,7 @@ import {
 } from '@homefy/contracts';
 import { uuidv7 } from '@homefy/core';
 import { withTransaction, type Pool, type Queryable } from '@homefy/db';
+import type { VisualFindings } from '../creatives/frame-inspector';
 import { lockVideoBudget } from '../policy/video-facts';
 
 export type ProviderState = 'none' | 'submitting' | 'submitted' | 'succeeded' | 'failed';
@@ -252,11 +253,13 @@ export async function markGenerated(
     bytes: number;
     mediaType: string;
     media: Record<string, unknown>;
+    /** O que o inspetor de quadros viu (ou `unknown`): o motor de criativos o julga depois, sem tocar no arquivo. */
+    visual: VisualFindings;
   },
 ): Promise<boolean> {
   const done = await tx.query(
     `UPDATE creatives SET status = 'generated', media_uri = $2, media_sha256 = $3, media_bytes = $4, media_type = $5,
-            media = $6::jsonb, generated_at = now()
+            media = $6::jsonb, visual = $7::jsonb, generated_at = now()
       WHERE id = $1 AND status = 'generating' AND provider_state = 'succeeded' AND cost_usd_micros IS NOT NULL`,
     [
       input.creativeId,
@@ -265,6 +268,7 @@ export async function markGenerated(
       input.bytes,
       input.mediaType,
       JSON.stringify(input.media),
+      JSON.stringify(input.visual),
     ],
   );
   return done.rowCount === 1;

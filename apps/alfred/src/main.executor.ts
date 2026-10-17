@@ -19,7 +19,7 @@ import { createExecutorEvolution } from './connectors/evolution/writer-access';
 import { createExecutorShopify } from './connectors/shopify/writer-access';
 import { createExecutorMedia } from './connectors/storage/writer-access';
 import { loadVideoProviders } from './creatives/video-providers';
-import { createExecutorVideo } from './connectors/video/writer-access';
+import { createExecutorInspector, createExecutorVideo } from './connectors/video/writer-access';
 import { loadExecutorConfig } from './executors/config';
 import { EXECUTOR_QUEUES } from './executors/queues';
 import { ExecutorSweeper } from './executors/sweeper';
@@ -110,6 +110,7 @@ async function main(): Promise<void> {
     provider: video,
     catalog: videoProviders,
     media,
+    inspector: createExecutorInspector(config.video),
     policy,
     settings: config.x5,
     ownerTimeZone: config.timeZones.operator,

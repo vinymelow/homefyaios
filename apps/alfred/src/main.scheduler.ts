@@ -5,7 +5,8 @@
  *  - (M1) SINCRONIZA o catálogo da Shopify: a carga inicial, os webhooks de produto e de estoque e a reconciliação
  *    noturna, com o token de LEITURA. Nunca recebe uma variável terminada em `_WRITE` (INV-001);
  *  - (M2) ORQUESTRA o Product Engine (ADR-033): anda as execuções dos playbooks, sem LLM e sem token externo; (M5) inclui os motores
- *    determinísticos do fluxo de criativos (ADR-041), que gravam os vídeos e as propostas na transação do passo;
+ *    determinísticos do fluxo de criativos (ADR-041), que gravam os vídeos e as propostas na transação do passo, e o motor que
+ *    checa e manda auditar cada vídeo gerado;
  *  - (M4) MARCA a hora dos briefings do dono (08:30 e 20:00 no fuso dele): só enfileira `channels.briefing`; quem compõe e grava na
  *    caixa de saída é o `alfred-api` (ADR-039, G-76). O scheduler não ganha privilégio nenhum sobre as mensagens.
  * Conecta como `scheduler_rw`, que escreve só as colunas de espelho do catálogo, as execuções e o estágio do produto.
@@ -17,6 +18,9 @@ import { ConfigError, loadSchedulerConfig } from './config';
 import { createShopifyReaderFor } from './connectors/shopify';
 import { loadCreativesConfig } from './creatives/config';
 import { createCreativeEngines } from './creatives/engines';
+import { CreativeJudge } from './creatives/judge';
+import { CreativeSweeper } from './creatives/sweeper';
+import { registerCreativeJudgeWorker } from './creatives/worker';
 import { loadVideoProviders } from './creatives/video-providers';
 import { ensureInitialSync } from './jobs/catalog/boot';
 import { CATALOG_QUEUES } from './jobs/catalog/queues';
@@ -121,6 +125,18 @@ async function main(): Promise<void> {
   });
   await orchestrator.register(); // grava a versão (hash) de cada playbook: execução antiga segue com o dela
   await registerOrchestratorWorkers({ jobs: queue, db: pool, orchestrator, logger });
+  // O motor de criativos (M5-g): checa o vídeo que o X5 guardou, pede o Auditor e aplica o veredicto e a amostragem. Sem modelo e sem
+  // credencial: o Auditor é uma tarefa do `alfred-agents`, que o motor só enfileira e cujo resultado só lê.
+  const creativeJudge = new CreativeJudge({
+    pool,
+    jobs: queue,
+    config: creativesConfig,
+    providers: loadVideoProviders(),
+    logger,
+  });
+  await registerCreativeJudgeWorker({ jobs: queue, db: pool, judge: creativeJudge, logger });
+  const creativeSweeper = new CreativeSweeper({ judge: creativeJudge, logger });
+  creativeSweeper.start();
   const sweeper = new Sweeper({
     orchestrator,
     intervalMs: config.orchestrator.sweepIntervalSeconds * 1000,
@@ -162,6 +178,7 @@ async function main(): Promise<void> {
 
   shutdown.arm(async () => {
     await heartbeat?.stop();
+    await creativeSweeper.stop();
     await sweeper.stop();
     await daily.stop();
     await dispatcher.stop();

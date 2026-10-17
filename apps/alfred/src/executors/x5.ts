@@ -53,7 +53,13 @@ import type { VideoJob, VideoProvider } from '../connectors/video/types';
 import { isMediaKey, mediaKey, sha256Hex } from '../connectors/storage/key';
 import { isMediaStoreError } from '../connectors/storage/errors';
 import type { MediaWriter } from '../connectors/storage/types';
-import { Mp4Error, probeMp4 } from '../creatives/mp4';
+import {
+  UnavailableFrameInspector,
+  unknownFindings,
+  type FrameInspector,
+  type VisualFindings,
+} from '../creatives/frame-inspector';
+import { Mp4Error, probeMp4, type Mp4Info } from '../creatives/mp4';
 import { emit } from '../ledger/emit';
 import { noopLogger, type Logger } from '../lib/logger';
 import { loadSnapshot, type StoredProposal } from '../policy/facts';
@@ -126,6 +132,11 @@ export interface X5Options {
   catalog: VideoProviderCatalog;
   /** O armazenamento do vídeo, com a credencial de ESCRITA (só este processo a tem, INV-001); `null` quando não há provedor. */
   media: MediaWriter | null;
+  /**
+   * Quem olha o que o vídeo mostra, com os bytes na mão (M5, ADR-041 ponto 7): o falso lê o manifesto do provedor falso; sem inspetor
+   * de verdade (portão do dono), o padrão não vê nada e o vídeo vai ao dono. O motor de criativos JULGA o resultado; o X5 não.
+   */
+  inspector?: FrameInspector;
   policy: PolicyConfig;
   settings: X5Settings;
   logger?: Logger;
@@ -196,6 +207,7 @@ export class X5Executor {
   readonly #provider: VideoProvider | null;
   readonly #catalog: VideoProviderCatalog;
   readonly #media: MediaWriter | null;
+  readonly #inspector: FrameInspector;
   readonly #policy: PolicyConfig;
   readonly #settings: X5Settings;
   readonly #log: Logger;
@@ -209,6 +221,7 @@ export class X5Executor {
     this.#provider = options.provider;
     this.#catalog = options.catalog;
     this.#media = options.media;
+    this.#inspector = options.inspector ?? new UnavailableFrameInspector();
     this.#policy = options.policy;
     this.#settings = options.settings;
     this.#log = options.logger ?? noopLogger;
@@ -761,6 +774,22 @@ export class X5Executor {
     }
   }
 
+  /**
+   * O que o vídeo mostra. O custo já está no livro e o arquivo é bom: um inspetor com defeito não perde o vídeo, só o deixa SEM
+   * resposta visual, e sem resposta o vídeo vai ao dono (INV-011).
+   */
+  async #inspect(bytes: Uint8Array, info: Mp4Info): Promise<VisualFindings> {
+    try {
+      return await this.#inspector.inspect({ bytes, probe: info });
+    } catch (error) {
+      this.#log.warn(
+        { err: error, inspector: this.#inspector.id },
+        'o inspetor de quadros falhou; o vídeo segue sem resposta visual',
+      );
+      return unknownFindings(this.#inspector.id);
+    }
+  }
+
   /** Baixa, confere, guarda e conclui. O custo já está no livro; um erro aqui não o apaga. */
   async #collect(ctx: Ctx, creative: CreativeRow): Promise<X5Outcome> {
     const provider = this.#provider as VideoProvider;
@@ -849,6 +878,7 @@ export class X5Executor {
     }
 
     const probe = { ...info, sha256 };
+    const visual = await this.#inspect(bytes, info);
     const costUsdMicros = creative.costUsdMicros as number;
     const { proposal, action, cause } = ctx;
     await finishSucceeded(this.#pool, {
@@ -870,6 +900,7 @@ export class X5Executor {
           bytes: bytes.byteLength,
           mediaType: 'video/mp4',
           media: probe,
+          visual,
         });
         if (!moved) throw new Error(`o vídeo ${creative.id} não está mais em geração`);
         await emit(tx, {

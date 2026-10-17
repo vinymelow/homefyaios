@@ -116,6 +116,9 @@ invariants:
       - { kind: test, path: apps/alfred/test/http/messages.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/executors/x5-provider.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/agents/creative-agents.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/creatives/checks.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/creatives/frame-inspector.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/creatives/audit.test.ts, milestone: M5, status: present }
 
   - id: INV-005
     title: Saída de agente e payload de evento são JSON validado por schema
@@ -196,6 +199,7 @@ invariants:
       - { kind: db, path: packages/db/test/creatives.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/executors/x5.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/orchestrator/creatives-run.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/creatives/judge.test.ts, milestone: M5, status: present }
 
   - id: INV-010
     title: Dinheiro é inteiro em centavos; tempo é UTC e só vira fuso na borda
@@ -264,6 +268,10 @@ invariants:
       - { kind: test, path: apps/alfred/test/http/creatives.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/creatives/preflight.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/creatives/config.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/creatives/checks.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/creatives/review.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/creatives/judge.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/creatives/frame-inspector.test.ts, milestone: M5, status: present }
 
   - id: INV-012
     title: Testes de banco usam Postgres real
@@ -274,6 +282,7 @@ invariants:
     mechanisms:
       - { kind: lint, path: eslint.config.js, milestone: M0, status: present }
       - { kind: test, path: packages/db/test/harness.test.ts, milestone: M0, status: present }
+      - { kind: test, path: apps/alfred/test/creatives/review-history.test.ts, milestone: M5, status: present }
 
   - id: INV-013
     title: Desenvolvimento e testes nunca tocam plataformas reais
@@ -298,6 +307,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/boot-fake-video.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/boot-fake-r2.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/http/creatives.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/creatives/frame-inspector.test.ts, milestone: M5, status: present }
 
   - id: INV-014
     title: O kill switch nível 3 congela todo processamento
@@ -384,6 +394,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/audit/corpus.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/agents/output-validation.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/agents/creative-agents.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/creatives/audit.test.ts, milestone: M5, status: present }
 
   - id: INV-020
     title: Frase de copy sem fato não existe

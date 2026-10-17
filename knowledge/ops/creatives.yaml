@@ -41,13 +41,23 @@ checks:
   # CK-DURATION: inside the provider's minimum and maximum, and close to the length the brief asked for.
   duration:
     tolerance_seconds: 1.5
-  # CK-SIZE: a file outside this range is not a usable clip.
+  # CK-SIZE: a file outside this range is not a usable clip. The floor only catches empty or truncated files (the fake provider's sample
+  # clip is about 16 KB; a real 5 s clip is hundreds of KB); the ceiling is what the executor is willing to download (X5_MAX_VIDEO_BYTES).
   size:
-    min_bytes: 50000
+    min_bytes: 10000
     max_bytes: 104857600
   # CK-AUDIO: an audio track when the brief asks for a voice.
   audio:
     required_when_voice: true
+
+# The Auditor (A5) judges each finished video once, as its own task (ADR-041 point 8). A failed attempt (model error, invalid output,
+# budget) is tried again after the pauses below, a bounded number of times: the first attempt plus one per pause. A longer outage
+# than the pauses cover leaves the video waiting in "checked" and tells the owner (once a day); attempts older than the window stop
+# counting, so the Alfred tries again the next day by itself without spending in a loop (G-131).
+audit:
+  retry_after_seconds: [120, 600, 1800, 3600] # pause before each retry after a failed attempt (4 retries = 5 attempts)
+  window_hours: 24 # only attempts this recent count toward the limit
+  stale_after_minutes: 20 # a task still "running" after this long is counted as dead
 
 # Who reviews what (G-109): a pure function of the creative, the history and these numbers (creatives/review.ts, T-509).
 sampling:

@@ -5,11 +5,17 @@
  *  - o A5 do modo falso É este resultado;
  *  - o runtime roda a mesma função sobre o veredicto de QUALQUER A5 e junta o que o modelo deixou passar (rede de segurança:
  *    um modelo distraído não derruba um bloqueio que o código enxerga).
- * A tarefa do A5 é sobre o roteiro quando o passo entregou um `creative_brief` (`isScriptAudit`); senão, é sobre a página.
+ * A tarefa do A5 é sobre UM vídeo quando traz o id dele (`creativeId`, M5-g), sobre o roteiro quando o passo entregou um
+ * `creative_brief` (`isScriptAudit`); senão, é sobre a página.
  */
 import type { AuditVerdict } from '@homefy/contracts/agents';
 import { auditPage } from '../../audit/auditor';
 import { auditBrief } from '../../audit/brief';
+import {
+  auditCreativeVideo,
+  loadCreativeAuditInput,
+  type CreativeAuditInputResult,
+} from '../../audit/creative';
 import {
   loadAuditInput,
   loadBriefAuditInput,
@@ -21,7 +27,7 @@ import { isScriptAudit } from '../task-input';
 import { defineTool, untrusted } from './base';
 import type { ToolContext } from './context';
 
-export type { AuditInputResult, BriefAuditInputResult };
+export type { AuditInputResult, BriefAuditInputResult, CreativeAuditInputResult };
 
 /** A entrada da auditoria desta tarefa: a versão EXATA do HTML (e da copy) que o orquestrador entregou. */
 export function buildAuditInput(ctx: ToolContext): Promise<AuditInputResult> {
@@ -46,8 +52,26 @@ export function buildBriefAuditInput(ctx: ToolContext): Promise<BriefAuditInputR
   });
 }
 
-/** O veredicto determinístico do que o passo deve auditar (a página, ou o roteiro), ou `null` se ainda não há o que auditar. */
+/** A entrada da auditoria de UM vídeo: o roteiro DELE, com as regras e os fatos de agora. */
+export function buildCreativeAuditInput(
+  ctx: ToolContext,
+  creativeId: string,
+): Promise<CreativeAuditInputResult> {
+  return loadCreativeAuditInput(ctx.db, {
+    productId: ctx.productId,
+    creativeId,
+    supplierFallback: ctx.intake.supplier,
+    now: ctx.now(),
+    root: ctx.root,
+  });
+}
+
+/** O veredicto determinístico do que o passo deve auditar (a página, o roteiro do brief ou o de UM vídeo), ou `null` se ainda não há o que auditar. */
 export async function runDeterministicAudit(ctx: ToolContext): Promise<AuditVerdict | null> {
+  if (ctx.creativeId) {
+    const built = await buildCreativeAuditInput(ctx, ctx.creativeId);
+    return built.ok ? auditCreativeVideo(built.input, ctx.creativeId) : null;
+  }
   if (isScriptAudit(ctx)) {
     const built = await buildBriefAuditInput(ctx);
     return built.ok ? auditBrief(built.input) : null;
@@ -87,9 +111,14 @@ export function auditTools(ctx: ToolContext): AgentTool[] {
     defineTool({
       name: 'audit_creative',
       description:
-        'Roda as verificações determinísticas do Auditor sobre o roteiro de vídeo em revisão (o brief do A6), ANTES de qualquer vídeo ser pago: termos proibidos (C3 a C8) nas falas e nos textos na tela, marcas de terceiros e vigilância no que o vídeo mostra, fatos citados que existem e sustentam texto, números contra os fatos, oferta ativa, e quem fala não ter usado o produto. Devolve os achados com regra, trecho e correção. Parta deles e complemente com o seu julgamento; não os reabra.',
+        'Roda as verificações determinísticas do Auditor sobre o roteiro de vídeo em revisão, ANTES de qualquer vídeo ser pago (o brief do A6) ou, quando a tarefa é sobre UM vídeo já gerado, sobre o roteiro DELE com as regras e os fatos de hoje: termos proibidos (C3 a C8) nas falas e nos textos na tela, marcas de terceiros e vigilância no que o vídeo mostra, fatos citados que existem e sustentam texto, números contra os fatos, oferta ativa, e quem fala não ter usado o produto. Devolve os achados com regra, trecho e correção. Parta deles e complemente com o seu julgamento; não os reabra.',
       shape: {},
       run: async () => {
+        if (ctx.creativeId) {
+          const video = await buildCreativeAuditInput(ctx, ctx.creativeId);
+          if (!video.ok) return { ok: false, reason: video.reason };
+          return reportOf(auditCreativeVideo(video.input, ctx.creativeId));
+        }
         const built = await buildBriefAuditInput(ctx);
         if (!built.ok) return { ok: false, reason: built.reason };
         return reportOf(auditBrief(built.input));

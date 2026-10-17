@@ -20,7 +20,10 @@ import {
   pageClaims,
   type AgentJob,
   type ArtifactKind,
+  type ArtifactRef,
+  type CreativeAuditJob,
   type CreativeBrief,
+  type Intake,
   type IntelBrief,
   type OutputAgentId,
 } from '@homefy/contracts/agents';
@@ -29,6 +32,7 @@ import { withTransaction, type Pool, type PoolClient } from '@homefy/db';
 import { validateHtml } from '@homefy/html';
 import { z } from 'zod';
 import { checkClaims, type FactRef } from '../audit/claims';
+import { lastIntake } from '../creatives/preflight';
 import {
   allowedSeconds,
   supportsImageToVideo,
@@ -51,6 +55,7 @@ import {
 } from './runner';
 import type { AgentSettings } from './settings';
 import {
+  buildCreativeAuditTaskInput,
   buildTaskInput,
   taskPrompt,
   type PreviousAudit,
@@ -146,6 +151,27 @@ export function describeZod(error: z.ZodError): string {
   return `A saída não bate com o contrato. ${shown}${extra}`.slice(0, 1_800);
 }
 
+/**
+ * Tudo o que uma tarefa precisa para rodar, seja ela de um passo de playbook (`AgentJob`) ou a auditoria de UM vídeo
+ * (`CreativeAuditJob`, sem passo, sem artefato de entrada): é o que `#execute` consome.
+ */
+interface TaskPlan {
+  agent: OutputAgentId;
+  prompt: AssembledPrompt;
+  settings: AgentSettings;
+  productId: string;
+  correlationId: string;
+  /** `null` na auditoria de um vídeo: não há passo de playbook. */
+  stepId: string | null;
+  intake: Intake;
+  inputs: readonly ArtifactRef[];
+  /** O vídeo sob auditoria (só a tarefa do A5 sobre um vídeo). */
+  creativeId: string | null;
+  input: TaskInput;
+  /** O que se grava em `agent_tasks.input.job`: a tarefa pode ser reproduzida depois (§7.5). */
+  record: unknown;
+}
+
 interface Judged {
   status: TaskStatus;
   message: string | null;
@@ -203,7 +229,55 @@ export class AgentRuntime {
     if (existing) return { kind: 'skipped', reason: existing };
 
     const previousAudit = await this.#previousAudit(job);
-    const input = buildTaskInput(job, previousAudit, this.#providerLimits(job));
+    return this.#execute({
+      agent,
+      prompt,
+      settings,
+      productId: job.productId,
+      correlationId: job.correlationId,
+      stepId: job.stepId,
+      intake: job.intake,
+      inputs: job.inputs,
+      creativeId: null,
+      input: buildTaskInput(job, previousAudit, this.#providerLimits(job)),
+      record: job,
+    });
+  }
+
+  /**
+   * A auditoria de UM vídeo já gerado e checado (M5-g; ADR-041 ponto 8): o A5 sem passo de playbook, uma tarefa por vídeo, para o
+   * veredicto ser independente e o custo limitado. Quem decide o que fazer com o veredicto é o motor de criativos (que lê a tarefa
+   * terminada); o runtime só roda, julga a saída (o pior do modelo e do código, INV-019) e grava a tarefa.
+   */
+  async auditCreative(job: CreativeAuditJob): Promise<RunResult> {
+    const agent = 'A5' as const;
+    const prompt = this.#prompts.get(agent);
+    if (!prompt) throw new Error(`o agente ${agent} não tem prompt montado`);
+    const settings = this.#settings[agent];
+
+    const skipped = await this.#creativeAuditState(job, settings);
+    if (skipped) return { kind: 'skipped', reason: skipped };
+
+    // O envio do produto dá ao Auditor o fornecedor (a faixa de entrega); sem ele não há como auditar: defeito, o job tenta de novo.
+    const intake = await lastIntake(this.#pool, job.productId);
+    if (!intake) throw new Error(`o produto ${job.productId} não tem envio registrado`);
+    return this.#execute({
+      agent,
+      prompt,
+      settings,
+      productId: job.productId,
+      correlationId: job.correlationId,
+      stepId: null,
+      intake,
+      inputs: [],
+      creativeId: job.creativeId,
+      input: buildCreativeAuditTaskInput(job, intake),
+      record: { kind: 'creative_audit', ...job },
+    });
+  }
+
+  async #execute(plan: TaskPlan): Promise<RunResult> {
+    const { agent, prompt, settings, input } = plan;
     const taskId = uuidv7();
     const actor = `agent:${agent}`;
 
@@ -213,12 +287,12 @@ export class AgentRuntime {
          VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, 'running')`,
         [
           taskId,
-          job.stepId,
-          job.productId,
+          plan.stepId,
+          plan.productId,
           agent,
           settings.model,
           prompt.hash,
-          JSON.stringify({ job, taskInput: input }),
+          JSON.stringify({ job: plan.record, taskInput: input }),
         ],
       );
       return emit(tx, {
@@ -226,7 +300,7 @@ export class AgentRuntime {
         subject: { type: 'agent_task', id: taskId },
         actor,
         payload: { taskId, agent, model: settings.model },
-        correlationId: job.correlationId,
+        correlationId: plan.correlationId,
         idempotencyKey: `agent-task-started:${taskId}`,
       });
     });
@@ -236,11 +310,12 @@ export class AgentRuntime {
     const trace: ToolCallRecord[] = [];
     const ctx: ToolContext = {
       db: this.#pool,
-      productId: job.productId,
+      productId: plan.productId,
       taskId,
       agent,
-      intake: job.intake,
-      inputs: job.inputs,
+      intake: plan.intake,
+      inputs: plan.inputs,
+      creativeId: plan.creativeId,
       fetcher: this.#fetcher,
       apify: this.#apify,
       maxFetches: settings.maxFetches,
@@ -299,7 +374,7 @@ export class AgentRuntime {
     try {
       const artifactId = await withTransaction(this.#pool, (tx) =>
         this.#persist(tx, {
-          job,
+          plan,
           taskId,
           agent,
           settings,
@@ -359,6 +434,42 @@ export class AgentRuntime {
       [last.id, 'a tarefa foi interrompida (o processo parou antes de terminar)'],
     );
     this.#log.warn({ taskId: last.id, closed: closed.rowCount }, 'tarefa interrompida reaberta');
+    return null;
+  }
+
+  /**
+   * A auditoria de um vídeo pode ser pedida de novo DEPOIS de uma tentativa que falhou (o motor decide quantas vezes), mas nunca
+   * depois de uma que deu certo, nem para um vídeo que já saiu da fila do Auditor.
+   */
+  async #creativeAuditState(
+    job: CreativeAuditJob,
+    settings: AgentSettings,
+  ): Promise<'already_finished' | 'busy' | 'superseded' | null> {
+    const creative = await this.#pool.query<{ status: string; audit_verdict: string | null }>(
+      `SELECT status, audit_verdict FROM creatives WHERE id = $1 AND product_id = $2`,
+      [job.creativeId, job.productId],
+    );
+    const row = creative.rows[0];
+    // O motor só enfileira vídeo do produto que existe: se não existe, algo está errado e o job tenta de novo.
+    if (!row) throw new Error(`o vídeo ${job.creativeId} não existe no produto ${job.productId}`);
+    if (row.status !== 'checked' || row.audit_verdict !== null) return 'superseded';
+
+    const { rows } = await this.#pool.query<{ id: string; status: string; age_ms: number }>(
+      `SELECT id, status, (extract(epoch FROM (now() - created_at)) * 1000)::bigint AS age_ms
+         FROM agent_tasks
+        WHERE agent = 'A5' AND step_id IS NULL AND product_id = $1 AND input #>> '{job,creativeId}' = $2
+        ORDER BY created_at DESC, id DESC LIMIT 1`,
+      [job.productId, job.creativeId],
+    );
+    const last = rows[0];
+    if (!last) return null;
+    if (last.status === 'succeeded') return 'already_finished';
+    if (last.status !== 'running') return null; // a tentativa anterior falhou: o motor pediu outra
+    if (last.age_ms < settings.timeoutMs + this.#staleGraceMs) return 'busy';
+    await this.#pool.query(
+      `UPDATE agent_tasks SET status = 'error', error = $2, finished_at = now() WHERE id = $1 AND status = 'running'`,
+      [last.id, 'a tarefa foi interrompida (o processo parou antes de terminar)'],
+    );
     return null;
   }
 
@@ -488,9 +599,13 @@ export class AgentRuntime {
         return { status: 'succeeded', message: null, output: stored.data, extras: {} };
       }
       case 'A5': {
-        // Página ou roteiro de vídeo: `runDeterministicAudit` escolhe pelo que o passo entregou (`isScriptAudit`).
+        // Página, roteiro do brief ou UM vídeo: `runDeterministicAudit` escolhe pelo que a tarefa entregou.
         const model = output as AuditVerdict;
         const deterministic = await runDeterministicAudit(ctx);
+        // Sem a auditoria do código o veredicto de um vídeo não vale (o alvo e o hash vêm dela): é defeito, e o motor repete.
+        if (ctx.creativeId && !deterministic) {
+          return fail('error', 'não consegui montar a auditoria determinística deste vídeo');
+        }
         return {
           status: 'succeeded',
           message: null,
@@ -539,7 +654,7 @@ export class AgentRuntime {
   async #persist(
     tx: PoolClient,
     args: {
-      job: AgentJob;
+      plan: TaskPlan;
       taskId: string;
       agent: OutputAgentId;
       settings: AgentSettings;
@@ -548,9 +663,9 @@ export class AgentRuntime {
       causationId: string;
     },
   ): Promise<string | null> {
-    const { job, taskId, agent, usage, judged, causationId } = args;
+    const { plan, taskId, agent, usage, judged, causationId } = args;
     const actor = `agent:${agent}`;
-    const common = { correlationId: job.correlationId, causationId };
+    const common = { correlationId: plan.correlationId, causationId };
 
     const update = await tx.query(
       `UPDATE agent_tasks
@@ -581,7 +696,7 @@ export class AgentRuntime {
           uuidv7(),
           usage.inputTokens + usage.outputTokens,
           usage.costUsdMicros,
-          job.productId,
+          plan.productId,
           taskId,
         ],
       );
@@ -591,7 +706,7 @@ export class AgentRuntime {
     if (judged.status === 'succeeded') {
       const kind = AGENT_OUTPUTS[agent].artifact;
       if (kind !== null) {
-        artifactId = await this.#insertArtifact(tx, job, taskId, kind, judged.output);
+        artifactId = await this.#insertArtifact(tx, plan, taskId, kind, judged.output);
         await emit(tx, {
           type: 'artifact.created',
           subject: { type: 'artifact', id: artifactId },
@@ -601,14 +716,15 @@ export class AgentRuntime {
           ...common,
         });
         if (agent === 'A1' && judged.extras.facts) {
-          await this.#insertFacts(tx, job.productId, judged.extras.facts);
+          await this.#insertFacts(tx, plan.productId, judged.extras.facts);
         }
         if (agent === 'A3') {
           const copy = judged.output as CopyDoc;
           if (copy.status === 'OK') await this.#insertClaims(tx, artifactId, copy);
         }
       }
-      if (agent === 'A5') {
+      // O veredicto sobre UM vídeo não é sobre um artefato: o motor de criativos o lê na tarefa e emite `creative.audited`.
+      if (agent === 'A5' && plan.creativeId === null) {
         const verdict = judged.output as AuditVerdict;
         await emit(tx, {
           type: 'audit.verdict',
@@ -651,18 +767,18 @@ export class AgentRuntime {
 
   async #insertArtifact(
     tx: PoolClient,
-    job: AgentJob,
+    plan: TaskPlan,
     taskId: string,
     kind: ArtifactKind,
     content: unknown,
   ): Promise<string> {
     // Duas tarefas do mesmo produto e tipo não escolhem a mesma versão: a trava dura até o fim da transação.
     await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
-      `artifact:${job.productId}:${kind}`,
+      `artifact:${plan.productId}:${kind}`,
     ]);
     const next = await tx.query<{ next: number }>(
       `SELECT coalesce(max(version), 0) + 1 AS next FROM artifacts WHERE product_id = $1 AND kind = $2`,
-      [job.productId, kind],
+      [plan.productId, kind],
     );
     const id = uuidv7();
     await tx.query(
@@ -670,7 +786,7 @@ export class AgentRuntime {
        VALUES ($1, $2, $3, $4, 'draft', $5::jsonb, $6, $7)`,
       [
         id,
-        job.productId,
+        plan.productId,
         kind,
         next.rows[0]?.next ?? 1,
         JSON.stringify(content),

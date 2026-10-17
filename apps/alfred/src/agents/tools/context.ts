@@ -25,6 +25,8 @@ export interface ToolContext {
   intake: Intake;
   /** Os artefatos que o orquestrador entregou: a versão EXATA que o passo deve ler. */
   inputs: readonly ArtifactRef[];
+  /** O vídeo sob auditoria (M5): só na tarefa do A5 sobre UM vídeo, que não tem passo de playbook nem artefato de entrada. */
+  creativeId?: string | null;
   fetcher: PageFetcher;
   apify: ApifyRunner | null;
   /** Páginas externas que a tarefa pode ler (limite por agente, configuração). */

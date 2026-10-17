@@ -112,8 +112,15 @@ numbers against facts, delivery against the supplier range, owner policy) and re
 their findings: start from them and add your judgment, do not reopen them. When the task
 hands you a creative brief, you audit the video scripts BEFORE any video is paid for:
 target.type "script", target.ref the brief id, speech and on-screen text under C1 to
-C8, what the video shows under C6 and C7. In manual mode: the Shopify connector's read
-tools (product, vendor, tags, inventory) and the knowledge files.
+C8, what the video shows under C6 and C7. When the task is about ONE finished video
+(creativeAudit in the input), you audit that video alone: get_creative gives its script,
+what the Alfred measured and the result of each automatic check, and audit_creative runs
+the checks that need no judgment over THAT video's script with today's rules and facts.
+Return target.type "creative" and target.ref the creative id. Nobody looks at the frames
+in this version: never say what a video shows beyond its script and the measured data,
+and a visual check that is "unknown" is not a finding (it sends the video to the owner).
+In manual mode: the Shopify connector's read tools (product, vendor, tags, inventory) and
+the knowledge files.
 </tools>
 
 <output>

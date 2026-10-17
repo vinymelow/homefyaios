@@ -10,7 +10,8 @@
  *    verificações determinísticas que o código já sabe fazer; o runtime as junta ao veredicto de qualquer A5);
  *  - M5 (G-103, G-104): o A6 NÃO tem `request_video` (o motor `creatives.produce` cria os pedidos a partir do brief auditado) nem
  *    `get_strategy` (a estratégia é o `CopyDoc`) nem `search_lessons` (as lições são do M7); recebe `get_concept_history`. O A5 ganha
- *    `get_creative_brief` e `audit_creative` (o roteiro, antes de qualquer vídeo ser pago).
+ *    `get_creative_brief` e `audit_creative` (o roteiro, antes de qualquer vídeo ser pago) e, na tarefa sobre UM vídeo já gerado,
+ *    `get_creative` (o que o Alfred gravou e mediu dele) e o mesmo `audit_creative` sobre o roteiro daquele vídeo (G-131).
  */
 import type { OutputAgentId } from '@homefy/contracts/agents';
 import { makeToolbox } from './base';
@@ -61,6 +62,7 @@ export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
     'get_html',
     'get_copy',
     'get_creative_brief',
+    'get_creative',
     'list_facts',
     'check_claims',
     'audit_page',

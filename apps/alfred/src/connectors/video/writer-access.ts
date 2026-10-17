@@ -10,8 +10,10 @@
  * Mora ao lado dos escritores e leva o nome deles de propósito: a regra de lint `writer*` só deixa o executor importá-lo.
  */
 import { InvariantError } from '@homefy/core';
+import { UnavailableFrameInspector, type FrameInspector } from '../../creatives/frame-inspector';
 import type { VideoProviderCatalog } from '../../creatives/video-providers';
 import { FAKE_KLING_ACCESS_KEY, FAKE_KLING_SECRET_KEY, FAKE_VEO_API_KEY } from './fake/keys';
+import { FakeFrameInspector } from './fake/inspector';
 import { FakeVideoProvider } from './fake/provider';
 import type { FakeVideoServer } from './fake/server';
 import { KlingProvider } from './kling/writer';
@@ -85,4 +87,13 @@ export function createExecutorVideo(
     return new VeoProvider({ config: catalog.get('veo'), apiKey: config.apiKeyWrite });
   }
   throw new InvariantError('provedor de vídeo desconhecido');
+}
+
+/**
+ * Quem olha o que o vídeo mostra (ADR-041 ponto 7). No modo falso o inspetor lê o manifesto que o provedor falso embute (INV-013, e
+ * toda tela o declara simulação); fora dele ninguém olha os quadros (o extrator e o modelo de visão são portões do dono), então tudo é
+ * `unknown` e o vídeo vai ao dono.
+ */
+export function createExecutorInspector(config: VideoWriteConfig | null): FrameInspector {
+  return config?.mode === 'fake' ? new FakeFrameInspector() : new UnavailableFrameInspector();
 }

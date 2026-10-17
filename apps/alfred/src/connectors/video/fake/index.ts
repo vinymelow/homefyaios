@@ -7,6 +7,7 @@ export {
   type FakeManifest,
 } from './manifest';
 export { DEFECT_KINDS, type DefectKind } from './defects';
+export { FakeFrameInspector } from './inspector';
 export { manifestFor, mediaFor } from './mp4-variants';
 export { FakeVideoProvider, type FakeVideoProviderOptions } from './provider';
 export {

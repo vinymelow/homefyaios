@@ -4,7 +4,14 @@
  * como DADO, dentro de `untrusted` (INV-004): as anotações do envio e a auditoria anterior, por exemplo.
  */
 import type { VideoProviderId } from '@homefy/contracts';
-import type { AgentJob, ArtifactRef, AuditVerdict, OutputAgentId } from '@homefy/contracts/agents';
+import type {
+  AgentJob,
+  ArtifactRef,
+  AuditVerdict,
+  CreativeAuditJob,
+  Intake,
+  OutputAgentId,
+} from '@homefy/contracts/agents';
 import { HOOKS_PER_CONCEPT } from '@homefy/contracts/agents';
 import { untrusted, type Untrusted } from './tools/base';
 
@@ -52,6 +59,8 @@ export interface TaskInput {
   previousAudit: Untrusted<PreviousAudit> | null;
   /** A rodada de criativos; `null` nos fluxos de venda. */
   creativeRound: CreativeRoundInput | null;
+  /** A auditoria de UM vídeo já gerado (só a tarefa do A5 sobre um vídeo, M5-g); `null` nas demais. */
+  creativeAudit: { creativeId: string } | null;
 }
 
 export const TASK_TEXT: Readonly<Record<OutputAgentId, string>> = {
@@ -66,6 +75,10 @@ export const TASK_TEXT: Readonly<Record<OutputAgentId, string>> = {
 /** O Auditor do roteiro (M5) lê o brief, não a página: a tarefa diz o que auditar e qual é o alvo do veredicto. */
 const A5_SCRIPT_TEXT =
   'Audit the creative brief (the video scripts) independently, before any video is paid for, and return the AuditVerdict with target.type "script" and target.ref the brief artifact id.';
+
+/** O Auditor de UM vídeo já gerado e checado (M5-g): o roteiro dele e o que o Alfred mediu; ninguém olhou os quadros. */
+const A5_CREATIVE_TEXT =
+  'Audit this ONE finished video independently with get_creative and audit_creative (its script, what the Alfred measured, the automatic checks) and return the AuditVerdict with target.type "creative" and target.ref the creative id. Nobody has looked at the frames: never invent what the video shows.';
 
 export function buildTaskInput(
   job: AgentJob,
@@ -86,6 +99,7 @@ export function buildTaskInput(
     attempt: job.attempt,
     retryNote: job.retryNote,
     previousAudit: previousAudit ? untrusted('previous_audit', previousAudit) : null,
+    creativeAudit: null,
     creativeRound: round
       ? {
           sprintId: round.sprintId,
@@ -98,10 +112,35 @@ export function buildTaskInput(
   };
 }
 
+/** A entrada da tarefa do A5 sobre UM vídeo: o produto, o envio (para o fornecedor) e o id do vídeo; nada mais viaja. */
+export function buildCreativeAuditTaskInput(job: CreativeAuditJob, intake: Intake): TaskInput {
+  return {
+    product: { id: job.productId },
+    intake: {
+      sourceUrl: intake.sourceUrl,
+      supplier: intake.supplier,
+      market: intake.market,
+      unitCostCents: intake.unitCostCents,
+      ...untrusted('owner_notes', { notes: intake.notes }),
+    },
+    inputs: [],
+    attempt: 1,
+    retryNote: null,
+    previousAudit: null,
+    creativeRound: null,
+    creativeAudit: { creativeId: job.creativeId },
+  };
+}
+
 /** O que a tarefa manda o modelo (ou o roteiro do modo falso) ler. */
 export const taskPrompt = (agent: OutputAgentId, input: TaskInput): string =>
   JSON.stringify({
-    task: agent === 'A5' && isScriptAudit(input) ? A5_SCRIPT_TEXT : TASK_TEXT[agent],
+    task:
+      agent === 'A5' && input.creativeAudit
+        ? A5_CREATIVE_TEXT
+        : agent === 'A5' && isScriptAudit(input)
+          ? A5_SCRIPT_TEXT
+          : TASK_TEXT[agent],
     input,
   });
 

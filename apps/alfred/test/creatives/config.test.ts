@@ -52,12 +52,20 @@ describe('o arquivo do repositório', () => {
     });
   });
 
+  it('o Auditor de cada vídeo tenta 5 vezes, com pausas de 2 min, 10 min, 30 min e 1 h, numa janela de 24 h (G-131)', () => {
+    expect(config.audit).toEqual({
+      retry_after_seconds: [120, 600, 1800, 3600],
+      window_hours: 24,
+      stale_after_minutes: 20,
+    });
+  });
+
   it('os limiares das checagens: MP4 com H.264, 9:16, 1,5 s de tolerância na duração, tamanho e áudio da voz', () => {
     expect(config.checks).toEqual({
       video_codecs: ['avc1'],
       aspect: { width: 9, height: 16, tolerance_pct: 2 },
       duration: { tolerance_seconds: 1.5 },
-      size: { min_bytes: 50_000, max_bytes: 104_857_600 },
+      size: { min_bytes: 10_000, max_bytes: 104_857_600 },
       audio: { required_when_voice: true },
     });
     expect(config.video.proposal_ttl_hours).toBe(48);
@@ -122,10 +130,21 @@ describe('arquivo inválido impede o boot, com a lista dos problemas', () => {
     ],
     [
       'tamanho mínimo maior que o máximo',
-      mutate('min_bytes: 50000', 'min_bytes: 999999999'),
+      mutate('min_bytes: 10000', 'min_bytes: 999999999'),
       /min_bytes precisa ser menor que max_bytes/,
     ],
     ['sem o prazo do pedido de vídeo', mutate('  proposal_ttl_hours: 48\n', ''), /video/],
+    [
+      'uma pausa negativa entre as tentativas do Auditor',
+      mutate('[120, 600, 1800, 3600]', '[120, -5]'),
+      /audit\.retry_after_seconds/,
+    ],
+    [
+      'janela de tentativas de zero horas (nada contaria)',
+      mutate('window_hours: 24', 'window_hours: 0'),
+      /audit\.window_hours/,
+    ],
+    ['sem o bloco do Auditor', mutate('audit:', 'auditoria:'), /audit/],
     ['YAML quebrado', 'round: [\n', /YAML inválido/],
   ])('%s', (_label, text, pattern) => {
     const problems = problemsOf(text);

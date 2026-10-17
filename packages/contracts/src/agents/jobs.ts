@@ -71,3 +71,16 @@ export const AgentJob = strict({
   }
 });
 export type AgentJob = z.infer<typeof AgentJob>;
+
+/**
+ * O que o motor de criativos (alfred-scheduler) entrega ao runtime de agentes pela fila `agents.audit` (M5; ADR-041 ponto 8): a
+ * auditoria de UM vídeo já gerado e checado, feita pelo A5 sem passo de playbook (cada vídeo tem o seu veredicto, independente e de
+ * custo limitado). Só ids: o runtime lê o resto do banco, escopado ao produto, e nada que veio do provedor viaja no job (INV-004).
+ */
+export const CreativeAuditJob = strict({
+  creativeId: Uuid,
+  /** O ÚNICO produto que as ferramentas da tarefa enxergam (ADR-034); o runtime confere que o vídeo é dele. */
+  productId: Uuid,
+  correlationId: Uuid,
+});
+export type CreativeAuditJob = z.infer<typeof CreativeAuditJob>;
