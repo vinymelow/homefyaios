@@ -52,6 +52,11 @@ jobs:
       - name: Testes de contrato
         run: pnpm test:contract
 
+      # As regras de dinheiro do Painel Homefy (envelope, julgamento de teste, estado do cartão) e o contraste da página nos dois temas.
+      # A página inteira, num Chromium, roda na máquina de quem mexe nela (docs/painel/README.md).
+      - name: Painel Homefy (regras e contraste)
+        run: pnpm test:painel
+
   # Constrói as imagens, roda os testes de ponta a ponta contra elas e, no main, publica no GHCR (tag = commit).
   images-e2e:
     needs: verify
