@@ -145,9 +145,40 @@ describe('invalidationsFor (tabela da Especificação §11.3)', () => {
       '["ledger"]',
       '["overview"]',
     ]);
-    expect(keys('limit.changed', { type: 'limit', id: 'voice.daily_minutes_cap' })).toEqual([
+  });
+
+  it('um teto novo relê a tela dos tetos e a governança (M5)', () => {
+    expect(keys('limit.changed', { type: 'limit', id: 'ai.video_max_cents' })).toEqual([
       '["ledger"]',
       '["overview"]',
+      '["limits"]',
+      '["governance"]',
     ]);
+  });
+
+  it.each([
+    'creative.planned',
+    'creative.ready',
+    'creative.checked',
+    'creative.audited',
+    'creative.reviewed',
+    'creative.failed',
+  ])(
+    '%s relê TODAS as consultas de criativos (resumo, lista, detalhe e relatório) (M5)',
+    (type) => {
+      expect(keys(type, { type: 'creative', id: 'v-1' })).toContain('["creatives"]');
+    },
+  );
+
+  it('o pedido de uma rodada relê os criativos e o produto que o pediu (M5)', () => {
+    expect(keys('creatives.requested')).toEqual(
+      expect.arrayContaining(['["creatives"]', '["products"]', '["product","p-9"]']),
+    );
+  });
+
+  it('o custo do vídeo e o do Auditor atualizam os custos; o evento do vídeo não vira id de produto', () => {
+    expect(keys('creative.ready', { type: 'creative', id: 'v-1' })).toContain('["costs"]');
+    const k = keys('creative.reviewed', { type: 'creative', id: 'v-1' });
+    expect(k.some((key) => key.startsWith('["product","'))).toBe(false);
   });
 });

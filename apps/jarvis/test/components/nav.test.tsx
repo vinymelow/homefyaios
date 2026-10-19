@@ -14,6 +14,13 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+/** A tela Criativos mostra quantos vídeos esperam a revisão do dono: a mesma consulta do resumo. */
+const summary = (inReview: number) => ({ products: [], inReview });
+const withCreatives = (n: number, inReview = 0) => ({
+  'GET /api/overview': () => json(200, open(n)),
+  'GET /api/creatives/summary': () => json(200, summary(inReview)),
+});
+
 const open = (n: number) =>
   overview({
     approvals: {
@@ -24,8 +31,8 @@ const open = (n: number) =>
   });
 
 describe('Nav', () => {
-  it('lista Núcleo, Pipeline, Decisões e Configurações, na ordem, com a tela atual marcada', () => {
-    mockApi({ 'GET /api/overview': () => json(200, open(0)) });
+  it('lista Núcleo, Pipeline, Decisões, Criativos e Configurações, na ordem, com a tela atual marcada', () => {
+    mockApi(withCreatives(0));
     pathname = '/pipeline/abc';
     renderWithQuery(<Nav />);
 
@@ -34,6 +41,7 @@ describe('Nav', () => {
       'Núcleo',
       'Pipeline',
       'Decisões',
+      'Criativos',
       'Configurações',
       'Novo produto',
     ]);
@@ -41,6 +49,7 @@ describe('Nav', () => {
       '/',
       '/pipeline',
       '/decisions',
+      '/creatives',
       '/settings',
       '/submit',
     ]);
@@ -49,14 +58,14 @@ describe('Nav', () => {
   });
 
   it('o Núcleo só está ativo na raiz', () => {
-    mockApi({ 'GET /api/overview': () => json(200, open(0)) });
+    mockApi(withCreatives(0));
     pathname = '/';
     renderWithQuery(<Nav />);
     expect(screen.getByRole('link', { name: 'Núcleo' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('com cartões abertos, o contador aparece em Decisões e a região viva anuncia', async () => {
-    mockApi({ 'GET /api/overview': () => json(200, open(3)) });
+    mockApi(withCreatives(3));
     renderWithQuery(<Nav />);
 
     expect(await screen.findByTestId('nav-decisions-count')).toHaveTextContent('3');
@@ -66,21 +75,44 @@ describe('Nav', () => {
   });
 
   it('um cartão só: singular', async () => {
-    mockApi({ 'GET /api/overview': () => json(200, open(1)) });
+    mockApi(withCreatives(1));
     renderWithQuery(<Nav />);
     expect(await screen.findByText('1 decisão esperando você')).toBeInTheDocument();
   });
 
   it('sem cartões: nenhum contador (nada de "0" chamando a atenção)', async () => {
-    mockApi({ 'GET /api/overview': () => json(200, open(0)) });
+    mockApi(withCreatives(0));
     renderWithQuery(<Nav />);
     expect(await screen.findByText('Nenhuma decisão esperando você')).toBeInTheDocument();
     expect(screen.queryByTestId('nav-decisions-count')).toBeNull();
   });
 
   it('antes da resposta da Alfred a região viva fica calada (não anuncia um falso "nenhuma")', () => {
-    mockApi({ 'GET /api/overview': () => new Promise<Response>(() => undefined) });
+    mockApi({
+      'GET /api/overview': () => new Promise<Response>(() => undefined),
+      'GET /api/creatives/summary': () => new Promise<Response>(() => undefined),
+    });
     renderWithQuery(<Nav />);
     expect(screen.getByTestId('nav-decisions-live')).toBeEmptyDOMElement();
+  });
+
+  it('com vídeos esperando a revisão, o contador aparece em Criativos e a região viva anuncia (M5)', async () => {
+    mockApi(withCreatives(0, 6));
+    renderWithQuery(<Nav />);
+    expect(await screen.findByTestId('nav-creatives-count')).toHaveTextContent('6');
+    expect(screen.getByTestId('nav-creatives-live')).toHaveTextContent(
+      '6 vídeos esperando a sua revisão',
+    );
+  });
+
+  it('um vídeo só: singular; nenhum: sem contador', async () => {
+    mockApi(withCreatives(0, 1));
+    const { unmount } = renderWithQuery(<Nav />);
+    expect(await screen.findByText('1 vídeo esperando a sua revisão')).toBeInTheDocument();
+    unmount();
+    mockApi(withCreatives(0, 0));
+    renderWithQuery(<Nav />);
+    expect(await screen.findByText('Nenhum vídeo esperando a sua revisão')).toBeInTheDocument();
+    expect(screen.queryByTestId('nav-creatives-count')).toBeNull();
   });
 });

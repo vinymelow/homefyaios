@@ -9,10 +9,19 @@ describe('abas do produto na URL', () => {
     expect(parseTab('<script>')).toBe('geral');
   });
 
-  it('a aba Publicações (M3) vem antes das Execuções e abre pela URL', () => {
+  it('as abas Publicações (M3) e Criativos (M5) vêm antes das Execuções e abrem pela URL', () => {
     const keys = PRODUCT_TABS.map((tab) => tab.key);
-    expect(keys).toEqual(['geral', 'pagina', 'fatos', 'artefatos', 'publicacoes', 'execucoes']);
+    expect(keys).toEqual([
+      'geral',
+      'pagina',
+      'fatos',
+      'artefatos',
+      'publicacoes',
+      'criativos',
+      'execucoes',
+    ]);
     expect(parseTab('publicacoes')).toBe('publicacoes');
+    expect(parseTab('criativos')).toBe('criativos');
   });
 
   it('a versão do HTML pedida precisa ser um UUID', () => {

@@ -122,6 +122,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/creatives/audit.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/http/creatives-media.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/http/creatives-api.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/jarvis/test/components/video-detail.test.tsx, milestone: M5, status: present }
 
   - id: INV-005
     title: Saída de agente e payload de evento são JSON validado por schema
@@ -229,6 +230,10 @@ invariants:
       - { kind: test, path: apps/alfred/test/policy/video-policy.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/orchestrator/creatives-run.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/http/creatives-api.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/jarvis/test/creatives.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/jarvis/test/limits-lib.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/jarvis/test/components/request-dialog.test.tsx, milestone: M5, status: present }
+      - { kind: test, path: apps/jarvis/test/components/caps-panel.test.tsx, milestone: M5, status: present }
 
   - id: INV-011
     title: O padrão seguro é parar
@@ -282,6 +287,10 @@ invariants:
       - { kind: test, path: apps/alfred/test/creatives/frame-inspector.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/http/creatives-api.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/lib/limit-references.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/jarvis/test/components/review-mode.test.tsx, milestone: M5, status: present }
+      - { kind: test, path: apps/jarvis/test/components/caps-panel.test.tsx, milestone: M5, status: present }
+      - { kind: test, path: apps/jarvis/test/components/product-creatives-tab.test.tsx, milestone: M5, status: present }
+      - { kind: test, path: apps/jarvis/test/components/video-detail.test.tsx, milestone: M5, status: present }
 
   - id: INV-012
     title: Testes de banco usam Postgres real
@@ -318,6 +327,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/boot-fake-r2.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/http/creatives.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/creatives/frame-inspector.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/jarvis/test/components/video-detail.test.tsx, milestone: M5, status: present }
 
   - id: INV-014
     title: O kill switch nível 3 congela todo processamento

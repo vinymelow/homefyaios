@@ -1,13 +1,20 @@
 /** Peças dos testes de componente (jsdom): fetch simulado por rota, QueryClient limpo, e fixtures dos contratos. */
 import {
+  CREATIVE_STATUSES,
   EVENTS,
   MACRO_STAGES,
   type AgentTaskView,
   type ApprovalCard,
   type ArtifactDetail,
   type ArtifactSummary,
+  type CreativeDetail,
+  type CreativeProductSummary,
+  type CreativesOptionsResponse,
+  type CreativeStatus,
+  type CreativeView,
   type EventType,
   type FactView,
+  type LimitView,
   type MacroStage,
   type OverviewResponse,
   type PipelineSummary,
@@ -546,3 +553,223 @@ export function stubDialog(): void {
     this.dispatchEvent(new Event('close'));
   };
 }
+
+// --- Criativos (M5) --------------------------------------------------------------------------------------
+
+const ALL_CHECKS = [
+  'CK-FORMAT',
+  'CK-ASPECT',
+  'CK-DURATION',
+  'CK-SIZE',
+  'CK-AUDIO',
+  'CK-SCRIPT',
+  'CK-DISCLOSURE',
+  'CK-NAME',
+  'CK-PRODUCT',
+  'CK-TEXT',
+  'CK-BRANDS',
+] as const;
+export const passingChecks = (): CreativeView['checks'] =>
+  ALL_CHECKS.map((id) => ({ id, result: 'pass' as const, detail: `${id} confere` }));
+
+let creativeSeq = 0;
+/** Um vídeo na revisão do dono, com tudo passando; cada teste muda só o que quer provar. */
+export function creativeView(over: Partial<CreativeView> = {}): CreativeView {
+  creativeSeq += 1;
+  const conceptId = over.conceptId ?? 'c1';
+  const hookId = over.hookId ?? 'h1';
+  return {
+    id: uid(),
+    productId: '0197a5c0-0000-7000-8000-0000000000b1',
+    productTitle: 'Organizador de geladeira',
+    name: `organizador-de-geladeira_${conceptId}_${hookId}_v1`,
+    status: 'in_review',
+    conceptId,
+    hookId,
+    variant: 1,
+    angle: 'Antes e depois - tests: o contraste vende',
+    format: 'UGC demonstração',
+    persona: 'Dona de casa',
+    setting: 'Cozinha',
+    proofType: 'demo',
+    productionMode: 'AI_PRESENTER_DEMO',
+    aiDisclosure: true,
+    aiLabelApplied: false,
+    provider: 'fake',
+    hookLine: `Olha só o que cabe aqui ${creativeSeq}`,
+    lengthSeconds: 10,
+    estimateUsdMicros: 840_000,
+    costUsdMicros: 840_000,
+    media: { bytes: 200_000, durationMs: 10_000, width: 1080, height: 1920, hasAudio: true },
+    checksPassed: true,
+    checks: passingChecks(),
+    auditVerdict: 'PASS',
+    auditIssueCount: 0,
+    rejectedBy: null,
+    reviewRequiredReason: 'first_in_category',
+    reviewReasons: [],
+    reviewedAt: null,
+    reviewedVia: null,
+    failureCode: null,
+    failureMessage: null,
+    createdAt: '2026-10-10T10:00:00.000Z',
+    updatedAt: '2026-10-10T10:05:00.000Z',
+    ...over,
+  };
+}
+
+export function creativeDetail(
+  over: Partial<CreativeDetail> = {},
+  creative: CreativeView = creativeView(),
+): CreativeDetail {
+  return {
+    creative,
+    script: {
+      cta: 'Compre agora',
+      beats: [
+        {
+          beat: 'hook',
+          time: '0-3s',
+          visual: 'Geladeira bagunçada',
+          spoken: creative.hookLine,
+          onScreen: 'Antes',
+          productAction: 'Mostra o organizador',
+          facts: 2,
+        },
+        {
+          beat: 'cta',
+          time: '3-10s',
+          visual: 'Geladeira organizada',
+          spoken: 'Compre agora',
+          onScreen: '',
+          productAction: 'Aponta o link',
+          facts: 1,
+        },
+      ],
+      voice: 'feminina, animada',
+      captions: true,
+      shots: ['plano médio da geladeira'],
+      assetsNeeded: [],
+    },
+    auditIssues: [],
+    reviews: [],
+    visualSource: 'simulated',
+    ...over,
+  };
+}
+
+/** Todos os onze estados, com zero; `counts({ in_review: 2 })`. */
+export const counts = (
+  some: Partial<Record<CreativeStatus, number>> = {},
+): Record<CreativeStatus, number> =>
+  Object.fromEntries(CREATIVE_STATUSES.map((status) => [status, some[status] ?? 0])) as Record<
+    CreativeStatus,
+    number
+  >;
+
+export function creativeProductSummary(
+  over: Partial<CreativeProductSummary> = {},
+): CreativeProductSummary {
+  const byStatus = over.counts ?? counts({ in_review: 2, approved: 1, requested: 3 });
+  return {
+    productId: uid(),
+    title: 'Organizador de geladeira',
+    stage: 'CREATIVES',
+    total: Object.values(byStatus).reduce((sum, n) => sum + n, 0),
+    counts: byStatus,
+    run: null,
+    canRequest: false,
+    lastActivityAt: '2026-10-10T11:00:00.000Z',
+    ...over,
+  };
+}
+
+export const creativesSummary = (products: CreativeProductSummary[], inReview?: number) => ({
+  products,
+  inReview: inReview ?? products.reduce((sum, product) => sum + product.counts.in_review, 0),
+});
+
+export function creativesOptions(
+  over: Partial<CreativesOptionsResponse> = {},
+): CreativesOptionsResponse {
+  return {
+    concepts: 5,
+    hooksPerConcept: 3,
+    defaultProvider: 'kling',
+    minApprovedForTest: 3,
+    simulated: false,
+    providers: [
+      {
+        id: 'kling',
+        commercialUseOk: true,
+        verified: false,
+        pricePerSecondUsdMicros: 84_000,
+        allowedSeconds: [5, 10],
+      },
+      {
+        id: 'veo',
+        commercialUseOk: false,
+        verified: false,
+        pricePerSecondUsdMicros: 400_000,
+        allowedSeconds: [4, 6, 8],
+      },
+    ],
+    ...over,
+  };
+}
+
+export const VIDEO_LIMIT_ITEMS: LimitView[] = [
+  {
+    key: 'voice.daily_minutes_cap',
+    label: 'Teto diário de voz',
+    unit: 'minutos por dia',
+    min: 0,
+    max: 600,
+    integer: true,
+    value: null,
+    updatedAt: null,
+    reference: null,
+  },
+  {
+    key: 'ai.video_max_cents',
+    label: 'Teto por vídeo',
+    unit: 'centavos de dólar por vídeo',
+    min: 0,
+    max: 10_000,
+    integer: true,
+    value: null,
+    updatedAt: null,
+    reference: 600,
+  },
+  {
+    key: 'ai.daily_cap_cents',
+    label: 'Teto diário de IA e vídeo',
+    unit: 'centavos de dólar por dia',
+    min: 0,
+    max: 1_000_000,
+    integer: true,
+    value: null,
+    updatedAt: null,
+    reference: 4000,
+  },
+  {
+    key: 'ai.cost_per_product_cap_micros',
+    label: 'Teto de IA e vídeo por produto',
+    unit: 'micro-dólares por produto',
+    min: 0,
+    max: 10_000_000_000,
+    integer: true,
+    value: null,
+    updatedAt: null,
+    reference: null,
+  },
+];
+
+/** Os tetos como a Alfred os devolve; `limits({ 'ai.video_max_cents': 600 })` define alguns. */
+export const limits = (defined: Record<string, number> = {}): { items: LimitView[] } => ({
+  items: VIDEO_LIMIT_ITEMS.map((item) =>
+    item.key in defined
+      ? { ...item, value: defined[item.key] ?? null, updatedAt: '2026-10-10T12:00:00.000Z' }
+      : item,
+  ),
+});

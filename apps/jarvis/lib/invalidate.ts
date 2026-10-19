@@ -46,6 +46,17 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   // O Pipeline mostra o estado da última sincronização: uma queda ou recuperação dela chega como `health.*`.
   'health.degraded': ['governance', 'products'],
   'health.recovered': ['governance', 'products'],
+  // M5: os vídeos. Todos têm como assunto o vídeo (ou o produto, no pedido), e o payload não diz de qual produto: o Jarvis relê
+  // as consultas de criativos (resumo, lista, detalhe, relatório) de uma vez, e o produto, que mostra o estágio e a aba Criativos.
+  'creatives.requested': ['creatives', 'products', 'product'],
+  'creative.planned': ['creatives', 'product:*'],
+  'creative.ready': ['creatives', 'costs'],
+  'creative.checked': ['creatives'],
+  'creative.audited': ['creatives', 'costs'],
+  'creative.reviewed': ['creatives', 'product:*'],
+  'creative.failed': ['creatives', 'product:*'],
+  // O teto que o dono define muda a tela dos tetos e o que o Núcleo mostra do gasto.
+  'limit.changed': ['limits', 'governance'],
   // M4: a conversa com o Alfred no WhatsApp (a gaveta) e os briefings. O bloco `channels` do Núcleo já vem de `overview`.
   'message.received': ['messages'],
   'message.sent': ['messages'],

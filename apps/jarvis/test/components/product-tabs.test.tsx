@@ -42,7 +42,7 @@ const setup = (props: Partial<Parameters<typeof ProductDetailView>[0]> = {}) => 
 const query = (url: string) => new URL(url, 'http://jarvis.test').searchParams;
 
 describe('as abas', () => {
-  it('seis abas; a Visão geral abre primeiro e as outras NÃO buscam nada antes de abrir', async () => {
+  it('sete abas; a Visão geral abre primeiro e as outras NÃO buscam nada antes de abrir', async () => {
     const api = mockApi({ [`GET /api/products/${ID}`]: () => detail() });
     setup();
     await screen.findByTestId('detail-title');
@@ -54,6 +54,7 @@ describe('as abas', () => {
       'Fatos',
       'Artefatos',
       'Publicações',
+      'Criativos',
       'Execuções',
     ]);
     expect(screen.getByTestId('tab-geral')).toHaveAttribute('aria-selected', 'true');

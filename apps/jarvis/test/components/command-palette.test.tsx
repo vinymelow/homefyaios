@@ -92,6 +92,7 @@ describe('a lista', () => {
       expect.stringContaining('Ir para Núcleo'),
       expect.stringContaining('Ir para Pipeline'),
       expect.stringContaining('Ir para Decisões'),
+      expect.stringContaining('Ir para Criativos'),
       expect.stringContaining('Ir para Configurações'),
       expect.stringContaining('Ir para Novo produto'),
     ]);

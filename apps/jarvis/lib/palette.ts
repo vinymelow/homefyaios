@@ -36,6 +36,7 @@ const SCREENS: readonly { href: string; label: string; aliases: readonly string[
   { href: '/', label: 'Núcleo', aliases: ['inicio', 'home'] },
   { href: '/pipeline', label: 'Pipeline', aliases: ['produtos', 'catalogo'] },
   { href: '/decisions', label: 'Decisões', aliases: ['cartoes', 'aprovacoes'] },
+  { href: '/creatives', label: 'Criativos', aliases: ['videos', 'ugc', 'revisao'] },
   { href: '/settings', label: 'Configurações', aliases: ['ajustes', 'passkeys', 'sessoes'] },
   { href: '/submit', label: 'Novo produto', aliases: ['enviar produto'] },
 ];

@@ -14,6 +14,7 @@ import { ApiError } from '@/lib/api';
 import { Button } from '../ui/button';
 import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
 import { Tabs } from '../ui/tabs';
+import { ProductCreativesTab } from '../creatives/ProductCreativesTab';
 import { ArtifactsTab } from './ArtifactsTab';
 import { FactsTab } from './FactsTab';
 import { PageTab } from './PageTab';
@@ -156,6 +157,8 @@ function Loaded({
           <ArtifactsTab productId={product.id} />
         ) : tab === 'publicacoes' ? (
           <PublicationsTab productId={product.id} />
+        ) : tab === 'criativos' ? (
+          <ProductCreativesTab productId={product.id} title={product.title} />
         ) : (
           <RunsTab productId={product.id} />
         )}

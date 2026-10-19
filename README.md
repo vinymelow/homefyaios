@@ -15,7 +15,7 @@ A construção segue nove marcos, um de cada vez. Um marco só começa quando o 
 | M2 Product Engine     | Agentes A1 a A5, orquestrador, motor de políticas, telas Decisões e detalhe do produto          | Aceito   | Depende do dono |
 | M3 Publicação         | Executor X1 com foto do estado anterior (snapshot) e reversão                                   | Aceito   | Depende do dono |
 | M4 WhatsApp e voz     | Cartões de decisão, briefing, kill switch por mensagem e por voz                                | Aceito   | Depende do dono |
-| M5 Criativos UGC      | Agente A6, vídeos, checagens automáticas, revisão por amostragem                                | A fazer  | A fazer         |
+| M5 Criativos UGC      | Agente A6, vídeos, checagens automáticas, revisão por amostragem                                | Em curso | A fazer         |
 | M6 Anúncios (sombra)  | Meta com tudo pausado; E1 e E2 propõem sem executar                                             | A fazer  | A fazer         |
 | M7 Autonomia limitada | Pausar e ajustar orçamento dentro dos tetos; Klaviyo; retro semanal                             | A fazer  | A fazer         |
 | M8 Operações e canais | Exceções de pedido e estoque, TikTok, Google em leitura                                         | A fazer  | A fazer         |

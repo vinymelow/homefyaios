@@ -25,11 +25,12 @@ describe('normalize', () => {
 });
 
 describe('sem texto: as telas', () => {
-  it('oferece as cinco telas, na ordem da navegação', () => {
+  it('oferece as seis telas, na ordem da navegação', () => {
     expect(actions('')).toEqual([
       { kind: 'navigate', href: '/' },
       { kind: 'navigate', href: '/pipeline' },
       { kind: 'navigate', href: '/decisions' },
+      { kind: 'navigate', href: '/creatives' },
       { kind: 'navigate', href: '/settings' },
       { kind: 'navigate', href: '/submit' },
     ]);
@@ -37,6 +38,7 @@ describe('sem texto: as telas', () => {
       'Ir para Núcleo',
       'Ir para Pipeline',
       'Ir para Decisões',
+      'Ir para Criativos',
       'Ir para Configurações',
       'Ir para Novo produto',
     ]);
