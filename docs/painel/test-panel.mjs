@@ -1,174 +1,671 @@
-// Teste local do painel: página inteira num Chromium, com um `window.claude` de mentira (banco em memória) no lugar do real.
-// Uma passada: renderização nas quatro abas, o fluxo das decisões, o leitor sem poder de gravar e a cópia sem banco.
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
-import { readFileSync, mkdirSync } from 'node:fs';
+// Teste da página inteira do Painel Homefy num Chromium, com um runtime de mentira (banco em memória, usuário e downloads).
+// Rodar: python3 docs/painel/build_page.py && node --test docs/painel/test-panel.mjs   (precisa do Chromium do Playwright)
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { launch, openPanel, EARLY_DECISIONS, OWNER_DECISIONS, shots, NOW } from './harness.mjs';
 
-const require = createRequire(fileURLToPath(new URL('../../e2e/package.json', import.meta.url)));
-const { chromium } = require('@playwright/test');
-const [, , file, outDir] = process.argv;
-mkdirSync(outDir, { recursive: true });
-const html = readFileSync(file, 'utf8');
-const wrap = (body) =>
-  `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0">${body}</body></html>`;
-
-const STUB = `
-  window.__db = new Map();
-  window.__writes = [];
-  const listeners = [];
-  const docs = () => [...window.__db.entries()].filter(([p]) => p.startsWith('decisions/'))
-    .map(([p, data]) => ({ id: p.split('/')[1], exists: true, data: () => data }));
-  const fire = () => listeners.forEach((f) => f());
-  window.claude = {
-    use: async (name) => {
-      if (name === 'db') return {
-        collection: () => ({ onSnapshot(next) { const cb = () => next({ docs: docs(), size: docs().length, empty: docs().length === 0 }); listeners.push(cb); setTimeout(cb, 40); return () => {}; } }),
-        doc: (path) => ({
-          set: async (data) => { window.__writes.push(['set', path, data]); window.__db.set(path, data); fire(); },
-          delete: async () => { window.__writes.push(['delete', path]); window.__db.delete(path); fire(); },
-        }),
-      };
-      if (name === 'user') return { isOwner: async () => window.__owner !== false };
-      return null;
-    },
-  };
-`;
-
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }).catch(async () => chromium.launch());
+const OUT = process.env.PAINEL_SHOTS || '/tmp/painel-shots';
+shots(OUT);
 const errors = [];
+let browser;
+before(async () => {
+  browser = await launch();
+});
+after(async () => {
+  await browser.close();
+  assert.deepEqual(errors, [], 'erros no console: ' + errors.join(' | '));
+});
 
-async function open({ width = 1100, height = 900, scheme = 'dark', owner = true, stub = true } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: scheme });
-  const page = await ctx.newPage();
-  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|ERR_|Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
-  if (stub) await page.addInitScript(`window.__owner = ${owner};` + STUB);
-  // `addInitScript` só roda numa navegação de verdade: serve a página numa URL de mentira e aborta o resto (as fontes do Google).
-  await page.route('**/*', (route) =>
-    route.request().url() === 'https://painel.test/'
-      ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: wrap(html) })
-      : route.abort(),
-  );
-  await page.goto('https://painel.test/', { waitUntil: 'domcontentloaded' });
-  return { ctx, page };
-}
+// Os testes de fluxo partem do começo (nove respondidas, D-04 a primeira pendente); os das respostas de verdade usam as 17.
+const open = (opts) => openPanel(browser, { errors, seed: EARLY_DECISIONS, ...opts });
+const openAnswered = (opts) => openPanel(browser, { errors, seed: OWNER_DECISIONS, ...opts });
+const writes = (page) => page.evaluate(() => window.__writes);
+const go = async (page, view) => {
+  await page.evaluate((v) => { location.hash = v; }, view);
+  await page.waitForSelector('#view-' + view);
+};
+const settle = (page, ms = 120) => page.waitForTimeout(ms);
+const demoOff = async (page) => {
+  await tap(page.locator('.switch'));
+  await settle(page);
+};
+const tap = async (loc) => {
+  await loc.click();
+  await loc.page().evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+};
+const pick = (page, title) => page.locator('.list .row', { hasText: title }).first();
+const VIEWS = ['visao-geral', 'aprovacoes', 'pipeline', 'testes', 'performance', 'agentes', 'autonomia', 'estado', 'como-usar'];
+const TITLES = { 'visao-geral': 'Visão geral', aprovacoes: 'Centro de aprovações', pipeline: 'Pipeline de produção', testes: 'Testes', performance: 'Performance', agentes: 'Agentes', autonomia: 'Autonomia e limites', estado: 'Estado do projeto', 'como-usar': 'Como usar' };
 
-// 1) Dono, tela larga, tema escuro.
-{
+const realCard = (extra) => ({
+  kind: 'gate', gate: 1, productId: 'p1', title: 'Cartão real de teste', simple: 'Explicação simples.', summary: 'Resumo.', numbers: [{ label: 'Nota', value: '82', compare: 'corte 70' }],
+  rec: 'approved', recWhy: 'Passa de 70.', risk: 'Nenhum.', missing: [], inputs: [], evidence: [], costCents: null, version: 1, expiresAt: '2026-10-21T15:00:00Z', createdAt: '2026-10-19T10:00:00Z', createdBy: 'A1', ...extra,
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+test('as nove telas abrem no computador (claro) e no celular (escuro), sem rolagem lateral e sem erro', async () => {
+  for (const [scheme, width] of [['light', 1360], ['dark', 400]]) {
+    const { ctx, page } = await open({ scheme, width, height: 900 });
+    await page.waitForSelector('#view-visao-geral');
+    for (const v of VIEWS) {
+      await go(page, v);
+      await settle(page, 60);
+      assert.equal((await page.locator('#content h2').first().textContent()).trim(), TITLES[v], v);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.equal(overflow, 0, `rolagem lateral em ${v} (${scheme}, ${width}px)`);
+      if (width === 400) {
+        // No celular o cabeçalho empilha: o vazio entre o título e os botões é só o espaçamento (era de 230 px por causa de um flex-basis).
+        const gap = await page.evaluate(() => {
+          const ph = document.querySelector('#content .page-head');
+          const actions = ph && ph.querySelector('.head-actions');
+          return actions ? Math.round(actions.getBoundingClientRect().top - ph.children[0].lastElementChild.getBoundingClientRect().bottom) : 0;
+        });
+        assert.ok(gap <= 40, `vazio de ${gap}px entre o título e os botões em ${v}`);
+      }
+      if (v === 'visao-geral' || v === 'aprovacoes' || v === 'testes') await page.screenshot({ path: `${OUT}/${v}-${scheme}-${width}.png`, fullPage: true });
+    }
+    if (width === 400) {
+      assert.equal(await page.locator('.tabbar').isVisible(), true);
+      assert.equal(await page.locator('.sidebar').isVisible(), false);
+      await tap(page.locator('.tabbar button', { hasText: 'Mais' }));
+      assert.equal(await page.locator('#sheet.open').count(), 1);
+      await tap(page.locator('#sheet-card button', { hasText: 'Autonomia e limites' }));
+      assert.equal((await page.locator('#content h2').first().textContent()).trim(), 'Autonomia e limites');
+    }
+    const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    assert.equal(bg, scheme === 'dark' ? 'rgb(13, 16, 22)' : 'rgb(245, 246, 248)');
+    await ctx.close();
+  }
+});
+
+test('o link com #token abre a tela certa', async () => {
+  const { ctx, page } = await open({ hash: 'testes' });
+  await page.waitForSelector('#view-testes');
+  assert.equal((await page.locator('#content h2').first().textContent()).trim(), 'Testes');
+  await ctx.close();
+});
+
+test('as 19 decisões do projeto: 17 já respondidas (as respostas de verdade do dono), só D-18 e D-19 pendentes', async () => {
+  const { ctx, page } = await openAnswered();
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  assert.equal((await page.locator('#nav-op-list .nav-count').textContent()).trim(), '2');
+  const chips = await page.locator('.filters').first().locator('.filter').allTextContents();
+  assert.ok(chips[0].startsWith('Pendentes') && chips[0].includes('2'), chips[0]);
+  assert.ok(chips.some((c) => c.startsWith('Decididos') && c.includes('12')), 'dez aprovadas e duas rejeitadas: ' + chips.join(' | '));
+  assert.ok(chips.some((c) => c.startsWith('Devolvidos') && c.includes('5')), 'D-01, D-04, D-07, D-12 e D-17: ' + chips.join(' | '));
+  // o primeiro cartão pendente é o D-18 (os que o dono já decidiu não aparecem em "Pendentes")
+  assert.match(await page.locator('#ap-detail .row-title').textContent(), /Regras de corte e de escala/);
+  await tap(page.locator('.filters').first().locator('.filter', { hasText: 'Decididos' }));
+  assert.equal((await page.locator('.list .row-title').allTextContents()).length, 12);
+  // D-06 e D-14, que o dono rejeitou, mostram a rejeição
+  await tap(pick(page, 'Fonte de TikTok'));
+  assert.match(await page.locator('#dz-D-06').textContent(), /Rejeitada/);
+  await tap(pick(page, 'Pipeline separado de tema'));
+  assert.match(await page.locator('#dz-D-14').textContent(), /Rejeitada/);
+  // D-10 foi aprovada com uma nota: a nota aparece na decisão
+  await tap(pick(page, 'As cinco portas'));
+  assert.match(await page.locator('#dz-D-10').textContent(), /etapa de research de competidores/);
+  // D-01, D-04, D-07 e D-17 voltaram com "não entendi"; D-12 com a nota sobre o horário
+  await tap(page.locator('.filters').first().locator('.filter', { hasText: 'Devolvidos' }));
+  assert.match(await page.locator('#dz-D-01').textContent(), /explique como se fosse para uma crianca de 5 anos/);
+  await tap(pick(page, 'Horário silencioso'));
+  assert.match(await page.locator('#dz-D-12').textContent(), /tempo livre para tomar acoes depois das 18/);
+  await ctx.close();
+});
+
+test('aprovar grava a decisão com a versão e deixa uma linha na atividade', async () => {
   const { ctx, page } = await open();
-  await page.waitForFunction(() => !document.querySelector('#sum-detail').textContent.includes('Carregando'));
-  assert.equal(await page.locator('#decisions .decision').count(), 17);
-  assert.equal((await page.locator('#tab-count').textContent()).trim(), '17');
-  assert.equal((await page.locator('#sum-text').textContent()).trim(), '0 de 17 decididas');
-  await page.screenshot({ path: `${outDir}/decisoes-desktop-dark.png`, clip: { x: 0, y: 0, width: 1100, height: 1500 }, fullPage: true });
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  await tap(page.locator('#btn-approve-D-04'));
+  await page.waitForFunction(() => window.__writes.some((w) => w[1] === 'decisions/D-04'));
+  const w = (await writes(page)).find((x) => x[1] === 'decisions/D-04');
+  assert.equal(w[0], 'set');
+  assert.equal(w[2].status, 'approved');
+  assert.equal(w[2].version, 1);
+  assert.equal(w[2].title, 'A1 em dois modos: link submetido e descoberta proativa');
+  assert.ok(/^20\d\d-\d\d-\d\dT/.test(w[2].decidedAt));
+  assert.ok((await writes(page)).some((x) => x[1].startsWith('activity/') && /aprovou D-04/.test(x[2].text)));
+  assert.equal((await page.locator('#nav-op-list .nav-count').textContent()).trim(), '9');
+  assert.match(await page.locator('#dz-D-04').textContent(), /Aprovada/);
+  await ctx.close();
+});
 
-  // Aprovar D-01.
-  await page.locator('#dec-D-01 .btn[data-status="approved"]').click();
-  await page.waitForFunction(() => document.querySelector('#dec-D-01 [data-role="state"]').textContent === 'Aprovada');
-  assert.equal((await page.locator('#sum-text').textContent()).trim(), '1 de 17 decididas');
-  assert.equal(await page.locator('#dec-D-01 .btn[data-status="approved"]').getAttribute('aria-pressed'), 'true');
-  assert.deepEqual(await page.evaluate(() => window.__writes[0].slice(0, 2)), ['set', 'decisions/D-01']);
-
-  // Ajustar sem nota: recusa e não grava.
-  await page.locator('#dec-D-02 .btn[data-status="adjust"]').click();
-  assert.match(await page.locator('#dec-D-02 [data-role="help"]').textContent(), /Escreva na nota/);
-  assert.equal(await page.evaluate(() => window.__writes.length), 1);
-  // Ajustar com nota: grava com a nota.
-  await page.locator('#note-D-02').fill('Vale (1) e (2); o conector só depois do VPS.');
-  await page.locator('#dec-D-02 .btn[data-status="adjust"]').click();
-  await page.waitForFunction(() => document.querySelector('#dec-D-02 [data-role="state"]').textContent === 'Ajustar');
-  const saved = await page.evaluate(() => window.__db.get('decisions/D-02'));
+test('ajustar exige a nota; com a nota, grava e devolve ao agente', async () => {
+  const { ctx, page } = await open();
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  await tap(pick(page, 'NEEDS_DATA'));
+  await tap(page.locator('#dz-D-07 .btn', { hasText: 'Ajustar' }));
+  await tap(page.locator('#dz-D-07 .btn', { hasText: 'Devolver com ajuste' }));
+  assert.match(await page.locator('#help-D-07').textContent(), /Escreva na nota/);
+  assert.equal((await writes(page)).length, 0);
+  await page.locator('#note-D-07').fill('Vale, mas o custo ausente deve pedir o frete também.');
+  await tap(page.locator('#dz-D-07 .btn', { hasText: 'Devolver com ajuste' }));
+  await page.waitForFunction(() => window.__db.get('decisions/D-07'));
+  const saved = await page.evaluate(() => window.__db.get('decisions/D-07'));
   assert.equal(saved.status, 'adjust');
-  assert.equal(saved.note, 'Vale (1) e (2); o conector só depois do VPS.');
-  assert.equal(saved.title, 'Jarvis no VPS, este painel com poder de decisão e a conversa aqui');
-  assert.match(await page.locator('#dec-D-02 [data-role="saved-text"]').textContent(), /Decidida em .*Nota: Vale/);
-
-  // Filtro "Pendentes" esconde as decididas.
-  await page.locator('#filters .fchip[data-filter="pending"]').click();
-  assert.equal(await page.locator('#decisions .decision:not([hidden])').count(), 15);
-  await page.locator('#filters .fchip[data-filter="all"]').click();
-
-  // Voltar a pendente.
-  await page.locator('#dec-D-01 [data-role="undo"]').click();
-  await page.waitForFunction(() => document.querySelector('#dec-D-01 [data-role="state"]').textContent === 'Pendente');
-  assert.equal((await page.locator('#sum-text').textContent()).trim(), '1 de 17 decididas');
-
-  // Uma nota digitada e abandonada não vaza para outra decisão: a nota é do cartão.
-  await page.locator('#note-D-03').fill('só uma conversa');
-  await page.locator('#dec-D-04 .btn[data-status="approved"]').click();
-  await page.waitForFunction(() => document.querySelector('#dec-D-04 [data-role="state"]').textContent === 'Aprovada');
-  assert.equal((await page.evaluate(() => window.__db.get('decisions/D-04'))).note, '');
-
-  // Agentes.
-  await page.locator('#tab-btn-agentes').click();
-  assert.equal(await page.locator('#comps .comp').count(), 41);
-  await page.locator('#cfilters .fchip[data-cfilter="missing"]').click();
-  assert.equal(await page.locator('#comps .comp:not([hidden])').count(), 12);
-  await page.locator('#cfilters .fchip[data-cfilter="all"]').click();
-  await page.screenshot({ path: `${outDir}/agentes-desktop-dark.png`, fullPage: true });
-  // O chip da decisão leva ao cartão.
-  await page.locator('#comps .goto', { hasText: 'D-04' }).first().click();
-  assert.equal(await page.locator('#tab-decisoes').isVisible(), true);
-  assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'dec-h-D-04');
-
-  await page.locator('#tab-btn-estado').click();
-  await page.screenshot({ path: `${outDir}/estado-desktop-dark.png`, fullPage: true });
-  await page.locator('#tab-btn-uso').click();
-  await page.screenshot({ path: `${outDir}/uso-desktop-dark.png`, fullPage: true });
-
-  // Teclado nas abas.
-  await page.locator('#tab-btn-decisoes').click();
-  await page.locator('#tab-btn-decisoes').focus();
-  await page.keyboard.press('ArrowRight');
-  assert.equal(await page.locator('#tab-btn-agentes').getAttribute('aria-selected'), 'true');
-
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  assert.equal(overflow, 0, 'rolagem horizontal no desktop');
+  assert.equal(saved.note, 'Vale, mas o custo ausente deve pedir o frete também.');
+  assert.match(await page.locator('#dz-D-07').textContent(), /Devolvido ao agente/);
   await ctx.close();
-}
+});
 
-// 2) Celular, escuro e claro: sem rolagem horizontal.
-for (const scheme of ['dark', 'light']) {
-  const { ctx, page } = await open({ width: 400, height: 800, scheme });
-  await page.waitForFunction(() => !document.querySelector('#sum-detail').textContent.includes('Carregando'));
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  assert.equal(overflow, 0, `rolagem horizontal no celular (${scheme})`);
-  await page.screenshot({ path: `${outDir}/decisoes-phone-${scheme}.png`, clip: { x: 0, y: 0, width: 400, height: 1700 }, fullPage: true });
-  await page.locator('#tab-btn-agentes').click();
-  const overflowAgents = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  assert.equal(overflowAgents, 0, `rolagem horizontal no celular, agentes (${scheme})`);
-  if (scheme === 'dark') await page.screenshot({ path: `${outDir}/agentes-phone-dark.png`, clip: { x: 0, y: 0, width: 400, height: 1500 }, fullPage: true });
+test('uma nota digitada e abandonada num cartão não vaza para outro', async () => {
+  const { ctx, page } = await open();
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  await tap(pick(page, 'NEEDS_DATA'));
+  await tap(page.locator('#dz-D-07 .btn', { hasText: 'Ajustar' }));
+  await page.locator('#note-D-07').fill('só uma conversa');
+  await tap(pick(page, 'Horário silencioso'));
+  await tap(page.locator('#btn-approve-D-12'));
+  await page.waitForFunction(() => window.__db.get('decisions/D-12'));
+  assert.equal((await page.evaluate(() => window.__db.get('decisions/D-12'))).note, '');
   await ctx.close();
-}
+});
 
-// 3) Tema claro, tela larga.
-{
-  const { ctx, page } = await open({ scheme: 'light' });
-  await page.waitForFunction(() => !document.querySelector('#sum-detail').textContent.includes('Carregando'));
-  await page.screenshot({ path: `${outDir}/decisoes-desktop-light.png`, clip: { x: 0, y: 0, width: 1100, height: 1500 }, fullPage: true });
+test('adiar pede uma data, grava a volta e conta o adiamento; voltar a pendente guarda a contagem', async () => {
+  const { ctx, page } = await open();
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  await tap(pick(page, 'Pipeline separado de tema'));
+  await tap(page.locator('#dz-D-14 .btn', { hasText: 'Adiar' }));
+  await tap(page.locator('#dz-D-14 .btn', { hasText: 'Adiar' }).last());
+  assert.match(await page.locator('#help-D-14').textContent(), /Escolha até quando/);
+  await tap(page.locator('#dz-D-14 .seg button', { hasText: '3 dias' }));
+  await tap(page.locator('#dz-D-14 .head-actions .btn', { hasText: /^Adiar$/ }));
+  await page.waitForFunction(() => window.__db.get('decisions/D-14'));
+  const saved = await page.evaluate(() => window.__db.get('decisions/D-14'));
+  assert.equal(saved.status, 'deferred');
+  assert.equal(saved.deferCount, 1);
+  assert.equal(Date.parse(saved.deferUntil), Date.parse(NOW) + 3 * 86400000);
+  assert.match(await page.locator('#dz-D-14').textContent(), /Adiada/);
+  await tap(page.locator('#dz-D-14 .btn', { hasText: 'Voltar a pendente' }));
+  await page.waitForFunction(() => window.__db.get('decisions/D-14').status === 'pending');
+  assert.equal((await page.evaluate(() => window.__db.get('decisions/D-14'))).deferCount, 1);
   await ctx.close();
-}
+});
 
-// 4) Leitor (não é o dono): vê, não decide.
-{
+test('rejeitar pede um motivo e uma confirmação na própria página; Esc cancela e devolve o foco', async () => {
+  const { ctx, page } = await open();
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  await tap(pick(page, 'Estratégia da Homefy'));
+  await tap(page.locator('#dz-D-15 .btn-danger', { hasText: 'Rejeitar' }));
+  await tap(page.locator('#dz-D-15 .btn-danger', { hasText: 'Confirmar rejeição' }));
+  assert.match(await page.locator('#help-D-15').textContent(), /Escolha um motivo/);
+  await tap(page.locator('#dz-D-15 .reasons .chip', { hasText: 'Outro' }));
+  await tap(page.locator('#dz-D-15 .btn-danger', { hasText: 'Confirmar rejeição' }));
+  assert.match(await page.locator('#help-D-15').textContent(), /Escreva na nota/);
+  await page.locator('#note-D-15').fill('Prefiro preencher eu mesmo.');
+  await tap(page.locator('#dz-D-15 .btn-danger', { hasText: 'Confirmar rejeição' }));
+  assert.equal(await page.locator('#modal.open').count(), 1);
+  assert.match(await page.locator('#modal').textContent(), /Rejeitar "Estratégia da Homefy/);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#modal.open').count(), 0);
+  assert.equal((await writes(page)).filter((w) => w[1] === 'decisions/D-15').length, 0);
+  await tap(page.locator('#dz-D-15 .btn-danger', { hasText: 'Confirmar rejeição' }));
+  await tap(page.locator('#modal .btn-danger'));
+  await page.waitForFunction(() => window.__db.get('decisions/D-15'));
+  const saved = await page.evaluate(() => window.__db.get('decisions/D-15'));
+  assert.equal(saved.status, 'rejected');
+  assert.deepEqual(saved.reasons, ['Outro']);
+  assert.equal(saved.note, 'Prefiro preencher eu mesmo.');
+  await ctx.close();
+});
+
+test('com o banco recusando, a decisão não aparece como gravada', async () => {
+  const { ctx, page } = await open();
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  await page.evaluate(() => { window.__fail = 'invalid_argument'; });
+  await tap(page.locator('#btn-approve-D-04'));
+  await page.waitForSelector('#toast.show');
+  assert.match(await page.locator('#toast').textContent(), /recusou/);
+  assert.equal(await page.evaluate(() => window.__db.has('decisions/D-04')), false);
+  assert.match(await page.locator('#dz-D-04').textContent(), /Aprovar a recomendação/);
+  await ctx.close();
+});
+
+test('exemplos: aparecem marcados, não entram na contagem do dono e decidir neles não grava nada', async () => {
+  const { ctx, page } = await open();
+  await go(page, 'aprovacoes');
+  assert.match(await page.locator('.demo-ribbon').textContent(), /Exemplos ligados/);
+  assert.equal((await page.locator('#nav-op-list .nav-count').textContent()).trim(), '10', 'só os reais contam no selo');
+  await tap(page.locator('.filters').first().locator('.filter', { hasText: 'Pendentes' }));
+  await tap(pick(page, 'gerar os vídeos dos 5 conceitos'));
+  assert.match(await page.locator('#ap-detail').textContent(), /Exemplo/);
+  await tap(page.locator('#btn-approve-demo-g4-fsr')); // tem custo: pede confirmação
+  assert.match(await page.locator('#modal').textContent(), /até US\$ 90,00/);
+  await tap(page.locator('#modal .btn-primary'));
+  await settle(page, 200);
+  assert.match(await page.locator('#toast').textContent(), /Exemplo: nada foi gravado/);
+  assert.equal((await writes(page)).length, 0);
+  assert.match(await page.locator('#dz-demo-g4-fsr').textContent(), /Aprovada/);
+  await ctx.close();
+});
+
+test('um cartão real de operação: campo obrigatório, prazo, versão invalidada e prazo vencido', async () => {
+  const seed = {
+    ...EARLY_DECISIONS,
+    'cards/c1': realCard({ title: 'Produto que pede o custo', inputs: [{ key: 'unit_cost', label: 'Custo unitário (US$)', kind: 'money', required: true, hint: 'Do fornecedor.' }], costCents: 5000 }),
+    'cards/c2': realCard({ title: 'Cartão que mudou de versão', version: 2 }),
+    'cards/c3': realCard({ title: 'Cartão que venceu', expiresAt: '2026-10-19T10:00:00Z' }),
+    'decisions/c2': { status: 'approved', version: 1, note: '', title: 'x', decidedAt: '2026-10-19T11:00:00Z' },
+    'products/p1': { name: 'Produto real', stage: 1, state: 'working', updatedAt: '2026-10-19T09:00:00Z' },
+  };
+  const { ctx, page } = await open({ seed });
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  assert.equal((await page.locator('#nav-op-list .nav-count').textContent()).trim(), '12', '10 do projeto + c1 + c2 invalidado; o c3 venceu');
+  await tap(pick(page, 'Produto que pede o custo'));
+  assert.match(await page.locator('#ap-detail').textContent(), /Porta 1 · Seleção do produto/);
+  assert.match(await page.locator('#ap-detail').textContent(), /Em palavras simples/);
+  await tap(page.locator('#btn-approve-c1'));
+  assert.match(await page.locator('#help-c1').textContent(), /Falta preencher/);
+  assert.match(await page.locator('#inp-c1-unit_cost-err').textContent(), /Preencha/);
+  await page.locator('#inp-c1-unit_cost').fill('abc');
+  await tap(page.locator('#btn-approve-c1'));
+  assert.match(await page.locator('#inp-c1-unit_cost-err').textContent(), /Não entendi/);
+  await page.locator('#inp-c1-unit_cost').fill('6,20');
+  await tap(page.locator('#btn-approve-c1'));
+  assert.match(await page.locator('#modal').textContent(), /até US\$ 50,00/);
+  await tap(page.locator('#modal .btn-primary'));
+  await page.waitForFunction(() => window.__db.get('decisions/c1'));
+  const saved = await page.evaluate(() => window.__db.get('decisions/c1'));
+  assert.equal(saved.status, 'approved');
+  assert.deepEqual(saved.adjustments, { unit_cost: 620 }, 'dinheiro entra como centavos inteiros');
+  await tap(pick(page, 'Cartão que mudou de versão'));
+  assert.match(await page.locator('#dz-c2').textContent(), /Aprovação invalidada/);
+  await tap(page.locator('.filters').first().locator('.filter', { hasText: 'Vencidos' }));
+  await tap(pick(page, 'Cartão que venceu'));
+  assert.match(await page.locator('#dz-c3').textContent(), /Venceu sem resposta: nada foi feito/);
+  assert.equal(await page.locator('#btn-approve-c3').count(), 0, 'cartão vencido não decide');
+  // o produto aparece no pipeline esperando o dono
+  await go(page, 'pipeline');
+  assert.match(await page.locator('#view-pipeline table').textContent(), /Produto real/);
+  await ctx.close();
+});
+
+test('cartão aplicado fica travado: a decisão não muda mais aqui', async () => {
+  const seed = { ...OWNER_DECISIONS, 'cards/c9': realCard({ title: 'Página publicada', gate: 3, appliedAt: '2026-10-19T14:00:00Z', appliedNote: 'Publicada pelo X1.' }), 'decisions/c9': { status: 'approved', version: 1, note: '', title: 'x', decidedAt: '2026-10-19T12:00:00Z' } };
+  const { ctx, page } = await open({ seed });
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  await tap(page.locator('.filters').first().locator('.filter', { hasText: 'Decididos' }));
+  await tap(pick(page, 'Página publicada'));
+  assert.match(await page.locator('#dz-c9').textContent(), /Aplicado em/);
+  assert.equal(await page.locator('#dz-c9 .btn').count(), 0);
+  await ctx.close();
+});
+
+test('a resposta do agente aparece no cartão e devolve o cartão ajustado à fila do dono (o caso do D-01)', async () => {
+  const seed = { ...OWNER_DECISIONS, 'replies/D-01': { items: [{ at: '2026-10-19T23:00:00Z', text: 'Imagine uma casa com a planta original.' }] } };
+  const { ctx, page } = await open({ seed });
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  // A resposta é mais nova que o ajuste: o cartão está em Pendentes (e conta no sino), não em Devolvidos.
+  await tap(pick(page, 'O handoff entra'));
+  assert.match(await page.locator('#ap-detail .reply').textContent(), /Imagine uma casa com a planta original/);
+  assert.match(await page.locator('#ap-detail').textContent(), /O agente respondeu à sua nota de ajuste/);
+  assert.match(await page.locator('#ap-detail .saved').first().textContent(), /Devolvida com ajuste/);
+  assert.equal(await page.locator('#btn-approve-D-01').count(), 1, 'os botões de decidir voltaram');
+  assert.equal(await page.locator('.filters').first().locator('.filter', { hasText: 'Devolvidos' }).locator('.n').textContent(), '4', 'D-01 saiu de Devolvidos; ficam D-04, D-07, D-12 e D-17');
+  // O dono aprova de novo: vale a decisão nova, e a resposta (mais velha) não reabre.
+  await tap(page.locator('#btn-approve-D-01'));
+  await settle(page);
+  const w = (await writes(page)).filter(([, p]) => p === 'decisions/D-01');
+  assert.equal(w.length, 1);
+  assert.equal(w[0][2].status, 'approved');
+  await tap(page.locator('.filters').first().locator('.filter', { hasText: 'Decididos' }));
+  assert.match(await page.locator('#ap-detail').textContent(), /Aprovada/);
+  await ctx.close();
+});
+
+test('uma resposta ANTERIOR à decisão não reabre o cartão', async () => {
+  const seed = { ...OWNER_DECISIONS, 'replies/D-01': { items: [{ at: '2026-10-19T20:00:00Z', text: 'Resposta velha.' }] } };
+  const { ctx, page } = await open({ seed });
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  await tap(page.locator('.filters').first().locator('.filter', { hasText: 'Devolvidos' }));
+  assert.equal(await page.locator('.list .row', { hasText: 'O handoff entra' }).count(), 1);
+  assert.equal(await page.locator('#btn-approve-D-01').count(), 0);
+  await ctx.close();
+});
+
+test('os cartões com resposta do agente ganham um chip e um filtro, que mostra todos os estados', async () => {
+  const seed = { ...OWNER_DECISIONS, 'replies/D-06': { items: [{ at: '2026-10-19T23:30:00Z', text: 'Qual fonte de TikTok você quer?' }] }, 'replies/D-01': { items: [{ at: '2026-10-19T23:30:00Z', text: 'Explicação simples.' }] } };
+  const { ctx, page } = await open({ seed });
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  const filter = page.locator('.filters').nth(1).locator('.filter', { hasText: 'Com resposta do agente' });
+  assert.equal((await filter.locator('.n').textContent()).trim(), '2');
+  await tap(filter);
+  assert.equal(await page.locator('.list .row').count(), 2);
+  assert.equal(await page.locator('.list .row .chip', { hasText: 'Resposta do agente' }).count(), 2);
+  assert.match(await page.locator('#ap-detail .reply').first().textContent(), /Resposta do agente/);
+  await tap(filter);
+  assert.equal(await filter.getAttribute('aria-pressed'), 'false');
+  await ctx.close();
+});
+
+test('"O que eu fiz com a sua resposta" aparece enquanto a decisão gravada é a que foi aplicada, e some se o dono mudar de ideia', async () => {
+  const { ctx, page } = await openAnswered();
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  await tap(page.locator('.filters').first().locator('.filter', { hasText: 'Decididos' }));
+  await tap(pick(page, 'Ordem dos marcos'));
+  assert.match(await page.locator('#ap-detail').textContent(), /O que eu fiz com a sua resposta[\s\S]*M5a[\s\S]*M5b/);
+  // D-06 foi rejeitada: o texto fala da pergunta que ficou no cartão.
+  await tap(pick(page, 'Fonte de TikTok'));
+  assert.match(await page.locator('#ap-detail').textContent(), /O que eu fiz com a sua resposta[\s\S]*Rejeitada sem nota/);
+  // O dono volta a pendente: a decisão gravada deixa de ser a aplicada, e o bloco some.
+  await tap(page.locator('#ap-detail').getByRole('button', { name: /Voltar a pendente/ }));
+  await settle(page);
+  assert.equal(await page.locator('#ap-detail').getByText('O que eu fiz com a sua resposta').count(), 0);
+  await ctx.close();
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+test('em tela de toque (celular) os alvos têm 44 px e nada passa da borda', async () => {
+  const { ctx, page } = await open({ width: 400, height: 860, touch: true });
+  await demoOff(page);
+  for (const v of ['aprovacoes', 'testes', 'performance', 'autonomia']) {
+    await go(page, v);
+    await settle(page, 80);
+    const small = await page.evaluate(() => [...document.querySelectorAll('#content button, #content input, #content textarea, #content select, .topbar button, .tabbar button')]
+      // Os chips-botão mantêm o desenho de 24 px e ganham a área de toque por um ::after de 44 px; o texto corrido (.linkbtn) fica de fora.
+      .filter((el) => el.offsetParent !== null && !el.classList.contains('linkbtn') && !(el.classList.contains('chip') && getComputedStyle(el, '::after').content !== 'none'))
+      .map((el) => ({ el, r: el.getBoundingClientRect() }))
+      .filter(({ r }) => r.height > 0 && r.height < 43.5)
+      .map(({ el, r }) => (el.className || el.tagName) + ' ' + Math.round(r.height) + 'px "' + (el.textContent || el.id || '').trim().slice(0, 28) + '"'));
+    assert.deepEqual(small, [], 'alvos menores que 44 px em ' + v + ': ' + small.join(' | '));
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.equal(overflow, 0, 'rolagem lateral em ' + v + ' (toque, 400 px)');
+  }
+  await ctx.close();
+});
+
+test('acessibilidade: o conteúdo inteiro não é uma região ao vivo (o leitor de tela não relê a página a cada redesenho) e há um só <main>', async () => {
+  const { ctx, page } = await open();
+  await page.waitForSelector('#view-visao-geral');
+  assert.equal(await page.locator('#content').getAttribute('aria-live'), null);
+  assert.equal(await page.locator('main').count(), 1);
+  // As únicas regiões ao vivo são os avisos curtos: o aviso (toast) e os contadores de lista.
+  const live = await page.evaluate(() => [...document.querySelectorAll('[aria-live]')].map((e) => e.id || e.className));
+  for (const l of live) assert.match(l, /toast|counter/, 'região ao vivo inesperada: ' + l);
+  await ctx.close();
+});
+
+test('testes: cada plano de exemplo é julgado pela regra certa e o conjunto de regras muda o veredito', async () => {
+  const { ctx, page } = await open();
+  await go(page, 'testes');
+  const expectText = async (title, re) => {
+    await tap(pick(page, title));
+    assert.match(await page.locator('#te-detail .verdict').textContent(), re, title);
+  };
+  await expectText('FSR_C01 · Antes e depois', /Candidato a escala: 4 compras confirmadas na Shopify a CPA de US\$ 11,00/);
+  await expectText('FSR_C02', /Pausar agora: gastou US\$ 27,65 sem nenhuma compra/);
+  await expectText('FSR_C03', /Passou no critério de sucesso.*rastreamento diverge/);
+  await expectText('FSR_C01_h2_v1', /Pode subir o orçamento diário de US\$ 20,00 para US\$ 24,00/);
+  await tap(pick(page, 'FSR_C01 · Antes e depois'));
+  await tap(page.locator('.seg button', { hasText: 'Handoff' }));
+  assert.match(await page.locator('#te-detail .verdict').textContent(), /Teste em andamento, sem gatilho/);
+  await tap(page.locator('.seg button', { hasText: 'Dono' }));
+  assert.match(await page.locator('#te-detail .verdict').textContent(), /Candidato a escala/);
+  assert.equal(await page.locator('#te-detail .preset-compare > div').count(), 3);
+  assert.match(await page.locator('#te-detail .bar-svg').first().getAttribute('aria-label'), /Gasto de US\$ 44,00, 2,39 vezes/);
+  await page.screenshot({ path: `${OUT}/testes-detalhe.png`, clip: { x: 520, y: 0, width: 800, height: 1100 } });
+  await ctx.close();
+});
+
+test('testes: lançar o dia valida os campos e, num exemplo, só muda a memória', async () => {
+  const { ctx, page } = await open();
+  await go(page, 'testes');
+  await tap(pick(page, 'FSR_C02'));
+  await tap(page.locator('form[aria-label="Lançar o dia"] button[type=submit]'));
+  assert.match(await page.locator('#day-demo-t2-spend-err').textContent(), /Digite o gasto/);
+  assert.match(await page.locator('#day-demo-t2-p-err').textContent(), /inteiro/);
+  await page.locator('#day-demo-t2-spend').fill('3,00');
+  await page.locator('#day-demo-t2-p').fill('1');
+  await page.locator('#day-demo-t2-m').fill('x');
+  await tap(page.locator('form[aria-label="Lançar o dia"] button[type=submit]'));
+  assert.match(await page.locator('#day-demo-t2-m-err').textContent(), /inteiro ou deixe em branco/);
+  await page.locator('#day-demo-t2-m').fill('1');
+  await tap(page.locator('form[aria-label="Lançar o dia"] button[type=submit]'));
+  await settle(page, 200);
+  assert.equal((await writes(page)).length, 0);
+  assert.match(await page.locator('#te-detail table').textContent(), /US\$ 3,00/);
+  assert.doesNotMatch(await page.locator('#te-detail .verdict').textContent(), /Pausar agora: gastou US\$ 27,65 sem nenhuma compra/);
+  await ctx.close();
+});
+
+test('testes: um teste real grava o dia em testdays e a marcação de pausado em tests', async () => {
+  const seed = {
+    ...OWNER_DECISIONS,
+    'tests/rt1': { phase: 'test', status: 'running', concept: 'RT_C01 · Conceito real', productName: 'Produto real', envelope: { priceCents: 2990, landedCents: 940, feeBps: 290, feeFixedCents: 30, returnsBps: 300 }, atcBelowMedian: true, design: {} },
+    'testdays/rt1_2026-10-17': { testId: 'rt1', date: '2026-10-17', spendCents: 1100, purchases: 0, metaPurchases: 0 },
+  };
+  const { ctx, page } = await open({ seed });
+  await go(page, 'testes');
+  assert.equal(await page.locator('.demo-ribbon').count(), 0, 'com dado real, os exemplos começam desligados');
+  assert.match(await page.locator('#te-detail').textContent(), /RT_C01 · Conceito real/);
+  assert.match(await page.locator('#te-detail').textContent(), /Falta: a decisão que o teste informa/);
+  await page.locator('#day-rt1-date').fill('2026-10-18');
+  await page.locator('#day-rt1-spend').fill('11');
+  await page.locator('#day-rt1-p').fill('0');
+  await page.locator('#day-rt1-m').fill('0');
+  await tap(page.locator('form[aria-label="Lançar o dia"] button[type=submit]'));
+  await page.waitForFunction(() => window.__db.has('testdays/rt1_2026-10-18'));
+  assert.deepEqual(await page.evaluate(() => window.__db.get('testdays/rt1_2026-10-18')), { testId: 'rt1', date: '2026-10-18', spendCents: 1100, purchases: 0, metaPurchases: 0 });
+  assert.match(await page.locator('#te-detail table').textContent(), /18\/10\/2026/);
+  // marcar como pausado: confirmação na página e atualização do teste
+  await tap(page.locator('#te-detail .btn-danger', { hasText: 'Marquei como pausado' }));
+  await tap(page.locator('#modal .btn-primary'));
+  await page.waitForFunction(() => window.__db.get('tests/rt1').status === 'ended');
+  assert.equal((await page.evaluate(() => window.__db.get('tests/rt1'))).endReason, 'WAIT_MIN_READ');
+  await ctx.close();
+});
+
+test('testes: as calculadoras dão os números das skills', async () => {
+  const { ctx, page } = await open();
+  await go(page, 'testes');
+  await tap(page.locator('.tab', { hasText: 'Calculadoras' }));
+  const env = (await page.locator('#view-testes .calc-out').first().textContent()).replace(/\s+/g, ' ');
+  assert.match(env, /Margem por pedido\s*US\$ 18,43/);
+  assert.match(env, /CPA de equilíbrio\s*US\$ 18,43/);
+  assert.match(env, /ROAS de equilíbrio\s*1,62/);
+  assert.match(env, /CPA alvo\s*US\$ 12,90/);
+  assert.match(env, /Teto por conceito\s*US\$ 55,29/);
+  assert.match(env, /Orçamento diário\s*US\$ 11/);
+  assert.match(env, /US\$ 18,20/, 'o pico: 14,00 × 1,3');
+  await page.locator('#ce-unit').fill('');
+  assert.match(await page.locator('#view-testes .calc-out').first().textContent(), /falta custo posto/);
+  await page.locator('#ce-unit').fill('6,10');
+  await page.locator('#ce-price').fill('6,27');
+  assert.match(await page.locator('#view-testes .calc-out').first().textContent(), /KIT_ONLY/);
+  const sample = (await page.locator('#view-testes .calc-out').nth(1).textContent()).replace(/\s+/g, ' ');
+  assert.match(sample, /3\.827/);
+  assert.match(sample, /Direcional/);
+  const split = (await page.locator('#view-testes .calc-out').nth(2).textContent()).replace(/\s+/g, ' ');
+  assert.match(split, /Inconclusivo/);
+  assert.match(split, /9 a 1/);
+  await page.locator('#cp-a').fill('9');
+  await page.locator('#cp-b').fill('1');
+  assert.match(await page.locator('#view-testes .calc-out').nth(2).textContent(), /Vantagem clara/);
+  await tap(page.locator('.tab', { hasText: 'Regras' }));
+  const table = (await page.locator('#view-testes table').first().textContent()).replace(/\s+/g, ' ');
+  assert.match(table, /gasto ≥ 1,5× o equilíbrio e zero compras, com o carrinho abaixo da mediana da conta/);
+  assert.match(table, /gasto ≥ 2× o equilíbrio e zero compras/);
+  assert.match(table, /≥ 5 compras em ≥ 3 dias com CPA ≤ o alvo \(0,7× o equilíbrio\) e 0,8× o equilíbrio/);
+  await ctx.close();
+});
+
+test('performance: o dinheiro da semana, a fadiga, o funil e a medição', async () => {
+  const { ctx, page } = await open();
+  await go(page, 'performance');
+  const rows = (await page.locator('#view-performance table tbody tr').allTextContents()).map((t) => t.replace(/\s+/g, ' '));
+  assert.equal(rows.length, 4);
+  assert.match(rows[3], /−US\$ 124,37/);
+  assert.match(rows[3], /Abaixo do equilíbrio/);
+  assert.match(rows[0], /US\$ 280,34/);
+  await page.screenshot({ path: `${OUT}/performance-dinheiro.png`, fullPage: true });
+  await tap(page.locator('.tab', { hasText: 'Fadiga' }));
+  assert.match(await page.locator('#view-performance .verdict').textContent(), /Fadiga de gancho/);
+  assert.match(await page.locator('#view-performance .verdict').textContent(), /3 ganchos novos/);
+  await page.locator('#cf-wd').fill('30'); // o hold também cai: vira fadiga de conceito
+  assert.match(await page.locator('#view-performance .verdict').textContent(), /Fadiga de conceito/);
+  await page.locator('#cf-xl').fill('4');
+  assert.match(await page.locator('#view-performance .verdict').textContent(), /Aprendendo/);
+  await tap(page.locator('.tab', { hasText: 'Funil' }));
+  assert.match(await page.locator('#view-performance .verdict').textContent(), /Quebrou em: Adicionar ao carrinho/);
+  assert.match(await page.locator('#view-performance .verdict').textContent(), /promessa do anúncio/);
+  await page.locator('#cn-n-sessions').fill('100');
+  await page.locator('#cn-n-linkClicks').fill('50');
+  assert.match(await page.locator('#view-performance .verdict').textContent(), /Amostra pequena/);
+  await tap(page.locator('.tab', { hasText: 'Medição' }));
+  assert.match(await page.locator('#view-performance .verdict').textContent(), /Divergência de 30%.*acima do limite de 25%/);
+  await page.locator('#cm-s').fill('0');
+  assert.match(await page.locator('#view-performance .verdict').textContent(), /a Shopify não achou nenhuma/);
+  await ctx.close();
+});
+
+test('performance: lançar a semana valida e grava em perf com a fonte', async () => {
+  const { ctx, page } = await open();
+  await demoOff(page);
+  await go(page, 'performance');
+  assert.match(await page.locator('#view-performance').textContent(), /Nenhuma leitura ainda/);
+  await tap(page.locator('form[aria-label="Nova leitura"] button[type=submit]'));
+  assert.match(await page.locator('#pf-rev-err').textContent(), /dólares/);
+  await page.locator('#pf-day').fill('2026-10-12');
+  await page.locator('#pf-rev').fill('1.000,00');
+  await page.locator('#pf-orders').fill('30');
+  await page.locator('#pf-cogs').fill('300');
+  await page.locator('#pf-fees').fill('40');
+  await page.locator('#pf-ret').fill('30');
+  await page.locator('#pf-ads').fill('400');
+  await tap(page.locator('form[aria-label="Nova leitura"] button[type=submit]'));
+  await page.waitForFunction(() => window.__db.has('perf/2026-10-12'));
+  const d = await page.evaluate(() => window.__db.get('perf/2026-10-12'));
+  assert.equal(d.revenueCents, 100000);
+  assert.equal(d.adSpendCents, 40000);
+  assert.equal(d.source, 'lançado pelo dono');
+  assert.match(await page.locator('#view-performance table tbody').textContent(), /US\$ 230,00/, '1000 − 300 − 40 − 30 − 400');
+  await ctx.close();
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+test('agentes: dez cartões da equipe, registro sem repetir os agentes e filtro por estado', async () => {
+  const { ctx, page } = await open();
+  await go(page, 'agentes');
+  assert.equal(await page.locator('#view-agentes article').count(), 10);
+  const a7 = page.locator('#view-agentes article', { hasText: 'Estrategista de Anúncios' });
+  assert.match(await a7.textContent(), /opus/);
+  await a7.locator('summary').click();
+  assert.match(await a7.textContent(), /budget-envelope/);
+  assert.match(await a7.textContent(), /Só propõe rascunhos pausados/);
+  const registry = await page.locator('#view-agentes .step-list li').count();
+  assert.equal(registry, 31, '41 componentes − os 10 agentes que já estão nos cartões da equipe (a descoberta proativa do A1 fica no registro)');
+  await tap(page.locator('.filters .filter', { hasText: 'Falta' }));
+  assert.equal(await page.locator('#view-agentes article').count(), 0);
+  assert.equal(await page.locator('#view-agentes .step-list li').count(), 12);
+  await tap(page.locator('.filters .filter', { hasText: 'Depende de você' }));
+  assert.equal(await page.locator('#view-agentes .step-list li').count(), 2);
+  await ctx.close();
+});
+
+test('pipeline: seis fases, cinco portas e os produtos de cada fase', async () => {
+  const { ctx, page } = await open();
+  await go(page, 'pipeline');
+  assert.equal(await page.locator('#view-pipeline .flow-node').count(), 6);
+  assert.equal(await page.locator('#view-pipeline .flow-gate').count(), 4, 'as portas 1, 3, 4 e 5 entre as fases; a 2 fica dentro da fase 3');
+  await tap(page.locator('#view-pipeline .flow-node', { hasText: 'Página e imagens' }));
+  assert.match(await page.locator('#view-pipeline').textContent(), /Porta 2 · Ativos da página/);
+  assert.match(await page.locator('#view-pipeline').textContent(), /Porta 3 · Oferta e página/);
+  await tap(page.locator('#view-pipeline .flow-node', { hasText: 'Criativos' }));
+  assert.match(await page.locator('#view-pipeline table').textContent(), /Fridge Storage Rack/);
+  assert.match(await page.locator('#view-pipeline').textContent(), /CREATIVE_BRIEF/);
+  await ctx.close();
+});
+
+test('autonomia: definir um teto confirma na página, valida a faixa e grava em centavos', async () => {
+  const { ctx, page } = await open();
+  await go(page, 'autonomia');
+  assert.match(await page.locator('#view-autonomia').textContent(), /0 de 6 definidos/);
+  await page.locator('#lim-ai-video-max-cents').fill('abc');
+  await tap(page.locator('#view-autonomia tr', { hasText: 'Teto por vídeo' }).locator('.btn'));
+  assert.match(await page.locator('#lim-ai-video-max-cents-err').textContent(), /dólares/);
+  await page.locator('#lim-ai-video-max-cents').fill('500');
+  await tap(page.locator('#view-autonomia tr', { hasText: 'Teto por vídeo' }).locator('.btn'));
+  assert.match(await page.locator('#lim-ai-video-max-cents-err').textContent(), /Fora da faixa/);
+  await page.locator('#lim-ai-video-max-cents').fill('6,00');
+  await tap(page.locator('#view-autonomia tr', { hasText: 'Teto por vídeo' }).locator('.btn'));
+  assert.match(await page.locator('#modal').textContent(), /Definir "Teto por vídeo" em US\$ 6,00/);
+  await tap(page.locator('#modal .btn-primary'));
+  await page.waitForFunction(() => window.__db.has('limits/ai.video_max_cents'));
+  const d = await page.evaluate(() => window.__db.get('limits/ai.video_max_cents'));
+  assert.equal(d.value, 600);
+  assert.match(await page.locator('#view-autonomia').textContent(), /1 de 6 definidos/);
+  assert.match(await page.locator('#view-autonomia').textContent(), /definido no painel, falta eu aplicar/);
+  // por produto: dólares viram micro-dólares
+  await page.locator('#lim-ai-cost-per-product-cap-micros').fill('12,50');
+  await tap(page.locator('#view-autonomia tr', { hasText: 'por produto' }).locator('.btn'));
+  await tap(page.locator('#modal .btn-primary'));
+  await page.waitForFunction(() => window.__db.has('limits/ai.cost_per_product_cap_micros'));
+  assert.equal((await page.evaluate(() => window.__db.get('limits/ai.cost_per_product_cap_micros'))).value, 12500000);
+  // minutos de voz: inteiro
+  await page.locator('#lim-voice-daily-minutes-cap').fill('1,5');
+  await tap(page.locator('#view-autonomia tr', { hasText: 'Teto diário de voz' }).locator('.btn'));
+  assert.match(await page.locator('#lim-voice-daily-minutes-cap-err').textContent(), /inteiro/);
+  await ctx.close();
+});
+
+test('exportar o resumo passa pelo downloads (CSV com BOM e ponto e vírgula); sem downloads, avisa', async () => {
+  const { ctx, page } = await open();
+  await tap(page.locator('button', { hasText: 'Exportar resumo' }));
+  await page.waitForFunction(() => window.__downloads.length === 1);
+  const dl = await page.evaluate(() => window.__downloads[0]);
+  assert.equal(dl.filename, 'homefy-aprovacoes.csv');
+  assert.ok(dl.data.startsWith('﻿"ID";"Tipo"'));
+  assert.ok(dl.data.includes('"D-04";"Projeto"'));
+  await ctx.close();
+  const b = await open({ noDownloads: true });
+  await tap(b.page.locator('button', { hasText: 'Exportar resumo' }));
+  await b.page.waitForSelector('#toast.show');
+  assert.match(await b.page.locator('#toast').textContent(), /não está disponível/);
+  await b.ctx.close();
+});
+
+test('o leitor vê tudo e não decide nem grava', async () => {
   const { ctx, page } = await open({ owner: false });
-  await page.waitForFunction(() => !document.querySelector('#sum-detail').textContent.includes('Carregando'));
-  await page.waitForFunction(() => !document.querySelector('#notice').hidden);
-  assert.match(await page.locator('#notice').textContent(), /leitor/);
-  assert.equal(await page.locator('#dec-D-01 .btns').isVisible(), false);
+  await demoOff(page);
+  assert.match(await page.locator('#content .notice').first().textContent(), /leitor/);
+  await go(page, 'aprovacoes');
+  assert.equal(await page.locator('#btn-approve-D-04').count(), 0);
+  assert.match(await page.locator('#dz-D-04').textContent(), /Só o dono decide/);
+  await go(page, 'autonomia');
+  assert.equal(await page.locator('#view-autonomia input').count(), 0);
   await ctx.close();
-}
+});
 
-// 5) Cópia sem `window.claude`: avisa e não quebra.
-{
+test('uma cópia sem window.claude avisa e continua mostrando tudo', async () => {
   const { ctx, page } = await open({ stub: false });
-  await page.waitForFunction(() => !document.querySelector('#notice').hidden);
-  assert.match(await page.locator('#notice').textContent(), /não está ligada ao banco/);
-  assert.equal(await page.locator('#decisions .decision').count(), 17);
+  await page.waitForSelector('#content .notice.warn');
+  assert.match(await page.locator('#content .notice.warn').textContent(), /não está ligada ao banco/);
+  await go(page, 'aprovacoes');
+  assert.ok((await page.locator('.list .row').count()) > 5);
   await ctx.close();
-}
+});
 
-await browser.close();
-assert.deepEqual(errors, [], 'erros no console: ' + errors.join(' | '));
-console.log('painel ok: 17 decisões, 41 componentes, fluxo do dono, leitor, sem banco, celular e tema claro sem rolagem lateral');
+test('o painel de decisões no celular: cartão abre embaixo da lista e os botões cabem', async () => {
+  const { ctx, page } = await open({ width: 400, height: 860, scheme: 'dark' });
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  await tap(pick(page, 'Estado NEEDS_DATA'));
+  await page.waitForSelector('#dz-D-07');
+  const box = await page.locator('#btn-approve-D-07').boundingBox();
+  assert.ok(box.width > 200 && box.x >= 0 && box.x + box.width <= 400, JSON.stringify(box));
+  await page.screenshot({ path: `${OUT}/aprovacoes-celular-escuro.png`, fullPage: true });
+  await ctx.close();
+});

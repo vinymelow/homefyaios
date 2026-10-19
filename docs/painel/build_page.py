@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
-"""Monta o HTML do Painel Homefy a partir do molde e das MESMAS listas que geram docs/HANDOFF-RECONCILIACAO.md."""
+"""Monta o HTML do Painel Homefy (v5) a partir do molde, do CSS, do JS e dos dados do repositório.
+
+Nada do que a página mostra como regra é digitado à mão: os números vêm de knowledge/ops/limits.yaml e do calendário Q4, os agentes
+vêm dos arquivos de .claude/agents, e as decisões e a matriz dos agentes saem das MESMAS listas que geram docs/HANDOFF-RECONCILIACAO.md.
+"""
+import hashlib
 import json
 import pathlib
+import re
 import subprocess
+
+import yaml
 
 SP = pathlib.Path(__file__).resolve().parent
 REPO = SP.parents[1]
@@ -13,26 +21,85 @@ def git(*args: str) -> str:
 
 
 def as_js(value) -> str:
-    return json.dumps(value, ensure_ascii=False).replace('</', '<\\/')
+    return json.dumps(value, ensure_ascii=False, default=str).replace('</', '<\\/')
 
 
-decisions = json.loads((SP / 'decisions.json').read_text())
-components = json.loads((SP / 'components.json').read_text())
-commits = int(git('rev-list', '--count', 'HEAD'))
+def read_json(name: str):
+    return json.loads((SP / name).read_text())
 
-ci = (SP / 'ci.txt').read_text().strip() if (SP / 'ci.txt').exists() else 'ainda não conferi o resultado dos envios de hoje.'
 
-html = (SP / 'template.html').read_text()
-for key, value in {
-    '/*__DECISIONS__*/[]': as_js(decisions),
-    '/*__COMPONENTS__*/[]': as_js(components),
-    '__DATE__': '19/10/2026',
-    '__COMMIT__': git('rev-parse', '--short', 'HEAD'),
-    '__COMMITS__': f'{commits:,}'.replace(',', '.'),
-    '__CI__': ci,
-}.items():
-    assert key in html, key
-    html = html.replace(key, value)
-assert '__' not in html.replace('__proto__', ''), [line for line in html.splitlines() if '__' in line][:3]
-(SP / 'painel.html').write_text(html)
-print('painel.html', len(html), 'bytes;', len(decisions), 'decisões;', len(components), 'componentes')
+def frontmatter(path: pathlib.Path) -> dict:
+    text = path.read_text()
+    m = re.match(r'^---\n(.*?)\n---\n', text, re.S)
+    assert m, f'{path} sem frontmatter'
+    return yaml.safe_load(m.group(1))
+
+
+def main() -> None:
+    decisions = read_json('decisions.json')
+    components = read_json('components.json')
+    pipeline = read_json('pipeline.json')
+    demo = read_json('demo.json')
+    extra = read_json('params.json')
+    extra.pop('_nota', None)
+    extra.pop('sources', None)
+
+    limits_path = REPO / 'knowledge/ops/limits.yaml'
+    limits = yaml.safe_load(limits_path.read_text())
+    calendar = yaml.safe_load((REPO / 'knowledge/calendar/2026-q4.yaml').read_text())
+
+    comp_by_id = {}
+    for c in components:
+        if c['id'] and c['id'] not in comp_by_id:
+            comp_by_id[c['id']] = c
+    agents = []
+    for a in read_json('agents.json'):
+        fm = frontmatter(REPO / '.claude/agents' / a['file'])
+        agents.append({
+            **a,
+            'name': comp_by_id[a['id']]['name'],
+            'description': fm.get('description', ''),
+            'model': fm.get('model', ''),
+            'effort': fm.get('effort', ''),
+            'skills': fm.get('skills', []) or [],
+        })
+
+    ci_file = SP / 'ci.txt'
+    ci = ci_file.read_text().strip() if ci_file.exists() else 'ainda não conferi o resultado dos envios de hoje.'
+    commits = int(git('rev-list', '--count', 'HEAD'))
+    data = {
+        'meta': {
+            'date': '19/10/2026',
+            'commit': git('rev-parse', '--short', 'HEAD'),
+            'commits': f'{commits:,}'.replace(',', '.'),
+            'ci': ci,
+            'limitsSha': hashlib.sha256(limits_path.read_bytes()).hexdigest()[:10],
+        },
+        'decisions': decisions,
+        'components': components,
+        'agents': agents,
+        'pipeline': pipeline,
+        'demo': demo,
+        'limits': limits,
+        'extra': extra,
+        'calendar': {'phases': calendar.get('phases', [])},
+    }
+
+    rules_js = (SP / 'src/rules.js').read_text()
+    app_files = sorted((SP / 'src').glob('[0-9][0-9]-*.js'))
+    app_js = '\n'.join(f.read_text() for f in app_files)
+    css = (SP / 'src/style.css').read_text()
+
+    html = (SP / 'template.html').read_text()
+    for key, value in {'/*__CSS__*/': css, '/*__RULES__*/': rules_js, '/*__DATA__*/null': as_js(data), '/*__APP__*/': app_js}.items():
+        assert key in html, key
+        html = html.replace(key, value)
+    assert '</script' not in rules_js and '</script' not in app_js, 'fecha o <script> sem querer'
+    leftovers = [m for m in re.findall(r'/\*__[A-Z]+__\*/', html)]
+    assert not leftovers, leftovers
+    (SP / 'painel.html').write_text(html)
+    print('painel.html', len(html), 'bytes;', len(decisions), 'decisões;', len(components), 'componentes;', len(agents), 'agentes;', len(app_files), 'módulos')
+
+
+if __name__ == '__main__':
+    main()

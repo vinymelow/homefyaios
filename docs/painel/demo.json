@@ -1,0 +1,244 @@
+{
+  "_nota": "EXEMPLOS. Nada aqui é dado da loja. Os casos vêm da skill product-scoring (exemplos de calibração) e da skill budget-envelope; os dias dos testes são relativos a hoje. A página marca tudo como Exemplo e nunca grava uma decisão sobre eles.",
+  "products": [
+    { "id": "demo-fsr", "name": "Fridge Storage Rack", "category": "Organização da cozinha", "stage": 4, "state": "working", "score": 88, "decision": "TEST", "note": "Cerca de US$ 30 de preço e US$ 9 de custo posto; nota 88, TEST. Cinco conceitos em produção." },
+    { "id": "demo-msr", "name": "Magic Storage Rack", "category": "Organização", "stage": 1, "state": "working", "score": null, "decision": "KIT_ONLY", "note": "US$ 6,27: a economia vale 0 ponto e o produto é KIT_ONLY, qualquer que seja a nota." },
+    { "id": "demo-hsc", "name": "HomeSpy Camera", "category": "Segurança", "stage": 1, "state": "blocked", "score": null, "decision": "REJECT", "note": "A etiqueta 'spy' é uma trava dura. Só volta como câmera de segurança visível, com decisão sua." },
+    { "id": "demo-slm", "name": "Sleepfy mask", "category": "Bem-estar", "stage": 2, "state": "rework", "score": null, "decision": "ASK_OWNER", "note": "A etiqueta 'Insomnia' deixa a conformidade em amarelo. Corrige com linguagem de conforto e bloqueio de luz." }
+  ],
+  "cards": [
+    {
+      "id": "demo-g1-msr",
+      "kind": "gate",
+      "gate": 1,
+      "productId": "demo-msr",
+      "title": "Magic Storage Rack: vender só dentro de um kit?",
+      "simple": "Esse produto é barato demais para vender sozinho (US$ 6,27). O agente sugere vendê-lo só junto com outro, num kit.",
+      "summary": "Abaixo de US$ 15 a regra manda KIT_ONLY: o produto não ganha conjunto de anúncios próprio e entra como parte do kit de um produto principal. Para saber a margem do kit falta o custo unitário e o frete.",
+      "numbers": [
+        { "label": "Preço", "value": "US$ 6,27", "compare": "limite KIT_ONLY: US$ 15" },
+        { "label": "Pontos de economia", "value": "0 de 20", "compare": "abaixo de US$ 15 vale 0" },
+        { "label": "CPA de equilíbrio", "value": "abaixo de US$ 12", "compare": "difícil comprar cliente na Meta" }
+      ],
+      "rec": "approved",
+      "recWhy": "Seguir como complemento do Fridge Storage Rack, que já tem nota 88. Sozinho, o anúncio não se paga.",
+      "risk": "Vender sozinho perde dinheiro em cada pedido anunciado.",
+      "missing": ["Custo unitário e frete do Magic Storage Rack"],
+      "inputs": [{ "key": "unit_cost", "label": "Custo unitário (US$)", "kind": "money", "hint": "O custo que o fornecedor cobra por unidade da variante vendida." }],
+      "evidence": [{ "label": "Exemplo de calibração, skill product-scoring" }],
+      "costCents": null,
+      "expiresInHours": 52,
+      "version": 1,
+      "createdBy": "A1"
+    },
+    {
+      "id": "demo-g4-fsr",
+      "kind": "gate",
+      "gate": 4,
+      "productId": "demo-fsr",
+      "title": "Fridge Storage Rack: gerar os vídeos dos 5 conceitos?",
+      "simple": "Os 15 roteiros já foram lidos pelo Auditor e passaram. Se você aprovar, o sistema começa a gerar os vídeos, sem passar de três limites de gasto.",
+      "summary": "Cinco conceitos distintos com três ganchos cada. Os 15 roteiros têm PASS do Auditor. O vídeo só é gerado dentro dos três tetos (por vídeo, por dia e por produto); sem os três definidos, nada é gerado.",
+      "numbers": [
+        { "label": "Conceitos × ganchos", "value": "5 × 3 = 15", "compare": "meta: 2 a 4 conceitos novos por semana" },
+        { "label": "Roteiros com PASS", "value": "15 de 15", "compare": "nenhum REWORK" },
+        { "label": "Custo no pior caso", "value": "US$ 90,00", "compare": "15 vídeos × US$ 6,00 (referência do pacote)" }
+      ],
+      "rec": "approved",
+      "recWhy": "O Auditor leu tudo antes do gasto e os conceitos são distantes entre si. Você ainda revisa uma amostra dos vídeos.",
+      "risk": "O apresentador é de IA: todo vídeo leva o aviso de IA.",
+      "missing": ["Os três tetos de IA e vídeo (P8)"],
+      "inputs": [],
+      "evidence": [{ "label": "07-creative.json" }, { "label": "08-audit-creative.json" }],
+      "costCents": 9000,
+      "expiresInHours": 30,
+      "version": 1,
+      "createdBy": "A6"
+    },
+    {
+      "id": "demo-g5-fsr",
+      "kind": "gate",
+      "gate": 5,
+      "productId": "demo-fsr",
+      "title": "Fridge Storage Rack: criar a campanha de teste (pausada)?",
+      "simple": "É o plano do teste: quanto pode gastar, quando parar e quando considerar que deu certo. Se você aprovar, a campanha nasce desligada; ligar é outra decisão.",
+      "summary": "Três conceitos, um conjunto de anúncios para cada, público amplo nos EUA, compra como objetivo. Tudo é criado PAUSADO. O veredito do preflight é provisório porque a medição entre Shopify e Meta ainda não foi comparada.",
+      "numbers": [
+        { "label": "CPA de equilíbrio", "value": "US$ 18,43", "compare": "ROAS de equilíbrio 1,62" },
+        { "label": "CPA alvo", "value": "US$ 12,90", "compare": "0,7 do equilíbrio" },
+        { "label": "Teto por conceito", "value": "US$ 55,29", "compare": "US$ 11 por dia em 5 dias" },
+        { "label": "Teto total do teste", "value": "US$ 165,87", "compare": "3 conceitos" }
+      ],
+      "rec": "approved",
+      "recWhy": "Criar pausado não gasta nada. Ligue só depois de conferir os UTMs, porque sem eles o plano segue provisório e sem passo de escala.",
+      "risk": "Sem UTM nos anúncios não dá para comparar a Shopify com a Meta.",
+      "missing": ["UTM nos anúncios", "Teto diário da conta (TODO(owner))"],
+      "inputs": [],
+      "evidence": [{ "label": "09-adplan.json" }],
+      "costCents": 16587,
+      "expiresInHours": 70,
+      "version": 1,
+      "createdBy": "A7"
+    },
+    {
+      "id": "demo-g3-slm",
+      "kind": "gate",
+      "gate": 3,
+      "productId": "demo-slm",
+      "title": "Sleepfy mask: publicar a página (versão 2)?",
+      "simple": "A página tinha uma promessa que não pode (curar insônia). O agente trocou por 'conforto e bloqueio de luz' e o Auditor aprovou. Falta só o seu sim.",
+      "summary": "A versão 2 troca a linguagem de tratamento por conforto, remove a etiqueta 'Insomnia' e mantém a oferta que já existe. A diferença contra a loja é de uma etiqueta e dois parágrafos.",
+      "numbers": [
+        { "label": "Auditor", "value": "PASS", "compare": "versão 1 foi REWORK" },
+        { "label": "Claims removidos", "value": "2", "compare": "promessas de tratamento" },
+        { "label": "Diferença contra a loja", "value": "1 etiqueta, 2 parágrafos", "compare": "nada mais mudou" }
+      ],
+      "rec": "approved",
+      "recWhy": "Corrige o risco de conformidade sem mexer na oferta.",
+      "risk": "Se alguém editar a página na loja antes da publicação, a reversão pedirá uma segunda confirmação.",
+      "missing": [],
+      "inputs": [],
+      "evidence": [{ "label": "06-audit-page.json" }],
+      "costCents": null,
+      "expiresInHours": 20,
+      "version": 2,
+      "createdBy": "A4"
+    }
+  ],
+  "tests": [
+    {
+      "id": "demo-t1",
+      "productId": "demo-fsr",
+      "productName": "Fridge Storage Rack",
+      "concept": "FSR_C01 · Antes e depois da prateleira",
+      "phase": "test",
+      "status": "running",
+      "campaign": "HF_TEST_202610",
+      "adSet": "FSR_C01",
+      "ads": ["FSR_C01_h1_v1", "FSR_C01_h2_v1", "FSR_C01_h3_v1"],
+      "envelope": { "priceCents": 2990, "landedCents": 940, "feeBps": 290, "feeFixedCents": 30, "returnsBps": 300 },
+      "atcBelowMedian": true,
+      "preflight": { "verdict": "provisional", "why": "medição Shopify × Meta ainda não comparada; conta fria" },
+      "design": {
+        "decision": "Mover o anúncio FSR_C01_h2 para a campanha de escala, ou parar o conceito C01.",
+        "hypothesis": "Mostrar o antes e depois da geladeira no primeiro segundo reduz o CPA em relação ao conceito de fundo neutro.",
+        "treatmentControl": "Tratamento: conceito C01. Controle: os outros dois conceitos do mesmo teste. Público amplo, EUA, 18+.",
+        "metrics": "Compras na Shopify vindas da Meta (UTM). Guardrails: CPA contra o equilíbrio e divergência de rastreamento até 25%.",
+        "minEffect": "Uma diferença de CPA de US$ 3 já paga o teste.",
+        "duration": "5 dias; a maioria das compras vem no mesmo dia do clique (a confirmar com os dados).",
+        "stopRule": "Regra do dono: corte rápido a 1,5× o equilíbrio sem compra; sucesso com 3 compras a CPA até o alvo.",
+        "exclusions": "Fora do congelamento (20/11 a 01/12). Nenhuma outra mudança de página ou preço durante o teste."
+      },
+      "rows": [
+        { "offset": -4, "spendCents": 1100, "purchases": 0, "metaPurchases": 0 },
+        { "offset": -3, "spendCents": 1100, "purchases": 1, "metaPurchases": 1 },
+        { "offset": -2, "spendCents": 1100, "purchases": 1, "metaPurchases": 1 },
+        { "offset": -1, "spendCents": 1100, "purchases": 2, "metaPurchases": 2 }
+      ]
+    },
+    {
+      "id": "demo-t2",
+      "productId": "demo-fsr",
+      "productName": "Fridge Storage Rack",
+      "concept": "FSR_C02 · Mãe ocupada, cozinha cheia",
+      "phase": "test",
+      "status": "running",
+      "campaign": "HF_TEST_202610",
+      "adSet": "FSR_C02",
+      "ads": ["FSR_C02_h1_v1", "FSR_C02_h2_v1", "FSR_C02_h3_v1"],
+      "envelope": { "priceCents": 2990, "landedCents": 940, "feeBps": 290, "feeFixedCents": 30, "returnsBps": 300 },
+      "atcBelowMedian": true,
+      "preflight": { "verdict": "provisional", "why": "medição Shopify × Meta ainda não comparada" },
+      "design": {
+        "decision": "Manter ou parar o conceito C02.",
+        "hypothesis": "A persona 'mãe ocupada' converte melhor que o conceito de fundo neutro.",
+        "treatmentControl": "Tratamento: conceito C02. Controle: C01 e C03. Público amplo, EUA, 18+.",
+        "metrics": "Compras na Shopify vindas da Meta (UTM). Guardrails: CPA contra o equilíbrio.",
+        "minEffect": "",
+        "duration": "5 dias.",
+        "stopRule": "Regra do dono: corte rápido a 1,5× o equilíbrio sem compra.",
+        "exclusions": ""
+      },
+      "rows": [
+        { "offset": -3, "spendCents": 1100, "purchases": 0, "metaPurchases": 0 },
+        { "offset": -2, "spendCents": 1100, "purchases": 0, "metaPurchases": 0 },
+        { "offset": -1, "spendCents": 565, "purchases": 0, "metaPurchases": 0 }
+      ]
+    },
+    {
+      "id": "demo-t3",
+      "productId": "demo-fsr",
+      "productName": "Fridge Storage Rack",
+      "concept": "FSR_C03 · Demonstração rápida de 6 segundos",
+      "phase": "test",
+      "status": "running",
+      "campaign": "HF_TEST_202610",
+      "adSet": "FSR_C03",
+      "ads": ["FSR_C03_h1_v1", "FSR_C03_h2_v1", "FSR_C03_h3_v1"],
+      "envelope": { "priceCents": 2990, "landedCents": 940, "feeBps": 290, "feeFixedCents": 30, "returnsBps": 300 },
+      "atcBelowMedian": true,
+      "preflight": { "verdict": "provisional", "why": "medição Shopify × Meta ainda não comparada" },
+      "design": {
+        "decision": "Mover C03 para a escala ou parar.",
+        "hypothesis": "Uma demonstração curta, sem fala, vence os conceitos com fala.",
+        "treatmentControl": "Tratamento: C03. Controle: C01 e C02.",
+        "metrics": "Compras na Shopify vindas da Meta (UTM).",
+        "minEffect": "Diferença de CPA de US$ 3.",
+        "duration": "5 dias.",
+        "stopRule": "Regra do dono: sucesso com 3 compras a CPA até o alvo.",
+        "exclusions": "Fora do congelamento."
+      },
+      "rows": [
+        { "offset": -4, "spendCents": 1100, "purchases": 0, "metaPurchases": 1 },
+        { "offset": -3, "spendCents": 1100, "purchases": 1, "metaPurchases": 2 },
+        { "offset": -2, "spendCents": 1100, "purchases": 1, "metaPurchases": 2 },
+        { "offset": -1, "spendCents": 1100, "purchases": 2, "metaPurchases": 2 }
+      ]
+    },
+    {
+      "id": "demo-t4",
+      "productId": "demo-fsr",
+      "productName": "Fridge Storage Rack",
+      "concept": "FSR_C01_h2_v1 · já em escala",
+      "phase": "scale",
+      "status": "running",
+      "campaign": "HF_SCALE_202610",
+      "adSet": "FSR_C01_h2",
+      "ads": ["FSR_C01_h2_v1"],
+      "envelope": { "priceCents": 2990, "landedCents": 940, "feeBps": 290, "feeFixedCents": 30, "returnsBps": 300 },
+      "dailyBudgetCents": 2000,
+      "lastChangeOffsetHours": -72,
+      "atcBelowMedian": null,
+      "preflight": { "verdict": "firm", "why": "rastreamento reconciliado" },
+      "design": {},
+      "rows": [
+        { "offset": -3, "spendCents": 2000, "purchases": 2, "metaPurchases": 2 },
+        { "offset": -2, "spendCents": 2000, "purchases": 2, "metaPurchases": 2 },
+        { "offset": -1, "spendCents": 2000, "purchases": 2, "metaPurchases": 2 }
+      ]
+    }
+  ],
+  "perf": [
+    { "id": "demo-p1", "weekOffset": -4, "label": "Semana 1", "revenueCents": 113620, "orders": 38, "cogsCents": 35720, "feesCents": 4446, "returnsCents": 3420, "adSpendCents": 42000 },
+    { "id": "demo-p2", "weekOffset": -3, "label": "Semana 2", "revenueCents": 155480, "orders": 52, "cogsCents": 48880, "feesCents": 6084, "returnsCents": 4680, "adSpendCents": 71000 },
+    { "id": "demo-p3", "weekOffset": -2, "label": "Semana 3", "revenueCents": 140530, "orders": 47, "cogsCents": 44180, "feesCents": 5499, "returnsCents": 4230, "adSpendCents": 82000 },
+    { "id": "demo-p4", "weekOffset": -1, "label": "Semana 4", "revenueCents": 122590, "orders": 41, "cogsCents": 38540, "feesCents": 4797, "returnsCents": 3690, "adSpendCents": 88000 }
+  ],
+  "fatigueExample": {
+    "label": "FSR_C01_h2_v1 (exemplo da skill fatigue-diagnosis)",
+    "base": { "hook": "31", "hold": "42", "ctr": "1,6", "cpm": "14,20", "cpa": "12,10" },
+    "win": { "hook": "23", "hold": "40", "ctr": "1,3", "cpm": "14,60", "cpa": "16,80", "impressions": "5200", "freq": "1,9" },
+    "ctx": { "daysLive": "12", "daysOfPattern": "3", "audience": "cold" }
+  },
+  "funnelExample": {
+    "label": "Exemplo: o carrinho caiu e as etapas seguintes só acompanham",
+    "base": { "impressions": "100000", "linkClicks": "1600", "lpv": "1300", "sessions": "1250", "atc": "100", "checkouts": "60", "purchases": "30" },
+    "now": { "impressions": "100000", "linkClicks": "1600", "lpv": "1300", "sessions": "1250", "atc": "60", "checkouts": "36", "purchases": "18" }
+  },
+  "activity": [
+    { "hoursAgo": 2, "text": "A7 propôs o plano de teste do Fridge Storage Rack (3 conceitos).", "kind": "agent" },
+    { "hoursAgo": 5, "text": "O Auditor deu PASS a 15 de 15 roteiros do Fridge Storage Rack.", "kind": "agent" },
+    { "hoursAgo": 26, "text": "A1 marcou o Magic Storage Rack como KIT_ONLY (US$ 6,27).", "kind": "agent" },
+    { "hoursAgo": 30, "text": "A regra de corte rápido mandou pausar FSR_C02: gasto de US$ 27,65 sem compra.", "kind": "test" }
+  ]
+}

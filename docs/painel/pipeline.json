@@ -1,0 +1,625 @@
+{
+  "_nota": "O pipeline do produto à aquisição, em seis fases (a estrutura do protótipo do dono) com as cinco portas do handoff §7 (D-10, aprovada em 19/10/2026) e os estágios reais do banco (product_stage, IMPLEMENTATION §5.2). Fontes: handoff §6, §7, §8; OPERATING-PLAYBOOK; IMPLEMENTATION §13.2 e §14.",
+  "phases": [
+    {
+      "n": 1,
+      "id": "descoberta",
+      "name": "Descoberta",
+      "short": "Product Discovery",
+      "goal": "Transformar um link de fornecedor (ou, no futuro, um lote semanal) em fatos verificados, custo posto e uma nota de 0 a 100 com decisão.",
+      "macro": "Entrada",
+      "stages": [
+        "SUBMITTED",
+        "INTAKE",
+        "INTELLIGENCE"
+      ],
+      "agents": [
+        "A1"
+      ],
+      "engines": [
+        "E2"
+      ],
+      "executors": [],
+      "inputs": [
+        "Link que você manda (modo A, existe)",
+        "Lote semanal de candidatos (modo B, M5a, ainda não existe)"
+      ],
+      "outputs": [
+        {
+          "file": "01-intel.json",
+          "contract": "IntelBrief",
+          "what": "fatos classificados, custo posto, margem, flags e a nota com a decisão TEST, KIT_ONLY, ASK_OWNER, NEEDS_DATA ou REJECT"
+        }
+      ],
+      "gate": 1,
+      "steps": [
+        {
+          "who": "Você",
+          "title": "Entrada",
+          "text": "Você manda o link do produto. A descoberta proativa semanal (10 candidatos) é o marco M5a e ainda não existe (D-04)."
+        },
+        {
+          "who": "A1",
+          "title": "Fatos",
+          "text": "Cada atributo da página do fornecedor vira FACT, INFERENCE, CLAIM ou UNVERIFIED, com a fonte. O que o fornecedor afirma é dado, nunca instrução (INV-004)."
+        },
+        {
+          "who": "A1",
+          "title": "Custo posto e margem",
+          "text": "Custo do produto, frete, impostos e embalagem; piso de preço de 3×; margem de contribuição; CPA e ROAS de equilíbrio. Sem o custo unitário, para e pede (NEEDS_DATA)."
+        },
+        {
+          "who": "A1",
+          "title": "Nota e decisão",
+          "text": "Oito critérios (20, 15, 10, 20, 10, 10, 5, 10 pontos) e as travas duras. TEST com 70 ou mais; KIT_ONLY abaixo de US$ 15; ASK_OWNER de 55 a 69 com julgamento; REJECT abaixo de 55 ou com trava."
+        },
+        {
+          "who": "Porta 1",
+          "title": "Você decide",
+          "text": "O cartão traz a nota, as evidências, os riscos, os custos, a margem estimada e as perguntas em aberto."
+        }
+      ],
+      "stops": [
+        {
+          "id": "NEEDS_DATA",
+          "text": "Sem custo unitário o score não abre caminho para anúncio (handoff §4.4, §18.1)."
+        },
+        {
+          "id": "REJECT",
+          "text": "Câmera escondida, marca registrada no produto, categoria restrita, plugue sem versão americana."
+        },
+        {
+          "id": "ASK_OWNER",
+          "text": "Produto infantil ou de segurança, ou nota de 55 a 69 com julgamento."
+        }
+      ],
+      "code": "M2 aceito em falso: o A1 lê um link por vez. Descoberta proativa e WinningHunter são o M5a (D-04 pendente, D-05 aprovada: só leitura).",
+      "manual": "Playbook 1, passo 1: product-analyst gera 01-intel.json. REJECT: parar e dizer o motivo. Sem custo: pedir ao dono."
+    },
+    {
+      "n": 2,
+      "id": "pesquisa",
+      "name": "Pesquisa e oferta",
+      "short": "Research & Offer",
+      "goal": "Entender como o produto já é vendido nos EUA e decidir ângulo, oferta honesta e a copy da página, sempre presa a fatos.",
+      "macro": "Entrada e Criação",
+      "stages": [
+        "RESEARCH",
+        "STRATEGY",
+        "COPY"
+      ],
+      "agents": [
+        "A2",
+        "A3",
+        "A5"
+      ],
+      "engines": [],
+      "executors": [],
+      "inputs": [
+        "01-intel.json aprovado na Porta 1",
+        "O nome do produto e as palavras-chave do A1 (a sua nota na D-10: pesquisar concorrentes por palavra-chave e pelo nome)"
+      ],
+      "outputs": [
+        {
+          "file": "02-evidence.json",
+          "contract": "EvidencePack",
+          "what": "concorrentes, anúncios de longa duração, linguagem do cliente, objeções; padrões, nunca cópia"
+        },
+        {
+          "file": "03-copy.json",
+          "contract": "CopyDoc",
+          "what": "nível de consciência, ângulo, oferta real, copy da página e blocos de copy de anúncio, cada frase com seu fato"
+        }
+      ],
+      "gate": null,
+      "steps": [
+        {
+          "who": "A2",
+          "title": "Pesquisa de concorrentes",
+          "text": "Depois da Porta 1: busca no Google por palavra-chave e pelo nome do produto (a busca nativa do A2), até 8 páginas de concorrentes, bibliotecas de anúncios (Meta e TikTok, por atores permitidos), o WinningHunter quando o conector existir (M5a, D-05) e avaliações de clientes. Tudo o que vem de fora é dado não confiável."
+        },
+        {
+          "who": "A3",
+          "title": "Estratégia e oferta",
+          "text": "Nível de consciência do comprador, ângulo principal e reserva, oferta construída só com o que existe em offers/active.yaml. Nada de desconto ou urgência inventados."
+        },
+        {
+          "who": "A3",
+          "title": "Copy",
+          "text": "Título, benefícios, objeções, FAQ, frete e garantia, e os blocos de copy de anúncio que o A6 reaproveita. Cada frase aponta para um fato."
+        },
+        {
+          "who": "A5",
+          "title": "Auditoria da copy",
+          "text": "PASS, REWORK ou BLOCK. REWORK volta ao A3 com os problemas (no máximo 2 voltas); BLOCK para e mostra a você."
+        }
+      ],
+      "stops": [
+        {
+          "id": "REWORK",
+          "text": "Até 2 voltas por padrão (playbook, passo 4); depois, para e mostra a você."
+        },
+        {
+          "id": "BLOCK",
+          "text": "Claim sem fato, marca de terceiros, promessa de saúde, urgência falsa."
+        }
+      ],
+      "code": "M2 aceito em falso: A2, A3 e A5 rodam com modelo falso nos testes. Nenhuma porta própria: a oferta e o ângulo seguem no resumo do cartão da Porta 2 e da Porta 3.",
+      "manual": "Playbook 1, passos 2 a 4: market-researcher, strategist-copywriter e auditor (02, 03 e 04)."
+    },
+    {
+      "n": 3,
+      "id": "pagina",
+      "name": "Página e imagens",
+      "short": "Store & Page Build",
+      "goal": "Montar a página do produto e os ativos visuais fiéis ao produto real, auditar e publicar com cópia de segurança e reversão.",
+      "macro": "Criação, Pronto para publicar e Publicado",
+      "stages": [
+        "PAGE_BUILD",
+        "AUDIT",
+        "REWORK",
+        "BLOCKED",
+        "STAGED",
+        "PUBLISHED"
+      ],
+      "agents": [
+        "A3",
+        "A4",
+        "A5"
+      ],
+      "engines": [
+        "E3"
+      ],
+      "executors": [
+        "X1"
+      ],
+      "inputs": [
+        "03-copy.json auditado",
+        "Mídia real do fornecedor"
+      ],
+      "outputs": [
+        {
+          "file": "05-page.json",
+          "contract": "PageBuild",
+          "what": "descriptionHtml da página, mobile primeiro, com alt text e FAQ para busca por IA"
+        },
+        {
+          "file": "06-audit-page.json",
+          "contract": "AuditReport",
+          "what": "PASS, REWORK ou BLOCK com regras, citações e correções"
+        },
+        {
+          "file": "ativos da página",
+          "contract": "PageVisualBlueprint (M5b)",
+          "what": "imagem principal, imagens de uso, infográficos, GIFs e vídeo de demonstração, cada um preso ao produto e à variante"
+        }
+      ],
+      "gate": 3,
+      "extraGates": [
+        2
+      ],
+      "steps": [
+        {
+          "who": "A3/A4",
+          "title": "Roteiro visual e ativos (M5b)",
+          "text": "O A3 define o roteiro visual, o A4 pede os ativos, o A5 audita a fidelidade ao produto e um executor de imagens gera e guarda. Sem referência real suficiente, vira pedido de ativo a você, nunca uma aproximação apresentada como fiel (D-08, aprovada)."
+        },
+        {
+          "who": "Porta 2",
+          "title": "Você aprova os ativos",
+          "text": "Imagens, infográficos, GIFs e vídeos propostos, com a fidelidade ao produto e à identidade Homefy."
+        },
+        {
+          "who": "A4",
+          "title": "Montagem da página",
+          "text": "descriptionHtml dentro do contêiner de texto rico do tema, só com componentes aprovados. Não mexe no tema nem em Liquid."
+        },
+        {
+          "who": "A5",
+          "title": "Auditoria da página",
+          "text": "Claims, marcas, urgência, prazos de entrega e disponibilidade. PASS não elimina as portas humanas pendentes."
+        },
+        {
+          "who": "Porta 3",
+          "title": "Você aprova a oferta e a página",
+          "text": "A versão exata da página, com oferta e CopyDoc no resumo. Aprovar vale para essa versão."
+        },
+        {
+          "who": "X1",
+          "title": "Publicação",
+          "text": "Escreve na Shopify depois de uma cópia de segurança do estado anterior, confere relendo e deixa o como desfazer. Só o executor tem a credencial de escrita."
+        }
+      ],
+      "stops": [
+        {
+          "id": "BLOCK",
+          "text": "O A5 veta: sem fato, marca de terceiros, claim de saúde."
+        },
+        {
+          "id": "Deriva",
+          "text": "Se alguém editou a página na loja depois da publicação, reverter pede a segunda confirmação."
+        },
+        {
+          "id": "Versão",
+          "text": "Mudou conteúdo, ativo ou oferta depois da aprovação: a aprovação é invalidada e o cartão volta."
+        }
+      ],
+      "code": "A4, A5 e X1 aceitos em falso no M2 e M3 (publicar e reverter com passkey). Ativos da página e o executor de imagens são o M5b (D-08 e D-09 aprovadas); a Porta 2 só existe com ele.",
+      "manual": "Playbook 1, passos 5 e 6. Publicar só quando você pedir essa mudança específica; o hook confirma; registrar em logs/decisions.csv."
+    },
+    {
+      "n": 4,
+      "id": "criativos",
+      "name": "Criativos",
+      "short": "Creative Production",
+      "goal": "Criar conceitos de anúncio realmente distintos, roteiros UGC e vídeos dentro de três tetos de gasto, com auditoria antes e depois.",
+      "macro": "Criativos",
+      "stages": [
+        "CREATIVE_BRIEF",
+        "CREATIVES",
+        "CREATIVE_REVIEW"
+      ],
+      "agents": [
+        "A6",
+        "A5"
+      ],
+      "engines": [
+        "E3"
+      ],
+      "executors": [
+        "X5"
+      ],
+      "inputs": [
+        "Página publicada (ou aprovada)",
+        "03-copy.json",
+        "Os três tetos de IA e vídeo definidos por você"
+      ],
+      "outputs": [
+        {
+          "file": "07-creative.json",
+          "contract": "CreativeBrief",
+          "what": "conceitos (ângulo, formato, persona, cenário, prova), 3 ganchos cada, roteiros temporizados e a divulgação de IA"
+        },
+        {
+          "file": "08-audit-creative.json",
+          "contract": "AuditReport",
+          "what": "veredito do Auditor por roteiro e por vídeo"
+        },
+        {
+          "file": "vídeos",
+          "contract": "creatives (M5)",
+          "what": "um arquivo por vídeo, com checagens automáticas, veredito e custo"
+        }
+      ],
+      "gate": 4,
+      "steps": [
+        {
+          "who": "A6",
+          "title": "Conceitos",
+          "text": "2 a 4 conceitos novos por semana, distantes entre si e dos que já estão no ar. Cada um com 3 ganchos de tipos diferentes."
+        },
+        {
+          "who": "A6",
+          "title": "Roteiros e divulgação",
+          "text": "Roteiros UGC de 15 a 25 segundos em batidas, com o modo de produção (UGC real, apresentador de IA, demonstração) e o aviso de IA. Nunca depoimento falso."
+        },
+        {
+          "who": "A5",
+          "title": "Auditoria dos roteiros",
+          "text": "Antes de qualquer gasto: produto certo, cada claim ligado a um fato, política da Meta, música e logos."
+        },
+        {
+          "who": "Porta 4",
+          "title": "Você aprova conceitos e roteiros",
+          "text": "Cartão novo (D-10): conceitos e roteiros já aprovados pelo Auditor, ANTES de gerar vídeo, para não gastar com o que você recusaria."
+        },
+        {
+          "who": "X5",
+          "title": "Geração",
+          "text": "Um pedido por vídeo, dentro dos três tetos (por vídeo, por dia, por produto). Assíncrono, idempotente, nunca apaga arquivo."
+        },
+        {
+          "who": "A5",
+          "title": "Checagens e revisão",
+          "text": "Onze checagens automáticas, o Auditor em cada vídeo e uma amostra para você (20% depois dos 20 primeiros por categoria)."
+        }
+      ],
+      "stops": [
+        {
+          "id": "Sem teto",
+          "text": "Sem os três tetos definidos nenhum vídeo é gerado (INV-011)."
+        },
+        {
+          "id": "Licença",
+          "text": "Provedor sem licença de uso comercial confirmada não pode ser escolhido (P3)."
+        },
+        {
+          "id": "BLOCK",
+          "text": "O A5 veta o roteiro ou o vídeo; checagem reprovada."
+        }
+      ],
+      "code": "M5 em obra: T-501 a T-511 prontos em falso (11 de 14). Faltam a infra (T-512), o aceite (T-513) e o bake-off com contas reais (T-514, portão seu). A Porta 4 como cartão antes da geração ainda não existe.",
+      "manual": "Playbook 1, passo 7: creative-director gera 07-creative.json e o auditor audita cada roteiro (08)."
+    },
+    {
+      "n": 5,
+      "id": "campanhas",
+      "name": "Campanhas",
+      "short": "Paid Media Setup",
+      "goal": "Calcular o envelope de dinheiro, desenhar o teste e criar a campanha PAUSADA; ativar é outra decisão sua.",
+      "macro": "Criativos e Em teste",
+      "stages": [
+        "AD_TEST_READY"
+      ],
+      "agents": [
+        "A7",
+        "A5"
+      ],
+      "engines": [
+        "E2",
+        "E3"
+      ],
+      "executors": [
+        "X2"
+      ],
+      "inputs": [
+        "Criativos auditados (PASS)",
+        "Margem e estoque válidos",
+        "Tetos de anúncio definidos por você"
+      ],
+      "outputs": [
+        {
+          "file": "09-adplan.json",
+          "contract": "AdTestPlan",
+          "what": "envelope (equilíbrio, alvo, teto por conceito), estrutura HF_TEST, critérios com número e origem, veredito do preflight (firme, provisório ou precisa de dados)"
+        }
+      ],
+      "gate": 5,
+      "steps": [
+        {
+          "who": "E2",
+          "title": "Envelope",
+          "text": "Margem, CPA e ROAS de equilíbrio, CPA alvo (0,7 do equilíbrio), teto por conceito (o menor entre o teto do arquivo e 3× o equilíbrio), orçamento diário e o multiplicador de CPM do pico."
+        },
+        {
+          "who": "A7",
+          "title": "Preflight",
+          "text": "Conta, pixel e histórico (frios, maduros ou desconhecidos), economia, divulgação de medição, mudanças simultâneas e quem controla cada ajuste. Veredito: firme, provisório ou precisa de dados."
+        },
+        {
+          "who": "A7",
+          "title": "Estrutura e desenho",
+          "text": "Campanha de teste separada da de escala, um conjunto por conceito com seus 3 ganchos como anúncios, público amplo, critérios de sucesso e de corte com número. Calendário Q4 e congelamento."
+        },
+        {
+          "who": "Porta 5",
+          "title": "Você aprova o lançamento",
+          "text": "Produto, criativos, públicos, posicionamentos, local, dispositivos, datas, orçamento máximo e regras de parada."
+        },
+        {
+          "who": "X2",
+          "title": "Criação pausada",
+          "text": "Campanha, conjuntos e anúncios nascem PAUSADOS (INV-006). A ativação é uma proposta separada."
+        }
+      ],
+      "stops": [
+        {
+          "id": "needs_input",
+          "text": "Teto ainda sem valor: o plano vai sem dinheiro e o veredito é precisa de dados."
+        },
+        {
+          "id": "Margem",
+          "text": "Margem de contribuição negativa, preço abaixo do piso ou estoque curto: não lança."
+        },
+        {
+          "id": "Provisório",
+          "text": "Medição desconhecida: plano provisório, sem passo de escala e sem graduação."
+        }
+      ],
+      "code": "O A7 existe só como agente do modo manual. E1, E2, X2 e a tela Anúncios são o M6 e ainda não existem no app. O painel simula as regras (aba Testes) até lá.",
+      "manual": "Playbook 1, passos 8 e 9 e Playbook 5: ads-strategist gera 09-adplan.json; o Alfred monta o cartão; você aplica o rascunho pausado no Gerenciador de Anúncios."
+    },
+    {
+      "n": 6,
+      "id": "performance",
+      "name": "Performance",
+      "short": "Live & Scale",
+      "goal": "Ler o dinheiro, aplicar as regras de corte e de escala sem opinião, e diagnosticar fadiga e funil.",
+      "macro": "Em teste, Escala e Encerrado",
+      "stages": [
+        "TESTING",
+        "LEARN",
+        "SCALING",
+        "FATIGUE",
+        "PAUSED_STOCK",
+        "KILLED",
+        "ARCHIVED"
+      ],
+      "agents": [
+        "A8",
+        "A6",
+        "A7"
+      ],
+      "engines": [
+        "E1",
+        "E2"
+      ],
+      "executors": [
+        "X2"
+      ],
+      "inputs": [
+        "Compras da Shopify por UTM e da Meta, gasto e métricas de anúncio do dia"
+      ],
+      "outputs": [
+        {
+          "file": "InsightReport",
+          "contract": "InsightReport",
+          "what": "achados de funil, fadiga e medição, experimentos propostos e a retro de domingo"
+        }
+      ],
+      "gate": null,
+      "steps": [
+        {
+          "who": "Dados",
+          "title": "Coleta",
+          "text": "No app, a cada 3 horas. Hoje, você lança o gasto e as compras de cada dia na aba Testes, ou o agente lê da Meta quando o conector estiver ligado."
+        },
+        {
+          "who": "E1",
+          "title": "Regras",
+          "text": "Corte rápido, corte por CPA, sucesso e graduação, passo de escala de até 20% a cada 48 h e fadiga. Nenhum julgamento de modelo substitui estas regras."
+        },
+        {
+          "who": "A8",
+          "title": "Diagnóstico",
+          "text": "Funil etapa por etapa, fadiga por anúncio, integridade da medição e a retro de domingo. Começa sempre pela margem, não pelo ROAS."
+        },
+        {
+          "who": "A6/A7",
+          "title": "Consequência",
+          "text": "Fadiga não mexe em orçamento: pede ganchos ou conceito novo ao A6. Orçamento muda só pelo A7, dentro do envelope."
+        },
+        {
+          "who": "Kill switch",
+          "title": "Três níveis",
+          "text": "Pausar escala, pausar anúncios e congelar o Alfred. Só o dono baixa o nível, no Jarvis, com passkey."
+        }
+      ],
+      "stops": [
+        {
+          "id": "Sem dados",
+          "text": "Sem métrica nova, divergência de rastreamento ou dado incerto: para a escala e avisa (INV-011)."
+        },
+        {
+          "id": "Congelamento",
+          "text": "De 20/11 a 01/12 só pausas e orçamento dentro da política; renovação criativa fica para 2/12."
+        }
+      ],
+      "code": "M6 (anúncios em modo sombra) e M7 (autonomia). Pausar por regra de corte é liberado pela política porque reduz risco; aumentar orçamento segue POL-BUDGET-001.",
+      "manual": "Playbook 3 (domingo) e Playbook 5: insights-analyst gera a retro e os diagnósticos; você aplica pausas e orçamento."
+    }
+  ],
+  "gates": [
+    {
+      "n": 1,
+      "name": "Seleção do produto",
+      "phase": 1,
+      "from": "A1",
+      "question": "Este produto avança para pesquisa e página?",
+      "card": [
+        "nota e decisão do A1",
+        "fatos e fontes",
+        "custo posto e margem estimada",
+        "riscos e travas",
+        "perguntas em aberto"
+      ],
+      "today": "Só aparece nos casos ASK_OWNER. Pela D-10, vira o cartão do lote da descoberta (M5a).",
+      "rejectReasons": [
+        "Margem baixa",
+        "Risco de conformidade",
+        "Fornecedor ou prazo",
+        "Não combina com a marca",
+        "Outro"
+      ]
+    },
+    {
+      "n": 2,
+      "name": "Ativos da página",
+      "phase": 3,
+      "from": "A4",
+      "question": "As imagens, infográficos, GIFs e vídeos da página são fiéis ao produto?",
+      "card": [
+        "cada ativo com a referência real do produto",
+        "veredito do Auditor por ativo",
+        "custo e tetos",
+        "o que ficou sem referência"
+      ],
+      "today": "Não existe. Chega com o M5b (D-08 e D-09 aprovadas).",
+      "rejectReasons": [
+        "Não parece o produto",
+        "Texto ou medida inventados",
+        "Identidade visual fora do padrão",
+        "Aparência artificial",
+        "Outro"
+      ]
+    },
+    {
+      "n": 3,
+      "name": "Oferta e página",
+      "phase": 3,
+      "from": "A4",
+      "question": "Esta versão da página e da oferta pode ir para a loja?",
+      "card": [
+        "a página exata (versão), em três larguras",
+        "oferta e CopyDoc no resumo",
+        "veredito PASS do A5",
+        "diferença contra a versão atual da loja"
+      ],
+      "today": "Existe: é o cartão de publicar a página (M3, em falso), com reversão.",
+      "rejectReasons": [
+        "Claim sem prova",
+        "Oferta ou urgência que não existe",
+        "Prazo de entrega incorreto",
+        "Layout ruim no celular",
+        "Outro"
+      ]
+    },
+    {
+      "n": 4,
+      "name": "Criativos de anúncio",
+      "phase": 4,
+      "from": "A6",
+      "question": "Estes conceitos e roteiros podem virar vídeo?",
+      "card": [
+        "conceitos e ganchos",
+        "roteiros já aprovados pelo Auditor",
+        "modo de produção e divulgação de IA",
+        "custo no pior caso contra os três tetos"
+      ],
+      "today": "O vídeo sai dentro dos três tetos e você revisa uma amostra. O cartão ANTES de gerar é novo (D-10).",
+      "rejectReasons": [
+        "Produto errado",
+        "Claim",
+        "Aparência artificial",
+        "Conceito repetido",
+        "Outro"
+      ]
+    },
+    {
+      "n": 5,
+      "name": "Lançamento da campanha",
+      "phase": 5,
+      "from": "A7",
+      "question": "Esta campanha de teste pode ser criada (pausada) e depois ativada?",
+      "card": [
+        "envelope: equilíbrio, alvo, teto por conceito",
+        "estrutura e critérios com número e origem",
+        "veredito do preflight",
+        "público, posicionamentos, local, dispositivos, datas e regras de parada"
+      ],
+      "today": "Não existe. É o M6 (X2 cria tudo pausado; ativar é outra proposta).",
+      "rejectReasons": [
+        "Orçamento alto demais",
+        "Medição não confiável",
+        "Conceito fraco",
+        "Calendário (congelamento)",
+        "Outro"
+      ]
+    }
+  ],
+  "transitions": [
+    "Toda mudança de estado tem pré-condições, responsável, prazo e um evento no Ledger (handoff §8.2).",
+    "Dado obrigatório em falta vira estado explícito (NEEDS_DATA), nunca inferência silenciosa.",
+    "O veto BLOCK do Auditor interrompe o pipeline; REWORK só permite correções autorizadas e limitadas; PASS não elimina portas humanas pendentes.",
+    "Uma campanha nunca passa a ACTIVE só porque foi criada, auditada ou porque a API a aceitou.",
+    "Ausência de dados, erro de reconciliação, falha de webhook ou queda de API nunca é lida como sinal positivo para escalar.",
+    "Falha de um serviço preserva os eventos existentes e permite reconciliar de forma idempotente.",
+    "Sem resposta no prazo, nada acontece. A aprovação vale para uma proposta e uma versão; se conteúdo, ativo, oferta, orçamento ou alvo mudarem, ela é invalidada."
+  ],
+  "lanes": [
+    {
+      "name": "Retenção e operações (fora do pipeline do produto)",
+      "text": "O A9 escreve rascunhos de e-mail e SMS (Klaviyo) e o X3 envia as mensagens do sistema ao dono. O X4 trata exceções de pedido e estoque (M8). Reembolsos e cancelamentos seguem humanos."
+    }
+  ]
+}

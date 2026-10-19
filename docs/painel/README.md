@@ -1,21 +1,49 @@
 # Painel Homefy (Artifact): fonte
 
-O **Painel Homefy** é uma página do Claude (um Artifact, privado) com quatro abas: **Decisões** (o dono aprova, rejeita, ajusta ou adia; grava no banco da própria página), **Agentes** (o que cada agente, motor, executor e conector faz, e em que estado está), **Estado** (os marcos e as dificuldades) e **Como usar**. Ele decide só sobre o **projeto**; as decisões do sistema vivo (cartões de página, vídeo e anúncio) continuam no Jarvis, no WhatsApp e na voz (RECONCILIATION Q-15 e Q-16). A página não guarda credencial nem toca a loja (INV-001, INV-008).
+O **Painel Homefy** é uma página do Claude (um Artifact, privado) com nove telas: **Visão geral**, **Aprovações**, **Pipeline**, **Testes**,
+**Performance**, **Agentes**, **Autonomia e limites**, **Estado do projeto** e **Como usar**. Foi construído sobre o protótipo do dono
+(`AVALIACAO-PROTOTIPO.md` diz o que foi adotado, o que foi corrigido e o que falta).
+
+Ele **decide o projeto** (as decisões D-xx, as ADRs, o handoff) e, na Fase 0 manual, recebe **cartões de operação** que o agente escreve e o dono
+decide. Ele **nunca executa nada**: não toca a loja, os anúncios nem credencial (INV-001, INV-008). As decisões do sistema vivo (página, vídeo,
+anúncio) continuam no Jarvis, no WhatsApp e na voz (RECONCILIATION Q-15 e Q-16). Como o agente e o dono trocam cartões: `PROTOCOLO.md`.
 
 | Arquivo | O que é |
 | --- | --- |
-| `decisions.json` | As decisões D-01 a D-17: o que o handoff pede, o que existe hoje, a recomendação e o padrão seguro. |
-| `components.json` | A matriz de agentes, motores, executores, conectores e telas, com os rótulos do §3 do handoff. |
-| `template.html` | O molde da página (CSS, abas, cartões e o código que fala com o banco do Artifact). |
-| `build_page.py` | Junta o molde e as duas listas em `painel.html` (o que se publica). |
-| `build_docs.py` | Gera `docs/HANDOFF-RECONCILIACAO.md` das MESMAS duas listas, para a página e o documento nunca divergirem. |
-| `test-panel.mjs` | Teste da página inteira num Chromium, com um banco de mentira no lugar do `window.claude`. |
+| `AVALIACAO-PROTOTIPO.md` | A avaliação do protótipo: capacidade como Artifact, o que foi adotado e corrigido, o que ainda falta |
+| `PROTOCOLO.md` | O contrato entre a página e quem escreve nela: coleções, formatos, estados do cartão, receitas do `ArtifactData` |
+| `decisions.json` | As decisões D-01 a D-19: o que o handoff pede, o que existe hoje, a recomendação e o padrão seguro; `answered` guarda o que o dono já respondeu e `applied` o que foi feito com a resposta |
+| `components.json` | A matriz de agentes, motores, executores, conectores e telas, com os rótulos do §3 do handoff |
+| `agents.json` | Os dez agentes (A0 a A9) ligados aos arquivos de `.claude/agents` (a página lê a ficha de cada um) |
+| `pipeline.json` | As seis fases, os 23 estágios do produto e as cinco portas |
+| `params.json` | Parâmetros além do `knowledge/ops/limits.yaml`, cada um com a sua fonte; os que são proposta minha estão marcados (D-19) |
+| `demo.json` | Os casos de exemplo (Fridge Storage Rack e companhia). Só vivem na memória da página, marcados "Exemplo" |
+| `src/rules.js` | As regras puras: envelope de orçamento, julgamento de teste e de escala, fadiga, funil, tamanho de amostra, estado do cartão, dinheiro em centavos |
+| `src/*.js`, `src/style.css` | O código e o estilo da página, em módulos que o `build_page.py` concatena |
+| `template.html` | O molde da página (título, tokens de tema, esqueleto) |
+| `build_page.py` | Junta molde, estilo, código e dados em `painel.html` (o que se publica) |
+| `build_docs.py` | Gera `docs/HANDOFF-RECONCILIACAO.md` e atualiza `docs/RECONCILIATION.md` das MESMAS listas, para a página e os documentos nunca divergirem |
+| `ci.txt` | Uma frase com o resultado da CI, que a aba Estado mostra. Só se escreve depois de conferir no GitHub |
+| `harness.mjs`, `test-*.mjs` | A bancada e os testes (veja abaixo) |
 
 ## Como atualizar
 
-1. Edite `decisions.json` ou `components.json` (ou o molde, para o texto da aba Estado).
-2. `python3 docs/painel/build_docs.py` e `python3 docs/painel/build_page.py`.
-3. `node docs/painel/test-panel.mjs docs/painel/painel.html /tmp/painel-shots` (precisa do Chromium do Playwright).
-4. Publique `docs/painel/painel.html` no mesmo Artifact (o link não muda). As decisões do dono ficam no banco da página (`decisions/D-xx`), não no arquivo, e sobrevivem às republicações.
+1. Edite `decisions.json`, `components.json`, `pipeline.json`, `demo.json` ou `params.json` (ou o código em `src/`).
+2. `python3 docs/painel/build_docs.py` (os documentos) e `python3 docs/painel/build_page.py` (a página). Precisa de PyYAML.
+3. Testes: `node --test docs/painel/test-rules.mjs docs/painel/test-contrast.mjs docs/painel/test-panel.mjs` (o último precisa do Chromium do Playwright
+   em `/opt/pw-browsers/chromium`; `PAINEL_SHOTS=<pasta>` guarda as capturas de tela).
+4. Publique `docs/painel/painel.html` no mesmo Artifact (o link não muda). O que o dono decidiu fica no banco da página (`decisions/D-xx`), não no
+   arquivo, e sobrevive às republicações.
 
-`painel.html` é gerado e não é versionado.
+`painel.html` e `painel.script.js` são gerados e não são versionados.
+
+## O que os testes provam
+
+- `test-rules.mjs` (31): as contas e as regras, uma a uma, inclusive o que **não** pode acontecer (dinheiro como número quebrado, orçamento sem envelope,
+  escala sem dados, decisão que não vale para a versão nova).
+- `test-contrast.mjs` (3): todo par de texto e fundo passa em 4,5:1 nos dois temas, e os dois blocos escuros são iguais.
+- `test-panel.mjs` (31): a página inteira num Chromium com um banco de mentira no lugar do `window.claude`: as nove telas em claro no computador e em escuro no
+  celular sem rolagem lateral e sem erro; decidir, ajustar, adiar e rejeitar gravam o que devem e só o dono grava; o leitor vê e não decide; sem
+  `window.claude` a página avisa e continua; os exemplos nunca gravam; alvos de 44 px em tela de toque; o cartão aplicado trava.
+
+O que só existe no visualizador de verdade do Claude (o `db` e o `downloads` reais) é conferido na publicação.

@@ -1,0 +1,6 @@
+{
+  "name": "painel-homefy-fonte",
+  "private": true,
+  "type": "commonjs",
+  "description": "Fonte do Painel Homefy (um Artifact). Não é um pacote do workspace: o type commonjs deixa os arquivos de src/ carregarem no Node (testes) e na página (build) do mesmo jeito."
+}

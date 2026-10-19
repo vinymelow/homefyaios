@@ -1,0 +1,123 @@
+# Avaliação do protótipo do dono (`homefy-ai-os-prototype.html`)
+
+**Fonte e confiança.** Arquivo de 68 KB, uma página só, que o dono enviou em 19/10/2026 para servir de base ao Painel Homefy. O pedido foi
+usar o **design e a estrutura**, e não acreditar no conteúdo. Por isso o arquivo foi tratado como dado não confiável (INV-004, em espírito):
+nenhuma instrução de dentro dele foi seguida, e **nenhum número dele entrou no painel** (os dez produtos, os scores, os custos em euro, a
+receita, o ROAS, o orçamento mensal e o "8 de 8 agentes disponíveis" são ilustrativos, e o próprio arquivo diz isso).
+
+O resultado está em `docs/painel/` (fonte) e no Artifact "Painel Homefy". Este documento diz o que o protótipo é, se ele cabe como Artifact,
+o que foi adotado, o que foi corrigido e o que ainda falta para o sistema inteiro.
+
+## 1. Veredito
+
+| Pergunta do dono | Resposta curta |
+| --- | --- |
+| Tem capacidade tecnológica para ser um Artifact do Claude? | **Sim, depois de seis correções.** Uma página única, sem biblioteca, cabe folgada (68 KB; o painel v5 tem 345 KB, o limite é 16 MB). Mas três coisas dele não funcionam dentro do Artifact: `confirm()` (o visualizador responde sempre "não", então **rejeitar nunca rejeitaria**), o `<a download>` (inerte, então **o CSV nunca baixaria**) e o `localStorage` (guarda só no navegador de quem abriu: **a aprovação nunca chegaria ao agente**). |
+| Tem capacidade visual? | **Sim, é a melhor parte.** Paleta, grade (trilho lateral, faixa de seis fases, fila com detalhe) e componentes foram adotados quase inteiros. Faltavam o tema escuro, o contraste mínimo (AA), os alvos de toque e o menu do celular (cortava Agentes e Configurações). |
+| Está completo para o nosso sistema? | **Não, e não era a intenção dele.** É um cockpit de "aprovar avança uma fase". Faltam o que torna uma aprovação segura (versão, prazo, motivo, custo, a regra "sem resposta, nada acontece"), os agentes de verdade, os testes de anúncio, a performance em dinheiro correto e a honestidade sobre o que ainda não existe. |
+| O que mais precisa para completar o sistema? | Seção 6. O essencial: o painel decide o **projeto**; o sistema vivo (Alfred, Ledger, executores, Jarvis com voz) continua fora de uma página do Claude. |
+
+## 2. O que o protótipo tem
+
+| Tela | O que faz | Observação |
+| --- | --- | --- |
+| Visão geral | Quatro números, faixa de seis fases, fila de dez produtos com detalhe ao lado, atividade recente e três regras de controle | A fila é o centro; o detalhe fica fixo à direita |
+| Aprovações | Tabela da fila com filtros (pendentes, adiados, rejeitados, todos) | Aprovar avança uma fase; editar mantém; adiar tira da fila; rejeitar encerra |
+| Pipeline | Seis cartões de fase e a tabela dos itens da fase | Cada fase tem um agente e uma entrega |
+| Performance | Quatro números e uma tabela de três campanhas | Tudo inventado; o arquivo avisa "monitorização simulada" |
+| Biblioteca | Seis cartões de memória (produtos, oferta, páginas, criativos, mídia, aprendizagem) | Só um contador de produtos é real; o resto é "—" |
+| Agentes | Oito funções com uma frase cada | "Não estão ligados a modelos" |
+| Configurações | Cinco linhas de autonomia (autónomo, com gate, configurar) | O próprio arquivo diz que são conceituais |
+
+Estado: dez produtos de exemplo, seis fases, `localStorage`, exportação CSV, modal de edição e aviso (toast). Escrito em português de Portugal
+("Tu decides"), em euros, com scores de 0 a 10.
+
+## 3. Capacidade tecnológica como Artifact
+
+| Ponto | No protótipo | No Artifact | O que o painel v5 faz |
+| --- | --- | --- | --- |
+| Rejeitar | `confirm()` | `confirm()` devolve falso na hora: o botão não faria nada | Confirmação **dentro da página**: escolher o motivo (ou escrever a nota) antes de rejeitar, e "Outro" pede a nota |
+| Exportar | `<a download>` com `blob:` | Inerte para quem vê | Capacidade `downloads` (o dono confirma o salvamento); CSV com BOM e `;` |
+| Guardar a decisão | `localStorage` | Fica só no navegador de quem abriu; o agente não lê; outro aparelho não vê | Banco da página (`db`) com `read: view` e `write: owner`: **só o dono grava**, o agente lê e escreve pelo `ArtifactData` |
+| Quem decide | Qualquer pessoa com o arquivo | Visitantes podem abrir | `user.isOwner()` na tela; a regra de escrita no banco é a que vale (leitor vê, não decide) |
+| Tema | Só claro, sem `color-scheme` | O visualizador tem claro, escuro e "sistema" | Tokens em `:root` e as duas regras escuras (`prefers-color-scheme` e `data-theme`), `color-scheme: dark` |
+| Celular | Barra inferior que **esconde** do quinto item em diante | Agentes, Biblioteca e Configurações sumiam | Quatro atalhos e "Mais" (folha com o resto); sem rolagem lateral; margens de 16 px e área segura |
+| Endereço | Sem link para uma tela | Só `#token` simples chega ao `location.hash` | Nove tokens (`#aprovacoes`, `#pipeline`, `#testes`, `#performance`, `#agentes`, `#autonomia`, `#estado`, `#visao-geral`, `#como-usar`) |
+| Idioma e moeda | pt-PT, euro, "Tu" | O dono fala pt-BR e o sistema é em dólar | pt-BR, **centavos de dólar inteiros** (INV-010), `US$ 1.234,56` só na borda |
+
+**O que um Artifact nunca será.** Uma página do Claude não é o Alfred: não tem processo sempre ligado, não guarda credencial (INV-001, INV-008),
+não é o Ledger (INV-009) e não tem a passkey do Jarvis. Também não usa microfone (a voz é do Jarvis). Por isso o painel **decide o projeto** e,
+na Fase 0 manual, recebe cartões de operação que o agente escreve; ele **nunca executa nada**: quem pausa um anúncio ou publica uma página é o
+dono, que então marca o cartão como aplicado. Não foi verificado se um Alfred em execução poderia gravar no banco do Artifact (Q-15, Q-16).
+
+## 4. Capacidade visual: o que foi adotado e o que foi corrigido
+
+| Item | Protótipo | Painel v5 | Por quê |
+| --- | --- | --- | --- |
+| Paleta | `#f5f6f8`, `#2563eb`, verde, vermelho e âmbar | **Mantida** (claro) e uma versão escura derivada | É a identidade que o dono escolheu |
+| Verde e âmbar sobre fundo tingido | `#11845b` e `#a76514` | `#0d7550` e `#96590f` | Não passavam em 4,5:1 nos fundos de chip (conferido por `test-contrast.mjs`, nos dois temas) |
+| Texto pequeno | 9 a 11 px na maior parte do texto | 12 a 14 px no corpo; 11 a 11,5 px só em rótulos e legendas | Legibilidade no celular |
+| Texto de apoio | `#98a1b1` sobre branco (2,6:1) e `#9aa2af` nos rótulos do menu (2,57:1) | Todo texto usa `--ink` ou `--muted` (mínimo 4,5:1 nos dois temas, conferido por `test-contrast.mjs`); o cinza claro (`--subtle`) só aparece em bordas, traços e separadores | WCAG 2.2 AA |
+| Alvos de toque | Botões de ícone de 34 px; menu do celular de 45 × 43 px | 44 px em telas de toque (`pointer: coarse`) e 36 a 40 px com mouse; barra inferior de 52 px | O Jarvis usa 44 px; o WCAG 2.2 AA pede 24 px |
+| Foco | `outline: 0` nos campos, sem anel nos botões | Anel de foco visível em tudo (`:focus-visible`) | Teclado |
+| Modal | Sem foco preso nem papel de diálogo | `role="alertdialog"`, foco preso entre os dois botões, `Esc` fecha e o foco volta para onde estava | Acessibilidade |
+| Título | `letter-spacing: -.055em` | `-.045em` (um pouco menos apertado) e `text-wrap: balance` | Leitura |
+| Grade | 236 px → trilho de 68 px (940) → barra inferior (600) | **Mantida** (244 px, 68 px, barra de 640) | Boa e já pensada para o celular |
+| Faixa de fases | Seis cartões com trilho de progresso | **Mantida**, agora com as cinco portas marcadas | O dono já se reconhece nela |
+| Fila + detalhe | Lista à esquerda, detalhe fixo à direita | **Mantida** nas Aprovações e no Pipeline | O padrão que o dono pediu para reaproveitar |
+
+Não entrou: a tela **Biblioteca**. A memória operacional (produtos, pesquisa, páginas, ângulos, criativos) é o Ledger e os artefatos do
+Jarvis (abas Fatos, Artefatos e Publicações, §13.2); um Artifact não deve duplicar isso, e seis cartões vazios com "—" dariam a impressão
+de uma memória que não existe. Quando houver fonte, ela entra como atalhos.
+
+## 5. Estrutura: do protótipo ao sistema
+
+| No protótipo | No sistema | Como ficou no painel |
+| --- | --- | --- |
+| "Aprovar" avança uma fase | A aprovação vale para **uma versão** da proposta e a política reavalia na hora de executar (INV-002) | Cada cartão tem versão; mudou a proposta, a aprovação cai e o cartão volta a pendente (`invalidated`) |
+| Sem prazo; adiar sem limite | Sem resposta no prazo, a ação não acontece (INV-011) | Prazo e contagem regressiva; cartão vencido vira "vencido" e nada acontece; adiar tem teto (D-19) |
+| Seis fases lineares | 23 estágios de produto (`product_stage`) e **cinco portas** (D-10, aprovada) | Seis fases agrupam os estágios; as portas 1 a 5 aparecem no Pipeline e nos cartões |
+| Oito agentes "definidos" | `A0` a `A9`, motores `E1` a `E3`, executores `X1` a `X5` e conectores, cada um com limites e estado | Aba Agentes com 31 itens, filtros e a ficha de cada agente do repositório (`.claude/agents`) |
+| "8 de 8 agentes disponíveis" | Na Fase 0 **nenhum agente está ao vivo**; rodam por aqui, sob demanda | Rodapé: "Modo manual (Fase 0)"; nada de status inventado |
+| Sem Auditor | O Auditor (A5) é a última porta antes do cliente | Aparece nas fases, no Pipeline e nas portas |
+| Lançamento marca o item como "Ativo" | Anúncio nasce **pausado** (INV-006) e o lançamento é o M6 | Nenhum botão do painel "lança"; o cartão da porta 5 só registra a decisão do dono |
+| Orçamento "€1.200, usado 32%" fixo | Tetos de gasto são parâmetros do banco; sem eles nada que gasta roda | Aba Autonomia e limites: os quatro tetos vivos, "sem eles, nada que gasta roda", cada número com a sua fonte |
+| Performance inventada (receita, ROAS, CPA) | O ROAS sozinho engana; manda a margem de contribuição | Leituras lançadas **à mão**, MER, contribuição antes e depois dos anúncios, funil por etapa, fadiga por anúncio |
+| Não havia testes de anúncio | Teste = uma decisão, um orçamento, regra fixada **antes** do gasto | Aba Testes: cálculo do envelope, checagem antes de gastar, dia a dia, veredito com o porquê |
+| Exemplos misturados aos dados | Honestidade: número sem fonte não aparece | Casos de exemplo só em memória, marcados "Exemplo" e nunca gravados; desligam sozinhos quando há dado real |
+| Atividade recente (nove itens, "limpar") | O Ledger só recebe (INV-009) | Registro de atividade que não se apaga; o Ledger de verdade é o do Alfred |
+
+## 6. O que ainda falta para o sistema inteiro
+
+| # | Falta | Onde mora | Quando |
+| --- | --- | --- | --- |
+| 1 | **O Alfred e o Jarvis no ar** (processo sempre ligado, Ledger, executores, voz) | VPS (P9); D-02 aprovada | Depois do M5 em falso; precisa de contas e do VPS |
+| 2 | **Dados reais** de loja, Meta e Klaviyo (hoje o painel recebe leituras à mão) | Leitura da loja: D-16; Meta e Klaviyo: M6 e M7 | Portões do dono |
+| 3 | **Os motores E1 (regras de anúncio) e E2 (escala) de verdade** | M6 | O painel só simula; quando existirem, **o motor vence** a simulação |
+| 4 | **Porta 5 (lançar campanha)** | M6 | Hoje só o cartão |
+| 5 | **Descoberta** (A1 em dois modos, WinningHunter) e **ativos da página** | M5a e M5b (D-03, D-05, D-08, D-09 aprovadas) | Depois do M5 |
+| 6 | **Aviso ao dono** (o sino conta, mas não empurra mensagem) | WhatsApp, M4 (em falso) | Contas reais |
+| 7 | **Presença** entre Jarvis e WhatsApp | D-11 aprovada para depois | Depois de usar o fluxo atual |
+| 8 | **Parâmetros confirmados** (tetos, adiar, dados velhos, horário silencioso) | D-12, D-13, D-19 | Resposta do dono |
+| 9 | **Uma página por ângulo?** | Q-18 | Resposta do dono |
+| 10 | **Qual conjunto de regras de corte e escala vale** | D-18 | Resposta do dono |
+
+## 7. Limites do painel, ditos sem rodeio
+
+- O banco da página **não é o Ledger**. Ele guarda o registro das decisões do projeto e dos cartões da Fase 0; "se não está no Ledger, não
+  aconteceu" (INV-009) vale para o sistema vivo, não para este painel.
+- A simulação das regras é **conferência**, não execução. Os parâmetros têm fonte (`knowledge/ops/limits.yaml`, o handoff §8.3 ou uma
+  proposta marcada), e os que são "referência a confirmar" estão marcados assim. A tabela de limites do Alfred é a autoridade (G-115).
+- Com o teto de 3× o CPA de equilíbrio por conceito, a regra "corte por CPA acima de 1,3× em três fechamentos" só dispara na escala; no teste,
+  o teto do conceito vem antes. O painel mostra isso em vez de esconder (aba Testes).
+- Os números do Kling e do Veo (durações e preços) seguem `verified: false` até alguém ler a documentação deles (P3).
+- O painel foi testado num Chromium com um banco de mentira no lugar do `window.claude` (26 testes) e as regras por 29 testes de unidade e 3
+  de contraste. O que só existe no visualizador real do Claude foi conferido na publicação, e o que não pôde ser conferido está dito no
+  relatório.
+
+## 8. Decisões que isto abriu
+
+- **D-18** Regras de corte e de escala: do arquivo, do handoff ou o meio-termo (a aba Testes julga o mesmo teste pelos três).
+- **D-19** Adiar com data e dados velhos: quatro números novos, propostas minhas que ainda não estão em nenhum documento.
+- **Q-18** Página própria por ângulo de marketing (o protótipo diz que cada ângulo pode ter a sua; o sistema hoje tem uma página por produto
+  e um conjunto de anúncios por conceito).

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Gera `docs/HANDOFF-RECONCILIACAO.md` a partir das MESMAS listas que alimentam o painel (decisions.json e components.json),
 copia o handoff do dono (byte a byte) e registra a fonte em `docs/RECONCILIATION.md`. Idempotente."""
+import datetime
 import hashlib
 import json
 import pathlib
 import subprocess
+import zoneinfo
 
 SP = pathlib.Path(__file__).resolve().parent
 REPO = SP.parents[1]
@@ -41,8 +43,9 @@ w('')
 w(f'**Fonte:** [`docs/HANDOFF-2026-10-19.md`](HANDOFF-2026-10-19.md), cópia exata do documento do dono (SHA-256 `{sha}`). '
   'Este arquivo responde ao §22 do handoff: o que foi auditado, o estado real, as diferenças, as decisões que dependem do dono, '
   'o backlog e o primeiro marco pequeno. **Ele não muda código.** As decisões do dono entram no painel Homefy (um Artifact) e '
-  'quem as aplica nos documentos e no roteiro é o agente de código. A lista de decisões (D-01 a D-17) e a matriz abaixo são geradas '
-  'das mesmas fontes que alimentam o painel, para os dois nunca divergirem.')
+  'quem as aplica nos documentos e no roteiro é o agente de código. A lista de decisões (D-01 a D-19) e a matriz abaixo são geradas '
+  'das mesmas fontes que alimentam o painel, para os dois nunca divergirem. D-18 e D-19 nasceram da avaliação do protótipo do dono '
+  '(`docs/painel/AVALIACAO-PROTOTIPO.md`); as respostas já dadas estão em §4.')
 w('')
 w('## 1. O que foi auditado')
 w('')
@@ -110,7 +113,7 @@ diffs = [
     ('Ativos da página', 'Capacidade separada do A6, com `PageVisualBlueprint` (§6.2, §10).',
      'Não existe. O A4 usa a mídia que já existe; o A6 faz vídeo de anúncio (M5).', 'Decisão: D-08, D-09.'),
     ('Pipeline de tema', 'Capacidade separada do A4 e do X1 (§9).',
-     'Não existe. O app Shopify de escrita do X1 não tem escopos de tema (Q-06).', 'Decisão: D-14.'),
+     'Não existe. O app Shopify de escrita do X1 não tem escopos de tema (Q-06).', 'Decisão: D-14, rejeitada (nada é feito no tema).'),
     ('Base de conhecimento', '27 arquivos previstos e três documentos novos (§11).',
      '29 arquivos em `knowledge/` (incluem `meta-audit-controls.md`, `creatives.yaml`, `video-providers.yaml` e os playbooks). Os três novos não existem.',
      'Decisão: D-15.'),
@@ -128,10 +131,39 @@ diffs = [
 for i, (topic, handoff, docs, handling) in enumerate(diffs, start=1):
     w(f'| {i} | {cell(topic)} | {cell(handoff)} | {cell(docs)} | {cell(handling)} |')
 w('')
+LISBON = zoneinfo.ZoneInfo('Europe/Lisbon')
+STATUS_PT = {'approved': 'Aprovada', 'rejected': 'Rejeitada', 'adjust': 'Devolvida para ajuste', 'deferred': 'Adiada'}
+
+
+def when(iso: str) -> str:
+    dt = datetime.datetime.fromisoformat(iso.replace('Z', '+00:00')).astimezone(LISBON)
+    return dt.strftime('%d/%m/%Y %H:%M') + ' (Lisboa)'
+
+
+answered = [d for d in decisions if d.get('answered')]
+open_ids = [d['id'] for d in decisions if not d.get('answered')]
 w('## 4. Decisões que dependem do dono')
 w('')
 w('Agrupadas para não interromper o dono por detalhes (§21). Cada uma traz o que o handoff pede, o que existe hoje, a recomendação e o '
   'padrão seguro se ficar sem resposta. Sem resposta, nada é construído nem gasto: o desenvolvimento do resto segue.')
+w('')
+w(f'**{len(decisions)} decisões: {len(answered)} respondidas no painel, {len(open_ids)} aguardando** ({", ".join(open_ids)}).')
+w('')
+w('### Respostas do dono e o que foi feito com elas')
+w('')
+w('| ID | Decisão | Resposta | Nota | Quando | O que foi aplicado |')
+w('| --- | --- | --- | --- | --- | --- |')
+for d in answered:
+    a = d['answered']
+    w(f"| {d['id']} | {cell(d['title'])} | {STATUS_PT.get(a['status'], a['status'])} | {cell(a.get('note'))} | {when(a['at'])} | {cell(d.get('applied'))} |")
+w('')
+w('Uma resposta de "ajustar" ou "rejeitar" não é aplicada como aprovação: vale o padrão seguro da decisão até o dono responder de novo. '
+  'Quando o agente responde depois disso, o cartão volta à fila do dono. O que voltou para ele:')
+w('')
+for d in decisions:
+    if d.get('followUp'):
+        w(f"- **{d['id']}** ({STATUS_PT.get(d['answered']['status'], d['answered']['status']).lower()}): {d['followUp']}.")
+w('')
 for d in decisions:
     w('')
     w(f"### {d['id']} · {d['title']}")
@@ -142,25 +174,32 @@ for d in decisions:
     w(f"- **Recomendação:** {d['rec']}")
     w(f"- **Se não decidir:** {d['fallback']}")
     w(f"- **Onde:** {d['refs']}")
+    if d.get('answered'):
+        a = d['answered']
+        w(f"- **Resposta do dono ({when(a['at'])}):** {STATUS_PT.get(a['status'], a['status'])}" + (f". Nota: \"{a['note']}\"" if a.get('note') else '.'))
+        if d.get('applied'):
+            w(f"- **O que foi feito:** {d['applied']}")
+    else:
+        w('- **Resposta do dono:** ainda sem resposta (vale o padrão seguro acima).')
 w('')
 w('## 5. Backlog priorizado por dependência e risco')
 w('')
 w('| Ordem | Item | Depende de | Risco | Marco |')
 w('| ---: | --- | --- | --- | --- |')
 backlog = [
-    ('Terminar o M5 em falso: infra (T-512) e aceite (T-513)', 'T-501 a T-511 (prontos)', 'Baixo: só provedor, R2 e loja falsos', 'M5'),
-    ('Esqueletos de conhecimento e ADRs propostas (descoberta, ativos, presença, tema, conector MCP)', 'D-01, D-15', 'Nenhum: só documentos', 'H0'),
-    ('A1 em dois modos, `NEEDS_DATA`, lote semanal, tela Descoberta e WinningHunter falso', 'D-04 a D-07; teto de pesquisa', 'Baixo em falso; custo real só com a conta', 'M5a'),
-    ('Ativos da página: contrato, executor de imagens falso, auditoria do A5 e cartão de ativos', 'D-08, D-09, D-10', 'Médio: fidelidade ao produto e IA', 'M5b'),
+    ('Terminar o M5 em falso: infra (T-512), a porta 4 como cartão ANTES de gerar vídeo (T-515, D-10) e o aceite (T-513)', 'T-501 a T-511 (prontos); D-03 e D-10 (aprovadas)', 'Baixo: só provedor, R2 e loja falsos', 'M5'),
+    ('Esqueletos de conhecimento (estratégia da marca, regras de design sem o tema, lista do dono) e ADRs propostas (descoberta, ativos, presença, conector MCP)', 'D-01 (devolvida para ajuste), D-15 (aprovada)', 'Nenhum: só documentos', 'H0'),
+    ('A1 em dois modos, `NEEDS_DATA`, lote semanal, tela Descoberta e WinningHunter falso', 'D-03 e D-05 (aprovadas); D-04 e D-07; teto de pesquisa; D-06 (rejeitada: sem TikTok até a resposta)', 'Baixo em falso; custo real só com a conta', 'M5a'),
+    ('Ativos da página: contrato, executor de imagens falso, auditoria do A5 e cartão de ativos', 'D-08, D-09 e D-10 (aprovadas)', 'Médio: fidelidade ao produto e IA', 'M5b'),
     ('Anúncios em sombra: X2 pausado, E1, E2, A7, portão da campanha', 'M5, D-10, D-13', 'Alto: dinheiro e conta da Meta', 'M6'),
-    ('Tema e homepage: diagnóstico e brief, depois tema não publicado, preview, aprovação por hash', 'D-14, app Shopify de tema', 'Alto: loja inteira', 'Depois do M6'),
+    ('Tema e homepage: **não será feito** (a D-14 foi rejeitada em 19/10/2026; nada é feito no tema)', 'D-14 (rejeitada)', '—', 'Fora do roteiro'),
     ('Autonomia limitada, Klaviyo, operações e TikTok', 'M6 aceito', 'Alto', 'M7 e M8'),
     ('Presença Jarvis e WhatsApp; conector MCP do Alfred; Jarvis no VPS com voz', 'VPS (P9), D-02, D-11', 'Médio: nova superfície de entrada', 'Depois do VPS'),
 ]
 for i, (item, dep, risk, milestone) in enumerate(backlog, start=1):
     w(f'| {i} | {cell(item)} | {cell(dep)} | {cell(risk)} | {cell(milestone)} |')
 w('')
-w('## 6. Primeiro marco pequeno recomendado: M5a, A1 em dois modos (em falso)')
+w('## 6. Primeiro marco pequeno depois do M5: M5a, A1 em dois modos (em falso; a ordem foi aprovada em D-03)')
 w('')
 w('**Critérios de aceitação** (todos contra uma fonte falsa de rede; nenhuma conta real):')
 w('')
@@ -182,7 +221,7 @@ w('')
 w('## 7. O que não será tocado por falta de autorização ou de dados')
 w('')
 for line in [
-    'A loja real: nenhuma escrita (produto, página, tema, preço, estoque). Leitura só se o dono autorizar (D-16).',
+    'A loja real: nenhuma escrita (produto, página, tema, preço, estoque). A D-16 autorizou UMA leitura só de leitura, mas o ambiente bloqueou a leitura de produção; ela só acontece com a confirmação do dono na conversa.',
     'WinningHunter, Meta, TikTok, Klaviyo, Apify, Ultravox, Evolution e provedores de vídeo e imagem reais: nenhuma conta é usada.',
     'Qualquer gasto: nada de crédito de pesquisa, vídeo, imagem ou anúncio sem os tetos definidos.',
     'Qualquer mensagem a cliente, anúncio ativo, tema publicado, reembolso, cancelamento ou mudança de preço.',
@@ -194,7 +233,7 @@ w('')
 
 (REPO / 'docs' / 'HANDOFF-RECONCILIACAO.md').write_text('\n'.join(out))
 
-# 2) RECONCILIATION: a fonte nova, o hash e a pergunta que aponta para as decisões D-01 a D-17.
+# 2) RECONCILIATION: a fonte nova, o hash e as perguntas Q-17 (as decisões D-01 a D-19) e Q-18.
 p = REPO / 'docs' / 'RECONCILIATION.md'
 s = p.read_text()
 
@@ -212,18 +251,39 @@ if hash_row not in s:
     assert s.count(hash_anchor) == 1
     s = s.replace(hash_anchor, hash_anchor + '\n' + hash_row)
 
-q17_anchor_prefix = '| Q-16 |'
-q17 = ("| Q-17 | **As 17 decisões do handoff de 19/10/2026** (D-01 a D-17 em `docs/HANDOFF-RECONCILIACAO.md` §4, as mesmas do painel Homefy): a hierarquia do handoff, "
+ids = lambda status: ', '.join(d['id'] for d in answered if d['answered']['status'] == status)
+unclear = ', '.join(d['id'] for d in answered if d['answered']['status'] == 'adjust' and 'entend' in (d['answered'].get('note') or '') or d['answered']['status'] == 'adjust' and 'sei do que' in (d['answered'].get('note') or ''))
+q17 = (f"| Q-17 | **As {len(decisions)} decisões do handoff de 19/10/2026** (D-01 a D-{len(decisions):02d} em `docs/HANDOFF-RECONCILIACAO.md` §4, as mesmas do painel Homefy): a hierarquia do handoff, "
        "o painel com poder de decisão e o Jarvis no VPS, a ordem dos marcos, a descoberta com WinningHunter, `NEEDS_DATA`, os ativos da página, as cinco portas, a presença, "
-       "o horário silencioso, os tetos, o pipeline de tema, os documentos de estratégia, a leitura da loja real e as ADRs antigas | Nada é construído antes da resposta; "
-       "cada decisão tem um padrão seguro (não gastar, não publicar, não escalar) | **Decidir no painel**: aceitar a recomendação, ajustar, rejeitar ou adiar. "
-       "As respostas viram entradas aqui, ADRs e tickets no roteiro |")
-if '| Q-17 |' not in s:
-    lines = s.split('\n')
-    idx = [i for i, l in enumerate(lines) if l.startswith(q17_anchor_prefix)]
-    assert len(idx) == 1
-    lines.insert(idx[0] + 1, q17)
-    s = '\n'.join(lines)
+       "o horário silencioso, os tetos, o pipeline de tema, os documentos de estratégia, a leitura da loja real, as ADRs antigas e, da avaliação do protótipo (D-18 e D-19), as regras "
+       "de corte e escala e os números de adiar | Nada é construído antes da resposta; cada decisão tem um padrão seguro (não gastar, não publicar, não escalar) | "
+       f"**{len(answered)} de {len(decisions)} respondidas no painel em 19/10/2026.** Aprovadas: {ids('approved')} (aplicadas no `docs/ROADMAP.md` e aqui; nada foi construído; a D-10 veio com uma nota sobre a pesquisa de concorrentes, que já é o trabalho do A2). "
+       f"**Rejeitadas: {ids('rejected')}**, sem nota (vale o padrão seguro de cada uma: sem TikTok na descoberta e nada no tema). "
+       f"**Devolvidas para ajuste: {ids('adjust')}**: o dono não entendeu {unclear} (as explicações foram reescritas em palavras simples) e, na D-12, avisou que só pode agir depois das 18h (a recomendação foi revista). "
+       f"Aguardam: {', '.join(open_ids)}. **D-16**: o dono autorizou UMA leitura da loja real, só leitura; o ambiente bloqueou a leitura de produção e ela não foi feita (a autorização precisa ser dada também na conversa). "
+       "As respostas viram ADRs e tickets no roteiro quando o marco delas abrir |")
+q18 = ("| Q-18 | **Uma página própria por ângulo de marketing?** O protótipo do dono diz que um produto pode ter vários ângulos e que cada um pode gerar um conjunto isolado de página, criativos e campanha. "
+       "O sistema hoje tem **uma página por produto** (o A3 escolhe um ângulo principal e um de reserva) e **um conjunto de anúncios por conceito**, com os seus 3 ganchos, para os resultados não se misturarem. "
+       "Opções: (a) manter uma página por produto e isolar só os anúncios (o que existe); (b) uma página por ângulo, o que pede versões de página, URL de destino e etiqueta de análise por ângulo, e muda o A4, o X1 e o cartão da porta 3 | "
+       "Nada agora; (b) mexe em contrato e executor, então só entra com uma ADR depois do M6 | **(a)** até haver teste de anúncio real que mostre que a página é o que muda o resultado |")
+
+lines = s.split('\n')
+i17 = [i for i, l in enumerate(lines) if l.startswith('| Q-17 |')]
+if i17:
+    assert len(i17) == 1
+    lines[i17[0]] = q17
+else:
+    i16 = [i for i, l in enumerate(lines) if l.startswith('| Q-16 |')]
+    assert len(i16) == 1
+    lines.insert(i16[0] + 1, q17)
+i18 = [i for i, l in enumerate(lines) if l.startswith('| Q-18 |')]
+if i18:
+    assert len(i18) == 1
+    lines[i18[0]] = q18
+else:
+    i17 = [i for i, l in enumerate(lines) if l.startswith('| Q-17 |')]
+    lines.insert(i17[0] + 1, q18)
+s = '\n'.join(lines)
 
 integrity_old = "Integridade: os três documentos em `docs/` são cópias byte a byte dos arquivos enviados."
 integrity_new = ("Integridade: os três documentos em `docs/` são cópias byte a byte dos arquivos enviados, e o handoff de 19/10/2026 também é (não se edita: "

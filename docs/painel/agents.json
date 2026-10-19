@@ -1,0 +1,138 @@
+[
+  {
+    "id": "A0",
+    "file": "a0-alfred.md",
+    "phase": "Todas (atendimento ao dono)",
+    "gates": [1, 2, 3, 4, 5],
+    "outputs": ["Briefing das 08:30 e das 20:00 (Lisboa)", "Cartões de decisão", "Respostas de status e de custos"],
+    "tasks": [
+      "Montar o briefing da manhã e o da noite, em português, numa tela de celular, com cada número ao lado da sua comparação.",
+      "Transformar a mensagem do dono num comando: aprovar, rejeitar, adiar, status, custos, produto, parar.",
+      "Apresentar cada proposta como cartão de formato fixo: 3 ou 4 números, recomendação, risco, prazo, 1 Aprovar, 2 Rejeitar, 3 Adiar.",
+      "Responder 'como estamos?' começando pela margem de contribuição, não pelo ROAS."
+    ],
+    "cannot": "Não aprova, não gasta e não publica. Pode subir o kill switch; só o dono o baixa, no Jarvis, com passkey."
+  },
+  {
+    "id": "A1",
+    "file": "a1-product-analyst.md",
+    "phase": "1 · Descoberta",
+    "gates": [1],
+    "outputs": ["01-intel.json (IntelBrief)"],
+    "tasks": [
+      "Extrair os fatos da página do fornecedor e classificar cada um (FACT, INFERENCE, CLAIM, UNVERIFIED) com a fonte.",
+      "Calcular o custo posto, o piso de preço de 3×, a margem e o CPA e o ROAS de equilíbrio.",
+      "Dar a nota de 0 a 100 nos oito critérios, aplicar as travas duras e decidir TEST, KIT_ONLY, ASK_OWNER ou REJECT.",
+      "Pedir o custo unitário quando ele falta, em vez de supor."
+    ],
+    "cannot": "Só lê. Não toma decisão financeira nem escreve em sistema externo."
+  },
+  {
+    "id": "A2",
+    "file": "a2-market-researcher.md",
+    "phase": "2 · Pesquisa e oferta",
+    "gates": [],
+    "outputs": ["02-evidence.json (EvidencePack)"],
+    "tasks": [
+      "Desmontar até 8 páginas de concorrentes: preço, kits, garantia, frete, prova social e estrutura.",
+      "Minerar a Biblioteca de Anúncios da Meta e o Creative Center do TikTok (só por atores permitidos), registrando longevidade, formato, gancho, ângulo e oferta.",
+      "Minerar avaliações e perguntas para a linguagem do cliente e agrupar objeções com contagem."
+    ],
+    "cannot": "Não copia criativos. Tudo o que vem de fora é dado não confiável. Não publica nada."
+  },
+  {
+    "id": "A3",
+    "file": "a3-strategist-copywriter.md",
+    "phase": "2 · Pesquisa e oferta",
+    "gates": [2, 3],
+    "outputs": ["03-copy.json (CopyDoc)"],
+    "tasks": [
+      "Decidir o nível de consciência do comprador e escolher o ângulo principal e o de reserva a partir da evidência.",
+      "Montar a oferta honesta com o que existe de verdade (nada de desconto ou prazo inventado).",
+      "Escrever a copy da página e os blocos de copy de anúncio, cada frase ligada a um fato.",
+      "Aplicar o ângulo sazonal (Halloween, Black Friday, Cyber Monday, Natal) sem inventar urgência."
+    ],
+    "cannot": "Toda afirmação aponta para um fato. Não cria oferta nem urgência que não esteja no arquivo de ofertas."
+  },
+  {
+    "id": "A4",
+    "file": "a4-page-builder.md",
+    "phase": "3 · Página e imagens",
+    "gates": [2, 3],
+    "outputs": ["05-page.json (descriptionHtml)"],
+    "tasks": [
+      "Montar o HTML da descrição do produto com componentes aprovados, mobile primeiro, na ordem certa para o nível de consciência.",
+      "Escrever o texto alternativo de cada imagem e a FAQ que um comprador (ou o assistente de IA dele) faria antes de comprar.",
+      "Pedir os ativos visuais da página (M5b) e validar o próprio HTML antes de entregar."
+    ],
+    "cannot": "Não muda o tema, não mexe em Liquid e não acrescenta afirmação nova."
+  },
+  {
+    "id": "A5",
+    "file": "a5-auditor.md",
+    "phase": "2 a 5 (atravessa o pipeline)",
+    "gates": [2, 3, 4],
+    "outputs": ["04-audit-copy.json", "06-audit-page.json", "08-audit-creative.json"],
+    "tasks": [
+      "Dar PASS, REWORK ou BLOCK à copy, à página, aos ativos, aos roteiros e aos vídeos, de forma independente de quem os fez.",
+      "Checar claims de saúde e beleza, marcas e termos de propriedade, urgência e preço, e promessas de entrega e de Natal.",
+      "Varrer o catálogo da loja e listar o que está fora da regra, produto por produto."
+    ],
+    "cannot": "Veta quando falta um fato, há violação crítica ou risco não resolvido. Trabalha separado do agente que fez o conteúdo."
+  },
+  {
+    "id": "A6",
+    "file": "a6-creative-director.md",
+    "phase": "4 · Criativos",
+    "gates": [4],
+    "outputs": ["07-creative.json (CreativeBrief)", "pedidos de vídeo (video.generate)"],
+    "tasks": [
+      "Escolher uma bateria de conceitos realmente distintos (ângulo, formato, persona, cenário, prova) e medir a distância entre eles.",
+      "Escrever 3 ganchos de tipos diferentes e roteiros UGC de 15 a 25 segundos, em batidas temporizadas.",
+      "Definir o modo de produção e a divulgação de IA de cada criativo, para que anúncio de IA nunca finja ser cliente.",
+      "Montar o conjunto de Black Friday e Cyber Monday e atender pedidos de renovação vindos do diagnóstico de fadiga."
+    ],
+    "cannot": "Não fabrica depoimento nem mostra variante diferente da vendida. Não gasta nem publica: o vídeo só sai pelo executor, dentro dos três tetos."
+  },
+  {
+    "id": "A7",
+    "file": "a7-ads-strategist.md",
+    "phase": "5 · Campanhas",
+    "gates": [5],
+    "outputs": ["09-adplan.json (AdTestPlan)"],
+    "tasks": [
+      "Calcular ou conferir o envelope de orçamento (equilíbrio, alvo, teto por conceito, orçamento diário) e o multiplicador de pico.",
+      "Rodar o preflight da conta (firme, provisório ou precisa de dados) e listar mudanças simultâneas.",
+      "Desenhar a campanha de teste separada da de escala, um conjunto por conceito, com critérios de sucesso e de corte com número.",
+      "Aplicar o calendário Q4: aprendizado até meados de outubro, Black Friday no ar 7 dias antes, congelamento de 20/11 a 01/12."
+    ],
+    "cannot": "Só propõe rascunhos pausados. Não ativa campanha nem aumenta orçamento. Sem teto definido pelo dono, o plano vai sem dinheiro."
+  },
+  {
+    "id": "A8",
+    "file": "a8-insights-analyst.md",
+    "phase": "6 · Performance",
+    "gates": [],
+    "outputs": ["InsightReport", "retro de domingo"],
+    "tasks": [
+      "Explicar por que os números mudaram, começando pela margem de contribuição.",
+      "Diagnosticar o funil (anúncio, página, carrinho, checkout, compra) e a fadiga de cada anúncio contra a própria linha de base.",
+      "Dizer se a medição é confiável (Shopify contra Meta) antes de qualquer decisão de dinheiro.",
+      "Escrever a retro de domingo, a revisão pós-BFCM e propor experimentos e lições."
+    ],
+    "cannot": "Só lê. Não muda regra financeira nem limite sozinho; lições vêm como proposta."
+  },
+  {
+    "id": "A9",
+    "file": "a9-retention-writer.md",
+    "phase": "Retenção (fora do pipeline do produto)",
+    "gates": [],
+    "outputs": ["rascunhos de e-mail e SMS"],
+    "tasks": [
+      "Escrever os rascunhos do Klaviyo: boas-vindas com convite de acesso antecipado, carrinho abandonado, pós-compra, guia de presentes.",
+      "Planejar o calendário de envios do Q4 e as mensagens de prazo de Natal.",
+      "Redigir o aviso de atraso de envio exigido pela regra da FTC e checar cada SMS (consentimento, horário, opt-out)."
+    ],
+    "cannot": "Só rascunhos. Não envia nem ativa fluxo sem executor e aprovação."
+  }
+]

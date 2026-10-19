@@ -208,8 +208,8 @@
     "role": "Diagnostica e constrói tema e homepage num tema não publicado.",
     "limits": "Publicação sempre com aprovação ligada ao hash da versão.",
     "status": "missing",
-    "milestone": "Depois do M6, proposto",
-    "note": "",
+    "milestone": "Fora do roteiro (D-14 rejeitada)",
+    "note": "Rejeitada pelo dono em 19/10/2026: nada é feito no tema nem na homepage. Volta a \"O que não construir agora\" (ROADMAP §5).",
     "decision": "D-14"
   },
   {
@@ -311,8 +311,8 @@
     "role": "Tema em desenvolvimento, preview e publicação.",
     "limits": "Nunca o tema ao vivo por padrão.",
     "status": "missing",
-    "milestone": "Depois do M6, proposto",
-    "note": "",
+    "milestone": "Fora do roteiro (D-14 rejeitada)",
+    "note": "Só existiria para o pipeline de tema, que o dono rejeitou.",
     "decision": "D-14"
   },
   {
@@ -405,8 +405,8 @@
     "role": "Três documentos novos pedidos pelo handoff.",
     "limits": "OWNER_DECISION_REQUIRED onde falta decisão.",
     "status": "missing",
-    "milestone": "Esqueletos agora",
-    "note": "",
+    "milestone": "Esqueletos no H0 (D-15 aprovada)",
+    "note": "Aprovada em 19/10/2026. A parte de tema da spec de design fica sem efeito (D-14). Só depois da resposta à D-01.",
     "decision": "D-15"
   },
   {
