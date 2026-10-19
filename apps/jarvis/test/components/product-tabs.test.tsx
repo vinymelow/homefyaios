@@ -14,6 +14,9 @@ import {
   agentTask,
   artifactDetail,
   artifactSummary,
+  counts,
+  creativeProductSummary,
+  creativesSummary,
   factView,
   json,
   mockApi,
@@ -70,6 +73,27 @@ describe('as abas', () => {
     setup({ initialTab: 'execucoes' });
     expect(await screen.findByText('Nenhuma execução ainda')).toBeInTheDocument();
     expect(screen.getByTestId('tab-execucoes')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('a aba Criativos é baixada só ao abrir (fora da primeira carga do detalhe): nada é pedido antes, e depois mostra o resumo', async () => {
+    const api = mockApi({
+      [`GET /api/products/${ID}`]: () => detail(),
+      'GET /api/creatives/summary': () =>
+        json(
+          200,
+          creativesSummary([
+            creativeProductSummary({ productId: ID, counts: counts({ approved: 2 }), total: 2 }),
+          ]),
+        ),
+    });
+    const { user } = setup();
+    await screen.findByTestId('detail-title');
+    expect(api.calls.map((c) => c.key)).toEqual([`GET /api/products/${ID}`]);
+
+    await user.click(screen.getByTestId('tab-criativos'));
+    const tab = await screen.findByTestId('product-creatives-tab', undefined, { timeout: 10_000 });
+    expect(tab).toHaveTextContent('2 vídeos:');
+    expect(api.calls.map((c) => c.key)).toContain('GET /api/creatives/summary');
   });
 
   it('trocar de aba mantém o endereço em dia (?aba=) para copiar e recarregar', async () => {

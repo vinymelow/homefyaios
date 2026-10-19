@@ -3,7 +3,7 @@
 import type { ProductDetail } from '@homefy/contracts';
 import { ArrowLeft, CheckCircle2, CircleAlert, PenLine } from 'lucide-react';
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { actorLabel, describeEvent } from '@/lib/describe-event';
 import { formatCents, formatDateTime } from '@/lib/format';
 import { FLAG_EXPLANATION, FLAG_LABEL, MACRO_LABEL, SHOPIFY_STATUS_LABEL } from '@/lib/pipeline';
@@ -14,7 +14,6 @@ import { ApiError } from '@/lib/api';
 import { Button } from '../ui/button';
 import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
 import { Tabs } from '../ui/tabs';
-import { ProductCreativesTab } from '../creatives/ProductCreativesTab';
 import { ArtifactsTab } from './ArtifactsTab';
 import { FactsTab } from './FactsTab';
 import { PageTab } from './PageTab';
@@ -23,6 +22,14 @@ import { useProductDetail } from './queries';
 import { RewriteDialog } from './RewriteDialog';
 import { RunsTab } from './RunsTab';
 import { StageBadge } from './StageBadge';
+
+// A aba Criativos (o resumo, o modo revisão e o pedido da rodada) só é baixada quando o dono a abre: fora do orçamento de
+// JavaScript da primeira carga do detalhe (§12.5). Foi o que passou dos 250 KB quando ela entrou, junto com o item do trilho.
+const ProductCreativesTab = lazy(() =>
+  import('../creatives/ProductCreativesTab').then((module) => ({
+    default: module.ProductCreativesTab,
+  })),
+);
 
 /** Mantém `?aba=` (e a versão da página) na URL sem navegar: o link da aba aberta pode ser copiado e recarregado. */
 function syncUrl(tab: ProductTab, versionId: string | null): void {
@@ -158,7 +165,9 @@ function Loaded({
         ) : tab === 'publicacoes' ? (
           <PublicationsTab productId={product.id} />
         ) : tab === 'criativos' ? (
-          <ProductCreativesTab productId={product.id} title={product.title} />
+          <Suspense fallback={<Skeleton className="h-32 w-full" />}>
+            <ProductCreativesTab productId={product.id} title={product.title} />
+          </Suspense>
         ) : (
           <RunsTab productId={product.id} />
         )}
