@@ -1,0 +1,423 @@
+[
+  {
+    "group": "Agentes de IA",
+    "id": "A0",
+    "name": "Alfred, chefe de gabinete",
+    "role": "Único ponto de contato: briefings, cartões de decisão, comandos e avisos.",
+    "limits": "Não aprova, não gasta e não publica. Só sobe o kill switch.",
+    "status": "partial",
+    "milestone": "M4",
+    "note": "Comandos, briefing e cartões são código determinístico, sem modelo. A ficha com modelo só roda no modo manual; o runtime com modelo cobre A1 a A6."
+  },
+  {
+    "group": "Agentes de IA",
+    "id": "A1",
+    "name": "Analista de Produto, modo link",
+    "role": "Fatos com fonte, custo posto, margem, nota de 0 a 100 e decisão TEST, KIT_ONLY, ASK_OWNER ou REJECT.",
+    "limits": "Só leitura. Sem decisão financeira.",
+    "status": "implemented",
+    "milestone": "M2",
+    "note": "A rodada real de 10 produtos é portão seu (T-214)."
+  },
+  {
+    "group": "Agentes de IA",
+    "id": "A1",
+    "name": "Analista de Produto, descoberta proativa",
+    "role": "Lote semanal de candidatos de fontes permitidas, com a mesma análise do modo link.",
+    "limits": "Só leitura. Respeita créditos e teto de custo.",
+    "status": "missing",
+    "milestone": "M5a proposto",
+    "note": "Não existe `source_mode`, lote nem tela.",
+    "decision": "D-04"
+  },
+  {
+    "group": "Agentes de IA",
+    "id": "A2",
+    "name": "Pesquisador de Mercado",
+    "role": "Evidence Pack dos candidatos escolhidos: concorrência, anúncios, avaliações, linguagem e objeções.",
+    "limits": "Não copia criativo. Fonte externa é dado não confiável. Não publica.",
+    "status": "implemented",
+    "milestone": "M2",
+    "note": "Ferramentas `fetch_page` e `apify_run` com lista fechada de atores. Sem cliente Apify real."
+  },
+  {
+    "group": "Agentes de IA",
+    "id": "A3",
+    "name": "Estrategista e Redator",
+    "role": "Nível de consciência, ângulo, oferta real, copy da página e blocos de copy de anúncio.",
+    "limits": "Toda frase aponta para um fato. Nenhuma oferta ou urgência inventada.",
+    "status": "implemented",
+    "milestone": "M2",
+    "note": ""
+  },
+  {
+    "group": "Agentes de IA",
+    "id": "A4",
+    "name": "Construtor de Página",
+    "role": "HTML da descrição (`descriptionHtml`) no tema WAREHOUSE, mobile first, com alt text e FAQ.",
+    "limits": "Não edita tema nem Liquid.",
+    "status": "implemented",
+    "milestone": "M2",
+    "note": ""
+  },
+  {
+    "group": "Agentes de IA",
+    "id": "A5",
+    "name": "Auditor",
+    "role": "PASS, REWORK ou BLOCK independente: página, roteiro e cada vídeo.",
+    "limits": "Veto quando falta fato ou há violação crítica.",
+    "status": "implemented",
+    "milestone": "M2 e M5",
+    "note": "Vale o pior entre o modelo e as regras de código (INV-019)."
+  },
+  {
+    "group": "Agentes de IA",
+    "id": "A6",
+    "name": "Diretor de Criativos",
+    "role": "Conceitos, ganchos, roteiros UGC e brief de vídeo dos ANÚNCIOS (5 conceitos por 3 ganchos), com divulgação de IA.",
+    "limits": "Sem testemunho de cliente inventado. Não gasta nem publica.",
+    "status": "implemented",
+    "milestone": "M5",
+    "note": ""
+  },
+  {
+    "group": "Agentes de IA",
+    "id": "A7",
+    "name": "Estrategista de Anúncios",
+    "role": "Estrutura de teste e de escala dentro do envelope de orçamento.",
+    "limits": "Só rascunho pausado. Não ativa nem aumenta orçamento.",
+    "status": "specified",
+    "milestone": "M6",
+    "note": "Ficha e skills (claude-ads) existem no modo manual, e o ID já está nos contratos. Sem runtime."
+  },
+  {
+    "group": "Agentes de IA",
+    "id": "A8",
+    "name": "Analista de Insights",
+    "role": "Funil, fadiga, medição, experimentos e retro semanal.",
+    "limits": "Só leitura. Não muda regra financeira.",
+    "status": "specified",
+    "milestone": "M6 e M7",
+    "note": "Mesma situação do A7."
+  },
+  {
+    "group": "Agentes de IA",
+    "id": "A9",
+    "name": "Redator de Retenção",
+    "role": "Rascunhos de e-mail e SMS no Klaviyo.",
+    "limits": "Não envia nem ativa fluxo.",
+    "status": "specified",
+    "milestone": "M7",
+    "note": "Mesma situação do A7."
+  },
+  {
+    "group": "Motores determinísticos",
+    "id": "E1",
+    "name": "Regras de mídia",
+    "role": "Teste, fadiga, pausa e escala por regra.",
+    "limits": "Nenhum julgamento de modelo troca a regra.",
+    "status": "specified",
+    "milestone": "M6",
+    "note": ""
+  },
+  {
+    "group": "Motores determinísticos",
+    "id": "E2",
+    "name": "Margem e estoque",
+    "role": "Margem, CPA e ROAS de equilíbrio, envelope de orçamento, estoque e prazo.",
+    "limits": "Sem dado confiável, sem permissão de testar.",
+    "status": "specified",
+    "milestone": "M6",
+    "note": "Hoje o A1 calcula custo posto e margem com validadores de aritmética. Não há motor próprio."
+  },
+  {
+    "group": "Motores determinísticos",
+    "id": "E3",
+    "name": "Motor de políticas",
+    "role": "ALLOW, REQUIRE_APPROVAL ou DENY, e reavalia no instante da execução.",
+    "limits": "Falha fechado quando falta política ou dado.",
+    "status": "implemented",
+    "milestone": "M2",
+    "note": "`packages/policy`, com 100% de ramificações."
+  },
+  {
+    "group": "Executores",
+    "id": "X1",
+    "name": "Publicador Shopify",
+    "role": "Escreve conteúdo autorizado, com foto do antes e reversão.",
+    "limits": "Só com política válida ou sua aprovação. Sem modelo.",
+    "status": "implemented",
+    "milestone": "M3",
+    "note": "Contra a Shopify falsa. O real aguarda o app de escrita (Q-06)."
+  },
+  {
+    "group": "Executores",
+    "id": "X2",
+    "name": "Anúncios",
+    "role": "Cria campanhas, conjuntos e anúncios.",
+    "limits": "Tudo nasce pausado.",
+    "status": "missing",
+    "milestone": "M6",
+    "note": ""
+  },
+  {
+    "group": "Executores",
+    "id": "X3",
+    "name": "Mensagens",
+    "role": "Cartões e avisos no WhatsApp do dono.",
+    "limits": "Só o seu número.",
+    "status": "implemented",
+    "milestone": "M4",
+    "note": "Contra a Evolution falsa. O real aguarda o número dedicado."
+  },
+  {
+    "group": "Executores",
+    "id": "X4",
+    "name": "Operações",
+    "role": "Exceções de pedido, estoque e fornecedor.",
+    "limits": "Reembolso e cancelamento continuam humanos.",
+    "status": "missing",
+    "milestone": "M8",
+    "note": ""
+  },
+  {
+    "group": "Executores",
+    "id": "X5",
+    "name": "Vídeo",
+    "role": "Gera o vídeo de anúncio por adaptador, de forma assíncrona e idempotente, e guarda no R2.",
+    "limits": "Sem os três tetos não gera. Nunca apaga arquivo.",
+    "status": "implemented",
+    "milestone": "M5",
+    "note": "Contra provedor e R2 falsos. Kling e Veo com `commercial_use_ok` falso (P3)."
+  },
+  {
+    "group": "Executores",
+    "id": "novo",
+    "name": "Executor de imagens da página",
+    "role": "Gera e guarda imagens, infográficos e GIFs da página de produto.",
+    "limits": "Mesmos tetos. Marca IA no registro.",
+    "status": "missing",
+    "milestone": "M5b proposto",
+    "note": "",
+    "decision": "D-08"
+  },
+  {
+    "group": "Executores",
+    "id": "novo",
+    "name": "Pipeline de tema e homepage",
+    "role": "Diagnostica e constrói tema e homepage num tema não publicado.",
+    "limits": "Publicação sempre com aprovação ligada ao hash da versão.",
+    "status": "missing",
+    "milestone": "Depois do M6, proposto",
+    "note": "",
+    "decision": "D-14"
+  },
+  {
+    "group": "Conectores",
+    "id": "",
+    "name": "Shopify",
+    "role": "Leitura do catálogo e escrita de conteúdo.",
+    "limits": "Dois apps separados, um de leitura e um de escrita.",
+    "status": "implemented",
+    "milestone": "M1 e M3",
+    "note": "Contra a Shopify falsa. O real aguarda os apps e o token no cofre."
+  },
+  {
+    "group": "Conectores",
+    "id": "",
+    "name": "WinningHunter MCP",
+    "role": "Descoberta de produtos e de anúncios.",
+    "limits": "Só leitura na primeira fase.",
+    "status": "missing",
+    "milestone": "M5a proposto",
+    "note": "",
+    "decision": "D-05"
+  },
+  {
+    "group": "Conectores",
+    "id": "",
+    "name": "Meta Ads",
+    "role": "Dados e, depois, anúncios pausados.",
+    "limits": "Versão da API fixada. Leitura primeiro.",
+    "status": "missing",
+    "milestone": "M6",
+    "note": ""
+  },
+  {
+    "group": "Conectores",
+    "id": "",
+    "name": "TikTok",
+    "role": "Fonte de descoberta e, depois, anúncios.",
+    "limits": "Leitura primeiro.",
+    "status": "missing",
+    "milestone": "M8",
+    "note": "",
+    "decision": "D-06"
+  },
+  {
+    "group": "Conectores",
+    "id": "",
+    "name": "Apify",
+    "role": "Coleta de dados por atores permitidos.",
+    "limits": "Lista fechada de atores e teto de custo.",
+    "status": "partial",
+    "milestone": "M2",
+    "note": "Existe a ferramenta do A2 com a lista fechada. Não há cliente real."
+  },
+  {
+    "group": "Conectores",
+    "id": "",
+    "name": "Klaviyo",
+    "role": "Rascunhos e fluxos de retenção.",
+    "limits": "Consentimento e aprovação antes de ativar.",
+    "status": "missing",
+    "milestone": "M7",
+    "note": ""
+  },
+  {
+    "group": "Conectores",
+    "id": "",
+    "name": "Ultravox, a voz",
+    "role": "Voz no navegador.",
+    "limits": "Chave só no servidor. Valor e objeto são ditos antes de decidir.",
+    "status": "implemented",
+    "milestone": "M4",
+    "note": "Falsa de rede. O real aguarda a chave e o teto de minutos."
+  },
+  {
+    "group": "Conectores",
+    "id": "",
+    "name": "Evolution, o WhatsApp",
+    "role": "Mensagens e webhook.",
+    "limits": "Só o número do dono manda comando.",
+    "status": "implemented",
+    "milestone": "M4",
+    "note": "Falsa de rede. O real aguarda o número e a Evolution implantada."
+  },
+  {
+    "group": "Conectores",
+    "id": "",
+    "name": "Vídeo (Kling, Veo) e R2",
+    "role": "Geração e armazenamento dos vídeos.",
+    "limits": "Licença comercial (P3) e tetos (P8).",
+    "status": "implemented",
+    "milestone": "M5",
+    "note": "Falsos de rede."
+  },
+  {
+    "group": "Conectores",
+    "id": "",
+    "name": "Shopify CLI e Theme Check",
+    "role": "Tema em desenvolvimento, preview e publicação.",
+    "limits": "Nunca o tema ao vivo por padrão.",
+    "status": "missing",
+    "milestone": "Depois do M6, proposto",
+    "note": "",
+    "decision": "D-14"
+  },
+  {
+    "group": "Jarvis, canais e governança",
+    "id": "",
+    "name": "Ledger e tempo real",
+    "role": "Registro só de acréscimo de tudo o que acontece, e SSE para as telas.",
+    "limits": "Se não está no Ledger, não aconteceu.",
+    "status": "implemented",
+    "milestone": "M0",
+    "note": ""
+  },
+  {
+    "group": "Jarvis, canais e governança",
+    "id": "",
+    "name": "Kill switch em três níveis",
+    "role": "Pausar escala, pausar anúncios e congelar o Alfred.",
+    "limits": "RETOMAR por mensagem não baixa. Só o Jarvis, com passkey.",
+    "status": "implemented",
+    "milestone": "M0 e M4",
+    "note": ""
+  },
+  {
+    "group": "Jarvis, canais e governança",
+    "id": "",
+    "name": "Telas do Jarvis",
+    "role": "Núcleo, Pipeline, Decisões e Criativos.",
+    "limits": "Sem dado vira 'sem dados', nunca zero inventado.",
+    "status": "partial",
+    "milestone": "M0 a M5",
+    "note": "Faltam Descoberta, Ativos, Conhecimento e parâmetros, Anúncios, Custos e Operações, cada uma no marco dela."
+  },
+  {
+    "group": "Jarvis, canais e governança",
+    "id": "",
+    "name": "Voz e WhatsApp",
+    "role": "Cartões, comandos, briefings e voz, com a mesma ID de decisão.",
+    "limits": "A voz só decide com a sua fala. O WhatsApp só aceita o seu número.",
+    "status": "implemented",
+    "milestone": "M4",
+    "note": "Contra a Evolution e a Ultravox falsas."
+  },
+  {
+    "group": "Jarvis, canais e governança",
+    "id": "",
+    "name": "Cinco portas de aprovação",
+    "role": "Seleção do produto, ativos, oferta e página, criativos, campanha.",
+    "limits": "Sem resposta, nada acontece.",
+    "status": "partial",
+    "milestone": "M2 a M6",
+    "note": "Duas das cinco existem (a página e o vídeo, este de outro jeito).",
+    "decision": "D-10"
+  },
+  {
+    "group": "Jarvis, canais e governança",
+    "id": "",
+    "name": "Roteamento por presença",
+    "role": "O cartão vai ao Jarvis se você está ativo, e ao WhatsApp se não está.",
+    "limits": "Mesma ID nos dois, sem duplicar.",
+    "status": "missing",
+    "milestone": "Proposto",
+    "note": "",
+    "decision": "D-11"
+  },
+  {
+    "group": "Jarvis, canais e governança",
+    "id": "",
+    "name": "Horário silencioso",
+    "role": "22:00 às 08:00 (Blueprint e handoff) ou 23:00 às 08:00 (`limits.yaml`).",
+    "limits": "Crítico ignora o silêncio.",
+    "status": "owner",
+    "milestone": "M4",
+    "note": "",
+    "decision": "D-12"
+  },
+  {
+    "group": "Jarvis, canais e governança",
+    "id": "",
+    "name": "Base de conhecimento",
+    "role": "29 arquivos de marca, operação, categorias, conformidade e frameworks.",
+    "limits": "Cada ficha carrega só o que usa.",
+    "status": "implemented",
+    "milestone": "M0 a M2",
+    "note": ""
+  },
+  {
+    "group": "Jarvis, canais e governança",
+    "id": "",
+    "name": "Estratégia, design do tema e checklist do dono",
+    "role": "Três documentos novos pedidos pelo handoff.",
+    "limits": "OWNER_DECISION_REQUIRED onde falta decisão.",
+    "status": "missing",
+    "milestone": "Esqueletos agora",
+    "note": "",
+    "decision": "D-15"
+  },
+  {
+    "group": "Jarvis, canais e governança",
+    "id": "",
+    "name": "Decidir daqui: painel Artifact e conector MCP do Alfred",
+    "role": "Aprovar, rejeitar e ajustar pelo painel e pela conversa.",
+    "limits": "Sem credencial na página. A passkey fica no Jarvis.",
+    "status": "owner",
+    "milestone": "Depois do VPS",
+    "note": "",
+    "decision": "D-02"
+  }
+]

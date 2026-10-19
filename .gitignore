@@ -32,3 +32,5 @@ blob-report/
 
 # Pilha de ponta a ponta (logs dos processos de teste)
 e2e/.run/
+docs/painel/painel.html
+docs/painel/painel.script.js

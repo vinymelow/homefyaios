@@ -1,0 +1,172 @@
+[
+  {
+    "id": "D-01",
+    "area": "Governança",
+    "title": "O handoff entra como camada de atualização",
+    "ask": "O documento se apresenta como camada de atualização sobre o que já existe, abaixo do código, das ADRs, do Blueprint e da Especificação (§1.1), e pede auditoria antes de qualquer mudança (§0).",
+    "today": "Registrei o handoff em `docs/HANDOFF-2026-10-19.md` (cópia exata, com hash) e esta matriz em `docs/HANDOFF-RECONCILIACAO.md`. Nenhum código mudou por causa dele ainda.",
+    "rec": "Aceitar essa hierarquia. Onde o handoff divergir do código ou das ADRs, o conflito vira uma entrada em `docs/RECONCILIATION.md` e uma pergunta a você, nunca uma troca silenciosa.",
+    "fallback": "Vale a regra de desempate que já existe: a fonte mais específica e mais recente; em empate, o que reduz risco financeiro.",
+    "refs": "Handoff §0, §1.1, §22"
+  },
+  {
+    "id": "D-02",
+    "area": "Canal e painel",
+    "title": "Jarvis no VPS, este painel com poder de decisão e a conversa aqui",
+    "ask": "Jarvis num VPS com voz; o painel Homefy como Artifact com poder de aprovar, rejeitar ou ajustar; conversa normal por aqui; o painel e a voz do Jarvis trabalhando com tudo do handoff.",
+    "today": "O Jarvis, o WhatsApp e a voz já decidem os cartões do sistema (M4, em falso). Uma página do Artifact não tem a sessão nem a passkey do Jarvis e não pode guardar credencial (INV-008). O VPS ainda não existe (P9).",
+    "rec": "Dividir em três. (1) Este painel decide o PROJETO: estas decisões, as ADRs e o handoff. Ele grava aqui e eu aplico nos documentos. (2) As decisões do SISTEMA VIVO (página, vídeo, anúncio) ficam no Jarvis com passkey, no WhatsApp e na voz. (3) Depois do VPS, uma ADR para um conector MCP do Alfred (OAuth, mesma política, até US$ 100 sem passkey) para decidir também daqui e da conversa (Q-16).",
+    "fallback": "Valem (1) e (2). O conector (3) não é construído.",
+    "refs": "Q-15, Q-16; ADR-039 e ADR-040"
+  },
+  {
+    "id": "D-03",
+    "area": "Governança",
+    "title": "Ordem dos marcos com as novidades",
+    "ask": "Prioridades P0 a P6: auditar; núcleo e conhecimento; descoberta com WinningHunter; ativos da página; anúncios; tema e homepage; canais, retenção e operações. Preservar M0 a M8 se forem o esquema oficial.",
+    "today": "M0 a M4 aceitos em falso. O M5 (vídeos de anúncio) tem 11 de 14 tickets prontos: faltam a infra (T-512), o aceite (T-513) e o bake-off com contas reais (T-514, portão seu). M6 anúncios em sombra, M7 autonomia e Klaviyo, M8 operações.",
+    "rec": "Terminar o M5 em falso (T-512 e T-513). Depois, antes do M6, dois marcos pequenos: M5a Descoberta (A1 em dois modos) e M5b Ativos da página. O tema entra depois do M6, porque mexe na loja inteira e é o mais arriscado. M7 e M8 ficam como estão.",
+    "fallback": "Segue M5, M6, M7, M8 como no roteiro, e as novidades ficam no backlog.",
+    "refs": "Handoff §19; docs/ROADMAP.md"
+  },
+  {
+    "id": "D-04",
+    "area": "Descoberta",
+    "title": "A1 em dois modos: link submetido e descoberta proativa",
+    "ask": "Mesma missão e mesmo contrato para os dois modos. Um lote semanal com pelo menos 10 candidatos (menos, se a qualidade não der, sem inventar). Disparo manual no Jarvis ou no WhatsApp. Sem agente novo.",
+    "today": "O A1 só analisa link (M2, em falso). Não existe `source_mode`, lote semanal, fila de candidatos nem tela de descoberta.",
+    "rec": "Aceitar como marco M5a, em falso: contrato com `source_mode` (`owner_submission` e `proactive_discovery`), tarefa agendada semanal e comando manual, deduplicação entre fontes e lotes, tela Descoberta com o lote ordenado e as evidências, e um WinningHunter falso de rede até você conectar a conta. O teto de créditos e de custo da pesquisa vira um limite novo: sem ele, nada roda.",
+    "fallback": "O A1 continua só com link e não há pesquisa automática.",
+    "refs": "Handoff §4, §5.4, §18.1"
+  },
+  {
+    "id": "D-05",
+    "area": "Descoberta",
+    "title": "WinningHunter MCP: ferramentas, credencial e custo",
+    "ask": "Conector no servidor, só leitura na primeira fase: busca de produtos e de anúncios do Facebook e do TikTok, lojas Shopify, kit de inspiração e `check_credits` antes de lotes grandes. Sem `track_brand`, `track_store` e `save_ad`. Sinal de anúncio não é prova de lucro.",
+    "today": "Nenhum conector existe, e o MCP da sua conta pessoal não vale para o VPS. O A2 só tem `fetch_page` e `apify_run`, com lista fechada de atores.",
+    "rec": "Liberar só as buscas e o `check_credits`. `get_ad_transcript` e `brief_competitor` ficam para depois, porque têm custo e podem gravar do outro lado. A credencial fica no cofre, só no processo dos agentes (leitura). O que a fonte devolve entra como dado não confiável (INV-004).",
+    "fallback": "Nenhuma ferramenta liberada.",
+    "refs": "Handoff §5.1 a §5.3, §21.4, §21.12"
+  },
+  {
+    "id": "D-06",
+    "area": "Descoberta",
+    "title": "Fonte de TikTok para a descoberta",
+    "ask": "Confirmar se a fonte necessária é TikTok Shop, TikTok Ads, Creative Center ou uma combinação, sem presumir que uma conexão cobre tudo.",
+    "today": "Não há nada de TikTok no código. O roteiro prevê TikTok Ads e Shop em leitura só no M8.",
+    "rec": "Na descoberta, usar só o que o WinningHunter já traz (anúncios e produtos do TikTok) e deixar a integração direta para o M8.",
+    "fallback": "Sem TikTok na descoberta.",
+    "refs": "Handoff §21.5"
+  },
+  {
+    "id": "D-07",
+    "area": "Descoberta",
+    "title": "Estado NEEDS_DATA e o marcador OWNER_DECISION_REQUIRED",
+    "ask": "Recomendações TEST, KIT_ONLY, ASK_OWNER, NEEDS_DATA e REJECT. Sem custo posto, NEEDS_DATA e nada de anúncios. Precedência dos portões: risco bloqueante, custo ausente, regra de preço e kit, score.",
+    "today": "O contrato tem TEST, KIT_ONLY, ASK_OWNER e REJECT. Sem custo, o A1 para e pede o custo. A régua de 100 pontos (20, 15, 10, 20, 10, 10, 5, 10) e os cortes (70, 55 e US$ 15) já são os mesmos do handoff.",
+    "rec": "Acrescentar NEEDS_DATA ao contrato (mudança versionada, com teste) e escrever a precedência dos portões no código e no manual. OWNER_DECISION_REQUIRED passa a ser o marcador de qualquer dado que só você pode dar.",
+    "fallback": "Fica como está: custo ausente significa pedir o custo.",
+    "refs": "Handoff §4.4, §21; skill product-scoring"
+  },
+  {
+    "id": "D-08",
+    "area": "Ativos da página",
+    "title": "Ativos da página: capacidade do fluxo atual ou agente novo",
+    "ask": "Imagem principal, imagens de uso, infográficos, GIFs e vídeo de demonstração da PÁGINA, separados do A6 (criativos de anúncio). Contrato `PageVisualBlueprint`, fidelidade ao produto, auditoria do A5 em cada ativo e aprovação própria.",
+    "today": "Não existe. O A4 só usa a mídia que já existe, e o A6 faz vídeo de anúncio (M5). Os IDs de agente vão de A0 a A9: um A10 pede mudar o contrato.",
+    "rec": "Capacidade dentro do fluxo atual, sem A10: o A3 define o roteiro visual, o A4 pede os ativos, o A5 audita e um executor de imagens no molde do X5 gera e guarda. Marco M5b, depois da descoberta. Sem referência real suficiente do produto, vira pedido de ativo a você, nunca uma aproximação apresentada como fiel.",
+    "fallback": "O A4 segue só com a mídia existente.",
+    "refs": "Handoff §6.1, §6.2, §10, §18.2"
+  },
+  {
+    "id": "D-09",
+    "area": "Ativos da página",
+    "title": "Provedor de imagem e divulgação de IA",
+    "ask": "Política de divulgação de IA em imagens e vídeos, com os formatos exigidos por plataforma e mercado. Provedor trocável e custo máximo.",
+    "today": "Há provedores de vídeo (Kling e Veo) para os anúncios, com `commercial_use_ok` falso até você ler os termos (P3). Não há provedor de imagem. A ADR-041 cobre a divulgação no vídeo.",
+    "rec": "Provedor de imagem como adaptador trocável, falso até você escolher e ler a licença. Mesmos três tetos (por item, por dia, por produto) em vez de um conjunto novo. Todo ativo gerado por IA fica marcado no registro, e a ADR-041 passa a cobrir imagens.",
+    "fallback": "Nada é gerado.",
+    "refs": "Handoff §10, §21.11; ADR-041"
+  },
+  {
+    "id": "D-10",
+    "area": "Aprovações",
+    "title": "As cinco portas de aprovação",
+    "ask": "(1) selecionar o produto, (2) ativos da página, (3) oferta e página, (4) criativos de anúncio, (5) lançamento da campanha. O cartão traz ID, motivo, evidência, recomendação, riscos, dados em falta, custo e prazo. Sem resposta, nada acontece. A aprovação vale para uma versão.",
+    "today": "A (3) existe: é o cartão de publicar a página. A (4) existe de outro jeito: o vídeo sai dentro dos três tetos e você revisa uma amostra (20% depois dos 20 primeiros por categoria). A (1) só aparece nos casos ASK_OWNER. A (2) e a (5) não existem.",
+    "rec": "Usar o mesmo motor de cartões (mesma ID no Jarvis, WhatsApp e voz) para as cinco. (1) cartão do lote da descoberta; (2) cartão de ativos (M5b); (3) o cartão de página de hoje, com oferta e CopyDoc no resumo; (4) cartão novo com conceitos e roteiros já aprovados pelo Auditor, ANTES de gerar vídeo, para não gastar com o que você recusaria, mantendo a amostragem dos vídeos; (5) no M6.",
+    "fallback": "Ficam as portas de hoje.",
+    "refs": "Handoff §7, §8.1; G-109, Q-13"
+  },
+  {
+    "id": "D-11",
+    "area": "Canal e painel",
+    "title": "Roteamento por presença entre Jarvis e WhatsApp",
+    "ask": "Com o Jarvis aberto e a voz ligada, o cartão aparece ali; offline ou sem resposta, vai ao WhatsApp. Mesma decisão e mesma ID nos dois canais, sem mensagem duplicada.",
+    "today": "O cartão vai ao WhatsApp na janela do briefing (08:30 e 20:00), no máximo 5 por dia, nunca no silêncio, e fica também no Jarvis. Não existe detecção de presença.",
+    "rec": "Deixar para depois de você usar o fluxo atual por um tempo. Então, uma ADR de presença (sinal de vida do Jarvis) que só ADIA o envio ao WhatsApp enquanto você está ativo, sem mexer nas regras de cota e de silêncio.",
+    "fallback": "Segue como está.",
+    "refs": "Handoff §12.4; ADR-039, G-84"
+  },
+  {
+    "id": "D-12",
+    "area": "Parâmetros e dinheiro",
+    "title": "Horário silencioso: 22:00 ou 23:00",
+    "ask": "Silêncio das 22:00 às 08:00, briefings às 08:30 e 20:00 e no máximo 5 cartões por dia (Europe/Lisbon).",
+    "today": "O Blueprint e o handoff dizem 22:00. O arquivo `limits.yaml`, que os agentes leem, diz 23:00, e é o valor adotado até você decidir (P-01). A cota e os briefings são iguais nas fontes.",
+    "rec": "22:00, porque os dois documentos seus concordam. É só um parâmetro em `knowledge/ops/channels.yaml`, com teste.",
+    "fallback": "Fica 23:00.",
+    "refs": "Handoff §12.5; P-01, Q-12 (d)"
+  },
+  {
+    "id": "D-13",
+    "area": "Parâmetros e dinheiro",
+    "title": "Tetos financeiros, moeda e fuso da conta de anúncios",
+    "ask": "Teto diário total de anúncios; orçamento por produto e por teste ou ângulo; custo de IA por produto; limites de imagem, vídeo e pesquisa; moeda e fuso da conta de anúncios (reconciliar com America/Denver).",
+    "today": "Os três tetos de vídeo (por vídeo, por dia, por produto) estão construídos e sem valor: nada é gerado até você definir (P8). Os demais valores estão como `TODO(owner)` em `limits.yaml`. Moeda e fuso da Meta só existem no M6.",
+    "rec": "Definir agora só os três de vídeo, pequenos, para a primeira rodada real (dois vídeos). Os outros entram com os marcos deles, cada um com a regra de que sem teto nada roda.",
+    "fallback": "Nada que gaste dinheiro roda.",
+    "refs": "Handoff §16.1, §21.2, §21.3; P-08"
+  },
+  {
+    "id": "D-14",
+    "area": "Tema e homepage",
+    "title": "Pipeline separado de tema e homepage",
+    "ask": "Capacidade `Theme Engineering` separada do A4 e do X1: brief, tema não publicado, Theme Check, testes visuais, preview com diff, aprovação ligada à versão exata, rollback, credenciais próprias, nada de `push` no tema ao vivo e nenhum script de terceiros sem revisão.",
+    "today": "Não existe. O A4 só monta `descriptionHtml`. Escrever tema pede escopos que o app de escrita do X1 não tem (Q-06).",
+    "rec": "Aceitar o desenho como marco próprio depois do M6: um app e uma credencial Shopify só para tema, executor separado, política `POL-THEME-001` que sempre pede aprovação ligada ao hash, e uma primeira etapa só de diagnóstico do tema e brief da homepage, sem escrita. Antes, você define o objetivo da homepage e confirma o tema ativo.",
+    "fallback": "Nada é feito no tema.",
+    "refs": "Handoff §9, §18.4, §21.9"
+  },
+  {
+    "id": "D-15",
+    "area": "Conhecimento",
+    "title": "Estratégia da Homefy, spec de design e checklist do dono",
+    "ask": "`knowledge/brand/homefy-strategy.md` com 14 itens, uma spec de design e tema versionada e um `OWNER_INPUTS.md` ou checklist editável no Jarvis. Onde falta decisão, `OWNER_DECISION_REQUIRED`, sem adivinhar.",
+    "today": "Há 29 arquivos em `knowledge/` (o handoff conta 27) e nenhum desses três. As pendências suas estão em `docs/ROADMAP.md` §4 e em `docs/RECONCILIATION.md` §5.",
+    "rec": "Criar os três como esqueleto com `OWNER_DECISION_REQUIRED`, sem preencher nada por palpite, e usar este painel como o checklist editável, com as perguntas agrupadas. Nenhum agente carrega tudo: cada ficha cita só os arquivos que usa.",
+    "fallback": "Nada é criado.",
+    "refs": "Handoff §11.2, §11.4, §16"
+  },
+  {
+    "id": "D-16",
+    "area": "Loja real",
+    "title": "Reauditar o catálogo real, só leitura",
+    "ask": "A leitura de 8/10 (68 produtos, 66 ativos e 2 rascunhos) é histórica. O A5 deve reauditar o catálogo real e relatar produto, campo, evidência, gravidade, correção sugerida e se depende de você. Nenhuma alteração em lote.",
+    "today": "O A5 varre o catálogo em modo falso. Eu nunca conferi as contagens reais (68 produtos, 26 sem HTML e 29 sem texto vêm da leitura antiga). A Shopify está conectada aqui, mas o projeto só toca a loja real depois do portão.",
+    "rec": "Autorizar UMA leitura somente de leitura pelo conector aqui, para conferir as contagens e montar o relatório do A5, sem escrever nada. Você recebe o relatório, e nenhuma correção sai sem cartão.",
+    "fallback": "Não toco a loja real.",
+    "refs": "Handoff §17; CLAUDE.md"
+  },
+  {
+    "id": "D-17",
+    "area": "Governança",
+    "title": "Decisões antigas que esperam o seu de acordo",
+    "ask": "O handoff pede uma lista única de decisões em aberto, para não interromper você por detalhes (§21).",
+    "today": "Estão propostas e sem resposta as 12 ADRs 028, 029, 031, 032, 033, 034, 036, 037, 038, 039, 040 e 041, e as perguntas Q-11 (claude-ads), Q-12 (canais e voz), Q-13 (criativos UGC) e Q-14 (bake-off por provedor).",
+    "rec": "Aceitar como estão. Todas são reversíveis e nenhuma gasta dinheiro. Se algo incomodar, use Ajustar e diga qual.",
+    "fallback": "Continuam como propostas, e o código já segue o que elas dizem.",
+    "refs": "docs/adr/README.md; docs/RECONCILIATION.md §5"
+  }
+]

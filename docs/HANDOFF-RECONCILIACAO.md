@@ -4,7 +4,7 @@
 
 ## 1. O que foi auditado
 
-- **Ramo e commit:** `claude/jarvis-ai-foundation-ruoget` em `1ac227e`.
+- **Ramo e commit:** `claude/jarvis-ai-foundation-ruoget` em `f614327`.
 - **Como:** leitura do código, dos contratos, dos testes e do registro de agentes, não da documentação escrita no presente (§0 do handoff). Cada linha da matriz cita onde olhar na coluna de notas.
 - **Verificação desta data:** tipos, lint, formatação, `pnpm check:rules` e 6.143 testes verdes, rodados sem o cache do Turbo (8 pacotes de teste mais o do Jarvis; 9 testes só rodam à noite contra o schema oficial da Shopify).
 - **Hierarquia adotada** (§1.1 do handoff): código e testes, depois ADRs e contratos aprovados, depois o Blueprint e a Especificação, depois o handoff, depois ideias novas. Registrada em `docs/RECONCILIATION.md` §1.
