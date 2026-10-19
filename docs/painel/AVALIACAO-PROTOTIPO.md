@@ -12,7 +12,7 @@ o que foi adotado, o que foi corrigido e o que ainda falta para o sistema inteir
 
 | Pergunta do dono | Resposta curta |
 | --- | --- |
-| Tem capacidade tecnológica para ser um Artifact do Claude? | **Sim, depois de seis correções.** Uma página única, sem biblioteca, cabe folgada (68 KB; o painel v5 tem 345 KB, o limite é 16 MB). Mas três coisas dele não funcionam dentro do Artifact: `confirm()` (o visualizador responde sempre "não", então **rejeitar nunca rejeitaria**), o `<a download>` (inerte, então **o CSV nunca baixaria**) e o `localStorage` (guarda só no navegador de quem abriu: **a aprovação nunca chegaria ao agente**). |
+| Tem capacidade tecnológica para ser um Artifact do Claude? | **Sim, depois de seis correções.** Uma página única, sem biblioteca, cabe folgada (68 KB; o painel v5 tem 355 KB, o limite é 16 MB). Mas três coisas dele não funcionam dentro do Artifact: `confirm()` (o visualizador responde sempre "não", então **rejeitar nunca rejeitaria**), o `<a download>` (inerte, então **o CSV nunca baixaria**) e o `localStorage` (guarda só no navegador de quem abriu: **a aprovação nunca chegaria ao agente**). |
 | Tem capacidade visual? | **Sim, é a melhor parte.** Paleta, grade (trilho lateral, faixa de seis fases, fila com detalhe) e componentes foram adotados quase inteiros. Faltavam o tema escuro, o contraste mínimo (AA), os alvos de toque e o menu do celular (cortava Agentes e Configurações). |
 | Está completo para o nosso sistema? | **Não, e não era a intenção dele.** É um cockpit de "aprovar avança uma fase". Faltam o que torna uma aprovação segura (versão, prazo, motivo, custo, a regra "sem resposta, nada acontece"), os agentes de verdade, os testes de anúncio, a performance em dinheiro correto e a honestidade sobre o que ainda não existe. |
 | O que mais precisa para completar o sistema? | Seção 6. O essencial: o painel decide o **projeto**; o sistema vivo (Alfred, Ledger, executores, Jarvis com voz) continua fora de uma página do Claude. |
@@ -86,6 +86,7 @@ de uma memória que não existe. Quando houver fonte, ela entra como atalhos.
 | Não havia testes de anúncio | Teste = uma decisão, um orçamento, regra fixada **antes** do gasto | Aba Testes: cálculo do envelope, checagem antes de gastar, dia a dia, veredito com o porquê |
 | Exemplos misturados aos dados | Honestidade: número sem fonte não aparece | Casos de exemplo só em memória, marcados "Exemplo" e nunca gravados; desligam sozinhos quando há dado real |
 | Atividade recente (nove itens, "limpar") | O Ledger só recebe (INV-009) | Registro de atividade que não se apaga; o Ledger de verdade é o do Alfred |
+| Editar só muda um campo; não há conversa com o agente | Ajustar devolve ao agente com a nota, e o agente responde | A resposta do agente (`replies`) devolve o cartão à fila do dono, com a decisão anterior à vista; há um filtro "Com resposta do agente" |
 
 ## 6. O que ainda falta para o sistema inteiro
 
@@ -98,7 +99,7 @@ de uma memória que não existe. Quando houver fonte, ela entra como atalhos.
 | 5 | **Descoberta** (A1 em dois modos, WinningHunter) e **ativos da página** | M5a e M5b (D-03, D-05, D-08, D-09 aprovadas) | Depois do M5 |
 | 6 | **Aviso ao dono** (o sino conta, mas não empurra mensagem) | WhatsApp, M4 (em falso) | Contas reais |
 | 7 | **Presença** entre Jarvis e WhatsApp | D-11 aprovada para depois | Depois de usar o fluxo atual |
-| 8 | **Parâmetros confirmados** (tetos, adiar, dados velhos, horário silencioso) | D-12, D-13, D-19 | Resposta do dono |
+| 8 | **Parâmetros confirmados** (tetos, adiar, dados velhos, horário silencioso) | D-12 (recomendação revista, aguarda o dono), D-13 (aprovada: faltam os números dos três tetos de vídeo, que só o dono escreve), D-19 | Resposta do dono |
 | 9 | **Uma página por ângulo?** | Q-18 | Resposta do dono |
 | 10 | **Qual conjunto de regras de corte e escala vale** | D-18 | Resposta do dono |
 
@@ -111,8 +112,8 @@ de uma memória que não existe. Quando houver fonte, ela entra como atalhos.
 - Com o teto de 3× o CPA de equilíbrio por conceito, a regra "corte por CPA acima de 1,3× em três fechamentos" só dispara na escala; no teste,
   o teto do conceito vem antes. O painel mostra isso em vez de esconder (aba Testes).
 - Os números do Kling e do Veo (durações e preços) seguem `verified: false` até alguém ler a documentação deles (P3).
-- O painel foi testado num Chromium com um banco de mentira no lugar do `window.claude` (26 testes) e as regras por 29 testes de unidade e 3
-  de contraste. O que só existe no visualizador real do Claude foi conferido na publicação, e o que não pôde ser conferido está dito no
+- O painel foi testado num Chromium com um banco de mentira no lugar do `window.claude` (31 testes) e as regras por 31 testes de unidade e 3
+  de contraste (os dois últimos grupos rodam na CI: `pnpm test:painel`). O que só existe no visualizador real do Claude foi conferido na publicação, e o que não pôde ser conferido está dito no
   relatório.
 
 ## 8. Decisões que isto abriu
