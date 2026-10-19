@@ -110,7 +110,7 @@ async function onApprovalRequested(ctx: Ctx): Promise<PlannerOutcome> {
 
   // Dois cartões planejados ao mesmo tempo contariam a cota do mesmo jeito: a trava serializa só esta decisão.
   await ctx.tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('channels:card-quota', 0))`);
-  const used = await cardsPerDay(ctx.tx, ctx.limits.ownerTimeZone);
+  const used = await cardsPerDay(ctx.tx, ctx.limits.ownerTimeZone, ctx.now);
   const plan = planCardPush({
     now: ctx.now,
     expiresAt: new Date(card.expiresAt),

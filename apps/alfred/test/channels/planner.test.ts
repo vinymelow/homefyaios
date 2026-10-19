@@ -20,10 +20,11 @@ import {
   registerPlannerWorker,
   type PlannerDeps,
 } from '../../src/channels/planner';
+import { cardsPerDay } from '../../src/channels/quota';
 import { DEFAULT_CHANNELS } from '../../src/config';
 import { emitDynamic, type DynamicEmitInput } from '../../src/ledger/emit';
 import { PgBossQueue } from '../../src/lib/queue';
-import { PolicyEngine } from '../../src/policy/engine';
+import { PolicyEngine, type DecideInput } from '../../src/policy/engine';
 import { loadPolicyConfig } from '../../src/policy/loader';
 import { waitFor } from '../helpers';
 import { createRig, seedProduct, type Rig } from '../orchestrator/rig';
@@ -138,6 +139,31 @@ async function openCard(
     await rig.admin.query('ALTER TABLE approvals ENABLE TRIGGER approvals_guard');
   }
   return { code: approval.short_code, approvalId: approval.id, proposalId };
+}
+
+/**
+ * Decide um cartão como o dono faria. O prazo dos cartões do teste sai do `NOW` fixo (16/10/2026) e o motor confere o prazo com o
+ * relógio de VERDADE do banco: passado esse dia, toda decisão seria recusada como vencida. Antes de decidir, o prazo vai para o
+ * futuro de verdade (o planejador, depois, só olha o cartão já decidido, que não depende mais do prazo).
+ */
+async function decideCard(card: Card, input: Omit<DecideInput, 'shortCode'>) {
+  const future = new Date(Date.now() + 24 * 3_600_000);
+  await rig.admin.query('ALTER TABLE proposals DISABLE TRIGGER proposals_guard');
+  await rig.admin.query('ALTER TABLE approvals DISABLE TRIGGER approvals_guard');
+  try {
+    await rig.admin.query(`UPDATE proposals SET expires_at = $2 WHERE id = $1`, [
+      card.proposalId,
+      future,
+    ]);
+    await rig.admin.query(`UPDATE approvals SET expires_at = $2 WHERE proposal_id = $1`, [
+      card.proposalId,
+      future,
+    ]);
+  } finally {
+    await rig.admin.query('ALTER TABLE proposals ENABLE TRIGGER proposals_guard');
+    await rig.admin.query('ALTER TABLE approvals ENABLE TRIGGER approvals_guard');
+  }
+  return engine.decide({ ...input, shortCode: card.code });
 }
 
 let keyCounter = 0;
@@ -293,8 +319,7 @@ describe('o cartão que abriu (T-405, G-78, G-79)', () => {
 
   it('o cartão que já foi decidido quando o planejador chega: nada a pedir', async () => {
     const card = await openCard();
-    await engine.decide({
-      shortCode: card.code,
+    await decideCard(card, {
       decision: 'reject',
       note: '',
       via: 'jarvis',
@@ -354,12 +379,27 @@ describe('a cota de cartões por dia (5, no relógio do dono)', () => {
   });
 });
 
+describe('a janela da cota é a do relógio de quem pergunta', () => {
+  it('um dia fixo no passado conta com o relógio daquele dia, e não conta com o relógio de verdade (o teste não depende da data de hoje)', async () => {
+    for (let i = 0; i < 3; i += 1) {
+      await api.query(
+        `INSERT INTO messages (id, channel, direction, kind, status, severity, body, dedupe_key, send_after)
+         VALUES ($1, 'whatsapp', 'out', 'card', 'queued', 'normal', 'antigo', $2, $3)`,
+        [uuidv7(), `old:${uuidv7()}`, new Date('2020-03-10T19:00:00Z')],
+      );
+    }
+    const asOfThatDay = await cardsPerDay(api, 'Europe/Lisbon', new Date('2020-03-10T13:00:00Z'));
+    expect(asOfThatDay.get('2020-03-10')).toBe(3);
+    // Com o relógio de verdade (o padrão) o dia de 2020 está fora da janela de dois dias.
+    expect((await cardsPerDay(api, 'Europe/Lisbon')).get('2020-03-10')).toBeUndefined();
+  });
+});
+
 describe('decidir em outro canal e vencer (T-406, ADR-039 ponto 7)', () => {
   it('decidido no Jarvis um cartão que o WhatsApp mostrou: "Decidido no Jarvis: aprovado #214 · produto", sem gastar a cota', async () => {
     const card = await openCard({ product: 'Escorredor', risk: 'low' });
     await markSent(card);
-    await engine.decide({
-      shortCode: card.code,
+    await decideCard(card, {
       decision: 'approve',
       note: '',
       via: 'jarvis',
@@ -384,8 +424,7 @@ describe('decidir em outro canal e vencer (T-406, ADR-039 ponto 7)', () => {
   it('por voz também; pelo próprio WhatsApp não repete (a resposta do comando já disse)', async () => {
     const byVoice = await openCard();
     await markSent(byVoice);
-    await engine.decide({
-      shortCode: byVoice.code,
+    await decideCard(byVoice, {
       decision: 'defer',
       note: '',
       via: 'voice',
@@ -400,8 +439,7 @@ describe('decidir em outro canal e vencer (T-406, ADR-039 ponto 7)', () => {
 
     const viaWhatsapp = await openCard();
     await markSent(viaWhatsapp);
-    await engine.decide({
-      shortCode: viaWhatsapp.code,
+    await decideCard(viaWhatsapp, {
       decision: 'reject',
       note: '',
       via: 'whatsapp',
@@ -416,8 +454,7 @@ describe('decidir em outro canal e vencer (T-406, ADR-039 ponto 7)', () => {
 
   it('um cartão que o WhatsApp nunca mostrou não gera aviso nenhum quando é decidido no Jarvis', async () => {
     const card = await openCard();
-    await engine.decide({
-      shortCode: card.code,
+    await decideCard(card, {
       decision: 'reject',
       note: '',
       via: 'jarvis',
@@ -476,8 +513,7 @@ describe('o resultado da ação (T-406)', () => {
     const card = await openCard({ product: options.product ?? 'Escorredor' });
     if (options.pushed) await markSent(card);
     if (options.via !== null) {
-      await engine.decide({
-        shortCode: card.code,
+      await decideCard(card, {
         decision: 'approve',
         note: '',
         via: options.via ?? 'jarvis',
