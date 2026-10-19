@@ -6,19 +6,21 @@
 
 ## Onde estamos
 
-A construção segue nove marcos, um de cada vez. Um marco só começa quando o anterior foi **aceito em falso**: o critério demonstrado por testes automáticos e pela aplicação rodando contra conectores falsos, sem tocar loja, anúncio ou cliente reais. O **aceite no real** depende de contas e dados que só o dono fornece.
+A construção segue onze marcos (do M0 ao M8, com o M5a e o M5b entre o M5 e o M6, na ordem que o dono aprovou), um de cada vez. Um marco só começa quando o anterior foi **aceito em falso**: o critério demonstrado por testes automáticos e pela aplicação rodando contra conectores falsos, sem tocar loja, anúncio ou cliente reais. O **aceite no real** depende de contas e dados que só o dono fornece.
 
-| Marco                 | Entrega                                                                                         | Em falso | No real         |
-| --------------------- | ----------------------------------------------------------------------------------------------- | -------- | --------------- |
-| M0 Fundação           | Monorepo, Ledger, autenticação por passkey, tempo real (SSE), Jarvis mínimo, kill switch, infra | Aceito   | Depende do dono |
-| M1 Catálogo           | Leitura da Shopify, webhooks com HMAC, reconciliação noturna, tela Pipeline                     | Aceito   | Depende do dono |
-| M2 Product Engine     | Agentes A1 a A5, orquestrador, motor de políticas, telas Decisões e detalhe do produto          | Aceito   | Depende do dono |
-| M3 Publicação         | Executor X1 com foto do estado anterior (snapshot) e reversão                                   | Aceito   | Depende do dono |
-| M4 WhatsApp e voz     | Cartões de decisão, briefing, kill switch por mensagem e por voz                                | Aceito   | Depende do dono |
-| M5 Criativos UGC      | Agente A6, vídeos, checagens automáticas, revisão por amostragem                                | Em curso | A fazer         |
-| M6 Anúncios (sombra)  | Meta com tudo pausado; E1 e E2 propõem sem executar                                             | A fazer  | A fazer         |
-| M7 Autonomia limitada | Pausar e ajustar orçamento dentro dos tetos; Klaviyo; retro semanal                             | A fazer  | A fazer         |
-| M8 Operações e canais | Exceções de pedido e estoque, TikTok, Google em leitura                                         | A fazer  | A fazer         |
+| Marco                 | Entrega                                                                                                  | Em falso | No real         |
+| --------------------- | -------------------------------------------------------------------------------------------------------- | -------- | --------------- |
+| M0 Fundação           | Monorepo, Ledger, autenticação por passkey, tempo real (SSE), Jarvis mínimo, kill switch, infra          | Aceito   | Depende do dono |
+| M1 Catálogo           | Leitura da Shopify, webhooks com HMAC, reconciliação noturna, tela Pipeline                              | Aceito   | Depende do dono |
+| M2 Product Engine     | Agentes A1 a A5, orquestrador, motor de políticas, telas Decisões e detalhe do produto                   | Aceito   | Depende do dono |
+| M3 Publicação         | Executor X1 com foto do estado anterior (snapshot) e reversão                                            | Aceito   | Depende do dono |
+| M4 WhatsApp e voz     | Cartões de decisão, briefing, kill switch por mensagem e por voz                                         | Aceito   | Depende do dono |
+| M5 Criativos UGC      | Agente A6, vídeos, checagens automáticas, revisão por amostragem                                         | Em curso | A fazer         |
+| M5a Descoberta        | Agente A1 em dois modos (link e descoberta proativa), conector WinningHunter só de leitura, lote semanal | A fazer  | A fazer         |
+| M5b Ativos da página  | Imagens e vídeos de demonstração da página, auditados pelo A5, com cartão de aprovação                   | A fazer  | A fazer         |
+| M6 Anúncios (sombra)  | Meta com tudo pausado; E1 e E2 propõem sem executar                                                      | A fazer  | A fazer         |
+| M7 Autonomia limitada | Pausar e ajustar orçamento dentro dos tetos; Klaviyo; retro semanal                                      | A fazer  | A fazer         |
+| M8 Operações e canais | Exceções de pedido e estoque, TikTok, Google em leitura                                                  | A fazer  | A fazer         |
 
 O painel completo, com tickets, critérios e portões do dono, é [`docs/ROADMAP.md`](docs/ROADMAP.md). Critérios que dependem de tempo (14 dias de modo sombra, 30 dias sem incidente) ou de dados reais só são marcados quando acontecem.
 
@@ -44,6 +46,7 @@ As decisões de arquitetura ficam em [`docs/adr/`](docs/adr/) e as regras inviol
 | `vendor/`                | Cópias fixadas de código de terceiros (hoje o claude-ads, MIT): só leitura, nunca executadas (ADR-038)   |
 | `e2e/`                   | Testes de ponta a ponta com Playwright (Chromium e passkey virtual)                                      |
 | `docs/`                  | Blueprint, especificação, manual dos agentes, roteiro, ADRs, runbooks                                    |
+| `docs/painel`            | O Painel Homefy (Artifact): fonte, testes, protocolo e a avaliação do protótipo do dono                  |
 
 ## Rodar
 
@@ -51,7 +54,7 @@ Requer Node 24, pnpm 10 e Docker (o Postgres 17 dos testes sobe por Testcontaine
 
 ```bash
 pnpm install            # dependências
-pnpm verify             # tipos, lint, formatação, regras, testes unitários, de integração e de contrato
+pnpm verify             # tipos, lint, formatação, regras, testes unitários, de integração e de contrato, e as regras do painel
 pnpm e2e                # Playwright contra Postgres, Alfred e Jarvis (E2E_STACK=compose usa as imagens)
 pnpm infra:init         # segredos locais aleatórios em infra/secrets/*.env (nunca versionados)
 pnpm infra:up           # a pilha toda em Docker Compose: http://localhost:3000
