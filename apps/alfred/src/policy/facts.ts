@@ -20,6 +20,7 @@ import { auditPage } from '../audit/auditor';
 import { loadAuditInput } from '../audit/input';
 import { mergeVerdicts } from '../audit/merge';
 import type { VideoProviderCatalog } from '../creatives/video-providers';
+import { roundFacts } from './round-facts';
 import { videoFacts } from './video-facts';
 
 /** A proposta como está no banco (o que o motor precisa para decidir e para explicar). */
@@ -61,6 +62,7 @@ const ACTION_FACTS: Readonly<Record<string, ProposalFacts>> = {
   'shopify.update_description': pageFacts,
   'shopify.revert_page': revertFacts,
   'video.generate': videoFacts,
+  'creatives.approve_round': roundFacts,
 };
 
 export async function loadSnapshot(

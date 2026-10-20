@@ -70,10 +70,15 @@ export const ProposalStep = strict({
 
 /**
  * Os motores que um passo `engine` pode chamar (ADR-041 ponto 2; M5). Lista FECHADA: um motor é código determinístico, sem modelo e
- * sem credencial, que mora no `alfred-scheduler`; um playbook não inventa motor, só escolhe um destes. `creatives.produce` transforma
- * o brief auditado em vídeos e propostas e espera a produção; `creatives.review` espera a revisão do dono e fecha o que falta.
+ * sem credencial, que mora no `alfred-scheduler`; um playbook não inventa motor, só escolhe um destes. `creatives.approve_round` abre o
+ * cartão da rodada (a porta 4 da D-10, ADR-043) e espera o dono; `creatives.produce` transforma o brief auditado, e já aprovado pelo dono,
+ * em vídeos e propostas e espera a produção; `creatives.review` espera a revisão do dono e fecha o que falta.
  */
-export const ENGINE_IDS = ['creatives.produce', 'creatives.review'] as const;
+export const ENGINE_IDS = [
+  'creatives.approve_round',
+  'creatives.produce',
+  'creatives.review',
+] as const;
 export const EngineId = z.enum(ENGINE_IDS);
 export type EngineId = z.infer<typeof EngineId>;
 

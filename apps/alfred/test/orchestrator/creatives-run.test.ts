@@ -23,9 +23,11 @@ import { loadVideoProviders, parseVideoProviders } from '../../src/creatives/vid
 import { knowledgePath } from '../../src/lib/resources';
 import { emit } from '../../src/ledger/emit';
 import { loadEvent } from '../../src/ledger/event-job';
+import { getApprovalCard } from '../../src/policy/cards';
 import { PolicyEngine } from '../../src/policy/engine';
 import { loadPolicyConfig } from '../../src/policy/loader';
 import { Orchestrator } from '../../src/orchestrator/engine';
+import { lockRun } from '../../src/orchestrator/store';
 import { loadPlaybooks } from '../../src/orchestrator/playbook-loader';
 import { pipelineFor } from '../agents/support';
 import {
@@ -42,11 +44,14 @@ import {
 } from './rig';
 import {
   GENEROUS,
+  approveRound,
   clearCaps,
   creativesOf,
+  decideRound,
   driveAgents,
   generate,
   judge,
+  openRoundCard,
   ownerApproves,
   publishedProduct,
   requestCreatives,
@@ -84,9 +89,17 @@ async function decideAll(runId: string): Promise<void> {
   for (const row of rows) await engine.evaluateProposal(row.id);
 }
 
-/** Leva um produto novo até o passo `produce` já em andamento (brief e roteiro auditados, vídeos pedidos). */
+/**
+ * Leva um produto novo até o passo `produce` já em andamento (brief e roteiro auditados, a rodada aprovada pelo dono, vídeos pedidos).
+ * Com `approve: false` para na porta 4: o cartão da rodada aberto (ou a recusa do motor, se a rodada não é produzível).
+ */
 async function toProduce(
-  options: { notes?: string; caps?: boolean; providers?: ('fake' | 'kling' | 'veo')[] } = {},
+  options: {
+    notes?: string;
+    caps?: boolean;
+    providers?: ('fake' | 'kling' | 'veo')[];
+    approve?: boolean;
+  } = {},
 ): Promise<{ productId: string; runId: string }> {
   const { productId } = await publishedProduct(rig, p, options.notes ?? '');
   if (options.caps ?? true) await setCaps(rig, GENEROUS);
@@ -96,6 +109,7 @@ async function toProduce(
   if (!result.started) throw new Error(`a rodada não iniciou: ${result.reason}`);
   await driveAgents(rig, p, result.runId);
   await rig.orchestrator.advance(result.runId);
+  if (options.approve ?? true) await approveRound(rig, result.runId);
   return { productId, runId: result.runId };
 }
 
@@ -196,11 +210,12 @@ describe('o pedido de criativos abre uma rodada (e só quando faz sentido)', () 
 });
 
 describe('o roteiro é auditado antes de gastar, e o laço conserta', () => {
-  it('caminho feliz: A6 → Auditor PASS → produce; o brief fica auditado', async () => {
+  it('caminho feliz: A6 → Auditor PASS → o dono aprova a rodada → produce; o brief fica auditado', async () => {
     const { runId, productId } = await toProduce();
     expect(await stepSummary(runId)).toEqual([
       'brief#1:succeeded',
       'script_audit#1:succeeded',
+      'approve_round#1:succeeded',
       'produce#1:running',
     ]);
     const [brief] = await p.rows<{ status: string }>(
@@ -220,6 +235,7 @@ describe('o roteiro é auditado antes de gastar, e o laço conserta', () => {
       'script_audit#1:succeeded',
       'brief#2:succeeded',
       'script_audit#2:succeeded',
+      'approve_round#1:succeeded',
       'produce#1:running',
     ]);
     const versions = await p.rows<{ version: number; status: string }>(
@@ -337,6 +353,7 @@ describe('creatives.produce · uma linha e uma proposta por vídeo', () => {
     await p.step(runId, realUgc); // brief
     await p.step(runId); // script_audit
     await rig.orchestrator.advance(runId);
+    await approveRound(rig, runId);
     const rows = await creativesOf(rig, runId);
     expect(rows).toHaveLength(FULL_ROUND);
     const real = rows.filter((r) => r.production_mode === 'REAL_UGC');
@@ -371,6 +388,7 @@ describe('creatives.produce · uma linha e uma proposta por vídeo', () => {
       const { result } = await requestCreatives(local, productId, { providers: ['fake', 'kling'] });
       const runId = (result as { runId: string }).runId;
       await driveAgents(local, lp, runId);
+      await approveRound(local, runId);
       const rows = await creativesOf(local, runId);
       expect(rows).toHaveLength(2 * FULL_ROUND);
       const byTake = (variant: number) => rows.filter((r) => r.variant === variant);
@@ -387,15 +405,22 @@ describe('creatives.produce · uma linha e uma proposta por vídeo', () => {
   });
 });
 
-describe('creatives.produce · recusar de saída o que a política negaria sempre', () => {
-  it('sem os três tetos do dono nada é gravado, e o dono repete o passo sem gastar o A6 de novo', async () => {
+describe('creatives.approve_round · recusar de saída o que a política negaria sempre (antes de perguntar ao dono)', () => {
+  const roundProposals = (runId: string) =>
+    rig.admin.query(
+      `SELECT 1 FROM proposals WHERE run_id = $1 AND action_type = 'creatives.approve_round'`,
+      [runId],
+    );
+
+  it('sem os três tetos do dono nenhum cartão abre nem se grava vídeo, e o dono repete o passo sem gastar o A6 de novo', async () => {
     await clearCaps(rig);
-    const { runId, productId } = await toProduce({ caps: false });
+    const { runId, productId } = await toProduce({ caps: false, approve: false });
     expect(await creativesOf(rig, runId)).toEqual([]);
+    expect((await roundProposals(runId)).rows).toEqual([]); // perguntar o que o sistema já sabe que vai recusar gasta a atenção do dono
     expect(await stepSummary(runId)).toEqual([
       'brief#1:succeeded',
       'script_audit#1:succeeded',
-      'produce#1:failed',
+      'approve_round#1:failed',
     ]);
     const run = await runOf(rig, runId);
     expect(run).toMatchObject({ state: 'blocked', block_reason: 'engine_failed' });
@@ -404,7 +429,7 @@ describe('creatives.produce · recusar de saída o que a política negaria sempr
     );
     expect(await stageOf(rig, productId)).toBe('BLOCKED');
 
-    // o dono define os tetos e manda repetir: só o `produce` roda de novo; o brief e o Auditor não custam outra vez
+    // o dono define os tetos e manda repetir: só o `approve_round` roda de novo; o brief e o Auditor não custam outra vez
     await setCaps(rig, GENEROUS);
     const tasksBefore = await p.rows('SELECT 1 FROM agent_tasks WHERE product_id = $1', [
       productId,
@@ -422,28 +447,34 @@ describe('creatives.produce · recusar de saída o que a política negaria sempr
     expect(await stepSummary(runId)).toEqual([
       'brief#1:succeeded',
       'script_audit#1:succeeded',
-      'produce#1:failed',
-      'produce#2:running',
+      'approve_round#1:failed',
+      'approve_round#2:waiting',
     ]);
+    expect((await roundProposals(runId)).rows).toHaveLength(1); // agora o cartão abre
+    expect(await creativesOf(rig, runId)).toEqual([]); // e nenhum vídeo antes da resposta do dono
+
+    await approveRound(rig, runId);
     expect(await creativesOf(rig, runId)).toHaveLength(FULL_ROUND);
     const tasksAfter = await p.rows('SELECT 1 FROM agent_tasks WHERE product_id = $1', [productId]);
     expect(tasksAfter).toHaveLength(tasksBefore.length);
     expect(await stageOf(rig, productId)).toBe('CREATIVES');
   });
 
-  it('provedor sem a licença comercial confirmada (P3): recusa antes de gravar qualquer coisa', async () => {
-    const { runId } = await toProduce({ providers: ['kling'] });
+  it('provedor sem a licença comercial confirmada (P3): recusa antes do cartão e antes de gravar qualquer coisa', async () => {
+    const { runId } = await toProduce({ providers: ['kling'], approve: false });
     expect(await creativesOf(rig, runId)).toEqual([]);
-    expect(await lastStep(rig, runId)).toMatchObject({ key: 'produce', status: 'failed' });
+    expect((await roundProposals(runId)).rows).toEqual([]);
+    expect(await lastStep(rig, runId)).toMatchObject({ key: 'approve_round', status: 'failed' });
     expect(JSON.stringify((await runOf(rig, runId)).context)).toMatch(
       /O provedor kling ainda não tem o uso comercial confirmado por você \(pendência P3\): nada foi gerado\./,
     );
   });
 
-  it('teto por vídeo menor que o custo de um vídeo: recusa dizendo os dois valores', async () => {
+  it('teto por vídeo menor que o custo de um vídeo: recusa dizendo os dois valores, sem cartão', async () => {
     await setCaps(rig, { ...GENEROUS, video: 50 }); // US$ 0,50 contra US$ 0,84
-    const { runId } = await toProduce({ caps: false });
+    const { runId } = await toProduce({ caps: false, approve: false });
     expect(await creativesOf(rig, runId)).toEqual([]);
+    expect((await roundProposals(runId)).rows).toEqual([]);
     expect(JSON.stringify((await runOf(rig, runId)).context)).toMatch(
       /custa cerca de US\$ 0,84 e o seu teto por vídeo é US\$ 0,50/,
     );
@@ -485,11 +516,12 @@ describe('creatives.produce · o que acontece com cada vídeo acorda a execuçã
     expect(await stepSummary(runId)).toEqual([
       'brief#1:succeeded',
       'script_audit#1:succeeded',
+      'approve_round#1:succeeded',
       'produce#1:succeeded',
       'review#1:waiting',
     ]);
     const steps = await stepsOf(rig, runId);
-    expect(steps[2]?.outcome?.message).toBe(
+    expect(steps[3]?.outcome?.message).toBe(
       '15 de 15 vídeos foram gerados; 2 reprovados nas checagens ou pelo Auditor.',
     );
     expect(await runOf(rig, runId)).toMatchObject({ state: 'waiting', current_step: 'review' });
@@ -525,6 +557,7 @@ describe('creatives.produce · o que acontece com cada vídeo acorda a execuçã
     expect(await stepSummary(runId)).toEqual([
       'brief#1:succeeded',
       'script_audit#1:succeeded',
+      'approve_round#1:succeeded',
       'produce#1:succeeded',
       'review#1:succeeded',
     ]);
@@ -762,10 +795,11 @@ describe('com o motor de criativos de verdade (M5-g): da geração à revisão d
     expect(await stepSummary(runId)).toEqual([
       'brief#1:succeeded',
       'script_audit#1:succeeded',
+      'approve_round#1:succeeded',
       'produce#1:succeeded',
       'review#1:waiting',
     ]);
-    expect((await stepsOf(rig, runId))[2]?.outcome?.message).toBe(
+    expect((await stepsOf(rig, runId))[3]?.outcome?.message).toBe(
       '15 de 15 vídeos foram gerados; 2 reprovados nas checagens ou pelo Auditor.',
     );
     expect(await stageOf(rig, productId)).toBe('CREATIVE_REVIEW');
@@ -788,5 +822,356 @@ describe('com o motor de criativos de verdade (M5-g): da geração à revisão d
     }
     expect((await runOf(rig, runId)).state).toBe('done');
     expect(await stageOf(rig, productId)).toBe('AD_TEST_READY');
+  });
+});
+
+describe('creatives.approve_round · a porta 4 (D-10, ADR-043): o dono vê a rodada antes de qualquer vídeo', () => {
+  const roundsOf = async (runId: string) =>
+    (
+      await rig.admin.query<{
+        id: string;
+        status: string;
+        proposed_by: string;
+        risk: string;
+        money_at_risk_cents: number;
+        target: Record<string, unknown>;
+        payload: Record<string, unknown>;
+      }>(
+        `SELECT id, status, proposed_by, risk, money_at_risk_cents, target, payload
+           FROM proposals WHERE run_id = $1 AND action_type = 'creatives.approve_round' ORDER BY created_at, id`,
+        [runId],
+      )
+    ).rows;
+  const videoProposals = async (runId: string) =>
+    (
+      await rig.admin.query(
+        `SELECT 1 FROM proposals WHERE run_id = $1 AND action_type = 'video.generate'`,
+        [runId],
+      )
+    ).rows;
+  const latestBrief = async (productId: string): Promise<string> =>
+    (
+      await p.rows<{ id: string }>(
+        `SELECT id FROM artifacts WHERE product_id = $1 AND kind = 'creative_brief' ORDER BY version DESC LIMIT 1`,
+        [productId],
+      )
+    )[0]?.id as string;
+
+  it('depois do Auditor o cartão abre e o dono é quem decide: nenhum vídeo é planejado nem pedido antes da resposta', async () => {
+    const { runId, productId } = await toProduce({ approve: false });
+    expect(await stepSummary(runId)).toEqual([
+      'brief#1:succeeded',
+      'script_audit#1:succeeded',
+      'approve_round#1:waiting',
+    ]);
+    expect(await runOf(rig, runId)).toMatchObject({
+      state: 'waiting',
+      current_step: 'approve_round',
+    });
+    expect(await stageOf(rig, productId)).toBe('CREATIVE_BRIEF');
+    expect(await creativesOf(rig, runId)).toEqual([]);
+    expect(await videoProposals(runId)).toEqual([]);
+
+    const [round, ...others] = await roundsOf(runId);
+    expect(others).toEqual([]);
+    // 15 vídeos de 10 s a US$ 0,084 o segundo (a falsa) no pior caso: 12.600.000 micro-dólares = 1260 centavos, em inteiro (INV-010)
+    expect(round).toMatchObject({
+      status: 'pending_policy',
+      proposed_by: 'system',
+      risk: 'low',
+      money_at_risk_cents: 1260,
+      target: { type: 'product', productId },
+      payload: {
+        briefArtifactId: await latestBrief(productId),
+        concepts: config.round.concepts,
+        hooksPerConcept: config.round.hooks_per_concept,
+        videos: FULL_ROUND,
+        providers: ['fake'],
+        worstCaseUsdMicros: 12_600_000,
+        worstCaseCents: 1260,
+      },
+    });
+    const created = await rig.admin.query(
+      `SELECT 1 FROM events WHERE type = 'proposal.created' AND subject_id = $1`,
+      [round?.id],
+    );
+    expect(created.rows).toHaveLength(1);
+  });
+
+  it('a política pede o dono SEMPRE (nunca sozinha), a aprovação é o efeito e libera a produção na mesma execução', async () => {
+    const { runId } = await toProduce({ approve: false });
+    const decided = await decideRound(rig, runId, 'approve');
+    expect(decided.outcome).toBe('approved');
+
+    const request = await rig.admin.query(
+      `SELECT decision, rule_ids FROM policy_decisions WHERE proposal_id = $1 AND moment = 'request'`,
+      [decided.proposalId],
+    );
+    expect(request.rows).toEqual([{ decision: 'REQUIRE_APPROVAL', rule_ids: ['POL-ROUND-001'] }]);
+    expect(await stepSummary(runId)).toEqual([
+      'brief#1:succeeded',
+      'script_audit#1:succeeded',
+      'approve_round#1:succeeded',
+      'produce#1:running',
+    ]);
+    expect((await stepsOf(rig, runId))[2]?.outcome?.message).toBe(
+      'Você aprovou a rodada: os vídeos começam agora.',
+    );
+    expect(await creativesOf(rig, runId)).toHaveLength(FULL_ROUND);
+    // ninguém executa a rodada: a proposta fica aprovada, e o Ledger guarda a decisão do dono (INV-009)
+    expect((await roundsOf(runId))[0]?.status).toBe('approved');
+    const ledger = await rig.admin.query<{ type: string }>(
+      `SELECT type FROM events WHERE payload ->> 'proposalId' = $1 ORDER BY seq`,
+      [decided.proposalId],
+    );
+    expect(ledger.rows.map((r) => r.type)).toEqual(
+      expect.arrayContaining([
+        'proposal.created',
+        'policy.decided',
+        'approval.requested',
+        'approval.decided',
+      ]),
+    );
+    const actions = await rig.admin.query('SELECT 1 FROM actions WHERE proposal_id = $1', [
+      decided.proposalId,
+    ]);
+    expect(actions.rows).toEqual([]);
+  });
+
+  it('rejeitar: a execução termina BLOCKED como proposta rejeitada, com o que o dono escreveu, e nenhum vídeo é gerado', async () => {
+    const { runId, productId } = await toProduce({ approve: false });
+    const decided = await decideRound(rig, runId, 'reject', 'o conceito 3 promete demais');
+    expect(decided.outcome).toBe('rejected');
+    expect(await runOf(rig, runId)).toMatchObject({
+      state: 'blocked',
+      block_reason: 'proposal_rejected',
+    });
+    expect(JSON.stringify((await runOf(rig, runId)).context)).toMatch(
+      /A rodada foi rejeitada: nenhum vídeo foi gerado\. Motivo: o conceito 3 promete demais/,
+    );
+    expect(await stepSummary(runId)).toEqual([
+      'brief#1:succeeded',
+      'script_audit#1:succeeded',
+      'approve_round#1:failed',
+    ]);
+    expect(await creativesOf(rig, runId)).toEqual([]);
+    expect(await videoProposals(runId)).toEqual([]);
+    expect(await stageOf(rig, productId)).toBe('BLOCKED');
+  });
+
+  it('sem resposta no prazo: a proposta vence e nada é gerado (INV-011)', async () => {
+    const { runId } = await toProduce({ approve: false });
+    const { proposalId } = await openRoundCard(rig, runId);
+    await rig.admin.query(`UPDATE proposals SET status = 'expired' WHERE id = $1`, [proposalId]);
+    await rig.orchestrator.advance(runId);
+    expect(await runOf(rig, runId)).toMatchObject({
+      state: 'blocked',
+      block_reason: 'proposal_expired',
+    });
+    expect(JSON.stringify((await runOf(rig, runId)).context)).toMatch(
+      /A rodada venceu sem resposta: nenhum vídeo foi gerado\./,
+    );
+    expect(await creativesOf(rig, runId)).toEqual([]);
+  });
+
+  it('o Auditor mudou de ideia entre o cartão e a aprovação: a aprovação é anulada pela política e nada é gerado', async () => {
+    const { runId, productId } = await toProduce({ approve: false });
+    await openRoundCard(rig, runId); // o cartão abre com a condição valendo (o Auditor aprovou)
+    // um veredicto BLOCK mais novo sobre o MESMO brief: a condição `creative.audit_passed` deixa de valer
+    await rig.admin.query(
+      `INSERT INTO agent_tasks (id, product_id, agent, model, prompt_version, input, status, output, finished_at)
+       VALUES ($1, $2, 'A5', 'sonnet', $3, '{}', 'succeeded', $4::jsonb, clock_timestamp())`,
+      [
+        uuidv7(),
+        productId,
+        'f'.repeat(64),
+        JSON.stringify({
+          target: { type: 'script', ref: await latestBrief(productId) },
+          verdict: 'BLOCK',
+          issues: [
+            {
+              rule_id: 'R3',
+              check: 'C3',
+              severity: 'block',
+              location: 'beat 3',
+              quote: 'q',
+              evidence: 'e',
+              fix: 'f',
+            },
+          ],
+          legal_review_suggested: false,
+          checked_at: new Date().toISOString(),
+          inputs_hash: 'h',
+        }),
+      ],
+    );
+    const decided = await decideRound(rig, runId, 'approve');
+    expect(decided.outcome).toBe('voided');
+    expect(await runOf(rig, runId)).toMatchObject({
+      state: 'blocked',
+      block_reason: 'proposal_denied',
+    });
+    expect(JSON.stringify((await runOf(rig, runId)).context)).toMatch(/POL-ROUND-001/);
+    expect(await creativesOf(rig, runId)).toEqual([]);
+  });
+
+  it('o passo repetido com o cartão ainda aberto não abre outro; depois de uma rejeição, repetir abre um cartão novo', async () => {
+    const { runId, productId } = await toProduce({ approve: false });
+    const retry = async (): Promise<void> => {
+      const sent = await emit(rig.api, {
+        type: 'run.control_requested',
+        subject: { type: 'product', id: productId },
+        actor: 'operator',
+        payload: { runId, command: 'retry', note: 'de novo' },
+      });
+      await rig.orchestrator.control(await loadEvent(rig.pool, sent.id));
+    };
+    // o cartão está aberto e o dono ainda não respondeu: repetir o passo continua no mesmo cartão
+    await retry();
+    expect(await roundsOf(runId)).toHaveLength(1);
+
+    await decideRound(rig, runId, 'reject', 'quero outro conceito');
+    expect((await roundsOf(runId))[0]?.status).toBe('rejected');
+    await retry();
+    const after = await roundsOf(runId);
+    expect(after).toHaveLength(2);
+    expect(after[1]?.status).toBe('pending_policy'); // um cartão novo para a rodada nova
+    expect(await creativesOf(rig, runId)).toEqual([]);
+  });
+
+  it('o cartão da API traz a rodada inteira: os conceitos com os ganchos, o pior caso, os três tetos e o veredicto do Auditor', async () => {
+    await setCaps(rig, GENEROUS);
+    const { runId, productId } = await toProduce({ approve: false });
+    const { shortCode } = await openRoundCard(rig, runId);
+    const engine = new PolicyEngine({
+      pool: rig.api,
+      config: loadPolicyConfig(),
+      videoProviders: loadVideoProviders(),
+    });
+    const card = await getApprovalCard(rig.api, shortCode, engine);
+    expect(card).toMatchObject({
+      actionType: 'creatives.approve_round',
+      status: 'awaiting_approval',
+      moneyAtRiskCents: 1260,
+      strongRequired: false, // abaixo do valor que pede a passkey
+      product: { id: productId },
+      runId,
+    });
+    expect(card?.rationale).toMatch(/nenhum vídeo é gerado antes da sua resposta/);
+    const summary = card?.summary;
+    if (summary?.kind !== 'creative_round') throw new Error(`resumo inesperado: ${summary?.kind}`);
+    expect(summary).toMatchObject({
+      briefArtifactId: await latestBrief(productId),
+      videos: FULL_ROUND,
+      totalSeconds: FULL_ROUND * 10,
+      providers: ['fake'],
+      worstCaseCents: 1260,
+      verdict: 'PASS',
+      issueCount: 0,
+      caps: {
+        perVideoCents: GENEROUS.video,
+        dailyCents: GENEROUS.daily,
+        perProductMicros: GENEROUS.product,
+      },
+    });
+    expect(summary.caps.spentTodayCents).toBeGreaterThanOrEqual(0);
+    expect(summary.concepts).toHaveLength(config.round.concepts);
+    for (const concept of summary.concepts ?? []) {
+      expect(concept.hooks).toHaveLength(config.round.hooks_per_concept);
+      expect(concept.angle).not.toBe('');
+      expect(concept.lengthSeconds).toBe(10);
+    }
+    // a política mostrou o que valia: o Auditor aprovou os roteiros deste brief
+    expect(card?.policy[0]).toMatchObject({
+      ruleIds: ['POL-ROUND-001'],
+      facts: { 'creative.audit_passed': true },
+    });
+  });
+
+  it('se os tetos somem depois de o cartão abrir, o cartão mostra `null` onde falta: o dono vê o que falta antes de aprovar (INV-011)', async () => {
+    await setCaps(rig, GENEROUS);
+    const { runId } = await toProduce({ approve: false });
+    const { shortCode } = await openRoundCard(rig, runId);
+    await clearCaps(rig);
+    try {
+      const engine = new PolicyEngine({
+        pool: rig.api,
+        config: loadPolicyConfig(),
+        videoProviders: loadVideoProviders(),
+      });
+      const summary = (await getApprovalCard(rig.api, shortCode, engine))?.summary;
+      if (summary?.kind !== 'creative_round')
+        throw new Error(`resumo inesperado: ${summary?.kind}`);
+      expect(summary.caps).toMatchObject({
+        perVideoCents: null,
+        dailyCents: null,
+        perProductMicros: null,
+      });
+    } finally {
+      await setCaps(rig, GENEROUS);
+    }
+  });
+
+  it('o varredor de prazos NÃO vence a rodada aprovada: o cartão decidido não vira "venceu sem resposta" (a aprovação é o efeito)', async () => {
+    const { runId } = await toProduce({ approve: false });
+    const { proposalId } = await decideRound(rig, runId, 'approve');
+    await rig.admin.query('ALTER TABLE proposals DISABLE TRIGGER proposals_guard');
+    try {
+      await rig.admin.query(
+        `UPDATE proposals SET created_at = now() - interval '10 days', expires_at = now() - interval '1 second' WHERE id = $1`,
+        [proposalId],
+      );
+    } finally {
+      await rig.admin.query('ALTER TABLE proposals ENABLE TRIGGER proposals_guard');
+    }
+    const engine = new PolicyEngine({
+      pool: rig.api,
+      config: loadPolicyConfig(),
+      videoProviders: loadVideoProviders(),
+    });
+    await engine.expireDue(); // a bancada é compartilhada: o que importa é o estado DESTA proposta
+    expect((await roundsOf(runId))[0]?.status).toBe('approved');
+    const expired = await rig.admin.query(
+      `SELECT 1 FROM events WHERE type = 'approval.expired' AND payload ->> 'proposalId' = $1`,
+      [proposalId],
+    );
+    expect(expired.rows).toEqual([]);
+  });
+
+  it('creatives.produce só começa com a aprovação da rodada DESTA execução e DESTE brief (a de outro brief não vale)', async () => {
+    const { runId, productId } = await toProduce({ approve: false });
+    const briefId = await latestBrief(productId);
+    const produce = createCreativeEngines({ providers: loadVideoProviders(), config }).find(
+      (e) => e.id === 'creatives.produce',
+    );
+    if (!produce) throw new Error('o motor de produção não está registrado');
+    const contextFor = async (artifactId: string) => ({
+      tx: rig.admin,
+      run: (await lockRun(rig.admin, runId)) as NonNullable<Awaited<ReturnType<typeof lockRun>>>,
+      step: { id: uuidv7(), key: 'produce', attempt: 1 },
+      inputs: [{ stepKey: 'brief', kind: 'creative_brief' as const, artifactId, version: 1 }],
+      now: new Date(),
+      cause: undefined,
+    });
+
+    // 1. o cartão está aberto e ninguém aprovou: recusa, sem gravar nada
+    await expect(produce.start(await contextFor(briefId))).rejects.toThrow(
+      /Você ainda não aprovou a rodada deste brief: nenhum vídeo é gerado antes disso\./,
+    );
+    expect(await creativesOf(rig, runId)).toEqual([]);
+
+    // 2. o dono aprova a rodada do brief v1; um brief NOVO (auditado) de outra rodada não herda a aprovação
+    const decided = await decideRound(rig, runId, 'approve');
+    expect(decided.outcome).toBe('approved');
+    const otherBrief = uuidv7();
+    await rig.admin.query(
+      `INSERT INTO artifacts (id, product_id, kind, version, status, content, content_hash)
+       SELECT $1, product_id, kind, version + 10, 'audited', content, 'outro-brief'
+         FROM artifacts WHERE id = $2`,
+      [otherBrief, briefId],
+    );
+    await expect(produce.start(await contextFor(otherBrief))).rejects.toThrow(
+      /Você ainda não aprovou a rodada deste brief/,
+    );
   });
 });

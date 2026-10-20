@@ -263,7 +263,8 @@ export function resolveNext(
     const failure = failureOf(last);
     const detail = last.outcome?.message ?? '';
     // Um motor é código determinístico: repetir o mesmo passo daria o mesmo resultado. Quem repete é o dono (`retry`), depois de ler o motivo.
-    if (step.kind === 'engine') return stop('engine_failed', detail);
+    // O motor que espera uma proposta diz como ela acabou (negada, rejeitada, vencida) e o motivo é o de qualquer proposta.
+    if (step.kind === 'engine') return stop(PROPOSAL_REASON[failure] ?? 'engine_failed', detail);
     const proposalReason = PROPOSAL_REASON[failure];
     if (step.kind === 'proposal' || proposalReason) {
       return stop(proposalReason ?? 'proposal_failed', detail);

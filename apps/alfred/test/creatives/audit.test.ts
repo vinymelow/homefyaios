@@ -15,6 +15,7 @@ import { createRig, runOf, type Rig } from '../orchestrator/rig';
 import { NOW, pipelineFor } from '../agents/support';
 import { toolContext, type AgentRig } from '../agents/helpers';
 import {
+  approveRound,
   GENEROUS,
   creativesOf,
   driveAgents,
@@ -41,6 +42,7 @@ beforeAll(async () => {
   if (!result.started) throw new Error(`a rodada não iniciou: ${result.reason}`);
   await driveAgents(rig, p, result.runId);
   await rig.orchestrator.advance(result.runId);
+  await approveRound(rig, result.runId);
   correlationId = (await runOf(rig, result.runId)).correlation_id;
   rows = await creativesOf(rig, result.runId);
 });

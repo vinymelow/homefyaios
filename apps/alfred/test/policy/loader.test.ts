@@ -37,6 +37,7 @@ describe('knowledge/policies compila', () => {
       'POL-PAGE-001',
       'POL-PAGE-002',
       'POL-REVERT-001',
+      'POL-ROUND-001',
       'POL-VIDEO-001',
     ]);
     expect(config.denyRules.map((r) => r.id)).toContain('DENY-DELETE');
@@ -49,6 +50,57 @@ describe('knowledge/policies compila', () => {
     expect(config.escalationActions).toEqual(['ads.activate']);
     expect(config.version).toMatch(/^[0-9a-f]{64}$/);
     expect(loadPolicyConfig().version).toBe(config.version);
+  });
+});
+
+describe('a rodada de criativos (M5, POL-ROUND-001, ADR-043): a porta 4 é do dono, sempre', () => {
+  const ROUND = { 'creative.audit_passed': true } as const;
+  const round = (f: Partial<FactSnapshot> = {}) =>
+    evaluate(
+      { actionType: 'creatives.approve_round', risk: 'low', moneyAtRiskCents: 1260 },
+      snapshot({ facts: { 'proposal.money_at_risk_cents': 1260, ...ROUND }, ...f }),
+      config,
+    );
+
+  it('pede o dono mesmo no maior nível de autonomia (a ação nunca é liberada sozinha) e com todas as condições valendo', () => {
+    for (const level of [0, 1, 2, 3]) {
+      expect(
+        round({ autonomy: { 'creatives.approve_round': level } }),
+        `nível ${level}`,
+      ).toMatchObject({
+        decision: 'REQUIRE_APPROVAL',
+        ruleIds: ['POL-ROUND-001'],
+      });
+    }
+  });
+
+  it('o cartão tem prazo de 2 dias, 2 adiamentos e vai pelo WhatsApp (dentro da cota de cartões do dia)', () => {
+    const rule = config.rules.find((r) => r.id === 'POL-ROUND-001');
+    expect(rule?.approval).toEqual({ expiresInMs: 2 * 86_400_000, maxDefers: 2, push: 'whatsapp' });
+  });
+
+  it('os três tetos de dinheiro NÃO se aplicam: aprovar a rodada não gasta nada (eles medem vídeo, vídeo a vídeo)', () => {
+    // sem nenhum teto definido o vídeo é negado; a rodada segue pedindo o dono
+    expect(round({ limits: {} }).decision).toBe('REQUIRE_APPROVAL');
+  });
+
+  it('o Auditor não aprovou os roteiros deste brief (ou não há veredicto): a condição falha e o cartão mostra qual (INV-011)', () => {
+    for (const facts of [
+      { 'creative.audit_passed': false },
+      {} as Record<string, never>, // sem o fato: nunca se inventa um valor para liberar
+    ]) {
+      const d = round({ facts: { 'proposal.money_at_risk_cents': 1260, ...facts } });
+      expect(d.decision).toBe('REQUIRE_APPROVAL');
+      expect(d.failed?.map((c) => c.fact)).toEqual(['creative.audit_passed']);
+    }
+  });
+
+  it('o kill switch no nível 3 nega a rodada; no nível 1 (sem escalada) ela segue pedindo o dono', () => {
+    expect(round({ killswitch: { level: 3 } })).toMatchObject({
+      decision: 'DENY',
+      ruleIds: ['KILL-3'],
+    });
+    expect(round({ killswitch: { level: 1 } }).decision).toBe('REQUIRE_APPROVAL');
   });
 });
 

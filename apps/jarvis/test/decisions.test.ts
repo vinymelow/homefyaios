@@ -1,3 +1,4 @@
+import { APPROVAL_ONLY_ACTIONS } from '@homefy/contracts/proposals';
 import { describe, expect, it } from 'vitest';
 import {
   actionLabel,
@@ -5,20 +6,42 @@ import {
   factLabel,
   formatBytes,
   formatFactValue,
+  isApprovalOnly,
   isOpen,
   PROPOSAL_STATUS_LABEL,
+  proposalStatusLabel,
 } from '../lib/decisions';
 
 describe('textos das decisões (§13.3)', () => {
   it('a ação aparece por extenso; ação desconhecida aparece pelo nome técnico, nunca escondida', () => {
     expect(actionLabel('shopify.publish_page')).toBe('Publicar a página do produto');
     expect(actionLabel('video.generate')).toBe('Gerar um vídeo de criativo');
+    expect(actionLabel('creatives.approve_round')).toBe('Aprovar a rodada de criativos');
     expect(actionLabel('ads.activate')).toBe('ads.activate');
   });
 
   it('todo estado da proposta tem texto', () => {
     for (const status of Object.keys(PROPOSAL_STATUS_LABEL))
       expect(PROPOSAL_STATUS_LABEL[status as keyof typeof PROPOSAL_STATUS_LABEL]).not.toBe('');
+  });
+
+  it('a ação cujo efeito é a própria aprovação é a do contrato de propostas (ADR-043), e o estado dela não "espera a execução"', () => {
+    // o Jarvis não carrega o contrato de propostas: este teste garante que a lista local não diverge dele
+    expect(APPROVAL_ONLY_ACTIONS.every((action) => isApprovalOnly(action))).toBe(true);
+    expect(isApprovalOnly('video.generate')).toBe(false);
+    expect(isApprovalOnly('shopify.publish_page')).toBe(false);
+
+    const round = { actionType: 'creatives.approve_round' } as const;
+    expect(proposalStatusLabel({ ...round, status: 'approved' })).toBe(
+      'Aprovada: a rodada está liberada',
+    );
+    // os outros estados e as outras ações seguem a tabela de sempre
+    expect(proposalStatusLabel({ ...round, status: 'expired' })).toBe(
+      PROPOSAL_STATUS_LABEL.expired,
+    );
+    expect(proposalStatusLabel({ actionType: 'video.generate', status: 'approved' })).toBe(
+      PROPOSAL_STATUS_LABEL.approved,
+    );
   });
 
   it('só o cartão em "awaiting_approval" está aberto', () => {

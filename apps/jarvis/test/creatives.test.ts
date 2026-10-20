@@ -216,6 +216,7 @@ describe('a estimativa da rodada', () => {
 
 describe('o resto', () => {
   it('a rodada em palavras, e o passo que ninguém conhece não esconde nada', () => {
+    expect(runStepText('approve_round')).toBe('Esperando a sua aprovação da rodada');
     expect(runStepText('produce')).toBe('Os vídeos estão sendo gerados');
     expect(runStepText('review')).toBe('Esperando a sua revisão');
     expect(runStepText('passo_novo')).toBe('passo_novo');

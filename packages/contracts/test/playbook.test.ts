@@ -5,7 +5,7 @@
  */
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
-import { FUTURE_STEP_KINDS, Playbook, SUPPORTED_STEP_KINDS } from '../src/playbook';
+import { ENGINE_IDS, FUTURE_STEP_KINDS, Playbook, SUPPORTED_STEP_KINDS } from '../src/playbook';
 
 const SPEC_EXAMPLE = `
 id: PLB-SALES-001
@@ -96,6 +96,14 @@ describe('playbook (§7.1)', () => {
     expect(result.success).toBe(false);
     expect([...SUPPORTED_STEP_KINDS]).toEqual(['agent', 'proposal', 'engine', 'terminal']);
     expect([...FUTURE_STEP_KINDS]).toEqual(['wait_event', 'fanout']);
+  });
+
+  it('a lista fechada de motores traz o cartão da rodada, a produção e a revisão (ADR-041, ADR-043)', () => {
+    expect([...ENGINE_IDS]).toEqual([
+      'creatives.approve_round',
+      'creatives.produce',
+      'creatives.review',
+    ]);
   });
 
   it('o passo `engine` escolhe um motor da lista fechada (M5): motor inventado não existe', () => {

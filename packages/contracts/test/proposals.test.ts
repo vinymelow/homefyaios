@@ -3,8 +3,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  APPROVAL_ONLY_ACTIONS,
   PROPOSAL_ACTION_TYPES,
   PROPOSAL_CONTRACTS,
+  PROPOSAL_EXECUTIONS,
+  isApprovalOnlyAction,
   isProposalAction,
   parseProposalParts,
 } from '../src/proposals';
@@ -117,6 +120,61 @@ describe('registro de ações', () => {
   it('o risco de partida de cada ação é um risco válido', () => {
     for (const contract of Object.values(PROPOSAL_CONTRACTS)) {
       expect(['low', 'medium', 'high']).toContain(contract.risk);
+    }
+  });
+
+  it('todo tipo de ação diz como se cumpre: um executor escreve no mundo, ou a própria aprovação é o efeito (ADR-043)', () => {
+    for (const contract of Object.values(PROPOSAL_CONTRACTS)) {
+      expect(PROPOSAL_EXECUTIONS).toContain(contract.execution);
+    }
+    // só a rodada de criativos é cumprida pela aprovação; toda ação que escreve na loja ou gasta vídeo tem executor
+    expect(APPROVAL_ONLY_ACTIONS).toEqual(['creatives.approve_round']);
+    expect(isApprovalOnlyAction('creatives.approve_round')).toBe(true);
+    for (const action of ['shopify.publish_page', 'shopify.revert_page', 'video.generate']) {
+      expect(isApprovalOnlyAction(action), action).toBe(false);
+    }
+    expect(isApprovalOnlyAction('toString')).toBe(false);
+  });
+});
+
+describe('creatives.approve_round (a porta 4 da D-10, ADR-043)', () => {
+  const BRIEF = '0197a5c0-0000-7000-8000-0000000000b3';
+  const ok = {
+    target: { type: 'product', productId: PRODUCT },
+    payload: {
+      briefArtifactId: BRIEF,
+      concepts: 5,
+      hooksPerConcept: 3,
+      videos: 15,
+      providers: ['fake'],
+      worstCaseUsdMicros: 12_600_000,
+      worstCaseCents: 1260,
+    },
+  };
+
+  it('tem contrato, risco baixo (o risco é o dinheiro, medido vídeo a vídeo) e a aprovação é o efeito', () => {
+    expect(PROPOSAL_CONTRACTS['creatives.approve_round'].risk).toBe('low');
+    expect(PROPOSAL_CONTRACTS['creatives.approve_round'].execution).toBe('approval');
+    expect(parseProposalParts('creatives.approve_round', ok)).toEqual(ok);
+  });
+
+  it('é estrita: dinheiro quebrado ou negativo, provedor desconhecido, rodada sem vídeo e campo a mais são recusados (INV-010)', () => {
+    for (const bad of [
+      { ...ok, payload: { ...ok.payload, worstCaseUsdMicros: 1.5 } },
+      { ...ok, payload: { ...ok.payload, worstCaseUsdMicros: -1 } },
+      { ...ok, payload: { ...ok.payload, worstCaseCents: 12.6 } },
+      { ...ok, payload: { ...ok.payload, providers: [] } },
+      { ...ok, payload: { ...ok.payload, providers: ['sora'] } },
+      { ...ok, payload: { ...ok.payload, videos: 0 } },
+      { ...ok, payload: { ...ok.payload, briefArtifactId: 'abc' } },
+      { ...ok, payload: { ...ok.payload, script: 'o roteiro vai no artefato, não aqui' } },
+      { ...ok, target: { type: 'creative', creativeId: PRODUCT, productId: PRODUCT } },
+      { ...ok, target: { ...ok.target, shopifyGid: null } },
+    ]) {
+      expect(
+        () => parseProposalParts('creatives.approve_round', bad),
+        JSON.stringify(bad),
+      ).toThrow();
     }
   });
 });

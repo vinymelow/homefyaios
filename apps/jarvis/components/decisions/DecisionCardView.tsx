@@ -21,8 +21,9 @@ import {
   DECISION_LABEL,
   formatBytes,
   formatRisk,
+  isApprovalOnly,
   isOpen,
-  PROPOSAL_STATUS_LABEL,
+  proposalStatusLabel,
   VIA_LABEL,
 } from '@/lib/decisions';
 import { formatDateTime } from '@/lib/format';
@@ -35,6 +36,7 @@ import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
 import { Countdown } from './Countdown';
 import { PolicyPanel } from './PolicyPanel';
 import { useApprovalCard, useDecideApproval, useProposalDetail } from './queries';
+import { RoundSummary } from './RoundSummary';
 
 /** A tela de uma decisão (§13.3): o cartão inteiro e a resposta, com A, R e D no teclado. */
 export function DecisionCardView({ code }: { code: number }) {
@@ -126,7 +128,7 @@ function Loaded({
         </h1>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-dim">
           <span data-testid="decision-status" data-status={card.status}>
-            {PROPOSAL_STATUS_LABEL[card.status]}
+            {proposalStatusLabel(card)}
           </span>
           <RiskBadge risk={card.risk} />
           {card.product ? (
@@ -196,7 +198,11 @@ function Loaded({
       ) : (
         <>
           <Answered card={card} />
-          <ExecutionProgress card={card} />
+          {isApprovalOnly(card.actionType) ? (
+            <RoundReleased card={card} />
+          ) : (
+            <ExecutionProgress card={card} />
+          )}
         </>
       )}
     </>
@@ -273,8 +279,46 @@ function ExecutionProgress({ card }: { card: ApprovalCard }) {
   );
 }
 
+/**
+ * O que acontece depois de aprovar a rodada de criativos (ADR-043): a aprovação É o efeito, então não há executor a esperar. Os vídeos
+ * começam na mesma execução e a revisão é na tela Criativos do produto.
+ */
+function RoundReleased({ card }: { card: ApprovalCard }) {
+  if (card.status !== 'approved') return null;
+  return (
+    <section
+      aria-labelledby="rodada-liberada"
+      data-testid="round-released"
+      className="flex flex-col gap-2"
+    >
+      <h2 id="rodada-liberada" className="text-base font-medium">
+        Rodada liberada
+      </h2>
+      <p role="status" className="flex items-start gap-2 text-sm">
+        <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-ok" />
+        <span>
+          Os vídeos desta rodada começam agora. Cada um passa pelos seus três tetos de gasto, pelas
+          checagens e pelo Auditor, e os que chegam a você ficam na tela Criativos.
+        </span>
+      </p>
+      {card.product ? (
+        <Link
+          href={`/creatives/${card.product.id}`}
+          data-testid="round-creatives-link"
+          className="inline-flex w-fit items-center text-sm underline-offset-2 hover:underline pointer-coarse:min-h-11"
+        >
+          Abrir os criativos deste produto
+        </Link>
+      ) : null}
+    </section>
+  );
+}
+
 function Summary({ card }: { card: ApprovalCard }) {
   const { summary } = card;
+  if (summary.kind === 'creative_round') {
+    return <RoundSummary summary={summary} productId={card.product?.id ?? null} />;
+  }
   if (summary.kind !== 'publish_page') {
     return (
       <p className="text-sm text-dim">
@@ -332,7 +376,7 @@ function Answered({ card }: { card: ApprovalCard }) {
           ? `${DECISION_LABEL[card.decision]}${card.decidedVia ? ` pelo ${VIA_LABEL[card.decidedVia]}` : ''}${
               card.decidedAt ? ` em ${formatDateTime(card.decidedAt)}` : ''
             }.`
-          : `Sem resposta sua. ${PROPOSAL_STATUS_LABEL[card.status]}.`}
+          : `Sem resposta sua. ${proposalStatusLabel(card)}.`}
       </p>
       {card.note ? (
         <p className="text-sm text-dim">

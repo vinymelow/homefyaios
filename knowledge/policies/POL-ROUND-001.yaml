@@ -1,0 +1,16 @@
+# Aprovar a rodada de criativos (creatives.approve_round, motor creatives.approve_round). IMPLEMENTATION.md §10.6, ADR-043, D-10 (porta 4).
+# Um cartão por rodada, com os conceitos e os roteiros que o Auditor aprovou, ANTES de gerar qualquer vídeo. A ação NUNCA é liberada
+# sozinha (min_level_for_auto 4, acima do maior nível de autonomia): quem decide é você, e sem resposta no prazo nada é gerado (INV-011).
+# A condição vale de novo no instante em que você aprova (§9.4): se o veredicto do Auditor sobre o brief mudou, a aprovação não vale.
+# Os três tetos de dinheiro (POL-LIMITS-001) NÃO se aplicam aqui: eles medem vídeo, e aprovar a rodada não gasta nada. Cada vídeo
+# continua passando pelos três tetos ao propor e ao executar (POL-VIDEO-001).
+id: POL-ROUND-001
+version: 1.0.0
+action: creatives.approve_round
+min_level_for_auto: 4
+allow_if:
+  - { fact: creative.audit_passed, op: eq, value: true } # o Auditor aprovou os roteiros DESTE brief (PASS)
+approval:
+  expires_in: 2d
+  max_defers: 2
+  push: whatsapp # vai na janela do briefing, dentro da cota de 5 cartões por dia (ADR-039)

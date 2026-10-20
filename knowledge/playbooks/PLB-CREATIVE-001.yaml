@@ -6,15 +6,18 @@
 #
 # brief         o Diretor de Criação (A6) planeja a rodada: conceitos distintos, três ganchos de tipos diferentes, roteiro com tempo
 # script_audit  o Auditor (A5) lê o ROTEIRO antes de se gastar um centavo de vídeo; REWORK volta ao brief até 2 vezes
+# approve_round motor: a porta 4 (D-10, ADR-043). Abre UM cartão por rodada, com os conceitos e os roteiros que o Auditor aprovou, e
+#               espera o dono ANTES de gerar qualquer vídeo. Sem resposta no prazo, ou rejeitada, nada é gerado (INV-011); a aprovação
+#               vale para a versão do brief (um brief novo é outra rodada e outro cartão)
 # produce       motor: uma linha de `creatives` e uma proposta `video.generate` por vídeo; espera a produção (o dono não decide cada um:
 #               os três tetos de IA e vídeo, definidos por ele, são a autorização do gasto; sem eles o motor recusa e nada é gasto)
 # review        motor: espera a revisão do dono (checagens, Auditor e amostragem já rodaram); fecha em AD_TEST_READY se há aprovados
 #               o bastante, senão o produto fica em CREATIVE_REVIEW e a frase diz quantos faltam (G-108)
 id: PLB-CREATIVE-001
-version: 1.0.0
+version: 1.1.0
 subject: product
 trigger: { event: creatives.requested }
-sla_minutes: 240 # a produção espera os provedores (minutos por clipe); a revisão do dono não conta (o passo espera por ele)
+sla_minutes: 240 # a produção espera os provedores (minutos por clipe); a aprovação da rodada e a revisão do dono não contam (o passo espera por ele)
 max_cost_usd: 4.00 # teto de IA do fluxo (A6 e A5 até três vezes cada, por causa do laço); o dinheiro do VÍDEO é dos três tetos do dono
 steps:
   - key: brief
@@ -29,14 +32,19 @@ steps:
     stage: CREATIVE_BRIEF
     needs: [brief]
     branches:
-      PASS: produce
+      PASS: approve_round
       REWORK: { goto: brief, max: 2, then: block }
       BLOCK: block
+  - key: approve_round
+    kind: engine
+    engine: creatives.approve_round
+    stage: CREATIVE_BRIEF
+    needs: [brief, script_audit]
   - key: produce
     kind: engine
     engine: creatives.produce
     stage: CREATIVES
-    needs: [brief, script_audit]
+    needs: [brief, script_audit, approve_round]
   - key: review
     kind: engine
     engine: creatives.review

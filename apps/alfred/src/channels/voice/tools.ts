@@ -19,7 +19,7 @@ import { getApprovalCard } from '../../policy/cards';
 import type { PolicyEngine } from '../../policy/engine';
 import { gatherBriefing } from '../briefing';
 import { attempt } from '../commands';
-import { describeOutcome, oneLine } from '../format';
+import { afterApproval, describeOutcome, oneLine } from '../format';
 import type { ChannelLimits } from '../limits';
 import { killswitchLabel } from '../summaries';
 import { confirmationPhrase, type VoiceDecision } from './phrase';
@@ -278,7 +278,7 @@ async function decide(
     const decided = result.value;
     switch (decided.outcome) {
       case 'approved':
-        return `Aprovado ${tag}. Vou executar e aviso no WhatsApp quando terminar.`;
+        return `Aprovado ${tag}. ${afterApproval(card.actionType, 'voice')}`;
       case 'rejected':
         return `Rejeitado ${tag}. Nada será feito.`;
       case 'deferred':

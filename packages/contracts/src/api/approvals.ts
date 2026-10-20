@@ -8,7 +8,16 @@
  * aprovado e espera o executor (`approved`), foi anulado pela política (`denied`) ou venceu (`expired`).
  */
 import { z } from 'zod';
-import { Channel, IsoDateTime, NonNegativeCents, ProductStage, Risk, Uuid } from '../primitives';
+import { ProductionMode, VideoProviderId } from '../creatives';
+import {
+  Channel,
+  IsoDateTime,
+  MicroUsd,
+  NonNegativeCents,
+  ProductStage,
+  Risk,
+  Uuid,
+} from '../primitives';
 
 export const PROPOSAL_STATUSES = [
   'pending_policy',
@@ -59,6 +68,31 @@ export const PolicyDecisionView = z.strictObject({
 });
 export type PolicyDecisionView = z.infer<typeof PolicyDecisionView>;
 
+/** Um conceito da rodada como o dono o lê no cartão (ADR-043): as cinco dimensões, o modo de produção, a duração e os três ganchos. */
+export const RoundConceptSummary = z.strictObject({
+  id: z.string(),
+  /** `new`: conceito novo. `iteration`: melhora um conceito que já existe. */
+  type: z.enum(['new', 'iteration']),
+  angle: z.string(),
+  format: z.string(),
+  persona: z.string(),
+  setting: z.string(),
+  proofType: z.string(),
+  productionMode: ProductionMode,
+  lengthSeconds: z.number().int().min(1),
+  hooks: z.array(
+    z.strictObject({
+      id: z.string(),
+      /** O tipo do gancho (pergunta, afirmação ousada...), como o A6 o escreveu. */
+      type: z.string(),
+      /** A fala dos primeiros segundos; vazia num gancho só visual (o `visual` diz o que se vê). */
+      line: z.string(),
+      visual: z.string(),
+    }),
+  ),
+});
+export type RoundConceptSummary = z.infer<typeof RoundConceptSummary>;
+
 /** O que está sendo decidido, resumido por tipo de ação (cresce com os marcos). */
 export const ApprovalSummary = z.discriminatedUnion('kind', [
   z.strictObject({
@@ -68,6 +102,28 @@ export const ApprovalSummary = z.discriminatedUnion('kind', [
     bytes: z.number().int().min(0).nullable(),
     sections: z.array(z.string()),
     /** O veredicto do Auditor sobre ESTE HTML (`NONE`: não há veredicto para ele). */
+    verdict: z.enum(['PASS', 'REWORK', 'BLOCK', 'NONE']),
+    issueCount: z.number().int().min(0),
+  }),
+  z.strictObject({
+    kind: z.literal('creative_round'),
+    briefArtifactId: Uuid,
+    /** `null` se o brief não pôde ser lido (o cartão diz isso e não mostra roteiro nenhum). */
+    concepts: z.array(RoundConceptSummary).nullable(),
+    videos: z.number().int().min(0),
+    /** Segundos de vídeo da rodada inteira (a soma de cada vídeo gerado). */
+    totalSeconds: z.number().int().min(0),
+    providers: z.array(VideoProviderId),
+    /** O pior caso da rodada inteira (a mesma conta do diálogo "Pedir criativos"). */
+    worstCaseCents: NonNegativeCents,
+    /** Os três tetos do dono e o que o dia já gastou; `null` onde ele ainda não definiu (sem teto, nenhum vídeo é gerado, INV-011). */
+    caps: z.strictObject({
+      perVideoCents: NonNegativeCents.nullable(),
+      dailyCents: NonNegativeCents.nullable(),
+      perProductMicros: MicroUsd.nullable(),
+      spentTodayCents: NonNegativeCents,
+    }),
+    /** O veredicto do Auditor sobre os roteiros DESTE brief (`NONE`: não há veredicto para ele). */
     verdict: z.enum(['PASS', 'REWORK', 'BLOCK', 'NONE']),
     issueCount: z.number().int().min(0),
   }),

@@ -218,6 +218,26 @@ describe('um cartão por produto', () => {
     expect(line).toHaveTextContent('A rodada parou (audit_blocked)');
   });
 
+  it('a rodada que espera o cartão do dono (a porta 4) diz isso e leva às Decisões, onde se aprova', async () => {
+    const waiting = creativeProductSummary({
+      counts: counts({}),
+      run: {
+        id: '0197a5c0-0000-7000-8000-0000000000a3',
+        state: 'waiting',
+        step: 'approve_round',
+        blockReason: null,
+      },
+    });
+    serve([waiting]);
+    renderWithQuery(<CreativesHome />);
+    const line = await screen.findByTestId('run-line');
+    expect(line).toHaveAttribute('data-state', 'waiting');
+    expect(line).toHaveTextContent('Esperando a sua aprovação da rodada');
+    expect(within(line).getByTestId('run-decision-link')).toHaveAttribute('href', '/decisions');
+    // as outras esperas não têm o atalho
+    expect(within(line).getByRole('link', { name: 'Ver a execução' })).toBeInTheDocument();
+  });
+
   it('o produto pronto para pedir (página no ar, nenhum vídeo): o botão "Pedir criativos" abre o diálogo', async () => {
     serve([ready]);
     const user = userEvent.setup();

@@ -33,6 +33,12 @@ export interface EngineContext {
   cause: string | undefined;
 }
 
+/**
+ * Por que um motor que espera uma proposta (`creatives.approve_round`) falhou: a política a negou, o dono a rejeitou ou ela venceu. O
+ * orquestrador usa o motivo de bloqueio que já tem para o passo de proposta (`proposal_denied`, `proposal_rejected`, `proposal_expired`).
+ */
+export type EngineProposalFailure = 'denied' | 'rejected' | 'expired';
+
 export type EngineSettled =
   /** Ainda não terminou: o passo continua e o próximo avanço olha de novo. */
   | { state: 'waiting' }
@@ -42,8 +48,11 @@ export type EngineSettled =
       outcome: StepOutcome;
       stage?: { to: ProductStage; reason: string };
     }
-  /** Não conseguiu: a execução para em BLOCKED com esta frase (em português, para o dono). */
-  | { state: 'failed'; message: string };
+  /**
+   * Não conseguiu: a execução para em BLOCKED com esta frase (em português, para o dono). Sem `failure`, é falha do próprio motor
+   * (`engine_failed`); com ele, é o desfecho de uma proposta que o motor abriu.
+   */
+  | { state: 'failed'; message: string; failure?: EngineProposalFailure };
 
 export interface StepEngine {
   readonly id: EngineId;

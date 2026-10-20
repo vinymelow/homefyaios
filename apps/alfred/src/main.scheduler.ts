@@ -112,7 +112,7 @@ async function main(): Promise<void> {
   // --- Product Engine (M2): o orquestrador anda as execuções dos playbooks (T-201, T-202) ----------
   const playbooks = loadPlaybooks(); // playbook inválido impede o boot, com a lista dos problemas
   // Criativos (M5): os parâmetros e os provedores são lidos no boot (arquivo inválido impede subir, como o playbook); os motores
-  // `creatives.produce` e `creatives.review` rodam aqui, sem modelo e sem credencial (ADR-041 ponto 2).
+  // `creatives.approve_round`, `creatives.produce` e `creatives.review` rodam aqui, sem modelo e sem credencial (ADR-041 ponto 2, ADR-043).
   const creativesConfig = loadCreativesConfig();
   const orchestrator = new Orchestrator({
     pool,

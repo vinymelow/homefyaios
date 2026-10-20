@@ -119,6 +119,7 @@ export const providerLabel = (id: string): string => labelOf(PROVIDER_LABEL, id)
 export const RUN_STEP_LABEL: Record<string, string> = {
   brief: 'O Diretor de Criação está escrevendo os roteiros',
   script_audit: 'O Auditor está lendo os roteiros',
+  approve_round: 'Esperando a sua aprovação da rodada',
   produce: 'Os vídeos estão sendo gerados',
   review: 'Esperando a sua revisão',
 };

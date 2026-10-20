@@ -19,6 +19,7 @@ import { emit } from '../../src/ledger/emit';
 import { createRig, eventsOf, runOf, type Rig } from '../orchestrator/rig';
 import { NOW, pipelineFor } from '../agents/support';
 import {
+  approveRound,
   GENEROUS,
   creativesOf,
   driveAgents,
@@ -52,6 +53,7 @@ beforeAll(async () => {
     if (!result.started) throw new Error(`a rodada não iniciou: ${result.reason}`);
     await driveAgents(rig, p, result.runId);
     await rig.orchestrator.advance(result.runId);
+    await approveRound(rig, result.runId);
     const correlationId = (await runOf(rig, result.runId)).correlation_id;
     for (const row of await creativesOf(rig, result.runId)) {
       rows.push({ ...row, productId, correlationId });
@@ -421,6 +423,7 @@ describe('a amostragem trava a categoria: dois vídeos auditados juntos não con
     if (!result.started) throw new Error(`a rodada não iniciou: ${result.reason}`);
     await driveAgents(rig, p, result.runId);
     await rig.orchestrator.advance(result.runId);
+    await approveRound(rig, result.runId);
     const correlationId = (await runOf(rig, result.runId)).correlation_id;
     const pair = (await creativesOf(rig, result.runId))
       .slice(0, 2)

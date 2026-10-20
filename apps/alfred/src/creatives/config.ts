@@ -31,11 +31,17 @@ const Percent = z.number().int().min(0).max(100);
 
 export const CreativesConfig = strict({
   version: z.literal(1),
-  /** O tamanho da primeira rodada de cada produto (G-101). */
+  /** O tamanho da primeira rodada de cada produto (G-101) e quanto o cartão da rodada espera o dono (ADR-043). */
   round: strict({
     concepts: z.number().int().min(MIN_ROUND_CONCEPTS).max(MAX_CONCEPTS_PER_BRIEF),
     /** O contrato do brief exige exatamente este número de ganchos de tipos diferentes por conceito. */
     hooks_per_concept: z.literal(HOOKS_PER_CONCEPT),
+    /** Quanto a proposta da rodada espera pela política e pelo cartão do dono antes de vencer; vencida, nenhum vídeo é gerado (INV-011). */
+    proposal_ttl_hours: z
+      .number()
+      .int()
+      .min(1)
+      .max(24 * 14),
   }),
   /** Começar uma rodada logo depois de `page.published`, sem o dono pedir (G-107). */
   autostart_after_publish: z.boolean(),

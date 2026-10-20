@@ -34,7 +34,7 @@ describe('o arquivo do repositório', () => {
   const config = loadCreativesConfig();
 
   it('a primeira rodada é 5 conceitos × 3 ganchos = 15 vídeos por produto (G-101, Q-13a)', () => {
-    expect(config.round).toEqual({ concepts: 5, hooks_per_concept: 3 });
+    expect(config.round).toEqual({ concepts: 5, hooks_per_concept: 3, proposal_ttl_hours: 48 });
   });
 
   it('o início automático depois de publicar vem DESLIGADO (G-107) e o provedor padrão é o Kling, nunca o falso', () => {
@@ -133,7 +133,19 @@ describe('arquivo inválido impede o boot, com a lista dos problemas', () => {
       mutate('min_bytes: 10000', 'min_bytes: 999999999'),
       /min_bytes precisa ser menor que max_bytes/,
     ],
-    ['sem o prazo do pedido de vídeo', mutate('  proposal_ttl_hours: 48\n', ''), /video/],
+    [
+      'sem o prazo do pedido de vídeo',
+      mutate('before it expires.\n  proposal_ttl_hours: 48\n', 'before it expires.\n'),
+      /video/,
+    ],
+    [
+      'sem o prazo do cartão da rodada',
+      mutate(
+        'the earlier of the two wins.\n  proposal_ttl_hours: 48\n',
+        'the earlier of the two wins.\n',
+      ),
+      /round\.proposal_ttl_hours/,
+    ],
     [
       'uma pausa negativa entre as tentativas do Auditor',
       mutate('[120, 600, 1800, 3600]', '[120, -5]'),

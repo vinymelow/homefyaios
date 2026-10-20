@@ -2,10 +2,11 @@
  * O motor `creatives.produce` (M5; ADR-041 pontos 2 e 3; RECONCILIATION G-103, G-108, G-121, G-124 a G-127): transforma o brief AUDITADO em vídeos.
  * Roda no `alfred-scheduler`, como `scheduler_rw`, sem modelo e sem credencial, dentro da transação em que o orquestrador cria o passo.
  *
- *   `start`   confere, ANTES de gravar qualquer coisa, que dá para gastar (brief auditado, provedor com licença, duração aceita, os
- *             três tetos do dono definidos e o teto por vídeo cobrindo o custo); depois grava uma linha de `creatives` por par
- *             (conceito, gancho) e por provedor, e uma proposta `video.generate` por linha (origem `system`, G-103). Um conceito de
- *             criador de verdade não é gerado: a linha nasce e é cancelada, com o motivo, para a matriz mostrar o que ficou de fora;
+ *   `start`   confere, ANTES de gravar qualquer coisa, que o dono aprovou a rodada DESTE brief (o cartão da porta 4, ADR-043) e que
+ *             dá para gastar (brief auditado, provedor com licença, duração aceita, os três tetos do dono definidos e o teto por
+ *             vídeo cobrindo o custo); depois grava uma linha de `creatives` por par (conceito, gancho) e por provedor, e uma
+ *             proposta `video.generate` por linha (origem `system`, G-103). Um conceito de criador de verdade não é gerado: a linha
+ *             nasce e é cancelada, com o motivo, para a matriz mostrar o que ficou de fora;
  *   `settle`  a cada avanço, passa as linhas cuja proposta foi negada ou nunca será executada ao estado certo (`denied`,
  *             `cancelled`) e diz se a produção terminou: nenhuma linha em andamento. Se nada saiu, o passo FALHA com o motivo, em vez
  *             de entregar uma revisão vazia;
@@ -15,17 +16,11 @@
  * negaria sempre (tetos indefinidos, provedor sem licença), e o dono repete o passo depois de resolver, sem gastar o A6 de novo.
  */
 import { uuidv7, microUsd, microUsdToCents } from '@homefy/core';
-import {
-  CreativeBrief,
-  creativePairs,
-  scriptOf,
-  type CreativeConcept,
-  type CreativeHook,
-} from '@homefy/contracts/agents';
-import { GENERATED_PRODUCTION_MODES, type VideoProviderId } from '@homefy/contracts';
+import { creativePairs, scriptOf } from '@homefy/contracts/agents';
+import type { VideoProviderId } from '@homefy/contracts';
 import { PROPOSAL_CONTRACTS, parseProposalParts } from '@homefy/contracts/proposals';
 import type { Queryable } from '@homefy/db';
-import { estimateVideoCost, secondsFit } from '../../connectors/video/pricing';
+import { estimateVideoCost } from '../../connectors/video/pricing';
 import { emit } from '../../ledger/emit';
 import {
   EngineRefusal,
@@ -36,13 +31,8 @@ import {
 import { insertSystemProposal } from '../../orchestrator/proposal-store';
 import type { CreativesConfig } from '../config';
 import { creativeName } from '../naming';
-import {
-  capsMissingMessage,
-  missingVideoCaps,
-  providerLicenseProblem,
-  readVideoCaps,
-} from '../preflight';
 import type { VideoProviderCatalog } from '../video-providers';
+import { assertCanSpend, auditedBrief, roundApprovedFor, usd, type Pair } from './round';
 
 export interface ProduceEngineOptions {
   providers: VideoProviderCatalog;
@@ -58,69 +48,8 @@ export const OPEN_STATUSES = [
   'checked',
 ] as const;
 
-const usd = (micros: number): string => `US$ ${(micros / 1_000_000).toFixed(2).replace('.', ',')}`;
-
-interface Pair {
-  concept: CreativeConcept;
-  hook: CreativeHook;
-}
-
-async function auditedBrief(
-  ctx: EngineContext,
-): Promise<{ artifactId: string; brief: CreativeBrief }> {
-  const ref = ctx.inputs.find((i) => i.kind === 'creative_brief');
-  if (!ref) throw new EngineRefusal('Não há brief de criativos para produzir.');
-  const { rows } = await ctx.tx.query<{ status: string; content: unknown }>(
-    `SELECT status, content FROM artifacts WHERE id = $1 AND kind = 'creative_brief'
-        AND product_id = (SELECT subject_id::uuid FROM workflow_runs WHERE id = $2)`,
-    [ref.artifactId, ctx.run.id],
-  );
-  const row = rows[0];
-  if (!row) throw new EngineRefusal('O brief de criativos desta execução não existe mais.');
-  if (row.status !== 'audited') {
-    throw new EngineRefusal(
-      'O brief de criativos ainda não foi aprovado pelo Auditor: nenhum vídeo é pago antes disso.',
-    );
-  }
-  const parsed = CreativeBrief.safeParse(row.content);
-  if (!parsed.success) throw new EngineRefusal('O brief guardado não bate com o contrato.');
-  return { artifactId: ref.artifactId, brief: parsed.data };
-}
-
 export function createProduceEngine(options: ProduceEngineOptions): StepEngine {
   const { providers: catalog, config } = options;
-
-  /** O que a política negaria sempre: dizê-lo agora custa nada, e a linha que a política nega não volta. */
-  async function assertCanSpend(
-    ctx: EngineContext,
-    brief: CreativeBrief,
-    wanted: readonly VideoProviderId[],
-  ): Promise<void> {
-    const missing = await missingVideoCaps(ctx.tx);
-    if (missing.length > 0) throw new EngineRefusal(capsMissingMessage(missing));
-    const perVideoCents = (await readVideoCaps(ctx.tx)).get('ai.video_max_cents') as number;
-    for (const id of wanted) {
-      const provider = catalog.get(id);
-      const license = providerLicenseProblem(catalog, id);
-      if (license) throw new EngineRefusal(license);
-      for (const concept of brief.concepts) {
-        if (!GENERATED_PRODUCTION_MODES.includes(concept.production_mode)) continue;
-        const seconds = concept.video_brief.length_s;
-        if (!secondsFit(provider, seconds)) {
-          throw new EngineRefusal(
-            `O provedor ${id} não gera vídeo de ${seconds} s (${concept.concept_id}): peça uma nova rodada com a duração que ele aceita.`,
-          );
-        }
-        const estimate = estimateVideoCost(provider, seconds).usdMicros;
-        const cents = microUsdToCents(microUsd(estimate), 'ceil');
-        if (cents > perVideoCents) {
-          throw new EngineRefusal(
-            `Um vídeo de ${seconds} s no ${id} custa cerca de ${usd(estimate)} e o seu teto por vídeo é ${usd(perVideoCents * 10_000)}: ajuste o teto ou a duração.`,
-          );
-        }
-      }
-    }
-  }
 
   async function insertCreative(
     ctx: EngineContext,
@@ -275,7 +204,13 @@ export function createProduceEngine(options: ProduceEngineOptions): StepEngine {
       const round = ctx.run.context.creative;
       if (!round) throw new EngineRefusal('Esta execução não é uma rodada de criativos.');
       const { artifactId, brief } = await auditedBrief(ctx);
-      await assertCanSpend(ctx, brief, round.providers);
+      // A porta 4 (D-10, ADR-043): nenhum vídeo se planeja, e nenhuma proposta de vídeo se abre, antes de o dono aprovar a rodada deste brief.
+      if (!(await roundApprovedFor(ctx.tx, ctx.run.id, artifactId))) {
+        throw new EngineRefusal(
+          'Você ainda não aprovou a rodada deste brief: nenhum vídeo é gerado antes disso.',
+        );
+      }
+      await assertCanSpend(ctx.tx, catalog, brief, round.providers);
 
       const product = await ctx.tx.query<{ title: string }>(
         'SELECT title FROM products WHERE id = $1',

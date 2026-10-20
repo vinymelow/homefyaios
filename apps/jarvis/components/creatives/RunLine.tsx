@@ -32,6 +32,16 @@ export function RunLine({ productId, run }: { productId: string; run: CreativeRu
         {blocked ? 'A rodada parou' : runStepText(run.step)}
         {blocked && run.blockReason ? ` (${run.blockReason})` : ''}.
       </span>
+      {run.state === 'waiting' && run.step === 'approve_round' ? (
+        // O cartão da rodada (a porta 4, ADR-043) espera o dono em Decisões: é lá que se aprova, rejeita ou adia.
+        <Link
+          href="/decisions"
+          data-testid="run-decision-link"
+          className="text-text underline underline-offset-2"
+        >
+          Abrir a decisão
+        </Link>
+      ) : null}
       <Link
         href={`/pipeline/${productId}?aba=execucoes`}
         className="text-text underline underline-offset-2"

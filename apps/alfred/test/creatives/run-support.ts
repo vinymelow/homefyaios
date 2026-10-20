@@ -4,9 +4,12 @@
  * Postgres 17 real. O que o X5 (gerar o vídeo) e o motor de checagens (T-509) farão depois é simulado pelo administrador do banco,
  * passando pelas MESMAS arestas e restrições que a tabela impõe a cada papel.
  */
+import { loadVideoProviders } from '../../src/creatives/video-providers';
 import { emit } from '../../src/ledger/emit';
 import { loadEvent, type StoredEvent } from '../../src/ledger/event-job';
 import type { StartResult } from '../../src/orchestrator/engine';
+import { PolicyEngine } from '../../src/policy/engine';
+import { loadPolicyConfig } from '../../src/policy/loader';
 import { lastStep, type Rig } from '../orchestrator/rig';
 import type { pipelineFor } from '../agents/support';
 
@@ -92,6 +95,65 @@ export async function driveAgents(rig: Rig, p: Pipeline, runId: string, max = 10
   }
   throw new Error('os passos de agente não pararam');
 }
+
+const policyEngine = (rig: Rig): PolicyEngine =>
+  new PolicyEngine({
+    pool: rig.api,
+    config: loadPolicyConfig(),
+    videoProviders: loadVideoProviders(),
+  });
+
+/**
+ * A porta 4 (D-10, ADR-043), primeira metade: a política de verdade avalia o pedido da rodada (o motor da API) e o cartão do dono abre.
+ * Devolve a proposta e o código do cartão.
+ */
+export async function openRoundCard(
+  rig: Rig,
+  runId: string,
+): Promise<{ proposalId: string; shortCode: number }> {
+  const found = await rig.admin.query<{ id: string; status: string }>(
+    `SELECT id, status FROM proposals WHERE run_id = $1 AND action_type = 'creatives.approve_round'
+      ORDER BY created_at DESC, id DESC LIMIT 1`,
+    [runId],
+  );
+  const proposal = found.rows[0];
+  if (!proposal) throw new Error('a execução não abriu o cartão da rodada');
+  if (proposal.status === 'pending_policy') await policyEngine(rig).evaluateProposal(proposal.id);
+  const card = await rig.admin.query<{ short_code: number }>(
+    'SELECT short_code FROM approvals WHERE proposal_id = $1',
+    [proposal.id],
+  );
+  const shortCode = card.rows[0]?.short_code;
+  if (shortCode === undefined) throw new Error('a política não abriu um cartão para a rodada');
+  return { proposalId: proposal.id, shortCode };
+}
+
+/**
+ * A porta 4, segunda metade: o dono decide o cartão e a execução acorda (no sistema vivo, o evento `approval.decided` faz isso).
+ * Devolve o código do cartão e o que a decisão deu.
+ */
+export async function decideRound(
+  rig: Rig,
+  runId: string,
+  decision: 'approve' | 'reject' | 'defer' = 'approve',
+  note = '',
+): Promise<{ proposalId: string; shortCode: number; outcome: string }> {
+  const { proposalId, shortCode } = await openRoundCard(rig, runId);
+  const decided = await policyEngine(rig).decide({
+    shortCode,
+    decision,
+    note,
+    via: 'jarvis',
+    strong: true,
+  });
+  await rig.orchestrator.advance(runId);
+  return { proposalId, shortCode, outcome: decided.outcome };
+}
+
+/** O dono aprova a rodada: depois disto o passo `produce` pode começar. */
+export const approveRound = async (rig: Rig, runId: string): Promise<void> => {
+  await decideRound(rig, runId, 'approve');
+};
 
 // --- O que o X5 e o motor de checagens farão, simulado pelo administrador -------------------------------------------------
 

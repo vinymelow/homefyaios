@@ -72,18 +72,24 @@ async function resetKillswitch(): Promise<void> {
 
 /** Um cartão aberto: a proposta nasce direto e o motor de políticas a avalia (REQUIRE_APPROVAL), como o worker faria. */
 async function openCard(
-  options: { money?: number; risk?: 'low' | 'medium' | 'high'; product?: string } = {},
+  options: {
+    money?: number;
+    risk?: 'low' | 'medium' | 'high';
+    product?: string;
+    action?: string;
+  } = {},
 ): Promise<{ code: number; approvalId: string; proposalId: string; productId: string | null }> {
   const proposalId = uuidv7();
   const productId = options.product ? await seedProduct(rig, options.product) : null;
   await api.query(
     `INSERT INTO proposals (id, proposed_by, action_type, target, payload, rationale, risk, money_at_risk_cents, expires_at)
-     VALUES ($1, 'operator', 'klaviyo.send_campaign', $2::jsonb, '{}', 'campanha de teste', $3, $4, now() + interval '1 day')`,
+     VALUES ($1, 'operator', $5, $2::jsonb, '{}', 'campanha de teste', $3, $4, now() + interval '1 day')`,
     [
       proposalId,
       JSON.stringify(productId ? { productId } : {}),
       options.risk ?? 'high',
       options.money ?? 0,
+      options.action ?? 'klaviyo.send_campaign',
     ],
   );
   await engine.evaluateProposal(proposalId);
@@ -186,6 +192,19 @@ async function handle(text: string, options: { quoted?: string } = {}) {
 }
 
 describe('decidir um cartão pelo código (T-404)', () => {
+  it('a rodada de criativos (ADR-043): "1 214" aprova e o Alfred diz que a rodada foi liberada, porque não há o que executar', async () => {
+    const card = await openCard({
+      product: 'Escorredor de silicone',
+      action: 'creatives.approve_round',
+      risk: 'low',
+    });
+    const { reply } = await handle(`1 ${card.code}`);
+    expect(await proposalStatus(card.proposalId)).toBe('approved');
+    expect(reply.body).toBe(
+      `Aprovado #${card.code} · Escorredor de silicone. Rodada liberada: os vídeos começam agora. A revisão fica na tela Criativos do Jarvis.`,
+    );
+  });
+
   it('"1 214": aprova como `whatsapp`, a política roda de novo, e a resposta repete o código e o produto', async () => {
     const card = await openCard({ product: 'Escorredor de silicone' });
     const { id, reply, inbound } = await handle(`1 ${card.code}`);

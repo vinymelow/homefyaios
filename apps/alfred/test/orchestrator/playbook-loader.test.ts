@@ -92,7 +92,7 @@ describe('o playbook de criativos do repositório (M5; ADR-041 ponto 1)', () => 
     expect(registry.forTrigger('product.submitted')?.definition.id).toBe('PLB-SALES-001');
   });
 
-  it('brief → script_audit → produce → review → block, cada um no estágio do produto que o G-108 manda', () => {
+  it('brief → script_audit → approve_round → produce → review → block, cada um no estágio do produto que o G-108 manda', () => {
     expect(
       loaded.definition.steps.map(
         (s) => `${s.key}:${s.kind}${s.kind === 'engine' ? `(${s.engine})` : ''}:${s.stage}`,
@@ -100,23 +100,30 @@ describe('o playbook de criativos do repositório (M5; ADR-041 ponto 1)', () => 
     ).toEqual([
       'brief:agent:CREATIVE_BRIEF',
       'script_audit:agent:CREATIVE_BRIEF',
+      'approve_round:engine(creatives.approve_round):CREATIVE_BRIEF',
       'produce:engine(creatives.produce):CREATIVES',
       'review:engine(creatives.review):CREATIVE_REVIEW',
       'block:terminal:BLOCKED',
     ]);
   });
 
-  it('o roteiro é auditado antes de qualquer vídeo: PASS segue, REWORK volta ao brief até duas vezes, BLOCK para', () => {
+  it('o roteiro é auditado antes de qualquer vídeo: PASS vai ao cartão da rodada, REWORK volta ao brief até duas vezes, BLOCK para', () => {
     const audit = loaded.definition.steps.find((s) => s.key === 'script_audit');
     expect(audit?.kind === 'agent' && audit.agent).toBe('A5');
     expect(audit?.kind === 'agent' && audit.branches).toEqual({
-      PASS: 'produce',
+      PASS: 'approve_round',
       REWORK: { goto: 'brief', max: 2, then: 'block' },
       BLOCK: 'block',
     });
-    // o motor de produção só roda depois do brief E do Auditor
+    // o cartão da rodada (a porta 4) só abre depois do brief E do Auditor; a produção, depois do brief, do Auditor E do dono
+    const approve = loaded.definition.steps.find((s) => s.key === 'approve_round');
+    expect(approve?.kind === 'engine' && approve.needs).toEqual(['brief', 'script_audit']);
     const produce = loaded.definition.steps.find((s) => s.key === 'produce');
-    expect(produce?.kind === 'engine' && produce.needs).toEqual(['brief', 'script_audit']);
+    expect(produce?.kind === 'engine' && produce.needs).toEqual([
+      'brief',
+      'script_audit',
+      'approve_round',
+    ]);
   });
 
   it('o A6 produz o brief (creative_brief) e o Auditor não produz artefato', () => {

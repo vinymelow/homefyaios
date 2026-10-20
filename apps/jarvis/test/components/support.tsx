@@ -340,6 +340,85 @@ export function approvalCard(over: Partial<ApprovalCard> = {}): ApprovalCard {
   };
 }
 
+type RoundSummaryData = Extract<ApprovalCard['summary'], { kind: 'creative_round' }>;
+
+/** Os três ganchos de um conceito da rodada: o terceiro é só visual (sem fala). */
+const roundHooks = (
+  prefix: string,
+): Array<{ id: string; type: string; line: string; visual: string }> =>
+  (['question', 'bold_statement', 'visual_surprise'] as const).map((type, index) => ({
+    id: `h${index + 1}`,
+    type,
+    line: index === 2 ? '' : `${prefix} gancho ${index + 1}`,
+    visual: `${prefix} cena ${index + 1}`,
+  }));
+
+/** O cartão da rodada de criativos (a porta 4, ADR-043): dois conceitos de três ganchos, o Auditor aprovou. */
+export function roundCard(
+  over: Partial<ApprovalCard> = {},
+  summary: Partial<RoundSummaryData> = {},
+): ApprovalCard {
+  return approvalCard({
+    actionType: 'creatives.approve_round',
+    moneyAtRiskCents: 1260,
+    rationale:
+      'Aprovar a rodada de criativos: 2 conceitos e 6 vídeos, até US$ 12,60 no pior caso. O Auditor já aprovou os roteiros; nenhum vídeo é gerado antes da sua resposta.',
+    summary: {
+      kind: 'creative_round',
+      briefArtifactId: uid(),
+      concepts: [
+        {
+          id: 'c1',
+          type: 'new',
+          angle: 'Bancada livre - tests: a dor do espaço',
+          format: 'Demonstração rápida',
+          persona: 'Dona de casa',
+          setting: 'Cozinha pequena',
+          proofType: 'Antes e depois',
+          productionMode: 'PRODUCT_DEMO',
+          lengthSeconds: 15,
+          hooks: roundHooks('c1'),
+        },
+        {
+          id: 'c2',
+          type: 'iteration',
+          angle: 'Presente prático - tests: o gancho do presente',
+          format: 'Depoimento em primeira pessoa',
+          persona: 'Filho que presenteia',
+          setting: 'Sala de estar',
+          proofType: 'Uso real',
+          productionMode: 'AI_PRESENTER_DEMO',
+          lengthSeconds: 75,
+          hooks: roundHooks('c2'),
+        },
+      ],
+      videos: 6,
+      totalSeconds: 270,
+      providers: ['fake'],
+      worstCaseCents: 1260,
+      caps: {
+        perVideoCents: 600,
+        dailyCents: 10_000,
+        perProductMicros: 50_000_000,
+        spentTodayCents: 250,
+      },
+      verdict: 'PASS',
+      issueCount: 0,
+      ...summary,
+    },
+    policy: [
+      policyDecision({
+        ruleIds: ['POL-ROUND-001'],
+        reason:
+          'Esta ação está no nível 0 de autonomia e só é liberada sozinha a partir do nível 4.',
+        failed: [],
+        facts: { 'creative.audit_passed': true, 'autonomy.level': 0 },
+      }),
+    ],
+    ...over,
+  });
+}
+
 export const approvalPage = (items: ApprovalCard[], nextCursor: string | null = null) => ({
   items,
   nextCursor,

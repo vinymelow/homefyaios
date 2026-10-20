@@ -4,7 +4,7 @@ import type { ApprovalCard } from '@homefy/contracts';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useCollapsedDepartments } from '@/lib/collapsed-departments';
-import { actionLabel, formatRisk, isOpen, PROPOSAL_STATUS_LABEL } from '@/lib/decisions';
+import { actionLabel, formatRisk, isOpen, proposalStatusLabel } from '@/lib/decisions';
 import { groupByDepartment } from '@/lib/departments';
 import { formatDateTime } from '@/lib/format';
 import { selectIsStale, useJarvisStore } from '@/lib/store';
@@ -145,7 +145,7 @@ function Row({ card }: { card: ApprovalCard }) {
             <Countdown expiresAt={card.expiresAt} />
           ) : (
             <span className="text-dim">
-              {PROPOSAL_STATUS_LABEL[card.status]}
+              {proposalStatusLabel(card)}
               {card.decidedAt ? ` · ${formatDateTime(card.decidedAt)}` : ''}
             </span>
           )}

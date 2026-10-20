@@ -338,7 +338,7 @@
           "text": "O A5 veta o roteiro ou o vídeo; checagem reprovada."
         }
       ],
-      "code": "M5 em obra: T-501 a T-511 prontos em falso (11 de 14). Faltam a infra (T-512), o aceite (T-513) e o bake-off com contas reais (T-514, portão seu). A Porta 4 como cartão antes da geração ainda não existe.",
+      "code": "M5 em obra: T-501 a T-511 e T-515 prontos em falso (12 de 14). Faltam a infra (T-512), o aceite (T-513) e o bake-off com contas reais (T-514, portão seu). A Porta 4 já é um cartão por rodada antes de qualquer vídeo (T-515, em falso).",
       "manual": "Playbook 1, passo 7: creative-director gera 07-creative.json e o auditor audita cada roteiro (08)."
     },
     {

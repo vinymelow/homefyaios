@@ -169,6 +169,7 @@ export const sprintIdOf = (now: Date, eventId: string): string =>
 const MAX_ENGINE_HOPS = 8;
 /** O que o dono lê no feed enquanto o motor trabalha. */
 const ENGINE_LABELS: Record<EnginePlaybookStep['engine'], string> = {
+  'creatives.approve_round': 'Esperando a sua aprovação da rodada de criativos',
   'creatives.produce': 'Gerando os vídeos dos criativos',
   'creatives.review': 'Esperando a sua revisão dos vídeos',
 };
@@ -645,16 +646,21 @@ export class Orchestrator {
         return { ...step, status: 'succeeded', outcome: settled.outcome };
       }
       case 'failed':
-        return this.#failEngineStep(tx, step, settled.message);
+        return this.#failEngineStep(tx, step, settled.message, settled.failure);
     }
   }
 
-  async #failEngineStep(tx: Tx, step: StepRow, message: string): Promise<StepRow> {
-    const outcome: StepOutcome = { failure: 'engine_failed', message };
+  async #failEngineStep(
+    tx: Tx,
+    step: StepRow,
+    message: string,
+    failure: Failure = 'engine_failed',
+  ): Promise<StepRow> {
+    const outcome: StepOutcome = { failure, message };
     await closeStep(tx, step.id, {
       status: 'failed',
       outcome,
-      error: { code: 'engine_failed', message },
+      error: { code: failure, message },
     });
     return { ...step, status: 'failed', outcome };
   }

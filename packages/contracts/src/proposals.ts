@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 import { VideoProviderId } from './creatives';
-import { MicroUsd, ShopifyGid, Uuid, type Risk } from './primitives';
+import { MicroUsd, NonNegativeCents, ShopifyGid, Uuid, type Risk } from './primitives';
 
 const strict = z.strictObject;
 
@@ -54,29 +54,69 @@ export const VideoGeneratePayload = strict({
   estimateUsdMicros: MicroUsd,
 });
 
+/**
+ * Aprovar uma RODADA de criativos antes de gerar qualquer vídeo (M5; ADR-043, a porta 4 da D-10). O alvo é o produto. O payload leva o
+ * brief que o dono viu (a aprovação vale para ESSA versão do brief) e o que a rodada custa no PIOR caso, em micro-dólar inteiro e em
+ * centavos arredondados para cima (INV-010): o cartão diz a ordem de grandeza, e o dinheiro de cada vídeo continua sendo medido pelos
+ * três tetos, vídeo a vídeo.
+ */
+export const ApproveRoundTarget = strict({
+  type: z.literal('product'),
+  productId: Uuid,
+});
+export const ApproveRoundPayload = strict({
+  briefArtifactId: Uuid,
+  concepts: z.number().int().min(1),
+  hooksPerConcept: z.number().int().min(1),
+  /** Os vídeos que a rodada gera: um por (conceito, gancho) e por provedor, sem os conceitos de criador de verdade. */
+  videos: z.number().int().min(1),
+  providers: z.array(VideoProviderId).min(1),
+  worstCaseUsdMicros: MicroUsd,
+  worstCaseCents: NonNegativeCents,
+});
+
+/**
+ * Como cada tipo de ação se cumpre. `executor`: um executor (X1 a X5) escreve no mundo e grava o `rollback_ref` (INV-003). `approval`:
+ * a própria aprovação é o efeito e ninguém executa nada (ADR-043); a proposta fica em `approved` e o varredor de prazos não a vence,
+ * porque vencer uma proposta cujo efeito já aconteceu faria o cartão decidido mudar para "venceu sem resposta".
+ */
+export const PROPOSAL_EXECUTIONS = ['executor', 'approval'] as const;
+export type ProposalExecution = (typeof PROPOSAL_EXECUTIONS)[number];
+
 export const PROPOSAL_CONTRACTS = {
   'shopify.publish_page': {
     target: PublishPageTarget,
     payload: PublishPagePayload,
     /** Risco de partida; a política pode exigir mais, nunca menos. */
     risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'executor' satisfies ProposalExecution,
   },
   /** A descrição de um produto em RASCUNHO na loja (nível de autonomia inicial 2, §10.2): mesmo alvo e mesmo payload. */
   'shopify.update_description': {
     target: PublishPageTarget,
     payload: PublishPagePayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'executor' satisfies ProposalExecution,
   },
   'shopify.revert_page': {
     target: RevertPageTarget,
     payload: RevertPagePayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'executor' satisfies ProposalExecution,
   },
   /** Nada vai a público; o risco é o dinheiro, e quem o limita são os três tetos de `limits` (POL-VIDEO-001, POL-LIMITS-001). */
   'video.generate': {
     target: VideoGenerateTarget,
     payload: VideoGeneratePayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'executor' satisfies ProposalExecution,
+  },
+  /** A porta 4 (D-10): o dono vê os conceitos e os roteiros ANTES de qualquer vídeo. Aprovar não gasta nada e não escreve em lugar nenhum (POL-ROUND-001). */
+  'creatives.approve_round': {
+    target: ApproveRoundTarget,
+    payload: ApproveRoundPayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'approval' satisfies ProposalExecution,
   },
 } as const;
 
@@ -85,6 +125,14 @@ export const PROPOSAL_ACTION_TYPES = Object.keys(PROPOSAL_CONTRACTS) as Proposal
 
 export const isProposalAction = (action: string): action is ProposalActionType =>
   Object.hasOwn(PROPOSAL_CONTRACTS, action);
+
+/** Os tipos de ação cujo efeito é a própria aprovação (nenhum executor os cumpre). */
+export const APPROVAL_ONLY_ACTIONS: readonly ProposalActionType[] = PROPOSAL_ACTION_TYPES.filter(
+  (action) => PROPOSAL_CONTRACTS[action].execution === 'approval',
+);
+
+export const isApprovalOnlyAction = (action: string): boolean =>
+  APPROVAL_ONLY_ACTIONS.some((known) => known === action);
 
 /** Valida alvo e payload contra o contrato do tipo. Lança `ZodError` se não bater. */
 export function parseProposalParts<A extends ProposalActionType>(

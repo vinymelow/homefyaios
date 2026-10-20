@@ -53,6 +53,12 @@ export async function storedBriefVerdict(
   return parsed.success ? parsed.data : null;
 }
 
+/** O Auditor aprovou os roteiros DESTE brief (PASS e nenhum problema que bloqueie)? Brief sem veredicto não passou (INV-011). */
+export async function briefAuditPassed(db: Queryable, briefArtifactId: string): Promise<boolean> {
+  const verdict = await storedBriefVerdict(db, briefArtifactId);
+  return verdict !== null && verdict.verdict === 'PASS' && !verdict.issues.some(isBlocking);
+}
+
 /** O tipo de ação do vídeo (§10.6): o X5 a cumpre e o motor de políticas a decide. */
 export const ACTION_VIDEO = 'video.generate';
 
@@ -105,9 +111,7 @@ export async function videoFacts(
   }
 
   // O Auditor aprovou o roteiro (o brief auditado) antes de qualquer gasto.
-  const verdict = await storedBriefVerdict(db, row.brief_artifact_id);
-  facts['creative.audit_passed'] =
-    verdict !== null && verdict.verdict === 'PASS' && !verdict.issues.some(isBlocking);
+  facts['creative.audit_passed'] = await briefAuditPassed(db, row.brief_artifact_id);
 
   // --- O gasto: o livro, mais o que está em voo, mais esta proposta -----------------------------------------------------
   const tz = deps.ownerTimeZone ?? DEFAULT_OPERATOR_TZ;

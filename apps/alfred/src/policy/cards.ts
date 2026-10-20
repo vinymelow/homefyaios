@@ -12,8 +12,12 @@ import type {
   PolicyDecisionView,
   ProposalDetail,
 } from '@homefy/contracts';
-import { ProductStage } from '@homefy/contracts';
+import { GENERATED_PRODUCTION_MODES, microsToCentsCeil, ProductStage } from '@homefy/contracts';
+import { CreativeBrief } from '@homefy/contracts/agents';
+import { ApproveRoundPayload } from '@homefy/contracts/proposals';
+import { dayBoundsUtc, localDate } from '@homefy/core';
 import type { Queryable } from '@homefy/db';
+import { readVideoCaps } from '../creatives/preflight';
 import type { PolicyEngine } from './engine';
 
 interface PolicyRow {
@@ -129,8 +133,86 @@ const CARD_SELECT = `
     LEFT JOIN workflow_runs r ON r.id = p.run_id
     LEFT JOIN products pr ON pr.id::text = COALESCE(p.target ->> 'productId', r.subject_id)`;
 
+/**
+ * O resumo da rodada de criativos (ADR-043): o que o dono precisa ler para aprovar ANTES de qualquer vídeo. Os conceitos vêm do brief
+ * que o Auditor aprovou (o do payload: a aprovação vale para ESSA versão); o veredicto é o do Auditor sobre ele; os três tetos são os
+ * do dono, e o gasto do dia é o do livro (`cost_ledger`) no fuso dele. Brief ilegível: o cartão diz isso e não mostra roteiro nenhum.
+ */
+async function roundSummaryOf(
+  db: Queryable,
+  row: CardRow,
+  engine: PolicyEngine,
+): Promise<ApprovalCard['summary']> {
+  const payload = ApproveRoundPayload.safeParse(row.payload);
+  if (!payload.success) return { kind: 'generic' };
+  const { briefArtifactId, providers, videos, worstCaseCents } = payload.data;
+
+  const artifact = await db.query<{ content: unknown }>(
+    `SELECT content FROM artifacts WHERE id = $1 AND kind = 'creative_brief'`,
+    [briefArtifactId],
+  );
+  const brief = CreativeBrief.safeParse(artifact.rows[0]?.content);
+  const concepts = brief.success
+    ? brief.data.concepts.map((c) => ({
+        id: c.concept_id,
+        type: c.type,
+        angle: c.angle,
+        format: c.format,
+        persona: c.persona,
+        setting: c.setting,
+        proofType: c.proof_type,
+        productionMode: c.production_mode,
+        lengthSeconds: c.video_brief.length_s,
+        hooks: c.hooks.map((h) => ({ id: h.id, type: h.type, line: h.line, visual: h.visual })),
+      }))
+    : null;
+  const totalSeconds = brief.success
+    ? brief.data.concepts
+        .filter((c) => GENERATED_PRODUCTION_MODES.includes(c.production_mode))
+        .reduce((sum, c) => sum + c.video_brief.length_s * c.hooks.length * providers.length, 0)
+    : 0;
+
+  const verdict = await db.query<{ verdict: 'PASS' | 'REWORK' | 'BLOCK'; issues: number }>(
+    `SELECT output ->> 'verdict' AS verdict, jsonb_array_length(output -> 'issues') AS issues
+       FROM agent_tasks
+      WHERE agent = 'A5' AND status = 'succeeded' AND output -> 'target' ->> 'ref' = $1
+      ORDER BY finished_at DESC LIMIT 1`,
+    [briefArtifactId],
+  );
+
+  const caps = await readVideoCaps(db);
+  const tz = engine.ownerTimeZone;
+  const { start, end } = dayBoundsUtc(localDate(engine.now(), tz), tz);
+  const today = await db.query<{ micros: string }>(
+    `SELECT COALESCE(sum(cost_usd_micros), 0)::text AS micros FROM cost_ledger WHERE ts >= $1 AND ts < $2`,
+    [start, end],
+  );
+  return {
+    kind: 'creative_round',
+    briefArtifactId,
+    concepts,
+    videos,
+    totalSeconds,
+    providers,
+    worstCaseCents,
+    caps: {
+      perVideoCents: caps.get('ai.video_max_cents') ?? null,
+      dailyCents: caps.get('ai.daily_cap_cents') ?? null,
+      perProductMicros: caps.get('ai.cost_per_product_cap_micros') ?? null,
+      spentTodayCents: microsToCentsCeil(Number(today.rows[0]?.micros ?? '0')),
+    },
+    verdict: verdict.rows[0]?.verdict ?? 'NONE',
+    issueCount: verdict.rows[0]?.issues ?? 0,
+  };
+}
+
 /** O resumo do que está em jogo, por tipo de ação. Ação sem resumo próprio aparece como `generic`. */
-async function summaryOf(db: Queryable, row: CardRow): Promise<ApprovalCard['summary']> {
+async function summaryOf(
+  db: Queryable,
+  row: CardRow,
+  engine: PolicyEngine,
+): Promise<ApprovalCard['summary']> {
+  if (row.action_type === 'creatives.approve_round') return roundSummaryOf(db, row, engine);
   // Publicar e atualizar a descrição de um produto em rascunho (G-69) têm a mesma página por trás; o rótulo muda no Jarvis, pelo
   // tipo da ação.
   if (
@@ -208,7 +290,7 @@ async function buildCards(
           ? { id: row.product_id, title: row.product_title, stage: stage.data }
           : null,
       runId: row.run_id,
-      summary: await summaryOf(db, row),
+      summary: await summaryOf(db, row, engine),
       policy,
     });
   }

@@ -9,6 +9,7 @@ import type { MediaWriter } from '../../src/connectors/storage/types';
 import { runOf, type Rig } from '../orchestrator/rig';
 import type { pipelineFor } from '../agents/support';
 import {
+  approveRound,
   GENEROUS,
   creativesOf,
   driveAgents,
@@ -34,6 +35,7 @@ export async function seedRound(rig: Rig, p: ReturnType<typeof pipelineFor>): Pr
   if (!result.started) throw new Error(`a rodada não iniciou: ${result.reason}`);
   await driveAgents(rig, p, result.runId);
   await rig.orchestrator.advance(result.runId);
+  await approveRound(rig, result.runId);
   const correlationId = (await runOf(rig, result.runId)).correlation_id;
   return {
     productId,

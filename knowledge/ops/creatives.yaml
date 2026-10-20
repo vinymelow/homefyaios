@@ -1,4 +1,4 @@
-# Parameters of the creative pipeline (M5; ADR-041 points 1, 7, 9 and 11; RECONCILIATION G-101, G-107, G-108, G-109).
+# Parameters of the creative pipeline (M5; ADR-041 points 1, 7, 9 and 11; ADR-043; RECONCILIATION G-101, G-107, G-108, G-109).
 # Read at boot by alfred-scheduler and alfred-api. An invalid or incomplete file stops the process, with the full list of problems
 # (same rule as channels.yaml and video-providers.yaml). No agent cites this file, on purpose: changing a file an agent cites forces a
 # new evaluation of that agent (G-31).
@@ -12,6 +12,9 @@ version: 1
 round:
   concepts: 5 # 2 to 5
   hooks_per_concept: 3 # the CreativeBrief contract requires exactly 3 hooks of different types per concept
+  # How long the owner's card for the round (the creatives.approve_round proposal, ADR-043) waits before it expires: expired, no video is
+  # generated (INV-011). POL-ROUND-001 sets the card's own deadline; the earlier of the two wins.
+  proposal_ttl_hours: 48
 
 # Start a round right after page.published, without the owner asking (Specification 14.1). OFF until M5 is accepted on real accounts:
 # the owner asks for the round in Jarvis (G-107, Q-13c). Turning it on is editing this reviewed file.

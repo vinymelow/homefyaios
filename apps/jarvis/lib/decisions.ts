@@ -18,6 +18,7 @@ const ACTION_LABEL: Record<string, string> = {
   'shopify.update_description': 'Atualizar a descrição do produto',
   'shopify.revert_page': 'Reverter a publicação da página',
   'video.generate': 'Gerar um vídeo de criativo',
+  'creatives.approve_round': 'Aprovar a rodada de criativos',
 };
 
 /** O que a ação faz, na voz do cartão. Ação que o Jarvis ainda não conhece aparece pelo nome técnico, nunca escondida. */
@@ -43,6 +44,19 @@ export const PROPOSAL_STATUS_LABEL: Record<ProposalStatus, string> = {
   failed: 'A execução falhou',
   rolled_back: 'Revertida',
 };
+
+/**
+ * Ações cujo efeito é a própria aprovação (ADR-043): aprovar já é o fim, não há executor a esperar. É o mesmo conjunto de
+ * `APPROVAL_ONLY_ACTIONS` do contrato de propostas (um teste confere); fica aqui para o Jarvis não carregar os schemas dele.
+ */
+const APPROVAL_ONLY: ReadonlySet<string> = new Set(['creatives.approve_round']);
+export const isApprovalOnly = (actionType: string): boolean => APPROVAL_ONLY.has(actionType);
+
+/** O estado do cartão para o dono: "aprovada" de uma rodada de criativos é "liberada", não "espera a execução". */
+export const proposalStatusLabel = (card: Pick<ApprovalCard, 'status' | 'actionType'>): string =>
+  card.status === 'approved' && isApprovalOnly(card.actionType)
+    ? 'Aprovada: a rodada está liberada'
+    : PROPOSAL_STATUS_LABEL[card.status];
 
 /** Cartão que ainda espera o dono (o único que aceita resposta). */
 export const isOpen = (card: Pick<ApprovalCard, 'status'>): boolean =>
@@ -147,3 +161,19 @@ export const AUDIT_VERDICT_LABEL = {
   BLOCK: 'Vetado (BLOCK)',
   NONE: 'Sem veredicto',
 } as const;
+
+/** Os tipos de gancho da ficha do A6, como o dono os lê no cartão da rodada. */
+export const HOOK_TYPE_LABEL: Record<string, string> = {
+  question: 'Pergunta',
+  bold_statement: 'Afirmação ousada',
+  visual_surprise: 'Surpresa visual',
+  persona_callout: 'Chamada à pessoa',
+  before_after: 'Antes e depois',
+};
+
+/** Como o vídeo de cada conceito é feito (`production_mode` do brief). */
+export const PRODUCTION_MODE_LABEL: Record<string, string> = {
+  REAL_UGC: 'Criador de verdade (o Alfred não gera este vídeo)',
+  AI_PRESENTER_DEMO: 'Apresentador de IA, com a divulgação de IA',
+  PRODUCT_DEMO: 'Demonstração do produto',
+};

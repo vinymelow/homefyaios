@@ -1,0 +1,87 @@
+/**
+ * O cartão de decisão (`ApprovalCard`) e o resumo da rodada de criativos (`creative_round`, ADR-043): o que o dono lê para aprovar a
+ * rodada ANTES de qualquer vídeo. O contrato é estrito e o dinheiro é inteiro em centavos (INV-010).
+ */
+import { describe, expect, it } from 'vitest';
+import { ApprovalSummary } from '../src/api/approvals';
+
+const BRIEF = '0197a5c0-0000-7000-8000-0000000000b3';
+
+const concept = {
+  id: 'c1',
+  type: 'new',
+  angle: 'Bancada livre - tests: a dor do espaço',
+  format: 'Demonstração rápida',
+  persona: 'Dona de casa',
+  setting: 'Cozinha pequena',
+  proofType: 'Antes e depois',
+  productionMode: 'PRODUCT_DEMO',
+  lengthSeconds: 15,
+  hooks: [
+    { id: 'h1', type: 'question', line: 'Cansada de bagunça?', visual: 'a pia cheia' },
+    { id: 'h2', type: 'bold_statement', line: 'Sua pia nunca mais fica cheia.', visual: 'a pia' },
+    { id: 'h3', type: 'visual_surprise', line: '', visual: 'o organizador abrindo' },
+  ],
+};
+
+const round = {
+  kind: 'creative_round',
+  briefArtifactId: BRIEF,
+  concepts: [concept],
+  videos: 3,
+  totalSeconds: 45,
+  providers: ['fake'],
+  worstCaseCents: 252,
+  caps: {
+    perVideoCents: 600,
+    dailyCents: 10_000,
+    perProductMicros: 50_000_000,
+    spentTodayCents: 0,
+  },
+  verdict: 'PASS',
+  issueCount: 0,
+};
+
+describe('ApprovalSummary · creative_round (ADR-043)', () => {
+  it('aceita o resumo completo e o que ainda não tem teto ou briefing legível', () => {
+    expect(ApprovalSummary.parse(round)).toEqual(round);
+    const open = {
+      ...round,
+      concepts: null,
+      caps: { ...round.caps, perVideoCents: null, dailyCents: null, perProductMicros: null },
+    };
+    expect(ApprovalSummary.parse(open)).toEqual(open);
+  });
+
+  it('é estrito: dinheiro quebrado ou negativo, modo de produção ou provedor desconhecido e campo a mais são recusados', () => {
+    for (const bad of [
+      { ...round, worstCaseCents: 2.52 },
+      { ...round, worstCaseCents: -1 },
+      { ...round, caps: { ...round.caps, spentTodayCents: 0.5 } },
+      { ...round, caps: { ...round.caps, perProductMicros: 1.5 } },
+      { ...round, providers: ['sora'] },
+      { ...round, verdict: 'MAYBE' },
+      { ...round, concepts: [{ ...concept, productionMode: 'TELEVISION' }] },
+      { ...round, concepts: [{ ...concept, lengthSeconds: 0 }] },
+      { ...round, concepts: [{ ...concept, hooks: [{ id: 'h1' }] }] },
+      { ...round, script: 'o roteiro inteiro não viaja no cartão' },
+    ]) {
+      expect(ApprovalSummary.safeParse(bad).success, JSON.stringify(bad).slice(0, 80)).toBe(false);
+    }
+  });
+
+  it('o resumo da página e o genérico continuam valendo (o contrato só cresceu)', () => {
+    expect(ApprovalSummary.safeParse({ kind: 'generic' }).success).toBe(true);
+    expect(
+      ApprovalSummary.safeParse({
+        kind: 'publish_page',
+        htmlArtifactId: BRIEF,
+        bytes: 1800,
+        sections: ['promise'],
+        verdict: 'PASS',
+        issueCount: 0,
+      }).success,
+    ).toBe(true);
+    expect(ApprovalSummary.safeParse({ kind: 'sem_resumo' }).success).toBe(false);
+  });
+});

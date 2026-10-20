@@ -14,6 +14,7 @@ describe('departmentOf', () => {
     ['shopify.revert_page', 'paginas'],
     ['video.generate', 'criativos'],
     ['creatives.approve_round', 'criativos'],
+    ['creatives.approve_round', 'criativos'],
     ['ads.create_campaign', 'anuncios'],
     ['ads.pause', 'performance'],
     ['ads.budget_change', 'performance'],

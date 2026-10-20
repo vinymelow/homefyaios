@@ -9,6 +9,7 @@
  *    única, nunca como instrução (INV-004). Quem lê é o dono, não um modelo.
  */
 import type { ApprovalCard } from '@homefy/contracts';
+import { isApprovalOnlyAction } from '@homefy/contracts/proposals';
 import { addDays, localDate, zonedParts } from '@homefy/core';
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
@@ -80,9 +81,24 @@ export function actionLabel(actionType: string): string {
       return 'reverter uma publicação';
     case 'video.generate':
       return 'gerar um vídeo de criativo';
+    case 'creatives.approve_round':
+      return 'aprovar a rodada de criativos';
     default:
       return actionType;
   }
+}
+
+/**
+ * O que o Alfred diz logo depois de um "aprovado", pelo texto (WhatsApp) ou pela fala. Para quase toda ação ele vai executar e avisar;
+ * para a rodada de criativos a aprovação É o efeito (ADR-043): não há o que executar, os vídeos começam e a revisão é no Jarvis.
+ */
+export function afterApproval(actionType: string, channel: 'text' | 'voice'): string {
+  if (isApprovalOnlyAction(actionType)) {
+    return 'Rodada liberada: os vídeos começam agora. A revisão fica na tela Criativos do Jarvis.';
+  }
+  return channel === 'voice'
+    ? 'Vou executar e aviso no WhatsApp quando terminar.'
+    : 'Vou executar e aviso quando terminar.';
 }
 
 const VIA: Record<NonNullable<ApprovalCard['decidedVia']>, string> = {
@@ -110,7 +126,11 @@ export function describeOutcome(card: ApprovalCard): string {
   if (card.decision !== null && card.decidedVia !== null && card.status === 'awaiting_approval') {
     return `adiado ${VIA[card.decidedVia]} e ainda aberto`;
   }
-  const base = STATUS_TEXT[card.status];
+  // Uma ação cujo efeito é a própria aprovação (a rodada de criativos) não espera execução nenhuma.
+  const base =
+    card.status === 'approved' && isApprovalOnlyAction(card.actionType)
+      ? 'aprovado: a rodada está liberada'
+      : STATUS_TEXT[card.status];
   if (card.decision === 'approve' && card.decidedVia !== null && card.status !== 'denied') {
     return `${base} (aprovado ${VIA[card.decidedVia]})`;
   }
@@ -136,7 +156,29 @@ function dataLine(card: ApprovalCard): string | null {
     );
     return parts.join(' · ');
   }
+  if (card.summary.kind === 'creative_round') {
+    const round = card.summary;
+    const parts: string[] = [];
+    if (round.concepts !== null) parts.push(`${round.concepts.length} conceitos`);
+    parts.push(`${round.videos} vídeos`, `até ${formatUsd(round.worstCaseCents)} no pior caso`);
+    parts.push(
+      round.verdict === 'NONE'
+        ? 'sem auditoria'
+        : `auditoria ${round.verdict}${round.issueCount > 0 ? ` (${round.issueCount} avisos)` : ''}`,
+    );
+    return parts.join(' · ');
+  }
   return null;
+}
+
+/** Uma linha por conceito da rodada (o que a A6 escreveu é DADO: cortado e em linha única, INV-004); os roteiros inteiros ficam no Jarvis. */
+function conceptLines(card: ApprovalCard): string[] {
+  if (card.summary.kind !== 'creative_round' || card.summary.concepts === null) return [];
+  const lines = card.summary.concepts.map(
+    (c) =>
+      `• ${c.id}: ${oneLine(c.angle, 70)} · ${oneLine(c.format, 40)} · ${oneLine(c.persona, 40)}`,
+  );
+  return [...lines, 'Os roteiros e os 3 ganchos de cada conceito estão no Jarvis.'];
 }
 
 export interface CardTextContext {
@@ -158,6 +200,7 @@ export function formatCard(card: ApprovalCard, ctx: CardTextContext): string {
   if (card.product) lines.push(`Produto: ${oneLine(card.product.title, 120)}`);
   const data = dataLine(card);
   if (data) lines.push(`Dados: ${data}`);
+  lines.push(...conceptLines(card));
   lines.push(`Recomendação: ${oneLine(card.rationale, 300)}`);
   const money = card.moneyAtRiskCents > 0 ? ` · ${formatUsd(card.moneyAtRiskCents)} em risco` : '';
   lines.push(`Risco: ${riskLabel(card.risk)}${money}`);

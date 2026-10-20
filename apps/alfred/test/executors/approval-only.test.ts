@@ -1,0 +1,30 @@
+/**
+ * Quem cumpre cada tipo de ação (ADR-043; INV-002, INV-003): o contrato de propostas diz se a ação tem executor (`executor`) ou se a
+ * própria aprovação é o efeito (`approval`). Os dois lados precisam bater, senão uma ação nasce sem ninguém que a cumpra, ou um
+ * executor pega o que não é dele.
+ */
+import {
+  APPROVAL_ONLY_ACTIONS,
+  PROPOSAL_ACTION_TYPES,
+  PROPOSAL_CONTRACTS,
+} from '@homefy/contracts/proposals';
+import { describe, expect, it } from 'vitest';
+import { X1_ACTIONS } from '../../src/executors/x1';
+import { ACTION_VIDEO } from '../../src/policy/video-facts';
+
+describe('quem cumpre cada ação', () => {
+  it('toda ação com `execution: executor` tem um executor (X1 ou X5), e nenhuma outra tem', () => {
+    for (const action of PROPOSAL_ACTION_TYPES) {
+      const hasExecutor = X1_ACTIONS.includes(action) || action === ACTION_VIDEO;
+      expect(hasExecutor, action).toBe(PROPOSAL_CONTRACTS[action].execution === 'executor');
+    }
+  });
+
+  it('a rodada de criativos é a única ação cumprida pela aprovação: nenhum executor a pega e nenhum rollback a espera', () => {
+    expect(APPROVAL_ONLY_ACTIONS).toEqual(['creatives.approve_round']);
+    for (const action of APPROVAL_ONLY_ACTIONS) {
+      expect(X1_ACTIONS).not.toContain(action);
+      expect(action).not.toBe(ACTION_VIDEO);
+    }
+  });
+});

@@ -521,6 +521,25 @@ steps:
     });
   });
 
+  it('o motor que espera uma proposta diz como ela acabou: negada, rejeitada ou vencida usam o motivo de proposta, com a frase do motor (ADR-043)', () => {
+    for (const [failure, reason] of [
+      ['denied', 'proposal_denied'],
+      ['rejected', 'proposal_rejected'],
+      ['expired', 'proposal_expired'],
+    ] as const) {
+      const d = finishOf(
+        go(timeline(['produce', 'failed', { failure, message: 'Nenhum vídeo foi gerado.' }])),
+      );
+      expect(d, failure).toMatchObject({
+        reason,
+        detail: 'Nenhum vídeo foi gerado.',
+        terminal: { key: 'block' },
+      });
+      // o texto do dono é o de qualquer proposta, mais a frase do motor
+      expect(describeBlock(reason, d.detail)).toMatch(/Nenhum vídeo foi gerado\.$/);
+    }
+  });
+
   it('o teto de custo e as entradas valem para o motor como para qualquer passo', () => {
     const unmet = relaunchLast(
       engines,

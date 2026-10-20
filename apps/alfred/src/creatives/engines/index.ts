@@ -5,6 +5,7 @@
 import type { StepEngine } from '../../orchestrator/engines';
 import type { CreativesConfig } from '../config';
 import type { VideoProviderCatalog } from '../video-providers';
+import { createApproveRoundEngine } from './approve-round';
 import { createProduceEngine } from './produce';
 import { createReviewEngine } from './review';
 
@@ -14,5 +15,9 @@ export interface CreativeEnginesOptions {
 }
 
 export function createCreativeEngines(options: CreativeEnginesOptions): StepEngine[] {
-  return [createProduceEngine(options), createReviewEngine({ config: options.config })];
+  return [
+    createApproveRoundEngine(options),
+    createProduceEngine(options),
+    createReviewEngine({ config: options.config }),
+  ];
 }

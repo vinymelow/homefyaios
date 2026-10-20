@@ -13,7 +13,15 @@
  * Nenhum processo com LLM decide, avalia ou aprova (INV-001, ADR-033).
  */
 import type { EventPayload } from '@homefy/contracts';
-import { ConflictError, ForbiddenError, InvariantError, NotFoundError, uuidv7 } from '@homefy/core';
+import { APPROVAL_ONLY_ACTIONS } from '@homefy/contracts/proposals';
+import {
+  ConflictError,
+  DEFAULT_OPERATOR_TZ,
+  ForbiddenError,
+  InvariantError,
+  NotFoundError,
+  uuidv7,
+} from '@homefy/core';
 import { withTransaction, type Pool, type PoolClient, type Queryable } from '@homefy/db';
 import {
   evaluate,
@@ -134,6 +142,16 @@ export class PolicyEngine {
   /** Valor em risco acima do qual aprovar exige a confirmação forte. */
   get strongAboveCents(): number {
     return this.#strongAbove;
+  }
+
+  /** O fuso do dono: "o dia" dos números que o cartão mostra (o gasto de hoje). */
+  get ownerTimeZone(): string {
+    return this.#ownerTimeZone ?? DEFAULT_OPERATOR_TZ;
+  }
+
+  /** O instante agora, no relógio do motor (os testes o fixam). */
+  now(): Date {
+    return this.#clock();
   }
 
   /** Quantos adiamentos a regra permite (e o padrão quando a decisão não veio de uma regra). */
@@ -467,7 +485,8 @@ export class PolicyEngine {
   /**
    * Vence as propostas que esperam o dono (`awaiting_approval`) ou a execução (`approved`) além do prazo: viram `expired` e
    * NADA acontece (§9.4, INV-011). Cada uma leva um `approval.expired`, que acorda o orquestrador. Idempotente e seguro com
-   * várias instâncias (`SKIP LOCKED`). Devolve quantas venceram.
+   * várias instâncias (`SKIP LOCKED`). Devolve quantas venceram. Uma proposta `approved` cujo efeito é a própria aprovação
+   * (`execution: 'approval'`, ADR-043) não espera execução nenhuma: não vence, senão o cartão decidido viraria "venceu sem resposta".
    */
   async expireDue(limit = 50): Promise<number> {
     return withTransaction(this.#pool, async (tx) => {
@@ -479,11 +498,13 @@ export class PolicyEngine {
       }>(
         `SELECT p.id, p.run_id, a.id AS approval_id, a.short_code
            FROM proposals p JOIN approvals a ON a.proposal_id = p.id
-          WHERE p.status IN ('awaiting_approval', 'approved') AND p.expires_at <= now()
+          WHERE (p.status = 'awaiting_approval'
+                 OR (p.status = 'approved' AND NOT (p.action_type = ANY($2::text[]))))
+            AND p.expires_at <= now()
           ORDER BY p.expires_at
           LIMIT $1
             FOR UPDATE OF p SKIP LOCKED`,
-        [limit],
+        [limit, [...APPROVAL_ONLY_ACTIONS]],
       );
       for (const r of rows) {
         await tx.query(`UPDATE proposals SET status = 'expired' WHERE id = $1`, [r.id]);

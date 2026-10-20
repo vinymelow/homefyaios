@@ -17,7 +17,7 @@ import { getKillswitch, raiseKillswitch, type PoolClient } from '@homefy/db';
 import { getApprovalCard } from '../policy/cards';
 import type { PolicyEngine } from '../policy/engine';
 import { submitProduct } from '../products/submit';
-import { formatCard, formatUsd, formatWhen, HELP_TEXT, oneLine } from './format';
+import { afterApproval, formatCard, formatUsd, formatWhen, HELP_TEXT, oneLine } from './format';
 import type { ChannelLimits } from './limits';
 import { buildCostsText, buildStatusText, killswitchLabel } from './summaries';
 
@@ -155,7 +155,7 @@ async function decideCard(
     case 'approved':
       return {
         ...base,
-        reply: `Aprovado ${tag}. Vou executar e aviso quando terminar.`,
+        reply: `Aprovado ${tag}. ${afterApproval(card.actionType, 'text')}`,
         note: `approved:${code}`,
       };
     case 'rejected':
