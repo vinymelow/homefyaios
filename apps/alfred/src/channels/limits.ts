@@ -1,7 +1,9 @@
 /**
- * Os números dos canais com o dono (ADR-039 pontos 6 e 9; RECONCILIATION G-79, G-93): a cota de cartões por dia, o horário
- * silencioso e o teto de custo de IA vêm de `knowledge/ops/limits.yaml`; as janelas do briefing, de `knowledge/ops/channels.yaml`
- * (um arquivo que nenhum agente cita: mexer em `limits.yaml` obriga a reavaliar os agentes que o citam, G-31). Parâmetro vive em
+ * Os números dos canais com o dono (ADR-039 pontos 6 e 9; RECONCILIATION G-79, G-93; D-12, T-411): a cota de cartões por dia, o
+ * horário silencioso e o teto de custo de IA vêm de `knowledge/ops/limits.yaml`; os briefings e as janelas dos cartões, de
+ * `knowledge/ops/channels.yaml` (um arquivo que nenhum agente cita: mexer em `limits.yaml` obriga a reavaliar os agentes que o citam,
+ * G-31). Os briefings e as janelas dos cartões são listas DIFERENTES: o da manhã só informa (D-12), e o cartão que pede decisão
+ * só vai nas janelas dos cartões. Parâmetro vive em
  * configuração, nunca fixo no código; arquivo inválido derruba o boot com a lista completa (como a política): um horário
  * silencioso errado acordaria o dono de madrugada.
  *
@@ -14,6 +16,15 @@ import { parseHm } from '@homefy/core';
 import { parse } from 'yaml';
 import { z } from 'zod';
 import { knowledgePath } from '../lib/resources';
+
+/** O horário `hm` cai na janela `from` a `to` do relógio do dono (que pode cruzar a meia-noite; `from` vale, `to` não)? */
+function isInsideHm(hm: string, from: string, to: string): boolean {
+  const at = parseHm(hm);
+  const start = parseHm(from);
+  const end = parseHm(to);
+  if (start === end) return false; // janela vazia: o carregador já a recusa por outro motivo
+  return start < end ? at >= start && at < end : at >= start || at < end;
+}
 
 export class ChannelLimitsError extends Error {
   readonly problems: string[];
@@ -45,6 +56,7 @@ const LimitsFile = z.object({
 
 const ChannelsFile = z.object({
   briefing_times_owner: z.array(Hm).min(1).max(6),
+  card_windows_owner: z.array(Hm).min(1).max(6),
 });
 
 export interface ChannelLimits {
@@ -53,8 +65,10 @@ export interface ChannelLimits {
   cardsPerDayMax: number;
   /** Só o crítico fala dentro dela (a janela pode cruzar a meia-noite). */
   quietHours: { from: string; to: string };
-  /** `HH:MM` no fuso do dono, em ordem e sem repetição: os briefings e as janelas de envio dos cartões normais. */
+  /** `HH:MM` no fuso do dono, em ordem e sem repetição: os briefings (o da manhã só informa, D-12). */
   briefingTimes: readonly string[];
+  /** `HH:MM` no fuso do dono, em ordem e sem repetição: as únicas janelas em que o cartão normal, que pede decisão, vai ao WhatsApp (D-12). */
+  cardWindows: readonly string[];
   /** O teto diário de custo de IA e vídeo, em centavos de USD (`null`: ainda não definido pelo dono). */
   aiDailyCapCents: number | null;
 }
@@ -62,7 +76,7 @@ export interface ChannelLimits {
 export interface ChannelLimitsFiles {
   /** `knowledge/ops/limits.yaml`: a cota, o silêncio, o fuso e o teto de custo. */
   limits: string;
-  /** `knowledge/ops/channels.yaml`: as janelas do briefing. */
+  /** `knowledge/ops/channels.yaml`: os briefings e as janelas dos cartões. */
   channels: string;
 }
 
@@ -108,17 +122,28 @@ export function loadChannelLimits(
       );
     }
   }
+  // Uma janela de cartão dentro do silêncio nunca serviria (o planejador a pularia sempre): é erro de arquivo, dito de uma vez.
+  if (limits !== undefined && channels !== undefined) {
+    const { from, to } = limits.autonomy.quiet_hours_owner;
+    for (const window of channels.card_windows_owner) {
+      if (isInsideHm(window, from, to)) {
+        problems.push(
+          `card_windows_owner: ${window} cai dentro do horário silencioso (${from} a ${to}); o cartão nunca sairia nessa janela`,
+        );
+      }
+    }
+  }
   if (problems.length > 0 || limits === undefined || channels === undefined) {
     throw new ChannelLimitsError(problems);
   }
-  const briefingTimes = [...new Set(channels.briefing_times_owner)].sort(
-    (a, b) => parseHm(a) - parseHm(b),
-  );
+  const sorted = (times: readonly string[]): string[] =>
+    [...new Set(times)].sort((a, b) => parseHm(a) - parseHm(b));
   return Object.freeze({
     ownerTimeZone,
     cardsPerDayMax: limits.autonomy.cards_per_day_max,
     quietHours: Object.freeze({ ...limits.autonomy.quiet_hours_owner }),
-    briefingTimes: Object.freeze(briefingTimes),
+    briefingTimes: Object.freeze(sorted(channels.briefing_times_owner)),
+    cardWindows: Object.freeze(sorted(channels.card_windows_owner)),
     aiDailyCapCents: limits.ai_costs?.daily_cap_cents ?? null,
   });
 }

@@ -3,7 +3,7 @@
  * políticas abrindo e recebendo os cartões, a fila real (pg-boss) e o papel `api_rw`. O relógio é fixo (14:00 em Lisboa, 16/10/2026);
  * nada espera de verdade e nada fala com a Evolution — o aviso fica `queued` na caixa de saída, para o X3.
  *
- *   T-405   cartão crítico sai na hora; o normal, na janela do briefing, dentro da cota, fora do silêncio; o que não coube fica só no Jarvis;
+ *   T-405   cartão crítico sai na hora; o normal, numa janela dos cartões, dentro da cota, fora do silêncio; o que não coube fica só no Jarvis;
  *   T-406   decidir em outro canal, vencer, o resultado da ação e o kill switch viram aviso — sem gastar a cota;
  *   INV-011 o que não coube fica só no Jarvis, e sem resposta no prazo nada acontece (o prazo é o do cartão);
  *   INV-003 cada aviso tem UMA `dedupe_key`: o mesmo evento tratado duas vezes não manda dois avisos;
@@ -36,6 +36,7 @@ const LIMITS: ChannelLimits = {
   cardsPerDayMax: 5,
   quietHours: { from: '23:00', to: '08:00' },
   briefingTimes: ['08:30', '20:00'],
+  cardWindows: ['18:30', '20:00'],
   aiDailyCapCents: 4000,
 };
 
@@ -248,20 +249,20 @@ describe('o cartão que abriu (T-405, G-78, G-79)', () => {
     expect(await x3Jobs()).toBe(1);
   });
 
-  it('o normal com `push: whatsapp` espera a janela do briefing: 14:00 → 20:00 de Lisboa, com o job adiado', async () => {
+  it('o normal com `push: whatsapp` espera a primeira janela dos cartões: 14:00 → 18:30 de Lisboa (D-12), com o job adiado', async () => {
     const card = await openCard({ hours: 24 });
     const outcome = await handleOutboundEvent(deps, await requested(card));
 
     expect(outcome).toBe('card:at:window');
     const [message] = await messagesFor(`card:${card.approvalId}`);
     expect(message).toMatchObject({ severity: 'normal', status: 'queued' });
-    expect(message?.send_after?.toISOString()).toBe('2026-10-16T19:00:00.000Z');
+    expect(message?.send_after?.toISOString()).toBe('2026-10-16T17:30:00.000Z');
     const [job] = await rows<{ start_after: Date }>(
       `SELECT start_after FROM pgboss.job WHERE name = 'executor.x3' AND data ->> 'messageId' = $1`,
       [message?.id],
     );
-    // o job só acorda daqui a ~6 h (20:00 − 14:00); o relógio do banco é o de verdade, não o fixo do planejador
-    expect(job?.start_after.getTime()).toBeGreaterThan(Date.now() + 5 * 3_600_000);
+    // o job só acorda daqui a ~4,5 h (18:30 − 14:00); o relógio do banco é o de verdade, não o fixo do planejador
+    expect(job?.start_after.getTime()).toBeGreaterThan(Date.now() + 4 * 3_600_000);
   });
 
   it('sem `push: whatsapp` o cartão normal fica só no Jarvis: nenhuma mensagem, nenhum job', async () => {
@@ -350,7 +351,7 @@ describe('a cota de cartões por dia (5, no relógio do dono)', () => {
     const long = await openCard({ hours: 48 });
     expect(await handleOutboundEvent(deps, await requested(long))).toBe('card:at:window');
     const [message] = await messagesFor(`card:${long.approvalId}`);
-    expect(message?.send_after?.toISOString()).toBe('2026-10-17T07:30:00.000Z'); // 08:30 de amanhã em Lisboa
+    expect(message?.send_after?.toISOString()).toBe('2026-10-17T17:30:00.000Z'); // 18:30 de amanhã em Lisboa
   });
 
   it('o crítico não gasta a cota e não é barrado por ela', async () => {

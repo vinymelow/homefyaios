@@ -117,7 +117,7 @@ export interface VoiceToolsDeps {
   /** Pool do papel `api_rw`. */
   pool: Pool;
   engine: PolicyEngine;
-  limits: Pick<ChannelLimits, 'ownerTimeZone' | 'aiDailyCapCents'>;
+  limits: Pick<ChannelLimits, 'ownerTimeZone' | 'aiDailyCapCents' | 'cardWindows'>;
   /** Quanto tempo a fase 2 do `decide` espera a fala do dono (`VOICE_CONFIRM_SECONDS`). */
   confirmSeconds: number;
   /** Quanto "adiar" empurra o prazo (`APPROVAL_DEFER_HOURS`), para o texto. */

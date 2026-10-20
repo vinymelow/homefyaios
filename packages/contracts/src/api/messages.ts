@@ -43,7 +43,7 @@ export const MessageView = z.strictObject({
   /** Entrada: o que o analisador entendeu (`decide_card`, `status`...); `null` se foi texto livre. */
   command: z.string().nullable(),
   createdAt: IsoDateTime,
-  /** Saída na fila: quando está programada para sair (a janela do briefing); `null` se sai agora ou já saiu. */
+  /** Saída na fila: quando está programada para sair (a janela dos cartões); `null` se sai agora ou já saiu. */
   scheduledFor: IsoDateTime.nullable(),
   sentAt: IsoDateTime.nullable(),
   handledAt: IsoDateTime.nullable(),

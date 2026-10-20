@@ -535,7 +535,11 @@ describe('decide: duas fases, com a prova de fala que não passa pelo modelo (G-
     const deps = {
       pool: t.pool,
       engine: new PolicyEngine({ pool: t.pool, config: loadPolicyConfig() }),
-      limits: { ownerTimeZone: 'Europe/Lisbon', aiDailyCapCents: null },
+      limits: {
+        ownerTimeZone: 'Europe/Lisbon',
+        aiDailyCapCents: null,
+        cardWindows: ['18:30', '20:00'],
+      },
       confirmSeconds: 1,
       deferHours: 4,
     };

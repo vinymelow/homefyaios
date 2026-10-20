@@ -106,7 +106,7 @@ export class X3Sender {
       const row = rows[0];
       if (!row || row.status !== 'queued')
         return { claimed: false, result: { outcome: 'skipped' } };
-      // O cartão que o dono já decidiu (no Jarvis, por voz) ou que venceu enquanto esperava a janela do briefing não vai mais.
+      // O cartão que o dono já decidiu (no Jarvis, por voz) ou que venceu enquanto esperava a janela dos cartões não vai mais.
       if (
         row.kind === 'card' &&
         row.proposal_status !== null &&

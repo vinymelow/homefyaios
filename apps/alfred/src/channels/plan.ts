@@ -3,8 +3,8 @@
  * dia, e devolve a decisão; o planejador (`planner.ts`) só consulta o banco e grava. Assim o tempo é testado sem esperar nada.
  *
  *  - CRÍTICO (cartão de risco alto) sai na hora e ignora a cota e o horário silencioso;
- *  - o cartão normal só vai se a regra pediu `push: whatsapp`, e vai na janela do briefing (08:30 e 20:00 no fuso do dono), dentro
- *    da cota do dia (do relógio do dono) e fora do horário silencioso;
+ *  - o cartão normal só vai se a regra pediu `push: whatsapp`, e vai numa janela dos cartões (18:30 e 20:00 no fuso do dono, D-12: o
+ *    briefing da manhã só informa e não é janela), dentro da cota do dia (do relógio do dono) e fora do horário silencioso;
  *  - o cartão que vence antes da próxima janela sai `expiryLeadMinutes` antes de vencer, se couber na cota e fora do silêncio;
  *  - o que não coube fica SÓ no Jarvis (e entra no briefing seguinte como linha curta). Sem resposta no prazo, a ação não acontece
  *    (INV-011): ficar só no Jarvis nunca faz nada acontecer.
@@ -43,7 +43,7 @@ export interface CardPlanInput {
   critical: boolean;
   /** A regra pediu `push: whatsapp` (`approval.requested.channels` inclui `whatsapp`). */
   wantsWhatsapp: boolean;
-  limits: Pick<ChannelLimits, 'ownerTimeZone' | 'cardsPerDayMax' | 'quietHours' | 'briefingTimes'>;
+  limits: Pick<ChannelLimits, 'ownerTimeZone' | 'cardsPerDayMax' | 'quietHours' | 'cardWindows'>;
   /** Quanto antes do prazo o cartão de prazo curto sai, em minutos (`CHANNELS_EXPIRY_LEAD_MINUTES`). */
   expiryLeadMinutes: number;
   /** Cartões NORMAIS já programados ou enviados para um dia do relógio do dono (`YYYY-MM-DD`). */
@@ -62,7 +62,7 @@ interface Candidate {
   reason: 'window' | 'expiry_lead';
 }
 
-/** Os momentos possíveis, do mais cedo ao mais tarde: as janelas do briefing que dão tempo, e por fim "antes de vencer". */
+/** Os momentos possíveis, do mais cedo ao mais tarde: as janelas dos cartões que dão tempo, e por fim "antes de vencer". */
 function candidatesOf(input: CardPlanInput): Candidate[] {
   const { now, expiresAt, limits } = input;
   const tz = limits.ownerTimeZone;
@@ -75,7 +75,7 @@ function candidatesOf(input: CardPlanInput): Candidate[] {
     const day = addDays(today, offset);
     if (day > lastDay) break;
     const parts = parseLocalDate(day);
-    for (const hm of limits.briefingTimes) {
+    for (const hm of limits.cardWindows) {
       const minutes = parseHm(hm);
       const at = localToUtc({ ...parts, hour: Math.floor(minutes / 60), minute: minutes % 60 }, tz);
       if (at.getTime() >= now.getTime() - IMMEDIATE_MS && at.getTime() <= last.getTime()) {

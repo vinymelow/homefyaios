@@ -34,6 +34,7 @@ const LIMITS: ChannelLimits = {
   cardsPerDayMax: 5,
   quietHours: { from: '23:00', to: '08:00' },
   briefingTimes: ['08:30', '20:00'],
+  cardWindows: ['18:30', '20:00'],
   aiDailyCapCents: 4000,
 };
 

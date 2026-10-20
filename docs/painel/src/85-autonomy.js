@@ -118,6 +118,7 @@ function renderAutonomy(root, cards) {
             h('div', null, h('dt', null, 'Dado velho'), h('dd', null, 'mais de ' + P.test.staleHours + ' h sem leitura não libera escala')),
             h('div', null, h('dt', null, 'Regras de teste'), h('dd', null, 'Em uso: ' + P.test.presets[P.test.activePreset].label + ' ', decisionChip('D-18'))),
             h('div', null, h('dt', null, 'Cartões por dia'), h('dd', null, 'no máximo ' + ((DATA.limits.autonomy || {}).cards_per_day_max || '—'))),
+            h('div', null, h('dt', null, 'Janelas dos cartões'), h('dd', null, ((DATA.channels || {}).card_windows_owner || []).join(' e ') + ' (Lisboa); o briefing das ' + (((DATA.channels || {}).briefing_times_owner || [])[0] || '—') + ' só informa ', decisionChip('D-12'))),
             h('div', null, h('dt', null, 'Silêncio'), h('dd', null, (quiet.from || '—') + ' às ' + (quiet.to || '—') + ' (Lisboa), só cartões críticos ', decisionChip('D-12'))))))),
     ),
   ]);

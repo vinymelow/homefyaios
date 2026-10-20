@@ -220,7 +220,7 @@ describe('o envio', () => {
 });
 
 describe('a hora de enviar', () => {
-  it('antes do `send_after` não envia (a janela do briefing); na hora, envia', async () => {
+  it('antes do `send_after` não envia (a janela dos cartões); na hora, envia', async () => {
     const id = await outbox({ sendAfter: new Date(Date.now() + 3_600_000) });
     expect((await sender.send(id)).outcome).toBe('not_due');
     expect(fake.sent).toHaveLength(0);

@@ -41,6 +41,7 @@ const LIMITS: ChannelLimits = {
   cardsPerDayMax: 5,
   quietHours: { from: '23:00', to: '08:00' },
   briefingTimes: ['08:30', '20:00'],
+  cardWindows: ['18:30', '20:00'],
   aiDailyCapCents: 4000,
 };
 
@@ -67,6 +68,7 @@ function data(over: Partial<BriefingData> = {}): BriefingData {
     running: { count: 0, products: [] },
     costMicros: { today: 1_234_567, yesterday: 800_000 },
     capCents: 4000,
+    cardWindows: ['18:30', '20:00'],
     ...over,
   };
 }
@@ -90,6 +92,7 @@ describe('o texto (função pura dos dados, no formato do Manual §5.1)', () => 
   it('com tudo: no máximo cinco marcadores, na ordem do Manual, e a última linha com os cartões do mais antigo ao mais novo', () => {
     const text = renderBriefing(
       data({
+        kind: 'evening',
         killswitchLevel: 1,
         cards: [
           {
@@ -145,6 +148,56 @@ describe('o texto (função pura dos dados, no formato do Manual §5.1)', () => 
     );
   });
 
+  describe('o briefing da manhã só informa (D-12, T-411)', () => {
+    const cards = [
+      {
+        code: 214,
+        action: 'shopify.publish_page',
+        product: 'Escorredor',
+        expiresAt: new Date('2026-10-16T17:00:00Z'),
+        requestedAt: new Date('2026-10-16T10:00:00Z'),
+        onWhatsapp: false,
+      },
+      {
+        code: 216,
+        action: 'shopify.publish_page',
+        product: 'Rack',
+        expiresAt: new Date('2026-10-17T09:00:00Z'),
+        requestedAt: new Date('2026-10-16T12:00:00Z'),
+        onWhatsapp: false,
+      },
+    ];
+
+    it('lista o que espera e diz a partir de quando os cartões chegam, sem pedir decisão nem ensinar o comando', () => {
+      const text = renderBriefing(data({ kind: 'morning', cards }));
+      expect(text).toContain(
+        '• Esperando você à noite: 2 cartões abertos; os cartões chegam a partir das 18:30. #214 publicar a página do produto · Escorredor (vence hoje às 18:00); #216 publicar a página do produto · Rack (vence amanhã às 10:00)',
+      );
+      expect(text).not.toContain('Precisa de você: 2');
+      expect(text).not.toContain('escreva CARTAO');
+      // a última linha continua informando quantos esperam e há quanto tempo
+      expect(text.split('\n').at(-1)).toBe(
+        'Cartões abertos: #214, #216 (o mais antigo espera há 3 h).',
+      );
+    });
+
+    it('sem cartão nenhum, a manhã diz o de sempre; sem janela configurada, não inventa um horário', () => {
+      expect(renderBriefing(data({ kind: 'morning' }))).toContain(
+        '• Precisa de você: nada pendente.',
+      );
+      const semJanela = renderBriefing(data({ kind: 'morning', cards, cardWindows: [] }));
+      expect(semJanela).toContain('• Esperando você à noite: 2 cartões abertos. #214');
+      expect(semJanela).not.toContain('chegam a partir');
+    });
+
+    it('a noite é o que pede: "Precisa de você" e o comando para o que ficou só no Jarvis', () => {
+      const text = renderBriefing(data({ kind: 'evening', cards }));
+      expect(text).toContain('• Precisa de você: 2 cartões abertos.');
+      expect(text).toContain('só no Jarvis, escreva CARTAO 214');
+      expect(text).not.toContain('Esperando você à noite');
+    });
+  });
+
   it('o que não existe não aparece: sem falha, sem melhora e sem execução, os marcadores somem', () => {
     const text = renderBriefing(data());
     expect(text).not.toContain('Deu errado');
@@ -168,7 +221,7 @@ describe('o texto (função pura dos dados, no formato do Manual §5.1)', () => 
       requestedAt: new Date(NOW.getTime() - (7 - i) * 3_600_000),
       onWhatsapp: true,
     }));
-    const text = renderBriefing(data({ cards }));
+    const text = renderBriefing(data({ kind: 'evening', cards }));
     expect(text).toContain('7 cartões abertos.');
     expect(text).toContain('e mais 4');
     expect(text.split('\n').at(-1)).toContain('#300, #301, #302, #303, #304, #305, #306');
@@ -183,7 +236,9 @@ describe('o texto (função pura dos dados, no formato do Manual §5.1)', () => 
       requestedAt: new Date(NOW.getTime() - 3_600_000),
       onWhatsapp: true,
     }));
-    const last = renderBriefing(data({ cards })).split('\n').at(-1) as string;
+    const last = renderBriefing(data({ kind: 'evening', cards }))
+      .split('\n')
+      .at(-1) as string;
     expect(last).toContain('#511 e mais 3');
     expect(last).not.toContain('#512');
   });
@@ -191,6 +246,7 @@ describe('o texto (função pura dos dados, no formato do Manual §5.1)', () => 
   it('o texto do produto, de agente, entra cortado e em uma linha (INV-004)', () => {
     const text = renderBriefing(
       data({
+        kind: 'evening',
         cards: [
           {
             code: 1,
@@ -218,6 +274,7 @@ describe('o texto (função pura dos dados, no formato do Manual §5.1)', () => 
     }));
     const text = renderBriefing(
       data({
+        kind: 'evening',
         cards,
         killswitchLevel: 2,
         failures: {

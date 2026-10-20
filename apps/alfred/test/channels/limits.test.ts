@@ -1,6 +1,7 @@
 /**
- * Os números dos canais (`knowledge/ops/limits.yaml` e `knowledge/ops/channels.yaml`; ADR-039 pontos 6 e 9; G-79, G-93): cota,
- * silêncio e janelas. Arquivo errado derruba o boot com a lista completa; o fuso do dono tem uma fonte só em tempo de execução.
+ * Os números dos canais (`knowledge/ops/limits.yaml` e `knowledge/ops/channels.yaml`; ADR-039 pontos 6 e 9; G-79, G-93; D-12, T-411):
+ * cota, silêncio, briefings e janelas dos cartões. Arquivo errado derruba o boot com a lista completa; o fuso do dono tem uma fonte
+ * só em tempo de execução.
  */
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,6 +25,7 @@ ai_costs:
 `;
 const GOOD_CHANNELS = `
 briefing_times_owner: ["20:00", "08:30", "20:00"]
+card_windows_owner: ["20:00", "18:30", "20:00"]
 `;
 
 function file(text: string): string {
@@ -53,30 +55,38 @@ const problemsOf = (
 };
 
 describe('o arquivo do repositório', () => {
-  it('os arquivos do repositório valem como estão: 5 cartões por dia, silêncio de 23:00 a 08:00 e briefings às 08:30 e 20:00 em Lisboa', () => {
+  it('os arquivos do repositório valem como estão: 5 cartões por dia, silêncio de 23:00 a 08:00, briefings às 08:30 e 20:00 e cartões a partir das 18:30 e às 20:00 em Lisboa (D-12)', () => {
     expect(loadChannelLimits('Europe/Lisbon')).toEqual({
       ownerTimeZone: 'Europe/Lisbon',
       cardsPerDayMax: 5,
       quietHours: { from: '23:00', to: '08:00' },
       briefingTimes: ['08:30', '20:00'],
+      cardWindows: ['18:30', '20:00'],
       aiDailyCapCents: 4000,
     });
+  });
+
+  it('o briefing da manhã só informa: nenhuma janela de cartão cai antes do meio-dia, e a manhã não é janela de cartão (D-12)', () => {
+    const { briefingTimes, cardWindows } = loadChannelLimits('Europe/Lisbon');
+    expect(briefingTimes).toContain('08:30');
+    expect(cardWindows).not.toContain('08:30');
+    for (const window of cardWindows) expect(window >= '12:00', window).toBe(true);
   });
 
   it('o resultado é imutável', () => {
     const limits = loadChannelLimits('Europe/Lisbon');
     expect(Object.isFrozen(limits)).toBe(true);
     expect(Object.isFrozen(limits.briefingTimes)).toBe(true);
+    expect(Object.isFrozen(limits.cardWindows)).toBe(true);
     expect(Object.isFrozen(limits.quietHours)).toBe(true);
   });
 });
 
 describe('leitura', () => {
-  it('os horários saem em ordem e sem repetição', () => {
-    expect(loadChannelLimits('Europe/Lisbon', filesOf(GOOD_LIMITS)).briefingTimes).toEqual([
-      '08:30',
-      '20:00',
-    ]);
+  it('os horários saem em ordem e sem repetição, e os briefings e as janelas dos cartões são listas diferentes', () => {
+    const limits = loadChannelLimits('Europe/Lisbon', filesOf(GOOD_LIMITS));
+    expect(limits.briefingTimes).toEqual(['08:30', '20:00']);
+    expect(limits.cardWindows).toEqual(['18:30', '20:00']);
   });
 
   it('o teto de IA pode estar por definir (TODO do dono): fica nulo', () => {
@@ -113,6 +123,7 @@ describe('o que derruba o boot, com a lista completa', () => {
     expect(problems.join('\n')).toContain('autonomy.cards_per_day_max');
     expect(problems.join('\n')).toContain('autonomy.quiet_hours_owner');
     expect(problems.join('\n')).toContain('briefing_times_owner');
+    expect(problems.join('\n')).toContain('card_windows_owner');
   });
 
   it('cota fora dos limites, hora inválida e lista de janelas vazia', () => {
@@ -132,6 +143,50 @@ describe('o que derruba o boot, com a lista completa', () => {
     expect(problemsOf(GOOD_LIMITS, 'Europe/Lisbon', 'outra_coisa: 1').join()).toContain(
       'briefing_times_owner',
     );
+  });
+
+  it('as janelas dos cartões são obrigatórias e válidas: sem elas nenhum cartão sairia (D-12)', () => {
+    const briefing = 'briefing_times_owner: ["08:30", "20:00"]';
+    expect(problemsOf(GOOD_LIMITS, 'Europe/Lisbon', briefing).join()).toContain(
+      'card_windows_owner',
+    );
+    expect(
+      problemsOf(GOOD_LIMITS, 'Europe/Lisbon', `${briefing}\ncard_windows_owner: []`).join(),
+    ).toContain('card_windows_owner');
+    expect(
+      problemsOf(GOOD_LIMITS, 'Europe/Lisbon', `${briefing}\ncard_windows_owner: ["6h"]`).join(),
+    ).toContain('HH:MM');
+  });
+
+  it('uma janela de cartão dentro do horário silencioso é recusada na hora, dizendo qual (o cartão nunca sairia nela)', () => {
+    const briefing = 'briefing_times_owner: ["08:30", "20:00"]';
+    const problems = problemsOf(
+      GOOD_LIMITS,
+      'Europe/Lisbon',
+      `${briefing}\ncard_windows_owner: ["18:30", "23:30", "07:00"]`,
+    );
+    expect(problems).toEqual([
+      expect.stringContaining('23:30 cai dentro do horário silencioso (23:00 a 08:00)'),
+      expect.stringContaining('07:00 cai dentro do horário silencioso (23:00 a 08:00)'),
+    ]);
+    // O limite: o silêncio começa às 23:00 (dentro) e termina às 08:00 (fora).
+    expect(
+      problemsOf(GOOD_LIMITS, 'Europe/Lisbon', `${briefing}\ncard_windows_owner: ["23:00"]`),
+    ).toEqual([expect.stringContaining('23:00 cai dentro')]);
+    expect(
+      problemsOf(GOOD_LIMITS, 'Europe/Lisbon', `${briefing}\ncard_windows_owner: ["08:00"]`),
+    ).toEqual([]);
+  });
+
+  it('o silêncio que não cruza a meia-noite também vale (13:00 a 15:00: a janela das 14:00 é recusada)', () => {
+    const limits = GOOD_LIMITS.replace(
+      '{ from: "23:00", to: "08:00" }',
+      '{ from: "13:00", to: "15:00" }',
+    );
+    const channels = `briefing_times_owner: ["08:30"]\ncard_windows_owner: ["14:00", "18:30"]`;
+    expect(problemsOf(limits, 'Europe/Lisbon', channels)).toEqual([
+      expect.stringContaining('14:00 cai dentro do horário silencioso (13:00 a 15:00)'),
+    ]);
   });
 
   it('janela silenciosa vazia (início = fim) é recusada: não ter silêncio é decisão escrita', () => {

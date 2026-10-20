@@ -6,7 +6,9 @@
  *
  * Formato: a linha do dia; no máximo cinco marcadores, nesta ordem (o que precisa do dono, o que deu errado, o que melhorou, o que
  * está rodando, o custo de IA de hoje contra o teto); e a última linha com os cartões abertos, do mais antigo ao mais novo. Os
- * cartões que ficaram fora do WhatsApp (cota, silêncio) entram aqui como uma linha curta: código, o quê e o prazo.
+ * cartões que ficaram fora do WhatsApp (cota, silêncio) entram aqui como uma linha curta: código, o quê e o prazo. O briefing da
+ * MANHÃ só informa (D-12, T-411): o dono está no expediente, então ele lista o que espera e diz quando os cartões chegam, sem pedir
+ * decisão nem ensinar comando; o da noite é o que pede.
  *
  * O `DailyScheduler` (no `alfred-scheduler`) só marca a hora e enfileira `channels.briefing`; quem compõe e grava na caixa de saída é
  * o `alfred-api`, na mesma transação do `briefing.sent`. Um briefing que chega atrasado demais (o scheduler caiu) é descartado:
@@ -85,6 +87,8 @@ export interface BriefingData {
   costMicros: { today: number; yesterday: number };
   /** O teto diário de custo de IA, em centavos (`null`: ainda não definido pelo dono). */
   capCents: number | null;
+  /** As janelas dos cartões (`HH:MM` no fuso do dono): o briefing da manhã diz a partir de quando os cartões chegam. */
+  cardWindows: readonly string[];
 }
 
 /** Lê o banco (só leitura, em sequência: quem chama pode estar numa transação, que é uma conexão só). */
@@ -93,7 +97,7 @@ export async function gatherBriefing(
   options: {
     kind: BriefingKind;
     now: Date;
-    limits: Pick<ChannelLimits, 'ownerTimeZone' | 'aiDailyCapCents'>;
+    limits: Pick<ChannelLimits, 'ownerTimeZone' | 'aiDailyCapCents' | 'cardWindows'>;
   },
 ): Promise<BriefingData> {
   const { now } = options;
@@ -202,6 +206,7 @@ export async function gatherBriefing(
     running: { count: runs.rows[0]?.n ?? 0, products: runProducts.rows.map((r) => r.title) },
     costMicros: { today: costToday.total, yesterday: costYesterday.total },
     capCents: options.limits.aiDailyCapCents,
+    cardWindows: options.limits.cardWindows,
   };
 }
 
@@ -221,9 +226,20 @@ export function renderBriefing(data: BriefingData): string {
     `${data.kind === 'morning' ? 'Bom dia' : 'Boa noite'}. Vendas e gasto de anúncios: sem dados ainda (chegam com a integração de anúncios).`,
   );
 
-  // 1. O que precisa do dono — os cartões fora do WhatsApp entram como linha curta (código, o quê, prazo).
+  // 1. O que precisa do dono — os cartões fora do WhatsApp entram como linha curta (código, o quê, prazo). De manhã o briefing só
+  // INFORMA (D-12): lista o que espera e diz a partir de quando os cartões chegam, sem pedir decisão nem ensinar o comando.
   if (data.cards.length === 0) {
     lines.push('• Precisa de você: nada pendente.');
+  } else if (data.kind === 'morning') {
+    const short = data.cards.map((c) => {
+      const what = `${actionLabel(c.action)}${c.product ? ` · ${oneLine(c.product, 30)}` : ''}`;
+      return `#${c.code} ${what} (vence ${formatWhen(c.expiresAt, tz, data.now)})`;
+    });
+    const first = data.cardWindows[0];
+    const arrive = first === undefined ? '' : `; os cartões chegam a partir das ${first}`;
+    lines.push(
+      `• Esperando você à noite: ${plural(data.cards.length, 'cartão aberto', 'cartões abertos')}${arrive}. ${listed(short)}`,
+    );
   } else {
     const short = data.cards.map((c) => {
       const what = `${actionLabel(c.action)}${c.product ? ` · ${oneLine(c.product, 30)}` : ''}`;

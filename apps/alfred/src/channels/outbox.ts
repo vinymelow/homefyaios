@@ -24,7 +24,7 @@ export interface OwnerMessage {
   dedupeKey: string;
   /** O cartão a que a mensagem se refere (citá-la responde esse cartão). */
   approvalId?: string | null;
-  /** Só sai depois deste instante (o planejador adia o cartão normal para a janela do briefing). */
+  /** Só sai depois deste instante (o planejador adia o cartão normal para a janela dos cartões). */
   sendAfter?: Date | null;
 }
 

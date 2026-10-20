@@ -100,6 +100,7 @@ describe('o texto falado', () => {
       running: { count: 0, products: [] },
       costMicros: { today: 1_240_000, yesterday: 0 },
       capCents: 4000,
+      cardWindows: ['18:30', '20:00'],
     };
     const calm = spokenStatus(base);
     expect(calm).toContain('Kill switch normal.');

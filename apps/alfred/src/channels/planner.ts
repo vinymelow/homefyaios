@@ -7,7 +7,7 @@
  * O evento só diz ONDE olhar: o planejador relê o cartão e o estado no banco. O mesmo evento tratado duas vezes não gera dois avisos.
  * O kill switch no nível 3 não congela este worker (G-82): o aviso do `PARAR` precisa chegar.
  *
- *  - `approval.requested`: o cartão vai agora, numa janela do briefing, antes de vencer, ou fica só no Jarvis (`plan.ts`);
+ *  - `approval.requested`: o cartão vai agora, numa janela dos cartões, antes de vencer, ou fica só no Jarvis (`plan.ts`);
  *  - `approval.decided`: decidido em OUTRO canal, o cartão que o WhatsApp mostrou recebe "Decidido no Jarvis: aprovado" (paridade);
  *  - `approval.expired`: o cartão que o WhatsApp mostrou recebe "Venceu: nada foi feito";
  *  - `action.*`: "Pronto", "Falhou" ou "Revertido" (a falha sempre; o resto só se o dono acompanhava pelo WhatsApp);

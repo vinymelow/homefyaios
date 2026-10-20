@@ -49,6 +49,7 @@ def main() -> None:
     limits_path = REPO / 'knowledge/ops/limits.yaml'
     limits = yaml.safe_load(limits_path.read_text())
     calendar = yaml.safe_load((REPO / 'knowledge/calendar/2026-q4.yaml').read_text())
+    channels = yaml.safe_load((REPO / 'knowledge/ops/channels.yaml').read_text())
 
     comp_by_id = {}
     for c in components:
@@ -83,6 +84,7 @@ def main() -> None:
         'pipeline': pipeline,
         'demo': demo,
         'limits': limits,
+        'channels': channels,
         'extra': extra,
         'calendar': {'phases': calendar.get('phases', [])},
     }

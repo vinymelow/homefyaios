@@ -6,8 +6,8 @@
  *
  * O que o marco promete (T-410), na ordem em que o arquivo prova:
  *   - só o dono dá ordens: número estranho, grupo, encaminhada, áudio, mensagem velha, a própria Alfred e segredo errado não fazem nada;
- *   - dez decisões só por mensagem (aprovar, rejeitar e adiar, citando o cartão ou pelo código), com os cartões esperando a janela do
- *     briefing, saindo na janela, e as aprovadas executadas e avisadas pelo WhatsApp;
+ *   - dez decisões só por mensagem (aprovar, rejeitar e adiar, citando o cartão ou pelo código), com os cartões esperando a janela dos
+ *     cartões (18:30 e 20:00, D-12), saindo na janela, e as aprovadas executadas e avisadas pelo WhatsApp;
  *   - uma decisão no Jarvis aparece como decidida no WhatsApp, e a decidida no WhatsApp aparece no Jarvis ao vivo;
  *   - `PARAR` congela em menos de 10 s, a Alfred continua respondendo, `RETOMAR` não baixa e só o Jarvis, com a passkey, baixa;
  *   - a voz decide só com a fala do dono (e só sobe o kill switch), dentro do teto de minutos que o dono definiu;
@@ -379,7 +379,7 @@ test('dez decisões só por mensagem: os cartões esperam a janela, saem na jane
   const all = codes();
   expect(new Set(all).size).toBe(BATCH);
 
-  // O planejador programa cada cartão para uma janela do briefing (08:30 ou 20:00 no fuso do dono), no máximo cinco por dia; o que
+  // O planejador programa cada cartão para uma janela dos cartões (18:30 ou 20:00 no fuso do dono, D-12), no máximo cinco por dia; o que
   // não cabe na cota fica só no Jarvis. Ele termina o lote sem avisar: espera a contagem parar de mudar.
   const planned = await settled(async () => (await batchCardMessages(all)).length);
   expect(planned, 'cartões do lote com mensagem na caixa de saída').toBeGreaterThanOrEqual(5);
@@ -388,7 +388,7 @@ test('dez decisões só por mensagem: os cartões esperam a janela, saem na jane
     expect(message.status, `cartão #${message.approvalCode}`).toBe('queued');
     expect(
       message.sendAfter,
-      'o cartão saiu na hora: o teste caiu numa janela do briefing',
+      'o cartão saiu na hora: o teste caiu numa janela dos cartões',
     ).not.toBeNull();
     expect((message.sendAfter as Date).getTime()).toBeGreaterThan(Date.now());
   }
@@ -405,7 +405,7 @@ test('dez decisões só por mensagem: os cartões esperam a janela, saem na jane
   }
   for (const [day, count] of perDay) expect(count, `cartões em ${day}`).toBeLessThanOrEqual(5);
 
-  // A janela do briefing chega: os cartões programados saem pelo enviador (X3, no executor), todos para o mesmo número.
+  // A janela dos cartões chega: os cartões programados saem pelo enviador (X3, no executor), todos para o mesmo número.
   expect(await releaseDeferredCards(all)).toBe(queued.length);
   await expect
     .poll(async () => (await sentSince()).filter((m) => /DECISÃO #/.test(m.text)).length, {

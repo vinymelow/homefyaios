@@ -1,7 +1,15 @@
-# Homefy channels with the owner: runtime parameters of the Alfred (ADR-039, G-79, G-93).
+# Homefy channels with the owner: runtime parameters of the Alfred (ADR-039, G-79, G-93; D-12, T-411).
 # Read by alfred-api at boot. No agent reads this file, on purpose: knowledge/ops/limits.yaml is cited by agent prompts, and
 # changing a file an agent cites forces a new evaluation of that agent (G-31). The owner's quiet hours and daily card quota
-# stay in limits.yaml (autonomy.*); only the briefing windows are new, so they live here.
+# stay in limits.yaml (autonomy.*); only the briefing and card windows are new, so they live here.
 
-# Lisbon (TZ_OPERATOR). The morning and evening briefings, and the only windows when non-critical cards go to WhatsApp.
+# Lisbon (TZ_OPERATOR). The morning and evening briefings. The morning one (before 12:00) only INFORMS: it never carries a card that asks
+# for a decision, and says when the cards come. The evening one is also a card window (below).
 briefing_times_owner: ["08:30", "20:00"]
+
+# Lisbon (TZ_OPERATOR). The only moments when non-critical cards that ask for a decision go to WhatsApp (D-12, answered by the owner on
+# 2026-10-20: they work 9h to 18h in Portugal and have time to act after 18h). From 18:30, and in the 20:00 briefing; at most
+# autonomy.cards_per_day_max (5) a day, and never inside autonomy.quiet_hours_owner (23:00 to 08:00): a window that falls inside the quiet
+# hours is refused at boot. A card that expires before the next window still goes CHANNELS_EXPIRY_LEAD_MINUTES before it expires, if it
+# fits the quota and the quiet hours; otherwise it stays only in Jarvis.
+card_windows_owner: ["18:30", "20:00"]

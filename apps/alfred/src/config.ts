@@ -104,11 +104,11 @@ export interface ApiConfig {
 }
 
 /**
- * Parâmetros do planejador de avisos (ADR-039 ponto 6; G-79). A cota, o horário silencioso e as janelas do briefing são de
+ * Parâmetros do planejador de avisos (ADR-039 ponto 6; G-79). A cota, o horário silencioso, os briefings e as janelas dos cartões são de
  * `knowledge/ops/*.yaml` (`channels/limits.ts`); aqui ficam os que mudam por ambiente.
  */
 export interface ChannelsConfig {
-  /** Quanto antes do prazo um cartão de prazo curto sai fora da janela do briefing, em minutos. Padrão: 60 (0 a 720). */
+  /** Quanto antes do prazo um cartão de prazo curto sai fora da janela dos cartões, em minutos. Padrão: 60 (0 a 720). */
   expiryLeadMinutes: number;
   /** De quanto em quanto tempo a varredura de saúde dos canais olha, em segundos. Padrão: 60 (5 a 3600). */
   sweepIntervalSeconds: number;
