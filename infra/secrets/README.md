@@ -10,30 +10,37 @@ Nenhum segredo vive no repositório em texto puro (INV-008). Aqui há três tipo
 
 ## O que cada processo recebe (IMPLEMENTATION.md §4.2)
 
-| Arquivo         | Processo           | Recebe                                                                                                                                                                                                    | Nunca recebe                                                                                  |
-| --------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `postgres.env`  | Postgres           | senha do administrador                                                                                                                                                                                    |                                                                                               |
-| `migrate.env`   | `alfred migrate`   | senha do administrador **e** a senha de cada papel (é quem as define)                                                                                                                                     | tokens de plataforma                                                                          |
-| `api.env`       | `alfred-api`       | senha do papel `api_rw`, segredo de sessão, segredos de verificação de webhook (Shopify, Evolution), o número do dono (M4)                                                                                | credencial de escrita (`*_WRITE`), senha do administrador                                     |
-| `scheduler.env` | `alfred-scheduler` | senha do papel `scheduler_rw`, URL do healthchecks.io, token de LEITURA da Shopify (ADR-032)                                                                                                              | credencial de escrita (`*_WRITE`)                                                             |
-| `agents.env`    | `alfred-agents`    | senha do papel `agents_rw`, chave da Anthropic (só em modo real), parâmetros dos agentes (ADR-034)                                                                                                        | credencial de escrita (`*_WRITE`), token do Meta ou do Klaviyo                                |
-| `executor.env`  | `alfred-executor`  | senha do papel `executor_rw`, o token de LEITURA **e** o token de ESCRITA da Shopify (apps distintos, Q-06), a chave de ESCRITA da Evolution e o número do dono (M4), parâmetros do laço e do enviador X3 | chave da Anthropic, chave da Ultravox, segredo de sessão, client secret ou segredo de webhook |
-| `jarvis.env`    | Jarvis             | endereço interno da Alfred                                                                                                                                                                                | qualquer segredo                                                                              |
-| `caddy.env`     | Caddy              | nomes de host e IP da Tailscale (não são segredos)                                                                                                                                                        |                                                                                               |
+| Arquivo         | Processo           | Recebe                                                                                                                                                                                                                                                                               | Nunca recebe                                                                                  |
+| --------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `postgres.env`  | Postgres           | senha do administrador                                                                                                                                                                                                                                                               |                                                                                               |
+| `migrate.env`   | `alfred migrate`   | senha do administrador **e** a senha de cada papel (é quem as define)                                                                                                                                                                                                                | tokens de plataforma                                                                          |
+| `api.env`       | `alfred-api`       | senha do papel `api_rw`, segredo de sessão, segredos de verificação de webhook (Shopify, Evolution), o número do dono (M4), o endereço do R2 e o token de LEITURA dele (M5, opcional)                                                                                                | credencial de escrita (`*_WRITE`), senha do administrador                                     |
+| `scheduler.env` | `alfred-scheduler` | senha do papel `scheduler_rw`, URL do healthchecks.io, token de LEITURA da Shopify (ADR-032)                                                                                                                                                                                         | credencial de escrita (`*_WRITE`)                                                             |
+| `agents.env`    | `alfred-agents`    | senha do papel `agents_rw`, chave da Anthropic (só em modo real), parâmetros dos agentes (ADR-034)                                                                                                                                                                                   | credencial de escrita (`*_WRITE`), token do Meta ou do Klaviyo                                |
+| `executor.env`  | `alfred-executor`  | senha do papel `executor_rw`, o token de LEITURA **e** o token de ESCRITA da Shopify (apps distintos, Q-06), a chave de ESCRITA da Evolution e o número do dono (M4), as chaves de ESCRITA do provedor de vídeo e do R2 (M5, opcionais), parâmetros do laço e dos enviadores X3 e X5 | chave da Anthropic, chave da Ultravox, segredo de sessão, client secret ou segredo de webhook |
+| `jarvis.env`    | Jarvis             | endereço interno da Alfred                                                                                                                                                                                                                                                           | qualquer segredo                                                                              |
+| `caddy.env`     | Caddy              | nomes de host e IP da Tailscale (não são segredos)                                                                                                                                                                                                                                   |                                                                                               |
 
-**Só** o `executor.env` tem variável terminada em `_WRITE` (`SHOPIFY_TOKEN_WRITE`, o token do app só de escrita, e
-`EVOLUTION_API_KEY_WRITE`, a chave com que o enviador X3 manda o WhatsApp; INV-001): o teste `tools/test/infra.test.ts` e o
-próprio boot de cada processo recusam o contrário. O gerador local **não** cria essas credenciais: o executor local escreve na
-Shopify falsa e na Evolution falsa, que não pedem credencial de verdade. A chave da Ultravox (`ULTRAVOX_API_KEY`, a voz) é a
-outra exceção de quem pode ter o quê: existe **só** no `api.env` (INV-026), e o boot dos outros processos a recusa.
+**Só** o `executor.env` tem variável terminada em `_WRITE` (INV-001): `SHOPIFY_TOKEN_WRITE`, o token do app só de escrita, e
+`EVOLUTION_API_KEY_WRITE`, a chave com que o enviador X3 manda o WhatsApp, que são o que o modelo traz ligado; e, desligadas (o modelo as
+deixa comentadas, e sem `VIDEO_PROVIDER` o executor sobe e se recusa a gerar), as do vídeo do M5: `KLING_API_KEY_WRITE` e
+`KLING_API_SECRET_WRITE` (a Kling pede as duas), `VEO_API_KEY_WRITE` (o Veo, uma) e o par `R2_ACCESS_KEY_WRITE` e `R2_SECRET_KEY_WRITE`
+(um token do R2 só de escrita no bucket dos vídeos). O teste `tools/test/infra.test.ts` e o próprio boot de cada processo recusam o
+contrário. O `api.env` recebe do R2 só um token **outro**, de leitura (`R2_ACCESS_KEY_READ`, `R2_SECRET_KEY_READ`), para o proxy do vídeo.
+O gerador local **não** cria nenhuma dessas credenciais: o executor local escreve na Shopify, no WhatsApp e no provedor de vídeo falsos, e
+guarda no R2 falso, que não pedem credencial de verdade. A chave da Ultravox (`ULTRAVOX_API_KEY`, a voz) é a outra exceção de quem pode
+ter o quê: existe **só** no `api.env` (INV-026), e o boot dos outros processos a recusa.
 
-Só em desenvolvimento e testes existem também `fake-shopify.env`, `fake-evolution.env` e `fake-ultravox.env` (os serviços das
-plataformas falsas de rede: a loja, ADR-037; o WhatsApp, ADR-039; a voz, ADR-040; `infra/compose.fake.yml`), sem modelo
-`.env.example` de propósito: eles nunca existem em homologação nem produção (INV-013). O gerador local os preenche com a porta e
-com o que cada serviço precisa para falar com o `alfred-api`: a loja e o WhatsApp falsos assinam o que entregam com o mesmo segredo
-que o `api.env` usa para conferir (`SHOPIFY_CLIENT_SECRET`, `EVOLUTION_WEBHOOK_SECRET`), e a voz falsa recebe o endereço interno
-do `alfred-api` onde chama as ferramentas de voz. O gerador local **não** cria `ULTRAVOX_API_KEY`, `EVOLUTION_API_KEY_WRITE` nem o
-`OPERATOR_WHATSAPP` (o número do dono vale o de desenvolvimento, que só a Evolution falsa conhece).
+Só em desenvolvimento e testes existem também `fake-shopify.env`, `fake-evolution.env`, `fake-ultravox.env`, `fake-video.env` e
+`fake-r2.env` (os serviços das plataformas falsas de rede: a loja, ADR-037; o WhatsApp, ADR-039; a voz, ADR-040; o provedor de vídeo e o
+armazenamento dos vídeos, ADR-041 ponto 14; `infra/compose.fake.yml`), sem modelo `.env.example` de propósito: eles nunca existem em
+homologação nem produção (INV-013). O gerador local os preenche com a porta e com o que cada serviço precisa para falar com o
+`alfred-api`: a loja e o WhatsApp falsos assinam o que entregam com o mesmo segredo que o `api.env` usa para conferir
+(`SHOPIFY_CLIENT_SECRET`, `EVOLUTION_WEBHOOK_SECRET`), e a voz falsa recebe o endereço interno do `alfred-api` onde chama as ferramentas
+de voz. O vídeo e o R2 falsos não falam com o `alfred-api` nem guardam chave: as que conferem são constantes do código deles, e quem os usa
+(o `executor.env` e, só para ler, o `api.env`) recebe o endereço (`VIDEO_FAKE_URL`, `R2_ENDPOINT`). O gerador local **não** cria
+`ULTRAVOX_API_KEY`, as chaves `*_WRITE` nem o `OPERATOR_WHATSAPP` (o número do dono vale o de desenvolvimento, que só a Evolution falsa
+conhece).
 
 ## Local e testes
 

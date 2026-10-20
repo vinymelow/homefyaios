@@ -6,7 +6,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startExecutorContainer, stopExecutorContainer } from './compose';
-import { COMPOSE, FAKE_EVOLUTION_URL, FAKE_SHOPIFY_URL, ROLE_DB_URL } from './env';
+import {
+  COMPOSE,
+  FAKE_EVOLUTION_URL,
+  FAKE_R2_URL,
+  FAKE_SHOPIFY_URL,
+  FAKE_VIDEO_URL,
+  RESOURCES_DIR,
+  ROLE_DB_URL,
+} from './env';
 import { REPO, RUN_DIR, start, stop, waitUntil, type Proc } from './processes';
 
 let native: Proc | null = null;
@@ -38,6 +46,14 @@ export async function startExecutor(): Promise<void> {
       // Ritmo de teste do enviador X3 (os padrões protegem o número de verdade: 1,5 s entre mensagens, varredura de 30 s).
       X3_MIN_GAP_MS: '0',
       X3_SWEEP_SECONDS: '5',
+      // O vídeo FALSO (M5; ADR-041 ponto 14): a Kling pelo adaptador de verdade contra o `fake-video`, e o arquivo no `fake-r2`. O X5 só gera
+      // com a licença da Kling confirmada, que está na cópia dos recursos (P3). Ritmo de teste: consulta a cada segundo (no padrão, a cada 30 s).
+      VIDEO_PROVIDER: 'kling',
+      VIDEO_FAKE_URL: FAKE_VIDEO_URL,
+      R2_ENDPOINT: FAKE_R2_URL,
+      X5_POLL_SECONDS: '1',
+      X5_SWEEP_SECONDS: '5',
+      RESOURCES_DIR: RESOURCES_DIR(),
     },
     REPO,
   );

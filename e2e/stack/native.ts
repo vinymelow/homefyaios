@@ -3,7 +3,8 @@
  * servidor de `TEST_DATABASE_URL`), as migrações e os papéis de verdade, a Alfred (API e agendador) como processos
  * separados (API, agendador e agentes), cada um com o seu papel de banco, e o Jarvis em BUILD DE PRODUÇÃO. Conectores
  * falsos (INV-013), com a Shopify falsa de rede (ADR-037) que o agendador lê e que o executor lê e escreve, a Evolution falsa
- * (o WhatsApp, ADR-039) e a Ultravox falsa (a voz, ADR-040).
+ * (o WhatsApp, ADR-039), a Ultravox falsa (a voz, ADR-040), o provedor de vídeo falso (os protocolos da Kling e do Veo) e o R2 falso (o
+ * armazenamento dos vídeos; ADR-041 ponto 14). Os processos da Alfred leem uma cópia dos recursos com a licença da Kling confirmada.
  * O executor NÃO sobe aqui: os specs do M3 e do M4 o ligam (e2e/stack/executor.ts). Os marcos anteriores provam o que o sistema faz sem ele
  * (aprovar não escreve nada, INV-002).
  * É a pilha do dia a dia: sobe em segundos e não precisa de imagens.
@@ -25,15 +26,21 @@ import {
   EVOLUTION_WEBHOOK_SECRET,
   FAKE_EVOLUTION_PORT,
   FAKE_EVOLUTION_URL,
+  FAKE_R2_PORT,
+  FAKE_R2_URL,
   FAKE_SHOPIFY_PORT,
   FAKE_SHOPIFY_URL,
   FAKE_ULTRAVOX_PORT,
   FAKE_ULTRAVOX_URL,
+  FAKE_VIDEO_PORT,
+  FAKE_VIDEO_URL,
   JARVIS_PORT,
+  RESOURCES_DIR,
   SHOPIFY_CLIENT_SECRET,
 } from './env';
 import { startGate } from './gate';
 import { REPO, RUN_DIR, start, stop, waitForUrl, type Proc } from './processes';
+import { prepareLicensedResources } from './resources';
 
 const NODE = process.execPath;
 const PASSWORD = (role: string): string => `e2e-password-${role}`;
@@ -44,6 +51,8 @@ export async function setupNative(): Promise<() => Promise<void>> {
   process.env.E2E_SHOPIFY_CLIENT_SECRET = randomBytes(24).toString('base64url');
   // O segredo do webhook do WhatsApp desta execução: a Alfred o confere e a Evolution falsa assina com ele.
   process.env.E2E_EVOLUTION_WEBHOOK_SECRET = randomBytes(24).toString('base64url');
+  // Os recursos da Alfred com a licença da Kling confirmada (P3): sem ela o X5 recusa gerar (infra/scripts/licensed-resources.mjs).
+  prepareLicensedResources();
 
   // --- Banco ---------------------------------------------------------------------------------------
   let adminUrl = process.env.TEST_DATABASE_URL;
@@ -132,12 +141,37 @@ export async function setupNative(): Promise<() => Promise<void>> {
       FAKE_ULTRAVOX_TOOLS_URL: ALFRED_URL,
     },
   );
+  // O vídeo e o armazenamento falsos (ADR-041 ponto 14): o executor (o X5) pede, baixa e guarda; o api lê o arquivo; o teste confere os dois.
+  const fakeVideo = start(
+    'fake-video',
+    NODE,
+    ['--import', 'tsx', 'apps/alfred/src/main.fake-video.ts'],
+    {
+      NODE_ENV: 'development',
+      ALFRED_ENV: 'local',
+      LOG_LEVEL: 'info',
+      CONNECTORS_MODE: 'fake',
+      HOST: '127.0.0.1',
+      PORT: String(FAKE_VIDEO_PORT),
+    },
+  );
+  const fakeR2 = start('fake-r2', NODE, ['--import', 'tsx', 'apps/alfred/src/main.fake-r2.ts'], {
+    NODE_ENV: 'development',
+    ALFRED_ENV: 'local',
+    LOG_LEVEL: 'info',
+    CONNECTORS_MODE: 'fake',
+    HOST: '127.0.0.1',
+    PORT: String(FAKE_R2_PORT),
+  });
+  const fakes = [fakeShopify, fakeEvolution, fakeUltravox, fakeVideo, fakeR2];
   try {
     await waitForUrl('fake-shopify', `${FAKE_SHOPIFY_URL}/healthz`, fakeShopify);
     await waitForUrl('fake-evolution', `${FAKE_EVOLUTION_URL}/healthz`, fakeEvolution);
     await waitForUrl('fake-ultravox', `${FAKE_ULTRAVOX_URL}/healthz`, fakeUltravox);
+    await waitForUrl('fake-video', `${FAKE_VIDEO_URL}/healthz`, fakeVideo);
+    await waitForUrl('fake-r2', `${FAKE_R2_URL}/healthz`, fakeR2);
   } catch (error) {
-    await Promise.all([fakeShopify, fakeEvolution, fakeUltravox].map((p) => stop(p)));
+    await Promise.all(fakes.map((p) => stop(p)));
     throw error;
   }
 
@@ -159,6 +193,7 @@ export async function setupNative(): Promise<() => Promise<void>> {
       CONNECTORS_MODE: 'fake',
       DATABASE_URL: roleUrl('scheduler_rw'),
       SHOPIFY_FAKE_URL: FAKE_SHOPIFY_URL,
+      RESOURCES_DIR: RESOURCES_DIR(),
     },
   );
 
@@ -174,6 +209,7 @@ export async function setupNative(): Promise<() => Promise<void>> {
       LOG_LEVEL: 'info',
       CONNECTORS_MODE: 'fake',
       DATABASE_URL: roleUrl('agents_rw'),
+      RESOURCES_DIR: RESOURCES_DIR(),
     },
   );
 
@@ -194,7 +230,7 @@ export async function setupNative(): Promise<() => Promise<void>> {
     join(REPO, 'apps', 'jarvis'),
   );
 
-  const procs: Proc[] = [fakeShopify, fakeEvolution, fakeUltravox, api, scheduler, agents, jarvis];
+  const procs: Proc[] = [...fakes, api, scheduler, agents, jarvis];
   try {
     await waitForUrl('alfred-api', `${ALFRED_URL}/readyz`, api);
     await waitForUrl('jarvis', `http://127.0.0.1:${JARVIS_PORT}/login`, jarvis);

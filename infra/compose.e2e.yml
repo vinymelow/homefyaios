@@ -4,7 +4,15 @@
 # Vai sempre com compose.fake.yml: a loja falsa de rede é onde o teste confere o que o executor escreveu (o registro das
 # requisições) e de onde edita um produto "como o dono no admin" para provar a deriva (ADR-036, ponto 7); a Evolution falsa é
 # onde ele lê o que o Alfred mandou ao WhatsApp e de onde o "celular do dono" responde; a Ultravox falsa, onde ele faz o papel do
-# modelo de voz (ADR-039, ADR-040).
+# modelo de voz (ADR-039, ADR-040); o `fake-video`, onde ele confere o que o provedor cobrou e injeta defeito (ADR-041, ponto 14); e o
+# `fake-r2`, onde ele confere o que o executor guardou.
+#
+# A licença de uso comercial da Kling (a pendência P3 do dono) nasce FALSA em `knowledge/ops/video-providers.yaml`, e o X5 recusa gerar
+# sem ela. O teste faz o que o dono fará ao ler os termos: monta uma cópia dos recursos (`e2e/stack/resources.ts`) com a licença da Kling
+# confirmada e a entrega aos quatro processos da Alfred que leem o arquivo (`RESOURCES_DIR`), em vez de mexer no arquivo do repositório.
+x-resources: &resources
+  - '${E2E_RESOURCES_DIR:?o e2e monta a pasta de recursos com a licença confirmada (e2e/stack/resources.ts)}:/resources:ro'
+
 services:
   postgres:
     ports: ['127.0.0.1:${E2E_POSTGRES_PORT:-55432}:5432']
@@ -16,12 +24,27 @@ services:
       # O horário silencioso (23:00 a 08:00 no fuso do dono) protege o dono de verdade; no e2e ele não pode fazer o resultado
       # depender da hora em que o teste roda. Só vale em ALFRED_ENV=local (o boot recusa em outro ambiente).
       CHANNELS_QUIET_HOURS_OVERRIDE: 'off'
+      RESOURCES_DIR: /resources
+    volumes: *resources
   alfred-executor:
     environment:
       # Ritmo de teste do enviador X3 e do laço (os padrões protegem o número de verdade: 1,5 s entre mensagens, varredura de 30 s).
       X3_MIN_GAP_MS: '0'
       X3_SWEEP_SECONDS: '5'
       EXECUTOR_SWEEP_SECONDS: '5'
+      # Ritmo de teste do X5: consulta o provedor falso a cada segundo (o padrão é a cada 30 s, o da Especificação §10.6) e varre o que parou.
+      X5_POLL_SECONDS: '1'
+      X5_SWEEP_SECONDS: '5'
+      RESOURCES_DIR: /resources
+    volumes: *resources
+  alfred-scheduler:
+    environment:
+      RESOURCES_DIR: /resources
+    volumes: *resources
+  alfred-agents:
+    environment:
+      RESOURCES_DIR: /resources
+    volumes: *resources
   jarvis:
     ports: ['127.0.0.1:${E2E_JARVIS_PORT:-3100}:3000']
   fake-shopify:
@@ -30,3 +53,7 @@ services:
     ports: ['127.0.0.1:${E2E_FAKE_EVOLUTION_PORT:-4120}:4020']
   fake-ultravox:
     ports: ['127.0.0.1:${E2E_FAKE_ULTRAVOX_PORT:-4130}:4030']
+  fake-video:
+    ports: ['127.0.0.1:${E2E_FAKE_VIDEO_PORT:-4140}:4040']
+  fake-r2:
+    ports: ['127.0.0.1:${E2E_FAKE_R2_PORT:-4150}:4050']

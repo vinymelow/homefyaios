@@ -1,16 +1,26 @@
 /**
  * A infraestrutura como código (T-009) também obedece às regras do registro de invariantes. Estes testes leem os
  * arquivos REAIS de `infra/` e das imagens e falham se alguém afrouxar uma delas:
- *   INV-001  só o executor recebe variáveis *_WRITE, e só no modelo de segredos dele; o gerador local não cria nenhuma;
+ *   INV-001  só o executor recebe variáveis *_WRITE, e só no modelo de segredos dele; o gerador local não cria nenhuma (o vídeo e o R2
+ *            do M5 incluídos: o executor sobe sem as chaves e se recusa a gerar);
  *   INV-008  segredos só em modelos com <placeholders>; o gerador local nunca imprime um valor;
  *   INV-013  local usa conectores falsos, e a Shopify falsa de rede (ADR-037) não existe na produção;
  *   INV-017  a injeção de eventos de teste só existe na camada de testes de ponta a ponta;
  *   INV-024  imagens fixadas por digest, contêineres sem root e sem capacidades, banco sem porta publicada.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parse } from 'yaml';
 import { afterAll, describe, expect, it } from 'vitest';
 import { REPO_ROOT } from './helpers';
@@ -67,7 +77,7 @@ describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
     }
   });
 
-  it('o modelo do executor tem exatamente DUAS credenciais de escrita: o app só de escrita da Shopify (Q-06) e a chave da Evolution (X3)', () => {
+  it('o modelo do executor liga DUAS credenciais de escrita: o app só de escrita da Shopify (Q-06) e a chave da Evolution (X3)', () => {
     const lines = read(EXECUTOR_EXAMPLE)
       .split('\n')
       .filter((l) => /^[A-Z][A-Z0-9_]*_WRITE=/.test(l));
@@ -77,6 +87,62 @@ describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
     ]);
     // e o token de leitura é OUTRO (um app só carregaria todos os escopos no mesmo token)
     expect(read(EXECUTOR_EXAMPLE)).toMatch(/^SHOPIFY_TOKEN_READ=<token-de-leitura-da-shopify>$/m);
+  });
+
+  it('o modelo do executor traz as credenciais de escrita do vídeo (M5) DESLIGADAS: o executor sobe sem elas e se recusa a gerar (INV-011)', () => {
+    const text = read(EXECUTOR_EXAMPLE);
+    const commented = (names: RegExp): string[] =>
+      text
+        .split('\n')
+        .filter((l) => names.test(l))
+        .map((l) => l.slice(2, l.indexOf('=')));
+    // a Kling pede as DUAS chaves, o Veo uma, e o R2 um par de escrita: só estas, e só comentadas
+    expect(commented(/^# [A-Z][A-Z0-9_]*_WRITE=/)).toEqual([
+      'KLING_API_KEY_WRITE',
+      'KLING_API_SECRET_WRITE',
+      'VEO_API_KEY_WRITE',
+      'R2_ACCESS_KEY_WRITE',
+      'R2_SECRET_KEY_WRITE',
+    ]);
+    // sem VIDEO_PROVIDER, nenhuma variável de vídeo nem de armazenamento vale: nada pede o provedor, e o X5 recusa cada pedido liberado
+    expect(text).toMatch(/^# VIDEO_PROVIDER=kling/m);
+    expect(text).not.toMatch(/^(VIDEO_PROVIDER|KLING_|VEO_|R2_|X5_)[A-Z_]*=/m);
+    // e o aviso do que o dono faz antes de ligar: licença (P3) e os três tetos
+    expect(text).toContain('commercial_use_ok');
+    for (const cap of [
+      'ai.video_max_cents',
+      'ai.daily_cap_cents',
+      'ai.cost_per_product_cap_micros',
+    ]) {
+      expect(text, cap).toContain(cap);
+    }
+  });
+
+  it('o R2 tem dois tokens: o de ESCRITA só no executor e o de LEITURA só no api (G-106)', () => {
+    const optional = (file: string): string[] =>
+      read(`infra/secrets/${file}`)
+        .split('\n')
+        .filter((l) => /^# [A-Z][A-Z0-9_]*=/.test(l))
+        .map((l) => l.slice(2, l.indexOf('=')));
+    expect(optional('api.env.example').filter((v) => v.startsWith('R2_'))).toEqual([
+      'R2_ENDPOINT',
+      'R2_BUCKET',
+      'R2_ACCESS_KEY_READ',
+      'R2_SECRET_KEY_READ',
+    ]);
+    expect(optional('executor.env.example').filter((v) => v.startsWith('R2_'))).toEqual([
+      'R2_ENDPOINT',
+      'R2_BUCKET',
+      'R2_ACCESS_KEY_WRITE',
+      'R2_SECRET_KEY_WRITE',
+    ]);
+    // os agentes com LLM e o agendador não sabem que existe provedor de vídeo nem armazenamento (INV-001, INV-004)
+    for (const other of ['agents', 'scheduler', 'jarvis']) {
+      expect(
+        optional(`${other}.env.example`).filter((v) => /^(VIDEO_|KLING_|VEO_|R2_|X5_)/.test(v)),
+        `${other}.env.example`,
+      ).toEqual([]);
+    }
   });
 
   it('cada processo recebe só o seu arquivo de segredos (o api não vê a senha do administrador)', () => {
@@ -248,7 +314,7 @@ describe('INV-013 · a Shopify falsa de rede só em desenvolvimento e testes (AD
   });
 });
 
-describe('INV-013 · a Evolution e a Ultravox falsas de rede só em desenvolvimento e testes (ADR-039, ADR-040)', () => {
+describe('INV-013 · as plataformas falsas de rede (Evolution, Ultravox, provedor de vídeo e R2) só em desenvolvimento e testes (ADR-039, ADR-040, ADR-041)', () => {
   const FAKES = [
     {
       name: 'fake-evolution',
@@ -263,6 +329,20 @@ describe('INV-013 · a Evolution e a Ultravox falsas de rede só em desenvolvime
       env: 'fake-ultravox.env',
       port: 4030,
       e2e: 4130,
+    },
+    {
+      name: 'fake-video',
+      entry: 'main.fake-video',
+      env: 'fake-video.env',
+      port: 4040,
+      e2e: 4140,
+    },
+    {
+      name: 'fake-r2',
+      entry: 'main.fake-r2',
+      env: 'fake-r2.env',
+      port: 4050,
+      e2e: 4150,
     },
   ] as const;
 
@@ -297,11 +377,13 @@ describe('INV-013 · a Evolution e a Ultravox falsas de rede só em desenvolvime
     },
   );
 
-  it('o executor só sobe depois da Evolution e o api depois da Ultravox; o api NÃO espera a Evolution (ela só entrega quando o teste manda)', () => {
+  it('o executor só sobe depois da loja, da Evolution, do provedor de vídeo e do R2; o api só espera a Ultravox (a Evolution só entrega quando o teste manda, e o R2 só é lido quando alguém abre um vídeo)', () => {
     const { services } = compose('compose.fake.yml');
     expect(services['alfred-executor']?.depends_on).toEqual({
       'fake-shopify': { condition: 'service_healthy' },
       'fake-evolution': { condition: 'service_healthy' },
+      'fake-video': { condition: 'service_healthy' },
+      'fake-r2': { condition: 'service_healthy' },
     });
     expect(services['alfred-api']?.depends_on).toEqual({
       'fake-ultravox': { condition: 'service_healthy' },
@@ -315,6 +397,8 @@ describe('INV-013 · a Evolution e a Ultravox falsas de rede só em desenvolvime
     });
     expect((e2e['alfred-executor'] as Service).environment).toMatchObject({
       X3_MIN_GAP_MS: '0',
+      X5_POLL_SECONDS: '1',
+      X5_SWEEP_SECONDS: '5',
     });
     for (const file of [
       'compose.yml',
@@ -323,7 +407,7 @@ describe('INV-013 · a Evolution e a Ultravox falsas de rede só em desenvolvime
       'compose.fake.yml',
     ]) {
       expect(JSON.stringify(compose(file)), file).not.toMatch(
-        /CHANNELS_QUIET_HOURS_OVERRIDE|X3_MIN_GAP_MS/,
+        /CHANNELS_QUIET_HOURS_OVERRIDE|X3_MIN_GAP_MS|X5_POLL_SECONDS/,
       );
     }
   });
@@ -331,8 +415,129 @@ describe('INV-013 · a Evolution e a Ultravox falsas de rede só em desenvolvime
   it('nenhum modelo de segredo (homologação e produção) cita as plataformas falsas', () => {
     for (const file of EXAMPLES) {
       expect(read(`infra/secrets/${file}`), file).not.toMatch(
-        /EVOLUTION_FAKE_URL|FAKE_EVOLUTION|ULTRAVOX_FAKE_URL|FAKE_ULTRAVOX/,
+        /EVOLUTION_FAKE_URL|FAKE_EVOLUTION|ULTRAVOX_FAKE_URL|FAKE_ULTRAVOX|VIDEO_FAKE_URL|FAKE_VIDEO|FAKE_R2/,
       );
+    }
+  });
+});
+
+describe('P3 · a licença da Kling só é confirmada numa CÓPIA dos recursos, e só no e2e (ADR-041, pontos 5 e 14)', () => {
+  interface Licensing {
+    confirmKlingLicense(text: string): string;
+    assertSafeTarget(dir: string): string;
+    prepareLicensedResources(dir: string): string;
+  }
+  const script = async (): Promise<Licensing> =>
+    (await import(
+      pathToFileURL(join(INFRA, 'scripts', 'licensed-resources.mjs')).href
+    )) as Licensing;
+  const catalog = (text: string): Record<string, { commercial_use_ok: boolean }> =>
+    (parse(text) as { providers: Record<string, { commercial_use_ok: boolean }> }).providers;
+  const FILE = 'knowledge/ops/video-providers.yaml';
+  const dirs: string[] = [];
+  afterAll(() => {
+    for (const d of dirs) rmSync(d, { recursive: true, force: true });
+  });
+
+  it('confirma só a entrada da Kling: o Veo e a falsa ficam como estão, e o resto do arquivo não muda', async () => {
+    const { confirmKlingLicense } = await script();
+    const text = [
+      'providers:',
+      '  kling:',
+      '    commercial_use_ok: false # TODO(owner)',
+      '    max_seconds: 10',
+      '  veo:',
+      '    commercial_use_ok: false',
+      '  fake:',
+      '    commercial_use_ok: true',
+      '',
+    ].join('\n');
+    const licensed = confirmKlingLicense(text);
+    expect(catalog(licensed)).toEqual({
+      kling: { commercial_use_ok: true, max_seconds: 10 },
+      veo: { commercial_use_ok: false },
+      fake: { commercial_use_ok: true },
+    });
+    expect(licensed.split('\n').filter((l, i) => l !== text.split('\n')[i])).toHaveLength(1);
+    // se o dono já confirmou no repositório, a cópia sai igual
+    expect(confirmKlingLicense(licensed)).toBe(licensed);
+    // arquivo de outra forma: recusa, em vez de uma cópia que não diz o que se pensa
+    expect(() => confirmKlingLicense('providers:\n  kling:\n    max_seconds: 10\n')).toThrow(
+      /commercial_use_ok/,
+    );
+    expect(() => confirmKlingLicense(text.replace('kling:', 'klang:'))).toThrow(
+      /commercial_use_ok/,
+    );
+  });
+
+  it('a cópia leva os quatro recursos que a Alfred lê, difere do repositório SÓ na licença da Kling, e o arquivo do repositório não é tocado', async () => {
+    const { prepareLicensedResources } = await script();
+    const before = read(FILE);
+    const dir = mkdtempSync(join(tmpdir(), 'homefy-resources-'));
+    dirs.push(dir);
+    const target = join(dir, 'resources');
+    prepareLicensedResources(target);
+
+    for (const path of [
+      'knowledge',
+      '.claude/agents',
+      '.claude/skills',
+      '.claude/prompts.lock.json',
+    ]) {
+      expect(existsSync(join(target, path)), path).toBe(true);
+    }
+    const copy = readFileSync(join(target, FILE), 'utf8');
+    const original = catalog(before);
+    const licensed = catalog(copy);
+    expect(licensed.kling?.commercial_use_ok).toBe(true);
+    expect({ ...licensed, kling: undefined }).toEqual({ ...original, kling: undefined });
+    expect({ ...licensed.kling, commercial_use_ok: undefined }).toEqual({
+      ...original.kling,
+      commercial_use_ok: undefined,
+    });
+    // o repositório, intacto
+    expect(read(FILE)).toBe(before);
+    // montar de novo recria a pasta (nada sobra da vez anterior)
+    writeFileSync(join(target, 'sobra.txt'), 'x');
+    prepareLicensedResources(target);
+    expect(existsSync(join(target, 'sobra.txt'))).toBe(false);
+  });
+
+  it('a pasta de destino é apagada antes de montar, então o gerador recusa o repositório, o que o contém e os próprios recursos', async () => {
+    const { assertSafeTarget } = await script();
+    for (const unsafe of [
+      REPO_ROOT,
+      join(REPO_ROOT, '..'),
+      '/',
+      join(REPO_ROOT, 'knowledge'),
+      join(REPO_ROOT, 'knowledge', 'ops'),
+      join(REPO_ROOT, '.claude', 'agents'),
+    ]) {
+      expect(() => assertSafeTarget(unsafe), unsafe).toThrow(/recuso montar/);
+    }
+    expect(assertSafeTarget(join(REPO_ROOT, 'e2e', '.run', 'resources'))).toBe(
+      join(REPO_ROOT, 'e2e', '.run', 'resources'),
+    );
+  });
+
+  it('só a camada de e2e monta a cópia (RESOURCES_DIR): a base, o local, as falsas e a produção usam o arquivo do repositório', () => {
+    for (const file of COMPOSE_FILES) {
+      const mentions = /RESOURCES_DIR/.test(read(`infra/${file}`));
+      expect(mentions, file).toBe(file === 'compose.e2e.yml');
+    }
+    for (const file of EXAMPLES) {
+      expect(read(`infra/secrets/${file}`), file).not.toMatch(/RESOURCES_DIR|licensed-resources/);
+    }
+    // os quatro processos da Alfred que leem o arquivo (e nenhum outro) recebem a MESMA cópia, somente leitura
+    const e2e = compose('compose.e2e.yml').services;
+    for (const name of ['alfred-api', 'alfred-scheduler', 'alfred-agents', 'alfred-executor']) {
+      expect(e2e[name]?.environment, name).toMatchObject({ RESOURCES_DIR: '/resources' });
+      expect(e2e[name]?.volumes, name).toEqual([
+        expect.stringMatching(/^\$\{E2E_RESOURCES_DIR:\?[^}]+\}:\/resources:ro$/),
+      ]);
+    }
+    for (const name of ['jarvis', 'postgres', 'fake-video', 'fake-r2']) {
+      expect(e2e[name]?.volumes, name).toBeUndefined();
     }
   });
 });
@@ -462,8 +667,10 @@ describe('infra/scripts/init-secrets.mjs', () => {
       'api.env',
       'executor.env',
       'fake-evolution.env',
+      'fake-r2.env',
       'fake-shopify.env',
       'fake-ultravox.env',
+      'fake-video.env',
       'jarvis.env',
       'migrate.env',
       'postgres.env',
@@ -570,6 +777,39 @@ describe('infra/scripts/init-secrets.mjs', () => {
     }
   });
 
+  it('o vídeo e o R2 falsos: o executor os encontra, o api só lê o R2, e eles não falam com o banco nem guardam chave (ADR-041 ponto 14)', () => {
+    const dir = fresh();
+    run(dir);
+    const api = envOf(dir, 'api.env');
+    const executor = envOf(dir, 'executor.env');
+    const video = envOf(dir, 'fake-video.env');
+    const r2 = envOf(dir, 'fake-r2.env');
+
+    // O executor pede o vídeo pelo adaptador da Kling contra a falsa de rede, e guarda o arquivo no R2 falso.
+    expect(executor).toMatchObject({
+      VIDEO_PROVIDER: 'kling',
+      VIDEO_FAKE_URL: 'http://fake-video:4040',
+      R2_ENDPOINT: 'http://fake-r2:4050',
+    });
+    // O api lê do MESMO R2 (o proxy do vídeo). O bucket é o padrão do código nos três: nenhum o declara.
+    expect(api.R2_ENDPOINT).toBe(executor.R2_ENDPOINT);
+    for (const env of [api, executor, r2]) expect(env).not.toHaveProperty('R2_BUCKET');
+    // Só desenvolvimento e testes (INV-013): os serviços recusam subir com qualquer outra coisa. Escutam na rede do Compose, nas portas fixas.
+    expect(video).toMatchObject({ ALFRED_ENV: 'local', CONNECTORS_MODE: 'fake', PORT: '4040' });
+    expect(r2).toMatchObject({ ALFRED_ENV: 'local', CONNECTORS_MODE: 'fake', PORT: '4050' });
+    // Não falam com o banco, e as chaves que conferem são constantes do código delas: nada de chave, nem de leitura, no ambiente.
+    for (const env of [video, r2]) {
+      expect(Object.keys(env).filter((k) => /^(DATABASE_URL|R2_|KLING_|VEO_)/.test(k))).toEqual([]);
+    }
+    // Quem não gera nem lê vídeo não sabe onde ele mora (INV-001, INV-004).
+    for (const other of ['scheduler.env', 'agents.env', 'migrate.env', 'jarvis.env']) {
+      expect(
+        Object.keys(envOf(dir, other)).filter((k) => /^(VIDEO_|R2_|X5_)/.test(k)),
+        other,
+      ).toEqual([]);
+    }
+  });
+
   it('nenhuma chave de plataforma de verdade nasce no gerador local: nem a da Ultravox (INV-026), nem a de escrita da Evolution (INV-001)', () => {
     const dir = fresh();
     run(dir);
@@ -637,7 +877,11 @@ describe.skipIf(!hasDocker())('docker compose config', () => {
     return spawnSync(
       'docker',
       ['compose', ...files.flatMap((f) => ['-f', join(INFRA, f)]), 'config', '--quiet'],
-      { encoding: 'utf8', env: { ...process.env, SECRETS_DIR: secrets } },
+      // A camada de e2e exige a pasta dos recursos com a licença confirmada (o teste a monta em e2e/stack/resources.ts).
+      {
+        encoding: 'utf8',
+        env: { ...process.env, SECRETS_DIR: secrets, E2E_RESOURCES_DIR: secrets },
+      },
     );
   };
 
@@ -662,17 +906,26 @@ describe.skipIf(!hasDocker())('docker compose config', () => {
     return execFileSync(
       'docker',
       ['compose', ...files.flatMap((f) => ['-f', join(INFRA, f)]), 'config', '--services'],
-      { encoding: 'utf8', env: { ...process.env, SECRETS_DIR: secrets } },
+      {
+        encoding: 'utf8',
+        env: { ...process.env, SECRETS_DIR: secrets, E2E_RESOURCES_DIR: secrets },
+      },
     )
       .split('\n')
       .filter(Boolean)
       .sort();
   };
 
-  it('a produção entrega o executor e NÃO entrega as plataformas falsas; o desenvolvimento entrega todas (ADR-037, ADR-039, ADR-040)', () => {
+  it('a produção entrega o executor e NÃO entrega as plataformas falsas; o desenvolvimento entrega todas (ADR-037, ADR-039, ADR-040, ADR-041)', () => {
     const prod = services('compose.yml', 'compose.prod.yml');
     expect(prod).toContain('alfred-executor');
-    for (const fake of ['fake-shopify', 'fake-evolution', 'fake-ultravox']) {
+    for (const fake of [
+      'fake-shopify',
+      'fake-evolution',
+      'fake-ultravox',
+      'fake-video',
+      'fake-r2',
+    ]) {
       expect(prod, fake).not.toContain(fake);
     }
     const dev = services('compose.yml', 'compose.fake.yml', 'compose.local.yml');
@@ -682,6 +935,8 @@ describe.skipIf(!hasDocker())('docker compose config', () => {
         'fake-shopify',
         'fake-evolution',
         'fake-ultravox',
+        'fake-video',
+        'fake-r2',
       ]),
     );
   });

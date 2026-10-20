@@ -12,12 +12,15 @@ import {
   ALFRED_URL,
   COMPOSE_PROJECT,
   FAKE_EVOLUTION_PORT,
+  FAKE_R2_PORT,
   FAKE_SHOPIFY_PORT,
   FAKE_ULTRAVOX_PORT,
+  FAKE_VIDEO_PORT,
   JARVIS_PORT,
   POSTGRES_PORT,
 } from './env';
 import { REPO, RUN_DIR, waitUntil } from './processes';
+import { prepareLicensedResources } from './resources';
 
 const run = promisify(execFile);
 const INFRA = join(REPO, 'infra');
@@ -41,6 +44,8 @@ const composeEnv = (): NodeJS.ProcessEnv => ({
   E2E_FAKE_SHOPIFY_PORT: String(FAKE_SHOPIFY_PORT),
   E2E_FAKE_EVOLUTION_PORT: String(FAKE_EVOLUTION_PORT),
   E2E_FAKE_ULTRAVOX_PORT: String(FAKE_ULTRAVOX_PORT),
+  E2E_FAKE_VIDEO_PORT: String(FAKE_VIDEO_PORT),
+  E2E_FAKE_R2_PORT: String(FAKE_R2_PORT),
 });
 
 const args = (rest: string[]): string[] => ['compose', '-p', COMPOSE_PROJECT, ...FILES, ...rest];
@@ -74,6 +79,9 @@ export function composeUp(): {
       stdio: 'ignore',
     },
   );
+  // Os recursos da Alfred com a licença da Kling confirmada (P3), montados em /resources nos quatro processos que os leem: sem ela o X5
+  // recusa gerar (infra/scripts/licensed-resources.mjs). Define E2E_RESOURCES_DIR, que o `composeEnv` repassa ao Compose.
+  prepareLicensedResources();
   // Um projeto anterior que sobrou (execução interrompida) tem segredos e volume que não combinam com os novos.
   composeSync(['down', '--volumes', '--remove-orphans']);
   // E2E_NO_BUILD=1 usa as imagens que já existem (o CI as constrói antes, uma vez, com a tag do commit).

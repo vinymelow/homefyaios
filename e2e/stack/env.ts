@@ -23,6 +23,15 @@ export const FAKE_EVOLUTION_PORT = Number(process.env.E2E_FAKE_EVOLUTION_PORT ??
 export const FAKE_EVOLUTION_URL = `http://127.0.0.1:${FAKE_EVOLUTION_PORT}`;
 export const FAKE_ULTRAVOX_PORT = Number(process.env.E2E_FAKE_ULTRAVOX_PORT ?? 4130);
 export const FAKE_ULTRAVOX_URL = `http://127.0.0.1:${FAKE_ULTRAVOX_PORT}`;
+/**
+ * O provedor de vídeo FALSO (os protocolos da Kling e do Veo; ADR-041 ponto 14) e o R2 FALSO (o armazenamento dos vídeos), um só de cada
+ * para o executor (que pede, baixa e guarda), o api (que só lê) e o teste. O teste fala direto com eles: confere o que o provedor cobrou,
+ * muda o comportamento (`POST /__fake/config`, para injetar defeito) e confere o que ficou guardado.
+ */
+export const FAKE_VIDEO_PORT = Number(process.env.E2E_FAKE_VIDEO_PORT ?? 4140);
+export const FAKE_VIDEO_URL = `http://127.0.0.1:${FAKE_VIDEO_PORT}`;
+export const FAKE_R2_PORT = Number(process.env.E2E_FAKE_R2_PORT ?? 4150);
+export const FAKE_R2_URL = `http://127.0.0.1:${FAKE_R2_PORT}`;
 /** O navegador usa `localhost` (e não 127.0.0.1): é o que a passkey (RP ID `localhost`) e o cookie `Secure` aceitam. */
 export const JARVIS_ORIGIN = `http://localhost:${JARVIS_PORT}`;
 export const ALFRED_URL = `http://127.0.0.1:${ALFRED_PORT}`;
@@ -59,6 +68,13 @@ export const SHOPIFY_CLIENT_SECRET = (): string => required('E2E_SHOPIFY_CLIENT_
  */
 export const EVOLUTION_WEBHOOK_SECRET = (): string => required('E2E_EVOLUTION_WEBHOOK_SECRET');
 
+/**
+ * Os recursos que os processos da Alfred leem (conhecimento, agentes e skills), numa cópia com a licença de uso comercial da Kling
+ * confirmada (`infra/scripts/licensed-resources.mjs`): sem a licença o X5 recusa gerar, e o provedor falso de rede fala o protocolo da
+ * Kling. Montada pelo setup de cada pilha (`e2e/stack/resources.ts`); o arquivo do repositório não é tocado.
+ */
+export const RESOURCES_DIR = (): string => required('E2E_RESOURCES_DIR');
+
 function required(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`${name} não definida: o global-setup do Playwright não rodou`);
@@ -87,4 +103,7 @@ export const apiEnv = (databaseUrl: string): Record<string, string> => ({
   EVOLUTION_WEBHOOK_SECRET: EVOLUTION_WEBHOOK_SECRET(),
   ULTRAVOX_FAKE_URL: FAKE_ULTRAVOX_URL,
   CHANNELS_QUIET_HOURS_OVERRIDE: 'off',
+  // Os vídeos (M5): o api só LÊ o arquivo, pelo proxy do vídeo, no R2 falso (as chaves são as constantes da falsa).
+  R2_ENDPOINT: FAKE_R2_URL,
+  RESOURCES_DIR: RESOURCES_DIR(),
 });

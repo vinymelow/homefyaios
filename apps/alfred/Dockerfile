@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1.7
 
 # Imagem do Alfred (T-009): UMA imagem para os processos (api, scheduler, agents, executor e, só em desenvolvimento e
-# testes, a Shopify, a Evolution e a Ultravox falsas de rede) e para a CLI `alfred` (IMPLEMENTATION.md §4.1 e §4.4). O que muda entre eles é só o comando.
+# testes, a Shopify, a Evolution, a Ultravox, o provedor de vídeo e o R2 falsos de rede) e para a CLI `alfred` (IMPLEMENTATION.md §4.1 e §4.4).
+# O que muda entre eles é só o comando.
 # O contexto de build é a RAIZ do repositório:
 #   docker build -f apps/alfred/Dockerfile -t alfred:local .
 #

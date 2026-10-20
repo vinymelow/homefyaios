@@ -1,6 +1,7 @@
 # Composição base do Homefy AI OS (T-009, IMPLEMENTATION.md §4.4). Local, testes e produção usam estas MESMAS imagens;
 # o que muda são as camadas por cima:
-#   compose.fake.yml   a Shopify falsa de rede, a mesma loja para o scheduler e o executor (só local e CI, ADR-037)
+#   compose.fake.yml   as plataformas falsas de rede: a Shopify (a mesma loja para o scheduler e o executor), o WhatsApp, a voz, o
+#                      provedor de vídeo e o armazenamento dos vídeos (só local e CI, ADR-037, ADR-039, ADR-040, ADR-041)
 #   compose.local.yml  publica o Jarvis em 127.0.0.1:3000 (desenvolvimento)
 #   compose.e2e.yml    portas de teste + injeção de eventos de teste (só local e CI)
 #   compose.prod.yml   Caddy (interno e público), reinício automático e limites de recursos
@@ -10,12 +11,14 @@
 #   docker compose -f infra/compose.yml -f infra/compose.fake.yml -f infra/compose.local.yml up --build
 #
 # Cada processo recebe SÓ os segredos dele (§4.2). O `alfred-executor` (M3) é o ÚNICO que recebe credencial de escrita de
-# plataforma (INV-001): o token do app de escrita da Shopify, num arquivo só dele. O `alfred-agents` (M2) recebe a leitura e a
-# chave da Anthropic; em modo falso (o padrão local) nem a chave. A imagem é a mesma: o Claude Agent SDK só é instalado na
-# imagem de produção dele (ADR-034, item 5).
+# plataforma (INV-001): o token do app de escrita da Shopify, a chave da Evolution e, no M5, as do provedor de vídeo e as do R2, num
+# arquivo só dele. O `alfred-agents` (M2) recebe a leitura e a chave da Anthropic; em modo falso (o padrão local) nem a chave. O
+# `alfred-api` recebe do R2 só um token de leitura (o proxy do vídeo). A imagem é a mesma: o Claude Agent SDK só é instalado na imagem de
+# produção dele (ADR-034, item 5).
 #
-# A Shopify falsa de rede (`fake-shopify`, ADR-037) NÃO está aqui: mora em `compose.fake.yml`, que só entra em
-# desenvolvimento e testes. Este arquivo é também a base da produção, onde a loja é a de verdade (INV-013).
+# As plataformas falsas de rede (`fake-shopify`, ADR-037; `fake-evolution`, `fake-ultravox`, `fake-video` e `fake-r2`) NÃO estão aqui:
+# moram em `compose.fake.yml`, que só entra em desenvolvimento e testes. Este arquivo é também a base da produção, onde as plataformas
+# são as de verdade (INV-013).
 name: homefy
 
 x-alfred: &alfred

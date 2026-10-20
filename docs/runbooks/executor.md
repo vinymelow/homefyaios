@@ -42,8 +42,11 @@ O processo é `node dist/main.executor.js`. No Compose: `pnpm infra:init` gera `
 Todos os erros de configuração saem juntos, numa lista. Os parâmetros do laço (varredura, ação parada, retomadas) são variáveis
 com padrão (`infra/secrets/executor.env.example`), nunca fixos no código.
 
-Dois avisos de operação:
+Três avisos de operação:
 
+- O mesmo processo roda também o **X3** (as mensagens do WhatsApp, `docs/runbooks/whatsapp.md`) e o **X5** (o vídeo, M5; sem
+  `VIDEO_PROVIDER` ele sobe e se recusa a gerar; `docs/runbooks/creatives.md`). Cada um tem as suas credenciais de escrita, só neste
+  processo, e as suas variáveis de ritmo (`infra/secrets/executor.env.example`).
 - Réplicas do executor não escrevem duas vezes (o banco permite **uma** ação por proposta e `mark_proposal` trava a linha), mas
   também não ganham nada: a escrita é uma mutação por página. Mantenha uma.
 - Parar o executor é seguro (INV-011): as propostas liberadas ou aprovadas **esperam**; ao voltar, a varredura as reenfileira e

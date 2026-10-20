@@ -4,8 +4,8 @@
  * veja infra/secrets/README.md). Cria um arquivo .env por processo, cada um com SÓ o que aquele processo recebe
  * (IMPLEMENTATION.md §4.2): o api não vê a senha do administrador, o scheduler não vê a do api, e nenhum deles
  * recebe credencial de escrita de plataforma (INV-001). Nem o executor, aqui: local e testes rodam com conectores falsos, e a
- * loja falsa tem o token de escrita dela dentro do código (ADR-037); o token de escrita da loja REAL só existe no
- * `executor.env` cifrado com sops (infra/secrets/README.md), nunca neste gerador.
+ * loja, o WhatsApp, o provedor de vídeo e o armazenamento falsos têm as chaves deles dentro do código (ADR-037); as credenciais de
+ * escrita de verdade só existem no `executor.env` cifrado com sops (infra/secrets/README.md), nunca neste gerador.
  *
  *   node infra/scripts/init-secrets.mjs                    # cria infra/secrets/*.env (não sobrescreve nada)
  *   node infra/scripts/init-secrets.mjs --dir /tmp/x       # em outra pasta
@@ -48,6 +48,13 @@ const FAKE_SHOPIFY_URL = 'http://fake-shopify:4010';
 const FAKE_EVOLUTION_URL = 'http://fake-evolution:4020';
 /** A Ultravox falsa de rede (ADR-040): o api cria as chamadas nela, e ela chama as ferramentas de voz do api. */
 const FAKE_ULTRAVOX_URL = 'http://fake-ultravox:4030';
+/** O provedor de vídeo falso de rede (ADR-041, ponto 14): o executor (o X5) pede, consulta e baixa o vídeo por ele, com os protocolos da Kling e do Veo. */
+const FAKE_VIDEO_URL = 'http://fake-video:4040';
+/**
+ * O R2 falso de rede (ADR-041, ponto 14): o executor guarda o vídeo nele e o api o lê (o proxy do vídeo), cada um com o seu par de chaves,
+ * que são constantes do código da falsa. O bucket também é o padrão do código nos três (`homefy-videos-fake`): nenhum deles o declara aqui.
+ */
+const FAKE_R2_URL = 'http://fake-r2:4050';
 /**
  * O client secret com que o api confere a assinatura dos webhooks da Shopify. A loja falsa assina com ESTE mesmo valor o
  * webhook que entrega depois de uma escrita, como a Shopify faz: por isso ele entra no api.env e no fake-shopify.env.
@@ -86,6 +93,8 @@ const files = {
     // O número do dono é o da Evolution falsa (o padrão de desenvolvimento) e não há chave da Ultravox: nada de verdade aqui.
     `EVOLUTION_WEBHOOK_SECRET=${evolutionWebhookSecret}`,
     `ULTRAVOX_FAKE_URL=${FAKE_ULTRAVOX_URL}`,
+    // O vídeo (M5): o api só LÊ o arquivo, pelo proxy `GET /api/creatives/:id/media`, no R2 falso. Sem chave de verdade aqui.
+    `R2_ENDPOINT=${FAKE_R2_URL}`,
   ],
   'scheduler.env': [
     ...common,
@@ -94,12 +103,17 @@ const files = {
   ],
   // O alfred-agents (M2) conecta como agents_rw. Local e nos testes roda em modo falso: não há chave da Anthropic aqui.
   'agents.env': [...common, `DATABASE_URL=${url('agents_rw', password.agents_rw)}`],
-  // O executor (M3) conecta como executor_rw e escreve na loja FALSA e no WhatsApp FALSO: nenhuma variável de escrita nasce aqui (INV-001).
+  // O executor (M3) conecta como executor_rw e escreve na loja FALSA, no WhatsApp FALSO e no vídeo FALSO: nenhuma variável de escrita nasce aqui
+  // (INV-001). A Kling é o provedor padrão (`default_provider` em knowledge/ops/creatives.yaml); com ele o X5 só gera depois de o dono
+  // confirmar a licença (P3), e o e2e faz isso numa cópia dos recursos (infra/compose.e2e.yml).
   'executor.env': [
     ...common,
     `DATABASE_URL=${url('executor_rw', password.executor_rw)}`,
     `SHOPIFY_FAKE_URL=${FAKE_SHOPIFY_URL}`,
     `EVOLUTION_FAKE_URL=${FAKE_EVOLUTION_URL}`,
+    'VIDEO_PROVIDER=kling',
+    `VIDEO_FAKE_URL=${FAKE_VIDEO_URL}`,
+    `R2_ENDPOINT=${FAKE_R2_URL}`,
   ],
   // A loja falsa (infra/compose.fake.yml): escuta na rede do Compose e entrega os webhooks ao alfred-api, assinados.
   'fake-shopify.env': [
@@ -132,6 +146,24 @@ const files = {
     'HOST=0.0.0.0',
     'PORT=4030',
     'FAKE_ULTRAVOX_TOOLS_URL=http://alfred-api:3001',
+  ],
+  // O provedor de vídeo falso (infra/compose.fake.yml): escuta na rede do Compose; não fala com o banco nem com o api.
+  'fake-video.env': [
+    'NODE_ENV=production',
+    'ALFRED_ENV=local',
+    'CONNECTORS_MODE=fake',
+    'LOG_LEVEL=info',
+    'HOST=0.0.0.0',
+    'PORT=4040',
+  ],
+  // O R2 falso (infra/compose.fake.yml): escuta na rede do Compose; as chaves de escrita e de leitura que confere são constantes do código dele.
+  'fake-r2.env': [
+    'NODE_ENV=production',
+    'ALFRED_ENV=local',
+    'CONNECTORS_MODE=fake',
+    'LOG_LEVEL=info',
+    'HOST=0.0.0.0',
+    'PORT=4050',
   ],
   'jarvis.env': ['ALFRED_INTERNAL_URL=http://alfred-api:3001'],
 };
