@@ -336,12 +336,12 @@
     "simple": "Você tem razão: antes de escolher números é preciso entender por que cada regra existe. Vou estudar como os grandes (EUA e Europa) fazem, ver o que a própria Meta diz, e testar no computador quantas vezes cada regra erra com pouco dinheiro. Só depois eu proponho as regras. Até lá vale o arquivo de hoje, e nada gasta nem escala sozinho. Se for assim, toque em Aprovar.",
     "answered": {
       "status": "adjust",
-      "note": "Sobre essas regras, de facto precisamos perceber como funcionara a cada regra que iremos criar, talvez dedicarmos um tempo exclusivo para pensar em tudo isto. Nao so baseado em playbooks ou estruturas de grandes players mas perceber o que pode estar encaixando melhor nessas regras para nao falhar na entrega dos resultados. Nisso precisamos estudar as grandes referencias no mercado dos EUA e Europa para analisar como devemos criar o nosso playbook para regras de anuncio.",
-      "at": "2026-10-20T11:12:16.752Z",
+      "note": "por produto eu tenho ideia de gastar uns 30-50 euros por dia por tres ddias numa fase de teste, caso aja vendas vamos escalando esse valor gradualmente com os resultados.. eu prefiro boas ideias que tragam venda independente se vem muito ou pouco investimento. e sim fique a vontade para entrar nos sites do meta e tiktok",
+      "at": "2026-10-20T22:07:44.225Z",
       "via": "painel"
     },
-    "applied": "Você pediu um tempo dedicado para estudar as grandes referências dos EUA e da Europa antes de fixar as regras. Não escolhi nenhum conjunto. A primeira rodada do estudo está pronta e respondida no cartão: um teste de US$ 30 a US$ 75 é pequeno demais para separar um produto bom de um ruim, e as fontes discordam em quase todo número. Só li trechos de busca, não as páginas oficiais, então tudo está marcado \"a confirmar\". Vale o `limits.yaml` até lá, e nada roda sozinho antes do M6.",
-    "followUp": "primeira rodada do estudo entregue; o cartão pede as respostas a três perguntas (orçamento e ponto de equilíbrio, menos ideias com mais dinheiro, sites para a próxima rodada)"
+    "applied": "Orçamento registrado: €30-50/dia por produto durante 3 dias na fase de teste (€90-150 por teste), 1 produto por vez, escalar com as vendas até ~€100-200/dia, e menos conceitos com mais verba cada. Você preferiu ideias que vendem, pouco ou muito investimento. O estudo (docs/estudos/D-18-regras-de-corte-e-escala.md) ganhou um §9 com esses números e a conta recomputada: €90-150 por teste já chega para separar um bom de um ruim quando o CPA de equilíbrio é baixo, e sempre separa o bom do péssimo. Você liberou a navegação nos sites da Meta e do TikTok; a rodada 2 (abrir as páginas oficiais) espera os domínios liberados no ambiente. Nenhum número de corte ou escala é fixado ainda.",
+    "followUp": "orçamento e preferências registrados (€30-50/dia por produto, 3 dias, 1 por vez, menos conceitos com mais verba); estudo atualizado no §9; rodada 2 das páginas oficiais espera os domínios liberados no ambiente"
   },
   {
     "id": "D-19",
@@ -372,7 +372,14 @@
     "rec": "Criar a porta dos concorrentes. O cartão mostra, para cada concorrente, a URL da página do produto, há quanto tempo anuncia, o formato dos anúncios e a oferta, e você marca quais seguem. A extração só roda nos que você marcar. As imagens deles entram só como REFERÊNCIA (o A2 descreve o que mostram e nós geramos as nossas com IA): copiar texto ou imagem de concorrente é risco de direitos autorais e a Meta recusa. Entra no marco M5a, junto com a descoberta. As portas passam de cinco para seis e os números das seguintes mudam (as de hoje 2 a 5 viram 3 a 6); eu faço a renumeração nos documentos e no painel quando você aprovar.",
     "fallback": "Sem a porta, o A2 pesquisa e extrai tudo sozinho e você só vê o resultado resumido no cartão da página; custa mais em extração e você não escolhe os concorrentes.",
     "refs": "Nota da D-17 (passos 2 e 3); D-10; handoff §7; skills competitor-pdp-teardown e ip-terms-check",
-    "simple": "Você disse: depois de escolher o produto, quero ver os concorrentes que anunciam e escolher quais seguem. Proponho exatamente isso: uma lista com as páginas deles, você marca as boas, e só dessas eu tiro o texto, a estrutura, a oferta e as imagens, como referência para a gente criar as nossas, sem copiar. Isso vira uma porta nova, logo depois da escolha do produto."
+    "simple": "Você disse: depois de escolher o produto, quero ver os concorrentes que anunciam e escolher quais seguem. Proponho exatamente isso: uma lista com as páginas deles, você marca as boas, e só dessas eu tiro o texto, a estrutura, a oferta e as imagens, como referência para a gente criar as nossas, sem copiar. Isso vira uma porta nova, logo depois da escolha do produto.",
+    "answered": {
+      "status": "approved",
+      "note": "",
+      "at": "2026-10-20T21:59:47.148Z",
+      "via": "painel"
+    },
+    "applied": "Porta dos concorrentes criada no roteiro: as portas de aprovação passam de cinco para seis. Entra na construção do M5a (a descoberta): depois de você escolher o produto, o A2 traz a lista (URL da página, há quanto tempo anuncia, formato dos anúncios, oferta) e a extração só roda nos concorrentes que você marcar. As imagens deles entram só como REFERÊNCIA (o A2 descreve, nós geramos com IA): copiar texto ou imagem é risco de direitos autorais (G-146)."
   },
   {
     "id": "D-21",
@@ -384,7 +391,14 @@
     "rec": "Aceitar o princípio: até 3 ângulos por produto (número configurável), cada um com a sua página e os seus criativos, e um cartão da porta da página que mostra os três lado a lado para você escolher quais publicar. Como guardar cada página na Shopify eu desenho antes de construir (marco M5b) e você aprova o desenho. A opção que eu recomendo é um produto duplicado, escondido da vitrine, com noindex e alcançável só pelo anúncio, o que pede a permissão de criar produtos que hoje não existe (Q-06). O tema continua intocado.",
     "fallback": "Fica uma página por produto e os ângulos diferentes só nos anúncios.",
     "refs": "Nota da D-17 (passo 4); Q-18; Blueprint §11 (nada de edição autônoma de tema); IMPLEMENTATION §10.2 (X1)",
-    "simple": "Você quer testar vários jeitos de vender o mesmo produto, cada um numa página, e escolher quais publicar. Proponho assim: até 3 páginas por produto, lado a lado num cartão só, para você escolher. O jeito técnico de guardar essas páginas na loja eu te mostro antes de construir."
+    "simple": "Você quer testar vários jeitos de vender o mesmo produto, cada um numa página, e escolher quais publicar. Proponho assim: até 3 páginas por produto, lado a lado num cartão só, para você escolher. O jeito técnico de guardar essas páginas na loja eu te mostro antes de construir.",
+    "answered": {
+      "status": "approved",
+      "note": "",
+      "at": "2026-10-20T22:00:06.825Z",
+      "via": "painel"
+    },
+    "applied": "Aceito o princípio: até 3 ângulos por produto (número configurável), cada um com a sua página e os seus criativos, e um cartão da porta da página que mostra os três lado a lado para você escolher quais publicar. Como guardar cada página na Shopify (a recomendação é um produto duplicado, escondido da vitrine, com noindex) é desenho do M5b, com uma ADR que você aprova antes de eu construir (G-145)."
   },
   {
     "id": "D-22",
@@ -396,7 +410,15 @@
     "rec": "Ordem: Meta primeiro (M6 e M7); TikTok Ads depois, porque os vídeos UGC já nascem nesse formato; Google Ads por último e com outro desenho (Shopping e Performance Max usam o catálogo, não os vídeos UGC). Cada canal só começa quando o anterior provou o ciclo (14 dias em modo sombra). Se aprovar, eu abro os marcos M9 (TikTok Ads) e M10 (Google Ads) no roteiro e tiro \"escrita no Google Ads\" da lista de \"não construir agora\".",
     "fallback": "Só a Meta no plano; TikTok e Google ficam em leitura (M8).",
     "refs": "Nota da D-17 (passo 5); ROADMAP M6 a M8 e §5; Blueprint §11",
-    "simple": "Você quer anunciar na Meta, no TikTok e no Google. Cada um é um trabalho à parte, com contas e regras próprias. Proponho fazer um de cada vez: Meta, depois TikTok, depois Google. Assim a gente aprende no primeiro e erra menos nos outros."
+    "simple": "Você quer anunciar na Meta, no TikTok e no Google. Cada um é um trabalho à parte, com contas e regras próprias. Proponho fazer um de cada vez: Meta, depois TikTok, depois Google. Assim a gente aprende no primeiro e erra menos nos outros.",
+    "answered": {
+      "status": "adjust",
+      "note": "no google podemos tambem criar campanha de rede de pesquisa e display alem dessas que tu recomendou, mas de resto aprovo.",
+      "at": "2026-10-20T22:03:32.145Z",
+      "via": "painel"
+    },
+    "applied": "Ordem aprovada: Meta primeiro (M6 e M7), TikTok Ads depois (M9), Google Ads por último (M10), e cada canal só começa quando o anterior provou o ciclo de 14 dias. Ajuste seu registrado: no Google, além de Shopping e Performance Max, também campanhas de Rede de Pesquisa e de Display. M9 e M10 entram no roteiro como marcos; \"escrita no Google Ads\" sai da lista de fora.",
+    "followUp": "ordem Meta→TikTok→Google aplicada no roteiro (abre M9 e M10); o ajuste (Google também com Rede de Pesquisa e Display) fica registrado para o desenho do M10"
   },
   {
     "id": "D-23",
@@ -408,7 +430,14 @@
     "rec": "Manter o tema intocado. Se você quiser, o A4 passa a propor a home como RASCUNHO (seções, textos e imagens com os mesmos ativos e a mesma copy), em arquivo para você aplicar no editor da Shopify. Nada escreve no tema, e a mesma porta de aprovação e o mesmo Auditor valem. Não é pipeline novo: é mais uma saída do A4, depois do M5b.",
     "fallback": "Sem home no escopo.",
     "refs": "Mensagem do dono de 20/10; D-14; Blueprint §11; ROADMAP §5",
-    "simple": "Mexer no tema da loja é arriscado, então ninguém mexe sozinho. Mas posso desenhar a home como um rascunho (textos e imagens prontos) e você cola na loja quando gostar. Quer isso depois das páginas de venda?"
+    "simple": "Mexer no tema da loja é arriscado, então ninguém mexe sozinho. Mas posso desenhar a home como um rascunho (textos e imagens prontos) e você cola na loja quando gostar. Quer isso depois das páginas de venda?",
+    "answered": {
+      "status": "approved",
+      "note": "",
+      "at": "2026-10-20T22:00:35.211Z",
+      "via": "painel"
+    },
+    "applied": "O A4 passa a propor a home como RASCUNHO (seções, textos e imagens com os mesmos ativos e a mesma copy), num arquivo para você aplicar no editor da Shopify. Nada escreve no tema (a D-14 segue valendo), e valem a mesma porta de aprovação e o mesmo Auditor. É mais uma saída do A4, depois do M5b."
   },
   {
     "id": "D-24",
@@ -420,6 +449,14 @@
     "rec": "Manter o crítico passando pelo silêncio, mas só para o que parou sozinho dinheiro ou publicação (kill switch, limite estourado). Tudo o que pede decisão sua espera até as 18:30. Se quiser silêncio total, ligue o \"não incomodar\" do celular para esse número.",
     "fallback": "Vale o desenho de hoje (o crítico passa).",
     "refs": "D-12; ADR-039; RECONCILIATION G-78",
-    "simple": "Se der um problema grave de madrugada, o sistema para o gasto sozinho. A pergunta é só se você quer ser avisado na hora (e talvez acordar) ou ler de manhã. Eu sugiro avisar só desses casos graves."
+    "simple": "Se der um problema grave de madrugada, o sistema para o gasto sozinho. A pergunta é só se você quer ser avisado na hora (e talvez acordar) ou ler de manhã. Eu sugiro avisar só desses casos graves.",
+    "answered": {
+      "status": "adjust",
+      "note": "na realidade se acontecer algo de madrugada podes mandar mensagem no whatsapp, mas eu so vou responder umas 8 horas da manha que eh o horario que eu ja estou de pe.",
+      "at": "2026-10-20T21:57:12.312Z",
+      "via": "painel"
+    },
+    "applied": "Resolvido. O alerta crítico — o que já parou dinheiro ou publicação sozinho (kill switch, limite de gasto estourado, serviço essencial quebrado) — PODE furar o silêncio e avisar de madrugada no WhatsApp, como o sistema já faz; você responde de manhã, por volta das 08:00. O cartão que pede decisão sua continua esperando as 18:30 (D-12, T-411). Isto fecha a dúvida que tinha ficado da D-12 (G-144), sem mudar código.",
+    "followUp": "resolvido no desenho atual (o crítico já avisa de madrugada e o dono responde de manhã); fecha a dúvida da D-12 (G-144), sem mudar código"
   }
 ]

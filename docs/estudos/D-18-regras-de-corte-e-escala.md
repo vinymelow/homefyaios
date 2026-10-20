@@ -115,3 +115,21 @@ A conta da outra pesquisa (R2) bate com a minha onde se sobrepõem (a chance de 
 1. **Quanto você pretende gastar por mês em anúncio no começo, e qual o equilíbrio (CPA) dos primeiros produtos?** É o dado que decide quantos conceitos cabem por rodada.
 2. **Prefere testar menos conceitos com mais verba (recomendado) ou manter muitos conceitos com verba pequena e aceitar "sem dado suficiente" como resposta frequente?**
 3. **Libera os domínios do §7 para a próxima rodada?**
+
+## 9. Respostas do dono (20/10/2026) e o que mudam
+
+O dono respondeu as três perguntas do §8 (no painel e na conversa). As respostas, na íntegra do que importa:
+
+1. **Orçamento e equilíbrio.** "€30-50 por dia por produto durante uns três dias numa fase de teste; se houver vendas, vamos escalando esse valor gradualmente com os resultados; prefiro boas ideias que tragam venda, independente de vir muito ou pouco investimento." Na conversa: mínimo de ~€50/dia nos testes, €100-200/dia na escala até o teto do produto, testar com frequência, **um produto por vez**. O dono não fixou um CPA de equilíbrio (ele sai do preço e do custo posto de cada produto, que o A1 calcula).
+2. **Menos conceitos com mais verba, ou muitos com pouca?** "Podemos testar menos conceitos com mais verba." (A opção recomendada no §6.1.)
+3. **Libera os domínios?** "Sim, fique à vontade para entrar nos sites da Meta e do TikTok." (A rodada 2 ainda espera esses domínios serem liberados em *Configurações do ambiente, Acesso à rede*; só então abro as páginas oficiais e as 15 fontes do §7.)
+
+**O que muda na conta.** O teste passa de **US$ 30-75** (o rascunho) para **€90-150 por produto** (€30-50/dia × 3 dias). Pela tabela do §4.4 (separar um bom de um ruim a 80%/20% pede cerca de **8× o equilíbrio**):
+
+- Com equilíbrio de até **€12-15**, 8× dá €96-120: **€90-150 chega para separar um bom de um ruim**.
+- Com equilíbrio de **€20-25**, 8× dá €160-200: €90-150 fica **no limite** para bom-contra-ruim, mas **separa o bom do péssimo com folga** (2,4× a 3,5× = €60-90) e a escala gradual confirma o resto.
+- "Um produto por vez" e "menos conceitos com mais verba" são exatamente o que a conta pede: dois ou três conceitos com €90-150 cada valem muito mais que cinco com €40. A escala gradual sobre as vendas é a regra de "mais evidência para escalar que para cortar" (§5).
+
+**Ainda não fixo nenhum número de corte ou de escala.** O orçamento melhora o diagnóstico, mas os múltiplos (quando cortar sem venda, o passo de escala, o tempo de espera) continuam dependendo das páginas oficiais (rodada 2) e, sobretudo, dos **14 dias de modo sombra do M6** com os números reais da loja. O que fica decidido agora é só o **tamanho do teste** e a forma (menos conceitos, mais verba, um produto por vez, escala gradual sobre vendas).
+
+**Moeda.** O dono orça em euros; o sistema guarda dinheiro em centavos de dólar (INV-010) e converte no limite, na borda. A moeda e o fuso da conta de anúncios (D-13) são confirmados quando o M6 ligar a conta real; se a conta for em euros, a conversão para o Ledger é feita ali, uma vez, com a taxa registrada. Isto é nota para o M6, não muda nada agora.
