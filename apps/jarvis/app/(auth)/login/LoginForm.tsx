@@ -30,7 +30,7 @@ export function LoginForm({ bootstrapRequired }: { bootstrapRequired: boolean })
     return (
       <p
         role="alert"
-        className="rounded-(--radius-card) border border-border bg-surface p-4 text-sm"
+        className="rounded-(--radius-card) border border-border bg-surface shadow-card p-4 text-sm"
       >
         Este navegador não suporta passkeys. Use um navegador atual no celular ou no notebook.
       </p>
@@ -45,7 +45,7 @@ export function LoginForm({ bootstrapRequired }: { bootstrapRequired: boolean })
 
   if (bootstrapRequired) {
     return (
-      <div className="rounded-(--radius-card) border border-border bg-surface p-5">
+      <div className="rounded-(--radius-card) border border-border bg-surface shadow-card p-5">
         <CodeForm
           title="Primeiro acesso"
           hint={
@@ -63,7 +63,7 @@ export function LoginForm({ bootstrapRequired }: { bootstrapRequired: boolean })
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-(--radius-card) border border-border bg-surface p-5">
+    <div className="flex flex-col gap-4 rounded-(--radius-card) border border-border bg-surface shadow-card p-5">
       <h2 className="text-lg font-medium">Entrar</h2>
       <p className="text-sm text-dim">Sem senha: confirme com a biometria ou o PIN do aparelho.</p>
       <Button

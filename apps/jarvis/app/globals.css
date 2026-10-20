@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 @import '@homefy/ui-tokens/tokens.css';
 
-/* As cores do Tailwind são os tokens de design: `bg-surface`, `text-dim`, `border-border`, `text-attention`… */
+/* As cores do Tailwind são os tokens de design: `bg-surface`, `text-dim`, `border-border`, `text-attention`, `bg-accent`… */
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -9,11 +9,22 @@
   --color-border: var(--border);
   --color-text: var(--text);
   --color-dim: var(--text-dim);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-bg: var(--accent-bg);
+  --color-accent-border: var(--accent-border);
+  --color-on-accent: var(--on-accent);
   --color-idle: var(--idle);
   --color-working: var(--working);
+  --color-working-bg: var(--working-bg);
   --color-speaking: var(--speaking);
   --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
   --color-attention: var(--attention);
+  --color-attention-bg: var(--attention-bg);
+  --color-demo: var(--demo);
+  --color-demo-bg: var(--demo-bg);
+  --shadow-card: var(--shadow);
 }
 
 html {
@@ -27,17 +38,27 @@ html {
 body {
   min-height: 100dvh;
   background: var(--bg);
+  /* O tamanho e o espaçamento entre letras do Painel: Inter a 14 px, um pouco mais junto. */
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: -0.011em;
 }
 
 /* Números sempre tabulares: colunas de dinheiro não dançam (§12.3). */
 .num {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-/* Foco visível em tudo (§12.5). */
+/* Códigos (`#214`, `D-12`, chaves técnicas): o Geist Mono, sem o ajuste de espaço das letras. */
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+/* Foco visível em tudo (§12.5), na cor de ação. */
 :focus-visible {
-  outline: 2px solid var(--idle);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 

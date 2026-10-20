@@ -475,7 +475,7 @@ function AnswerPanel({
           disabled={locked}
           onClick={() => setArmed('approve')}
         >
-          Aprovar <kbd className="num text-xs opacity-70">A</kbd>
+          Aprovar <kbd className="num text-xs">A</kbd>
         </Button>
         <Button
           data-testid="decision-reject"

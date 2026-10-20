@@ -27,7 +27,7 @@ export function EventFeed() {
   return (
     <section
       aria-labelledby="feed-title"
-      className="rounded-(--radius-card) border border-border bg-surface p-4"
+      className="rounded-(--radius-card) border border-border bg-surface shadow-card p-4"
     >
       <h2 id="feed-title" className="mb-3 text-sm font-medium text-dim">
         Últimos eventos do Ledger

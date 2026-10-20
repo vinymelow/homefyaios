@@ -42,7 +42,7 @@ function Evaluation({ decision }: { decision: PolicyDecisionView }) {
       data-testid="policy-decision"
       data-moment={decision.moment}
       data-decision={decision.decision}
-      className="flex flex-col gap-2 rounded-(--radius-card) border border-border bg-surface p-4"
+      className="flex flex-col gap-2 rounded-(--radius-card) border border-border bg-surface shadow-card p-4"
     >
       <p className="text-xs text-dim">
         {MOMENT[decision.moment]} ·{' '}

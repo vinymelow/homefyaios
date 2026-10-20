@@ -50,7 +50,7 @@ function WhatsappBlock({ whatsapp, now }: { whatsapp: Channels['whatsapp']; now:
     <div
       data-testid="nucleo-whatsapp"
       data-state={whatsapp.state}
-      className="rounded-(--radius-card) border border-border bg-surface p-4"
+      className="rounded-(--radius-card) border border-border bg-surface shadow-card p-4"
     >
       <dt className="text-dim">WhatsApp</dt>
       <dd className="mt-1">
@@ -110,7 +110,7 @@ function VoiceBlock({ voice }: { voice: Channels['voice'] }) {
     <div
       data-testid="nucleo-voice"
       data-state={voice.state}
-      className="rounded-(--radius-card) border border-border bg-surface p-4"
+      className="rounded-(--radius-card) border border-border bg-surface shadow-card p-4"
     >
       <dt className="text-dim">Voz</dt>
       <dd className="mt-1">

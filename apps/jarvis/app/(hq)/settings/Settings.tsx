@@ -4,6 +4,7 @@ import { PasskeyListResponse, SessionListResponse } from '@homefy/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fingerprint, LogOut, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PageHead } from '@/components/ui/page-head';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { apiGet, apiPostVoid } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
@@ -49,11 +50,15 @@ export function Settings() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4">
-      <h1 className="text-xl font-semibold">Configurações</h1>
+      <PageHead
+        eyebrow="Sistema"
+        title="Configurações"
+        description="Os aparelhos que entram no Jarvis (passkeys) e as sessões abertas."
+      />
 
       <section
         aria-labelledby="passkeys-title"
-        className="rounded-(--radius-card) border border-border bg-surface p-4"
+        className="rounded-(--radius-card) border border-border bg-surface shadow-card p-4"
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 id="passkeys-title" className="text-sm font-medium text-dim">
@@ -103,7 +108,7 @@ export function Settings() {
 
       <section
         aria-labelledby="sessions-title"
-        className="rounded-(--radius-card) border border-border bg-surface p-4"
+        className="rounded-(--radius-card) border border-border bg-surface shadow-card p-4"
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 id="sessions-title" className="text-sm font-medium text-dim">

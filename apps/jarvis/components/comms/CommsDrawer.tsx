@@ -24,6 +24,7 @@ export function CommsDrawer() {
     <>
       <Button
         data-testid="comms-trigger"
+        className="max-lg:w-10 max-lg:px-0"
         aria-haspopup="dialog"
         onClick={() => {
           setOpen(true);
@@ -31,14 +32,17 @@ export function CommsDrawer() {
         }}
       >
         <MessagesSquare aria-hidden className="size-4" />
-        <span>Conversa</span>
+        <span className="max-lg:sr-only">Conversa</span>
       </Button>
 
       <dialog
         ref={dialog}
         data-testid="comms-drawer"
         aria-labelledby={titleId}
-        onClose={() => setOpen(false)}
+        onClose={(event) => {
+          // `close` chega no quadro seguinte (Chromium): se a gaveta já reabriu, o evento é do fechamento anterior.
+          if (!event.currentTarget.open) setOpen(false);
+        }}
         className="m-0 ml-auto h-dvh max-h-dvh w-[min(100vw,28rem)] overflow-y-auto border-l border-border bg-surface p-0 text-text backdrop:bg-black/60"
       >
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">

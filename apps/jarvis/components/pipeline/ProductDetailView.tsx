@@ -329,7 +329,7 @@ function Facts({
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-2 rounded-(--radius-card) border border-border bg-surface p-4"
+      className="flex flex-col gap-2 rounded-(--radius-card) border border-border bg-surface shadow-card p-4"
     >
       <h2 className="text-base font-medium">{title}</h2>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">

@@ -16,6 +16,7 @@ import { HudRing } from './HudRing';
 import { Countdown } from '../decisions/Countdown';
 import { usePipelineSummary } from '../pipeline/queries';
 import { buttonVariants } from '../ui/button';
+import { PageHead } from '../ui/page-head';
 import { ErrorState, Skeleton, StaleBanner } from '../ui/states';
 
 /** O Núcleo (§13.1): "está tudo bem e precisa de mim?" em três segundos. No M0 mostra o que já existe. */
@@ -35,7 +36,12 @@ export function Nucleo() {
   const ring = level > 0 ? null : voiceRing(voice.phase, voice.status, voice.talking);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pt-5 sm:px-6 sm:pt-7">
+      <PageHead
+        eyebrow="Visão geral"
+        title="Núcleo"
+        description="Está tudo bem e precisa de você? A resposta em três segundos."
+      />
       {stale ? <StaleBanner /> : null}
 
       <section
@@ -56,13 +62,13 @@ export function Nucleo() {
 
         <div className="flex flex-col gap-3 text-sm">
           <dl className="grid grid-cols-2 gap-3" data-testid="nucleo-blocks">
-            <div className="rounded-(--radius-card) border border-border bg-surface p-4">
+            <div className="rounded-(--radius-card) border border-border bg-surface shadow-card p-4">
               <dt className="text-dim">Kill switch</dt>
               <dd className="mt-1 text-lg font-semibold" data-testid="nucleo-killswitch">
                 {data ? LEVEL_LABEL[level] : '—'}
               </dd>
             </div>
-            <div className="rounded-(--radius-card) border border-border bg-surface p-4">
+            <div className="rounded-(--radius-card) border border-border bg-surface shadow-card p-4">
               <dt className="text-dim">Eventos nas últimas 24 h</dt>
               <dd className="num mt-1 text-lg font-semibold" data-testid="nucleo-events24h">
                 {data ? data.ledger.eventsLast24h : '—'}
@@ -70,7 +76,7 @@ export function Nucleo() {
             </div>
           </dl>
           <dl className="grid gap-3">
-            <div className="rounded-(--radius-card) border border-border bg-surface p-4">
+            <div className="rounded-(--radius-card) border border-border bg-surface shadow-card p-4">
               <dt className="text-dim">Decisões esperando você</dt>
               <dd className="mt-1" data-testid="nucleo-approvals">
                 <span className="block text-lg font-semibold">
@@ -99,7 +105,7 @@ export function Nucleo() {
                 ) : null}
               </dd>
             </div>
-            <div className="rounded-(--radius-card) border border-border bg-surface p-4">
+            <div className="rounded-(--radius-card) border border-border bg-surface shadow-card p-4">
               <dt className="text-dim">Catálogo (Pipeline)</dt>
               <dd className="mt-1 text-lg font-semibold" data-testid="nucleo-catalog">
                 {catalog ? (
@@ -122,7 +128,7 @@ export function Nucleo() {
           >
             Novo produto
           </Link>
-          <p className="rounded-(--radius-card) border border-border bg-surface p-4 text-dim">
+          <p className="rounded-(--radius-card) border border-border bg-surface shadow-card p-4 text-dim">
             Vendas e gasto de anúncios aparecem aqui conforme cada marco entrega os seus dados.
           </p>
         </div>

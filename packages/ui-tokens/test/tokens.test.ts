@@ -1,6 +1,6 @@
 /**
- * Tokens de design (IMPLEMENTATION.md §12.3 e §12.5): contraste WCAG 2.2 AA nos dois temas, e `tokens.css`
- * sempre igual ao que o TypeScript declara.
+ * Tokens de design (IMPLEMENTATION.md §12.3 e §12.5, ADR-042): contraste WCAG 2.2 AA nos dois temas, `tokens.css` sempre
+ * igual ao que o TypeScript declara, e a paleta igual à do Painel Homefy.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,13 +15,23 @@ import {
   light,
   MOTION,
   RADIUS,
+  SHADOW,
   tokensCss,
   type ColorTheme,
 } from '../src/tokens';
 
 const SURFACES = ['bg', 'surface', 'surface-2'] as const;
 const TEXT = ['text', 'text-dim'] as const;
-const STATE = ['idle', 'working', 'ok', 'attention'] as const;
+/** Cores de estado e de ação: servem a elementos gráficos E a texto (4.5:1 sobre as três superfícies). */
+const STATE = ['idle', 'working', 'ok', 'attention', 'accent', 'demo'] as const;
+/** O texto colorido de um estado sobre o fundo suave do próprio estado (os selos). */
+const SOFT = [
+  ['accent', 'accent-bg'],
+  ['ok', 'ok-bg'],
+  ['attention', 'attention-bg'],
+  ['working', 'working-bg'],
+  ['demo', 'demo-bg'],
+] as const;
 
 describe.each([
   ['escuro', dark],
@@ -39,13 +49,32 @@ describe.each([
   );
 
   it.each(STATE.flatMap((fg) => SURFACES.map((bg) => [fg, bg] as const)))(
-    'cor de estado %s sobre %s (anel, ponto, borda): 3:1 ou mais (AA para elementos gráficos)',
+    'cor de estado %s sobre %s: 4.5:1 ou mais (serve ao anel, ao ponto e ao texto)',
     (fg, bg) => {
-      expect(contrastRatio(theme[fg], theme[bg])).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(theme[fg], theme[bg])).toBeGreaterThanOrEqual(4.5);
     },
   );
 
-  it('o anel falando (speaking) é o mais contrastante de todos os estados', () => {
+  it.each(SOFT)('texto %s sobre o fundo suave %s (os selos): 4.5:1 ou mais', (fg, bg) => {
+    expect(contrastRatio(theme[fg], theme[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(TEXT.flatMap((fg) => SOFT.map(([, bg]) => [fg, bg] as const)))(
+    'texto comum %s sobre o fundo suave %s (o item em destaque): 4.5:1 ou mais',
+    (fg, bg) => {
+      expect(contrastRatio(theme[fg], theme[bg])).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it('o texto do botão principal (on-accent) e o texto comum sobre o fundo do item selecionado passam de 4.5:1', () => {
+    expect(contrastRatio(theme['on-accent'], theme.accent)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(theme['on-accent'], theme['accent-hover'])).toBeGreaterThanOrEqual(4.5);
+    for (const fg of TEXT) {
+      expect(contrastRatio(theme[fg], theme['accent-bg'])).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('o anel falando (speaking) é o mais contrastante de todos os estados e da cor de ação', () => {
     for (const bg of SURFACES) {
       for (const state of STATE) {
         expect(contrastRatio(theme.speaking, theme[bg])).toBeGreaterThanOrEqual(
@@ -72,7 +101,7 @@ describe.each([
 describe('escala e movimento', () => {
   it('a escala tipográfica e o espaçamento seguem a Especificação', () => {
     expect(FONT_SIZES).toEqual([12, 14, 16, 20, 28, 40]);
-    expect(RADIUS).toEqual({ control: 8, card: 12 });
+    expect(RADIUS).toEqual({ chip: 7, control: 10, card: 16 });
     expect(MOTION).toEqual({ ui: 150, ring: 600 });
   });
 
@@ -88,15 +117,98 @@ describe('tokens.css', () => {
     expect(onDisk).toBe(tokensCss());
   });
 
-  it('declara os dois temas, o padrão escuro e a redução de movimento', () => {
+  it('declara o claro na base, o escuro pelo sistema e por data-theme, e a redução de movimento', () => {
     const css = tokensCss();
-    expect(css).toContain(':root[data-theme="light"]');
-    expect(css).toContain('prefers-color-scheme: light');
+    expect(css).toContain('prefers-color-scheme: dark');
+    expect(css).toContain(':root:not([data-theme="light"])');
+    expect(css).toContain(':root[data-theme="dark"]');
     expect(css).toContain('prefers-reduced-motion: reduce');
     for (const name of COLOR_NAMES) {
       expect(css).toContain(`--${name}: ${dark[name]};`);
       expect(css).toContain(`--${name}: ${light[name]};`);
     }
+  });
+
+  it('todo token nasce na base (`:root`): nenhuma cor só existe dentro de um bloco de tema', () => {
+    const base = /^:root \{([^}]*)\}/m.exec(tokensCss())?.[1] ?? '';
+    expect(base).toContain('color-scheme: light;');
+    for (const name of COLOR_NAMES) expect(base).toContain(`--${name}: ${light[name]};`);
+    expect(base).toContain(`--shadow: ${SHADOW.light};`);
+  });
+
+  it('os dois blocos escuros redefinem exatamente as mesmas variáveis e declaram color-scheme: dark', () => {
+    const css = tokensCss();
+    const media =
+      /@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme="light"\]\) \{([^}]*)\}/.exec(
+        css,
+      )?.[1] ?? '';
+    const forced = /:root\[data-theme="dark"\] \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    const vars = (block: string): string[] =>
+      [...block.matchAll(/--([a-z0-9-]+):/g)].map((m) => m[1] ?? '');
+    expect(media).toContain('color-scheme: dark;');
+    expect(forced).toContain('color-scheme: dark;');
+    expect(vars(media)).toEqual(vars(forced));
+    expect(vars(media)).toEqual([...COLOR_NAMES, 'shadow']);
+  });
+});
+
+/**
+ * ADR-042, decisão 7: o Jarvis e o Painel Homefy usam a mesma paleta. O Painel é um arquivo único, publicado fora do monorepo,
+ * então a paridade vem deste teste e não de código compartilhado. Quem muda uma cor num lado é obrigado a mudar o outro.
+ * Este teste sai junto com o Painel.
+ */
+describe('paridade com o Painel Homefy (docs/painel/src/style.css)', () => {
+  const css = readFileSync(
+    join(import.meta.dirname, '..', '..', '..', 'docs', 'painel', 'src', 'style.css'),
+    'utf8',
+  );
+  const variables = (block: string): Record<string, string> =>
+    Object.fromEntries(
+      [...block.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]?.trim()]),
+    );
+  const painelLight = variables(/^:root \{([^}]*)\}/m.exec(css)?.[1] ?? '');
+  const painelDark = variables(/:root\[data-theme='dark'\] \{([^}]*)\}/.exec(css)?.[1] ?? '');
+
+  /** O nome de cada token do Jarvis no Painel. */
+  const PAINEL: Record<(typeof COLOR_NAMES)[number], string> = {
+    bg: 'bg',
+    surface: 'surface',
+    'surface-2': 'surface-2',
+    border: 'line',
+    text: 'ink',
+    'text-dim': 'muted',
+    accent: 'blue',
+    'accent-hover': 'blue-hover',
+    'accent-bg': 'blue-2',
+    'accent-border': 'blue-3',
+    'on-accent': 'on-blue',
+    idle: 'blue',
+    working: 'amber',
+    'working-bg': 'amber-bg',
+    speaking: 'ink',
+    ok: 'green',
+    'ok-bg': 'green-bg',
+    attention: 'red',
+    'attention-bg': 'red-bg',
+    demo: 'demo',
+    'demo-bg': 'demo-bg',
+  };
+
+  it.each([
+    ['claro', light, painelLight],
+    ['escuro', dark, painelDark],
+  ] as const)('as cores do tema %s são as do Painel', (_name, theme, painel) => {
+    for (const name of COLOR_NAMES) {
+      expect(painel[PAINEL[name]]?.toUpperCase(), `--${name} (no Painel: --${PAINEL[name]})`).toBe(
+        theme[name],
+      );
+    }
+  });
+
+  it('a sombra e o raio dos cartões são os do Painel', () => {
+    expect(painelLight['shadow']).toBe(SHADOW.light);
+    expect(painelDark['shadow']).toBe(SHADOW.dark);
+    expect(painelLight['radius']).toBe(`${RADIUS.card}px`);
   });
 });
 

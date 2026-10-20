@@ -28,7 +28,7 @@ export function CapsPanel() {
       id="tetos"
       aria-labelledby="tetos-titulo"
       data-testid="caps-panel"
-      className="flex flex-col gap-3 rounded-(--radius-card) border border-border bg-surface p-4"
+      className="flex flex-col gap-3 rounded-(--radius-card) border border-border bg-surface shadow-card p-4"
     >
       <div className="flex flex-col gap-1">
         <h2 id="tetos-titulo" className="text-base font-medium">

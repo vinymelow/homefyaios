@@ -224,7 +224,7 @@ function TalkButton({ disabled }: { disabled: boolean }) {
       onBlur={cancel}
       className={cn(
         'flex min-h-16 w-full touch-none items-center justify-center gap-3 rounded-(--radius-card) border border-border px-4 text-base font-medium select-none transition-colors duration-(--motion-ui) disabled:opacity-50',
-        talking ? 'bg-text text-bg' : 'bg-surface-2 text-text hover:bg-border',
+        talking ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text hover:bg-border',
       )}
     >
       {talking ? <Mic aria-hidden className="size-5" /> : <MicOff aria-hidden className="size-5" />}

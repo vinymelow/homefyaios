@@ -1,11 +1,15 @@
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { StatusStrip } from '@/components/hud/StatusStrip';
+import { TabBar } from '@/components/shell/TabBar';
 import { Providers } from '@/lib/providers';
 import { checkSession } from '@/lib/session.server';
 import { Nav } from './Nav';
 
-/** A casca do HQ: confere a sessão no servidor e monta a faixa de status, a navegação e a conexão em tempo real. */
+/**
+ * A casca do HQ (ADR-042): confere a sessão no servidor e monta a barra lateral, a faixa de status no alto, a barra inferior do
+ * celular e a conexão em tempo real. O link "Ir para o conteúdo" é o primeiro foco da página (pula a navegação).
+ */
 export default async function HqLayout({
   children,
   modal,
@@ -28,13 +32,25 @@ export default async function HqLayout({
   }
   return (
     <Providers>
-      <StatusStrip />
-      <div className="flex min-h-[calc(100dvh-3rem)] flex-col md:flex-row">
-        <Nav />
-        <main id="conteudo" className="flex-1">
-          {children}
-        </main>
+      <a
+        href="#conteudo"
+        className="fixed top-2 left-2 z-50 inline-flex min-h-11 -translate-y-[200%] items-center rounded-(--radius-control) bg-accent px-4 text-sm font-semibold text-on-accent focus:translate-y-0"
+      >
+        Ir para o conteúdo
+      </a>
+      <div className="min-h-dvh sm:flex">
+        <Nav operatorName={check.session.operator.displayName} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <StatusStrip />
+          <main
+            id="conteudo"
+            className="flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:pb-8"
+          >
+            {children}
+          </main>
+        </div>
       </div>
+      <TabBar />
       {modal}
     </Providers>
   );

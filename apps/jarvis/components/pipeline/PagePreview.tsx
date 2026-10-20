@@ -34,7 +34,7 @@ export function PagePreview({ html, title }: { html: string; title: string }) {
           </button>
         ))}
       </div>
-      <div className="overflow-x-auto rounded-(--radius-card) border border-border bg-surface p-2">
+      <div className="overflow-x-auto rounded-(--radius-card) border border-border bg-surface shadow-card p-2">
         <iframe
           title={title}
           sandbox=""

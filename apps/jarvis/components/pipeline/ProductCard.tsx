@@ -19,7 +19,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
     <article
       data-testid="product-card"
       data-product-id={product.id}
-      className="flex flex-col gap-1.5 rounded-(--radius-card) border border-border bg-surface p-3"
+      className="flex flex-col gap-1.5 rounded-(--radius-card) border border-border bg-surface shadow-card p-3"
     >
       <Link
         href={`/pipeline/${product.id}`}

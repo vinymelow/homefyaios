@@ -37,12 +37,13 @@ export function CommandPalette() {
     <>
       <Button
         data-testid="palette-trigger"
+        className="max-lg:w-10 max-lg:px-0"
         aria-haspopup="dialog"
         aria-keyshortcuts="Control+K Meta+K"
         onClick={show}
       >
         <Command aria-hidden className="size-4" />
-        <span>Comandos</span>
+        <span className="max-lg:sr-only">Comandos</span>
         <kbd className="num hidden text-xs opacity-70 md:inline">Ctrl K</kbd>
       </Button>
 
@@ -50,8 +51,12 @@ export function CommandPalette() {
         ref={dialog}
         data-testid="palette-dialog"
         aria-labelledby={titleId}
-        onClose={() => setOpen(false)}
-        className="mx-auto mt-[12dvh] mb-auto w-[min(94vw,36rem)] overflow-hidden rounded-(--radius-card) border border-border bg-surface p-0 text-text backdrop:bg-black/60"
+        onClose={(event) => {
+          // O Chromium entrega `close` no quadro seguinte: se a paleta já reabriu (Ctrl+K logo depois de um comando), o evento é do
+          // fechamento anterior e desmontaria o corpo de uma paleta aberta.
+          if (!event.currentTarget.open) setOpen(false);
+        }}
+        className="mx-auto mt-[12dvh] mb-auto w-[min(94vw,36rem)] overflow-hidden rounded-(--radius-card) border border-border bg-surface shadow-card p-0 text-text backdrop:bg-black/60"
       >
         <h2 id={titleId} className="sr-only">
           Comandos

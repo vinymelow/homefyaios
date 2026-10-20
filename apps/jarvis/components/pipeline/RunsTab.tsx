@@ -54,7 +54,7 @@ function RunCard({ run, productId }: { run: RunView; productId: string }) {
     <li
       data-testid="run"
       data-state={run.state}
-      className="flex flex-col gap-3 rounded-(--radius-card) border border-border bg-surface p-4"
+      className="flex flex-col gap-3 rounded-(--radius-card) border border-border bg-surface shadow-card p-4"
     >
       <header className="flex flex-col gap-1">
         <h3 className="text-base font-medium">

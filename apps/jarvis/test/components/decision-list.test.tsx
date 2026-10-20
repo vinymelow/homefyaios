@@ -21,6 +21,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(NOW));
   resetStore();
+  window.localStorage.clear();
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -71,7 +72,8 @@ describe('a fila de cartões abertos', () => {
         json(200, approvalPage([approvalCard({ expiresAt: at(90 * 60_000) })])),
     });
     renderWithQuery(<DecisionList />);
-    const countdown = await screen.findByTestId('countdown');
+    // O prazo aparece no cartão e, mais acima, no cabeçalho do bloco (quando vence o primeiro).
+    const countdown = within(await screen.findByTestId('decision-row')).getByTestId('countdown');
     expect(countdown).toHaveTextContent('faltam 1 h 30 min');
     expect(countdown).toHaveAttribute('data-urgent', 'true');
   });
@@ -180,5 +182,149 @@ describe('o histórico (Decididas)', () => {
     await screen.findByText('Nenhuma decisão esperando você');
     await user.click(screen.getByRole('tab', { name: 'Decididas' }));
     expect(await screen.findByText('Nada decidido ainda')).toBeInTheDocument();
+  });
+});
+
+describe('os blocos de departamento (ADR-042)', () => {
+  const page = (...cards: ReturnType<typeof approvalCard>[]) =>
+    mockApi({ 'GET /api/approvals': () => json(200, approvalPage(cards)) });
+
+  it('agrupa os cartões por departamento, na ordem do Painel, e cada bloco diz o nome, o que faz e quantos tem', async () => {
+    page(
+      approvalCard({ actionType: 'video.generate', expiresAt: at(3 * HOUR) }),
+      approvalCard({ actionType: 'shopify.publish_page', expiresAt: at(30 * HOUR) }),
+      approvalCard({ actionType: 'shopify.update_description', expiresAt: at(40 * HOUR) }),
+    );
+    renderWithQuery(<DecisionList />);
+
+    const blocks = await screen.findAllByTestId('department-block');
+    expect(blocks.map((block) => block.getAttribute('data-department'))).toEqual([
+      'paginas',
+      'criativos',
+    ]);
+    const [paginas, criativos] = blocks;
+    expect(within(paginas!).getByRole('heading', { level: 2 })).toHaveTextContent('Páginas e loja');
+    expect(paginas).toHaveTextContent('Página de venda, home e catálogo');
+    expect(within(paginas!).getByTestId('department-count')).toHaveTextContent('2 cartões');
+    expect(within(criativos!).getByTestId('department-count')).toHaveTextContent('1 cartão');
+  });
+
+  it('o cabeçalho do bloco mostra quando vence o primeiro cartão dele (e chama a atenção abaixo de duas horas)', async () => {
+    page(
+      approvalCard({ actionType: 'shopify.publish_page', expiresAt: at(30 * HOUR) }),
+      approvalCard({ actionType: 'shopify.publish_page', expiresAt: at(90 * 60_000) }),
+    );
+    renderWithQuery(<DecisionList />);
+
+    const [block] = await screen.findAllByTestId('department-block');
+    const head = within(block!).getByRole('button', { name: /Páginas e loja/ });
+    expect(within(head).getByTestId('countdown')).toHaveTextContent('faltam 1 h 30 min');
+    expect(within(head).getByTestId('countdown')).toHaveAttribute('data-urgent', 'true');
+  });
+
+  it('um tipo de ação que o Jarvis não conhece aparece em "Outras decisões", e o cartão não some', async () => {
+    page(approvalCard({ actionType: 'klaviyo.activate_flow' }));
+    renderWithQuery(<DecisionList />);
+
+    const [block] = await screen.findAllByTestId('department-block');
+    expect(block).toHaveAttribute('data-department', 'outras');
+    expect(block).toHaveTextContent('Outras decisões');
+    expect(within(block!).getAllByTestId('decision-row')).toHaveLength(1);
+  });
+
+  it('clicar no cabeçalho recolhe o bloco (aria-expanded e o conteúdo escondido) e abre de novo', async () => {
+    page(approvalCard({ actionType: 'shopify.publish_page' }));
+    const user = userEvent.setup();
+    renderWithQuery(<DecisionList />);
+
+    const head = await screen.findByRole('button', { name: /Páginas e loja/ });
+    expect(head).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('decision-row')).toBeVisible();
+
+    await user.click(head);
+    expect(head).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('decision-row')).not.toBeVisible();
+
+    await user.click(head);
+    expect(head).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('decision-row')).toBeVisible();
+  });
+
+  it('o navegador lembra o bloco recolhido (outra visita à tela abre do mesmo jeito)', async () => {
+    page(approvalCard({ actionType: 'video.generate' }));
+    const user = userEvent.setup();
+    const first = renderWithQuery(<DecisionList />);
+    await user.click(await screen.findByRole('button', { name: /Criativos/ }));
+    expect(window.localStorage.getItem('jarvis.decisions.collapsed')).toBe('["criativos"]');
+    first.unmount();
+
+    renderWithQuery(<DecisionList />);
+    expect(await screen.findByRole('button', { name: /Criativos/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
+
+  it('um valor ilegível no armazenamento é ignorado: tudo abre', async () => {
+    window.localStorage.setItem('jarvis.decisions.collapsed', '{não é uma lista');
+    page(approvalCard({ actionType: 'shopify.publish_page' }));
+    renderWithQuery(<DecisionList />);
+    expect(await screen.findByRole('button', { name: /Páginas e loja/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+  });
+
+  it('sem armazenamento (janela privada, dados bloqueados) o bloco recolhe do mesmo jeito, só na memória', async () => {
+    page(approvalCard({ actionType: 'shopify.publish_page' }));
+    const user = userEvent.setup();
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('cheio', 'QuotaExceededError');
+    });
+    renderWithQuery(<DecisionList />);
+    const head = await screen.findByRole('button', { name: /Páginas e loja/ });
+    await user.click(head);
+    expect(head).toHaveAttribute('aria-expanded', 'false');
+    setItem.mockRestore();
+  });
+
+  it('o histórico (Decididas) também se agrupa por departamento, sem prazo no cabeçalho', async () => {
+    const decided = (type: string) =>
+      approvalCard({
+        actionType: type,
+        status: 'rejected',
+        decision: 'reject',
+        decidedAt: '2026-10-10T11:30:00.000Z',
+        decidedVia: 'jarvis',
+      });
+    mockApi({
+      'GET /api/approvals': (call) =>
+        params(call.url).get('status') === 'decided'
+          ? json(200, approvalPage([decided('shopify.publish_page'), decided('video.generate')]))
+          : json(200, approvalPage([])),
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<DecisionList />);
+    await screen.findByText('Nenhuma decisão esperando você');
+
+    await user.click(screen.getByRole('tab', { name: 'Decididas' }));
+    const blocks = await screen.findAllByTestId('department-block');
+    expect(blocks.map((b) => b.getAttribute('data-department'))).toEqual(['paginas', 'criativos']);
+    expect(within(blocks[0]!).queryByTestId('countdown')).toBeNull();
+  });
+
+  it('a ordem dentro do bloco é a do servidor (o prazo que vence primeiro)', async () => {
+    const first = approvalCard({ actionType: 'shopify.publish_page', expiresAt: at(2 * HOUR) });
+    const other = approvalCard({ actionType: 'video.generate', expiresAt: at(3 * HOUR) });
+    const second = approvalCard({ actionType: 'shopify.publish_page', expiresAt: at(30 * HOUR) });
+    page(first, other, second);
+    renderWithQuery(<DecisionList />);
+
+    const [paginas] = await screen.findAllByTestId('department-block');
+    expect(
+      within(paginas!)
+        .getAllByTestId('decision-row')
+        .map((row) => row.getAttribute('data-code')),
+    ).toEqual([String(first.shortCode), String(second.shortCode)]);
   });
 });

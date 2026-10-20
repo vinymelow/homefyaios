@@ -25,7 +25,7 @@ export function SubmitDialog() {
       aria-labelledby={titleId}
       // Esc e o clique fora fecham o diálogo nativo; o evento `close` leva de volta à tela anterior.
       onClose={() => router.back()}
-      className="m-auto max-h-[92dvh] w-[min(94vw,40rem)] overflow-y-auto rounded-(--radius-card) border border-border bg-surface p-5 text-text backdrop:bg-black/60"
+      className="m-auto max-h-[92dvh] w-[min(94vw,40rem)] overflow-y-auto rounded-(--radius-card) border border-border bg-surface shadow-card p-5 text-text backdrop:bg-black/60"
     >
       <h2 id={titleId} className="mb-4 text-lg font-semibold">
         Novo produto

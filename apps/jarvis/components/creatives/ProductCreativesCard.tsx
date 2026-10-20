@@ -26,7 +26,7 @@ export function ProductCreativesCard({
   return (
     <li
       data-testid={`creatives-product-${product.productId}`}
-      className="flex flex-col gap-2 rounded-(--radius-card) border border-border bg-surface p-4"
+      className="flex flex-col gap-2 rounded-(--radius-card) border border-border bg-surface shadow-card p-4"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h3 className="text-base font-medium">

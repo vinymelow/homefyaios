@@ -14,18 +14,24 @@ import {
   withLevel,
 } from './support';
 
-beforeEach(resetStore);
+let pathname = '/';
+vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
+
+beforeEach(() => {
+  resetStore();
+  pathname = '/';
+});
 afterEach(() => vi.unstubAllGlobals());
 
 const serve = (data: ReturnType<typeof overview>) =>
   mockApi({ 'GET /api/overview': () => json(200, data) });
 
 describe('StatusStrip', () => {
-  it('enquanto o Núcleo carrega: só a marca e a conexão ("Conectando…"); nada inventado', () => {
+  it('enquanto o Núcleo carrega: só o caminho da tela e a conexão ("Conectando…"); nada inventado', () => {
     mockApi({ 'GET /api/overview': () => new Promise<Response>(() => undefined) });
     renderWithQuery(<StatusStrip />);
 
-    expect(screen.getByTestId('status-strip')).toHaveTextContent('JARVIS');
+    expect(screen.getByTestId('status-strip')).toHaveTextContent('Homefy/Núcleo');
     expect(screen.getByTestId('connection-badge')).toHaveTextContent('Conectando…');
     expect(screen.queryByTestId('env-badge')).toBeNull();
     expect(screen.queryByTestId('connectors-badge')).toBeNull();
@@ -99,9 +105,25 @@ describe('StatusStrip', () => {
     );
   });
 
-  it('é um banner (header) fixo no topo, com a marca como texto', () => {
+  it('é um banner (header) fixo no topo', () => {
     serve(overview());
     renderWithQuery(<StatusStrip />);
     expect(screen.getByRole('banner')).toBe(screen.getByTestId('status-strip'));
+  });
+
+  it.each([
+    ['/', 'Núcleo'],
+    ['/decisions', 'Decisões'],
+    ['/decisions/214', 'Decisões'],
+    ['/pipeline/0197a5c0', 'Pipeline'],
+    ['/creatives', 'Criativos'],
+    ['/settings', 'Configurações'],
+    ['/submit', 'Novo produto'],
+    ['/qualquer-outra', 'Jarvis'],
+  ])('em %s o caminho da tela diz "Homefy / %s"', (path, title) => {
+    serve(overview());
+    pathname = path;
+    renderWithQuery(<StatusStrip />);
+    expect(screen.getByTestId('status-strip').querySelector('strong')).toHaveTextContent(title);
   });
 });

@@ -69,7 +69,7 @@ export function VideoDetail({
       data-testid="video-detail"
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto max-h-[94dvh] w-[min(96vw,64rem)] overflow-y-auto rounded-(--radius-card) border border-border bg-surface p-5 text-text backdrop:bg-black/60"
+      className="m-auto max-h-[94dvh] w-[min(96vw,64rem)] overflow-y-auto rounded-(--radius-card) border border-border bg-surface shadow-card p-5 text-text backdrop:bg-black/60"
     >
       <header className="mb-4 flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-2">

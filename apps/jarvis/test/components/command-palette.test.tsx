@@ -60,6 +60,23 @@ describe('abrir e fechar', () => {
     expect(dialog()).toHaveAttribute('open');
   });
 
+  it('um `close` atrasado (o Chromium o entrega no quadro seguinte) não esvazia a paleta que já reabriu', async () => {
+    mockApi({});
+    renderWithQuery(<CommandPalette />);
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    await input();
+
+    // Executar um comando fecha a paleta; o Ctrl+K seguinte chega antes do evento `close` do fechamento.
+    dialog().removeAttribute('open');
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    act(() => {
+      dialog().dispatchEvent(new Event('close')); // o evento do fechamento anterior, só agora
+    });
+
+    expect(dialog()).toHaveAttribute('open');
+    expect(await input()).toBeInTheDocument();
+  });
+
   it('o atalho só vale com Ctrl ou Cmd e SEM Alt nem Shift (uma letra solta não abre nada)', () => {
     mockApi({});
     renderWithQuery(<CommandPalette />);

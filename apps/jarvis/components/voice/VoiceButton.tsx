@@ -37,6 +37,7 @@ export function VoiceButton() {
     <>
       <Button
         data-testid="voice-trigger"
+        className="max-lg:w-10 max-lg:px-0"
         data-phase={voice.phase}
         variant={conversing ? 'primary' : 'secondary'}
         aria-haspopup="dialog"
@@ -47,14 +48,14 @@ export function VoiceButton() {
         ) : (
           <Mic aria-hidden className="size-4" />
         )}
-        <span>{label}</span>
+        <span className="max-lg:sr-only">{label}</span>
       </Button>
 
       <dialog
         ref={dialog}
         data-testid="voice-dialog"
         aria-labelledby={titleId}
-        className="m-auto w-[min(92vw,30rem)] rounded-(--radius-card) border border-border bg-surface p-5 text-text backdrop:bg-black/60"
+        className="m-auto w-[min(92vw,30rem)] rounded-(--radius-card) border border-border bg-surface shadow-card p-5 text-text backdrop:bg-black/60"
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id={titleId} className="text-lg font-semibold">

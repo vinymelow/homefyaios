@@ -73,7 +73,7 @@ export function KillSwitchControl({ level }: { level: Level | undefined }) {
         ref={dialog}
         data-testid="killswitch-dialog"
         aria-labelledby={titleId}
-        className="m-auto w-[min(92vw,28rem)] rounded-(--radius-card) border border-border bg-surface p-5 text-text backdrop:bg-black/60"
+        className="m-auto w-[min(92vw,28rem)] rounded-(--radius-card) border border-border bg-surface shadow-card p-5 text-text backdrop:bg-black/60"
       >
         {notice ? (
           <p

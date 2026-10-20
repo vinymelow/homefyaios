@@ -31,7 +31,7 @@ export function ReportPanel({ productId }: { productId: string }) {
     <section
       aria-labelledby="relatorio-titulo"
       data-testid="report-panel"
-      className="flex flex-col gap-3 rounded-(--radius-card) border border-border bg-surface p-4"
+      className="flex flex-col gap-3 rounded-(--radius-card) border border-border bg-surface shadow-card p-4"
     >
       <h2 id="relatorio-titulo" className="text-base font-medium">
         Custo e qualidade

@@ -138,6 +138,31 @@ test('o Núcleo mostra o estado verdadeiro: ambiente local, conectores falsos, a
   await expect(page.getByTestId('stale-banner')).toBeHidden();
 });
 
+test('a casca (ADR-042): barra lateral com os dois grupos, o que ainda vem sem ser link, e o caminho da tela na faixa de cima', async () => {
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Principal', exact: true });
+  await expect(nav).toBeVisible();
+  for (const [name, href] of [
+    ['Núcleo', '/'],
+    ['Decisões', '/decisions'],
+    ['Pipeline', '/pipeline'],
+    ['Criativos', '/creatives'],
+    ['Configurações', '/settings'],
+  ] as const) {
+    await expect(nav.getByRole('link', { name })).toHaveAttribute('href', href);
+  }
+  await expect(nav.getByRole('link', { name: 'Núcleo' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('nav-new-product')).toHaveAttribute('href', '/submit');
+  // O que o roteiro nomeia e ainda não existe aparece com o marco, e não é link.
+  const soon = page.getByTestId('nav-soon');
+  await expect(soon).toContainText('Anúncios');
+  await expect(soon).toContainText('M6');
+  await expect(soon.getByRole('link')).toHaveCount(0);
+  await expect(page.getByTestId('status-strip')).toContainText('Homefy/Núcleo');
+  // No computador a barra inferior do celular não existe.
+  await expect(page.getByRole('navigation', { name: 'Principal (celular)' })).toBeHidden();
+});
+
 test('critério do T-008: o evento injetado aparece no Núcleo em menos de 2 s', async () => {
   await expect(page.getByTestId('connection-badge')).toHaveAttribute('data-status', 'live');
   const countBefore = Number(await page.getByTestId('nucleo-events24h').innerText());
@@ -390,6 +415,18 @@ test('celular: recupera o acesso com o código, sem rolagem lateral e com alvos 
     );
   expect(tooSmall).toEqual([]);
   await expectAccessible(phoneTab, '/ no celular');
+
+  // A barra inferior (ADR-042): os atalhos e o "Mais", que abre a folha com o resto; a barra lateral não existe no celular.
+  const tabs = phoneTab.getByRole('navigation', { name: 'Principal (celular)' });
+  await expect(tabs).toBeVisible();
+  await expect(phoneTab.getByRole('navigation', { name: 'Principal', exact: true })).toBeHidden();
+  await tabs.getByRole('button', { name: 'Mais' }).click();
+  const sheet = phoneTab.getByTestId('tab-sheet');
+  await expect(sheet.getByRole('link', { name: 'Configurações' })).toBeVisible();
+  await expect(sheet.getByTestId('tab-new-product')).toBeVisible();
+  await expectAccessible(phoneTab, '/ no celular com a folha "Mais"');
+  await sheet.getByRole('button', { name: 'Fechar' }).click();
+  await expect(sheet).toBeHidden();
 
   // No notebook agora há duas sessões e duas passkeys. Revogar a do celular a derruba no próximo acesso.
   await page.goto('/settings');

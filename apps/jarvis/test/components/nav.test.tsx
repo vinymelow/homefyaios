@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
-/** A navegação: as telas que existem, o contador de decisões esperando e o "Novo produto" (modal sobre qualquer tela). */
-import { screen } from '@testing-library/react';
+/**
+ * A barra lateral (§12.1, ADR-042): as telas que existem em dois grupos, o que ainda vem (sem ser link), os contadores de decisões e
+ * de vídeos esperando, o "Novo produto" (modal sobre qualquer tela) e quem está logado.
+ */
+import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Nav } from '@/app/(hq)/Nav';
 import { json, mockApi, overview, renderWithQuery, resetStore } from './support';
@@ -31,30 +34,73 @@ const open = (n: number) =>
   });
 
 describe('Nav', () => {
-  it('lista Núcleo, Pipeline, Decisões, Criativos e Configurações, na ordem, com a tela atual marcada', () => {
+  it('lista Núcleo, Decisões, Pipeline, Criativos e Configurações, na ordem, com a tela atual marcada', () => {
     mockApi(withCreatives(0));
     pathname = '/pipeline/abc';
     renderWithQuery(<Nav />);
 
-    const links = screen.getAllByRole('link');
+    const links = within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole(
+      'link',
+    );
     expect(links.map((l) => l.textContent?.replace(/\d+$/, ''))).toEqual([
       'Núcleo',
-      'Pipeline',
       'Decisões',
+      'Pipeline',
       'Criativos',
       'Configurações',
-      'Novo produto',
     ]);
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
       '/',
-      '/pipeline',
       '/decisions',
+      '/pipeline',
       '/creatives',
       '/settings',
-      '/submit',
     ]);
     expect(screen.getByRole('link', { name: 'Pipeline' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Núcleo' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('os itens se agrupam em Operação e Sistema, com o nome do grupo no leitor de tela', () => {
+    mockApi(withCreatives(0));
+    renderWithQuery(<Nav />);
+    const operacao = screen.getByRole('list', { name: 'Operação' });
+    const sistema = screen.getByRole('list', { name: 'Sistema' });
+    expect(
+      within(operacao)
+        .getAllByRole('link')
+        .map((l) => l.getAttribute('href')),
+    ).toEqual(['/', '/decisions', '/pipeline', '/creatives']);
+    expect(
+      within(sistema)
+        .getAllByRole('link')
+        .map((l) => l.getAttribute('href')),
+    ).toEqual(['/settings']);
+  });
+
+  it('o "Novo produto" é um link para /submit (abre como modal sobre qualquer tela), fora da lista de telas', () => {
+    mockApi(withCreatives(0));
+    renderWithQuery(<Nav />);
+    const link = screen.getByTestId('nav-new-product');
+    expect(link).toHaveAttribute('href', '/submit');
+    expect(link).toHaveAccessibleName('Novo produto');
+    expect(
+      within(screen.getByRole('navigation', { name: 'Principal' })).queryByTestId(
+        'nav-new-product',
+      ),
+    ).toBeNull();
+  });
+
+  it('o que ainda vem (Anúncios, Governança, Operações) aparece com o marco e NÃO é link', () => {
+    mockApi(withCreatives(0));
+    renderWithQuery(<Nav />);
+    const soon = screen.getByRole('list', { name: 'Em breve' });
+    const items = within(soon).getAllByRole('listitem');
+    expect(items.map((li) => li.textContent)).toEqual([
+      'AnúnciosM6',
+      'GovernançaM7',
+      'OperaçõesM8',
+    ]);
+    expect(within(soon).queryByRole('link')).toBeNull();
   });
 
   it('o Núcleo só está ativo na raiz', () => {
@@ -62,6 +108,24 @@ describe('Nav', () => {
     pathname = '/';
     renderWithQuery(<Nav />);
     expect(screen.getByRole('link', { name: 'Núcleo' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('um caminho que só começa igual ("/pipelines") não marca o Pipeline', () => {
+    mockApi(withCreatives(0));
+    pathname = '/pipelines';
+    renderWithQuery(<Nav />);
+    expect(screen.getByRole('link', { name: 'Pipeline' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('mostra quem está logado (a inicial e o nome); sem nome, não mostra o bloco', () => {
+    mockApi(withCreatives(0));
+    const { unmount } = renderWithQuery(<Nav operatorName="Vinícius" />);
+    expect(screen.getByText('Vinícius')).toBeInTheDocument();
+    expect(screen.getByText('V')).toBeInTheDocument();
+    expect(screen.getByText('Aprovação humana')).toBeInTheDocument();
+    unmount();
+    renderWithQuery(<Nav />);
+    expect(screen.queryByText('Aprovação humana')).toBeNull();
   });
 
   it('com cartões abertos, o contador aparece em Decisões e a região viva anuncia', async () => {

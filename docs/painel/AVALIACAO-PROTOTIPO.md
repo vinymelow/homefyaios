@@ -212,7 +212,7 @@ Pedido do dono: organizar a aba Aprovações em blocos de departamento, para ach
 - **A fila vira blocos.** Cada bloco mostra o que o departamento faz, quantos cartões esperam e quantos tem; o cabeçalho recolhe os cartões dele (a escolha fica
   lembrada neste navegador). Uma linha de botões filtra por departamento, contando com os outros filtros, e a pesquisa também acha pelo nome do departamento.
 - **Na Visão geral**, uma faixa mostra o que espera por departamento; tocar leva à fila só daquele departamento.
-- O mesmo agrupamento é o que o Jarvis vai usar na tela Decisões (ADR-042), com os departamentos vindos do tipo de cartão do sistema vivo.
+- O mesmo agrupamento é o que o Jarvis usa na tela Decisões (T-516, ADR-042), com os departamentos vindos do tipo de ação do cartão do sistema vivo e um teste que confere os nomes contra `pipeline.json`.
 
 ## 8. Decisões que isto abriu
 

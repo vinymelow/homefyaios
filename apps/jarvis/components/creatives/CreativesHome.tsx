@@ -5,6 +5,7 @@ import { Eye } from 'lucide-react';
 import { useState } from 'react';
 import { selectIsStale, useJarvisStore } from '@/lib/store';
 import { Button } from '../ui/button';
+import { PageHead } from '../ui/page-head';
 import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
 import { CapsPanel } from './CapsPanel';
 import { ProductCreativesCard } from './ProductCreativesCard';
@@ -24,13 +25,11 @@ export function CreativesHome() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 p-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold">Criativos</h1>
-        <p className="text-sm text-dim">
-          Os vídeos de anúncio de cada produto. O Alfred planeja, gera e confere; você revisa uma
-          amostra e aprova o que pode ir para o teste de anúncios.
-        </p>
-      </header>
+      <PageHead
+        eyebrow="Vídeos UGC"
+        title="Criativos"
+        description="Os vídeos de anúncio de cada produto. O Alfred planeja, gera e confere; você revisa uma amostra e aprova o que pode ir para o teste de anúncios."
+      />
       {stale ? <StaleBanner /> : null}
 
       {summary.isPending ? (
@@ -45,7 +44,7 @@ export function CreativesHome() {
           <section
             aria-labelledby="fila-titulo"
             data-testid="review-callout"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-(--radius-card) border border-border bg-surface p-4"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-(--radius-card) border border-border bg-surface shadow-card p-4"
           >
             <div className="flex flex-col gap-0.5">
               <h2 id="fila-titulo" className="text-base font-medium">

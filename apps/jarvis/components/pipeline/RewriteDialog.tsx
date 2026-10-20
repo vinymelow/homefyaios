@@ -31,7 +31,7 @@ export function RewriteDialog({
       data-testid="rewrite-dialog"
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto max-h-[92dvh] w-[min(94vw,40rem)] overflow-y-auto rounded-(--radius-card) border border-border bg-surface p-5 text-text backdrop:bg-black/60"
+      className="m-auto max-h-[92dvh] w-[min(94vw,40rem)] overflow-y-auto rounded-(--radius-card) border border-border bg-surface shadow-card p-5 text-text backdrop:bg-black/60"
     >
       <h2 id={titleId} className="text-lg font-semibold">
         Reescrever a página

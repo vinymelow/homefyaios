@@ -1,22 +1,14 @@
 'use client';
 
-import { OverviewResponse } from '@homefy/contracts';
-import { useQuery } from '@tanstack/react-query';
-import { Clapperboard, Columns3, Gauge, ListChecks, Plus, Settings } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { apiGet } from '@/lib/api';
+import { Brand } from '@/components/shell/BrandMark';
+import { NavCount } from '@/components/shell/NavCount';
+import { useNavCounts } from '@/components/shell/useNavCounts';
+import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
-import { useCreativesSummary } from '@/components/creatives/queries';
-
-/** Trilho de navegação. Só lista as telas que já existem; as demais entram com os marcos que as alimentam. */
-const ITEMS = [
-  { href: '/', label: 'Núcleo', icon: Gauge },
-  { href: '/pipeline', label: 'Pipeline', icon: Columns3 },
-  { href: '/decisions', label: 'Decisões', icon: ListChecks },
-  { href: '/creatives', label: 'Criativos', icon: Clapperboard },
-  { href: '/settings', label: 'Configurações', icon: Settings },
-] as const;
+import { isActive, NAV_GROUPS, SOON, type NavItem } from '@/lib/nav';
 
 const waiting = (open: number): string =>
   open === 0
@@ -32,74 +24,120 @@ const reviewWaiting = (count: number): string =>
       ? '1 vídeo esperando a sua revisão'
       : `${count} vídeos esperando a sua revisão`;
 
-export function Nav() {
+const GROUP_LABEL =
+  'mb-1.5 px-3 text-[11px] font-bold tracking-[0.12em] text-dim uppercase max-lg:sr-only';
+
+/**
+ * A barra lateral (§12.1, ADR-042): marca, "Novo produto", os grupos Operação e Sistema, o que ainda vem e quem está logado.
+ * De 640 a 1023 px encolhe para os ícones (o nome continua para o leitor de tela); abaixo de 640 px some e a `TabBar` assume.
+ * As regiões vivas ficam FORA da barra: ela é `display: none` no celular, e um leitor de tela não leria o que está escondido.
+ */
+export function Nav({ operatorName }: { operatorName?: string }) {
   const pathname = usePathname();
-  // A mesma consulta do Núcleo e da faixa de status: uma leitura só, e o SSE a renova quando um cartão abre ou fecha.
-  const overview = useQuery({
-    queryKey: ['overview'],
-    queryFn: () => apiGet('/api/overview', OverviewResponse),
-  });
-  const open = overview.data?.approvals.open ?? 0;
-  // Os vídeos que esperam a revisão do dono: a mesma consulta da tela Criativos, renovada pelo SSE a cada evento de vídeo.
-  const creatives = useCreativesSummary();
-  const reviewing = creatives.data?.inReview ?? 0;
+  const counts = useNavCounts();
+  const countOf = (id: NavItem['id']): { value: number; testId: string } | null =>
+    id === 'decisions'
+      ? { value: counts.decisions, testId: 'nav-decisions-count' }
+      : id === 'creatives'
+        ? { value: counts.reviewing, testId: 'nav-creatives-count' }
+        : null;
 
   return (
-    <nav
-      aria-label="Principal"
-      className="flex gap-1 border-b border-border p-2 md:w-48 md:flex-col md:border-r md:border-b-0"
-    >
-      {ITEMS.map(({ href, label, icon: Icon }) => {
-        const active = href === '/' ? pathname === '/' : pathname.startsWith(href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? 'page' : undefined}
-            className={cn(
-              'flex items-center gap-2 rounded-(--radius-control) px-3 py-2 text-sm hover:bg-surface-2 pointer-coarse:min-h-11',
-              active && 'bg-surface-2 font-medium',
-            )}
-          >
-            <Icon aria-hidden className="size-4" />
-            {label}
-            {href === '/creatives' && reviewing > 0 ? (
-              <span
-                data-testid="nav-creatives-count"
-                aria-hidden
-                className="num ml-auto rounded-full bg-attention px-1.5 text-xs font-medium text-bg"
-              >
-                {reviewing}
-              </span>
-            ) : null}
-            {href === '/decisions' && open > 0 ? (
-              <span
-                data-testid="nav-decisions-count"
-                aria-hidden
-                className="num ml-auto rounded-full bg-attention px-1.5 text-xs font-medium text-bg"
-              >
-                {open}
-              </span>
-            ) : null}
-          </Link>
-        );
-      })}
-      {/* O "Novo produto" abre como modal sobre qualquer tela (§12.1). */}
-      <Link
-        href="/submit"
-        data-testid="nav-new-product"
-        className="flex items-center gap-2 rounded-(--radius-control) border border-border px-3 py-2 text-sm hover:bg-surface-2 md:mt-2 pointer-coarse:min-h-11"
-      >
-        <Plus aria-hidden className="size-4" />
-        Novo produto
-      </Link>
-      {/* Decisão nova é anunciada, sem roubar o foco (§12.5). */}
+    <>
+      <div className="sticky top-0 hidden h-dvh w-17 shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-surface px-2 py-5 sm:flex lg:w-53 lg:px-3.5 xl:w-61">
+        <Brand />
+        {/* O "Novo produto" abre como modal sobre qualquer tela (§12.1). */}
+        <Link
+          href="/submit"
+          data-testid="nav-new-product"
+          className={cn(buttonVariants({ variant: 'secondary' }), 'w-full max-lg:px-0')}
+        >
+          <Plus aria-hidden className="size-4" />
+          <span className="max-lg:sr-only">Novo produto</span>
+        </Link>
+        <nav aria-label="Principal" className="flex flex-col gap-5">
+          {NAV_GROUPS.map((group, index) => (
+            <div
+              key={group.id}
+              className={cn(index > 0 && 'max-lg:border-t max-lg:border-border max-lg:pt-3')}
+            >
+              <p id={`nav-group-${group.id}`} className={GROUP_LABEL}>
+                {group.label}
+              </p>
+              <ul aria-labelledby={`nav-group-${group.id}`} className="flex flex-col gap-0.5">
+                {group.items.map((item) => {
+                  const active = isActive(item.href, pathname);
+                  const count = countOf(item.id);
+                  return (
+                    <li key={item.id}>
+                      <Link
+                        href={item.href}
+                        aria-current={active ? 'page' : undefined}
+                        className={cn(
+                          'relative flex min-h-10.5 items-center gap-3 rounded-(--radius-control) px-3 py-2.5 text-sm font-medium text-dim transition-colors duration-(--motion-ui) hover:bg-surface-2 hover:text-text max-lg:justify-center max-lg:px-0 pointer-coarse:min-h-11',
+                          active &&
+                            'bg-accent-bg font-semibold text-accent hover:bg-accent-bg hover:text-accent',
+                        )}
+                      >
+                        <item.icon aria-hidden className="size-[17px] shrink-0" strokeWidth={1.7} />
+                        <span className="max-lg:sr-only">{item.label}</span>
+                        {count ? (
+                          <NavCount
+                            value={count.value}
+                            testId={count.testId}
+                            className="ml-auto max-lg:absolute max-lg:top-1 max-lg:right-1.5 max-lg:ml-0"
+                          />
+                        ) : null}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+          {/* O que o roteiro já nomeia e ainda não existe: não é link, e o marco que entrega cada tela vem escrito. */}
+          <div className="max-lg:hidden" data-testid="nav-soon">
+            <p id="nav-group-soon" className={GROUP_LABEL}>
+              Em breve
+            </p>
+            <ul aria-labelledby="nav-group-soon" className="flex flex-col gap-0.5">
+              {SOON.map(({ label, milestone, icon: Icon }) => (
+                <li
+                  key={label}
+                  className="flex min-h-10.5 items-center gap-3 px-3 py-2.5 text-sm text-dim"
+                >
+                  <Icon aria-hidden className="size-[17px] shrink-0" strokeWidth={1.7} />
+                  {label}
+                  <span className="ml-auto rounded-(--radius-chip) border border-dashed border-border px-1.5 py-0.5 text-[11px] leading-none font-semibold">
+                    {milestone}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </nav>
+        {operatorName ? (
+          <div className="mt-auto flex items-center gap-2.5 px-1.5 max-lg:justify-center max-lg:px-0">
+            <span
+              aria-hidden
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-bg font-bold text-accent"
+            >
+              {operatorName.trim().charAt(0).toUpperCase() || 'D'}
+            </span>
+            <p className="min-w-0 max-lg:sr-only">
+              <strong className="block truncate text-[13px] font-semibold">{operatorName}</strong>
+              <small className="block text-xs text-dim">Aprovação humana</small>
+            </p>
+          </div>
+        ) : null}
+      </div>
+      {/* Decisão e vídeo novos são anunciados, sem roubar o foco (§12.5). */}
       <p role="status" aria-live="polite" data-testid="nav-decisions-live" className="sr-only">
-        {overview.data ? waiting(open) : ''}
+        {counts.decisionsLoaded ? waiting(counts.decisions) : ''}
       </p>
       <p role="status" aria-live="polite" data-testid="nav-creatives-live" className="sr-only">
-        {creatives.data ? reviewWaiting(reviewing) : ''}
+        {counts.creativesLoaded ? reviewWaiting(counts.reviewing) : ''}
       </p>
-    </nav>
+    </>
   );
 }

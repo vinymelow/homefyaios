@@ -16,6 +16,7 @@ import { FILTER_LABEL, MACRO_LABEL } from '@/lib/pipeline';
 import { cn } from '@/lib/cn';
 import { selectIsStale, useJarvisStore } from '@/lib/store';
 import { buttonVariants } from '../ui/button';
+import { PageHead } from '../ui/page-head';
 import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
 import { ProductCard } from './ProductCard';
 import { useAllProducts, usePipelineSummary } from './queries';
@@ -88,20 +89,21 @@ export function Pipeline() {
     <div className="mx-auto flex w-full max-w-[110rem] flex-col gap-4 p-4">
       {stale ? <StaleBanner /> : null}
 
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold">Pipeline</h1>
-          <SyncLine summary={summary.data} />
-        </div>
-        <Link
-          href="/submit"
-          data-testid="pipeline-new-product"
-          className={buttonVariants({ variant: 'primary' })}
-        >
-          <Plus aria-hidden className="size-4" />
-          Novo produto
-        </Link>
-      </header>
+      <PageHead
+        eyebrow="Do envio à loja"
+        title="Pipeline"
+        description={<SyncLine summary={summary.data} />}
+        actions={
+          <Link
+            href="/submit"
+            data-testid="pipeline-new-product"
+            className={buttonVariants({ variant: 'primary' })}
+          >
+            <Plus aria-hidden className="size-4" />
+            Novo produto
+          </Link>
+        }
+      />
 
       <div
         className="flex flex-wrap items-center gap-2"
@@ -119,8 +121,10 @@ export function Pipeline() {
               data-testid={`chip-${chip ?? 'all'}`}
               onClick={() => choose(chip)}
               className={cn(
-                'inline-flex h-8 items-center gap-1.5 rounded-(--radius-control) border border-border px-3 text-sm pointer-coarse:h-11',
-                active ? 'bg-text text-bg' : 'bg-surface hover:bg-surface-2',
+                'inline-flex h-8 items-center gap-1.5 rounded-(--radius-control) border px-3 text-sm pointer-coarse:h-11',
+                active
+                  ? 'border-transparent bg-accent-bg font-semibold text-accent'
+                  : 'border-border bg-surface font-medium hover:bg-surface-2',
               )}
             >
               {chip ? FILTER_LABEL[chip] : 'Todos'}

@@ -253,6 +253,12 @@ test('o pipeline anda sozinho até "Pronto para publicar" e o cartão de decisã
     timeout: 30_000,
   });
   await expect(page.getByTestId('nav-decisions-count')).toBeVisible();
+  // O cartão chega dentro do bloco do departamento dele (ADR-042): publicar a página é "Páginas e loja".
+  const block = page.getByTestId('department-block').filter({
+    has: page.locator(`[data-testid="decision-row"][data-code="${card.shortCode}"]`),
+  });
+  await expect(block).toHaveAttribute('data-department', 'paginas');
+  await expect(block.getByRole('heading', { level: 2 })).toContainText('Páginas e loja');
 
   // O estágio exato e a coluna: STAGED é "Pronto para publicar".
   await page.goto('/pipeline');

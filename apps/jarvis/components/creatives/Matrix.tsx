@@ -39,7 +39,7 @@ export function Matrix({
           <li
             key={row.conceptId}
             data-testid={`concept-${row.conceptId}`}
-            className="flex flex-col gap-3 rounded-(--radius-card) border border-border bg-surface p-3 md:p-4"
+            className="flex flex-col gap-3 rounded-(--radius-card) border border-border bg-surface shadow-card p-3 md:p-4"
           >
             <div className="flex flex-col gap-0.5">
               <h3 className="text-sm font-medium">

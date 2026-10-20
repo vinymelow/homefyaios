@@ -121,7 +121,7 @@ function Publication({
   return (
     <li
       data-testid={`publication-${action.id}`}
-      className="flex flex-col gap-2 rounded-(--radius-card) border border-border bg-surface p-4"
+      className="flex flex-col gap-2 rounded-(--radius-card) border border-border bg-surface shadow-card p-4"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 className="text-base font-medium">{ACTION_KIND_LABEL[action.kind]}</h2>
@@ -269,7 +269,7 @@ function RevertDialog({
       data-testid="revert-dialog"
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto max-h-[92dvh] w-[min(94vw,32rem)] overflow-y-auto rounded-(--radius-card) border border-border bg-surface p-5 text-text backdrop:bg-black/60"
+      className="m-auto max-h-[92dvh] w-[min(94vw,32rem)] overflow-y-auto rounded-(--radius-card) border border-border bg-surface shadow-card p-5 text-text backdrop:bg-black/60"
     >
       <h2 id={titleId} className="mb-3 text-lg font-semibold">
         {force ? 'Reverter mesmo assim?' : 'Reverter esta publicação?'}

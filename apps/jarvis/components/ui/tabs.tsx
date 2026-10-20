@@ -56,11 +56,7 @@ export function Tabs<K extends string>({
 
   return (
     <div className="flex flex-col gap-4">
-      <div
-        role="tablist"
-        aria-label={label}
-        className="flex gap-1 overflow-x-auto border-b border-border"
-      >
+      <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto">
         {tabs.map((tab, index) => {
           const selected = tab.key === active;
           return (
@@ -80,10 +76,10 @@ export function Tabs<K extends string>({
               onClick={() => onChange(tab.key)}
               onKeyDown={(event) => onKeyDown(event, index)}
               className={cn(
-                '-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm pointer-coarse:min-h-11',
+                'rounded-(--radius-control) px-3 py-2 text-sm whitespace-nowrap pointer-coarse:min-h-11',
                 selected
-                  ? 'border-text font-medium text-text'
-                  : 'border-transparent text-dim hover:text-text',
+                  ? 'bg-accent-bg font-semibold text-accent'
+                  : 'font-medium text-dim hover:bg-surface-2 hover:text-text',
               )}
             >
               {tab.label}

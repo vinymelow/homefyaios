@@ -24,23 +24,21 @@ import {
   CREATIVE_STATUS_SHORT,
 } from '@/lib/creatives';
 import { cn } from '@/lib/cn';
+import { pillClass, type Tone } from '../ui/badges';
 
 /** Estado com ícone E texto, nunca só cor (§12.4). A cor reforça; o ícone e a palavra dizem. */
-const PILL =
-  'inline-flex items-center gap-1 rounded-(--radius-control) border border-border bg-surface-2 px-1.5 py-0.5 text-xs';
-
-const STATUS: Record<CreativeStatus, { icon: LucideIcon; className: string; spin?: boolean }> = {
-  planned: { icon: CircleDashed, className: 'text-dim' },
-  requested: { icon: Hourglass, className: 'text-working' },
-  generating: { icon: Loader2, className: 'text-working', spin: true },
-  generated: { icon: Film, className: 'text-working' },
-  checked: { icon: ScanSearch, className: 'text-working' },
-  in_review: { icon: Eye, className: 'text-idle' },
-  approved: { icon: CheckCircle2, className: 'text-ok' },
-  rejected: { icon: XCircle, className: 'text-attention' },
-  failed: { icon: CircleAlert, className: 'text-attention' },
-  denied: { icon: Ban, className: 'text-attention' },
-  cancelled: { icon: MinusCircle, className: 'text-dim' },
+const STATUS: Record<CreativeStatus, { icon: LucideIcon; tone: Tone; spin?: boolean }> = {
+  planned: { icon: CircleDashed, tone: 'neutral' },
+  requested: { icon: Hourglass, tone: 'warn' },
+  generating: { icon: Loader2, tone: 'warn', spin: true },
+  generated: { icon: Film, tone: 'warn' },
+  checked: { icon: ScanSearch, tone: 'warn' },
+  in_review: { icon: Eye, tone: 'info' },
+  approved: { icon: CheckCircle2, tone: 'ok' },
+  rejected: { icon: XCircle, tone: 'danger' },
+  failed: { icon: CircleAlert, tone: 'danger' },
+  denied: { icon: Ban, tone: 'danger' },
+  cancelled: { icon: MinusCircle, tone: 'neutral' },
 };
 
 export function CreativeStatusBadge({
@@ -51,17 +49,17 @@ export function CreativeStatusBadge({
   /** Uma palavra só (a célula da matriz); o texto completo vai no título. */
   short?: boolean;
 }) {
-  const { icon: Icon, className, spin } = STATUS[status];
+  const { icon: Icon, tone, spin } = STATUS[status];
   return (
     <span
       data-testid="creative-status"
       data-status={status}
       title={CREATIVE_STATUS_LABEL[status]}
-      className={PILL}
+      className={pillClass(tone)}
     >
       <Icon
         aria-hidden
-        className={cn('size-3.5', className, spin && 'animate-spin motion-reduce:animate-none')}
+        className={cn('size-3.5', spin && 'animate-spin motion-reduce:animate-none')}
       />
       {short ? CREATIVE_STATUS_SHORT[status] : CREATIVE_STATUS_LABEL[status]}
     </span>
@@ -74,9 +72,9 @@ export function SimulatedBadge() {
     <span
       data-testid="simulated-badge"
       title="Vídeo do provedor falso de testes: não é um vídeo de verdade e nada foi cobrado."
-      className={PILL}
+      className={pillClass('demo')}
     >
-      <FlaskConical aria-hidden className="size-3.5 text-working" />
+      <FlaskConical aria-hidden className="size-3.5" />
       Simulado
     </span>
   );
@@ -86,23 +84,24 @@ export function SimulatedBadge() {
 export function ChecksBadge({ checks }: { checks: readonly CreativeCheck[] }) {
   if (checks.length === 0) return null;
   const { pass, fail, unknown, total } = checksSummary(checks);
-  const [Icon, className, text] =
+  const [Icon, tone, text] =
     fail > 0
       ? ([
           ShieldX,
-          'text-attention',
+          'danger',
           `${fail} ${fail === 1 ? 'reprovou' : 'reprovaram'} nas checagens`,
         ] as const)
       : unknown > 0
-        ? ([
-            ShieldAlert,
-            'text-working',
-            `${unknown} sem verificar (${pass}/${total} passaram)`,
-          ] as const)
-        : ([ShieldCheck, 'text-ok', `Checagens ${pass}/${total}`] as const);
+        ? ([ShieldAlert, 'warn', `${unknown} sem verificar (${pass}/${total} passaram)`] as const)
+        : ([ShieldCheck, 'ok', `Checagens ${pass}/${total}`] as const);
   return (
-    <span data-testid="checks-badge" data-fail={fail} data-unknown={unknown} className={PILL}>
-      <Icon aria-hidden className={cn('size-3.5', className)} />
+    <span
+      data-testid="checks-badge"
+      data-fail={fail}
+      data-unknown={unknown}
+      className={pillClass(tone)}
+    >
+      <Icon aria-hidden className="size-3.5" />
       {text}
     </span>
   );
@@ -116,15 +115,15 @@ export function AuditBadge({
   issueCount: number | null;
 }) {
   if (verdict === null) return null;
-  const [Icon, className] =
+  const [Icon, tone] =
     verdict === 'PASS'
-      ? ([ShieldCheck, 'text-ok'] as const)
+      ? ([ShieldCheck, 'ok'] as const)
       : verdict === 'REWORK'
-        ? ([ShieldAlert, 'text-working'] as const)
-        : ([ShieldX, 'text-attention'] as const);
+        ? ([ShieldAlert, 'warn'] as const)
+        : ([ShieldX, 'danger'] as const);
   return (
-    <span data-testid="audit-badge" data-verdict={verdict} className={PILL}>
-      <Icon aria-hidden className={cn('size-3.5', className)} />
+    <span data-testid="audit-badge" data-verdict={verdict} className={pillClass(tone)}>
+      <Icon aria-hidden className="size-3.5" />
       {AUDIT_VERDICT_LABEL[verdict]}
       {issueCount !== null && issueCount > 0 ? ` (${issueCount})` : ''}
     </span>

@@ -611,6 +611,7 @@ test('a paleta de comandos funciona só com o teclado e nunca decide: arma a res
   // "parar" abre a confirmação do kill switch já no nível 3. Nada muda até o dono confirmar.
   const head = await ledgerHead();
   await page.keyboard.press('Control+K');
+  await expect(page.getByTestId('palette-input')).toBeFocused();
   await page.keyboard.type('parar');
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('killswitch-dialog')).toBeVisible();
@@ -622,6 +623,7 @@ test('a paleta de comandos funciona só com o teclado e nunca decide: arma a res
 
   // "produto <link> notas" abre o formulário já com o link, o fornecedor e as notas, e sem custo nenhum.
   await page.keyboard.press('Control+K');
+  await expect(page.getByTestId('palette-input')).toBeFocused();
   await page.keyboard.type(
     'produto https://www.loja-exemplo.example/p/pia-dupla pia dupla em inox',
   );
@@ -636,6 +638,7 @@ test('a paleta de comandos funciona só com o teclado e nunca decide: arma a res
 
   // Ir para uma tela pelo nome.
   await page.keyboard.press('Control+K');
+  await expect(page.getByTestId('palette-input')).toBeFocused();
   await page.keyboard.type('pipeline');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/pipeline$/);

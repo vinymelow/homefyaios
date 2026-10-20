@@ -304,7 +304,7 @@ function PhrasePanel({
                   className={cn(
                     'flex w-full flex-col gap-0.5 rounded-(--radius-control) border px-2.5 py-1.5 text-left text-sm pointer-coarse:min-h-11',
                     active === index
-                      ? 'border-working bg-working/15'
+                      ? 'border-working bg-working-bg'
                       : 'border-border hover:bg-surface-2',
                   )}
                 >

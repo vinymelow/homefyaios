@@ -286,7 +286,7 @@ export function ReviewMode({
           <section
             aria-label="Teclas do modo revisão"
             data-testid="review-help"
-            className="rounded-(--radius-card) border border-border bg-surface p-3"
+            className="rounded-(--radius-card) border border-border bg-surface shadow-card p-3"
           >
             <ul className="grid gap-1 text-sm md:grid-cols-2">
               {SHORTCUTS.map((shortcut) => (
