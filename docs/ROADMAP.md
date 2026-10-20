@@ -11,7 +11,7 @@ Este arquivo é o painel de controle da construção. Cada marco tem um **crité
 
 **Regra de avanço adotada.** O marco seguinte pode ser *construído* contra conectores falsos quando o anterior está **aceito em falso**. Nenhum marco pode *tocar o mundo real* (loja, anúncios, WhatsApp, clientes) antes de estar aceito no real e de ter os pré-requisitos marcados. Isso respeita a Especificação §1.1 ("não pode tocar dados reais da loja") sem parar a engenharia à espera de contas. Decisão Q-05 do dono em `docs/RECONCILIATION.md`.
 
-Ordem de leitura do estado atual: seção 2 (marcos), seção 3 (tickets), seção 6 (pendências).
+Ordem de leitura do estado atual: seção 2 (marcos), seção 3 (tickets), seção 6 (pendências). Para saber **se o conjunto é viável**, o que já está provado e o que só a loja real prova, e o que fazer primeiro, leia `docs/AVALIACAO-DO-PROJETO.md` (20/10/2026).
 
 ## 2. Marcos
 

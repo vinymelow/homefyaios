@@ -8,14 +8,25 @@ const M5_STEPS = [
   ['c', 'Banco de dados', 'Tabelas de criativos e de revisões, privilégios por coluna e transições de estado por papel.', 'done'],
   ['d', 'Provedor de vídeo e armazenamento', 'Kling e Veo, um provedor falso de rede, o R2 e um R2 falso, e a sonda que lê o MP4.', 'done'],
   ['e', 'Política e executor de vídeo', 'O gasto só sai dentro dos três tetos; o executor é assíncrono, idempotente e nunca apaga arquivo.', 'done'],
-  ['f', 'O A6 e o playbook', 'Brief, auditoria do roteiro, produção e revisão, em cinco conceitos por três ganchos.', 'done'],
+  ['f', 'O A6 e o playbook', 'Brief, auditoria do roteiro, cartão da rodada, produção e revisão, em cinco conceitos por três ganchos.', 'done'],
   ['g', 'Checagens e Auditor por vídeo', 'Onze checagens automáticas, o Auditor em cada vídeo e a revisão por amostragem.', 'done'],
   ['h', 'API de criativos', 'Lista, detalhe, resumo, relatório por provedor, o proxy do vídeo e a revisão do dono.', 'done'],
   ['i', 'Telas do Jarvis', 'A matriz de vídeos por produto, o modo revisão só com o teclado, o painel dos três tetos e o pedido de criativos.', 'done'],
   ['j', 'Infraestrutura', 'Provedor e R2 falsos no Docker Compose e na pilha de testes, segredos e o guia de operação.', 'now'],
-  ['k', 'Porta 4: o cartão antes do vídeo', 'Um cartão por rodada com os conceitos e roteiros que o Auditor aprovou, antes de gerar qualquer vídeo (D-10, T-515).', 'todo'],
+  ['k', 'Porta 4: o cartão antes do vídeo', 'Um cartão por rodada com os conceitos e roteiros que o Auditor aprovou, antes de gerar qualquer vídeo (D-10, T-515). Sem resposta no prazo, nada é gerado.', 'done'],
   ['l', 'Aceite em falso', '30 vídeos para 2 produtos, pelo menos 70% passando nas checagens e o custo por vídeo aprovado medido, nas duas pilhas.', 'todo'],
   ['m', 'Comparação com contas reais', 'Dez vídeos por provedor, com a licença comercial lida e os tetos definidos.', 'owner'],
+];
+
+/* Os sete passos do dono (D-17, 20/10) e onde cada um está. A avaliação completa está em docs/AVALIACAO-DO-PROJETO.md. */
+const SEVEN_STEPS = [
+  ['1', 'Garimpar produtos', 'O A1 analisa o link que você manda (em falso). Descobrir produtos sozinho é o M5a: aprovado, ainda não construído.', 'link em falso · M5a', 's-warn'],
+  ['2', 'Links dos concorrentes', 'O A2 e as skills existem. Falta a porta de aprovação da lista (D-20) e a Apify de verdade.', 'só desenho', 's-wait'],
+  ['3', 'Ativos e copy', 'A copy presa a fatos funciona em falso. Imagens e vídeos da página são o M5b (D-08 e D-09).', 'copy em falso · M5b', 's-warn'],
+  ['4', 'Página de venda e home', 'Publicação com cópia de segurança e reversão contra a loja falsa. Página por ângulo (D-21) e home (D-23) esperam você.', 'em falso', 's-ok'],
+  ['5', 'Criativos UGC por ângulo', 'T-501 a T-511 e a porta 4 (T-515) prontos em falso. Faltam a infraestrutura e o aceite; vídeo de verdade só com provedor, licença e tetos.', 'M5 em obra', 's-warn'],
+  ['6', 'Campanhas de anúncio', 'O M6 ainda não existe em código. Tudo nascerá pausado.', 'a fazer', 's-wait'],
+  ['7', 'Pausar e escalar', 'Motor de políticas e kill switch prontos. Os números de corte e escala só depois do estudo (D-18), com 14 dias em modo sombra e 30 sem incidente.', 'a fazer', 's-wait'],
 ];
 
 function renderStatus(root, cards) {
@@ -36,6 +47,31 @@ function renderStatus(root, cards) {
   ];
   add(root, [
     pageHead('Construção', 'Estado do projeto', 'Cinco dos onze marcos estão aceitos em falso, isto é, provados contra lojas e contas simuladas. O M5 está em obra; o M5a e o M5b entram depois dele, na ordem que você aprovou (D-03). Nenhuma loja, anúncio, mensagem, chamada de voz, vídeo pago ou cliente real foi tocado.', null),
+    h('section', { class: 'panel', style: 'margin-bottom:16px' }, panelHead('Estamos indo bem?', 'A avaliação completa, com o que está medido e o que é estimativa, está em docs/AVALIACAO-DO-PROJETO.md (20/10).'),
+      h('div', { class: 'panel-pad' },
+        h('p', { style: 'max-width:78ch' }, h('b', null, 'Sim: o sistema dos sete passos é viável e o projeto está bem encaminhado, com uma ressalva. '), 'O que está feito é a parte difícil de refazer depois: os agentes só propõem, a política decide, só o executor escreve, todo gasto tem teto e fica no Ledger, e o kill switch para tudo. O que falta provar não é principalmente código: é se o que os agentes produzem vende (só dados reais mostram), um tempo que não se comprime (14 dias em modo sombra e 30 sem incidente antes de qualquer autonomia sobre anúncios) e as contas, licenças e decisões que só você pode dar.')),
+      h('div', { class: 'panel-pad grid-2', style: 'border-top:1px solid var(--line)' },
+        h('div', null, h('h4', { class: 'eyebrow', style: 'color:var(--muted)' }, 'Está provado (em falso)'), bullets([
+          'Nada acontece sem a política e sem o prazo: sem resposta, o cartão vence e nada é feito.',
+          'Aprovar não executa; só o executor escreve, com cópia de segurança e reversão.',
+          'Todo gasto tem teto, e o kill switch para tudo em segundos, pelo WhatsApp, pela voz e pelo Jarvis.',
+          'Mais de seis mil testes automáticos verdes, inclusive ponta a ponta com navegador de verdade.',
+        ])),
+        h('div', null, h('h4', { class: 'eyebrow', style: 'color:var(--muted)' }, 'Ainda não está provado'), bullets([
+          'Que a copy, a página e os roteiros de um modelo de verdade são bons: só rodamos com roteiros de teste.',
+          'Como a Shopify de verdade mostra as páginas, e qual a qualidade e o custo dos vídeos de IA.',
+          'Que um teste de US$ 30 a US$ 75 dê sinal: compram-se de uma a nove vendas, e as plataformas pedem cerca de 50 para sair do aprendizado (pesquisa preliminar, a confirmar no estudo D-18).',
+          'O resultado de dinheiro de verdade em anúncio: o M6 ainda não existe em código.',
+        ]))),
+      h('div', { class: 'panel-pad', style: 'border-top:1px solid var(--line)' }, h('h4', { class: 'eyebrow', style: 'color:var(--muted)' }, 'Os sete passos, um por um'),
+        h('ol', { class: 'step-list' }, SEVEN_STEPS.map(([n, t, d, label, cls]) => h('li', { style: 'grid-template-columns:30px minmax(0,1fr) auto' }, h('span', { class: 'who' }, n), h('span', null, h('b', null, t), h('span', { class: 'd' }, d)), chip(label, cls))))),
+      h('div', { class: 'panel-pad', style: 'border-top:1px solid var(--line)' }, h('h4', { class: 'eyebrow', style: 'color:var(--muted)' }, 'O que eu recomendo'), bullets([
+        'Fechar o M5 em falso (infraestrutura e aceite): é curto.',
+        'Rodar a Fase 0 manual em paralelo, já, com um ou dois produtos reais: é a forma mais barata de trocar suposição por dado.',
+        'Os portões do real, na ordem: leitura da loja (D-16), chave da Anthropic e a rodada de 10 produtos, depois a escrita na loja de testes.',
+        'Fazer o estudo D-18 com o orçamento real que você pretende gastar por teste, antes de qualquer número do M6.',
+        'Segurar TikTok e Google Ads (M9 e M10) até a Meta provar o ciclo de 14 dias em modo sombra.',
+      ]))),
     h('div', { class: 'panel' }, h('div', { class: 'panel-pad' }, h('p', { class: 'dim', style: 'font-size:13px' }, 'Atualizado em ' + DATA.meta.date + '. Fonte: docs/ROADMAP.md e os testes rodados.'), ruler,
       h('div', { class: 'tags' }, h('span', { class: 'tag' }, 'verde: aceito em falso'), h('span', { class: 'tag' }, 'âmbar: em obra'), h('span', { class: 'tag' }, 'cinza: a fazer'))),
       h('div', { class: 'panel-pad', style: 'border-top:1px solid var(--line)' }, h('div', { class: 'numbers' }, [
