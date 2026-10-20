@@ -232,8 +232,8 @@ describe('a matriz', () => {
 
   it('com dois provedores (bake-off) cada célula diz de quem é o vídeo', async () => {
     const both = [
-      creativeView({ productId: PRODUCT, provider: 'kling', variant: 1 }),
-      creativeView({ productId: PRODUCT, provider: 'veo', variant: 2 }),
+      creativeView({ productId: PRODUCT, provider: 'kling', simulated: false, variant: 1 }),
+      creativeView({ productId: PRODUCT, provider: 'veo', simulated: false, variant: 2 }),
     ];
     serve({}, both);
     renderWithQuery(<ProductCreatives productId={PRODUCT} />);
@@ -242,6 +242,13 @@ describe('a matriz', () => {
     expect(cell).toHaveTextContent('Veo (Google) · v2');
     // O vídeo de um provedor de verdade não leva o selo de simulado.
     expect(within(cell).queryByTestId('simulated-badge')).toBeNull();
+  });
+
+  it('o vídeo da Kling falsa de rede (conectores falsos) também leva o selo de simulado: o provedor que fala o protocolo não o torna de verdade', async () => {
+    serve({}, [creativeView({ productId: PRODUCT, provider: 'kling', simulated: true })]);
+    renderWithQuery(<ProductCreatives productId={PRODUCT} />);
+    const cell = await screen.findByTestId('cell-c1-h1');
+    expect(within(cell).getByTestId('simulated-badge')).toBeInTheDocument();
   });
 
   it('um produto com a rodada pedida mas sem vídeo ainda mostra o que esperar', async () => {

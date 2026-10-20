@@ -20,6 +20,12 @@ import { BEAT_KINDS } from '@homefy/contracts/agents';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { unknownFindings } from '../../src/creatives/frame-inspector';
 import { loadCreativesConfig } from '../../src/creatives/config';
+import {
+  CREATIVE_VIEW_FROM,
+  CREATIVE_VIEW_SELECT,
+  toCreativeView,
+  type CreativeRow,
+} from '../../src/creatives/view';
 import { loadVideoProviders } from '../../src/creatives/video-providers';
 import { SoftwareAuthenticator } from '../auth/authenticator';
 import { apiPost, get, newKey, registerFirstPasskey } from '../auth/flows';
@@ -153,6 +159,7 @@ describe('GET /api/creatives: a lista de vídeos', () => {
       productTitle: title,
       status: 'in_review',
       provider: 'fake',
+      simulated: true,
       costUsdMicros: 840_000,
       checksPassed: true,
       auditVerdict: 'PASS',
@@ -214,6 +221,30 @@ describe('GET /api/creatives: a lista de vídeos', () => {
       auditVerdict: null,
       auditIssueCount: null,
     });
+  });
+
+  it('é "simulado" todo vídeo de um serviço com conectores falsos, seja qual for o provedor que fala o protocolo (a Kling falsa de rede incluída); de verdade, só o que não é do provedor falso (INV-013)', async () => {
+    // Com conectores falsos (este serviço de teste) a lista inteira diz que não é de verdade.
+    const { items } = await list(`?product=${A.productId}&limit=200`);
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((item) => item.simulated)).toBe(true);
+    const detail = CreativeDetail.parse(
+      (await get(t, `/api/creatives/${id(A, 0)}`, cookie)).json(),
+    );
+    expect(detail.creative.simulated).toBe(true);
+
+    // A conta, vídeo a vídeo: o mesmo vídeo como se o provedor fosse a Kling (o `fake-video` fala o protocolo dela, e o provedor da linha
+    // é `kling`). O modo do serviço decide, e o provedor falso nunca se passa por verdadeiro. A coluna `provider` não muda no banco,
+    // então a linha é lida e trocada só em memória.
+    const { rows } = await rig.admin.query<CreativeRow>(
+      `SELECT ${CREATIVE_VIEW_SELECT} ${CREATIVE_VIEW_FROM} WHERE c.id = $1`,
+      [id(A, 0)],
+    );
+    const row = rows[0] as CreativeRow;
+    const kling = { ...row, provider: 'kling' };
+    expect(toCreativeView(kling, { simulated: true }).simulated).toBe(true);
+    expect(toCreativeView(kling, { simulated: false }).simulated).toBe(false);
+    expect(toCreativeView(row, { simulated: false }).simulated).toBe(true);
   });
 
   it('filtra por produto e por estado', async () => {

@@ -65,6 +65,12 @@ export const CreativeView = strict({
   aiDisclosure: z.boolean(),
   aiLabelApplied: z.boolean(),
   provider: VideoProviderId,
+  /**
+   * O vídeo NÃO é de verdade: veio do provedor falso (`provider: 'fake'`) ou de qualquer provedor com conectores falsos
+   * (`CONNECTORS_MODE=fake`, o serviço `fake-video` que fala os protocolos da Kling e do Veo). Nenhuma tela o apresenta como real
+   * (ADR-041 ponto 13; INV-013).
+   */
+  simulated: z.boolean(),
   /** O gancho deste vídeo (a fala dos primeiros segundos), para a célula da matriz. */
   hookLine: z.string(),
   lengthSeconds: z.number().int().min(1),

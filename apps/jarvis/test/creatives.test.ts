@@ -84,10 +84,13 @@ describe('o que se pode fazer com um vídeo', () => {
     expect(canAppeal({ status: 'in_review', rejectedBy: null })).toBe(false);
   });
 
-  it('o provedor falso é "simulado"; os outros, não', () => {
-    expect(isSimulated({ provider: 'fake' })).toBe(true);
-    expect(isSimulated({ provider: 'kling' })).toBe(false);
-    expect(isSimulated({ provider: 'veo' })).toBe(false);
+  it('é "simulado" o que a Alfred diz: o provedor falso e também a Kling ou o Veo falsos de rede (conectores falsos), nunca o de verdade', () => {
+    expect(isSimulated(creativeView({ provider: 'fake', simulated: true }))).toBe(true);
+    // o `fake-video` fala o protocolo da Kling: o provedor é `kling`, e o vídeo continua sendo de mentira
+    expect(isSimulated(creativeView({ provider: 'kling', simulated: true }))).toBe(true);
+    expect(isSimulated(creativeView({ provider: 'veo', simulated: true }))).toBe(true);
+    expect(isSimulated(creativeView({ provider: 'kling', simulated: false }))).toBe(false);
+    expect(isSimulated(creativeView({ provider: 'veo', simulated: false }))).toBe(false);
   });
 });
 

@@ -91,7 +91,15 @@ function hookLineOf(script: CreativeScript): string {
   return [line, on_screen, visual].map((text) => text.trim()).find((text) => text !== '') ?? '';
 }
 
-export function toCreativeView(row: CreativeRow): CreativeView {
+/**
+ * `simulated`: o serviço está com conectores falsos (`CONNECTORS_MODE=fake`). Com o provedor falso (`provider: 'fake'`) o vídeo é
+ * simulado de qualquer jeito; com a Kling ou o Veo falsos de rede só o modo do serviço diz a verdade (INV-013).
+ */
+export interface CreativeViewOptions {
+  simulated: boolean;
+}
+
+export function toCreativeView(row: CreativeRow, options: CreativeViewOptions): CreativeView {
   const script = CreativeScript.parse(row.script);
   const checks = row.checks === null ? [] : z.array(CreativeCheck).parse(row.checks);
   const probe = row.media === null ? null : StoredProbe.parse(row.media);
@@ -114,6 +122,7 @@ export function toCreativeView(row: CreativeRow): CreativeView {
     aiDisclosure: row.ai_disclosure,
     aiLabelApplied: row.ai_label_applied,
     provider: row.provider,
+    simulated: options.simulated || row.provider === 'fake',
     hookLine: hookLineOf(script),
     lengthSeconds: script.video_brief.length_s,
     estimateUsdMicros: Number(row.estimate_usd_micros),
@@ -155,11 +164,15 @@ export interface ReviewRow {
   decided_at: Date;
 }
 
-export function toCreativeDetail(row: CreativeRow, reviews: readonly ReviewRow[]): CreativeDetail {
+export function toCreativeDetail(
+  row: CreativeRow,
+  reviews: readonly ReviewRow[],
+  options: CreativeViewOptions,
+): CreativeDetail {
   const script = CreativeScript.parse(row.script);
   const issues = row.audit_issues === null ? [] : AuditIssues.parse(row.audit_issues);
   return CreativeDetail.parse({
-    creative: toCreativeView(row),
+    creative: toCreativeView(row, options),
     script: {
       cta: script.concept.cta,
       beats: script.beats.map((beat) => ({

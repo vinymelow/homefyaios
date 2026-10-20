@@ -77,8 +77,15 @@ describe('o vídeo e o que se sabe dele', () => {
     await within(dialog).findByTestId('script-beats');
   });
 
+  it('o vídeo da Kling falsa de rede (conectores falsos) também é "Simulado": o provedor que fala o protocolo não o torna de verdade', async () => {
+    open(creativeView({ provider: 'kling', simulated: true }));
+    const dialog = screen.getByTestId('video-detail');
+    expect(within(dialog).getByTestId('simulated-badge')).toHaveTextContent('Simulado');
+    await within(dialog).findByTestId('script-beats');
+  });
+
   it('um vídeo de verdade não leva o selo de simulado', async () => {
-    open(creativeView({ provider: 'kling', costUsdMicros: 840_000 }));
+    open(creativeView({ provider: 'kling', simulated: false, costUsdMicros: 840_000 }));
     const dialog = screen.getByTestId('video-detail');
     await within(dialog).findByTestId('script-beats');
     expect(within(dialog).queryByTestId('simulated-badge')).toBeNull();

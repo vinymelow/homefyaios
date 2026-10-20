@@ -127,9 +127,12 @@ export const RUN_STEP_LABEL: Record<string, string> = {
 export const runStepText = (step: string | null): string =>
   step === null ? 'Rodada em andamento' : labelOf(RUN_STEP_LABEL, step);
 
-/** O vídeo é do provedor falso: nenhuma tela pode dizer que é de verdade (ADR-041 ponto 13; INV-013). */
-export const isSimulated = (creative: Pick<CreativeView, 'provider'>): boolean =>
-  creative.provider === 'fake';
+/**
+ * O vídeo não é de verdade: veio do provedor falso, ou de qualquer provedor com conectores falsos (o `fake-video` fala os protocolos da
+ * Kling e do Veo). A Alfred diz (`CreativeView.simulated`); nenhuma tela pode dizer que é de verdade (ADR-041 ponto 13; INV-013).
+ */
+export const isSimulated = (creative: Pick<CreativeView, 'simulated'>): boolean =>
+  creative.simulated;
 
 export interface ChecksSummary {
   pass: number;

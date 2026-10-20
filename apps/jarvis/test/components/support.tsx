@@ -675,6 +675,7 @@ export function creativeView(over: Partial<CreativeView> = {}): CreativeView {
     aiDisclosure: true,
     aiLabelApplied: false,
     provider: 'fake',
+    simulated: true,
     hookLine: `Olha só o que cabe aqui ${creativeSeq}`,
     lengthSeconds: 10,
     estimateUsdMicros: 840_000,

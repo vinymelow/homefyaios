@@ -71,6 +71,8 @@ const ceilDiv = (numerator: number, denominator: number): number | null =>
 
 export function registerCreativeReadRoutes(api: FastifyInstance, deps: CreativeReadDeps): void {
   const { pool, creatives, videoProviders } = deps;
+  // Com conectores falsos todo vídeo é simulado, seja qual for o provedor que fala o protocolo (INV-013).
+  const view = { simulated: deps.fakeConnectors };
 
   // --- Lista --------------------------------------------------------------------------------------------------------------
   api.get('/creatives', async (request) => {
@@ -96,7 +98,7 @@ export function registerCreativeReadRoutes(api: FastifyInstance, deps: CreativeR
     const page = rows.slice(0, query.limit);
     const last = page.at(-1);
     return CreativeListResponse.parse({
-      items: page.map(toCreativeView),
+      items: page.map((row) => toCreativeView(row, view)),
       nextCursor:
         rows.length > query.limit && last ? encodeCursor(last.created_at_text, last.id) : null,
     });
@@ -301,6 +303,6 @@ export function registerCreativeReadRoutes(api: FastifyInstance, deps: CreativeR
          FROM creative_reviews WHERE creative_id = $1 ORDER BY decided_at, id`,
       [id],
     );
-    return toCreativeDetail(row, reviews.rows);
+    return toCreativeDetail(row, reviews.rows, view);
   });
 }
