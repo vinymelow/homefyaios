@@ -1,7 +1,7 @@
 /* ============================================================================================================
  * Estado do projeto e Como usar.
  * ========================================================================================================== */
-const MILESTONES = [['M0', 'Fundação', 'done'], ['M1', 'Catálogo', 'done'], ['M2', 'Product Engine', 'done'], ['M3', 'Publicação', 'done'], ['M4', 'WhatsApp e voz', 'done'], ['M5', 'Criativos UGC', 'done'], ['M5a', 'Descoberta', 'todo'], ['M5b', 'Ativos da página', 'todo'], ['M6', 'Anúncios', 'todo'], ['M7', 'Autonomia', 'todo'], ['M8', 'Operações', 'todo']];
+const MILESTONES = [['M0', 'Fundação', 'done'], ['M1', 'Catálogo', 'done'], ['M2', 'Product Engine', 'done'], ['M3', 'Publicação', 'done'], ['M4', 'WhatsApp e voz', 'done'], ['M5', 'Criativos UGC', 'done'], ['M5a', 'Descoberta', 'now'], ['M5b', 'Ativos da página', 'todo'], ['M6', 'Anúncios', 'todo'], ['M7', 'Autonomia', 'todo'], ['M8', 'Operações', 'todo']];
 const M5_STEPS = [
   ['a', 'Conceito', 'ADR-041 e as reconciliações G-101 a G-139, com as perguntas para você em Q-13 a Q-17.', 'done'],
   ['b', 'Contratos', 'Brief do A6, proposta de vídeo, eventos e os três tetos (por vídeo, por dia e por produto).', 'done'],
@@ -18,9 +18,22 @@ const M5_STEPS = [
   ['m', 'Comparação com contas reais', 'Dez vídeos por provedor, com a licença comercial lida e os tetos definidos.', 'owner'],
 ];
 
+const M5A_STEPS = [
+  ['517', 'Conceito', 'ADR-044, a reconciliação e os nomes de contrato escritos antes do código.', 'done'],
+  ['518', 'Contrato', 'IntelBrief v2 (de onde veio, quando, o modo) e o estado NEEDS_DATA para o que falta dado.', 'todo'],
+  ['519', 'Banco de dados', 'O estágio NEEDS_DATA, as tabelas de lote e de candidato, e a deduplicação.', 'todo'],
+  ['520', 'WinningHunter falso', 'O conector só de leitura (buscas e créditos), falso de rede, com caso de injeção no teste.', 'todo'],
+  ['521', 'A1 em dois modos', 'O link como hoje; o novo modo recebe candidatos, deduplica e marca o que falta dado.', 'todo'],
+  ['522', 'Lote semanal e comando', 'A tarefa semanal e o comando manual, com o teto de pesquisa: sem ele, nada roda.', 'todo'],
+  ['523', 'Precedência dos portões', 'Conformidade primeiro, depois dado faltando, depois a nota: a nota alta nunca pula a trava.', 'todo'],
+  ['524', 'Porta dos concorrentes', 'O cartão com a lista; a extração só roda nos que você marcar; imagem de concorrente só como referência (D-20).', 'todo'],
+  ['525', 'Tela Descoberta', 'O lote ordenado com motivos e evidências, e os cartões pelo mesmo motor do Jarvis, WhatsApp e voz.', 'todo'],
+  ['526', 'Aceite em falso', 'Os sete critérios do handoff §6, contra o WinningHunter falso, nas duas pilhas.', 'todo'],
+];
+
 /* Os sete passos do dono (D-17, 20/10) e onde cada um está. A avaliação completa está em docs/AVALIACAO-DO-PROJETO.md. */
 const SEVEN_STEPS = [
-  ['1', 'Garimpar produtos', 'O A1 analisa o link que você manda (em falso). Descobrir produtos sozinho é o M5a: aprovado, ainda não construído.', 'link em falso · M5a', 's-warn'],
+  ['1', 'Garimpar produtos', 'O A1 analisa o link que você manda (em falso). O modo que descobre produtos sozinho é o M5a, agora em obra: a base (ADR-044) está pronta e a construção começou.', 'M5a em obra', 's-warn'],
   ['2', 'Links dos concorrentes', 'O A2 e as skills existem. Falta a porta de aprovação da lista (D-20) e a Apify de verdade.', 'só desenho', 's-wait'],
   ['3', 'Ativos e copy', 'A copy presa a fatos funciona em falso. Imagens e vídeos da página são o M5b (D-08 e D-09).', 'copy em falso · M5b', 's-warn'],
   ['4', 'Página de venda e home', 'Publicação com cópia de segurança e reversão contra a loja falsa. Página por ângulo (D-21) e home (D-23) esperam você.', 'em falso', 's-ok'],
@@ -37,6 +50,7 @@ function renderStatus(root, cards) {
   const others = pendingProj.filter((c) => !(c.replies && c.replies.length));
   const ruler = h('ol', { class: 'ruler', 'aria-label': 'Os ' + MILESTONES.length + ' marcos' }, MILESTONES.map(([id, name, st]) =>
     h('li', { style: 'min-width:0' }, h('span', { style: 'display:block;height:8px;border-radius:4px;background:' + (st === 'done' ? 'var(--green)' : st === 'now' ? 'var(--amber)' : 'var(--line)') }), h('span', { class: 'mono', style: 'display:block;margin-top:8px;font-size:12px;color:' + (st === 'now' ? 'var(--amber)' : 'var(--muted)') + ';font-weight:' + (st === 'now' ? '600' : '400') }, id), h('span', { class: 'dim', style: 'display:block;font-size:12px;line-height:1.3' }, name))));
+  const stepsA = h('ol', { class: 'step-list' }, M5A_STEPS.map(([l, t, d, st]) => h('li', { style: 'grid-template-columns:40px minmax(0,1fr) auto' }, h('span', { class: 'who mono', style: 'font-size:12px' }, 'T-'+l), h('span', null, h('b', null, t), h('span', { class: 'd' }, d)), st === 'done' ? chip('pronto', 's-ok') : chip('a fazer', 's-wait'))));
   const steps = h('ol', { class: 'step-list' }, M5_STEPS.map(([l, t, d, st]) => h('li', { style: 'grid-template-columns:30px minmax(0,1fr) auto' }, h('span', { class: 'who' }, l), h('span', null, h('b', null, t), h('span', { class: 'd' }, d)), st === 'done' ? chip('pronto', 's-ok') : st === 'now' ? chip('próximo', 's-warn') : st === 'owner' ? chip('portão seu', 's-stop') : chip('depois', 's-wait'))));
   const issues = [
     ['Documentos que se contradizem', 'precisa de você', 's-stop', 'Contradições entre as fontes ficam em docs/RECONCILIATION.md, cada uma com a decisão adotada. As perguntas que precisam de você estão em Aprovações, no tipo Projeto.'],
@@ -79,6 +93,7 @@ function renderStatus(root, cards) {
         { label: 'Marcos aceitos em falso', value: '6 de 11' }, { label: 'Tickets do M5 prontos', value: '14 de 15', compare: 'falta o portão T-514' }, { label: 'Testes automáticos verdes', value: '5.793', compare: 'unitários, de integração, de ponta a ponta e do painel (20/10)' }, { label: 'Commits no GitHub', value: DATA.meta.commits }, { label: 'Decisões de projeto respondidas', value: answered + ' de ' + totalProj },
       ].map((n) => h('div', { class: 'stat' }, h('span', null, n.label), h('strong', null, n.value), n.compare ? h('small', null, n.compare) : null))))),
     h('section', { class: 'panel', style: 'margin-top:16px' }, panelHead('Aceito em falso: M5 · Criativos UGC', 'Uma página publicada vira um brief de vídeos, o Auditor lê os roteiros antes de qualquer gasto, os vídeos são pedidos ao provedor, checados e auditados, e você revisa uma amostra. Sem os três tetos de gasto definidos por você, nenhum vídeo é gerado.'), h('div', { class: 'panel-pad' }, steps, h('p', { class: 'dim', style: 'font-size:13px;margin-top:8px' }, 'Os números de formato, duração e preço de Kling e Veo vêm de documentação pública e estão marcados como não conferidos.'))),
+    h('section', { class: 'panel', style: 'margin-top:16px' }, panelHead('Em obra: M5a · Descoberta', 'O sistema passa a procurar produtos sozinho (além do seu link) e a trazer a lista de concorrentes para você aprovar antes de qualquer extração. Tudo contra uma fonte falsa de rede; nenhuma conta nem crédito real. A base (ADR-044) está pronta; os passos abaixo são a construção.'), h('div', { class: 'panel-pad' }, stepsA, h('p', { class: 'dim', style: 'font-size:13px;margin-top:8px' }, 'Para a descoberta de verdade: conta e crédito do WinningHunter e o teto de pesquisa, que só você define.'))),
     h('div', { class: 'grid-2', style: 'margin-top:16px' },
       h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('div', null, h('h3', null, 'GitHub: enviado, privado e com verificação')), chip('verificação local verde', 's-ok')),
         h('div', { class: 'panel-pad' }, h('dl', { class: 'kv' },
