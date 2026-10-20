@@ -1,7 +1,7 @@
 /* ============================================================================================================
  * Estado do projeto e Como usar.
  * ========================================================================================================== */
-const MILESTONES = [['M0', 'Fundação', 'done'], ['M1', 'Catálogo', 'done'], ['M2', 'Product Engine', 'done'], ['M3', 'Publicação', 'done'], ['M4', 'WhatsApp e voz', 'done'], ['M5', 'Criativos UGC', 'now'], ['M5a', 'Descoberta', 'todo'], ['M5b', 'Ativos da página', 'todo'], ['M6', 'Anúncios', 'todo'], ['M7', 'Autonomia', 'todo'], ['M8', 'Operações', 'todo']];
+const MILESTONES = [['M0', 'Fundação', 'done'], ['M1', 'Catálogo', 'done'], ['M2', 'Product Engine', 'done'], ['M3', 'Publicação', 'done'], ['M4', 'WhatsApp e voz', 'done'], ['M5', 'Criativos UGC', 'done'], ['M5a', 'Descoberta', 'todo'], ['M5b', 'Ativos da página', 'todo'], ['M6', 'Anúncios', 'todo'], ['M7', 'Autonomia', 'todo'], ['M8', 'Operações', 'todo']];
 const M5_STEPS = [
   ['a', 'Conceito', 'ADR-041 e as reconciliações G-101 a G-139, com as perguntas para você em Q-13 a Q-17.', 'done'],
   ['b', 'Contratos', 'Brief do A6, proposta de vídeo, eventos e os três tetos (por vídeo, por dia e por produto).', 'done'],
@@ -12,9 +12,9 @@ const M5_STEPS = [
   ['g', 'Checagens e Auditor por vídeo', 'Onze checagens automáticas, o Auditor em cada vídeo e a revisão por amostragem.', 'done'],
   ['h', 'API de criativos', 'Lista, detalhe, resumo, relatório por provedor, o proxy do vídeo e a revisão do dono.', 'done'],
   ['i', 'Telas do Jarvis', 'A matriz de vídeos por produto, o modo revisão só com o teclado, o painel dos três tetos e o pedido de criativos.', 'done'],
-  ['j', 'Infraestrutura', 'Provedor e R2 falsos no Docker Compose e na pilha de testes, segredos e o guia de operação.', 'now'],
+  ['j', 'Infraestrutura', 'Provedor e R2 falsos no Docker Compose e na pilha de testes, segredos e o guia de operação.', 'done'],
   ['k', 'Porta 4: o cartão antes do vídeo', 'Um cartão por rodada com os conceitos e roteiros que o Auditor aprovou, antes de gerar qualquer vídeo (D-10, T-515). Sem resposta no prazo, nada é gerado.', 'done'],
-  ['l', 'Aceite em falso', '30 vídeos para 2 produtos, pelo menos 70% passando nas checagens e o custo por vídeo aprovado medido, nas duas pilhas.', 'todo'],
+  ['l', 'Aceite em falso', '30 vídeos para 2 produtos, 80% passando nas checagens e o custo por vídeo aprovado medido (US$ 1,0957, abaixo do teto de US$ 1,50 do teste), nas duas pilhas.', 'done'],
   ['m', 'Comparação com contas reais', 'Dez vídeos por provedor, com a licença comercial lida e os tetos definidos.', 'owner'],
 ];
 
@@ -24,7 +24,7 @@ const SEVEN_STEPS = [
   ['2', 'Links dos concorrentes', 'O A2 e as skills existem. Falta a porta de aprovação da lista (D-20) e a Apify de verdade.', 'só desenho', 's-wait'],
   ['3', 'Ativos e copy', 'A copy presa a fatos funciona em falso. Imagens e vídeos da página são o M5b (D-08 e D-09).', 'copy em falso · M5b', 's-warn'],
   ['4', 'Página de venda e home', 'Publicação com cópia de segurança e reversão contra a loja falsa. Página por ângulo (D-21) e home (D-23) esperam você.', 'em falso', 's-ok'],
-  ['5', 'Criativos UGC por ângulo', 'T-501 a T-511 e a porta 4 (T-515) prontos em falso. Faltam a infraestrutura e o aceite; vídeo de verdade só com provedor, licença e tetos.', 'M5 em obra', 's-warn'],
+  ['5', 'Criativos UGC por ângulo', 'T-501 a T-513 e a porta 4 (T-515) aceitos em falso, nas duas pilhas. Vídeo de verdade só com provedor, licença e tetos (T-514, portão seu).', 'M5 em falso', 's-ok'],
   ['6', 'Campanhas de anúncio', 'O M6 ainda não existe em código. Tudo nascerá pausado.', 'a fazer', 's-wait'],
   ['7', 'Pausar e escalar', 'Motor de políticas e kill switch prontos. Os números de corte e escala só depois do estudo (D-18), com 14 dias em modo sombra e 30 sem incidente.', 'a fazer', 's-wait'],
 ];
@@ -42,11 +42,12 @@ function renderStatus(root, cards) {
     ['Documentos que se contradizem', 'precisa de você', 's-stop', 'Contradições entre as fontes ficam em docs/RECONCILIATION.md, cada uma com a decisão adotada. As perguntas que precisam de você estão em Aprovações, no tipo Projeto.'],
     ['Teste que dependia da data de hoje', 'resolvida', 's-ok', 'Achada e corrigida em 19/10, com um teste que protege contra a volta. A verificação com cache não percebe a passagem do tempo, por isso a cadeia roda sem cache antes de cada marco.'],
     ['Documentação dos provedores de vídeo fora do meu alcance', 'precisa de você', 's-stop', 'O ambiente só acessa os domínios liberados, e ai.google.dev (Veo) e kling.ai não estão. Para eu conferir formatos, durações e preços, libere os dois em Configurações do ambiente, Acesso à rede, Domínios permitidos.'],
+    ['O que só o navegador de verdade mostra', 'resolvida', 's-ok', 'O aceite do M5 achou três defeitos que os testes de componente não viam: o selo "Simulado" sumia nos vídeos de um provedor falsificado na rede, o botão "Teclas" roubava o Enter do modo revisão, e o modo revisão decidia com o retrato da tela, então teclas e respostas rápidas repetiam um vídeo ou deixavam o painel de fim em "gravando". Os três foram corrigidos, com testes que falham sem a correção.'],
     ['Protótipo do painel × sistema real', 'resolvida', 's-ok', 'O protótipo servia de base visual e de estrutura. O que ele não tinha (kill switch, prazo, versão da aprovação, custos, regras de teste, medição) entrou neste painel. A avaliação está em docs/painel/AVALIACAO-PROTOTIPO.md.'],
     ['O que teste em modo falso não prova', 'precisa de você', 's-stop', 'A qualidade do modelo real, os "menos de 10 minutos seus por produto", os 15 vídeos revisados em menos de 5 minutos e o comportamento real da loja só aparecem com as contas reais e com você decidindo.'],
   ];
   add(root, [
-    pageHead('Construção', 'Estado do projeto', 'Cinco dos onze marcos estão aceitos em falso, isto é, provados contra lojas e contas simuladas. O M5 está em obra; o M5a e o M5b entram depois dele, na ordem que você aprovou (D-03). Nenhuma loja, anúncio, mensagem, chamada de voz, vídeo pago ou cliente real foi tocado.', null),
+    pageHead('Construção', 'Estado do projeto', 'Seis dos onze marcos estão aceitos em falso, isto é, provados contra lojas e contas simuladas. O M5a e o M5b são os próximos, na ordem que você aprovou (D-03), e só começam depois da sua leitura do aceite do M5. Nenhuma loja, anúncio, mensagem, chamada de voz, vídeo pago ou cliente real foi tocado.', null),
     h('section', { class: 'panel', style: 'margin-bottom:16px' }, panelHead('Estamos indo bem?', 'A avaliação completa, com o que está medido e o que é estimativa, está em docs/AVALIACAO-DO-PROJETO.md (20/10).'),
       h('div', { class: 'panel-pad' },
         h('p', { style: 'max-width:78ch' }, h('b', null, 'Sim: o sistema dos sete passos é viável e o projeto está bem encaminhado, com uma ressalva. '), 'O que está feito é a parte difícil de refazer depois: os agentes só propõem, a política decide, só o executor escreve, todo gasto tem teto e fica no Ledger, e o kill switch para tudo. O que falta provar não é principalmente código: é se o que os agentes produzem vende (só dados reais mostram), um tempo que não se comprime (14 dias em modo sombra e 30 sem incidente antes de qualquer autonomia sobre anúncios) e as contas, licenças e decisões que só você pode dar.')),
@@ -66,7 +67,7 @@ function renderStatus(root, cards) {
       h('div', { class: 'panel-pad', style: 'border-top:1px solid var(--line)' }, h('h4', { class: 'eyebrow', style: 'color:var(--muted)' }, 'Os sete passos, um por um'),
         h('ol', { class: 'step-list' }, SEVEN_STEPS.map(([n, t, d, label, cls]) => h('li', { style: 'grid-template-columns:30px minmax(0,1fr) auto' }, h('span', { class: 'who' }, n), h('span', null, h('b', null, t), h('span', { class: 'd' }, d)), chip(label, cls))))),
       h('div', { class: 'panel-pad', style: 'border-top:1px solid var(--line)' }, h('h4', { class: 'eyebrow', style: 'color:var(--muted)' }, 'O que eu recomendo'), bullets([
-        'Fechar o M5 em falso (infraestrutura e aceite): é curto.',
+        'O M5 está fechado em falso; o próximo é o M5a (descoberta de produtos). Antes, o bake-off com contas reais (T-514) é o seu portão.',
         'Rodar a Fase 0 manual em paralelo, já, com um ou dois produtos reais: é a forma mais barata de trocar suposição por dado.',
         'Os portões do real, na ordem: leitura da loja (D-16), chave da Anthropic e a rodada de 10 produtos, depois a escrita na loja de testes.',
         'Fazer o estudo D-18 com o orçamento real que você pretende gastar por teste, antes de qualquer número do M6.',
@@ -75,9 +76,9 @@ function renderStatus(root, cards) {
     h('div', { class: 'panel' }, h('div', { class: 'panel-pad' }, h('p', { class: 'dim', style: 'font-size:13px' }, 'Atualizado em ' + DATA.meta.date + '. Fonte: docs/ROADMAP.md e os testes rodados.'), ruler,
       h('div', { class: 'tags' }, h('span', { class: 'tag' }, 'verde: aceito em falso'), h('span', { class: 'tag' }, 'âmbar: em obra'), h('span', { class: 'tag' }, 'cinza: a fazer'))),
       h('div', { class: 'panel-pad', style: 'border-top:1px solid var(--line)' }, h('div', { class: 'numbers' }, [
-        { label: 'Marcos aceitos em falso', value: '5 de 11' }, { label: 'Tickets do M5 prontos', value: '11 de 15' }, { label: 'Testes automáticos verdes', value: '6.143', compare: 'cadeia sem cache de 19/10' }, { label: 'Commits no GitHub', value: DATA.meta.commits }, { label: 'Decisões de projeto respondidas', value: answered + ' de ' + totalProj },
+        { label: 'Marcos aceitos em falso', value: '6 de 11' }, { label: 'Tickets do M5 prontos', value: '14 de 15', compare: 'falta o portão T-514' }, { label: 'Testes automáticos verdes', value: '5.793', compare: 'unitários, de integração, de ponta a ponta e do painel (20/10)' }, { label: 'Commits no GitHub', value: DATA.meta.commits }, { label: 'Decisões de projeto respondidas', value: answered + ' de ' + totalProj },
       ].map((n) => h('div', { class: 'stat' }, h('span', null, n.label), h('strong', null, n.value), n.compare ? h('small', null, n.compare) : null))))),
-    h('section', { class: 'panel', style: 'margin-top:16px' }, panelHead('Em obra: M5 · Criativos UGC', 'Uma página publicada vira um brief de vídeos, o Auditor lê os roteiros antes de qualquer gasto, os vídeos são pedidos ao provedor, checados e auditados, e você revisa uma amostra. Sem os três tetos de gasto definidos por você, nenhum vídeo é gerado.'), h('div', { class: 'panel-pad' }, steps, h('p', { class: 'dim', style: 'font-size:13px;margin-top:8px' }, 'Os números de formato, duração e preço de Kling e Veo vêm de documentação pública e estão marcados como não conferidos.'))),
+    h('section', { class: 'panel', style: 'margin-top:16px' }, panelHead('Aceito em falso: M5 · Criativos UGC', 'Uma página publicada vira um brief de vídeos, o Auditor lê os roteiros antes de qualquer gasto, os vídeos são pedidos ao provedor, checados e auditados, e você revisa uma amostra. Sem os três tetos de gasto definidos por você, nenhum vídeo é gerado.'), h('div', { class: 'panel-pad' }, steps, h('p', { class: 'dim', style: 'font-size:13px;margin-top:8px' }, 'Os números de formato, duração e preço de Kling e Veo vêm de documentação pública e estão marcados como não conferidos.'))),
     h('div', { class: 'grid-2', style: 'margin-top:16px' },
       h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('div', null, h('h3', null, 'GitHub: enviado, privado e com verificação')), chip('verificação local verde', 's-ok')),
         h('div', { class: 'panel-pad' }, h('dl', { class: 'kv' },

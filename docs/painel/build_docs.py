@@ -107,7 +107,7 @@ diffs = [
     ('Horário silencioso', '22:00 às 08:00 (§12.5).',
      'Blueprint §5.3: 22:00. `limits.yaml`: 23:00, adotado até o dono decidir (P-01, Q-12 d).', 'Decisão: D-12 (aprovada na versão revista; ticket T-411).'),
     ('Roteamento por presença', 'Cartão no Jarvis se o dono está ativo, senão no WhatsApp (§12.4).',
-     'O cartão vai na janela do briefing, até 5 por dia, fora do silêncio (ADR-039, G-84). Não há detecção de presença.', 'Decisão: D-11.'),
+     'O cartão vai nas janelas dos cartões (18:30 e 20:00, D-12), até 5 por dia, fora do silêncio (ADR-039, G-84). Não há detecção de presença.', 'Decisão: D-11.'),
     ('Conector WinningHunter', 'Conector no servidor, só leitura, com lista de ferramentas (§5).',
      'Não existe. O MCP da conta pessoal do dono não vale para o VPS.', 'Decisão: D-05 e D-06 (aprovadas: o TikTok vem só pelo WinningHunter).'),
     ('Ativos da página', 'Capacidade separada do A6, com `PageVisualBlueprint` (§6.2, §10).',

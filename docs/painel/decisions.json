@@ -225,7 +225,7 @@
       "at": "2026-10-20T06:29:30.145Z",
       "via": "painel"
     },
-    "applied": "Aprovada a recomendação revista: o briefing das 08:30 só informa; os cartões que pedem decisão saem a partir das 18:30 e no briefing das 20:00 (no máximo 5 por dia); silêncio das 23:00 às 08:00; só o urgente fura a janela. Vira o ticket T-411 (planejador de avisos e `channels.yaml`, com teste). Ficou uma dúvida, que é o cartão D-24: o alerta grave também espera até de manhã?"
+    "applied": "Aprovada a recomendação revista: o briefing das 08:30 só informa; os cartões que pedem decisão saem a partir das 18:30 e no briefing das 20:00 (no máximo 5 por dia); silêncio das 23:00 às 08:00; só o urgente fura a janela. Feito no ticket T-411: `card_windows_owner` (18:30 e 20:00) em `channels.yaml`, o planejador só lê essa lista e o briefing da manhã vira \"Esperando você à noite\", com teste. Ficou uma dúvida, que é o cartão D-24: o alerta grave também espera até de manhã?"
   },
   {
     "id": "D-13",
