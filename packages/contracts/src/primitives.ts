@@ -38,6 +38,7 @@ export const PRODUCT_STAGES = [
   'INTAKE',
   'INTELLIGENCE',
   'RESEARCH',
+  'NEEDS_DATA',
   'STRATEGY',
   'COPY',
   'PAGE_BUILD',

@@ -36,6 +36,8 @@ export const MACRO_STAGE_OF: Readonly<Record<ProductStage, MacroStage>> = {
   INTAKE: 'ENTRY',
   INTELLIGENCE: 'ENTRY',
   RESEARCH: 'ENTRY',
+  // O candidato à espera de um dado que falta (M5a, ADR-044): ainda na triagem, na coluna Entrada.
+  NEEDS_DATA: 'ENTRY',
   STRATEGY: 'CREATION',
   COPY: 'CREATION',
   PAGE_BUILD: 'CREATION',

@@ -21,6 +21,7 @@ export const STAGE_LABEL: Record<ProductStage, string> = {
   INTAKE: 'Triagem',
   INTELLIGENCE: 'Inteligência',
   RESEARCH: 'Pesquisa',
+  NEEDS_DATA: 'Falta dado',
   STRATEGY: 'Estratégia',
   COPY: 'Texto',
   PAGE_BUILD: 'Montagem da página',

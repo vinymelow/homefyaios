@@ -43,7 +43,13 @@ describe('colunas do Pipeline (§13.2)', () => {
   it('todo estágio tem uma coluna, e toda coluna tem ao menos um estágio', () => {
     expect(Object.keys(MACRO_STAGE_OF).sort()).toEqual([...PRODUCT_STAGES].sort());
     for (const macro of MACRO_STAGES) expect(stagesOfMacro(macro).length, macro).toBeGreaterThan(0);
-    expect(stagesOfMacro('ENTRY')).toEqual(['SUBMITTED', 'INTAKE', 'INTELLIGENCE', 'RESEARCH']);
+    expect(stagesOfMacro('ENTRY')).toEqual([
+      'SUBMITTED',
+      'INTAKE',
+      'INTELLIGENCE',
+      'RESEARCH',
+      'NEEDS_DATA',
+    ]);
     expect(stagesOfMacro('CREATION')).toEqual([
       'STRATEGY',
       'COPY',
