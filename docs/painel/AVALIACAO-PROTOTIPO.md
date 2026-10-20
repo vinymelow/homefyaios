@@ -112,7 +112,7 @@ de uma memória que não existe. Quando houver fonte, ela entra como atalhos.
 - Com o teto de 3× o CPA de equilíbrio por conceito, a regra "corte por CPA acima de 1,3× em três fechamentos" só dispara na escala; no teste,
   o teto do conceito vem antes. O painel mostra isso em vez de esconder (aba Testes).
 - Os números do Kling e do Veo (durações e preços) seguem `verified: false` até alguém ler a documentação deles (P3).
-- O painel foi testado num Chromium com um banco de mentira no lugar do `window.claude` (34 testes) e as regras por 53 testes de unidade e 3
+- O painel foi testado num Chromium com um banco de mentira no lugar do `window.claude` (34 testes) e as regras por 61 testes de unidade e 3
   de contraste (os dois últimos grupos rodam na CI: `pnpm test:painel`). O que só existe no visualizador real do Claude foi conferido na publicação, e o que não pôde ser conferido está dito no
   relatório.
 
@@ -172,6 +172,34 @@ Coisas que o revisor levantou e que **ficam como estão, ditas aqui**:
   de conferência para quem age sobre a aprovação (PROTOCOLO, passo 3).
 - O "teste de estresse de 160 mil vereditos" do commit anterior não cobria os dois furos mais sérios desta segunda revisão (a parada tardia e o
   orçamento desconhecido). Ele continua fora do repositório; o que vale como prova são os testes versionados.
+
+### 7.3 O teste de mutação (20/10)
+
+Passar nos testes não prova que os testes pegam o erro. Para medir isso, estraguei o código das regras 526 vezes, uma de cada vez (trocar `>`
+por `>=`, `&&` por `||`, `true` por `false`, `min` por `max`, `floor` por `ceil`) e rodei a suíte contra cada versão estragada. Uma versão estragada que
+passa é uma borda que ninguém vigia.
+
+| Rodada | Testes | Variações | Pegas pelos testes | Sobraram |
+| --- | --- | --- | --- | --- |
+| 1 | 53 | 528 | 389 | 139 |
+| 2 | 58 (bordas no valor exato, uma a uma) | 526 | 496 | 30 |
+| 3 | 61 | 526 | 512 | 14 |
+
+(O total passa de 528 para 526 porque o filtro do modo sombra ficou mais curto.) As 14 que sobram são **equivalentes**: o código que elas mudam
+não é alcançável ou o resultado não muda para números inteiros. Por exemplo, `cpaAbove` confere "tem compra" e quem a chama já conferiu; as três igualdades de
+`parseDay` se cobrem (mês fora de 1 a 12 muda o ano; dia que passa do fim do mês muda o mês), conferido em mais de 1 milhão de combinações de ano, mês e dia; somar ou não o último termo da tabela de empate
+(n entre 5 e 20) nunca atravessa os 5%; `aovCents` já foi recusado abaixo de 1 antes de chegar à linha que o lê.
+
+O que a medição achou de verdade no código, além de testes que faltavam:
+
+- A origem do corte por CPA do handoff terminava em "depois de gasto ≥ 3×" sem dizer 3× o quê. Agora diz "3× o equilíbrio".
+- `shadowStats` contava um cartão **adiado** como decisão quando chamada direta (a página já filtrava; agora a regra filtra por si, e a página não
+  depende mais de lembrar disso).
+
+Fica como está, dito aqui: o CPA aparece **arredondado ao centavo mais próximo**, como na Meta, e a comparação com o limite é **exata**. Numa faixa de
+menos de meio centavo acima do limite a tela mostra o mesmo valor do limite e não libera (3.871 ÷ 3 = US$ 12,9033 aparece como US$ 12,90 e não passa do
+alvo de US$ 12,90; 3.870 ÷ 3 passa). Arredondar para cima evitaria a confusão, mas faria o painel divergir da Meta em um centavo na metade dos
+casos, o que confunde mais.
 
 ## 8. Decisões que isto abriu
 

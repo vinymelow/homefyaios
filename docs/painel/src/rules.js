@@ -634,7 +634,7 @@
     return verdictOf(R, 'KILL', 'stop', 'Pausar: o CPA de ' + fmtMoney(f.cpaCents) + scope + ' está acima de ' + fmtBpsX(K.cpaBps) + ' o equilíbrio (' + fmtMoney(thr(K.cpaBps)) + ')' + (K.consecutiveDays !== null ? ' há ' + K.consecutiveDays + ' dias seguidos' : ' depois de gastar ' + fmtMoney(thr(K.afterSpendBps))) + ', com ' + f.purchases + ' compras.', {
       ...base,
       ruleId: 'kill_cpa',
-      origin: R.id === 'handoff' ? 'Handoff §8.3: CPA > ' + fmtBpsX(K.cpaBps) + ' o equilíbrio depois de gasto ≥ ' + fmtBpsX(K.afterSpendBps) : 'Regra do dono · limits.yaml ads.kill_cpa_x_breakeven (CPA acumulado ao fim de cada um dos últimos ' + K.consecutiveDays + ' dias seguidos)',
+      origin: R.id === 'handoff' ? 'Handoff §8.3: CPA > ' + fmtBpsX(K.cpaBps) + ' o equilíbrio depois de gasto ≥ ' + fmtBpsX(K.afterSpendBps) + ' o equilíbrio' : 'Regra do dono · limits.yaml ads.kill_cpa_x_breakeven (CPA acumulado ao fim de cada um dos últimos ' + K.consecutiveDays + ' dias seguidos)',
       action: 'Pausar o conjunto no Gerenciador de Anúncios e marcar aqui como pausado.',
       e1: 'KILL',
     });
@@ -1211,7 +1211,8 @@
 
   /** Modo sombra (handoff §8.3): decisões do dono contra a recomendação do agente, só em cartões de operação reais. */
   function shadowStats(items, todayDay, P) {
-    const done = items.filter((i) => i.status && i.status !== 'pending' && i.rec);
+    // Só conta a resposta do dono: aprovar, ajustar ou rejeitar. Adiar e "pendente" não respondem (INV-011), então não medem concordância.
+    const done = items.filter((i) => ['approved', 'adjust', 'rejected'].includes(i.status) && i.rec);
     const agree = done.filter((i) => i.status === i.rec).length;
     const adjusted = done.filter((i) => i.status === 'adjust').length;
     const days = done.length ? Math.max(...done.map((i) => daysBetween(i.day, todayDay))) + 1 : 0;
