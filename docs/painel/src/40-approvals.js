@@ -15,7 +15,9 @@ const AFTER = {
   adjust: () => 'Devolvido ao agente com a sua nota. Ele reabre o cartão numa nova versão.',
   rejected: () => 'Este caminho se encerra aqui e o histórico fica.',
   deferred: (c) => 'Volta para a fila em ' + (c.decision && c.decision.deferUntilMs ? fmtWhen(c.decision.deferUntilMs) : 'breve') + '.',
-  expired: () => 'Venceu sem resposta: nada foi feito. O agente pode reabrir o cartão.',
+  expired: (c) => (c.decision && c.decision.status !== 'pending' && c.expiresAtMs !== null && Number.isFinite(c.decision.decidedMs) && c.decision.decidedMs > c.expiresAtMs
+    ? 'Venceu sem resposta no prazo: a decisão gravada depois dele não vale, e nada foi feito. O agente pode reabrir o cartão.'
+    : 'Venceu sem resposta: nada foi feito. O agente pode reabrir o cartão.'),
   invalidated: (c) => 'A proposta mudou (versão ' + c.version + ') depois da sua aprovação (versão ' + (c.decision ? c.decision.version : 1) + '). Decida de novo.',
 };
 
@@ -175,7 +177,7 @@ function renderCardDetail(c, cards) {
 
   const heroChips = [chip(c.kind === 'project' ? 'Projeto · ' + c.area : 'Porta ' + c.gate + ' · ' + gateInfo.name, 's-info'), chip(stateLabel, stateCls, stateIcon), c.demo ? demoChip() : null, h('span', { class: 'chip mono-chip' }, c.id + ' · v' + c.version)];
   const meta = [];
-  if (c.expiresAtMs !== null) meta.push(['Prazo', fmtWhenFull(c.expiresAtMs) + ' · ' + R.countdown(c.expiresAtMs, nowMs()).label]);
+  if (c.expiresAtMs !== null) meta.push(['Prazo', fmtWhenFull(c.expiresAtMs) + ' · ' + R.countdown(c.expiresAtMs, nowMs(), P).label]);
   else meta.push(['Prazo', 'Sem prazo: nada acontece enquanto você não decidir']);
   if (c.createdBy) meta.push(['Proposto por', c.createdBy]);
   if (prod) meta.push(['Produto', prod.name + (prod.demo ? ' (exemplo)' : '')]);

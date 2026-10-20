@@ -25,6 +25,21 @@ test('dinheiro: entrada digitada vira centavos inteiros e o resto vira null', ()
   const ok = { '29,90': 2990, '29.90': 2990, '29,9': 2990, '1.234,56': 123456, '1,234.56': 123456, 'US$ 29,90': 2990, '$5': 500, '0,5': 50, '12': 1200, '1.234': 123400, '1,234': 123400, ' 7,05 ': 705 };
   for (const [input, cents] of Object.entries(ok)) assert.equal(R.toCents(input), cents, input);
   for (const bad of ['', 'abc', '-5', '1e3', '12,345,67x', '1.234.56', '1,23,456', '29,999,9', '$', '9007199254740993']) assert.equal(R.toCents(bad), null, bad);
+  // Duvidoso vira null, nunca um valor chutado: zero à esquerda, espaço no meio, três casas decimais e milhar fora do lugar.
+  for (const bad of ['0,005', '00,500', '0.125', '01.234,56', '1 2,50', '000,10', '00', '007', '1.23.456', '5.', '.5', '5,']) assert.equal(R.toCents(bad), null, bad);
+  assert.equal(R.toCents('0,05'), 5);
+  assert.equal(R.toCents('0'), 0);
+  assert.equal(R.toCents('12.345'), 1234500, 'três dígitos depois do ponto, com a casa dos milhares certa, são milhar');
+  // Valor que pode ser negativo (a contribuição do período): o sinal só vale quando a quem chama liberou.
+  assert.equal(R.toCents('-5'), null, 'sem o sinal liberado, negativo é recusado');
+  assert.equal(R.toCents('-5,50', { signed: true }), -550);
+  assert.equal(R.toCents('−1.234,56', { signed: true }), -123456);
+  assert.equal(R.toCents('US$ -3', { signed: true }), -300);
+  assert.equal(R.toCents('-US$ 3', { signed: true }), -300);
+  assert.equal(R.toCents('-0', { signed: true }), 0, 'zero não tem sinal');
+  assert.equal(R.toCents('--5', { signed: true }), null);
+  assert.equal(R.toCents('- ', { signed: true }), null);
+  assert.equal(R.toCents('5', { signed: true }), 500);
   assert.equal(R.toCents(29.9), null, 'número solto não é aceito: dinheiro entra como texto');
   assert.equal(R.fmtMoney(2990), 'US$ 29,90');
   assert.equal(R.fmtMoney(123456), 'US$ 1.234,56');
@@ -37,6 +52,9 @@ test('dinheiro: entrada digitada vira centavos inteiros e o resto vira null', ()
   assert.equal(R.fmtBpsX(30000), '3×');
   assert.equal(R.toInt('1.234'), 1234);
   assert.equal(R.toInt('12,5'), null);
+  assert.equal(R.toInt('0'), 0);
+  assert.equal(R.toInt('007'), null, 'zero à esquerda não é contagem');
+  assert.equal(R.toInt('0.123'), null);
   assert.equal(R.toNumber('2,5'), 2.5);
   assert.equal(R.microsToCents(1_000_000), 100);
   assert.equal(R.microsToCents(1_000_001), 101, 'micro-dólares sobem para centavos: nunca subestima o gasto');
@@ -56,11 +74,18 @@ test('datas: dias da loja, contagem regressiva e congelamento de fim de ano', ()
   assert.equal(R.seasonAt('2026-12-02', P.season).freeze, false);
   assert.equal(R.seasonAt('2026-11-25', P.season).cpmMultiplierBps, 13000);
   const now = Date.parse('2026-10-19T12:00:00Z');
-  assert.equal(R.countdown(now + 30 * 60000, now).label, 'em 30 min');
-  assert.equal(R.countdown(now + 30 * 60000, now).urgent, true);
-  assert.equal(R.countdown(now + 5 * 3600000, now).label, 'em 5 h');
-  assert.equal(R.countdown(now + 3 * 86400000, now).label, 'em 3 dias');
-  assert.equal(R.countdown(now - 1, now).expired, true);
+  assert.equal(R.countdown(now + 30 * 60000, now, P).label, 'em 30 min');
+  assert.equal(R.countdown(now + 30 * 60000, now, P).urgent, true);
+  assert.equal(R.countdown(now + 5 * 3600000, now, P).label, 'em 5 h');
+  assert.equal(R.countdown(now + 5 * 3600000, now, P).urgent, false);
+  assert.equal(R.countdown(now + 3 * 86400000, now, P).label, 'em 3 dias');
+  assert.equal(R.countdown(now - 1, now, P).expired, true);
+  // o corte de "urgente" é o parâmetro cards.urgentHours (2 h, o mesmo do Jarvis), não um número no código
+  assert.equal(R.countdown(now + 3 * 3600000, now, P).urgent, false);
+  const P6 = structuredClone(P);
+  P6.cards.urgentHours = 6;
+  assert.equal(R.countdown(now + 3 * 3600000, now, P6).urgent, true);
+  assert.equal(R.countdown(now + 6 * 3600000, now, P6).urgent, false, 'exatamente 6 h já não é "menos de 6 h"');
 });
 
 test('parâmetros: o limits.yaml verdadeiro vira os números das regras e nada nasce no código', () => {
@@ -247,13 +272,33 @@ test('teste: sucesso sem graduação quando falta confiança nos dados', () => {
 });
 
 test('teste: divergência usa só a Shopify vinda da Meta como base e mostra as contagens', () => {
-  assert.deepEqual(R.divergence(4, 4), { known: true, pct: 0, shopify: 4, meta: 4, undefinedBase: false, over: null, fewOrders: true });
-  assert.equal(R.divergence(10, 13).pct, 30);
-  assert.equal(R.divergence(10, 7).pct, 30);
-  assert.equal(R.divergence(10, 13).fewOrders, false);
-  assert.equal(R.divergence(0, 3).over, true);
-  assert.equal(R.divergence(0, 0).over, false);
-  assert.equal(R.divergence(4, null).known, false);
+  assert.deepEqual(R.divergence(4, 4, P), { known: true, pct: 0, shopify: 4, meta: 4, undefinedBase: false, over: false, fewOrders: true });
+  assert.equal(R.divergence(10, 13, P).pct, 30);
+  assert.equal(R.divergence(10, 7, P).pct, 30);
+  assert.equal(R.divergence(10, 13, P).fewOrders, false);
+  assert.equal(R.divergence(9, 9, P).fewOrders, true, 'menos de 10 compras: o percentual sozinho prova pouco (params.json)');
+  assert.equal(R.divergence(0, 3, P).over, true);
+  assert.equal(R.divergence(0, 0, P).over, false);
+  assert.equal(R.divergence(4, null, P).known, false);
+  assert.equal(R.divergence(4, -1, P).known, false, 'compras negativas não existem');
+  // Sem os parâmetros ela só mede: não decide o limite nem o "poucas compras".
+  assert.deepEqual([R.divergence(10, 13).over, R.divergence(10, 13).fewOrders], [null, null]);
+});
+
+test('teste: a divergência decide em conta inteira, não no número arredondado (25,2% passa de 25%)', () => {
+  const d = R.divergence(1000, 1252, P);
+  assert.equal(d.pct, 25.2, 'uma casa decimal para mostrar');
+  assert.equal(d.over, true, 'o arredondado seria 25 e "25 não passa de 25": quem decide é a conta exata');
+  assert.equal(R.divergence(1000, 1250, P).over, false, 'exatamente 25% ainda está dentro do limite');
+  assert.equal(R.divergence(1000, 750, P).over, false, 'para baixo também: exatamente 25%');
+  assert.equal(R.divergence(1000, 749, P).over, true);
+  assert.equal(R.fmtPctShort(25.2), '25,2');
+  assert.equal(R.fmtPctShort(30), '30');
+  // Pelo veredito: a bandeira aparece e a graduação trava.
+  const v = judge([row('2026-10-20', 100, 1000, 1252)]);
+  assert.equal(v.facts.divergence.over, true);
+  assert.ok(v.flags.some((f) => f.id === 'DIVERGENCE_OVER' && /25,2%/.test(f.text) && /limite de 25%/.test(f.text)), 'o texto mostra a casa que decide');
+  assert.equal(judge([row('2026-10-20', 100, 1000, 1250)]).flags.some((f) => f.id === 'DIVERGENCE_OVER'), false);
 });
 
 test('teste: teto do teste e janela encerram sem prolongar', () => {
@@ -267,26 +312,44 @@ test('teste: teto do teste e janela encerram sem prolongar', () => {
   assert.match(janela.action, /Não prolongar/);
 });
 
-test('teste: com o teto de 3× o equilíbrio, o corte por CPA só dispara fora do teste (escala), e gasto depois da parada é denunciado', () => {
-  // 3 compras a mais de 1,3× o equilíbrio custam mais de 3,9× o equilíbrio: o teto de 3× encerra antes.
-  const semTeto = { ...PLAN, maxTestBudgetCents: null };
+test('teste: o corte por CPA e o gasto depois da parada são denunciados, e o teto da regra vale com ou sem teto no plano', () => {
+  // 3 compras a mais de 1,3× o equilíbrio custam mais de 3,9× o equilíbrio: o teto de 3× encerra antes. O corte por CPA aparece quando o
+  // dono lança vários dias de uma vez, e o painel diz que a parada já tinha disparado e quanto se gastou depois.
   const rows = ['20', '21', '22', '23', '24'].map((d) => row('2026-10-' + d, 3000, 1, 1));
-  const k = judge(rows, 'owner', undefined, semTeto);
-  assert.equal(k.state, 'KILL');
-  assert.equal(k.ruleId, 'kill_cpa');
-  assert.match(k.headline, /3 dias seguidos/);
-  assert.equal(k.lateStop, null, 'a parada dispara no último dia: nada foi gasto depois');
-  // com o teto do teste, o painel diz que a parada já tinha disparado no dia 2 e quanto se gastou depois
-  const comTeto = judge(rows, 'owner', undefined, PLAN);
-  assert.equal(comTeto.state, 'KILL');
-  assert.deepEqual(comTeto.lateStop, { date: '2026-10-21', state: 'END_BUDGET', extraSpendCents: 9000 });
-  assert.ok(comTeto.flags.some((f) => f.id === 'LATE_STOP' && /US\$ 90,00/.test(f.text)));
+  for (const plan of [PLAN, { ...PLAN, maxTestBudgetCents: null }, { ...PLAN, maxTestBudgetCents: 999999 }]) {
+    const k = judge(rows, 'owner', undefined, plan);
+    assert.equal(k.state, 'KILL');
+    assert.equal(k.ruleId, 'kill_cpa');
+    assert.match(k.headline, /3 dias seguidos/);
+    assert.deepEqual(k.lateStop, { date: '2026-10-21', state: 'END_BUDGET', extraSpendCents: 9000 }, 'o teto de 3× o equilíbrio (US$ 55,29) estourou no dia 2, com ou sem teto no plano');
+    assert.ok(k.flags.some((f) => f.id === 'LATE_STOP' && /US\$ 90,00/.test(f.text)));
+  }
   // só dois dias ruins no fim não bastam: a regra pede 3 dias seguidos com ≥ 3 compras acumuladas
   const dois = [row('2026-10-20', 1000, 3, 3), row('2026-10-21', 1000, 3, 3), row('2026-10-22', 12000, 0, 0), row('2026-10-23', 12000, 0, 0)];
-  assert.notEqual(judge(dois, 'owner', undefined, semTeto).state, 'KILL');
+  assert.notEqual(judge(dois, 'owner', undefined, PLAN).state, 'KILL');
   // handoff: CPA > 1,5× depois de gasto ≥ 3×, sem exigir 3 dias
-  const h = judge([row('2026-10-20', 3000, 1, 1), row('2026-10-21', 3000, 0, 0)], 'handoff', undefined, semTeto);
+  const h = judge([row('2026-10-20', 3000, 1, 1), row('2026-10-21', 3000, 0, 0)], 'handoff', undefined, { ...PLAN, maxTestBudgetCents: null });
   assert.equal(h.state, 'KILL');
+});
+
+test('teste: o teto do teste sai da regra (o menor entre o limits.yaml e 3× o equilíbrio); o plano só pode apertá-lo', () => {
+  const semTeto = { beCpaCents: 1843, targetCpaCents: 1290, atcBelowMedian: true };
+  const gasto = [row('2026-10-20', 3000, 1, 1), row('2026-10-21', 3000, 0, 0)]; // US$ 60,00 > 3 × 18,43 = 55,29
+  for (const plan of [semTeto, { ...semTeto, maxTestBudgetCents: 20000 }]) {
+    const v = judge(gasto, 'owner', undefined, plan);
+    assert.equal(v.state, 'END_BUDGET', 'plano sem teto, ou com um teto mais folgado que a regra, não afrouxa nada');
+    assert.equal(v.facts.capCents, 5529);
+    assert.match(v.headline, /US\$ 55,29/);
+  }
+  const apertado = judge([row('2026-10-20', 1500, 1, 1), row('2026-10-21', 1500, 0, 0)], 'owner', undefined, { ...semTeto, maxTestBudgetCents: 2500 });
+  assert.equal(apertado.state, 'END_BUDGET', 'o dono pode baixar o teto de um teste');
+  assert.equal(apertado.facts.capCents, 2500);
+  // O teto do limits.yaml (US$ 75) vale quando 3× o equilíbrio passa dele.
+  const caro = judge([row('2026-10-20', 4000, 2, 2), row('2026-10-21', 4000, 0, 0)], 'owner', undefined, { beCpaCents: 4000, targetCpaCents: 2800, atcBelowMedian: true });
+  assert.equal(caro.facts.capCents, 7500);
+  assert.equal(caro.state, 'END_BUDGET');
+  const livre = judge([row('2026-10-20', 1000, 0, 0)], 'owner', undefined, semTeto);
+  assert.equal(livre.next.toBudgetCapCents, 4529, 'o que falta até o teto aparece mesmo sem teto no plano');
 });
 
 test('escala: corte por CPA, bloqueios de dados e o passo de 20% a cada 48 h', () => {
@@ -387,7 +450,7 @@ test('fadiga: cada estado da tabela, na ordem de precedência', () => {
   assert.equal(c({ hook: 30, hold: 41, ctr: 1.1, cpmCents: 1500, freq7d: 3.2 }, { audience: 'warm' }), 'CREATIVE_FATIGUE', 'no quente a frequência 3,2 ainda está abaixo de 4; CPM +5% é estável');
   assert.equal(c({ hook: 30, hold: 41, ctr: 1.1, cpmCents: 1500, freq7d: 4.5 }, { audience: 'warm' }), 'WARM_SATURATION');
   assert.equal(c({ hook: 30, hold: 41, ctr: 1.55, cpmCents: 1900, freq7d: 1.8 }, {}), 'AUCTION_PRESSURE');
-  assert.equal(c({ hook: 30, hold: 41, ctr: 1.55, cpmCents: 1900, freq7d: 1.8 }, { cpmMultiplierBps: 13000 }), 'HEALTHY', 'na semana de pico o CPM sobe 30% e isso é o esperado');
+  assert.equal(c({ hook: 30, hold: 41, ctr: 1.55, cpmCents: 1900, cpaCents: 1100, freq7d: 1.8 }, { cpmMultiplierBps: 13000 }), 'HEALTHY', 'na semana de pico o CPM sobe 30% e isso é o esperado');
   assert.equal(c({ hook: 30, hold: 41, ctr: 1.55, cpmCents: 1420, cpaCents: 1100 }, {}), 'HEALTHY');
   assert.equal(c({ hook: 30, hold: 41, ctr: 1.2, cpmCents: 1420 }, {}), 'CREATIVE_FATIGUE', 'CTR −25% com CPM estável');
   assert.equal(c({ hook: 21, hold: 33, ctr: 1.55, cpmCents: 1420 }, {}), 'CONCEPT_FATIGUE');
@@ -400,9 +463,12 @@ test('fadiga: congelamento muda o encaminhamento e o CPA alto com criativo saud�
   assert.equal(f.state, 'HOOK_FATIGUE');
   assert.match(f.action, /2 de dezembro/);
   const h = R.classifyFatigue(BASE, { ...WIN, hook: 30, hold: 41, ctr: 1.55, cpmCents: 1420, cpaCents: 1700 }, FCTX, P);
-  assert.equal(h.state, 'HEALTHY');
+  assert.equal(h.state, 'UNCLASSIFIED', 'saudável pede também CPA ≤ alvo (skill fatigue-diagnosis): com o CPA acima, não é saudável');
   assert.equal(h.route, 'A8');
   assert.equal(h.severity, 'warn');
+  assert.match(h.action, /US\$ 17,00/);
+  assert.match(h.action, /alvo de US\$ 12,90/);
+  assert.match(h.action, /diagnóstico de funil/);
   const falta = R.classifyFatigue({ ...BASE, hold: null }, WIN, FCTX, P);
   assert.equal(falta.state, 'NOT_ENOUGH_DATA');
   assert.match(falta.action, /hold/);
@@ -514,4 +580,375 @@ test('modo sombra: concordância só com cartões de operação decididos', () =
   assert.equal(s.meetsAgreement, false);
   assert.equal(s.smallSample, true);
   assert.equal(R.shadowStats([], '2026-10-30', P).pct, null);
+});
+
+// ===============================================================================================================
+// Revisão independente das regras: cada falha achada ganhou um teste que quebra sem a correção.
+// ===============================================================================================================
+const SC = { beCpaCents: 1843, targetCpaCents: 1290, dailyBudgetCents: 2000, lastBudgetChangeAtMs: null, atcBelowMedian: true };
+const dia = (n) => R.addDays('2026-10-01', n);
+const sctx = (today, extra) => ({ today, freeze: false, nowMs: Date.parse(today + 'T12:00:00Z'), ...extra });
+const BONS4 = [row('2026-10-20', 1100, 0, 0), row('2026-10-21', 1100, 1, 1), row('2026-10-22', 1100, 1, 1), row('2026-10-23', 1100, 2, 2)];
+
+test('envelope: custo posto zerado é dado faltando, campo opcional inválido não vira zero, e reserva zerada avisa', () => {
+  const zero = R.envelope({ ...FSR, landedCents: 0 }, P);
+  assert.equal(zero.ok, false);
+  assert.deepEqual(zero.missing, ['landedCents']);
+  // opcional ausente vale zero; informado e inválido é dado faltando, não zero em silêncio
+  assert.equal(R.envelope({ ...FSR, feeFixedCents: undefined }, P).ok, true);
+  const quebrado = R.envelope({ ...FSR, feeFixedCents: null }, P);
+  assert.equal(quebrado.ok, false);
+  assert.deepEqual(quebrado.missing, ['feeFixedCents']);
+  assert.match(quebrado.message, /taxa fixa por pedido/);
+  assert.deepEqual(R.envelope({ ...FSR, shipSubsidyCents: -5 }, P).missing, ['shipSubsidyCents']);
+  assert.deepEqual(R.envelope({ ...FSR, shipSubsidyCents: 3.5 }, P).missing, ['shipSubsidyCents']);
+  // reserva zerada engorda a margem: avisa, não trava
+  const semTaxa = R.envelope({ priceCents: 2990, landedCents: 940, feeBps: 0, returnsBps: 300 }, P);
+  assert.equal(semTaxa.ok, true);
+  assert.ok(semTaxa.flags.some((f) => f.id === 'FEE_ZERO' && f.level === 'warn'));
+  assert.equal(R.envelope({ priceCents: 2990, landedCents: 940, feeBps: 0, feeFixedCents: 30, returnsBps: 300 }, P).flags.some((f) => f.id === 'FEE_ZERO'), false, 'a taxa fixa de US$ 0,30 também é taxa');
+  assert.ok(R.envelope({ ...FSR, returnsBps: 0 }, P).flags.some((f) => f.id === 'RETURNS_ZERO'));
+});
+
+test('veredito sem lacuna silenciosa: sem o dia de hoje, sem relógio ou dentro do congelamento do calendário, graduar e escalar travam (INV-011)', () => {
+  assert.equal(judge(BONS4).state, 'GRADUATE');
+  const semHoje = R.judgeTest(PLAN, BONS4, P, 'owner', {});
+  assert.equal(semHoje.state, 'SUCCESS_HELD');
+  assert.ok(semHoje.flags.some((f) => f.id === 'STALE' && /dia de hoje/.test(f.text)));
+  assert.equal(semHoje.facts.ageDays, null);
+  assert.match(semHoje.headline, /não sei que dia é hoje/);
+  assert.equal(R.judgeTest(PLAN, BONS4, P, 'owner').state, 'SUCCESS_HELD', 'contexto ausente também trava');
+  assert.equal(R.judgeTest(PLAN, BONS4, P, 'owner', { today: 'ontem', freeze: false }).state, 'SUCCESS_HELD');
+  // último lançamento de um dia que ainda não chegou
+  const futuro = R.judgeTest(PLAN, BONS4, P, 'owner', { today: '2026-10-22', freeze: false });
+  assert.equal(futuro.state, 'SUCCESS_HELD');
+  assert.ok(futuro.flags.some((f) => f.id === 'STALE' && /ainda não chegou/.test(f.text)));
+  // o congelamento sai do calendário do limits.yaml; "não está congelado" de quem chama não vence o calendário
+  const dez = ['23', '24', '25', '26'].map((d, i) => row('2026-11-' + d, 1100, [0, 1, 1, 2][i], [0, 1, 1, 2][i]));
+  for (const ctx of [{ today: '2026-11-26' }, { today: '2026-11-26', freeze: false }]) {
+    const v = R.judgeTest(PLAN, dez, P, 'owner', ctx);
+    assert.equal(v.state, 'SUCCESS_HELD', JSON.stringify(ctx));
+    assert.ok(v.flags.some((f) => f.id === 'FREEZE'));
+  }
+  assert.equal(R.judgeTest(PLAN, dez, P, 'owner', { today: '2026-12-02' }).state, 'SUCCESS_HELD', 'dado de 6 dias atrás é velho, mesmo fora do congelamento');
+  // escala: o mesmo, mais o relógio das 48 h
+  const bons3 = ['26', '27', '28'].map((d) => row('2026-10-' + d, 2000, 2, 2));
+  assert.equal(R.judgeScale(SC, bons3, P, 'owner', {}).state, 'SCALE_BLOCKED');
+  assert.equal(R.judgeScale(SC, bons3, P, 'owner').state, 'SCALE_BLOCKED');
+  const semRelogio = R.judgeScale({ ...SC, lastBudgetChangeAtMs: Date.parse('2026-10-20T00:00:00Z') }, bons3, P, 'owner', { today: '2026-10-28', freeze: false });
+  assert.equal(semRelogio.state, 'HOLD');
+  assert.match(semRelogio.headline, /sem o relógio/);
+  assert.equal(R.judgeScale(SC, bons3, P, 'owner', { today: '2026-11-26' }).state, 'SCALE_BLOCKED', 'o calendário trava a escala em plena janela de congelamento');
+  // conjunto de regras desconhecido não vira "o do dono" em silêncio
+  assert.throws(() => R.judgeTest(PLAN, BONS4, P, 'ownr', {}), /conjunto de regras desconhecido: ownr/);
+  assert.throws(() => R.judgeScale(SC, bons3, P, 'ownr', {}), /conjunto de regras desconhecido/);
+});
+
+test('escala: vale o presente (os últimos test_window_days dias), não a vida inteira, e parar vale sempre', () => {
+  const otimos = Array.from({ length: 20 }, (_, i) => row(dia(i), 2400, 4, 4)); // CPA US$ 6,00
+  const ctx = sctx(dia(24));
+  // 20 dias ótimos e depois 5 sem nenhuma compra, a US$ 40 por dia: o CPA de vida inteira (US$ 8,50) ainda parece bom
+  const mortos = Array.from({ length: 5 }, (_, i) => row(dia(20 + i), 4000, 0, 0));
+  const kf = R.judgeScale(SC, [...otimos, ...mortos], P, 'owner', ctx);
+  assert.equal(kf.state, 'KILL_FAST');
+  assert.equal(kf.facts.windowed, true);
+  assert.deepEqual([kf.facts.spendCents, kf.facts.purchases, kf.facts.days], [20000, 0, 5], 'só a janela de 5 dias');
+  assert.match(kf.headline, /US\$ 200,00 nos últimos 5 dias sem nenhuma compra/);
+  // o carrinho acima da mediana segura o corte rápido, como no teste
+  const segurado = R.judgeScale({ ...SC, atcBelowMedian: false }, [...otimos, ...mortos], P, 'owner', ctx);
+  assert.notEqual(segurado.state, 'KILL_FAST');
+  assert.ok(segurado.flags.some((f) => f.id === 'KILL_FAST_HELD'));
+  // 5 dias com 1 compra por dia a US$ 40: o CPA da janela passou do corte (1,3× o equilíbrio) e a vida inteira não mostra
+  const ruins = Array.from({ length: 5 }, (_, i) => row(dia(20 + i), 4000, 1, 1));
+  const k = R.judgeScale(SC, [...otimos, ...ruins], P, 'owner', ctx);
+  assert.equal(k.state, 'KILL');
+  assert.match(k.headline, /nos últimos 5 dias/);
+  assert.match(k.headline, /3 dias seguidos/);
+  // a janela quase sem compras: manter, mesmo com a vida inteira cheia de compras
+  const raros = Array.from({ length: 5 }, (_, i) => row(dia(20 + i), 1000, i === 4 ? 1 : 0, i === 4 ? 1 : 0));
+  const h = R.judgeScale(SC, [...otimos, ...raros], P, 'owner', ctx);
+  assert.equal(h.state, 'HOLD');
+  assert.match(h.headline, /só 1 compra\(s\) nos últimos 5 dia\(s\)/);
+  // a janela inteira boa: o passo sai
+  const boa = R.judgeScale(SC, [...otimos, ...Array.from({ length: 5 }, (_, i) => row(dia(20 + i), 2400, 2, 2))], P, 'owner', ctx);
+  assert.equal(boa.state, 'SCALE_STEP');
+  assert.deepEqual([boa.facts.spendCents, boa.facts.purchases], [12000, 10]);
+  // dia sem lançamento DENTRO da janela trava o passo
+  const lacunas = R.judgeScale(SC, [...otimos, row(dia(23), 2400, 4, 4), row(dia(24), 2400, 4, 4)], P, 'owner', ctx);
+  assert.equal(lacunas.state, 'SCALE_BLOCKED');
+  assert.equal(lacunas.facts.gaps, 3);
+  // histórico mais curto que a janela: vale o que há
+  const curto = R.judgeScale(SC, ['26', '27', '28'].map((d) => row('2026-10-' + d, 2000, 2, 2)), P, 'owner', sctx('2026-10-28'));
+  assert.equal(curto.state, 'SCALE_STEP');
+  assert.equal(curto.facts.days, 3);
+});
+
+test('escala: dias seguidos são dias de calendário; um dia sem lançamento quebra a sequência do corte por CPA', () => {
+  // 3 compras logo no primeiro dia a US$ 30 cada (acima de 1,3× o equilíbrio) e depois só gasto: o CPA acumulado fica ruim em todo lançamento
+  const seguidos = [row(dia(0), 9000, 3, 3), row(dia(1), 1000, 0, 0), row(dia(2), 1000, 0, 0)];
+  const k = R.judgeScale(SC, seguidos, P, 'owner', sctx(dia(2)));
+  assert.equal(k.state, 'KILL');
+  assert.match(k.headline, /3 dias seguidos/);
+  // os mesmos números com o dia 2 sem lançamento (dias 0, 1 e 3): não são 3 dias seguidos, e o GAP avisa
+  const buraco = [row(dia(0), 9000, 3, 3), row(dia(1), 1000, 0, 0), row(dia(3), 1000, 0, 0)];
+  const v = R.judgeScale(SC, buraco, P, 'owner', sctx(dia(3)));
+  assert.notEqual(v.state, 'KILL', 'três lançamentos não são três dias seguidos');
+  assert.equal(v.state, 'SCALE_BLOCKED');
+  assert.ok(v.flags.some((f) => f.id === 'GAP' && /dias seguidos/.test(f.text)));
+  // o handoff corta depois de um gasto, sem exigir dias seguidos: com buraco ainda corta
+  assert.equal(R.judgeScale(SC, buraco, P, 'handoff', sctx(dia(3))).state, 'KILL');
+});
+
+test('escala: o passo não passa do teto diário da conta, sozinho nem somado aos outros conjuntos; e o HOLD diz o motivo certo', () => {
+  const bons = ['26', '27', '28'].map((d) => row('2026-10-' + d, 2000, 2, 2));
+  const ctx = sctx('2026-10-28');
+  const cap = P.env.accountDailyCapCents;
+  assert.equal(cap, 50000);
+  const noTeto = R.judgeScale({ ...SC, dailyBudgetCents: cap }, bons, P, 'owner', ctx);
+  assert.equal(noTeto.state, 'HOLD');
+  assert.equal(noTeto.ruleId, 'scale_account_cap');
+  assert.match(noTeto.headline, /de US\$ 500,00 para US\$ 600,00/);
+  assert.match(noTeto.headline, /teto diário da conta \(US\$ 500,00\)/);
+  assert.match(noTeto.origin, /daily_account_cap_cents/);
+  // cabe sozinho; com os outros conjuntos no ar, não
+  const cabe = R.judgeScale({ ...SC, dailyBudgetCents: 20000 }, bons, P, 'owner', ctx);
+  assert.equal(cabe.state, 'SCALE_STEP');
+  assert.ok(cabe.details.some((d) => /Confira o teto diário da conta/.test(d)), 'sem a soma dos outros, manda conferir');
+  const somado = R.judgeScale({ ...SC, dailyBudgetCents: 20000 }, bons, P, 'owner', { ...ctx, accountDailyOthersCents: 28000 }); // 20.000 + 4.000 + 28.000
+  assert.equal(somado.state, 'HOLD');
+  assert.match(somado.headline, /soma dos conjuntos no ar chegaria a US\$ 520,00/);
+  const justo = R.judgeScale({ ...SC, dailyBudgetCents: 20000 }, bons, P, 'owner', { ...ctx, accountDailyOthersCents: 26000 }); // exatamente o teto
+  assert.equal(justo.state, 'SCALE_STEP');
+  assert.ok(justo.details.some((d) => /US\$ 500,00 de US\$ 500,00/.test(d)));
+  // sem orçamento diário no plano o painel não inventa número
+  assert.match(R.judgeScale({ ...SC, dailyBudgetCents: null }, bons, P, 'owner', ctx).headline, /em até 20%/);
+  // o painel não vê a conta da Meta: sem mudança de orçamento registrada, pede a conferência
+  assert.ok(R.judgeScale(SC, bons, P, 'owner', ctx).details.some((d) => /não mudou nas últimas 48 h/.test(d)));
+  // HOLD pelo motivo certo
+  const dois = R.judgeScale(SC, [row('2026-10-27', 2000, 3, 3), row('2026-10-28', 2000, 3, 3)], P, 'owner', sctx('2026-10-28'));
+  assert.equal(dois.state, 'HOLD');
+  assert.match(dois.headline, /só 2 dia\(s\) de leitura \(o passo pede 3\)/);
+  assert.doesNotMatch(dois.headline, /não está no limite/, 'o CPA estava bom: faltavam dias');
+  const caro = R.judgeScale(SC, ['26', '27', '28'].map((d) => row('2026-10-' + d, 2400, 2, 2)), P, 'owner', ctx); // CPA US$ 12,00 ≤ alvo US$ 12,90 → passa; US$ 14 não
+  assert.equal(caro.state, 'SCALE_STEP');
+  const acima = R.judgeScale(SC, ['26', '27', '28'].map((d) => row('2026-10-' + d, 2900, 2, 2)), P, 'owner', ctx);
+  assert.equal(acima.state, 'HOLD');
+  assert.match(acima.headline, /CPA de US\$ 14,50 nos últimos 3 dia\(s\) não está no limite de US\$ 12,90/);
+  const semAlvo = R.judgeScale({ ...SC, targetCpaCents: null }, bons, P, 'owner', ctx);
+  assert.equal(semAlvo.state, 'HOLD');
+  assert.match(semAlvo.headline, /sem o CPA alvo no plano/);
+});
+
+test('linhas inválidas não somem em silêncio: avisam, travam a graduação e a escala, e as regras de parada continuam valendo', () => {
+  const sujo = [...BONS4, { date: '2026-10-24', spendCents: 'x', purchases: 1 }];
+  const v = judge(sujo, 'owner', { today: '2026-10-23', freeze: false });
+  assert.equal(v.state, 'SUCCESS_HELD', 'sem a linha inválida seria GRADUATE');
+  assert.match(v.headline, /lançamento fora do formato/);
+  assert.equal(v.facts.invalidRows, 1);
+  assert.ok(v.flags.some((f) => f.id === 'INVALID_ROWS' && /1 lançamento\(s\)/.test(f.text)));
+  assert.equal(judge(BONS4, 'owner', { today: '2026-10-23', freeze: false }).facts.invalidRows, 0);
+  // dado quebrado de várias formas
+  const lixo = [null, 7, 'x', { date: '2026-10-24', spendCents: 12.5, purchases: 1 }, { date: '2026-10-24', spendCents: 100, purchases: -1 }, { date: '2026-02-30', spendCents: 1, purchases: 1 }];
+  assert.equal(R.auditRows([...BONS4, ...lixo]).dropped, 6);
+  assert.equal(R.auditRows([...BONS4, ...lixo]).rows.length, 4);
+  assert.equal(R.auditRows([row('2026-10-20', 1, 0), row('2026-10-20', 2, 1)]).rows.length, 1, 'o último lançamento do mesmo dia vale e não conta como descartado');
+  assert.equal(R.auditRows([row('2026-10-20', 1, 0), row('2026-10-20', 2, 1)]).dropped, 0);
+  // só linhas inválidas: sem dados, e a explicação diz por quê
+  const nada = judge([{ date: 'ontem', spendCents: 10, purchases: 0 }]);
+  assert.equal(nada.state, 'NO_DATA');
+  assert.ok(nada.details.some((d) => /fora do formato/.test(d)));
+  assert.ok(R.judgeScale(SC, [{ date: 'ontem', spendCents: 10, purchases: 0 }], P, 'owner', {}).details.some((d) => /fora do formato/.test(d)));
+  // parar vale mesmo com linha inválida
+  const parar = judge([row('2026-10-20', 1500, 0, 0), row('2026-10-21', 1500, 0, 0), { date: '2026-10-22', spendCents: 1.5, purchases: 0 }]);
+  assert.equal(parar.state, 'KILL_FAST');
+  assert.ok(parar.flags.some((f) => f.id === 'INVALID_ROWS'));
+  // escala também trava, e rows que nem lista são
+  const bons = ['26', '27', '28'].map((d) => row('2026-10-' + d, 2000, 2, 2));
+  const e = R.judgeScale(SC, [...bons, { date: '2026-10-29', spendCents: 'x', purchases: 1 }], P, 'owner', sctx('2026-10-28'));
+  assert.equal(e.state, 'SCALE_BLOCKED');
+  assert.match(e.headline, /lançamento fora do formato/);
+  assert.equal(R.judgeTest(PLAN, { date: '2026-10-20' }, P, 'owner', {}).state, 'NO_DATA');
+  assert.equal(R.judgeScale(SC, null, P, 'owner', {}).state, 'NO_DATA');
+  assert.deepEqual(R.cleanRows('lixo'), []);
+});
+
+test('fadiga: saudável exige CPA ≤ alvo; sem alvo vale a faixa da própria base; sem nenhum dos dois não há como dizer', () => {
+  const ok = { ...WIN, hook: 30, hold: 41, ctr: 1.55, cpmCents: 1420 };
+  const c = (base, win) => R.classifyFatigue(base, win, FCTX, P);
+  assert.equal(c(BASE, { ...ok, cpaCents: 1290 }).state, 'HEALTHY', 'no alvo exato ainda é saudável');
+  assert.equal(c(BASE, { ...ok, cpaCents: 1291 }).state, 'UNCLASSIFIED');
+  // sem alvo: o CPA da base (US$ 12,10) + 15% = US$ 13,92
+  const semAlvo = { ...BASE, targetCpaCents: null };
+  const saud = c(semAlvo, { ...ok, cpaCents: 1392 });
+  assert.equal(saud.state, 'HEALTHY');
+  assert.ok(saud.notes.some((n) => /faixa da própria base/.test(n)));
+  const alto = c(semAlvo, { ...ok, cpaCents: 1393 });
+  assert.equal(alto.state, 'UNCLASSIFIED');
+  assert.match(alto.action, /limite da base \(CPA da base \+ 15%\)/);
+  // sem CPA para comparar não se afirma saúde
+  const semCpa = c(BASE, { ...ok, cpaCents: null });
+  assert.equal(semCpa.state, 'NOT_ENOUGH_DATA');
+  assert.match(semCpa.action, /sem CPA não dá para chamar de saudável/);
+  assert.equal(c({ ...BASE, targetCpaCents: null, cpaCents: null }, { ...ok, cpaCents: 1100 }).state, 'NOT_ENOUGH_DATA');
+});
+
+test('fadiga: no limite exato a regra vale como a skill escreve, sem o ruído do ponto flutuante', () => {
+  const b = { hook: 30, hold: 40, ctr: 1, cpmCents: 1000, cpaCents: 1000, targetCpaCents: 1290 };
+  const w = { hook: 30, hold: 40, ctr: 1, cpmCents: 1000, cpaCents: 1000, impressions: 5000, freq7d: 1.5 };
+  const c = (win, ctx, base) => R.classifyFatigue(base || b, { ...w, ...win }, { ...FCTX, ...ctx }, P);
+  // CTR de 1,0 para 0,8 é queda de exatamente 20% ("20% ou mais" conta); em ponto flutuante a conta dava −0,19999999999999996
+  assert.equal(c({ ctr: 0.8 }).state, 'CREATIVE_FATIGUE');
+  assert.equal(c({ ctr: 0.81 }).state, 'UNCLASSIFIED', '−19%: fora da faixa de 15% e ainda longe dos −20%');
+  // −15% e +15% exatos ainda estão dentro da faixa saudável (em ponto flutuante, −0,15000000000000002)
+  assert.equal(c({ ctr: 0.85 }).state, 'HEALTHY');
+  assert.equal(c({ ctr: 1.15 }).state, 'HEALTHY');
+  assert.equal(c({ ctr: 0.84 }).state, 'UNCLASSIFIED');
+  // o gancho: 1,4 → 1,12 é −20% exatos
+  assert.equal(c({ hook: 1.12 }, undefined, { ...b, hook: 1.4 }).state, 'HOOK_FATIGUE');
+  // "queda de mais de 40%" é estritamente mais de 40%: exatamente 40% pede os 3 dias, 41% vale com 2
+  assert.equal(c({ hook: 18 }, { daysOfPattern: 2 }).state, 'NOT_ENOUGH_DATA');
+  assert.equal(c({ hook: 18 }, { daysOfPattern: 3 }).state, 'HOOK_FATIGUE');
+  assert.equal(c({ hook: 17.7 }, { daysOfPattern: 2 }).state, 'HOOK_FATIGUE');
+  assert.match(c({ hook: 18 }, { daysOfPattern: 2 }).action, /3 dias \(2 se a queda passar de 40%\)/);
+});
+
+test('fadiga: pressão do leilão pede frequência normal; idade do anúncio desconhecida não passa por fadiga', () => {
+  const b = { hook: 30, hold: 40, ctr: 1, cpmCents: 1000, cpaCents: 1000, targetCpaCents: 1290 };
+  const w = { hook: 30, hold: 40, ctr: 1, cpmCents: 1400, cpaCents: 1000, impressions: 5000, freq7d: 1.8 };
+  const c = (win, ctx) => R.classifyFatigue(b, { ...w, ...win }, { ...FCTX, ...ctx }, P);
+  assert.equal(c({}).state, 'AUCTION_PRESSURE', 'CPM +40% com tudo firme e frequência normal');
+  const sat = c({ freq7d: 3.2 });
+  assert.equal(sat.state, 'UNCLASSIFIED', 'frequência acima de 2,5 no frio: CPM subindo também é saturação');
+  assert.match(sat.action, /3,2/);
+  assert.match(sat.action, /2,5/);
+  assert.equal(c({ freq7d: 3.2 }, { audience: 'warm' }).state, 'AUCTION_PRESSURE', 'no quente o máximo é 4');
+  assert.equal(c({ freq7d: 4.5 }, { audience: 'warm' }).state, 'UNCLASSIFIED', 'no quente acima de 4, sem o CTR caindo: ainda não é saturação, e também não é só o leilão');
+  const sem = c({ freq7d: null });
+  assert.equal(sem.state, 'NOT_ENOUGH_DATA');
+  assert.match(sem.action, /falta a frequência/);
+  // idade do anúncio: sem ela não dá para separar aprendizado de fadiga
+  assert.equal(c({}, { daysLive: undefined }).state, 'NOT_ENOUGH_DATA');
+  assert.match(c({}, { daysLive: null }).action, /há quantos dias/);
+  assert.equal(c({}, { daysLive: 6 }).state, 'LEARNING');
+  assert.equal(c({}, { inLearning: true, daysLive: undefined }).state, 'LEARNING', 'em aprendizado não precisa da idade');
+});
+
+test('fadiga: os números vêm dos parâmetros (corte do "gancho caiu", dias do crash, dia da fila do congelamento)', () => {
+  const b = { hook: 30, hold: 40, ctr: 1, cpmCents: 1000, cpaCents: 1000, targetCpaCents: 1290 };
+  const w = { hook: 25, hold: 40, ctr: 0.7, cpmCents: 1000, cpaCents: 1000, impressions: 5000, freq7d: 1.5 }; // CTR −30%, gancho −16,7%
+  assert.match(R.classifyFatigue(b, w, FCTX, P).action, /Renovar os ganchos/);
+  const P2 = structuredClone(P);
+  P2.fatigue.hookFellPct = 30;
+  assert.match(R.classifyFatigue(b, w, FCTX, P2).action, /conceito novo/, 'o gancho caiu 16,7%, menos que o corte de 30% do parâmetro');
+  // crash confirmado em N dias
+  const crash = { ...w, hook: 10 };
+  assert.equal(R.classifyFatigue(b, crash, { ...FCTX, daysOfPattern: 2 }, P).state, 'HOOK_FATIGUE');
+  const P3 = structuredClone(P);
+  P3.fatigue.crashConfirmDays = 3;
+  assert.equal(R.classifyFatigue(b, crash, { ...FCTX, daysOfPattern: 2 }, P3).state, 'NOT_ENOUGH_DATA');
+  // a fila do congelamento é o dia seguinte ao fim do congelamento do calendário
+  const P4 = structuredClone(P);
+  P4.season.freeze = { from: '2026-11-20', to: '2026-12-05' };
+  assert.match(R.classifyFatigue(BASE, WIN, { ...FCTX, freeze: true }, P4).action, /fila de 6 de dezembro/);
+  const P5 = structuredClone(P);
+  P5.season.freeze = null;
+  assert.match(R.classifyFatigue(BASE, WIN, { ...FCTX, freeze: true }, P5).action, /fila de depois do congelamento/);
+});
+
+test('funil: a base também precisa de amostra, 20% exatos contam e os números vêm dos parâmetros', () => {
+  const miuda = { impressions: 100, linkClicks: 3, lpv: 3, sessions: 2, atc: 1, checkouts: 1, purchases: 1 };
+  const d = R.diagnoseFunnel(FBASE, miuda, P);
+  assert.equal(d.ok, false);
+  assert.equal(d.baseNotEnough, true);
+  assert.match(d.message, /A base tem amostra pequena/);
+  assert.equal(R.diagnoseFunnel(miuda, FBASE, P).baseNotEnough, undefined, 'amostra pequena de AGORA continua sendo a outra mensagem');
+  // 500 → 400 cliques em 100 mil impressões é queda de exatamente 20% (em ponto flutuante dava −0,19999999999999996)
+  const b = { impressions: 100000, linkClicks: 500, lpv: 400, sessions: 350, atc: 30, checkouts: 15, purchases: 6 };
+  const e = R.diagnoseFunnel({ ...b, linkClicks: 400 }, b, P);
+  assert.equal(e.ok, true);
+  assert.equal(e.broken.id, 'ctr');
+  assert.equal(e.broken.delta, -0.2);
+  // quantas etapas caídas juntas contam como "tudo caiu"
+  const todo = { impressions: 100000, linkClicks: 1000, lpv: 600, sessions: 500, atc: 30, checkouts: 15, purchases: 6 };
+  assert.equal(R.diagnoseFunnel(todo, FBASE, P).allDown, true);
+  const P2 = structuredClone(P);
+  P2.funnel.allDownStages = 5;
+  const sem = R.diagnoseFunnel(todo, FBASE, P2);
+  assert.equal(sem.allDown, false);
+  assert.equal(sem.broken.id, 'ctr');
+  // o experimento: lift, taxa máxima e duração são parâmetros
+  const now = { ...FBASE, atc: 60, checkouts: 36, purchases: 18 };
+  const x = R.diagnoseFunnel(now, FBASE, P).experiment;
+  assert.deepEqual([x.durationDays, x.liftPct], [7, 15]);
+  assert.match(x.decisionRule, /15%/);
+  const P3 = structuredClone(P);
+  P3.funnel.experimentLiftPct = 30;
+  P3.funnel.experimentDays = 10;
+  const x3 = R.diagnoseFunnel(now, FBASE, P3).experiment;
+  assert.deepEqual([x3.durationDays, x3.liftPct], [10, 30]);
+  assert.match(x3.decisionRule, /30%/);
+  assert.ok(x3.nPerArm < x.nPerArm, 'um efeito maior precisa de menos gente');
+});
+
+test('cartões: decisão gravada depois do prazo não vale, e sem relógio o prazo é tratado como vencido (INV-011, INV-002)', () => {
+  const now = Date.parse('2026-10-19T12:00:00Z');
+  const exp = now + 3600000;
+  const depois = exp + 3600000;
+  const card = { version: 1, expiresAtMs: exp, kind: 'gate' };
+  for (const status of ['approved', 'adjust', 'rejected']) {
+    assert.equal(R.cardState(card, { status, version: 1, decidedMs: depois }, depois + 1), 'expired', status + ' depois do prazo não vale');
+  }
+  assert.equal(R.cardState(card, { status: 'approved', version: 1, decidedMs: exp - 1 }, depois + 1), 'approved', 'dentro do prazo vale, mesmo lido depois');
+  assert.equal(R.cardState(card, { status: 'approved', version: 1, decidedMs: exp }, depois + 1), 'approved', 'no instante do prazo ainda vale');
+  assert.equal(R.cardState(card, { status: 'approved', version: 1, decidedMs: exp + 1 }, depois + 1), 'expired');
+  assert.equal(R.cardState({ ...card, version: 2 }, { status: 'approved', version: 1, decidedMs: depois }, depois + 1), 'expired', 'depois do prazo é vencido, mesmo de uma versão velha');
+  assert.equal(R.cardState(card, { status: 'deferred', version: 1, decidedMs: depois, deferUntilMs: depois + 1000 }, depois + 1), 'expired');
+  // decisões do projeto não têm prazo: nada vence
+  assert.equal(R.cardState({ version: 1, expiresAtMs: null }, { status: 'approved', version: 1, decidedMs: depois }, depois), 'approved');
+  // sem relógio, com prazo no cartão: vencido; sem prazo: pendente
+  assert.equal(R.cardState(card, null, undefined), 'expired');
+  assert.equal(R.cardState(card, null, NaN), 'expired');
+  assert.equal(R.cardState({ version: 1, expiresAtMs: null }, null, undefined), 'pending');
+  const sem = R.canDefer(card, null, undefined, P);
+  assert.equal(sem.ok, false);
+  assert.match(sem.reason, /relógio/);
+});
+
+test('modo sombra: 79,9% de concordância não passa de 80% (conta inteira, mostrada para baixo)', () => {
+  const mk = (n, agree) => Array.from({ length: n }, (_, i) => ({ status: i < agree ? 'approved' : 'rejected', rec: 'approved', day: '2026-10-01' }));
+  const quase = R.shadowStats(mk(199, 159), '2026-10-20', P); // 79,899%
+  assert.equal(quase.pct, 79);
+  assert.equal(quase.meetsAgreement, false);
+  const justo = R.shadowStats(mk(200, 160), '2026-10-20', P);
+  assert.equal(justo.pct, 80);
+  assert.equal(justo.meetsAgreement, true);
+  assert.equal(R.shadowStats(mk(5, 4), '2026-10-20', P).meetsAgreement, true, '4 de 5 é 80% exatos (e amostra pequena avisa)');
+  assert.equal(R.shadowStats(mk(5, 4), '2026-10-20', P).smallSample, true);
+  assert.equal(R.shadowStats([], '2026-10-20', P).meetsAgreement, false);
+});
+
+test('parâmetros: params.json com número faltando ou escrito como texto para a montagem; o pico do calendário vem do limits.yaml', () => {
+  const sem = structuredClone(extra);
+  delete sem.fatigue.crashConfirmDays;
+  assert.throws(() => R.buildParams(limits, sem), /params\.json sem fatigue\.crashConfirmDays/);
+  const texto = structuredClone(extra);
+  texto.funnel.minSessions = '300';
+  assert.throws(() => R.buildParams(limits, texto), /params\.json sem funnel\.minSessions/);
+  const preset = structuredClone(extra);
+  preset.test.activePreset = 'xyz';
+  assert.throws(() => R.buildParams(limits, preset), /activePreset/);
+  const dias = structuredClone(extra);
+  dias.cards.deferDays = [];
+  assert.throws(() => R.buildParams(limits, dias), /cards\.deferDays/);
+  const few = structuredClone(extra);
+  delete few.test.divergenceFewOrders;
+  assert.throws(() => R.buildParams(limits, few), /params\.json sem test\.divergenceFewOrders/);
+  assert.equal(P.test.divergenceFewOrders, 10);
+  assert.equal(P.fatigue.crashConfirmDays, 2);
+  assert.equal(P.funnel.allDownStages, 4);
+  assert.equal(R.peakMultiplierBps(P.season), 13000);
+  assert.equal(R.peakMultiplierBps({ cpmMultiplier: [] }), 10000);
+  assert.equal(R.peakMultiplierBps(null), 10000);
+  assert.equal(R.fmtDayLong('2026-12-02'), '2 de dezembro');
+  assert.equal(R.fmtDayLong('lixo'), '—');
 });

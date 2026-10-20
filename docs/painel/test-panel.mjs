@@ -252,6 +252,8 @@ test('um cartão real de operação: campo obrigatório, prazo, versão invalida
     'cards/c1': realCard({ title: 'Produto que pede o custo', inputs: [{ key: 'unit_cost', label: 'Custo unitário (US$)', kind: 'money', required: true, hint: 'Do fornecedor.' }], costCents: 5000 }),
     'cards/c2': realCard({ title: 'Cartão que mudou de versão', version: 2 }),
     'cards/c3': realCard({ title: 'Cartão que venceu', expiresAt: '2026-10-19T10:00:00Z' }),
+    'cards/c4': realCard({ title: 'Cartão aprovado fora do prazo', expiresAt: '2026-10-19T10:00:00Z' }),
+    'decisions/c4': { status: 'approved', version: 1, note: '', title: 'x', decidedAt: '2026-10-19T12:00:00Z' },
     'decisions/c2': { status: 'approved', version: 1, note: '', title: 'x', decidedAt: '2026-10-19T11:00:00Z' },
     'products/p1': { name: 'Produto real', stage: 1, state: 'working', updatedAt: '2026-10-19T09:00:00Z' },
   };
@@ -282,6 +284,10 @@ test('um cartão real de operação: campo obrigatório, prazo, versão invalida
   await tap(pick(page, 'Cartão que venceu'));
   assert.match(await page.locator('#dz-c3').textContent(), /Venceu sem resposta: nada foi feito/);
   assert.equal(await page.locator('#btn-approve-c3').count(), 0, 'cartão vencido não decide');
+  // Uma aprovação gravada DEPOIS do prazo não vale (INV-002): o cartão segue vencido e a tela diz por quê.
+  await tap(pick(page, 'Cartão aprovado fora do prazo'));
+  assert.match(await page.locator('#dz-c4').textContent(), /a decisão gravada depois dele não vale/);
+  assert.equal(await page.locator('#btn-approve-c4').count(), 0);
   // o produto aparece no pipeline esperando o dono
   await go(page, 'pipeline');
   assert.match(await page.locator('#view-pipeline table').textContent(), /Produto real/);
@@ -528,6 +534,59 @@ test('performance: o dinheiro da semana, a fadiga, o funil e a medição', async
   assert.match(await page.locator('#view-performance .verdict').textContent(), /Divergência de 30%.*acima do limite de 25%/);
   await page.locator('#cm-s').fill('0');
   assert.match(await page.locator('#view-performance .verdict').textContent(), /a Shopify não achou nenhuma/);
+  await ctx.close();
+});
+
+test('testes: a escala mostra a janela, o teto sai da regra e a calculadora não troca campo quebrado por zero', async () => {
+  const { ctx, page } = await open();
+  await go(page, 'testes');
+  // Escala: os números são os da janela (os últimos dias), não a vida inteira, e não há teto de teste.
+  await tap(pick(page, 'FSR_C01_h2_v1'));
+  const bars = (await page.locator('#te-detail .bar-label').allTextContents()).map((x) => x.replace(/\s+/g, ' '));
+  assert.match(bars[0], /Gasto nos últimos \d+ dias/);
+  assert.match(bars[0], /Sem teto de teste \(escala\)/);
+  assert.match(bars[1], /\(últimos \d+ dias\)/);
+  // Teste: o teto mostrado é o da regra (o menor entre US$ 75 e 3× o equilíbrio).
+  await tap(pick(page, 'FSR_C01 · Antes e depois'));
+  assert.match((await page.locator('#te-detail .bar-label').first().textContent()).replace(/\s+/g, ' '), /Teto do teste US\$ 55,29/);
+  await tap(page.locator('.tab', { hasText: 'Calculadoras' }));
+  const out = () => page.locator('#view-testes .calc-out').first().textContent();
+  // Taxa fixa digitada e quebrada não vira zero em silêncio; vazia vale zero.
+  await page.locator('#ce-fixed').fill('0,3x');
+  assert.match(await out(), /falta taxa fixa por pedido/);
+  await page.locator('#ce-fixed').fill('');
+  assert.match((await out()).replace(/\s+/g, ' '), /Margem por pedido\s*US\$ 18,73/, 'sem a taxa fixa de 0,30 a margem sobe');
+  await page.locator('#ce-fixed').fill('0,30');
+  await page.locator('#ce-sub').fill('3,0z');
+  assert.match(await out(), /falta subsídio de frete/);
+  await page.locator('#ce-sub').fill('0');
+  // Reserva zerada avisa.
+  await page.locator('#ce-fee').fill('0');
+  await page.locator('#ce-fixed').fill('0');
+  assert.match(await out(), /taxa de pagamento está em 0%/);
+  await ctx.close();
+});
+
+test('performance: contribuição negativa com sinal, idade do anúncio obrigatória e divergência pela conta exata', async () => {
+  const { ctx, page } = await open();
+  await go(page, 'performance');
+  await tap(page.locator('.tab', { hasText: 'Fadiga' }));
+  await page.locator('#cf-xl').fill('');
+  assert.match(await page.locator('#view-performance .verdict').textContent(), /Informe há quantos dias o anúncio está no ar/);
+  await page.locator('#cf-xl').fill('12');
+  await tap(page.locator('.tab', { hasText: 'Funil' }));
+  await page.locator('#cn-money').fill('-250,00');
+  assert.match(await page.locator('#view-performance .verdict').textContent(), /a contribuição do período é −US\$ 250,00/);
+  await page.locator('#cn-money').fill('2x');
+  assert.match(await page.locator('#view-performance .calc-out').textContent(), /Digite a contribuição em dólares/);
+  await page.locator('#cn-money').fill('');
+  await tap(page.locator('.tab', { hasText: 'Medição' }));
+  await page.locator('#cm-s').fill('1000');
+  await page.locator('#cm-m').fill('1252');
+  const v = (await page.locator('#view-performance .verdict').textContent()).replace(/\s+/g, ' ');
+  assert.match(v, /Divergência de 25,2% \(Shopify 1000 contra Meta 1252\), acima do limite de 25%/);
+  await page.locator('#cm-m').fill('1250');
+  assert.match(await page.locator('#view-performance .verdict').textContent(), /Divergência de 25% .*dentro do limite de 25%/);
   await ctx.close();
 });
 

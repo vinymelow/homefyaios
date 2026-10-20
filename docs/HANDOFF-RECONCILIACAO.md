@@ -350,7 +350,7 @@ Uma resposta de "ajustar" ou "rejeitar" não é aplicada como aprovação: vale 
 
 - **Área:** Aprovações
 - **O que o handoff pede:** O handoff manda que, sem resposta no prazo, nada aconteça, e que a falta de métricas por um tempo configurado impeça a escala (§7, §8.3), mas não dá os números.
-- **O que existe hoje:** O protótipo deixa adiar sem limite. O painel já usa estes valores, que são propostas minhas e não estão em documento nenhum: adiar por 1, 3 ou 7 dias; no máximo 2 adiamentos por cartão de operação; nunca além do prazo do cartão; dados de teste com mais de 48 horas não liberam escala.
+- **O que existe hoje:** O protótipo deixa adiar sem limite. O painel já usa estes valores, que são propostas minhas e não estão em documento nenhum: adiar por 1, 3 ou 7 dias; no máximo 2 adiamentos por cartão de operação; nunca além do prazo do cartão; dados de teste com mais de 48 horas não liberam escala. As calculadoras da aba Performance usam também três cortes meus que as skills deixam sem número (10 compras para o percentual de divergência valer sozinho, 10% para dizer que o gancho caiu, 4 de 5 etapas do funil para dizer que tudo caiu). Eles só mudam o texto do diagnóstico, nunca liberam gasto, e estão marcados como proposta em `params.json`.
 - **Recomendação:** Aprovar os quatro como parâmetros configuráveis. Quando você aprovar, eles entram em `knowledge/ops/limits.yaml` e na tabela de limites do Alfred, e deixam de ser números fixos do painel.
 - **Se não decidir:** Ficam como estão no painel e valem só aqui.
 - **Onde:** Handoff §7, §8.3, §18.7; docs/painel/params.json

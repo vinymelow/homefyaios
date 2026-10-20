@@ -29,7 +29,7 @@ function spendBar(v, plan) {
   const f = v.facts;
   const spendX = f && Number.isInteger(f.spendCents) ? f.spendCents / be : 0;
   const kf = Rr.killFast.spendBps / 10000;
-  const cap = plan.maxTestBudgetCents !== null ? plan.maxTestBudgetCents / be : null;
+  const cap = plan.capCents !== null ? plan.capCents / be : null;
   const mr = P.test.minRead.spendBps / 10000;
   const max = Math.max(cap || 3, spendX * 1.06, kf * 1.15, 1.2) * 1.06;
   const W = 600;
@@ -84,7 +84,7 @@ function cpaBar(v, plan) {
 function testRow(t, selected) {
   const v = t.verdict;
   const f = v.facts || {};
-  const cap = t.plan.maxTestBudgetCents;
+  const cap = t.plan.capCents;
   return h('button', { type: 'button', class: 'row', 'aria-current': selected ? 'true' : null, onclick: () => { S.ui.sel.test = t.id; scheduleRender(); } },
     h('div', { class: 'row-main' },
       h('div', { class: 'thumb', 'aria-hidden': 'true' }, icon(t.phase === 'scale' ? 'chart' : 'flask')),
@@ -190,10 +190,10 @@ function testDetail(t) {
 
   if (plan.beCpaCents) {
     parts.push(sec('Gasto contra o CPA de equilíbrio', h('div', { class: 'bar-wrap' },
-      h('div', { class: 'bar-label' }, h('span', null, 'Gasto ', h('b', null, usd(f.spendCents || 0)), ' · ', h('b', null, R.fmtDec((f.spendBps || 0) / 10000, 2)), '× o equilíbrio'), h('span', null, plan.maxTestBudgetCents ? 'Teto do teste ' + usd(plan.maxTestBudgetCents) : 'Sem teto de teste (escala)')),
+      h('div', { class: 'bar-label' }, h('span', null, f.windowed ? 'Gasto nos últimos ' + f.days + ' dias ' : 'Gasto ', h('b', null, usd(f.spendCents || 0)), ' · ', h('b', null, R.fmtDec((f.spendBps || 0) / 10000, 2)), '× o equilíbrio'), h('span', null, plan.capCents ? 'Teto do teste ' + usd(plan.capCents) : 'Sem teto de teste (escala)')),
       spendBar(v, plan))));
     parts.push(sec('CPA contra o alvo e o equilíbrio', h('div', { class: 'bar-wrap' },
-      h('div', { class: 'bar-label' }, h('span', null, 'CPA ', h('b', null, f.cpaCents ? usd(f.cpaCents) : 'sem compras'), f.purchases ? ' em ' + f.purchases + ' compras' : ''), h('span', null, 'Alvo ' + usd(plan.targetCpaCents) + ' · equilíbrio ' + usd(plan.beCpaCents))),
+      h('div', { class: 'bar-label' }, h('span', null, 'CPA ', h('b', null, f.cpaCents ? usd(f.cpaCents) : 'sem compras'), f.purchases ? ' em ' + f.purchases + ' compras' : '', f.windowed ? ' (últimos ' + f.days + ' dias)' : ''), h('span', null, 'Alvo ' + usd(plan.targetCpaCents) + ' · equilíbrio ' + usd(plan.beCpaCents))),
       cpaBar(v, plan))));
   }
 
@@ -321,7 +321,9 @@ function calcEnvelope() {
     const unit = cents('unit'), ship = cents('ship'), duty = cents('duty'), pack = cents('pack');
     const landed = [unit, ship, duty, pack].every((x) => x !== null) ? unit + ship + duty + pack : null;
     const feePct = num('fee'), retPct = num('ret');
-    const inp = { priceCents: cents('price'), landedCents: landed, feeBps: feePct === null ? null : Math.round(feePct * 100), feeFixedCents: cents('fixed') === null ? 0 : cents('fixed'), returnsBps: retPct === null ? null : Math.round(retPct * 100), shipSubsidyCents: cents('sub') === null ? 0 : cents('sub') };
+    // Campo opcional vazio vale zero; digitado e quebrado vira null, e o envelope diz que falta (nunca zero em silêncio).
+    const opt = (id) => (g(id).trim() === '' ? 0 : cents(id));
+    const inp = { priceCents: cents('price'), landedCents: landed, feeBps: feePct === null ? null : Math.round(feePct * 100), feeFixedCents: opt('fixed'), returnsBps: retPct === null ? null : Math.round(retPct * 100), shipSubsidyCents: opt('sub') };
     const e = R.envelope(inp, P);
     const kids = [];
     kids.push(h('div', { class: 'notice warn' }, 'As taxas reais do Shopify Payments e das devoluções ainda são ', h('code', null, 'TODO(owner)'), ' em ', h('code', null, 'unit-economics.md'), '. Os números preenchidos são o exemplo da skill; troque pelos seus.'));
@@ -337,9 +339,10 @@ function calcEnvelope() {
     ]));
     if (e.flags.length) kids.push(bullets(e.flags.map((x) => x.text), 'tight'));
     const cpa = cents('cpa');
-    if (cpa && e.beCpaCents) {
-      const pk = R.peakCheck(cpa, e.beCpaCents, 13000);
-      kids.push(h('p', null, h('b', null, 'No pico (CPM +30%): '), 'um CPA de ' + usd(cpa) + ' viraria cerca de ' + usd(pk.expectedCents) + ', ' + (pk.fits ? 'ainda dentro do equilíbrio (' + usd(e.beCpaCents) + '), mas sem folga para escalar no congelamento.' : 'acima do equilíbrio (' + usd(e.beCpaCents) + '): não escale sem melhorar a conversão.')));
+    const peakBps = R.peakMultiplierBps(P.season);
+    if (cpa && e.beCpaCents && peakBps > 10000) {
+      const pk = R.peakCheck(cpa, e.beCpaCents, peakBps);
+      kids.push(h('p', null, h('b', null, 'No pico (CPM +' + Math.round((peakBps - 10000) / 100) + '%): '), 'um CPA de ' + usd(cpa) + ' viraria cerca de ' + usd(pk.expectedCents) + ', ' + (pk.fits ? 'ainda dentro do equilíbrio (' + usd(e.beCpaCents) + '), mas sem folga para escalar no congelamento.' : 'acima do equilíbrio (' + usd(e.beCpaCents) + '): não escale sem melhorar a conversão.')));
     }
     swap(out, kids);
   };
@@ -401,7 +404,7 @@ function renderTestRules() {
     ['Corte por CPA', dKill(pr.owner), dKill(pr.handoff), dKill(pr.mixed)],
     ['Sucesso e graduação', dSuccess(pr.owner), dSuccess(pr.handoff), dSuccess(pr.mixed)],
     ['Leitura mínima', 'gasto ≥ ' + R.fmtBpsX(P.test.minRead.spendBps) + ' o equilíbrio E ≥ ' + P.test.minRead.days + ' dias', 'não diz; vale a do dono', 'igual à do dono'],
-    ['Teto do teste', 'o menor entre ' + usd0(P.env.maxTestBudgetCapCents) + ' e 3× o equilíbrio', '3× o equilíbrio por ângulo', 'igual à do dono'],
+    ['Teto do teste', 'o menor entre ' + usd0(P.env.maxTestBudgetCapCents) + ' e ' + R.fmtBpsX(P.env.testBudgetBeMultipleBps) + ' o equilíbrio (o plano só aperta)', '3× o equilíbrio por ângulo', 'igual à do dono'],
     ['Janela', P.test.windowDays + ' dias', 'não diz', 'igual à do dono'],
     ['Divergência Shopify × Meta', 'até ' + P.test.divergenceMaxPct + '%; acima, sem escala', '"relevante" impede escala', 'igual à do dono'],
     ['Passo de escala', 'até ' + P.test.scaleStepPctMax + '% a cada ' + P.test.scaleStepMinHours + ' h', 'até 20%, 1 mudança por conjunto por dia, 48 h', 'igual'],
@@ -419,11 +422,13 @@ function renderTestRules() {
   const notes = h('section', { class: 'panel' },
     panelHead('Como o painel lê as regras', 'Onde a fonte era ambígua, o painel escolheu o jeito mais seguro e diz qual.'),
     h('div', { class: 'panel-pad' }, bullets([
-      'O CPA do corte é o acumulado ao fim de cada dia, não o do dia: com 3 compras a leitura do dia é ruído.',
-      'No teste, o teto de 3× o equilíbrio chega antes do corte por CPA: 3 compras a mais de 1,3× custam mais de 3,9× o equilíbrio. O corte por CPA protege o que já está em escala. Se o gasto continuar depois da parada, o painel mostra quanto foi gasto a mais.',
-      'A leitura mínima exige as duas coisas, gasto de 1× o equilíbrio E 3 dias ("o que vier por último"). Só o corte rápido passa por cima.',
+      'O CPA do corte é o acumulado ao fim de cada dia, não o do dia: com ' + pr.owner.kill.minPurchases + ' compras a leitura do dia é ruído. "' + pr.owner.kill.consecutiveDays + ' dias seguidos" são dias de calendário: um dia sem lançamento quebra a sequência (e o aviso de dia faltando aparece).',
+      'No teste, o teto de ' + R.fmtBpsX(P.env.testBudgetBeMultipleBps) + ' o equilíbrio chega antes do corte por CPA: ' + pr.owner.kill.minPurchases + ' compras a mais de ' + R.fmtBpsX(pr.owner.kill.cpaBps) + ' custam mais de ' + R.fmtBpsX(pr.owner.kill.minPurchases * pr.owner.kill.cpaBps) + ' o equilíbrio. O corte por CPA protege o que já está em escala. O teto vem da regra, mesmo que o plano não o traga; o plano só pode apertá-lo. Se o gasto continuar depois da parada, o painel mostra quanto foi gasto a mais.',
+      'A leitura mínima exige as duas coisas, gasto de ' + R.fmtBpsX(P.test.minRead.spendBps) + ' o equilíbrio E ' + P.test.minRead.days + ' dias ("o que vier por último"). Só o corte rápido passa por cima.',
       'Os dias contam do primeiro ao último lançamento, em dias de calendário. Dia sem lançamento vira aviso: o gasto real pode ser maior.',
-      'A divergência usa só as compras da Shopify vindas da Meta (UTM) como base. O total de pedidos da loja nunca entra. Com menos de 10 compras o percentual sozinho prova pouco.',
+      'Na escala valem os últimos ' + P.test.windowDays + ' dias de calendário (a janela do teste), não a vida inteira do conjunto: 20 dias bons não escondem 5 dias sem compra. Parar (corte rápido e corte por CPA) vale sempre. O passo de ' + P.test.scaleStepPctMax + '% só sai com a janela inteira boa, sem dia faltando e sem passar do teto diário da conta (' + usd0(P.env.accountDailyCapCents) + ', somando os outros conjuntos no ar).',
+      'O que o painel não sabe, ele trava: sem o dia de hoje da loja, com leitura de um dia que ainda não chegou, com linha fora do formato (ela é contada e avisada, nunca descartada em silêncio) ou dentro do congelamento do calendário, não há graduação nem escala. As regras de parada seguem valendo.',
+      'A divergência usa só as compras da Shopify vindas da Meta (UTM) como base. O total de pedidos da loja nunca entra. Quem decide é a conta exata (25,2% passa de ' + P.test.divergenceMaxPct + '%). Com menos de ' + P.test.divergenceFewOrders + ' compras o percentual sozinho prova pouco.',
       'Sem o número de compras da Meta, a divergência é desconhecida e não há graduação (preflight: provisório).',
       'Nenhum veredito pausa nada. Pausar reduz risco e a política o libera; aumentar orçamento segue outra política. Aqui, quem pausa é você.',
     ])));

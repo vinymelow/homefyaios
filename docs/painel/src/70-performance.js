@@ -86,9 +86,9 @@ function calcFatigue() {
     h('h4', { class: 'eyebrow', style: 'color:var(--muted);margin:0' }, 'Janela dos últimos dias'),
     h('div', { class: 'form-grid' }, mk('wh', 'Hook rate (%)', ex.win.hook), mk('wd', 'Hold rate (%)', ex.win.hold), mk('wc', 'CTR do link (%)', ex.win.ctr), mk('wm', 'CPM (US$)', ex.win.cpm), mk('wa', 'CPA (US$)', ex.win.cpa), mk('wi', 'Impressões', ex.win.impressions, null), mk('wf', 'Frequência de 7 dias', ex.win.freq)),
     h('h4', { class: 'eyebrow', style: 'color:var(--muted);margin:0' }, 'Contexto'),
-    h('div', { class: 'form-grid' }, mk('xl', 'Dias no ar', ex.ctx.daysLive), mk('xp', 'Dias com o padrão', ex.ctx.daysOfPattern, '3 dias; 2 se a queda passar de 40%'),
+    h('div', { class: 'form-grid' }, mk('xl', 'Dias no ar', ex.ctx.daysLive, 'Sem a idade do anúncio não dá para separar aprendizado (menos de ' + P.fatigue.minDaysLive + ' dias) de fadiga.'), mk('xp', 'Dias com o padrão', ex.ctx.daysOfPattern, P.fatigue.minDays + ' dias; ' + P.fatigue.crashConfirmDays + ' se a queda passar de ' + P.fatigue.crashPct + '%'),
       h('div', { class: 'field' }, h('label', { for: 'cf-xa' }, 'Público'), h('select', { id: 'cf-xa' }, h('option', { value: 'cold' }, 'Frio (prospecção)'), h('option', { value: 'warm' }, 'Quente (remarketing)'))),
-      h('div', { class: 'field' }, h('label', { for: 'cf-xs' }, 'Semana de pico'), h('select', { id: 'cf-xs' }, h('option', { value: 'auto' }, 'Automático pelo calendário'), h('option', { value: 'sim' }, 'Sim (CPM +30%)'), h('option', { value: 'nao' }, 'Não'))),
+      h('div', { class: 'field' }, h('label', { for: 'cf-xs' }, 'Semana de pico'), h('select', { id: 'cf-xs' }, h('option', { value: 'auto' }, 'Automático pelo calendário'), h('option', { value: 'sim' }, 'Sim (CPM +' + Math.round((R.peakMultiplierBps(P.season) - 10000) / 100) + '%)'), h('option', { value: 'nao' }, 'Não'))),
       h('div', { class: 'field' }, h('label', { for: 'cf-xi' }, 'Ainda em aprendizado?'), h('select', { id: 'cf-xi' }, h('option', { value: 'nao' }, 'Não'), h('option', { value: 'sim' }, 'Sim')))));
   const out = h('div');
   const q = (id) => form.querySelector('#' + id);
@@ -98,10 +98,11 @@ function calcFatigue() {
     const nulls = ['bh', 'bd', 'bc', 'wh', 'wd', 'wc'].filter((k) => pc(k) === null);
     if (nulls.length || mc('bm') === null || mc('wm') === null) { swap(out, h('p', { class: 'help err' }, 'Preencha hook, hold, CTR e CPM da base e da janela com números (por exemplo 31 ou 1,6).')); return; }
     const season = R.seasonAt(todayStore(), P.season);
+    const peakBps = R.peakMultiplierBps(P.season);
     const peak = q('cf-xs').value === 'sim' || (q('cf-xs').value === 'auto' && season.cpmMultiplierBps > 10000);
     const base = { hook: pc('bh'), hold: pc('bd'), ctr: pc('bc'), cpmCents: mc('bm'), cpaCents: mc('ba'), targetCpaCents: mc('bt') };
     const win = { hook: pc('wh'), hold: pc('wd'), ctr: pc('wc'), cpmCents: mc('wm'), cpaCents: mc('wa'), impressions: R.toInt(q('cf-wi').value), freq7d: pc('wf') };
-    const ctx = { daysLive: pc('xl'), daysOfPattern: pc('xp'), audience: q('cf-xa').value, inLearning: q('cf-xi').value === 'sim', cpmMultiplierBps: peak ? 13000 : 10000, freeze: season.freeze };
+    const ctx = { daysLive: pc('xl'), daysOfPattern: pc('xp'), audience: q('cf-xa').value, inLearning: q('cf-xi').value === 'sim', cpmMultiplierBps: peak ? peakBps : 10000, freeze: season.freeze };
     const r = R.classifyFatigue(base, win, ctx, P);
     const label = { HEALTHY: 'Saudável', HOOK_FATIGUE: 'Fadiga de gancho', CONCEPT_FATIGUE: 'Fadiga de conceito', CREATIVE_FATIGUE: 'Fadiga de criativo (CTR)', AUDIENCE_FATIGUE: 'Fadiga de público', AUCTION_PRESSURE: 'Pressão do leilão', WARM_SATURATION: 'Saturação do público quente', LEARNING: 'Aprendendo', NOT_ENOUGH_DATA: 'Dados insuficientes', UNCLASSIFIED: 'Sinais mistos' }[r.state];
     const d = r.evidence.deltas || {};
@@ -112,7 +113,7 @@ function calcFatigue() {
         h('h4', null, r.action), r.notes.map((n) => h('p', { class: 'meta' }, n))),
       d.hook !== undefined ? h('div', { class: 'table-wrap' }, h('table', { class: 'data-table' }, h('thead', null, h('tr', null, ['Sinal', 'Base', 'Janela', 'Variação'].map((x, i) => h('th', { class: i ? 'n' : '' }, x)))),
         h('tbody', null,
-          [['Hook rate', base.hook + '%', win.hook + '%', d.hook], ['Hold rate', base.hold + '%', win.hold + '%', d.hold], ['CTR do link', R.fmtDec(base.ctr, 2) + '%', R.fmtDec(win.ctr, 2) + '%', d.ctr], ['CPM' + (peak ? ' (base × 1,3)' : ''), usd(base.cpmCents), usd(win.cpmCents), d.cpm], ['CPA', base.cpaCents ? usd(base.cpaCents) : '—', win.cpaCents ? usd(win.cpaCents) : '—', d.cpa]].map((row) => h('tr', null, h('td', null, row[0]), h('td', { class: 'n' }, row[1]), h('td', { class: 'n' }, row[2]), h('td', { class: 'n' }, dl(row[3]))))))) : null,
+          [['Hook rate', base.hook + '%', win.hook + '%', d.hook], ['Hold rate', base.hold + '%', win.hold + '%', d.hold], ['CTR do link', R.fmtDec(base.ctr, 2) + '%', R.fmtDec(win.ctr, 2) + '%', d.ctr], ['CPM' + (peak ? ' (base × ' + R.fmtDec(peakBps / 10000, 1) + ')' : ''), usd(base.cpmCents), usd(win.cpmCents), d.cpm], ['CPA', base.cpaCents ? usd(base.cpaCents) : '—', win.cpaCents ? usd(win.cpaCents) : '—', d.cpa]].map((row) => h('tr', null, h('td', null, row[0]), h('td', { class: 'n' }, row[1]), h('td', { class: 'n' }, row[2]), h('td', { class: 'n' }, dl(row[3]))))))) : null,
       h('p', { class: 'dim', style: 'font-size:13px' }, 'Limites (limits.yaml): queda de ' + P.fatigue.hookDropPct + '% no gancho, ' + P.fatigue.holdDropPct + '% no hold, ' + P.fatigue.ctrDropPct + '% no CTR; frequência de 7 dias acima de ' + R.fmtDec(P.fatigue.coldFreqMax, 1) + ' no frio e ' + R.fmtDec(P.fatigue.warmFreqMax, 0) + ' no quente; ao menos ' + R.fmtInt(P.fatigue.minImpressions) + ' impressões.'));
   };
   form.addEventListener('input', calc);
@@ -130,13 +131,15 @@ function calcFunnel() {
   const form = h('div', { class: 'stack' },
     h('p', { class: 'dim' }, ex.label + '. Troque pelos números do período e da própria base do produto (as últimas semanas comparáveis, sem Halloween nem BFCM).'),
     h('div', { class: 'grid-2' }, col('b', 'Base (período comparável)', ex.base), col('n', 'Agora', ex.now)),
-    numIn('cn-money', 'Contribuição do produto no período (US$, opcional)', '', 'Comece pelo dinheiro: se estiver negativa, o funil só explica por quê.'));
+    numIn('cn-money', 'Contribuição do produto no período (US$, opcional)', '', 'Comece pelo dinheiro: se estiver negativa (use o sinal −), o funil só explica por quê.', 'text'));
   const out = h('div');
   const q = (id) => form.querySelector('#' + id);
   const calc = () => {
     const read = (p) => Object.fromEntries(keys.map(([k]) => [k, R.toInt(q('cn-' + p + '-' + k).value)]));
     const base = read('b'), now = read('n');
-    const money = q('cn-money').value.trim() === '' ? null : R.toCents(q('cn-money').value);
+    const moneyRaw = q('cn-money').value.trim();
+    const money = moneyRaw === '' ? null : R.toCents(moneyRaw, { signed: true });
+    if (moneyRaw !== '' && money === null) { swap(out, h('p', { class: 'help err' }, 'Digite a contribuição em dólares (com o sinal − se for negativa, por exemplo −250,00) ou deixe em branco.')); return; }
     if (Object.values(base).concat(Object.values(now)).some((x) => x === null)) { swap(out, h('p', { class: 'help err' }, 'Preencha todas as contagens com números inteiros.')); return; }
     const r = R.diagnoseFunnel(now, base, P, money);
     if (!r.ok) { swap(out, h('div', { class: 'verdict warn' }, h('h4', null, r.message))); return; }
@@ -147,7 +150,7 @@ function calcFunnel() {
         r.notes.map((n) => h('p', { class: 'meta' }, n))),
       h('div', { class: 'table-wrap' }, h('table', { class: 'data-table' }, h('thead', null, h('tr', null, ['Etapa', 'Base', 'Agora', 'Variação', ''].map((x, i) => h('th', { class: i > 0 && i < 4 ? 'n' : '' }, x)))),
         h('tbody', null, r.stages.map((st) => h('tr', null, h('td', null, st.label), h('td', { class: 'n' }, st.base === null ? '—' : R.fmtDec(st.base, 2) + '%'), h('td', { class: 'n' }, st.now === null ? '—' : R.fmtDec(st.now, 2) + '%'), h('td', { class: 'n', style: st.broken ? 'color:var(--red);font-weight:600' : null }, st.delta === null ? '—' : (st.delta > 0 ? '+' : '') + R.fmtDec(st.delta * 100, 1) + '%'), h('td', null, st.broken ? chip(st.brokenBy === 'abs' ? 'Abaixo de ' + P.funnel.lpvRateMinPct + '%' : 'Caiu', 's-stop') : null)))))),
-      r.experiment ? h('div', { class: 'stat' }, h('span', null, 'Um experimento para a etapa (mudar uma coisa só)'), h('strong', { style: 'font-size:14px;font-weight:600' }, 'Corrigir a causa e medir: ' + r.experiment.metric), h('small', null, 'Para ver +15% relativo com 5% de erro e 80% de poder: cerca de ' + R.fmtInt(r.experiment.nPerArm) + ' sessões ou cliques por braço, ' + r.experiment.durationDays + ' dias; manter se a taxa subir 15%.')) : null);
+      r.experiment ? h('div', { class: 'stat' }, h('span', null, 'Um experimento para a etapa (mudar uma coisa só)'), h('strong', { style: 'font-size:14px;font-weight:600' }, 'Corrigir a causa e medir: ' + r.experiment.metric), h('small', null, 'Para ver +' + r.experiment.liftPct + '% relativo com 5% de erro e 80% de poder: cerca de ' + R.fmtInt(r.experiment.nPerArm) + ' sessões ou cliques por braço, ' + r.experiment.durationDays + ' dias; manter se a taxa subir ' + r.experiment.liftPct + '%.')) : null);
   };
   form.addEventListener('input', calc);
   const el = calcShell('Diagnóstico de funil', 'Onde o caminho do anúncio à compra quebra contra a própria base do produto, e qual a causa mais provável. A mesma tabela da skill funnel-diagnosis.', form, out);
@@ -163,12 +166,12 @@ function calcMeasure() {
   const calc = () => {
     const sh = R.toInt(q('cm-s').value), me = R.toInt(q('cm-m').value);
     if (sh === null || me === null) { swap(out, h('p', { class: 'help err' }, 'Digite as duas contagens como números inteiros.')); return; }
-    const d = R.divergence(sh, me);
+    const d = R.divergence(sh, me, P);
     let head, cls;
     if (d.undefinedBase && d.over) { head = 'A Meta conta ' + me + ' compras e a Shopify não achou nenhuma vinda dela: o rastreamento não é confiável.'; cls = 'stop'; }
     else if (d.undefinedBase) { head = 'Sem compras dos dois lados: a divergência não existe ainda.'; cls = 'warn'; }
-    else { const over = d.pct > P.test.divergenceMaxPct; head = 'Divergência de ' + d.pct + '% (Shopify ' + sh + ' contra Meta ' + me + '), ' + (over ? 'acima' : 'dentro') + ' do limite de ' + P.test.divergenceMaxPct + '%.'; cls = over ? 'stop' : 'go'; }
-    swap(out, h('div', { class: 'verdict ' + cls }, h('h4', null, head), d.fewOrders ? h('p', { class: 'meta' }, 'Com menos de 10 compras o percentual balança muito: olhe as contagens, a porcentagem sozinha prova pouco.') : null, cls === 'stop' ? h('p', null, h('b', null, 'Consequência: '), 'nenhum passo de escala e nenhuma graduação até corrigir o rastreamento. A correção é um rascunho para você aplicar.') : null));
+    else { head = 'Divergência de ' + R.fmtPctShort(d.pct) + '% (Shopify ' + sh + ' contra Meta ' + me + '), ' + (d.over ? 'acima' : 'dentro') + ' do limite de ' + R.fmtPctShort(P.test.divergenceMaxPct) + '%.'; cls = d.over ? 'stop' : 'go'; }
+    swap(out, h('div', { class: 'verdict ' + cls }, h('h4', null, head), d.fewOrders ? h('p', { class: 'meta' }, 'Com menos de ' + P.test.divergenceFewOrders + ' compras o percentual balança muito: olhe as contagens, a porcentagem sozinha prova pouco.') : null, cls === 'stop' ? h('p', null, h('b', null, 'Consequência: '), 'nenhum passo de escala e nenhuma graduação até corrigir o rastreamento. A correção é um rascunho para você aplicar.') : null));
   };
   form.addEventListener('input', calc);
   const controls = [

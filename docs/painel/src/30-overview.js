@@ -11,7 +11,7 @@ function phaseCounts(prods, cards) {
 
 function cardRow(c, opts) {
   const [stateLabel, stateCls, stateIcon] = CARD_STATE[c.state];
-  const cd = c.expiresAtMs !== null ? R.countdown(c.expiresAtMs, nowMs()) : null;
+  const cd = c.expiresAtMs !== null ? R.countdown(c.expiresAtMs, nowMs(), P) : null;
   const sub = c.kind === 'project' ? c.area + ' · ' + c.simple : (c.summary || c.simple || '');
   return h('button', { type: 'button', class: 'row', 'aria-current': opts && opts.selected ? 'true' : null, onclick: opts.onclick },
     h('div', { class: 'row-main' },
@@ -38,11 +38,11 @@ function renderOverview(root, cards) {
   const running = tests.filter((t) => !t.demo && t.status === 'running');
   const runAct = running.filter((t) => ['stop', 'go'].includes(t.verdict.severity)).length;
   const demoRunning = S.demo ? tests.filter((t) => t.demo && t.status === 'running').length : 0;
-  const atRisk = running.reduce((sum, t) => sum + (t.plan.maxTestBudgetCents !== null && t.verdict.facts && Number.isInteger(t.verdict.facts.spendCents) ? Math.max(0, t.plan.maxTestBudgetCents - t.verdict.facts.spendCents) : t.plan.maxTestBudgetCents || 0), 0)
+  const atRisk = running.reduce((sum, t) => sum + (t.plan.capCents !== null && t.verdict.facts && Number.isInteger(t.verdict.facts.spendCents) ? Math.max(0, t.plan.capCents - t.verdict.facts.spendCents) : t.plan.capCents || 0), 0)
     + real.reduce((sum, c) => sum + (c.costCents || 0), 0);
 
   const nextOps = real.filter((c) => c.kind === 'gate').slice(0, 1).map((c) => c.expiresAtMs);
-  const soon = nextOps[0] ? R.countdown(nextOps[0], nowMs()).label : null;
+  const soon = nextOps[0] ? R.countdown(nextOps[0], nowMs(), P).label : null;
 
   const metrics = h('div', { class: 'metrics' },
     metric('Esperando você', 'clock', String(real.length), (realOps ? realOps + ' de operação' : 'nenhuma de operação') + ' · ' + realProject + ' de projeto' + (soon ? ' · prazo mais curto ' + soon : '') + (demoOpen ? ' · +' + demoOpen + ' exemplo(s)' : '')),

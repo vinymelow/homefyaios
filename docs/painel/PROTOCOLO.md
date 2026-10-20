@@ -76,7 +76,7 @@ exemplo `G3-0007`.
 | `approved`, `rejected`, `adjust` | Decisão do dono **na versão atual** do cartão (um ajuste ou uma rejeição com resposta do agente MAIS NOVA volta a `pending`: veja abaixo) |
 | `deferred` | Adiado até `deferUntil` (o cartão volta sozinho nessa data) |
 | `invalidated` | O agente subiu `version` depois da decisão: a aprovação **cai** e o cartão volta a pedir resposta (INV-002) |
-| `expired` | Passou de `expiresAt` sem resposta: **nada acontece** (INV-011) |
+| `expired` | Passou de `expiresAt` sem resposta: **nada acontece** (INV-011). Uma decisão gravada **depois** de `expiresAt` (hora em `decidedAt`) também vira `expired`: a aprovação fora do prazo não vale (INV-002). Sem relógio, o prazo é tratado como vencido |
 
 **A bola volta para o dono.** Se o agente escreve em `replies/<id>` depois de um ajuste ou de uma rejeição (uma explicação nova, uma pergunta), o cartão volta a `pending`: aparece em Pendentes e no sino, com a decisão anterior à vista e os botões de volta. O dono decide de novo, e a decisão nova (mais recente que a resposta) é a que vale. Só escreva resposta quando precisar do dono: numa decisão aprovada ela é só informação e não reabre nada. Um cartão vencido continua vencido.
 
@@ -116,7 +116,8 @@ lastBudgetChangeAt, status (running|ended), endedAt, endReason }`. O envelope é
 quando o envelope não está completo.
 
 **`testdays/<testId>_<dia>`**: `{ testId, date, spendCents, purchases, metaPurchases? }`. `purchases` são as compras **da Shopify**; as da Meta
-vão em `metaPurchases` para a divergência (limite de 25%).
+vão em `metaPurchases` para a divergência (limite de 25%). Gasto e compras são inteiros não negativos e `date` é um dia real: uma linha fora disso **não é
+descartada em silêncio**; o veredito a conta, avisa e trava a graduação e a escala (as regras de parada continuam valendo).
 
 **`perf/<primeiro dia da semana>`**: `{ weekStart, label, revenueCents, orders, cogsCents, feesCents, returnsCents, adSpendCents, source, at }`.
 

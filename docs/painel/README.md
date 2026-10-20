@@ -39,10 +39,11 @@ anúncio) continuam no Jarvis, no WhatsApp e na voz (RECONCILIATION Q-15 e Q-16)
 
 ## O que os testes provam
 
-- `test-rules.mjs` (31): as contas e as regras, uma a uma, inclusive o que **não** pode acontecer (dinheiro como número quebrado, orçamento sem envelope,
-  escala sem dados, decisão que não vale para a versão nova).
+- `test-rules.mjs` (47): as contas e as regras, uma a uma, inclusive o que **não** pode acontecer (dinheiro como número quebrado ou duvidoso, orçamento sem envelope,
+  escala sem dados ou olhando a vida inteira em vez da janela, decisão fora do prazo ou de outra versão, dado sem data, linha fora do formato). Os limites
+  são testados no valor exato (20% exatos, 25,0% contra 25,2%), onde o ponto flutuante errava.
 - `test-contrast.mjs` (3): todo par de texto e fundo passa em 4,5:1 nos dois temas, e os dois blocos escuros são iguais.
-- `test-panel.mjs` (31): a página inteira num Chromium com um banco de mentira no lugar do `window.claude`: as nove telas em claro no computador e em escuro no
+- `test-panel.mjs` (33): a página inteira num Chromium com um banco de mentira no lugar do `window.claude`: as nove telas em claro no computador e em escuro no
   celular sem rolagem lateral e sem erro; decidir, ajustar, adiar e rejeitar gravam o que devem e só o dono grava; o leitor vê e não decide; sem
   `window.claude` a página avisa e continua; os exemplos nunca gravam; alvos de 44 px em tela de toque; o cartão aplicado trava.
 

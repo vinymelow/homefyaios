@@ -100,6 +100,8 @@ function testsAll() {
       dailyBudgetCents: Number.isInteger(t.dailyBudgetCents) ? t.dailyBudgetCents : null,
       lastBudgetChangeAtMs: demo ? (Number.isFinite(t.lastChangeOffsetHours) ? S.bootMs + t.lastChangeOffsetHours * 3600000 : null) : isoToMs(t.lastBudgetChangeAt),
     };
+    // O teto que a regra aplica ao teste (o do plano só aperta); a escala não tem teto de teste.
+    plan.capCents = phase === 'scale' ? null : R.testBudgetCap(plan, P);
     let rows = [];
     if (demo) {
       rows = (t.rows || []).map((r) => ({ date: dayOffset(r.offset), spendCents: r.spendCents, purchases: r.purchases, metaPurchases: r.metaPurchases }));
@@ -107,18 +109,24 @@ function testsAll() {
     } else {
       for (const d of S.db.testdays.values()) if (d.testId === id) rows.push({ date: d.date, spendCents: d.spendCents, purchases: d.purchases, metaPurchases: Number.isInteger(d.metaPurchases) ? d.metaPurchases : undefined });
     }
+    // Quem julga recebe as linhas como vieram: descartar a linha quebrada é decisão da regra, que avisa (INV-011). A tela mostra as limpas.
+    const rawRows = rows;
     rows = R.cleanRows(rows);
     const status = (demo && S.mem.demoTests.get(id)) || t.status || 'running';
-    return { id, demo, phase, status: typeof status === 'object' ? status.status : status, endedNote: typeof status === 'object' ? status : null, t, env, plan, rows };
+    return { id, demo, phase, status: typeof status === 'object' ? status.status : status, endedNote: typeof status === 'object' ? status : null, t, env, plan, rows, rawRows };
   };
   for (const [id, t] of S.db.tests) out.push(build(id, t, false));
   if (S.demo) for (const t of DATA.demo.tests) out.push(build(t.id, t, true));
   const today = todayStore();
-  const ctx = { today, freeze: R.seasonAt(today, P.season).freeze, nowMs: nowMs() };
+  const baseCtx = { today, freeze: R.seasonAt(today, P.season).freeze, nowMs: nowMs() };
+  // Teto diário da conta: a soma dos orçamentos diários dos OUTROS conjuntos no ar (reais com reais, exemplos com exemplos).
+  const dailyOf = (y) => (Number.isInteger(y.plan.dailyBudgetCents) ? y.plan.dailyBudgetCents : y.env.ok && Number.isInteger(y.env.dailyPerConceptCents) ? y.env.dailyPerConceptCents : 0);
   for (const x of out) {
+    const others = out.filter((y) => y !== x && y.demo === x.demo && y.status !== 'ended').reduce((sum, y) => sum + dailyOf(y), 0);
+    const ctx = Object.assign({}, baseCtx, { accountDailyOthersCents: others });
     x.ctx = ctx;
     x.verdicts = {};
-    for (const key of Object.keys(P.test.presets)) x.verdicts[key] = x.phase === 'scale' ? R.judgeScale(x.plan, x.rows, P, key, ctx) : R.judgeTest(x.plan, x.rows, P, key, ctx);
+    for (const key of Object.keys(P.test.presets)) x.verdicts[key] = x.phase === 'scale' ? R.judgeScale(x.plan, x.rawRows, P, key, ctx) : R.judgeTest(x.plan, x.rawRows, P, key, ctx);
     x.verdict = x.verdicts[S.ui.f.preset] || x.verdicts[P.test.activePreset];
   }
   return out;

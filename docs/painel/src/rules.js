@@ -31,10 +31,29 @@
   // Dinheiro e formatos (pt-BR, US$)
   // ---------------------------------------------------------------------------------------------------------------
 
-  /** "29,90", "29.90", "1.234,56", "US$ 29,90" → 2990. Qualquer coisa duvidosa vira null (nunca um valor chutado). */
-  function toCents(input) {
+  const PLAIN_INT = /^(?:0|[1-9]\d*)$/;
+  const GROUPED_INT = /^[1-9]\d{0,2}(?:[.,]\d{3})+$/;
+
+  /**
+   * "29,90", "29.90", "1.234,56", "US$ 29,90" → 2990. Qualquer coisa duvidosa vira null (nunca um valor chutado): zero à esquerda
+   * ("00,50", "0,005"), espaço no meio ("1 2,50"), três casas decimais e milhar fora do lugar ("0.125", "1.23.456") são recusados.
+   * `opts.signed`: aceita um "-" (ou "−") na frente, para valores que podem ser negativos, como a contribuição de um período.
+   */
+  function toCents(input, opts) {
     if (typeof input !== 'string') return null;
-    const s = input.trim().replace(/^US\$\s*/i, '').replace(/^\$\s*/, '').replace(/\s+/g, '');
+    const signed = !!(opts && opts.signed);
+    let s = input.trim();
+    let sign = 1;
+    const takeSign = () => {
+      const m = /^[-−]\s*/.exec(s);
+      if (signed && m) {
+        sign = -1;
+        s = s.slice(m[0].length);
+      }
+    };
+    takeSign();
+    s = s.replace(/^(?:US\$|\$)\s*/i, '');
+    if (sign === 1) takeSign();
     if (!/^\d[\d.,]*$/.test(s)) return null;
     const last = Math.max(s.lastIndexOf('.'), s.lastIndexOf(','));
     let intPart = s;
@@ -48,20 +67,21 @@
       } else if (after.length !== 3) return null;
     }
     if (/[.,]/.test(intPart)) {
-      if (!/^\d{1,3}([.,]\d{3})+$/.test(intPart)) return null;
+      if (!GROUPED_INT.test(intPart)) return null;
       if (new Set(intPart.match(/[.,]/g)).size > 1) return null;
       intPart = intPart.replace(/[.,]/g, '');
-    }
+    } else if (!PLAIN_INT.test(intPart)) return null;
     const dollars = Number(intPart);
     const cents = dollars * 100 + Number((frac + '00').slice(0, 2));
-    return Number.isSafeInteger(cents) ? cents : null;
+    if (!Number.isSafeInteger(cents)) return null;
+    return cents === 0 ? 0 : sign * cents;
   }
 
-  /** Inteiro não negativo digitado ("12", "1.234"). */
+  /** Inteiro não negativo digitado ("12", "1.234"). Zero à esquerda ("007", "0.123") é recusado. */
   function toInt(input) {
     if (typeof input !== 'string') return null;
     const s = input.trim().replace(/\.(?=\d{3}(\D|$))/g, '');
-    if (!/^\d{1,15}$/.test(s)) return null;
+    if (!/^\d{1,15}$/.test(s) || !PLAIN_INT.test(s)) return null;
     const n = Number(s);
     return Number.isSafeInteger(n) ? n : null;
   }
@@ -139,14 +159,21 @@
     return m ? m[3] + '/' + m[2] + '/' + m[1] : '—';
   }
 
+  const MONTHS_PT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  /** 2026-12-02 → "2 de dezembro". */
+  function fmtDayLong(s) {
+    const m = typeof s === 'string' ? /^(\d{4})-(\d{2})-(\d{2})/.exec(s) : null;
+    return m && MONTHS_PT[+m[2] - 1] ? +m[3] + ' de ' + MONTHS_PT[+m[2] - 1] : '—';
+  }
+
   /** Dia da loja (America/Denver) a partir de um instante; o resto do arquivo trabalha só com "YYYY-MM-DD". */
   function dayInZone(ms, timeZone) {
     const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
     return parts; // en-CA entrega YYYY-MM-DD
   }
 
-  /** Contagem regressiva em palavras. `urgentMs`: abaixo disso, urgente (o Jarvis usa 2 horas). */
-  function countdown(expiresAtMs, nowMs, urgentMs) {
+  /** Contagem regressiva em palavras. `P.cards.urgentHours`: abaixo disso, urgente (o mesmo corte do Jarvis, params.json). */
+  function countdown(expiresAtMs, nowMs, P) {
     const ms = expiresAtMs - nowMs;
     if (ms <= 0) return { ms, label: 'prazo vencido', urgent: true, expired: true };
     const min = Math.floor(ms / 60000);
@@ -156,7 +183,7 @@
     if (d >= 2) label = 'em ' + d + ' dias';
     else if (h >= 1) label = 'em ' + h + ' h' + (min % 60 ? ' ' + (min % 60) + ' min' : '');
     else label = 'em ' + Math.max(1, min) + ' min';
-    return { ms, label, urgent: ms < (urgentMs === undefined ? 2 * 3600000 : urgentMs), expired: false };
+    return { ms, label, urgent: ms < P.cards.urgentHours * 3600000, expired: false };
   }
 
   /** Fase do calendário Q4 e congelamento para um dia da loja. */
@@ -165,6 +192,28 @@
     let cpmMultiplierBps = 10000;
     for (const m of (season && season.cpmMultiplier) || []) if (inRange(day, m)) cpmMultiplierBps = m.valueBps;
     return { freeze, cpmMultiplierBps, daysToFreeze: season && season.freeze ? daysBetween(day, season.freeze.from) : null };
+  }
+
+  /** O maior multiplicador de CPM do calendário (a semana de pico); 10000 quando não há pico. Vem do limits.yaml, nunca de um número solto. */
+  function peakMultiplierBps(season) {
+    let peak = 10000;
+    for (const m of (season && season.cpmMultiplier) || []) if (isInt(m.valueBps) && m.valueBps > peak) peak = m.valueBps;
+    return peak;
+  }
+
+  /**
+   * O contexto de um veredito, sem lacuna silenciosa: o dia da loja, o relógio e o congelamento. O que não se sabe trava (INV-011):
+   * sem o dia de hoje não há como dizer que o dado é fresco; o congelamento sai do calendário do limits.yaml, e um `freeze: false` de
+   * quem chama não vence o calendário (só `true` soma). Sem dia e sem `freeze`, fica `null` = não sei.
+   */
+  function resolveCtx(ctx, P) {
+    const c = ctx || {};
+    const today = isDay(c.today) ? c.today : null;
+    const calendarFreeze = today !== null && !!(P.season && P.season.freeze) && inRange(today, P.season.freeze);
+    let freeze;
+    if (typeof c.freeze === 'boolean') freeze = c.freeze || calendarFreeze;
+    else freeze = today !== null ? calendarFreeze : null;
+    return { today, nowMs: isNum(c.nowMs) ? c.nowMs : null, freeze, accountOthersCents: isInt(c.accountDailyOthersCents) && c.accountDailyOthersCents >= 0 ? c.accountDailyOthersCents : null };
   }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -184,22 +233,27 @@
     feeBps: 'taxa de pagamento',
     returnsBps: 'reserva de devoluções',
   };
+  /** Campos opcionais: ausente (`undefined`) vale zero; informado e inválido (`null`, negativo, quebrado) é dado faltando, nunca zero em silêncio. */
+  const ENVELOPE_OPTIONAL = { feeFixedCents: 'taxa fixa por pedido', shipSubsidyCents: 'subsídio de frete' };
 
   /**
    * inp: priceCents, landedCents, feeBps, feeFixedCents, returnsBps, shipSubsidyCents, aovCents.
    * P.env: targetCpaRatioBps, testBudgetBeMultipleBps, maxTestBudgetCapCents, testWindowDays, minDailyBudgetCents,
    *        priceFloorMultiple, priceEndingCents, kitOnlyBelowCents, minCmPctAmber, hardToBuyBeCpaBelowCents,
    *        targetCpaHardBelowCents, accountDailyCapCents (opcional), cpmMultiplierBps (opcional).
-   * Faltou preço, custo ou taxa: "envelope missing", sem chutar (budget-envelope, passo 1).
+   * Faltou preço, custo ou taxa: "envelope missing", sem chutar (budget-envelope, passo 1). Preço e custo posto zerados também
+   * são dado faltando: um produto de graça não existe, e zero é o que sobra de um campo que ninguém preencheu.
    */
   function envelope(inp, P) {
     const E = P.env;
-    const missing = Object.keys(ENVELOPE_LABELS).filter((k) => !isInt(inp[k]) || inp[k] < 0 || (k === 'priceCents' && inp[k] === 0));
+    const missing = Object.keys(ENVELOPE_LABELS).filter((k) => !isInt(inp[k]) || inp[k] < 0 || ((k === 'priceCents' || k === 'landedCents') && inp[k] === 0));
+    for (const k of Object.keys(ENVELOPE_OPTIONAL)) if (inp[k] !== undefined && !(isInt(inp[k]) && inp[k] >= 0)) missing.push(k);
     if (missing.length) {
+      const labels = Object.assign({}, ENVELOPE_LABELS, ENVELOPE_OPTIONAL);
       return {
         ok: false,
         missing,
-        message: 'Envelope incompleto: falta ' + missing.map((k) => ENVELOPE_LABELS[k]).join(', ') + '. Sem isso, nenhum orçamento é calculado.',
+        message: 'Envelope incompleto: falta ' + missing.map((k) => labels[k]).join(', ') + '. Sem isso, nenhum orçamento é calculado.',
         flags: [],
       };
     }
@@ -264,6 +318,13 @@
     if (cm > 0 && out.targetCpaCents < E.targetCpaHardBelowCents) {
       flag('TARGET_UNDER_10', 'warn', 'CPA alvo abaixo de ' + fmtMoney(E.targetCpaHardBelowCents, { short: true }) + ': prefira kit ou KIT_ONLY (skill budget-envelope).');
     }
+    // Reserva zerada engorda a margem: não trava (pode ser de propósito), mas diz.
+    if (inp.feeBps === 0 && !(isInt(inp.feeFixedCents) && inp.feeFixedCents > 0)) {
+      flag('FEE_ZERO', 'warn', 'A taxa de pagamento está em 0% e sem taxa fixa: o Shopify Payments cobra por pedido. Confirme a taxa real antes de confiar na margem.');
+    }
+    if (inp.returnsBps === 0) {
+      flag('RETURNS_ZERO', 'warn', 'A reserva de devoluções está em 0%: toda loja devolve alguma coisa. Use o histórico ou uma estimativa antes de confiar na margem.');
+    }
     return out;
   }
 
@@ -297,8 +358,26 @@
       if (!isNum(v)) throw new Error('limits.yaml sem ' + name);
       return v;
     };
+    // O mesmo rigor para params.json: um número que falta (ou veio como texto) para a montagem, em vez de virar NaN dentro de uma regra.
+    const section = (obj, keys, prefix) => {
+      const out = {};
+      for (const k of keys) {
+        const v = (obj || {})[k];
+        if (!isNum(v)) throw new Error('params.json sem ' + prefix + '.' + k);
+        out[k] = v;
+      }
+      return out;
+    };
     const bps = (ratio) => Math.round(ratio * 10000);
-    const E = Object.assign({}, extra.env, {
+    const xEnv = section(extra.env, ['testBudgetBeMultipleBps', 'priceEndingCents', 'hardToBuyBeCpaBelowCents', 'targetCpaHardBelowCents'], 'env');
+    const xTest = section(extra.test, ['minReadSpendBps', 'minReadDays', 'killMinPurchases', 'killConsecutiveDays', 'successMinDays', 'staleHours', 'divergenceFewOrders'], 'test');
+    const xHand = section(extra.handoff, ['killFastSpendBps', 'killCpaBps', 'killAfterSpendBps', 'scaleCpaMaxBps', 'scaleMinPurchases', 'scaleMinDays'], 'handoff');
+    const xFat = section(extra.fatigue, ['crashPct', 'crashConfirmDays', 'healthyBandPct', 'holdStablePct', 'hookFellPct', 'minDaysLive'], 'fatigue');
+    const xFun = section(extra.funnel, ['minSessions', 'minClicks', 'lpvRateMinPct', 'stageDropPct', 'allDownStages', 'experimentLiftPct', 'experimentMaxRatePct', 'experimentDays'], 'funnel');
+    const xCards = section(extra.cards, ['deferMax', 'urgentHours'], 'cards');
+    const xShadow = section(extra.shadow, ['days', 'agreementPct', 'minN'], 'shadow');
+    if (!Array.isArray((extra.cards || {}).deferDays) || !extra.cards.deferDays.length || !extra.cards.deferDays.every((d) => isNum(d) && d > 0)) throw new Error('params.json sem cards.deferDays');
+    const E = Object.assign({}, xEnv, {
       targetCpaRatioBps: bps(num(ads.target_cpa_ratio, 'ads.target_cpa_ratio')),
       maxTestBudgetCapCents: num(ads.max_test_budget_per_concept_cents, 'ads.max_test_budget_per_concept_cents'),
       minDailyBudgetCents: num(ads.min_daily_budget_per_adset_cents, 'ads.min_daily_budget_per_adset_cents'),
@@ -310,9 +389,10 @@
     });
     const baseTest = {
       windowDays: E.testWindowDays,
-      minRead: { spendBps: extra.test.minReadSpendBps, days: extra.test.minReadDays },
+      minRead: { spendBps: xTest.minReadSpendBps, days: xTest.minReadDays },
       divergenceMaxPct: num(ads.tracking_divergence_max_pct, 'ads.tracking_divergence_max_pct'),
-      staleHours: extra.test.staleHours,
+      divergenceFewOrders: xTest.divergenceFewOrders,
+      staleHours: xTest.staleHours,
       scaleStepPctMax: num(ads.scale_step_pct_max, 'ads.scale_step_pct_max'),
       scaleStepMinHours: num(ads.scale_step_min_hours, 'ads.scale_step_min_hours'),
     };
@@ -320,10 +400,10 @@
       id: 'owner',
       label: 'Regras do dono (limits.yaml)',
       killFast: { spendBps: bps(num(ads.kill_fast_spend_x_breakeven, 'ads.kill_fast_spend_x_breakeven')), atcRequired: true },
-      kill: { cpaBps: bps(num(ads.kill_cpa_x_breakeven, 'ads.kill_cpa_x_breakeven')), minPurchases: extra.test.killMinPurchases, consecutiveDays: extra.test.killConsecutiveDays, afterSpendBps: null },
-      success: { minPurchases: num(ads.success_min_purchases, 'ads.success_min_purchases'), minDays: extra.test.successMinDays, cpaMaxBps: null, useTarget: true },
+      kill: { cpaBps: bps(num(ads.kill_cpa_x_breakeven, 'ads.kill_cpa_x_breakeven')), minPurchases: xTest.killMinPurchases, consecutiveDays: xTest.killConsecutiveDays, afterSpendBps: null },
+      success: { minPurchases: num(ads.success_min_purchases, 'ads.success_min_purchases'), minDays: xTest.successMinDays, cpaMaxBps: null, useTarget: true },
     };
-    const h = extra.handoff;
+    const h = xHand;
     const handoff = {
       id: 'handoff',
       label: 'Handoff §8.3',
@@ -344,9 +424,11 @@
         useTarget: true,
       },
     };
+    const presets = { owner, handoff, mixed };
+    if (!presets[extra.test.activePreset]) throw new Error('params.json sem test.activePreset (owner, handoff ou mixed)');
     return {
       env: E,
-      test: Object.assign({ presets: { owner, handoff, mixed }, activePreset: extra.test.activePreset }, baseTest),
+      test: Object.assign({ presets, activePreset: extra.test.activePreset }, baseTest),
       fatigue: {
         hookDropPct: num(fat.hook_rate_drop_pct, 'fatigue.hook_rate_drop_pct'),
         holdDropPct: num(fat.hold_rate_drop_pct, 'fatigue.hold_rate_drop_pct'),
@@ -355,14 +437,16 @@
         warmFreqMax: num(fat.warm_frequency_7d_max, 'fatigue.warm_frequency_7d_max'),
         minImpressions: num(fat.min_impressions_window, 'fatigue.min_impressions_window'),
         minDays: num(fat.min_days_pattern, 'fatigue.min_days_pattern'),
-        crashPct: extra.fatigue.crashPct,
-        healthyBandPct: extra.fatigue.healthyBandPct,
-        holdStablePct: extra.fatigue.holdStablePct,
-        minDaysLive: extra.fatigue.minDaysLive,
+        crashPct: xFat.crashPct,
+        crashConfirmDays: xFat.crashConfirmDays,
+        healthyBandPct: xFat.healthyBandPct,
+        holdStablePct: xFat.holdStablePct,
+        hookFellPct: xFat.hookFellPct,
+        minDaysLive: xFat.minDaysLive,
       },
-      funnel: Object.assign({}, extra.funnel),
-      cards: Object.assign({}, extra.cards),
-      shadow: Object.assign({}, extra.shadow),
+      funnel: xFun,
+      cards: Object.assign({}, xCards, { deferDays: extra.cards.deferDays.slice() }),
+      shadow: xShadow,
       season: {
         freeze: season.freeze ? { from: String(season.freeze.from), to: String(season.freeze.to) } : null,
         cpmMultiplier: ((season.cpm_multiplier) || []).map((m) => ({ from: String(m.from), to: String(m.to), valueBps: bps(m.value) })),
@@ -374,30 +458,70 @@
   // Veredito de um teste e de um conjunto em escala (a regra decide, o painel só mostra qual regra e com que número)
   // ---------------------------------------------------------------------------------------------------------------
 
-  function cleanRows(rows) {
+  /**
+   * Separa as linhas que valem das que não valem. Vale: dia real, gasto e compras inteiros e não negativos (o último lançamento do
+   * mesmo dia substitui o anterior). `dropped` conta o que foi descartado: descartar em silêncio engorda o resultado.
+   */
+  function auditRows(rows) {
+    const list = Array.isArray(rows) ? rows : [];
     const byDay = new Map();
-    for (const r of rows || []) {
-      if (!r || !isDay(r.date) || !isInt(r.spendCents) || r.spendCents < 0 || !isInt(r.purchases) || r.purchases < 0) continue;
+    let dropped = 0;
+    for (const r of list) {
+      if (!r || !isDay(r.date) || !isInt(r.spendCents) || r.spendCents < 0 || !isInt(r.purchases) || r.purchases < 0) {
+        dropped += 1;
+        continue;
+      }
       byDay.set(r.date, r); // o último lançamento do mesmo dia vale
     }
-    return [...byDay.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
+    return { rows: [...byDay.values()].sort((a, b) => (a.date < b.date ? -1 : 1)), dropped };
   }
+  const cleanRows = (rows) => auditRows(rows).rows;
 
-  /** A divergência da skill ads-measurement-integrity: 100 × |Shopify(da Meta) − Meta| ÷ Shopify(da Meta). */
-  function divergence(shopify, meta) {
-    if (!isInt(shopify) || !isInt(meta)) return { known: false };
-    if (shopify === 0 && meta === 0) return { known: true, pct: null, shopify, meta, undefinedBase: true, over: false, fewOrders: true };
-    if (shopify === 0) return { known: true, pct: null, shopify, meta, undefinedBase: true, over: true, fewOrders: true };
-    const pct = Math.round((100 * Math.abs(shopify - meta)) / shopify);
-    return { known: true, pct, shopify, meta, undefinedBase: false, over: null, fewOrders: Math.max(shopify, meta) < 10 };
+  /** 25 → "25"; 25,2 → "25,2". Para mostrar a divergência sem esconder a casa que decide. */
+  const fmtPctShort = (n) => (isNum(n) ? fmtDec(n, Number.isInteger(n) ? 0 : 1) : '—');
+
+  /**
+   * A divergência da skill ads-measurement-integrity: 100 × |Shopify(da Meta) − Meta| ÷ Shopify(da Meta).
+   * Com `P`, devolve também `over` (acima do limite do limits.yaml) e `fewOrders`, pelos números dos parâmetros. O `pct` tem uma
+   * casa decimal e serve para mostrar; quem decide é a conta inteira (25,2% passa de 25%, mesmo que o arredondado pareça 25%).
+   */
+  function divergence(shopify, meta, P) {
+    if (!isInt(shopify) || !isInt(meta) || shopify < 0 || meta < 0) return { known: false };
+    const limit = P && P.test && isNum(P.test.divergenceMaxPct) ? P.test.divergenceMaxPct : null;
+    const few = P && P.test && isNum(P.test.divergenceFewOrders) ? P.test.divergenceFewOrders : null;
+    if (shopify === 0) return { known: true, pct: null, shopify, meta, undefinedBase: true, over: meta > 0, fewOrders: true };
+    const diff = Math.abs(shopify - meta);
+    return {
+      known: true,
+      pct: Math.round((1000 * diff) / shopify) / 10,
+      shopify,
+      meta,
+      undefinedBase: false,
+      over: limit === null ? null : 100 * diff * 10000 > Math.round(limit * 10000) * shopify,
+      fewOrders: few === null ? null : Math.max(shopify, meta) < few,
+    };
   }
 
   const cpaWithin = (spend, purchases, be, bps) => purchases > 0 && spend * 10000 <= purchases * be * bps;
   const cpaAbove = (spend, purchases, be, bps) => purchases > 0 && spend * 10000 > purchases * be * bps;
 
-  /** Os números e os avisos de dados que as duas funções de veredito compartilham. */
-  function readRows(be, rows, P, ctx) {
-    const rs = cleanRows(rows);
+  /**
+   * Os números e os avisos de dados que as duas funções de veredito compartilham. `c` é o contexto já resolvido (resolveCtx).
+   * `opts.windowDays`: na escala só vale o presente, os últimos N dias de calendário até o último lançamento; o histórico
+   * inteiro esconde uma queda recente (20 dias bons seguidos de 5 sem compra ainda parecem um CPA bom).
+   */
+  function readRows(be, rows, P, c, opts) {
+    const audit = auditRows(rows);
+    const all = audit.rows;
+    const firstAll = all[0].date;
+    const last = all[all.length - 1].date;
+    let from = firstAll;
+    let rs = all;
+    const windowDays = opts && isInt(opts.windowDays) && opts.windowDays > 0 ? opts.windowDays : null;
+    if (windowDays !== null) {
+      from = addDays(last, -(Math.min(windowDays, daysBetween(firstAll, last) + 1) - 1));
+      rs = all.filter((r) => r.date >= from);
+    }
     let spend = 0;
     let purchases = 0;
     let meta = 0;
@@ -406,18 +530,22 @@
     for (const r of rs) {
       spend += r.spendCents;
       purchases += r.purchases;
-      if (isInt(r.metaPurchases)) meta += r.metaPurchases;
+      if (isInt(r.metaPurchases) && r.metaPurchases >= 0) meta += r.metaPurchases;
       else metaKnown = false;
       cum.push({ date: r.date, spend, purchases });
     }
-    const first = rs[0].date;
-    const last = rs[rs.length - 1].date;
-    const days = daysBetween(first, last) + 1; // dias de calendário lidos; lacuna = dia sem lançamento
+    const days = daysBetween(from, last) + 1; // dias de calendário lidos; lacuna = dia sem lançamento
     const gaps = days - rs.length;
-    const div = metaKnown ? divergence(purchases, meta) : { known: false };
-    if (div.known && div.over === null) div.over = div.pct > P.test.divergenceMaxPct;
-    const ageDays = isDay(ctx.today) ? daysBetween(last, ctx.today) : 0;
-    const stale = ageDays * 24 > P.test.staleHours;
+    const div = metaKnown ? divergence(purchases, meta, P) : { known: false };
+    const ageDays = c.today !== null ? daysBetween(last, c.today) : null;
+    const future = ageDays !== null && ageDays < 0;
+    const stale = c.today === null || future || ageDays * 24 > P.test.staleHours;
+    const staleReason =
+      c.today === null
+        ? 'não sei que dia é hoje na loja (sem isso não dá para saber se os dados são recentes nem se estamos no congelamento)'
+        : future
+          ? 'a última leitura é de um dia que ainda não chegou'
+          : 'os dados estão velhos';
     const facts = {
       spendCents: spend,
       purchases,
@@ -426,26 +554,52 @@
       days,
       readDays: rs.length,
       gaps,
-      firstDate: first,
+      firstDate: from,
       lastDate: last,
+      windowed: windowDays !== null,
+      invalidRows: audit.dropped,
       metaPurchases: metaKnown ? meta : null,
       divergence: div,
       stale,
       ageDays,
     };
     const flags = [];
-    if (gaps > 0) flags.push({ id: 'GAP', text: gaps + ' dia(s) sem lançamento entre ' + fmtDay(first) + ' e ' + fmtDay(last) + ': o gasto real pode ser maior que o somado.' });
-    if (stale) flags.push({ id: 'STALE', text: 'Última leitura de ' + fmtDay(last) + ' (' + ageDays + ' dias): dados velhos não liberam escala.' });
+    if (gaps > 0) flags.push({ id: 'GAP', text: gaps + ' dia(s) sem lançamento entre ' + fmtDay(from) + ' e ' + fmtDay(last) + ': o gasto real pode ser maior que o somado, e a regra de dias seguidos só conta dias lançados em sequência.' });
+    if (audit.dropped > 0) flags.push({ id: 'INVALID_ROWS', text: audit.dropped + ' lançamento(s) fora do formato (dia, gasto ou compras) foram ignorados: o gasto real pode ser maior que o somado. Sem graduação nem escala até corrigir; as regras de parada seguem valendo.' });
+    if (c.today === null) flags.push({ id: 'STALE', text: 'Sem o dia de hoje da loja não dá para saber se a última leitura (' + fmtDay(last) + ') é recente nem se estamos no congelamento: sem data de referência não há escala.' });
+    else if (future) flags.push({ id: 'STALE', text: 'A última leitura é de ' + fmtDay(last) + ', um dia que ainda não chegou: confira as datas. Dado de data impossível não libera escala.' });
+    else if (stale) flags.push({ id: 'STALE', text: 'Última leitura de ' + fmtDay(last) + ' (' + ageDays + ' dias): dados velhos não liberam escala.' });
     if (!div.known) flags.push({ id: 'DIVERGENCE_UNKNOWN', text: 'Falta o número de compras da Meta em algum dia: a divergência não pode ser calculada, e sem ela não há graduação.' });
-    else if (div.over) flags.push({ id: 'DIVERGENCE_OVER', text: div.undefinedBase ? 'A Meta conta compras e a Shopify não achou nenhuma vinda dela: o rastreamento não é confiável.' : 'Divergência de ' + div.pct + '% entre a Shopify (' + div.shopify + ') e a Meta (' + div.meta + '), acima do limite de ' + P.test.divergenceMaxPct + '%.' });
-    if (ctx.freeze) flags.push({ id: 'FREEZE', text: 'Congelamento de fim de ano: só pausar e ajustar orçamento dentro da política; nada de graduar nem de mudar estrutura.' });
-    return { rs, cum, facts, flags, spend, purchases, days, gaps, div, stale, last };
+    else if (div.over) flags.push({ id: 'DIVERGENCE_OVER', text: div.undefinedBase ? 'A Meta conta compras e a Shopify não achou nenhuma vinda dela: o rastreamento não é confiável.' : 'Divergência de ' + fmtPctShort(div.pct) + '% entre a Shopify (' + div.shopify + ') e a Meta (' + div.meta + '), acima do limite de ' + fmtPctShort(P.test.divergenceMaxPct) + '%.' });
+    if (c.freeze === true) flags.push({ id: 'FREEZE', text: 'Congelamento de fim de ano: só pausar e ajustar orçamento dentro da política; nada de graduar nem de mudar estrutura.' });
+    return { rs, cum, facts, flags, spend, purchases, days, gaps, div, stale, staleReason, last, invalid: audit.dropped };
+  }
+
+  /** O que segura uma graduação ou um passo de escala mesmo com o CPA bom. Vazio = nada segura. */
+  function holdReasons(R0, c) {
+    const reasons = [];
+    if (!R0.div.known) reasons.push('a divergência entre Shopify e Meta não pôde ser calculada');
+    else if (R0.div.over) reasons.push('o rastreamento diverge além do limite');
+    if (R0.stale) reasons.push(R0.staleReason);
+    if (c.freeze === true) reasons.push('estamos no congelamento');
+    if (R0.gaps > 0) reasons.push('há dia sem lançamento');
+    if (R0.invalid > 0) reasons.push('há lançamento fora do formato');
+    return reasons;
   }
 
   const verdictOf = (R, state, severity, headline, extra) =>
     Object.assign({ state, severity, headline, details: [], flags: [], facts: {}, next: {}, action: null, ruleId: null, origin: null, e1: null, preset: R.id, lateStop: null }, extra);
 
-  /** Corte por CPA: vale ao fim de cada um dos últimos N dias (regra do dono) ou depois de um gasto mínimo (handoff). */
+  function presetOf(P, name) {
+    const R = P.test.presets[name || P.test.activePreset];
+    if (!R) throw new Error('conjunto de regras desconhecido: ' + name);
+    return R;
+  }
+
+  /**
+   * Corte por CPA: vale ao fim de cada um dos últimos N DIAS SEGUIDOS de calendário (regra do dono; um dia sem lançamento quebra a
+   * sequência) ou depois de um gasto mínimo (handoff).
+   */
   function killByCpa(K, cum, be) {
     const killNow = (c) => {
       if (c.purchases === 0) return false;
@@ -455,7 +609,9 @@
     };
     if (K.consecutiveDays !== null) {
       const tail = cum.slice(-K.consecutiveDays);
-      return tail.length >= K.consecutiveDays && tail.every(killNow);
+      if (tail.length < K.consecutiveDays) return false;
+      for (let i = 1; i < tail.length; i++) if (daysBetween(tail[i - 1].date, tail[i].date) !== 1) return false;
+      return tail.every(killNow);
     }
     return killNow(cum[cum.length - 1]);
   }
@@ -463,17 +619,62 @@
   /** A frase do corte por CPA, igual no teste e na escala. */
   function killVerdict(R, K, be, f, base) {
     const thr = (bps) => ceilDiv(be * bps, 10000);
-    return verdictOf(R, 'KILL', 'stop', 'Pausar: o CPA de ' + fmtMoney(f.cpaCents) + ' está acima de ' + fmtBpsX(K.cpaBps) + ' o equilíbrio (' + fmtMoney(thr(K.cpaBps)) + ')' + (K.consecutiveDays !== null ? ' há ' + K.consecutiveDays + ' dias seguidos' : ' depois de gastar ' + fmtMoney(thr(K.afterSpendBps))) + ', com ' + f.purchases + ' compras.', {
+    const scope = f.windowed ? ' nos últimos ' + f.days + ' dias' : '';
+    return verdictOf(R, 'KILL', 'stop', 'Pausar: o CPA de ' + fmtMoney(f.cpaCents) + scope + ' está acima de ' + fmtBpsX(K.cpaBps) + ' o equilíbrio (' + fmtMoney(thr(K.cpaBps)) + ')' + (K.consecutiveDays !== null ? ' há ' + K.consecutiveDays + ' dias seguidos' : ' depois de gastar ' + fmtMoney(thr(K.afterSpendBps))) + ', com ' + f.purchases + ' compras.', {
       ...base,
       ruleId: 'kill_cpa',
-      origin: R.id === 'handoff' ? 'Handoff §8.3: CPA > ' + fmtBpsX(K.cpaBps) + ' o equilíbrio depois de gasto ≥ ' + fmtBpsX(K.afterSpendBps) : 'Regra do dono · limits.yaml ads.kill_cpa_x_breakeven (CPA acumulado ao fim de cada um dos últimos ' + K.consecutiveDays + ' dias)',
+      origin: R.id === 'handoff' ? 'Handoff §8.3: CPA > ' + fmtBpsX(K.cpaBps) + ' o equilíbrio depois de gasto ≥ ' + fmtBpsX(K.afterSpendBps) : 'Regra do dono · limits.yaml ads.kill_cpa_x_breakeven (CPA acumulado ao fim de cada um dos últimos ' + K.consecutiveDays + ' dias seguidos)',
       action: 'Pausar o conjunto no Gerenciador de Anúncios e marcar aqui como pausado.',
       e1: 'KILL',
     });
   }
 
-  function judgeCore(plan, rows, P, preset, ctx) {
-    const R = P.test.presets[preset || P.test.activePreset];
+  /**
+   * Corte rápido: gasto ≥ N× o equilíbrio com zero compras. Vale sem leitura mínima; na escala olha só a janela. A regra do dono
+   * ainda pede o carrinho abaixo da mediana da conta: "não" segura o corte (e avisa), desconhecido corta e pede a conferência.
+   */
+  function killFastCheck(R, plan, be, f, flags, base) {
+    if (f.purchases !== 0 || f.spendCents * 10000 < be * R.killFast.spendBps) return null;
+    const limit = fmtMoney(ceilDiv(be * R.killFast.spendBps, 10000));
+    if (R.killFast.atcRequired && plan.atcBelowMedian === false) {
+      flags.push({ id: 'KILL_FAST_HELD', text: 'O gasto passou de ' + limit + ' sem compra, mas o carrinho está acima da mediana da conta: o corte rápido fica segurado. Releia amanhã.' });
+      return null;
+    }
+    const details = [];
+    if (R.killFast.atcRequired && plan.atcBelowMedian !== true) details.push('Confirme que a taxa de adicionar ao carrinho está abaixo da mediana da conta; a regra do dono pede isso.');
+    return verdictOf(R, 'KILL_FAST', 'stop', 'Pausar agora: gastou ' + fmtMoney(f.spendCents) + (f.windowed ? ' nos últimos ' + f.days + ' dias' : '') + ' sem nenhuma compra (limite: ' + limit + ', ' + fmtBpsX(R.killFast.spendBps) + ' o CPA de equilíbrio).', {
+      ...base,
+      details,
+      ruleId: 'kill_fast',
+      origin: R.id === 'handoff' ? 'Handoff §8.3: gasto ≥ ' + fmtBpsX(R.killFast.spendBps) + ' o equilíbrio e zero compras' : 'Regra do dono · limits.yaml ads.kill_fast_spend_x_breakeven',
+      action: 'Pausar o conjunto no Gerenciador de Anúncios e marcar aqui como pausado. Pausar reduz risco; nada de apagar.',
+      e1: 'KILL',
+    });
+  }
+
+  /** O limite de CPA do sucesso: o alvo (0,7× o equilíbrio), uma fração do equilíbrio (handoff, 0,8×) ou os dois (o menor vale). */
+  function successLimits(S, target, be) {
+    const limits = [];
+    if (S.useTarget && target !== null) limits.push(target);
+    if (S.cpaMaxBps !== null) limits.push(Math.floor((be * S.cpaMaxBps) / 10000));
+    return limits;
+  }
+  const cpaOk = (S, target, be, spend, purchases) => purchases > 0 && (!S.useTarget || (target !== null && spend <= purchases * target)) && (S.cpaMaxBps === null || cpaWithin(spend, purchases, be, S.cpaMaxBps));
+
+  /**
+   * O teto do teste que a regra aplica: o menor entre o do limits.yaml e 3× o equilíbrio (budget-envelope, passo 4). O plano só pode
+   * apertá-lo, nunca afrouxá-lo nem deixá-lo de fora. `null` quando o plano não tem CPA de equilíbrio.
+   */
+  function testBudgetCap(plan, P) {
+    const be = plan && plan.beCpaCents;
+    if (!isInt(be) || be <= 0) return null;
+    const ruleCap = isInt(P.env.maxTestBudgetCapCents) && isInt(P.env.testBudgetBeMultipleBps) ? Math.min(P.env.maxTestBudgetCapCents, roundDiv(be * P.env.testBudgetBeMultipleBps, 10000)) : null;
+    const planCap = isInt(plan.maxTestBudgetCents) ? plan.maxTestBudgetCents : null;
+    return planCap !== null && ruleCap !== null ? Math.min(planCap, ruleCap) : planCap !== null ? planCap : ruleCap;
+  }
+
+  function judgeCore(plan, rows, P, preset, c) {
+    const R = presetOf(P, preset);
     const be = plan && plan.beCpaCents;
     if (!isInt(be) || be <= 0) {
       return verdictOf(R, 'INVALID_PLAN', 'warn', 'O plano não tem CPA de equilíbrio. Sem ele nenhuma regra roda.', {
@@ -481,35 +682,24 @@
       });
     }
     const target = isInt(plan.targetCpaCents) ? plan.targetCpaCents : null;
-    const cap = isInt(plan.maxTestBudgetCents) ? plan.maxTestBudgetCents : null;
-    if (!cleanRows(rows).length) {
+    const cap = testBudgetCap(plan, P);
+    const audit = auditRows(rows);
+    if (!audit.rows.length) {
       return verdictOf(R, 'NO_DATA', 'wait', 'Sem leituras ainda.', {
-        details: ['Lance o gasto e as compras de cada dia (compras da Shopify vindas da Meta por UTM, e as da Meta). Sem dados nenhuma regra roda.'],
+        details: ['Lance o gasto e as compras de cada dia (compras da Shopify vindas da Meta por UTM, e as da Meta). Sem dados nenhuma regra roda.'].concat(audit.dropped ? [audit.dropped + ' lançamento(s) estão fora do formato e foram ignorados.'] : []),
         next: { toKillFastCents: ceilDiv(be * R.killFast.spendBps, 10000) },
       });
     }
-    const { cum, facts, flags, spend, purchases, days, gaps, div, stale } = readRows(be, rows, P, ctx);
+    const read = readRows(be, rows, P, c);
+    const { cum, facts, flags, spend, purchases, days } = read;
+    facts.capCents = cap;
     const cpa = facts.cpaCents;
     const base = { facts, flags };
     const thresholdCents = (bps) => ceilDiv(be * bps, 10000);
 
     // 1. corte rápido (vale sem leitura mínima)
-    if (purchases === 0 && spend * 10000 >= be * R.killFast.spendBps) {
-      const atcHeld = R.killFast.atcRequired && plan.atcBelowMedian === false;
-      if (!atcHeld) {
-        const details = [];
-        if (R.killFast.atcRequired && plan.atcBelowMedian !== true) details.push('Confirme que a taxa de adicionar ao carrinho está abaixo da mediana da conta; a regra do dono pede isso.');
-        return verdictOf(R, 'KILL_FAST', 'stop', 'Pausar agora: gastou ' + fmtMoney(spend) + ' sem nenhuma compra (limite: ' + fmtMoney(thresholdCents(R.killFast.spendBps)) + ', ' + fmtBpsX(R.killFast.spendBps) + ' o CPA de equilíbrio).', {
-          ...base,
-          details,
-          ruleId: 'kill_fast',
-          origin: R.id === 'handoff' ? 'Handoff §8.3: gasto ≥ ' + fmtBpsX(R.killFast.spendBps) + ' o equilíbrio e zero compras' : 'Regra do dono · limits.yaml ads.kill_fast_spend_x_breakeven',
-          action: 'Pausar o conjunto no Gerenciador de Anúncios e marcar aqui como pausado. Pausar reduz risco; nada de apagar.',
-          e1: 'KILL',
-        });
-      }
-      flags.push({ id: 'KILL_FAST_HELD', text: 'O gasto passou de ' + fmtMoney(thresholdCents(R.killFast.spendBps)) + ' sem compra, mas o carrinho está acima da mediana da conta: o corte rápido fica segurado. Releia amanhã.' });
-    }
+    const fast = killFastCheck(R, plan, be, facts, flags, base);
+    if (fast) return fast;
 
     // 2. corte por CPA
     if (killByCpa(R.kill, cum, be)) return killVerdict(R, R.kill, be, facts, base);
@@ -520,20 +710,12 @@
 
     // 4. sucesso e graduação
     const S = R.success;
-    // O limite de CPA do sucesso é o alvo (0,7× o equilíbrio), uma fração do equilíbrio (handoff, 0,8×) ou os dois (o menor vale).
-    const limits = [];
-    if (S.useTarget && target !== null) limits.push(target);
-    if (S.cpaMaxBps !== null) limits.push(Math.floor((be * S.cpaMaxBps) / 10000));
+    const limits = successLimits(S, target, be);
     const cpaLimit = limits.length ? Math.min(...limits) : null;
-    const okCpa = purchases > 0 && (!S.useTarget || (target !== null && spend <= purchases * target)) && (S.cpaMaxBps === null || cpaWithin(spend, purchases, be, S.cpaMaxBps));
+    const okCpa = cpaOk(S, target, be, spend, purchases);
     const limitLabel = cpaLimit !== null ? 'CPA ≤ ' + fmtMoney(cpaLimit) : 'CPA ≤ alvo';
     if (minReadMet && purchases >= S.minPurchases && days >= S.minDays && okCpa) {
-      const reasons = [];
-      if (!div.known) reasons.push('a divergência entre Shopify e Meta não pôde ser calculada');
-      else if (div.over) reasons.push('o rastreamento diverge além do limite');
-      if (stale) reasons.push('os dados estão velhos');
-      if (ctx.freeze) reasons.push('estamos no congelamento');
-      if (gaps > 0) reasons.push('há dia sem lançamento');
+      const reasons = holdReasons(read, c);
       const origin = R.id === 'owner' ? 'Regra do dono · limits.yaml ads.success_min_purchases e target_cpa_ratio' : R.id === 'handoff' ? 'Handoff §8.3: candidato a escala' : 'Misto: o mais exigente de cada regra';
       if (!reasons.length) {
         return verdictOf(R, 'GRADUATE', 'go', 'Candidato a escala: ' + purchases + ' compras confirmadas na Shopify a CPA de ' + fmtMoney(cpa) + ' (' + limitLabel + ') em ' + days + ' dias.', {
@@ -558,7 +740,7 @@
       return verdictOf(R, 'END_BUDGET', 'stop', 'Teto do teste atingido (' + fmtMoney(cap) + ') sem sucesso: encerrar. Não estender sem uma decisão sua.', {
         ...base,
         ruleId: 'budget_cap',
-        origin: 'Envelope: o menor entre o teto por conceito de limits.yaml e 3× o CPA de equilíbrio',
+        origin: 'Envelope: o menor entre o teto por conceito de limits.yaml e 3× o CPA de equilíbrio (o plano só pode apertar)',
         action: 'Pausar o conjunto e registrar o resultado como direcional.',
         e1: 'KILL',
       });
@@ -604,18 +786,19 @@
   }
 
   /**
-   * plan: { beCpaCents, targetCpaCents, maxTestBudgetCents, atcBelowMedian (true|false|null) }
+   * plan: { beCpaCents, targetCpaCents, maxTestBudgetCents (opcional: só aperta o teto da regra), atcBelowMedian (true|false|null) }
    * rows: [{ date, spendCents, purchases (Shopify, vindas da Meta por UTM), metaPurchases? }]
    * P: parâmetros (buildParams). preset: 'owner' | 'handoff' | 'mixed'. ctx: { today: 'YYYY-MM-DD' (dia da loja), freeze }.
+   * Sem `today` o dado não é fresco e a graduação trava; sem `freeze` ele sai do calendário (INV-011: o que não se sabe, trava).
    * Se uma regra de PARADA já tinha disparado num dia anterior ao último lançamento, o veredito diz quando e quanto foi gasto depois.
    */
   function judgeTest(plan, rows, P, preset, ctx) {
-    ctx = ctx || {};
-    const v = judgeCore(plan, rows, P, preset, ctx);
+    const c = resolveCtx(ctx, P);
+    const v = judgeCore(plan, rows, P, preset, c);
     const rs = cleanRows(rows);
     if (!rs.length || v.state === 'INVALID_PLAN') return v;
     for (let i = 0; i < rs.length - 1; i++) {
-      const early = judgeCore(plan, rs.slice(0, i + 1), P, preset, { today: rs[i].date, freeze: ctx.freeze });
+      const early = judgeCore(plan, rs.slice(0, i + 1), P, preset, resolveCtx({ today: rs[i].date }, P));
       if (early.severity === 'stop') {
         let extra = 0;
         for (let j = i + 1; j < rs.length; j++) extra += rs[j].spendCents;
@@ -628,47 +811,80 @@
   }
 
   /**
-   * Conjunto em ESCALA (já graduado): não há teto de teste nem janela. Vale o corte por CPA e o passo de escala:
-   * até scale_step_pct_max a cada scale_step_min_hours, só com o CPA dentro do limite, dados novos e rastreamento em ordem.
-   * plan: { beCpaCents, targetCpaCents, dailyBudgetCents, lastBudgetChangeAtMs|null }. ctx: { today, freeze, nowMs }.
+   * Conjunto em ESCALA (já graduado): não há teto de teste nem janela de teste. Vale o presente, não a vida inteira: os números são
+   * os dos últimos `test_window_days` dias de calendário. Parar vale sempre (corte rápido e corte por CPA, na janela); o passo de
+   * escala é até scale_step_pct_max a cada scale_step_min_hours, só com o CPA dentro do limite, dados novos e completos,
+   * rastreamento em ordem e a soma dos orçamentos dentro do teto diário da conta.
+   * plan: { beCpaCents, targetCpaCents, dailyBudgetCents, lastBudgetChangeAtMs|null, atcBelowMedian }.
+   * ctx: { today, freeze, nowMs, accountDailyOthersCents (soma dos orçamentos diários dos outros conjuntos no ar, opcional) }.
    */
   function judgeScale(plan, rows, P, preset, ctx) {
-    ctx = ctx || {};
-    const R = P.test.presets[preset || P.test.activePreset];
+    const c = resolveCtx(ctx, P);
+    const R = presetOf(P, preset);
     const be = plan && plan.beCpaCents;
     if (!isInt(be) || be <= 0) return verdictOf(R, 'INVALID_PLAN', 'warn', 'O plano não tem CPA de equilíbrio. Sem ele nenhuma regra roda.', { details: ['Sem dados, sem decisão (INV-011).'] });
-    if (!cleanRows(rows).length) return verdictOf(R, 'NO_DATA', 'wait', 'Sem leituras ainda.', { details: ['Sem dados, sem escala (INV-011).'] });
+    const audit = auditRows(rows);
+    if (!audit.rows.length) {
+      return verdictOf(R, 'NO_DATA', 'wait', 'Sem leituras ainda.', { details: ['Sem dados, sem escala (INV-011).'].concat(audit.dropped ? [audit.dropped + ' lançamento(s) estão fora do formato e foram ignorados.'] : []) });
+    }
     const target = isInt(plan.targetCpaCents) ? plan.targetCpaCents : null;
-    const { cum, facts, flags, spend, purchases, days, div, stale } = readRows(be, rows, P, ctx);
+    const read = readRows(be, rows, P, c, { windowDays: P.test.windowDays });
+    const { cum, facts, flags, spend, purchases, days } = read;
     const base = { facts, flags };
+
+    // Parar vale sempre, e olha o presente.
+    const fast = killFastCheck(R, plan, be, facts, flags, base);
+    if (fast) return fast;
     if (killByCpa(R.kill, cum, be)) return killVerdict(R, R.kill, be, facts, base);
-    const reasons = [];
-    if (!div.known) reasons.push('a divergência entre Shopify e Meta não pôde ser calculada');
-    else if (div.over) reasons.push('o rastreamento diverge além do limite');
-    if (stale) reasons.push('os dados estão velhos');
-    if (ctx.freeze) reasons.push('estamos no congelamento (aumento só dentro da política, e o painel não o propõe)');
-    if (facts.gaps > 0) reasons.push('há dia sem lançamento');
+
+    const reasons = holdReasons(read, c);
     if (reasons.length) {
-      return verdictOf(R, 'SCALE_BLOCKED', 'warn', 'Sem passo de escala: ' + reasons.join('; ') + '.', { ...base, ruleId: 'scale_blocked', origin: 'Sem dados confiáveis, sem escala (INV-011; handoff §8.3)', action: 'Resolver o bloqueio e reler.', e1: 'TEST' });
+      const note = c.freeze === true ? ' (aumento só dentro da política, e o painel não o propõe)' : '';
+      return verdictOf(R, 'SCALE_BLOCKED', 'warn', 'Sem passo de escala: ' + reasons.join('; ') + note + '.', { ...base, ruleId: 'scale_blocked', origin: 'Sem dados confiáveis, sem escala (INV-011; handoff §8.3)', action: 'Resolver o bloqueio e reler.', e1: 'TEST' });
     }
     const S = R.success;
-    const limits = [];
-    if (S.useTarget && target !== null) limits.push(target);
-    if (S.cpaMaxBps !== null) limits.push(Math.floor((be * S.cpaMaxBps) / 10000));
-    const okCpa = purchases > 0 && (!S.useTarget || (target !== null && spend <= purchases * target)) && (S.cpaMaxBps === null || cpaWithin(spend, purchases, be, S.cpaMaxBps));
+    const limits = successLimits(S, target, be);
+    const okCpa = cpaOk(S, target, be, spend, purchases);
     if (!(okCpa && purchases >= S.minPurchases && days >= S.minDays)) {
-      return verdictOf(R, 'HOLD', 'wait', 'Manter como está: ' + (purchases < S.minPurchases ? 'só ' + purchases + ' compras (o passo pede ' + S.minPurchases + ')' : 'o CPA de ' + fmtMoney(facts.cpaCents) + ' não está no limite de ' + fmtMoney(Math.min(...limits)) + ' para aumentar') + '.', { ...base, ruleId: 'scale_hold', origin: 'meta-test-structure: aumento só com CPA ≤ alvo', e1: 'SCALE' });
+      const why =
+        purchases < S.minPurchases
+          ? 'só ' + purchases + ' compra(s) nos últimos ' + days + ' dia(s) (o passo pede ' + S.minPurchases + ')'
+          : !okCpa
+            ? limits.length
+              ? 'o CPA de ' + fmtMoney(facts.cpaCents) + ' nos últimos ' + days + ' dia(s) não está no limite de ' + fmtMoney(Math.min(...limits)) + ' para aumentar'
+              : 'sem o CPA alvo no plano não há limite para aumentar'
+            : 'só ' + days + ' dia(s) de leitura (o passo pede ' + S.minDays + ')';
+      return verdictOf(R, 'HOLD', 'wait', 'Manter como está: ' + why + '.', { ...base, ruleId: 'scale_hold', origin: 'meta-test-structure: aumento só com CPA ≤ alvo', e1: 'SCALE' });
     }
     const wait = P.test.scaleStepMinHours * 3600000;
-    if (isNum(plan.lastBudgetChangeAtMs) && isNum(ctx.nowMs) && ctx.nowMs - plan.lastBudgetChangeAtMs < wait) {
-      const left = Math.ceil((wait - (ctx.nowMs - plan.lastBudgetChangeAtMs)) / 3600000);
-      return verdictOf(R, 'HOLD', 'wait', 'Pode escalar, mas a última mudança de orçamento foi há menos de ' + P.test.scaleStepMinHours + ' h: faltam ' + left + ' h.', { ...base, ruleId: 'scale_wait', origin: 'Regra do dono · limits.yaml ads.scale_step_min_hours', e1: 'SCALE' });
+    if (isNum(plan.lastBudgetChangeAtMs)) {
+      if (c.nowMs === null) {
+        return verdictOf(R, 'HOLD', 'wait', 'Pode escalar pelos números, mas sem o relógio não dá para conferir se a última mudança de orçamento foi há mais de ' + P.test.scaleStepMinHours + ' h.', { ...base, ruleId: 'scale_wait', origin: 'Regra do dono · limits.yaml ads.scale_step_min_hours', e1: 'SCALE' });
+      }
+      if (c.nowMs - plan.lastBudgetChangeAtMs < wait) {
+        const left = Math.ceil((wait - (c.nowMs - plan.lastBudgetChangeAtMs)) / 3600000);
+        return verdictOf(R, 'HOLD', 'wait', 'Pode escalar, mas a última mudança de orçamento foi há menos de ' + P.test.scaleStepMinHours + ' h: faltam ' + left + ' h.', { ...base, ruleId: 'scale_wait', origin: 'Regra do dono · limits.yaml ads.scale_step_min_hours', e1: 'SCALE' });
+      }
     }
     const budget = isInt(plan.dailyBudgetCents) ? plan.dailyBudgetCents : null;
     const step = budget !== null ? Math.floor((budget * P.test.scaleStepPctMax) / 100) : null;
-    const headline = budget !== null ? 'Pode subir o orçamento diário de ' + fmtMoney(budget) + ' para ' + fmtMoney(budget + step) + ' (+' + P.test.scaleStepPctMax + '%).' : 'Pode subir o orçamento em até ' + P.test.scaleStepPctMax + '%.';
+    const accountCap = isInt(P.env.accountDailyCapCents) ? P.env.accountDailyCapCents : null;
     const details = [];
-    if (budget !== null && isInt(P.env.accountDailyCapCents)) details.push('Confira o teto diário da conta: ' + fmtMoney(P.env.accountDailyCapCents) + ' (a soma dos conjuntos não pode passar dele).');
+    if (budget !== null && accountCap !== null) {
+      const total = budget + step + (c.accountOthersCents === null ? 0 : c.accountOthersCents);
+      if (total > accountCap) {
+        return verdictOf(
+          R,
+          'HOLD',
+          'wait',
+          'Pelos números pode escalar, mas o orçamento diário passaria de ' + fmtMoney(budget) + ' para ' + fmtMoney(budget + step) + (c.accountOthersCents === null ? '' : ' e a soma dos conjuntos no ar chegaria a ' + fmtMoney(total)) + ', acima do teto diário da conta (' + fmtMoney(accountCap) + ').',
+          { ...base, ruleId: 'scale_account_cap', origin: 'Regra do dono · limits.yaml ads.daily_account_cap_cents', action: 'Reduzir outro conjunto, ou mudar o teto no limits.yaml (decisão sua). Nada de subir por cima do teto.', e1: 'SCALE' },
+        );
+      }
+      details.push(c.accountOthersCents === null ? 'Confira o teto diário da conta: ' + fmtMoney(accountCap) + ' (a soma dos conjuntos não pode passar dele).' : 'Soma dos conjuntos no ar depois do passo: ' + fmtMoney(total) + ' de ' + fmtMoney(accountCap) + ' (teto diário da conta).');
+    }
+    if (!isNum(plan.lastBudgetChangeAtMs)) details.push('Confirme no Gerenciador de Anúncios que o orçamento deste conjunto não mudou nas últimas ' + P.test.scaleStepMinHours + ' h (o painel não vê a conta da Meta).');
+    const headline = budget !== null ? 'Pode subir o orçamento diário de ' + fmtMoney(budget) + ' para ' + fmtMoney(budget + step) + ' (+' + P.test.scaleStepPctMax + '%).' : 'Pode subir o orçamento em até ' + P.test.scaleStepPctMax + '%.';
     return verdictOf(R, 'SCALE_STEP', 'go', headline, {
       ...base,
       details,
@@ -746,11 +962,18 @@
   // Fadiga de criativo (fatigue-diagnosis)
   // ---------------------------------------------------------------------------------------------------------------
 
-  const rel = (now, base) => (isNum(now) && isNum(base) && base > 0 ? (now - base) / base : null);
+  // As comparações com os limites caem numa grade de 1e-9: o ruído do ponto flutuante não empurra para o lado errado um número que está
+  // EXATAMENTE no limite (uma queda de −20,000000000000004% é uma queda de 20%). `rel` e `frac` usam a mesma grade, então "queda de
+  // 20% ou mais" compara números idênticos quando o dado está no limite.
+  const GRID = 1e9;
+  const rel = (now, base) => (isNum(now) && isNum(base) && base > 0 ? Math.round(((now - base) / base) * GRID) / GRID : null);
+  const frac = (pct) => Math.round(pct * (GRID / 100)) / GRID;
 
   /**
-   * base e win: { hook, hold, ctr (em %), cpmCents, cpaCents } e, na janela: impressions, freq7d.
+   * base e win: { hook, hold, ctr (em %), cpmCents, cpaCents } e, na janela: impressions, freq7d; na base, targetCpaCents (opcional).
    * ctx: { daysLive, daysOfPattern, audience: 'cold'|'warm', inLearning, cpmMultiplierBps, freeze }
+   * A tabela é a da skill fatigue-diagnosis; o que ela não cobre vira UNCLASSIFIED (nunca um estado chutado) e o que falta vira
+   * NOT_ENOUGH_DATA (idade do anúncio, CPA, frequência quando ela decide).
    */
   function classifyFatigue(base, win, ctx, P) {
     const F = P.fatigue;
@@ -758,6 +981,10 @@
     const set = (state, severity, route, action) => Object.assign(out, { state, severity, route, action });
     if (ctx.inLearning || (isNum(ctx.daysLive) && ctx.daysLive < F.minDaysLive)) {
       set('LEARNING', 'wait', null, 'Aguardar: menos de ' + F.minDaysLive + ' dias no ar ou ainda em aprendizado. Sem edições.');
+      return out;
+    }
+    if (!isNum(ctx.daysLive)) {
+      set('NOT_ENOUGH_DATA', 'wait', null, 'Informe há quantos dias o anúncio está no ar: sem isso não dá para separar aprendizado (menos de ' + F.minDaysLive + ' dias) de fadiga.');
       return out;
     }
     if (!isNum(win.impressions) || win.impressions < F.minImpressions) {
@@ -773,20 +1000,22 @@
       set('NOT_ENOUGH_DATA', 'wait', null, 'Faltam números de linha de base ou da janela (' + missing.join(', ') + '). Sem a base própria do anúncio não há diagnóstico.');
       return out;
     }
-    const crash = F.crashPct / 100;
-    const hasCrash = d.hook <= -crash || d.hold <= -crash || d.ctr <= -crash;
-    const needDays = hasCrash ? 2 : F.minDays;
+    // "Queda de mais de 40%" é estritamente mais de 40%; "queda de 20% ou mais" inclui os 20%.
+    const crash = frac(F.crashPct);
+    const hasCrash = d.hook < -crash || d.hold < -crash || d.ctr < -crash;
+    const needDays = hasCrash ? F.crashConfirmDays : F.minDays;
     if (!isNum(ctx.daysOfPattern) || ctx.daysOfPattern < needDays) {
-      set('NOT_ENOUGH_DATA', 'wait', null, 'O padrão aparece há ' + (isNum(ctx.daysOfPattern) ? ctx.daysOfPattern : '?') + ' dia(s). Um estado exige ' + F.minDays + ' dias (' + 2 + ' se a queda passar de ' + F.crashPct + '%).');
+      set('NOT_ENOUGH_DATA', 'wait', null, 'O padrão aparece há ' + (isNum(ctx.daysOfPattern) ? ctx.daysOfPattern : '?') + ' dia(s). Um estado exige ' + F.minDays + ' dias (' + F.crashConfirmDays + ' se a queda passar de ' + F.crashPct + '%).');
       return out;
     }
-    const drop = (v, pct) => v <= -pct / 100;
-    const band = F.healthyBandPct / 100;
+    const drop = (v, pct) => v <= -frac(pct);
+    const band = frac(F.healthyBandPct);
     const within = (v) => Math.abs(v) <= band;
-    const holdStable = Math.abs(d.hold) <= F.holdStablePct / 100;
+    const holdStable = Math.abs(d.hold) <= frac(F.holdStablePct);
     const freq = isNum(win.freq7d) ? win.freq7d : null;
+    const queueDay = P.season && P.season.freeze ? fmtDayLong(addDays(P.season.freeze.to, 1)) : 'depois do congelamento';
     let routeNote = '';
-    if (ctx.freeze) routeNote = ' Congelamento: o pedido de renovação entra na fila de 2 de dezembro, a menos que existam anúncios sazonais prontos; agora valem só pausas e orçamento.';
+    if (ctx.freeze) routeNote = ' Congelamento: o pedido de renovação entra na fila de ' + queueDay + ', a menos que existam anúncios sazonais prontos; agora valem só pausas e orçamento.';
 
     if (ctx.audience === 'warm' && freq !== null && freq > F.warmFreqMax && d.ctr < 0) {
       set('WARM_SATURATION', 'stop', 'A7', 'Cortar o orçamento do público quente: frequência de 7 dias acima de ' + fmtDec(F.warmFreqMax, 1) + ' com CTR caindo.' + routeNote);
@@ -794,19 +1023,34 @@
       set('AUDIENCE_FATIGUE', 'stop', 'A6', 'Pedir ao A6 um conceito com outra persona ou cenário e ampliar o público. Trocar só os ganchos não resolve.' + routeNote);
     } else if (drop(d.hold, F.holdDropPct)) {
       set('CONCEPT_FATIGUE', 'stop', 'A6', 'Pedir ao A6 um conceito novo, com ângulo diferente.' + routeNote);
-    } else if (drop(d.hook, F.hookDropPct) && (holdStable || d.hold > -F.holdDropPct / 100)) {
+    } else if (drop(d.hook, F.hookDropPct)) {
+      // O hold já não caiu 20% ou mais (o ramo acima). Se ele saiu da faixa estável, a nota diz para onde.
       set('HOOK_FATIGUE', 'stop', 'A6', 'Pedir ao A6 3 ganchos novos, de tipos diferentes, com o mesmo corpo.' + routeNote);
-      if (!holdStable) out.notes.push('O hold também caiu ' + fmtPct(Math.abs(d.hold) * 100, 0) + ': se passar de ' + F.holdDropPct + '% vira fadiga de conceito.');
+      if (!holdStable) out.notes.push('O hold também variou ' + (d.hold > 0 ? '+' : '−') + fmtPct(Math.abs(d.hold) * 100, 0) + ' (fora de ±' + F.holdStablePct + '%): se cair ' + F.holdDropPct + '% ou mais, vira fadiga de conceito.');
     } else if (drop(d.ctr, F.ctrDropPct) && Math.abs(d.cpm) <= band) {
-      set('CREATIVE_FATIGUE', 'stop', 'A6', (d.hook < -0.1 ? 'Renovar os ganchos (o hook rate caiu).' : 'Pedir um conceito novo (o hook rate não explica a queda do CTR).') + routeNote);
+      const hookFell = d.hook < -frac(F.hookFellPct);
+      set('CREATIVE_FATIGUE', 'stop', 'A6', (hookFell ? 'Renovar os ganchos (o hook rate caiu).' : 'Pedir um conceito novo (o hook rate não explica a queda do CTR).') + routeNote);
     } else if (d.cpm > band && within(d.ctr) && within(d.hook)) {
-      set('AUCTION_PRESSURE', 'warn', 'A7', 'Sem mudança criativa. Rever o orçamento contra o envelope com o multiplicador de pico.');
+      // Pressão do leilão pede frequência normal (skill): com a frequência alta o CPM subindo é também saturação, e sem ela não dá para separar.
+      const maxFreq = ctx.audience === 'warm' ? F.warmFreqMax : F.coldFreqMax;
+      if (freq === null) {
+        set('NOT_ENOUGH_DATA', 'wait', null, 'O CPM subiu com o gancho e o CTR firmes, mas falta a frequência de 7 dias: sem ela não dá para separar pressão do leilão de saturação do público.');
+      } else if (freq > maxFreq) {
+        set('UNCLASSIFIED', 'warn', 'A8', 'O CPM subiu com o gancho e o CTR firmes, mas a frequência de 7 dias (' + fmtDec(freq, 1) + ') passou de ' + fmtDec(maxFreq, 1) + ': não é só o leilão. Acompanhar o CTR nos próximos dias e preparar um conceito para outro público (A6).');
+      } else {
+        set('AUCTION_PRESSURE', 'warn', 'A7', 'Sem mudança criativa. Rever o orçamento contra o envelope com o multiplicador de pico.');
+      }
     } else if (within(d.hook) && within(d.hold) && within(d.ctr) && within(d.cpm)) {
-      set('HEALTHY', 'go', null, 'Nada a fazer.');
-      if (isNum(win.cpaCents) && isNum(base.targetCpaCents) && win.cpaCents > base.targetCpaCents) {
-        out.severity = 'warn';
-        out.route = 'A8';
-        out.action = 'Os sinais de criativo estão saudáveis, mas o CPA passou do alvo: rodar o diagnóstico de funil e conferir a medição.';
+      // Saudável pede também CPA ≤ alvo (skill). Sem alvo, vale a faixa da própria base; sem nenhum dos dois, não há como dizer.
+      const hasTarget = isNum(base.targetCpaCents);
+      const ceiling = hasTarget ? base.targetCpaCents : isNum(base.cpaCents) ? roundDiv(base.cpaCents * Math.round((100 + F.healthyBandPct) * 100), 10000) : null;
+      if (!isNum(win.cpaCents) || ceiling === null) {
+        set('NOT_ENOUGH_DATA', 'wait', null, 'Os sinais de criativo estão na faixa, mas falta o CPA da janela ou um alvo (ou o CPA da base) para comparar: sem CPA não dá para chamar de saudável.');
+      } else if (win.cpaCents > ceiling) {
+        set('UNCLASSIFIED', 'warn', 'A8', 'Os sinais de criativo estão na faixa, mas o CPA de ' + fmtMoney(win.cpaCents) + ' passou do ' + (hasTarget ? 'alvo' : 'limite da base (CPA da base + ' + F.healthyBandPct + '%)') + ' de ' + fmtMoney(ceiling) + ': não é fadiga de criativo. Rodar o diagnóstico de funil e conferir a medição.');
+      } else {
+        set('HEALTHY', 'go', null, 'Nada a fazer.');
+        if (!hasTarget) out.notes.push('Sem CPA alvo informado: o CPA foi comparado com a faixa da própria base (CPA da base + ' + F.healthyBandPct + '%).');
       }
     } else {
       set('UNCLASSIFIED', 'warn', 'A8', 'Há sinais fora da faixa que não encaixam em um estado conhecido. Rodar o diagnóstico de funil antes de mexer em criativo.');
@@ -840,11 +1084,19 @@
   function diagnoseFunnel(now, base, P, contributionCents) {
     const F = P.funnel;
     const out = { ok: true, stages: [], broken: null, allDown: false, notEnough: false, notes: [], experiment: null };
-    const enough = (isNum(now.sessions) && now.sessions >= F.minSessions) || (isNum(now.linkClicks) && now.linkClicks >= F.minClicks);
-    if (!enough) {
+    const enough = (x) => (isNum(x.sessions) && x.sessions >= F.minSessions) || (isNum(x.linkClicks) && x.linkClicks >= F.minClicks);
+    if (!enough(now)) {
       out.ok = false;
       out.notEnough = true;
       out.message = 'Amostra pequena: o diagnóstico de etapas pede pelo menos ' + F.minSessions + ' sessões do produto ou ' + F.minClicks + ' cliques no link na janela.';
+      return out;
+    }
+    // A base também precisa de amostra: taxa de 3 cliques não serve de régua para 400.
+    if (!enough(base)) {
+      out.ok = false;
+      out.notEnough = true;
+      out.baseNotEnough = true;
+      out.message = 'A base tem amostra pequena: para servir de régua ela também precisa de pelo menos ' + F.minSessions + ' sessões do produto ou ' + F.minClicks + ' cliques no link. Use um período comparável maior.';
       return out;
     }
     if (isInt(contributionCents) && contributionCents <= 0) out.notes.push('Comece pelo dinheiro: a contribuição do período é ' + fmtMoney(contributionCents) + '. O funil só explica por quê.');
@@ -852,13 +1104,13 @@
     for (const st of FUNNEL_STAGES) {
       const rn = pct(now[st.num], now[st.den]);
       const rb = pct(base[st.num], base[st.den]);
-      const delta = rn !== null && rb !== null && rb > 0 ? (rn - rb) / rb : null;
-      const brokenRel = delta !== null && delta <= -F.stageDropPct / 100;
+      const delta = rn !== null && rb !== null && rb > 0 ? Math.round(((rn - rb) / rb) * GRID) / GRID : null;
+      const brokenRel = delta !== null && delta <= -frac(F.stageDropPct);
       const brokenAbs = st.id === 'lpv' && rn !== null && rn < F.lpvRateMinPct;
       out.stages.push({ id: st.id, label: st.label, now: rn, base: rb, delta, broken: brokenRel || brokenAbs, brokenBy: brokenAbs ? 'abs' : brokenRel ? 'rel' : null });
     }
     const broken = out.stages.filter((s) => s.broken);
-    if (broken.length >= 4) {
+    if (broken.length >= F.allDownStages) {
       out.allDown = true;
       out.broken = null;
       out.cause = { cause: 'Todas as etapas caíram juntas: mudança na qualidade do tráfego, rastreamento quebrado ou problema no site.', check: 'Divergência Shopify × Meta e o estado do site.', fix: 'Conferir o rastreamento e reverter a última mudança.', owner: 'A8 e você' };
@@ -872,9 +1124,9 @@
     }
     if (out.broken && out.broken.base !== null) {
       const p1 = out.broken.base / 100;
-      const p2 = Math.min(0.99, p1 * 1.15);
+      const p2 = Math.min(F.experimentMaxRatePct / 100, p1 * (1 + F.experimentLiftPct / 100));
       const ss = sampleSize(p1, p2, null, null);
-      if (ss.ok) out.experiment = { stage: out.broken.id, change: 'Corrigir a causa acima', metric: out.broken.label, nPerArm: ss.nPerArm, durationDays: 7, decisionRule: 'manter se a taxa subir 15% em termos relativos' };
+      if (ss.ok) out.experiment = { stage: out.broken.id, change: 'Corrigir a causa acima', metric: out.broken.label, nPerArm: ss.nPerArm, durationDays: F.experimentDays, liftPct: F.experimentLiftPct, decisionRule: 'manter se a taxa subir ' + F.experimentLiftPct + '% em termos relativos' };
     }
     return out;
   }
@@ -889,8 +1141,13 @@
    */
   function cardState(card, decision, nowMs) {
     const version = card.version || 1;
-    const expired = isNum(card.expiresAtMs) && nowMs > card.expiresAtMs;
+    const hasExpiry = isNum(card.expiresAtMs);
+    // Com prazo no cartão e sem relógio, o padrão seguro é "vencido" (INV-011).
+    const expired = hasExpiry && (!isNum(nowMs) || nowMs > card.expiresAtMs);
     if (decision && decision.status !== 'pending') {
+      // Decisão gravada DEPOIS do prazo não vale: sem resposta no prazo a ação não acontece (INV-011, INV-002). Sem a hora da
+      // decisão, vale como dada no prazo (o painel grava `at` em toda decisão; a hora que falta é de registro antigo).
+      if (hasExpiry && isNum(decision.decidedMs) && decision.decidedMs > card.expiresAtMs) return 'expired';
       const dv = decision.version || 1;
       if (dv < version) return expired ? 'expired' : 'invalidated';
       if (decision.status === 'deferred' && isNum(decision.deferUntilMs) && nowMs >= decision.deferUntilMs) return expired ? 'expired' : 'pending';
@@ -905,6 +1162,7 @@
   function canDefer(card, decision, nowMs, P) {
     const used = decision && decision.deferCount ? decision.deferCount : 0;
     if (card.kind === 'project') return { ok: true, used, left: null };
+    if (!isNum(nowMs)) return { ok: false, used, left: null, reason: 'Sem o relógio não dá para calcular a data do adiamento. Decida ou deixe vencer.' };
     if (used >= P.cards.deferMax) return { ok: false, used, left: 0, reason: 'Este cartão já foi adiado ' + used + ' vezes. Decida ou deixe vencer; sem resposta nada acontece.' };
     const options = P.cards.deferDays.map((d) => nowMs + d * 86400000).filter((t) => !isNum(card.expiresAtMs) || t < card.expiresAtMs);
     if (!options.length) return { ok: false, used, left: P.cards.deferMax - used, reason: 'O prazo do cartão é antes da menor data de adiamento. Decida ou deixe vencer.' };
@@ -917,7 +1175,8 @@
     const agree = done.filter((i) => i.status === i.rec).length;
     const adjusted = done.filter((i) => i.status === 'adjust').length;
     const days = done.length ? Math.max(...done.map((i) => daysBetween(i.day, todayDay))) + 1 : 0;
-    const pct = done.length ? Math.round((100 * agree) / done.length) : null;
+    // A concordância é comparada em inteiros e mostrada para baixo: 79,9% não vira "80%" e não passa da meta de 80%.
+    const pct = done.length ? Math.floor((100 * agree) / done.length) : null;
     return {
       n: done.length,
       agree,
@@ -925,20 +1184,20 @@
       pct,
       days,
       meetsDays: days >= P.shadow.days,
-      meetsAgreement: pct !== null && pct >= P.shadow.agreementPct,
+      meetsAgreement: done.length > 0 && agree * 10000 >= Math.round(P.shadow.agreementPct * 100) * done.length,
       smallSample: done.length < P.shadow.minN,
     };
   }
 
   return {
     // formatos
-    toCents, toInt, toNumber, fmtMoney, fmtInt, fmtDec, fmtPct, fmtBpsX, fmtDay, microsToCents, centsToMicros, roundDiv, ceilDiv,
+    toCents, toInt, toNumber, fmtMoney, fmtInt, fmtDec, fmtPct, fmtPctShort, fmtBpsX, fmtDay, fmtDayLong, microsToCents, centsToMicros, roundDiv, ceilDiv,
     // dias
-    isDay, parseDay, daysBetween, addDays, dayInZone, countdown, seasonAt,
+    isDay, parseDay, daysBetween, addDays, dayInZone, countdown, seasonAt, peakMultiplierBps,
     // economia
-    envelope, ceilToEnding, capCheck, peakCheck, buildParams,
+    envelope, ceilToEnding, capCheck, peakCheck, testBudgetCap, buildParams,
     // testes
-    judgeTest, judgeScale, divergence, cleanRows, designCardMissing, DESIGN_FIELDS,
+    judgeTest, judgeScale, divergence, cleanRows, auditRows, designCardMissing, DESIGN_FIELDS,
     sampleSize, smallestClearLead, readSplit,
     // performance
     classifyFatigue, diagnoseFunnel, FUNNEL_STAGES, FUNNEL_CAUSES,
