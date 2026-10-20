@@ -5,7 +5,7 @@
  * tecla decide sem querer (enquanto os motivos estão abertos, `A` não aprova), a tela segue em frente sem esperar a rede, e se a
  * Alfred recusar (o vídeo mudou) o aviso aparece e o vídeo volta à fila (INV-011: na dúvida, nada é gravado).
  */
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReviewMode } from '@/components/creatives/ReviewMode';
@@ -36,7 +36,7 @@ const videos = [
   creativeView({ conceptId: 'c1', hookId: 'h3', hookLine: 'Terceiro gancho' }),
 ];
 
-function routes(over: Record<string, () => Response> = {}) {
+function routes(over: Record<string, () => Response | Promise<Response>> = {}) {
   const detail = Object.fromEntries(
     videos.map((video) => [
       `GET /api/creatives/${video.id}`,
@@ -58,7 +58,7 @@ function routes(over: Record<string, () => Response> = {}) {
   return { ...detail, ...review, ...over };
 }
 
-async function open(over: Record<string, () => Response> = {}) {
+async function open(over: Record<string, () => Response | Promise<Response>> = {}) {
   const api = mockApi(routes(over));
   const onClose = vi.fn();
   const user = userEvent.setup();
@@ -143,6 +143,33 @@ describe('só com o teclado', () => {
     });
     expect(progress()).toBe('Vídeo 2 de 3 · 1 decidido');
     expect(screen.queryByTestId('review-reject')).toBeNull();
+  });
+
+  it('ao abrir os motivos o foco vai para "Rejeitar": com o foco no "Teclas" (o primeiro botão, onde o navegador deixa o foco ao abrir o diálogo), R, 1 e Enter rejeitam em vez de abrir a ajuda', async () => {
+    const { api, user } = await open();
+    // O Chromium foca o primeiro botão do diálogo ao abri-lo; o jsdom não. Põe o foco onde o navegador o deixa (o e2e do M5 viu o defeito).
+    screen.getByTestId('review-help-toggle').focus();
+    expect(screen.getByTestId('review-help-toggle')).toHaveFocus();
+    await press(user, 'r');
+    expect(screen.getByTestId('review-reject-confirm')).toHaveFocus();
+    await press(user, '1');
+    await press(user, '{Enter}');
+    await waitFor(() => expect(posts(api)).toHaveLength(1));
+    expect(posts(api)[0]?.body).toEqual({
+      decision: 'reject',
+      expectedStatus: 'in_review',
+      reasons: ['wrong_product'],
+    });
+    // O Enter foi do botão "Rejeitar", não do "Teclas": a ajuda continua fechada e a revisão seguiu para o próximo vídeo.
+    expect(screen.getByTestId('review-help-toggle')).toHaveAttribute('aria-pressed', 'false');
+    expect(progress()).toBe('Vídeo 2 de 3 · 1 decidido');
+    // E o teclado continua valendo no vídeo seguinte, com o foco que caiu no corpo da página.
+    await press(user, 'a');
+    await waitFor(() => expect(posts(api, videos[1])).toHaveLength(1));
+    expect(posts(api, videos[1])[0]?.body).toEqual({
+      decision: 'approve',
+      expectedStatus: 'in_review',
+    });
   });
 
   it('rejeitar sem escolher motivo vale "outro motivo"; marcar de novo desmarca', async () => {
@@ -230,6 +257,101 @@ describe('no celular: os botões grandes', () => {
 
     await user.click(screen.getByTestId('review-skip'));
     expect(screen.getByTestId('review-back')).toBeInTheDocument();
+  });
+});
+
+/**
+ * O teclado e a rede não esperam a tela redesenhar. Uma tecla ou uma resposta chega entre dois desenhos, e o que ela decide não pode
+ * depender do retrato que a tela tinha antes: no e2e do M5 o painel de fim ficou parado em "gravando 1…" (a resposta de um vídeo foi
+ * apagada por uma tecla que decidia com o retrato de antes dela) e o teclado rápido repetia o mesmo vídeo. Aqui as teclas e as
+ * respostas chegam todas dentro de um só `act`, em que o React só redesenha no fim: o retrato de antes é o que elas veriam.
+ */
+describe('mais depressa que a tela', () => {
+  const keydown = (key: string) =>
+    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+  const approvedBody = (video: (typeof videos)[number]) =>
+    json(200, {
+      id: video.id,
+      status: 'approved',
+      decision: 'approve',
+      reviewedAt: '2026-10-10T12:00:00.000Z',
+    });
+
+  it('teclas seguidas, sem a tela redesenhar entre elas: cada uma vale para o vídeo que a anterior deixou para trás', async () => {
+    const { api } = await open();
+    act(() => {
+      keydown('a');
+      keydown('a');
+      keydown('a');
+    });
+    // Um pedido por vídeo e nenhum repetido: as três teclas não podem decidir o primeiro vídeo três vezes só porque a tela ainda o mostra.
+    await waitFor(() => expect(posts(api, videos[2])).toHaveLength(1));
+    for (const video of videos) expect(posts(api, video)).toHaveLength(1);
+    await waitFor(() =>
+      expect(screen.getByTestId('review-finished')).toHaveTextContent('3 aprovados'),
+    );
+    expect(screen.queryByTestId('review-errors')).toBeNull();
+  });
+
+  it('R, 1 e Enter seguidos: o motivo marcado é o que vai à Alfred, não "outro"', async () => {
+    const { api } = await open();
+    act(() => {
+      keydown('r');
+      keydown('1');
+      keydown('Enter');
+    });
+    await waitFor(() => expect(posts(api)).toHaveLength(1));
+    expect(posts(api)[0]?.body).toEqual({
+      decision: 'reject',
+      expectedStatus: 'in_review',
+      reasons: ['wrong_product'],
+    });
+    expect(progress()).toBe('Vídeo 2 de 3 · 1 decidido');
+  });
+
+  it('a resposta de um vídeo que chega antes de a tela redesenhar não o deixa "gravando" para sempre', async () => {
+    // Cada pedido só responde quando o teste manda.
+    const release = new Map<string, () => void>();
+    const gates = new Map(
+      videos.map((video) => [
+        video.id,
+        new Promise<void>((resolve) => release.set(video.id, resolve)),
+      ]),
+    );
+    const { api } = await open(
+      Object.fromEntries(
+        videos.map((video) => [
+          `POST /api/creatives/${video.id}/review`,
+          async () => {
+            await gates.get(video.id);
+            return approvedBody(video);
+          },
+        ]),
+      ),
+    );
+    act(() => {
+      keydown('a'); // o vídeo 1 sai, e a tela passa ao 2
+    });
+    await waitFor(() => expect(posts(api)).toHaveLength(1));
+
+    await act(async () => {
+      release.get(videos[0]?.id as string)?.(); // a resposta do 1 chega e é tratada...
+      await settled();
+      keydown('a'); // ...e o teclado decide o 2 antes de a tela redesenhar com ela
+    });
+    release.get(videos[1]?.id as string)?.();
+    await waitFor(() => expect(progress()).toBe('Vídeo 3 de 3 · 2 decididos'));
+
+    act(() => {
+      keydown('a');
+    });
+    release.get(videos[2]?.id as string)?.();
+    await waitFor(() =>
+      expect(screen.getByTestId('review-finished')).toHaveTextContent('3 aprovados'),
+    );
+    expect(screen.getByTestId('review-finished')).not.toHaveTextContent('gravando');
+    expect(progress()).toBe('Fila concluída · 3 decididos');
   });
 });
 

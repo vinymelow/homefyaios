@@ -29,6 +29,21 @@ import { mediaUrl, useCreativeDetail, useReviewCreative } from './queries';
 import { VideoPlayer } from './VideoPlayer';
 
 /**
+ * O que o teclado e as respostas da rede leem e mudam: o vídeo da vez, as decisões e os motivos. Eles não esperam a tela redesenhar
+ * (uma tecla ou uma resposta chega ENTRE dois desenhos), então isto vive numa referência atualizada na hora (`live`) e o estado do
+ * React só a espelha para a tela. Com o retrato do último desenho, três `A` seguidos decidiam o mesmo vídeo, `R`, `1` e `Enter`
+ * perdiam o motivo, e a resposta de um vídeo era apagada por uma tecla que chegava antes de ela ser desenhada (o painel de fim
+ * ficava em "gravando 1…" para sempre: o e2e do M5 viu).
+ */
+interface Live {
+  index: number;
+  outcomes: Outcomes;
+  rejecting: boolean;
+  reasons: ReviewReason[];
+}
+const START: Live = { index: 0, outcomes: {}, rejecting: false, reasons: [] };
+
+/**
  * O modo revisão (§13.5): um vídeo por vez, em tela cheia, para o dono revisar a fila (15 vídeos em menos de 5 minutos só com o
  * teclado ou no celular). `A` aprova e passa ao próximo; `R` abre os cinco motivos rápidos (1 a 5), `Enter` confirma e `Esc` volta.
  * A decisão vai para a Alfred sem travar a tela: o dono já está no próximo vídeo, e se a Alfred recusar (o vídeo mudou desde que
@@ -53,10 +68,18 @@ export function ReviewMode({
   const queue = useMemo(() => snapshot.map((item) => item.id), [snapshot]);
   const byId = useMemo(() => new Map(snapshot.map((item) => [item.id, item])), [snapshot]);
 
-  const [index, setIndex] = useState(0);
-  const [outcomes, setOutcomes] = useState<Outcomes>({});
-  const [rejecting, setRejecting] = useState(false);
-  const [reasons, setReasons] = useState<ReviewReason[]>([]);
+  const live = useRef<Live>(START);
+  const [view, setView] = useState<Live>(START);
+  const { index, outcomes, rejecting, reasons } = view;
+  /** Toda mudança passa por aqui: a referência vale na hora, e o estado leva a mesma coisa à tela. */
+  const change = useCallback((next: (now: Live) => Live) => {
+    live.current = next(live.current);
+    setView(live.current);
+  }, []);
+  const staleNow = useRef(stale);
+  useEffect(() => {
+    staleNow.current = stale;
+  }, [stale]);
   const [help, setHelp] = useState(false);
   const [announcement, setAnnouncement] = useState('');
 
@@ -76,74 +99,91 @@ export function ReviewMode({
     if (element && !element.open) element.showModal();
   }, []);
 
-  const goTo = useCallback((next: number) => {
-    setIndex(next);
-    setRejecting(false);
-    setReasons([]);
-  }, []);
+  // O navegador foca o primeiro botão do diálogo ao abri-lo ("Teclas", no cabeçalho), e num botão o Enter é do botão: sem isto, R, 1 e
+  // Enter abririam a ajuda em vez de rejeitar (só no teclado, §13.5). Ao abrir os motivos o foco vai para "Rejeitar", onde o Enter vale.
+  const rejectConfirm = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (rejecting) rejectConfirm.current?.focus();
+  }, [rejecting]);
 
+  const goTo = useCallback(
+    (next: number) => change((now) => ({ ...now, index: next, rejecting: false, reasons: [] })),
+    [change],
+  );
+
+  const { mutateAsync: sendReview } = review;
   const decide = useCallback(
     (decision: 'approve' | 'reject') => {
-      if (stale || !current || outcomes[current.id]?.kind === 'sending') return;
-      const target = current;
-      const chosen = decision === 'reject' ? reasons : [];
-      const after: Outcomes = { ...outcomes, [target.id]: { kind: 'sending' } };
-      setOutcomes(after);
+      const now = live.current;
+      const id = queue[now.index];
+      const target = id === undefined ? undefined : byId.get(id);
+      if (staleNow.current || !target || now.outcomes[target.id]?.kind === 'sending') return;
+      const chosen = decision === 'reject' ? now.reasons : [];
+      const sending: Outcomes = { ...now.outcomes, [target.id]: { kind: 'sending' } };
+      change((latest) => ({
+        ...latest,
+        index: nextUndecided(queue, sending, latest.index) ?? latest.index,
+        outcomes: sending,
+        rejecting: false,
+        reasons: [],
+      }));
       setAnnouncement(`${decision === 'approve' ? 'Aprovado' : 'Rejeitado'}: ${target.name}.`);
-      const next = nextUndecided(queue, after, index);
-      goTo(next ?? index);
-      review
-        .mutateAsync({
-          id: target.id,
-          decision,
-          expectedStatus: 'in_review',
-          ...(decision === 'reject' ? { reasons: chosen.length > 0 ? chosen : ['other'] } : {}),
-        })
-        .then(
-          () =>
-            setOutcomes((now) => ({
-              ...now,
+      sendReview({
+        id: target.id,
+        decision,
+        expectedStatus: 'in_review',
+        ...(decision === 'reject' ? { reasons: chosen.length > 0 ? chosen : ['other'] } : {}),
+      }).then(
+        () =>
+          change((latest) => ({
+            ...latest,
+            outcomes: {
+              ...latest.outcomes,
               [target.id]: { kind: decision === 'approve' ? 'approved' : 'rejected' },
-            })),
-          (error: unknown) =>
-            setOutcomes((now) => ({
-              ...now,
+            },
+          })),
+        (error: unknown) =>
+          change((latest) => ({
+            ...latest,
+            outcomes: {
+              ...latest.outcomes,
               [target.id]: { kind: 'error', message: errorMessage(error) },
-            })),
-        );
+            },
+          })),
+      );
     },
-    [stale, current, outcomes, reasons, queue, index, goTo, review],
+    [queue, byId, sendReview, change],
   );
 
   const run = useCallback(
     (intent: Intent) => {
+      const now = live.current;
       switch (intent.kind) {
         case 'approve':
           return decide('approve');
         case 'startReject':
-          if (!stale && current) {
-            setRejecting(true);
-            setReasons([]);
+          if (!staleNow.current && queue[now.index] !== undefined) {
+            change((latest) => ({ ...latest, rejecting: true, reasons: [] }));
           }
           return;
         case 'confirmReject':
           return decide('reject');
         case 'cancelReject':
-          setRejecting(false);
-          return;
+          return change((latest) => ({ ...latest, rejecting: false }));
         case 'toggleReason':
-          return setReasons((now) =>
-            now.includes(intent.reason)
-              ? now.filter((r) => r !== intent.reason)
-              : [...now, intent.reason],
-          );
+          return change((latest) => ({
+            ...latest,
+            reasons: latest.reasons.includes(intent.reason)
+              ? latest.reasons.filter((r) => r !== intent.reason)
+              : [...latest.reasons, intent.reason],
+          }));
         case 'skip': {
-          const next = nextUndecided(queue, outcomes, index);
-          if (next !== null && next !== index) goTo(next);
+          const next = nextUndecided(queue, now.outcomes, now.index);
+          if (next !== null && next !== now.index) goTo(next);
           return;
         }
         case 'back':
-          if (index > 0) goTo(index - 1);
+          if (now.index > 0) goTo(now.index - 1);
           return;
         case 'togglePlay': {
           const element = video.current;
@@ -158,10 +198,10 @@ export function ReviewMode({
           return;
         }
         case 'help':
-          return setHelp((now) => !now);
+          return setHelp((open) => !open);
       }
     },
-    [decide, stale, current, queue, outcomes, index, goTo],
+    [decide, queue, change, goTo],
   );
 
   // As teclas valem em qualquer lugar da página, não só com o foco dentro do diálogo: se o botão focado some (a confirmação da
@@ -171,17 +211,18 @@ export function ReviewMode({
       // Num botão, no campo ou numa caixa de marcar, Enter e Espaço são do próprio controle (senão confirmaria duas vezes).
       const target = event.target instanceof Element ? event.target : null;
       const own = target?.closest('button, input, textarea, select, a, [role="button"]');
+      const choosing = live.current.rejecting;
       if (own && (event.key === 'Enter' || event.key === ' ')) {
-        if (!(rejecting && event.key === 'Enter' && own.tagName === 'INPUT')) return;
+        if (!(choosing && event.key === 'Enter' && own.tagName === 'INPUT')) return;
       }
-      const intent = intentForKey(event, rejecting);
+      const intent = intentForKey(event, choosing);
       if (!intent) return;
       event.preventDefault();
       run(intent);
     }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [rejecting, run]);
+  }, [run]);
 
   const why = current?.reviewRequiredReason
     ? REVIEW_REQUIRED_LABEL[current.reviewRequiredReason]
@@ -198,9 +239,9 @@ export function ReviewMode({
       onClose={onClose}
       onCancel={(event) => {
         // Esc com os motivos abertos só volta um passo; sem eles fecha a revisão.
-        if (rejecting) {
+        if (live.current.rejecting) {
           event.preventDefault();
-          setRejecting(false);
+          change((now) => ({ ...now, rejecting: false }));
         }
       }}
       className="m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto bg-bg p-0 text-text backdrop:bg-black"
@@ -361,17 +402,14 @@ export function ReviewMode({
                 <div data-testid="review-reject" className="flex flex-col gap-3">
                   <ReasonChips
                     selected={reasons}
-                    onToggle={(reason) =>
-                      setReasons((now) =>
-                        now.includes(reason) ? now.filter((r) => r !== reason) : [...now, reason],
-                      )
-                    }
+                    onToggle={(reason) => run({ kind: 'toggleReason', reason })}
                   />
                   <p className="text-xs text-dim">
                     Sem escolher nenhum vale “{REVIEW_REASON_LABEL.other}”.
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Button
+                      ref={rejectConfirm}
                       variant="danger"
                       size="lg"
                       data-testid="review-reject-confirm"
@@ -381,7 +419,7 @@ export function ReviewMode({
                       <ThumbsDown aria-hidden className="size-5" />
                       Rejeitar (Enter)
                     </Button>
-                    <Button size="lg" onClick={() => setRejecting(false)}>
+                    <Button size="lg" onClick={() => run({ kind: 'cancelReject' })}>
                       Voltar (Esc)
                     </Button>
                   </div>
