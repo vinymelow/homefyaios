@@ -845,7 +845,10 @@
     const S = R.success;
     const limits = successLimits(S, target, be);
     const okCpa = cpaOk(S, target, be, spend, purchases);
-    if (!(okCpa && purchases >= S.minPurchases && days >= S.minDays)) {
+    // Leitura mínima (meta-test-structure): nenhuma decisão antes de gasto ≥ 1× o equilíbrio E o mínimo de dias; vale também para subir.
+    const minReadSpend = ceilDiv(be * P.test.minRead.spendBps, 10000);
+    const readMet = spend >= minReadSpend && days >= P.test.minRead.days;
+    if (!(okCpa && purchases >= S.minPurchases && days >= S.minDays && readMet)) {
       const why =
         purchases < S.minPurchases
           ? 'só ' + purchases + ' compra(s) nos últimos ' + days + ' dia(s) (o passo pede ' + S.minPurchases + ')'
@@ -853,8 +856,10 @@
             ? limits.length
               ? 'o CPA de ' + fmtMoney(facts.cpaCents) + ' nos últimos ' + days + ' dia(s) não está no limite de ' + fmtMoney(Math.min(...limits)) + ' para aumentar'
               : 'sem o CPA alvo no plano não há limite para aumentar'
-            : 'só ' + days + ' dia(s) de leitura (o passo pede ' + S.minDays + ')';
-      return verdictOf(R, 'HOLD', 'wait', 'Manter como está: ' + why + '.', { ...base, ruleId: 'scale_hold', origin: 'meta-test-structure: aumento só com CPA ≤ alvo', e1: 'SCALE' });
+            : days < S.minDays
+              ? 'só ' + days + ' dia(s) de leitura (o passo pede ' + S.minDays + ')'
+              : 'o gasto de ' + fmtMoney(spend) + ' nos últimos ' + days + ' dia(s) ainda não chegou à leitura mínima de ' + fmtMoney(minReadSpend) + ' (' + fmtBpsX(P.test.minRead.spendBps) + ' o equilíbrio e ' + P.test.minRead.days + ' dias)';
+      return verdictOf(R, 'HOLD', 'wait', 'Manter como está: ' + why + '.', { ...base, ruleId: 'scale_hold', origin: 'meta-test-structure: aumento só com CPA ≤ alvo, depois da leitura mínima', e1: 'SCALE' });
     }
     const wait = P.test.scaleStepMinHours * 3600000;
     if (isNum(plan.lastBudgetChangeAtMs)) {

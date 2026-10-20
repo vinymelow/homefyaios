@@ -546,6 +546,7 @@ test('testes: a escala mostra a janela, o teto sai da regra e a calculadora não
   assert.match(bars[0], /Gasto nos últimos \d+ dias/);
   assert.match(bars[0], /Sem teto de teste \(escala\)/);
   assert.match(bars[1], /\(últimos \d+ dias\)/);
+  assert.match(await pick(page, 'FSR_C01_h2_v1').textContent(), /últimos \d+ dias: US\$/, 'a lista também diz que o total é da janela');
   // Teste: o teto mostrado é o da regra (o menor entre US$ 75 e 3× o equilíbrio).
   await tap(pick(page, 'FSR_C01 · Antes e depois'));
   assert.match((await page.locator('#te-detail .bar-label').first().textContent()).replace(/\s+/g, ' '), /Teto do teste US\$ 55,29/);

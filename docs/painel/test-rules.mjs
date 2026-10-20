@@ -737,6 +737,13 @@ test('escala: o passo não passa do teto diário da conta, sozinho nem somado ao
   const semAlvo = R.judgeScale({ ...SC, targetCpaCents: null }, bons, P, 'owner', ctx);
   assert.equal(semAlvo.state, 'HOLD');
   assert.match(semAlvo.headline, /sem o CPA alvo no plano/);
+  // leitura mínima também para subir (meta-test-structure): 3 compras a US$ 1,50 cada, mas só US$ 4,50 gastos na janela
+  const barato = R.judgeScale(SC, ['26', '27', '28'].map((d) => row('2026-10-' + d, 150, 1, 1)), P, 'owner', ctx);
+  assert.equal(barato.state, 'HOLD');
+  assert.match(barato.headline, /gasto de US\$ 4,50 nos últimos 3 dia\(s\) ainda não chegou à leitura mínima de US\$ 18,43 \(1× o equilíbrio e 3 dias\)/);
+  const dias3 = (a, b, c) => [row('2026-10-26', a, 1, 1), row('2026-10-27', b, 1, 1), row('2026-10-28', c, 1, 1)];
+  assert.equal(R.judgeScale(SC, dias3(614, 614, 614), P, 'owner', ctx).state, 'HOLD', 'US$ 18,42: um centavo abaixo do equilíbrio de US$ 18,43');
+  assert.equal(R.judgeScale(SC, dias3(614, 614, 615), P, 'owner', ctx).state, 'SCALE_STEP', 'US$ 18,43 exatos já é a leitura mínima');
 });
 
 test('linhas inválidas não somem em silêncio: avisam, travam a graduação e a escala, e as regras de parada continuam valendo', () => {

@@ -90,7 +90,7 @@ function testRow(t, selected) {
       h('div', { class: 'thumb', 'aria-hidden': 'true' }, icon(t.phase === 'scale' ? 'chart' : 'flask')),
       h('div', { class: 'row-copy' },
         h('div', { class: 'row-title' }, t.t.concept || t.id, verdictChip(v), t.demo ? demoChip() : null, t.status === 'ended' ? chip('Encerrado', 's-wait') : null),
-        h('div', { class: 'row-sub' }, (t.t.productName || '') + ' · ' + (Number.isInteger(f.spendCents) ? usd(f.spendCents) + (cap ? ' de ' + usd(cap) : '') + ' · ' + f.purchases + ' compras' + (f.cpaCents ? ' · CPA ' + usd(f.cpaCents) : '') : 'sem leituras ainda')))),
+        h('div', { class: 'row-sub' }, (t.t.productName || '') + ' · ' + (Number.isInteger(f.spendCents) ? (f.windowed ? 'últimos ' + f.days + ' dias: ' : '') + usd(f.spendCents) + (cap ? ' de ' + usd(cap) : '') + ' · ' + f.purchases + ' compras' + (f.cpaCents ? ' · CPA ' + usd(f.cpaCents) : '') : 'sem leituras ainda')))),
     h('div', { class: 'row-meta' }, icon('chevron')));
 }
 

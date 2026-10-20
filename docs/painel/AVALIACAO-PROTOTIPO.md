@@ -124,7 +124,7 @@ que organiza o que mudou: **o que o painel não sabe, ele trava** (INV-011), e *
 
 | # | O que estava errado | O que vale agora |
 | --- | --- | --- |
-| 1 | A escala somava a vida inteira do conjunto: 20 dias bons escondiam 5 dias sem compra, e não havia corte rápido nem corte por CPA | Vale a janela (`test_window_days`, 5 dias de calendário); parar vale sempre na janela; o passo só sai com a janela inteira boa |
+| 1 | A escala somava a vida inteira do conjunto: 20 dias bons escondiam 5 dias sem compra, e não havia corte rápido nem corte por CPA | Vale a janela (`test_window_days`, 5 dias de calendário); parar vale sempre na janela; o passo só sai com a janela inteira boa e com a leitura mínima (gasto ≥ 1× o equilíbrio e 3 dias) |
 | 2 | Plano sem teto de teste (ou com um mais folgado que a regra) deixava o teste gastar sem limite | O teto é o menor entre o do `limits.yaml` e 3× o equilíbrio; o plano só pode apertar |
 | 3 | O passo de +20% podia passar do teto diário da conta | Bloqueia sozinho e somado aos outros conjuntos no ar (`daily_account_cap_cents`) |
 | 4 | A divergência comparava o número arredondado: 25,2% "passava" por 25 | Conta inteira; o `pct` mostra uma casa decimal |
