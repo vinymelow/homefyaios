@@ -580,7 +580,7 @@ export function ownerMessages(since: Date = new Date(0)): Promise<OwnerMessageRo
 }
 
 /**
- * O dia começa limpo: os cartões que marcos anteriores deixaram esperando uma janela do briefing deixam de contar na cota de cinco por
+ * O dia começa limpo: os cartões que marcos anteriores deixaram esperando uma janela dos cartões deixam de contar na cota de cinco por
  * dia (`skipped` é um estado final que o próprio produto usa para "o cartão não precisa mais sair"). Devolve quantos descartou.
  */
 export function discardQueuedCards(): Promise<number> {
@@ -594,7 +594,7 @@ export function discardQueuedCards(): Promise<number> {
 }
 
 /**
- * A janela do briefing chega: os cartões `codes` que o planejador programou para a próxima janela (08:30 ou 20:00, fuso do dono)
+ * A janela dos cartões chega: os cartões `codes` que o planejador programou para a próxima janela (18:30 ou 20:00, fuso do dono)
  * passam a estar "no horário". Os processos não têm relógio injetável, então o teste adianta o relógio da MENSAGEM (`send_after`) e
  * o do JOB dela na fila (`start_after`), que em produção são o mesmo instante e disparam sozinhos na janela; o planejador, a cota
  * e o enviador continuam sendo os de verdade. Devolve quantas mensagens liberou.
@@ -743,5 +743,159 @@ export function outboxDiagnostics(): Promise<string> {
          FROM pgboss.job WHERE name = 'executor.x3' GROUP BY state ORDER BY state`,
     );
     return `caixa de saída não enviada: ${JSON.stringify(pending.rows)}\njobs do X3: ${JSON.stringify(jobs.rows)}`;
+  });
+}
+
+// --- M5: os criativos vistos direto do banco ----------------------------------------------------------------------------
+
+/** Um vídeo da rodada como o banco o guarda: a verdade independente do que o Jarvis mostra. */
+export interface CreativeRow {
+  id: string;
+  productId: string;
+  name: string;
+  status: string;
+  provider: string;
+  conceptId: string;
+  hookId: string;
+  productionMode: string;
+  lengthSeconds: number;
+  estimateUsdMicros: number;
+  costUsdMicros: number | null;
+  checksPassed: boolean | null;
+  auditVerdict: string | null;
+  rejectedBy: string | null;
+  failureCode: string | null;
+  failureMessage: string | null;
+  mediaUri: string | null;
+  mediaSha256: string | null;
+  mediaBytes: number | null;
+  proposalId: string | null;
+  providerJobId: string | null;
+  reviewedVia: string | null;
+  sampleReason: string | null;
+}
+
+/** Os vídeos (de um produto, ou todos), na ordem em que foram planejados. */
+export function creativesOf(productId?: string): Promise<CreativeRow[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      id: string;
+      product_id: string;
+      name: string;
+      status: string;
+      provider: string;
+      concept_id: string;
+      hook_id: string;
+      production_mode: string;
+      length_s: number;
+      estimate_usd_micros: string;
+      cost_usd_micros: string | null;
+      checks_passed: boolean | null;
+      audit_verdict: string | null;
+      rejected_by: string | null;
+      failure_code: string | null;
+      failure_message: string | null;
+      media_uri: string | null;
+      media_sha256: string | null;
+      media_bytes: string | null;
+      proposal_id: string | null;
+      provider_job_id: string | null;
+      reviewed_via: string | null;
+      sample_reason: string | null;
+    }>(
+      `SELECT id, product_id, name, status, provider, concept_id, hook_id, production_mode,
+              (script -> 'video_brief' ->> 'length_s')::int AS length_s,
+              estimate_usd_micros::text, cost_usd_micros::text, checks_passed, audit_verdict, rejected_by,
+              failure_code, failure_message, media_uri, media_sha256, media_bytes::text, proposal_id::text,
+              provider_job_id, reviewed_via, sample_reason
+         FROM creatives
+        WHERE ($1::uuid IS NULL OR product_id = $1::uuid)
+        ORDER BY created_at, concept_id, hook_id`,
+      [productId ?? null],
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      productId: r.product_id,
+      name: r.name,
+      status: r.status,
+      provider: r.provider,
+      conceptId: r.concept_id,
+      hookId: r.hook_id,
+      productionMode: r.production_mode,
+      lengthSeconds: r.length_s,
+      estimateUsdMicros: Number(r.estimate_usd_micros),
+      costUsdMicros: r.cost_usd_micros === null ? null : Number(r.cost_usd_micros),
+      checksPassed: r.checks_passed,
+      auditVerdict: r.audit_verdict,
+      rejectedBy: r.rejected_by,
+      failureCode: r.failure_code,
+      failureMessage: r.failure_message,
+      mediaUri: r.media_uri,
+      mediaSha256: r.media_sha256,
+      mediaBytes: r.media_bytes === null ? null : Number(r.media_bytes),
+      proposalId: r.proposal_id,
+      providerJobId: r.provider_job_id,
+      reviewedVia: r.reviewed_via,
+      sampleReason: r.sample_reason,
+    }));
+  });
+}
+
+/** O que o `cost_ledger` guarda por provedor e tipo: quantos lançamentos e a soma em micro-dólares (INV-010). */
+export function costSummary(): Promise<
+  { provider: string; kind: string; entries: number; costUsdMicros: number }[]
+> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      provider: string;
+      kind: string;
+      entries: string;
+      cost: string;
+    }>(
+      `SELECT provider, kind, count(*)::text AS entries, COALESCE(sum(cost_usd_micros), 0)::text AS cost
+         FROM cost_ledger GROUP BY provider, kind ORDER BY provider, kind`,
+    );
+    return rows.map((r) => ({
+      provider: r.provider,
+      kind: r.kind,
+      entries: Number(r.entries),
+      costUsdMicros: Number(r.cost),
+    }));
+  });
+}
+
+/** As ações de um executor (X1 a X5) como o banco as guarda: o pedido ao mundo, o que o mundo respondeu e como desfazer (INV-003). */
+export function actionsByExecutor(executor: string): Promise<
+  {
+    status: string;
+    idempotencyKey: string;
+    externalRef: string | null;
+    rollbackKind: string | null;
+    rollbackObjectKey: string | null;
+    creativeId: string | null;
+  }[]
+> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      status: string;
+      idempotency_key: string;
+      external_ref: string | null;
+      rollback_kind: string | null;
+      rollback_object_key: string | null;
+      creative_id: string | null;
+    }>(
+      `SELECT status, idempotency_key, external_ref, rollback ->> 'kind' AS rollback_kind,
+              rollback ->> 'objectKey' AS rollback_object_key, request #>> '{target,creativeId}' AS creative_id
+         FROM actions WHERE executor = $1 ORDER BY started_at, id`,
+      [executor],
+    );
+    return rows.map((r) => ({
+      status: r.status,
+      idempotencyKey: r.idempotency_key,
+      externalRef: r.external_ref,
+      rollbackKind: r.rollback_kind,
+      rollbackObjectKey: r.rollback_object_key,
+      creativeId: r.creative_id,
+    }));
   });
 }

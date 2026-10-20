@@ -61,7 +61,8 @@ jobs:
   images-e2e:
     needs: verify
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # O spec do M5 (30 vídeos de verdade, em série, contra o provedor falso) soma de 7 a 10 minutos aos ~14 dos outros: 30 ficava justo.
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: write
