@@ -165,6 +165,23 @@ Conceito: ADR-041, reconciliações G-101 a G-139, parâmetro P-10, perguntas ao
 
 **Falta o que só o dono tem** (§4): escolher o provedor de vídeo e ler a licença de uso comercial (P3: sem ela o X5 recusa gerar, e hoje as duas licenças estão como não confirmadas), definir os três tetos de gasto de verdade (a D-13 só pediu os da primeira rodada de dois vídeos), criar a conta e os dois tokens do R2 (escrita só no executor, leitura só no api), e o bake-off de 10 vídeos por caminho com contas reais (T-514): é só ali que existem o custo por vídeo aprovado de verdade, o tempo do provedor e a taxa de aprovação reais. **Nenhum vídeo de verdade foi gerado nem pago nesta construção.** Sem esses portões o M5 fica aceito só em falso.
 
+### M5a — Descoberta (ADR-044; os sete critérios do handoff §6)
+
+Detalhado agora que o M5 foi aceito em falso (Especificação §18.5). Tudo contra o WinningHunter falso de rede; nenhuma conta real.
+
+| ID | Ticket | Depende de | Aceito quando | Status |
+| --- | --- | --- | --- | --- |
+| T-517 | Conceito do M5a: ADR-044, reconciliação (G-154), os nomes de contrato no `IMPLEMENTATION.md` §10.8 e os tickets | M5 | As fontes que se contradizem estão registradas (G-154) e os nomes novos (campos, estágio, rotas, eventos, engine, proposta) estão escritos antes do código | Pronto |
+| T-518 | Contrato: `IntelBrief` v2 (`source_mode`, `source_urls`, `retrieved_at`, `NEEDS_DATA`), `ProductDecision` + `NEEDS_DATA`, o marcador `OWNER_DECISION_REQUIRED`; consumidores atualizados | T-517 | Brief sem custo posto sai `NEEDS_DATA`; o marcador aponta o dado que só o dono dá; nova versão e teste; tudo o que lê o brief compila e passa | A fazer |
+| T-519 | Banco: migração `0016_needs_data` (estágio novo, reversível), `MACRO_STAGE_OF`, e as tabelas de lote e de candidato (fonte, URL, data, filtros, dedup) | T-518 | Migração sobe e desce; um produto em `NEEDS_DATA` não aparece nas filas de página e de anúncios; dedup entre fontes e lotes provado no banco real | A fazer |
+| T-520 | Conector WinningHunter só de leitura: `reader`, `client`, falso em memória e falso de rede (`WINNINGHUNTER_FAKE_URL`), fábrica por `CONNECTORS_MODE`; só `search` e `check_credits` | T-517 | Teste de contrato do falso contra o cliente; `CONNECTORS_MODE=real` recusa o falso; a credencial só no processo dos agentes; caso de injeção (INV-004) | A fazer |
+| T-521 | A1 em dois modos: link inalterado; descoberta recebe candidatos, dedup, `NEEDS_DATA` sem custo posto; ficha do A1 e `prompts.lock.json` | T-518, T-520 | O link analisa sem o agendador; a descoberta gera candidatos com fonte e data; o hash do A1 bate com o lock | A fazer |
+| T-522 | Lote semanal + comando manual: tarefa no scheduler, `POST /api/discovery/batch`, eventos no Ledger, teto de pesquisa (`research.*`), lote menor com o motivo | T-519, T-521 | Sem o teto, nada roda (INV-011); cota esgotada entrega o lote menor com o motivo, sem laço de custo; os dois modos auditáveis no Ledger | A fazer |
+| T-523 | Precedência dos portões: função pura testada (conformidade red → `NEEDS_DATA` → nota), escrita no manual | T-518 | Um teste cobre a precedência; nota alta nunca pula a trava | A fazer |
+| T-524 | Porta dos concorrentes (D-20): engine `research.approve_competitors`, proposta `execution: approval`, `ApprovalSummary` `competitor_set`, `POL-COMPETITORS-001.yaml`, playbook; renumeração das portas 5→6 | T-520, T-523 | A extração só roda nos concorrentes marcados; imagens só como referência; o cartão sai pelo motor de cartões; nada é extraído antes do sim | A fazer |
+| T-525 | Tela Descoberta no Jarvis: rota, nav, componentes; o lote ordenado; os cartões "selecionar candidatos" e concorrentes pelo motor de cartões | T-522, T-524 | axe AA nos dois temas e 250 KB na primeira carga; nada decide na tela; os cartões batem com os do Jarvis, WhatsApp e voz | A fazer |
+| T-526 | Aceite do M5a em falso (e2e nas duas pilhas) | T-517 a T-525 | Os sete critérios do handoff §6, todos contra o WinningHunter falso de rede | A fazer |
+
 ### M6 a M8 — tickets principais
 
 Detalhados quando o marco anterior estiver aceito em falso (Especificação §18.5). O M5 está detalhado logo acima; M6 a M8 seguem como resumo.
