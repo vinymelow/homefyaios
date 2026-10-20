@@ -48,7 +48,6 @@ import {
   limitValue,
   mirrorCounts,
   productStage,
-  productsForRewrite,
   proposalsOf,
   type CreativeRow,
   type PendingProduct,
@@ -57,6 +56,7 @@ import { JARVIS_ORIGIN } from '../stack/env';
 import { startExecutor, stopExecutor } from '../stack/executor';
 import { r2Requests, storedObjects } from '../stack/fake-r2';
 import { configureVideo, videoCounts, videoJobs, videoRequests } from '../stack/fake-video';
+import { pendingProductsForRewrite } from '../stack/pending';
 import {
   expectAccessible,
   firstLoadScriptBytes,
@@ -183,8 +183,9 @@ test.afterAll(async () => {
 
 test('o ponto de partida: dois produtos chegam à página no ar (Reescrever a página, cartão, executor)', async () => {
   test.setTimeout(PIPELINE_BUDGET_MS + 240_000);
-  const pending = await productsForRewrite(PRODUCTS);
-  expect(pending, 'a fixture tem produtos pendentes que o Auditor aprova').toHaveLength(PRODUCTS);
+  // Rodando depois dos outros marcos, o dono tira a tag de exagero de mais alguns produtos pendentes na loja (e2e/stack/pending.ts).
+  const pending = await pendingProductsForRewrite(PRODUCTS);
+  expect(pending).toHaveLength(PRODUCTS);
   batch = pending.map((product) => ({ product, card: null, roundCard: null }));
 
   for (const { product } of batch) {

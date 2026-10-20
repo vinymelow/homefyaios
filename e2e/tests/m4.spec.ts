@@ -37,13 +37,11 @@ import {
   latestRun,
   ledgerHead,
   ledgerSince,
-  HYPE_TAG,
   ledgerTimes,
   limitValue,
   mirrorCounts,
   outboxDiagnostics,
   ownerMessages,
-  productsForRewrite,
   releaseDeferredCards,
   voiceCalls,
 } from '../stack/db';
@@ -58,7 +56,8 @@ import {
   type SentWhatsapp,
 } from '../stack/fake-evolution';
 import { fakeCalls, modelCalls } from '../stack/fake-ultravox';
-import { editAsOwner, numericIdOf, storeProduct, storeWrites } from '../stack/fake-shopify';
+import { storeWrites } from '../stack/fake-shopify';
+import { pendingProductsForRewrite } from '../stack/pending';
 import {
   expectAccessible,
   firstLoadScriptBytes,
@@ -236,28 +235,9 @@ test.afterAll(async () => {
 });
 
 test('o lote: onze páginas pendentes entram no motor e os cartões abrem sozinhos enquanto o resto roda', async () => {
-  let pending = await productsForRewrite(BATCH);
-  if (pending.length < BATCH) {
-    // Os marcos anteriores (na mesma execução) já usaram as páginas pendentes que passam no Auditor. O dono tira a tag de exagero de
-    // mais alguns produtos pendentes no admin da loja, como a frase do G-74 manda; a loja avisa pelo webhook assinado e o espelho
-    // os mostra sem a tag.
-    const missing = BATCH - pending.length;
-    const donors = await productsForRewrite(missing, { hype: true });
-    expect(donors, 'produtos pendentes com a tag de exagero').toHaveLength(missing);
-    for (const donor of donors) {
-      const numericId = numericIdOf(donor.gid);
-      const live = await storeProduct(numericId);
-      await editAsOwner(numericId, { tags: live.tags.filter((tag) => tag !== HYPE_TAG) });
-    }
-    await expect
-      .poll(async () => (await productsForRewrite(BATCH)).length, {
-        timeout: 90_000,
-        intervals: [500],
-        message: 'o espelho não mostrou as tags corrigidas no admin da loja',
-      })
-      .toBe(BATCH);
-    pending = await productsForRewrite(BATCH);
-  }
+  // Os marcos anteriores (na mesma execução) já usaram as páginas pendentes que passam no Auditor: o dono tira a tag de exagero de mais
+  // algumas no admin da loja, como a frase do G-74 manda (e2e/stack/pending.ts).
+  const pending = await pendingProductsForRewrite(BATCH);
   expect(pending).toHaveLength(BATCH);
   batch = pending.map((product) => ({ productId: product.id, card: null }));
   for (const { productId } of batch) {
