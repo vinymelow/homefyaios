@@ -46,6 +46,8 @@ O registro completo (com origem, marco e mecanismo de cada regra) está em `docs
 
 TypeScript estrito; pnpm workspaces + Turborepo; zod 4 nos contratos; Vitest; testes de banco contra Postgres real (nunca mock de banco); identificadores em inglês, textos para o dono em português do Brasil; commits pequenos e descritivos; cada PR descreve o risco e o plano de reversão.
 
+**Comunicação com o dono (TDAH).** Todo texto para o dono — as respostas do agente de código, os briefings do Alfred, as mensagens de WhatsApp (X3) e a fala do Jarvis/voz — é **curto, objetivo e escaneável**: o essencial primeiro, poucos marcadores, sem rodeios nem parágrafos longos. Pedido do dono em 20/10/2026; vale também para os formatos dos agentes (briefing, voz, canais).
+
 ## Definição de pronto
 
 Testes passam (unitário, integração, contrato e e2e do marco); migrações reversíveis; evento no Ledger para cada ação nova; contratos alterados têm nova versão e teste; `pnpm check:rules` verde; documentação atualizada; critério de aceitação do marco demonstrado.
