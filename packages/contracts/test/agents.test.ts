@@ -24,6 +24,9 @@ const FACT_A = '0197a5c0-0000-7000-8000-00000000000a';
 const FACT_B = '0197a5c0-0000-7000-8000-00000000000b';
 
 const intel = {
+  source_mode: 'owner_submission',
+  source_urls: ['https://supplier.example/item/1'],
+  retrieved_at: '2026-10-20T12:00:00.000Z',
   product: {
     title_working: 'Collapsible Silicone Colander',
     category: 'kitchen',
@@ -48,6 +51,7 @@ const intel = {
   score: { demand: { points: 14, max: 20, evidence: 'busca estável' } },
   total: 72,
   decision: 'TEST',
+  missing_data: [],
   open_questions: [],
 };
 
@@ -175,6 +179,29 @@ describe('formato estrito (INV-005)', () => {
     };
     expect(IntelBrief.safeParse(stopped).success).toBe(true);
     expect(IntelBrief.safeParse({ ...intel, landed_cost_cents: 6.2 }).success).toBe(false); // centavos são inteiros (INV-010)
+  });
+
+  it('IntelBrief v2 (M5a): source_mode, retrieved_at, NEEDS_DATA e missing_data', () => {
+    // source_mode fora do par e retrieved_at sem fuso são recusados.
+    expect(IntelBrief.safeParse({ ...intel, source_mode: 'random' }).success).toBe(false);
+    expect(IntelBrief.safeParse({ ...intel, retrieved_at: '2026-10-20' }).success).toBe(false);
+    // O modo descoberta e a decisão NEEDS_DATA com o que falta passam.
+    const needs = {
+      ...intel,
+      source_mode: 'proactive_discovery',
+      landed_cost_cents: null,
+      price_floor_cents: null,
+      decision: 'NEEDS_DATA',
+      missing_data: [
+        { field: 'unit_cost', reason: 'o fornecedor não publica', who: 'owner_decision_required' },
+      ],
+    };
+    expect(IntelBrief.safeParse(needs).success).toBe(true);
+    // `who` fora do par é recusado.
+    expect(
+      IntelBrief.safeParse({ ...needs, missing_data: [{ field: 'x', reason: 'y', who: 'nobody' }] })
+        .success,
+    ).toBe(false);
   });
 });
 

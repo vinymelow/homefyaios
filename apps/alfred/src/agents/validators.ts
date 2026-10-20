@@ -92,12 +92,28 @@ export function intelBriefProblems(brief: IntelBrief): string[] {
       if (landed === null) problems.push('KIT_ONLY exige o custo total');
       if (red) problems.push('KIT_ONLY não vale com bandeira vermelha de conformidade');
       break;
+    case 'NEEDS_DATA':
+      // D-07: o produto não é recusado, só espera um dado. O que falta tem de estar listado.
+      if (brief.missing_data.length === 0)
+        problems.push(
+          'NEEDS_DATA exige pelo menos um item em missing_data (o que falta para decidir)',
+        );
+      break;
     case 'ASK_OWNER':
     case 'REJECT':
       break;
   }
-  if (landed === null && brief.open_questions.length === 0) {
-    problems.push('sem custo total é preciso perguntar ao dono: preencha open_questions');
+  // D-07: um dado que só o dono dá (OWNER_DECISION_REQUIRED) obriga a decisão a ser NEEDS_DATA.
+  if (
+    brief.missing_data.some((m) => m.who === 'owner_decision_required') &&
+    brief.decision !== 'NEEDS_DATA'
+  ) {
+    problems.push('um dado owner_decision_required obriga a decisão a ser NEEDS_DATA');
+  }
+  if (landed === null && brief.open_questions.length === 0 && brief.missing_data.length === 0) {
+    problems.push(
+      'sem custo total é preciso perguntar ao dono: preencha open_questions ou missing_data',
+    );
   }
   return problems;
 }

@@ -5,7 +5,7 @@
 # O hash do conteúdo é gravado em cada execução: mudar este arquivo nunca altera uma execução em andamento.
 #
 # Ramos (`branches`): quem devolve um desfecho (a decisão do A1, o status do A3, o veredicto do A5) é obrigado a dizer o que fazer
-# em TODOS eles. Só TEST (A1) e OK (A3) seguem sozinhos; REJECT, ASK_OWNER, KIT_ONLY e THIN_FACTS param no terminal e pedem a
+# em TODOS eles. Só TEST (A1) e OK (A3) seguem sozinhos; REJECT, ASK_OWNER, KIT_ONLY, NEEDS_DATA e THIN_FACTS param no terminal e pedem a
 # decisão do dono: o padrão seguro é parar (INV-011), e nenhum dólar de IA é gasto em um produto que o analista recusou.
 id: PLB-SALES-001
 version: 1.1.0
@@ -23,6 +23,7 @@ steps:
       TEST: research
       KIT_ONLY: block
       ASK_OWNER: block
+      NEEDS_DATA: block
       REJECT: block
     on: { invalid_output: retry_once, budget_exceeded: block, error: retry }
   - key: research

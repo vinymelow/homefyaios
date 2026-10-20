@@ -20,7 +20,7 @@ const M5_STEPS = [
 
 const M5A_STEPS = [
   ['517', 'Conceito', 'ADR-044, a reconciliação e os nomes de contrato escritos antes do código.', 'done'],
-  ['518', 'Contrato', 'IntelBrief v2 (de onde veio, quando, o modo) e o estado NEEDS_DATA para o que falta dado.', 'todo'],
+  ['518', 'Contrato', 'IntelBrief v2 (de onde veio, quando, o modo) e o estado NEEDS_DATA para o que falta dado.', 'done'],
   ['519', 'Banco de dados', 'O estágio NEEDS_DATA, as tabelas de lote e de candidato, e a deduplicação.', 'todo'],
   ['520', 'WinningHunter falso', 'O conector só de leitura (buscas e créditos), falso de rede, com caso de injeção no teste.', 'todo'],
   ['521', 'A1 em dois modos', 'O link como hoje; o novo modo recebe candidatos, deduplica e marca o que falta dado.', 'todo'],

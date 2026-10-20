@@ -52,6 +52,9 @@ const SCORE = {
   compliance_risk: criterion(10, 10),
 };
 const brief = (over: Partial<IntelBrief> = {}): IntelBrief => ({
+  source_mode: 'owner_submission',
+  source_urls: ['https://x.example/a'],
+  retrieved_at: '2026-10-20T12:00:00.000Z',
   product: {
     title_working: 'Rack',
     category: 'home-organization',
@@ -67,6 +70,7 @@ const brief = (over: Partial<IntelBrief> = {}): IntelBrief => ({
   score: SCORE,
   total: 85,
   decision: 'TEST',
+  missing_data: [],
   open_questions: [],
   ...over,
 });
@@ -74,6 +78,37 @@ const brief = (over: Partial<IntelBrief> = {}): IntelBrief => ({
 describe('intelBriefProblems: a nota, o piso e a decisão seguem a régua', () => {
   it('um Intel Brief coerente não tem problema', () => {
     expect(intelBriefProblems(brief())).toEqual([]);
+  });
+
+  it('NEEDS_DATA e o marcador owner_decision_required (M5a, D-07)', () => {
+    const missing = [
+      {
+        field: 'unit_cost',
+        reason: 'o fornecedor não publica',
+        who: 'owner_decision_required' as const,
+      },
+    ];
+    // NEEDS_DATA com o que falta: coerente.
+    expect(
+      intelBriefProblems(
+        brief({
+          decision: 'NEEDS_DATA',
+          landed_cost_cents: null,
+          price_floor_cents: null,
+          score: {},
+          total: 0,
+          missing_data: missing,
+        }),
+      ),
+    ).toEqual([]);
+    // NEEDS_DATA sem nada em missing_data: erro.
+    expect(intelBriefProblems(brief({ decision: 'NEEDS_DATA', missing_data: [] }))).toContain(
+      'NEEDS_DATA exige pelo menos um item em missing_data (o que falta para decidir)',
+    );
+    // Um dado owner_decision_required com decisão diferente de NEEDS_DATA: erro.
+    expect(intelBriefProblems(brief({ decision: 'TEST', missing_data: missing }))).toContain(
+      'um dado owner_decision_required obriga a decisão a ser NEEDS_DATA',
+    );
   });
 
   it('pontos acima do máximo do critério, máximos que não somam 100 e total que não bate', () => {
@@ -151,7 +186,9 @@ describe('intelBriefProblems: a nota, o piso e a decisão seguem a régua', () =
           open_questions: [],
         }),
       ),
-    ).toContain('sem custo total é preciso perguntar ao dono: preencha open_questions');
+    ).toContain(
+      'sem custo total é preciso perguntar ao dono: preencha open_questions ou missing_data',
+    );
   });
 });
 
@@ -461,7 +498,13 @@ describe('rótulos de saída (ramificação do playbook)', () => {
   });
 
   it('cada agente com rótulos declara o campo, e cada roteiro existe', () => {
-    expect(AGENT_OUTPUTS.A1.labels).toEqual(['TEST', 'KIT_ONLY', 'ASK_OWNER', 'REJECT']);
+    expect(AGENT_OUTPUTS.A1.labels).toEqual([
+      'TEST',
+      'KIT_ONLY',
+      'ASK_OWNER',
+      'NEEDS_DATA',
+      'REJECT',
+    ]);
     expect(AGENT_OUTPUTS.A3.labels).toEqual(['OK', 'THIN_FACTS']);
     expect(AGENT_OUTPUTS.A5.labels).toEqual(['PASS', 'REWORK', 'BLOCK']);
     expect([AGENT_OUTPUTS.A2.labels, AGENT_OUTPUTS.A4.labels]).toEqual([[], []]);
@@ -558,7 +601,7 @@ describe('runtime: peças puras', () => {
       expect(schema.additionalProperties, agent).toBe(false); // o contrato é estrito
     }
     expect((jsonSchemaOf('A1').properties as Record<string, unknown>).decision).toMatchObject({
-      enum: ['TEST', 'KIT_ONLY', 'ASK_OWNER', 'REJECT'],
+      enum: ['TEST', 'KIT_ONLY', 'ASK_OWNER', 'NEEDS_DATA', 'REJECT'],
     });
   });
 

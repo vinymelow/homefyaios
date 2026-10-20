@@ -93,13 +93,18 @@ export const a1: FakeScript = async (ctx) => {
   const page = await call(ctx, 'fetch_page', { url: submission.sourceUrl });
 
   const base = {
+    // Este falso é do modo link (o modo descoberta chega no T-521): a fonte é a página que o dono mandou.
+    source_mode: 'owner_submission' as const,
+    source_urls: [clip(submission.sourceUrl, 2000)],
+    retrieved_at: ctx.now.toISOString(),
+    missing_data: [] as IntelBrief['missing_data'],
     product: {
       title_working: clip(submission.workingTitle ?? 'Produto sem nome', 200),
       category: 'uncategorized',
       source_url: clip(submission.sourceUrl, 2000),
       supplier: clip(submission.supplier, 120),
     },
-  };
+  } satisfies Partial<IntelBrief>;
 
   // Página ilegível: o A1 para e pergunta (não inventa fato).
   if (!page.ok) {
@@ -447,6 +452,7 @@ export const a1: FakeScript = async (ctx) => {
   }
 
   return {
+    ...base,
     product: { ...base.product, title_working: title, category },
     facts: facts.slice(0, 120),
     landed_cost_cents: landed,

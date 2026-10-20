@@ -85,7 +85,11 @@ const rejected = async (agent: Agent, script: FakeScript, message: RegExp): Prom
 
 describe('INV-005 · o esquema do contrato recusa o que não bate', () => {
   it('saída vazia: a mensagem diz onde faltou', async () => {
-    const r = await rejected('A1', async () => ({}), /A saída não bate com o contrato\. product: /);
+    const r = await rejected(
+      'A1',
+      async () => ({}),
+      /A saída não bate com o contrato\. source_mode: /,
+    );
     expect(r.artifactKinds).toEqual([]);
   });
 

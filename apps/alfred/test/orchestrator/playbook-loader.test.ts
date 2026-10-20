@@ -191,10 +191,10 @@ describe('playbook inválido impede o boot, com a lista de problemas (T-201)', (
     [
       'A1 sem dizer o que fazer com a decisão',
       mutate(
-        '    branches:\n      TEST: research\n      KIT_ONLY: block\n      ASK_OWNER: block\n      REJECT: block\n',
+        '    branches:\n      TEST: research\n      KIT_ONLY: block\n      ASK_OWNER: block\n      NEEDS_DATA: block\n      REJECT: block\n',
         '',
       ),
-      'o passo de A1 precisa dizer o que fazer em TEST, KIT_ONLY, ASK_OWNER, REJECT',
+      'o passo de A1 precisa dizer o que fazer em TEST, KIT_ONLY, ASK_OWNER, NEEDS_DATA, REJECT',
     ],
     [
       'A3 sem dizer o que fazer com o status',
@@ -206,7 +206,7 @@ describe('playbook inválido impede o boot, com a lista de problemas (T-201)', (
     [
       'rótulo que o agente não devolve',
       mutate('      TEST: research\n', '      TEST: research\n      PASS: research\n'),
-      'A1 não devolve "PASS" (devolve: TEST, KIT_ONLY, ASK_OWNER, REJECT)',
+      'A1 não devolve "PASS" (devolve: TEST, KIT_ONLY, ASK_OWNER, NEEDS_DATA, REJECT)',
     ],
     [
       'ramos num agente que não devolve desfecho',
