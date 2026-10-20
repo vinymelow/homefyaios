@@ -102,6 +102,8 @@ function testsAll() {
     };
     // O teto que a regra aplica ao teste (o do plano só aperta); a escala não tem teto de teste.
     plan.capCents = phase === 'scale' ? null : R.testBudgetCap(plan, P);
+    // O alvo de CPA que a regra aceita: o do plano só aperta (um alvo acima do que a regra permite não vale).
+    if (Number.isInteger(plan.beCpaCents) && plan.beCpaCents > 0) plan.targetCpaCents = R.effectiveTarget(plan, P);
     let rows = [];
     if (demo) {
       rows = (t.rows || []).map((r) => ({ date: dayOffset(r.offset), spendCents: r.spendCents, purchases: r.purchases, metaPurchases: r.metaPurchases }));
@@ -120,9 +122,12 @@ function testsAll() {
   const today = todayStore();
   const baseCtx = { today, freeze: R.seasonAt(today, P.season).freeze, nowMs: nowMs() };
   // Teto diário da conta: a soma dos orçamentos diários dos OUTROS conjuntos no ar (reais com reais, exemplos com exemplos).
-  const dailyOf = (y) => (Number.isInteger(y.plan.dailyBudgetCents) ? y.plan.dailyBudgetCents : y.env.ok && Number.isInteger(y.env.dailyPerConceptCents) ? y.env.dailyPerConceptCents : 0);
+  // O orçamento diário de um teste sem o número registrado é o do envelope; o de um conjunto em escala sem o número é desconhecido, e
+  // um desconhecido no ar torna a soma desconhecida (o painel não finge que sabe: pede a conferência).
+  const dailyOf = (y) => (Number.isInteger(y.plan.dailyBudgetCents) && y.plan.dailyBudgetCents > 0 ? y.plan.dailyBudgetCents : y.phase !== 'scale' && y.env.ok && Number.isInteger(y.env.dailyPerConceptCents) ? y.env.dailyPerConceptCents : null);
   for (const x of out) {
-    const others = out.filter((y) => y !== x && y.demo === x.demo && y.status !== 'ended').reduce((sum, y) => sum + dailyOf(y), 0);
+    const budgets = out.filter((y) => y !== x && y.demo === x.demo && y.status !== 'ended').map(dailyOf);
+    const others = budgets.some((b) => b === null) ? undefined : budgets.reduce((sum, b) => sum + b, 0);
     const ctx = Object.assign({}, baseCtx, { accountDailyOthersCents: others });
     x.ctx = ctx;
     x.verdicts = {};

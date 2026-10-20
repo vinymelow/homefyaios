@@ -90,7 +90,7 @@ function testRow(t, selected) {
       h('div', { class: 'thumb', 'aria-hidden': 'true' }, icon(t.phase === 'scale' ? 'chart' : 'flask')),
       h('div', { class: 'row-copy' },
         h('div', { class: 'row-title' }, t.t.concept || t.id, verdictChip(v), t.demo ? demoChip() : null, t.status === 'ended' ? chip('Encerrado', 's-wait') : null),
-        h('div', { class: 'row-sub' }, (t.t.productName || '') + ' · ' + (Number.isInteger(f.spendCents) ? (f.windowed ? 'últimos ' + f.days + ' dias: ' : '') + usd(f.spendCents) + (cap ? ' de ' + usd(cap) : '') + ' · ' + f.purchases + ' compras' + (f.cpaCents ? ' · CPA ' + usd(f.cpaCents) : '') : 'sem leituras ainda')))),
+        h('div', { class: 'row-sub' }, (t.t.productName || '') + ' · ' + (Number.isInteger(f.spendCents) ? (f.windowed ? R.fmtLastDays(f.days) + ': ' : '') + usd(f.spendCents) + (cap ? ' de ' + usd(cap) : '') + ' · ' + f.purchases + ' compras' + (f.cpaCents ? ' · CPA ' + usd(f.cpaCents) : '') : 'sem leituras ainda')))),
     h('div', { class: 'row-meta' }, icon('chevron')));
 }
 
@@ -110,10 +110,12 @@ function resultsTable(t) {
       h('td', { class: 'n' }, String(cumPurch)),
       h('td', { class: 'n' }, cumPurch ? usd(R.roundDiv(cumSpend, cumPurch)) : '—'));
   });
-  return h('div', { class: 'table-wrap' }, h('table', { class: 'data-table compact' },
+  const f = (t.verdict && t.verdict.facts) || {};
+  const note = t.phase === 'scale' && f.windowed ? h('p', { class: 'dim', style: 'font-size:13px' }, 'A tabela mostra o histórico inteiro, com os acumulados desde o primeiro dia. O veredito lê só ' + R.fmtLastDays(f.days) + ' (' + R.fmtDay(f.firstDate) + ' a ' + R.fmtDay(f.lastDate) + ').') : null;
+  return h('div', null, h('div', { class: 'table-wrap' }, h('table', { class: 'data-table compact' },
     h('caption', { class: 'sr' }, 'Resultados por dia: gasto, compras da Shopify vindas da Meta, compras que a Meta conta e os acumulados'),
     h('thead', null, h('tr', null, ['Dia', 'Gasto', 'Shopify', 'Meta', 'Gasto acum.', 'Compras acum.', 'CPA acum.'].map((x, i) => h('th', { class: i ? 'n' : '' }, x)))),
-    h('tbody', null, body.length ? body : h('tr', null, h('td', { colspan: 7 }, 'Nenhum dia lançado ainda.')))));
+    h('tbody', null, body.length ? body : h('tr', null, h('td', { colspan: 7 }, 'Nenhum dia lançado ainda.'))))), note);
 }
 
 function dayForm(t) {
@@ -190,10 +192,10 @@ function testDetail(t) {
 
   if (plan.beCpaCents) {
     parts.push(sec('Gasto contra o CPA de equilíbrio', h('div', { class: 'bar-wrap' },
-      h('div', { class: 'bar-label' }, h('span', null, f.windowed ? 'Gasto nos últimos ' + f.days + ' dias ' : 'Gasto ', h('b', null, usd(f.spendCents || 0)), ' · ', h('b', null, R.fmtDec((f.spendBps || 0) / 10000, 2)), '× o equilíbrio'), h('span', null, plan.capCents ? 'Teto do teste ' + usd(plan.capCents) : 'Sem teto de teste (escala)')),
+      h('div', { class: 'bar-label' }, h('span', null, f.windowed ? 'Gasto ' + R.fmtLastDays(f.days) + ' ' : 'Gasto ', h('b', null, usd(f.spendCents || 0)), ' · ', h('b', null, R.fmtDec((f.spendBps || 0) / 10000, 2)), '× o equilíbrio'), h('span', null, plan.capCents ? 'Teto do teste ' + usd(plan.capCents) : 'Sem teto de teste (escala)')),
       spendBar(v, plan))));
     parts.push(sec('CPA contra o alvo e o equilíbrio', h('div', { class: 'bar-wrap' },
-      h('div', { class: 'bar-label' }, h('span', null, 'CPA ', h('b', null, f.cpaCents ? usd(f.cpaCents) : 'sem compras'), f.purchases ? ' em ' + f.purchases + ' compras' : '', f.windowed ? ' (últimos ' + f.days + ' dias)' : ''), h('span', null, 'Alvo ' + usd(plan.targetCpaCents) + ' · equilíbrio ' + usd(plan.beCpaCents))),
+      h('div', { class: 'bar-label' }, h('span', null, 'CPA ', h('b', null, f.cpaCents ? usd(f.cpaCents) : 'sem compras'), f.purchases ? ' em ' + f.purchases + ' compras' : '', f.windowed ? ' (' + R.fmtLastDays(f.days) + ')' : ''), h('span', null, 'Alvo ' + usd(plan.targetCpaCents) + ' · equilíbrio ' + usd(plan.beCpaCents))),
       cpaBar(v, plan))));
   }
 
@@ -333,9 +335,9 @@ function calcEnvelope() {
       { label: 'Margem por pedido', value: usd(e.cmCents), compare: R.fmtPct(e.cmPctBps / 100, 1) + ' do preço' },
       { label: 'CPA de equilíbrio', value: e.beCpaCents ? usd(e.beCpaCents) : '—' }, { label: 'ROAS de equilíbrio', value: e.beRoasX100 ? R.fmtDec(e.beRoasX100 / 100, 2) : '—' },
       { label: 'CPA alvo', value: e.targetCpaCents ? usd(e.targetCpaCents) : '—', compare: R.fmtBpsX(P.env.targetCpaRatioBps) + ' do equilíbrio' },
-      { label: 'Teto por conceito', value: e.maxTestBudgetCents ? usd(e.maxTestBudgetCents) : '—', compare: 'o menor entre ' + usd0(P.env.maxTestBudgetCapCents) + ' e 3× o equilíbrio' },
+      { label: 'Teto por conceito', value: e.maxTestBudgetCents ? usd(e.maxTestBudgetCents) : '—', compare: 'o menor entre ' + usd0(P.env.maxTestBudgetCapCents) + ' e ' + R.fmtBpsX(P.env.testBudgetBeMultipleBps) + ' o equilíbrio' },
       { label: 'Orçamento diário', value: e.dailyPerConceptCents ? usd0(e.dailyPerConceptCents) : '—', compare: 'em dólares inteiros, para baixo' },
-      { label: 'Piso de preço (3×)', value: usd(e.priceFloorCents), compare: 'final de preço .90' },
+      { label: 'Piso de preço (' + R.fmtBpsX(Math.round(P.env.priceFloorMultiple * 10000)) + ')', value: usd(e.priceFloorCents), compare: 'final de preço .' + String(P.env.priceEndingCents).padStart(2, '0') },
     ]));
     if (e.flags.length) kids.push(bullets(e.flags.map((x) => x.text), 'tight'));
     const cpa = cents('cpa');
@@ -424,7 +426,7 @@ function renderTestRules() {
     h('div', { class: 'panel-pad' }, bullets([
       'O CPA do corte é o acumulado ao fim de cada dia, não o do dia: com ' + pr.owner.kill.minPurchases + ' compras a leitura do dia é ruído. "' + pr.owner.kill.consecutiveDays + ' dias seguidos" são dias de calendário: um dia sem lançamento quebra a sequência (e o aviso de dia faltando aparece).',
       'No teste, o teto de ' + R.fmtBpsX(P.env.testBudgetBeMultipleBps) + ' o equilíbrio chega antes do corte por CPA: ' + pr.owner.kill.minPurchases + ' compras a mais de ' + R.fmtBpsX(pr.owner.kill.cpaBps) + ' custam mais de ' + R.fmtBpsX(pr.owner.kill.minPurchases * pr.owner.kill.cpaBps) + ' o equilíbrio. O corte por CPA protege o que já está em escala. O teto vem da regra, mesmo que o plano não o traga; o plano só pode apertá-lo. Se o gasto continuar depois da parada, o painel mostra quanto foi gasto a mais.',
-      'A leitura mínima exige as duas coisas, gasto de ' + R.fmtBpsX(P.test.minRead.spendBps) + ' o equilíbrio E ' + P.test.minRead.days + ' dias ("o que vier por último"). Só o corte rápido passa por cima.',
+      'A leitura mínima exige as duas coisas, gasto de ' + R.fmtBpsX(P.test.minRead.spendBps) + ' o equilíbrio E ' + P.test.minRead.days + ' dias ("o que vier por último"). Só os cortes passam por cima dela: o rápido e, no conjunto do handoff, o corte por CPA depois de gastar ' + R.fmtBpsX(pr.handoff.kill.afterSpendBps) + ' o equilíbrio. Vale também para subir o orçamento de um conjunto em escala.',
       'Os dias contam do primeiro ao último lançamento, em dias de calendário. Dia sem lançamento vira aviso: o gasto real pode ser maior.',
       'Na escala valem os últimos ' + P.test.windowDays + ' dias de calendário (a janela do teste), não a vida inteira do conjunto: 20 dias bons não escondem 5 dias sem compra. Parar (corte rápido e corte por CPA) vale sempre. O passo de ' + P.test.scaleStepPctMax + '% só sai com a janela inteira boa, sem dia faltando e sem passar do teto diário da conta (' + usd0(P.env.accountDailyCapCents) + ', somando os outros conjuntos no ar).',
       'O que o painel não sabe, ele trava: sem o dia de hoje da loja, com leitura de um dia que ainda não chegou, com linha fora do formato (ela é contada e avisada, nunca descartada em silêncio) ou dentro do congelamento do calendário, não há graduação nem escala. As regras de parada seguem valendo.',

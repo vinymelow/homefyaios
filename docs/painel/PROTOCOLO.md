@@ -99,8 +99,9 @@ além de `expiresAt`. Os cartões de projeto (`D-xx`) adiam sem limite, porque n
 
 1. O agente monta o cartão (`set cards/G3-0007`) com prazo e custo no pior caso, e escreve uma linha em `activity` (`kind: "agent"`).
 2. O dono abre **Aprovações**, lê, e decide (ou ajusta, ou adia).
-3. O dono avisa na conversa. O agente lista `decisions`, confere que `decisions/<id>.version` é a versão atual e, se ele pediu ajuste ou rejeitou, responde em
-   `replies/<id>` (a resposta devolve o cartão à fila dele).
+3. O dono avisa na conversa. O agente lista `decisions`, confere que `decisions/<id>.version` é a versão atual **e que `decidedAt` é anterior ou igual a
+   `expiresAt` do cartão** (uma aprovação depois do prazo não vale, INV-002; `decidedAt` vem do relógio do navegador do dono, e o `updatedAt` do documento é a hora
+   do servidor, que tira a dúvida) e, se ele pediu ajuste ou rejeitou, responde em `replies/<id>` (a resposta devolve o cartão à fila dele).
 4. Se aprovou: **o dono executa** na loja ou no Gerenciador de Anúncios (anúncios novos nascem pausados, INV-006) e diz "apliquei".
 5. O agente grava `appliedAt` e `appliedNote` no cartão (a decisão trava) e o resultado em `activity`.
 6. Se a proposta mudar antes disso, o agente sobe `version`: a aprovação anterior cai (`invalidated`).
@@ -113,7 +114,10 @@ decision (TEST|KIT_ONLY|ASK_OWNER|REJECT), updatedAt }`. Com um cartão aberto, 
 **`tests/<id>`**: `{ concept, productName, adSet, phase (test|scale), envelope: { priceCents, landedCents, feeBps, returnsBps, feeFixedCents?,
 shipSubsidyCents?, aovCents? } (ou, sem envelope completo, beCpaCents/targetCpaCents/maxTestBudgetCents), atcBelowMedian (true|false|ausente), dailyBudgetCents,
 lastBudgetChangeAt, status (running|ended), endedAt, endReason }`. O envelope é recalculado pela página (`HomefyRules.envelope`); os `*CpaCents` e o teto só valem
-quando o envelope não está completo.
+quando o envelope não está completo, e **só apertam**: o CPA alvo nunca passa de 0,7× o equilíbrio e o teto do teste nunca passa do menor entre o `limits.yaml` e
+3× o equilíbrio. Num campo opcional do envelope (`feeFixedCents`, `shipSubsidyCents`, `aovCents`), ausente vale o padrão, mas `null`, negativo ou quebrado **invalida o
+envelope** (nada de zero em silêncio). Num conjunto em **escala**, `dailyBudgetCents` é obrigatório para subir: sem ele o painel segura o passo, porque não dá para
+conferir o teto diário da conta; e `lastBudgetChangeAt` é a hora da última mudança de orçamento (sem ela, o painel manda confirmar as 48 h no Gerenciador).
 
 **`testdays/<testId>_<dia>`**: `{ testId, date, spendCents, purchases, metaPurchases? }`. `purchases` são as compras **da Shopify**; as da Meta
 vão em `metaPurchases` para a divergência (limite de 25%). Gasto e compras são inteiros não negativos e `date` é um dia real: uma linha fora disso **não é

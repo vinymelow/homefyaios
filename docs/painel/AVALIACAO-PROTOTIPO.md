@@ -112,27 +112,27 @@ de uma memória que não existe. Quando houver fonte, ela entra como atalhos.
 - Com o teto de 3× o CPA de equilíbrio por conceito, a regra "corte por CPA acima de 1,3× em três fechamentos" só dispara na escala; no teste,
   o teto do conceito vem antes. O painel mostra isso em vez de esconder (aba Testes).
 - Os números do Kling e do Veo (durações e preços) seguem `verified: false` até alguém ler a documentação deles (P3).
-- O painel foi testado num Chromium com um banco de mentira no lugar do `window.claude` (33 testes) e as regras por 47 testes de unidade e 3
+- O painel foi testado num Chromium com um banco de mentira no lugar do `window.claude` (34 testes) e as regras por 53 testes de unidade e 3
   de contraste (os dois últimos grupos rodam na CI: `pnpm test:painel`). O que só existe no visualizador real do Claude foi conferido na publicação, e o que não pôde ser conferido está dito no
   relatório.
 
 ### 7.1 A revisão independente das regras (20/10)
 
 Um revisor que não escreveu o código leu `src/rules.js` contra as skills e o `limits.yaml` e achou 17 falhas. Todas foram reproduzidas antes de
-corrigir; cada uma ganhou um teste que **quebra sem a correção** (conferido rodando os 47 testes contra o arquivo antigo: 21 falham). O princípio
+corrigir; cada uma ganhou um teste que **quebra sem a correção** (conferido rodando os testes contra o arquivo antigo: os novos falham). O princípio
 que organiza o que mudou: **o que o painel não sabe, ele trava** (INV-011), e **o que a fonte escreve com número, o código lê de um parâmetro**.
 
 | # | O que estava errado | O que vale agora |
 | --- | --- | --- |
-| 1 | A escala somava a vida inteira do conjunto: 20 dias bons escondiam 5 dias sem compra, e não havia corte rápido nem corte por CPA | Vale a janela (`test_window_days`, 5 dias de calendário); parar vale sempre na janela; o passo só sai com a janela inteira boa e com a leitura mínima (gasto ≥ 1× o equilíbrio e 3 dias) |
+| 1 | A escala somava a vida inteira do conjunto: 20 dias bons escondiam 5 dias sem compra; faltava o corte rápido e o corte por CPA olhava a vida inteira | Vale a janela (`test_window_days`, 5 dias de calendário); parar vale sempre na janela; o passo só sai com a janela inteira boa e com a leitura mínima (gasto ≥ 1× o equilíbrio e 3 dias) |
 | 2 | Plano sem teto de teste (ou com um mais folgado que a regra) deixava o teste gastar sem limite | O teto é o menor entre o do `limits.yaml` e 3× o equilíbrio; o plano só pode apertar |
-| 3 | O passo de +20% podia passar do teto diário da conta | Bloqueia sozinho e somado aos outros conjuntos no ar (`daily_account_cap_cents`) |
+| 3 | O passo de +20% podia passar do teto diário da conta | Bloqueia sozinho e somado aos outros conjuntos registrados (`daily_account_cap_cents`); sem o orçamento diário do conjunto, o passo não sai |
 | 4 | A divergência comparava o número arredondado: 25,2% "passava" por 25 | Conta inteira; o `pct` mostra uma casa decimal |
 | 5 | Uma aprovação gravada depois do prazo valia | Decisão depois de `expiresAt` é `expired` (INV-002) |
 | 6 | "Saudável" não olhava o CPA, ou o aceitava acima do alvo | Saudável pede CPA ≤ alvo (ou a faixa da base); sem CPA, "dados insuficientes"; CPA alto vira "sinais mistos" e vai ao funil |
 | 7 | −20% e +15% exatos erravam por ruído de ponto flutuante; "mais de 40%" contava 40% | Comparação numa grade de 1e-9; "mais de 40%" é estrito, "20% ou mais" inclui os 20% |
 | 8 | `"0,005"` virava US$ 5,00, `"00,500"` US$ 500; espaço no meio passava; negativo não dava para digitar | Zero à esquerda, milhar fora do lugar e espaço no meio viram erro; a contribuição aceita o sinal − |
-| 9 | Sem o dia de hoje, sem relógio ou sem `freeze`, o veredito liberava | Tudo isso trava; o congelamento vem do calendário e um "não está congelado" de quem chama não o vence |
+| 9 | Sem o dia de hoje, sem relógio ou sem `freeze`, o veredito liberava | Tudo isso trava (o relógio só pesa nas 48 h quando há mudança de orçamento registrada); o congelamento vem do calendário e um "não está congelado" de quem chama não o vence |
 | 10 | Custo posto zero era aceito; campo opcional quebrado virava zero | Zero é dado faltando; opcional digitado e quebrado diz que falta; taxa e devolução em 0% avisam |
 | 11 | Linha fora do formato sumia do cálculo sem aviso | É contada, avisada e trava graduação e escala |
 | 12 | "Pressão do leilão" ignorava a frequência; idade do anúncio desconhecida passava | Pede frequência normal (skill); sem a idade não separa aprendizado de fadiga |
@@ -144,6 +144,34 @@ que organiza o que mudou: **o que o painel não sabe, ele trava** (INV-011), e *
 
 O que a revisão **não** muda: a autoridade continua sendo o E1/E2 do M6 e a tabela de limites do Alfred (G-115). O painel é conferência, e
 agora uma conferência que erra para o lado de parar.
+
+### 7.2 A segunda revisão independente (20/10)
+
+Outro revisor, sem ver o primeiro, leu o código já corrigido e o comparou com as skills. Confirmei cada achado rodando o código antes de mexer.
+Os que valeram:
+
+| O que ainda estava errado | O que vale agora |
+| --- | --- |
+| O passo de escala saía sem o orçamento diário do conjunto, sem conferir o teto da conta; e a soma contava um conjunto sem número como se fosse o orçamento do teste | Sem o orçamento do conjunto, o passo não sai ("ausência de dado nunca é sinal para escalar", handoff §8.2); a soma dos outros vira "desconhecida" se algum conjunto no ar não tem orçamento |
+| Depois de o corte rápido, o teto ou o fim da janela terem disparado, um dia bom graduava o teste (a parada só era anotada) | Parar é parar: a parada que já disparou, ou a janela que já acabou, continua sendo o veredito; os números são os de hoje ("só as regras de parada encerram um teste", ads-experiment-design) |
+| O modo sombra contava aprovação vencida, de versão antiga e adiamento | Só conta a decisão que vale: aprovada, ajustada ou rejeitada, no prazo e na versão atual |
+| O CPA alvo do plano era aceito de qualquer tamanho: um alvo acima do equilíbrio desligava o portão do dinheiro | O plano só aperta o alvo (nunca passa de 0,7× o equilíbrio); sem alvo vale o da regra |
+| "Saudável" com CPA zero; teto da faixa da base com meio centavo de folga | CPA ≤ 0 é dado que faltou; a faixa arredonda para baixo |
+| Contagens aceitavam `1234.567` (como 1.234.567); ticket médio quebrado virava o preço; um nome como `toString` passava por conjunto de regras | Milhar só no lugar certo; ticket médio quebrado invalida o envelope; só nomes próprios do conjunto de regras valem |
+| A divergência mostrava "25%" e dizia "acima do limite de 25%" (25,04% arredondado) | O número mostrado nunca contradiz o veredito (sobe para a décima de cima quando passou, desce quando não) |
+| Textos: "nos últimos 1 dias"; "3×" e ".90" soltos na calculadora; o modo de leitura mínima só dizia que o corte rápido passava por cima | Singular certo; os dois números vêm dos parâmetros; a nota diz que o corte por CPA do handoff também passa por cima, e que a leitura mínima vale para subir |
+
+Coisas que o revisor levantou e que **ficam como estão, ditas aqui**:
+
+- **A média da janela esconde um dia que desabou.** Quatro dias bons e um último dia com gasto alto e nenhuma compra ainda podem dar o passo de +20%
+  (a média dos 5 dias fica boa). "Janela inteira boa" quer dizer a média. Um corte "nenhum dia da janela pode ser ruim" seria uma regra nova que
+  nenhuma skill escreve; fica como pergunta para o dono, dentro da D-18.
+- **Sem a data da última mudança de orçamento o passo sai com um aviso** ("confirme no Gerenciador que não mudou nas últimas 48 h"), porque um conjunto
+  que nunca mudou também não tem data. Se o dono preferir exigir a data, é a mesma D-18.
+- **`decidedAt` vem do relógio do navegador do dono.** A regra do prazo é tão boa quanto esse relógio; o `updatedAt` do documento (hora do servidor) serve
+  de conferência para quem age sobre a aprovação (PROTOCOLO, passo 3).
+- O "teste de estresse de 160 mil vereditos" do commit anterior não cobria os dois furos mais sérios desta segunda revisão (a parada tardia e o
+  orçamento desconhecido). Ele continua fora do repositório; o que vale como prova são os testes versionados.
 
 ## 8. Decisões que isto abriu
 

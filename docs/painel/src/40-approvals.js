@@ -24,7 +24,9 @@ const AFTER = {
 function shadowFor(cards) {
   const items = [];
   for (const c of cards) {
-    if (c.kind !== 'gate' || c.demo || !c.rec || !c.decision || c.decision.status === 'pending') continue;
+    // Só conta a decisão que VALE: aprovada, ajustada ou rejeitada, dentro do prazo e na versão atual. Adiar não é decidir, e a decisão
+    // fora do prazo (vencido) ou de uma versão que já mudou (invalidado) não mede concordância com a recomendação de hoje.
+    if (c.kind !== 'gate' || c.demo || !c.rec || !c.decision || !['approved', 'adjust', 'rejected'].includes(c.decision.status) || c.state === 'expired' || c.state === 'invalidated') continue;
     items.push({ status: c.decision.status, rec: c.rec, day: R.dayInZone(c.decision.decidedMs || nowMs(), STORE_TZ) });
   }
   return R.shadowStats(items, todayStore(), P);

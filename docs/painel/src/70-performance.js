@@ -99,10 +99,12 @@ function calcFatigue() {
     if (nulls.length || mc('bm') === null || mc('wm') === null) { swap(out, h('p', { class: 'help err' }, 'Preencha hook, hold, CTR e CPM da base e da janela com números (por exemplo 31 ou 1,6).')); return; }
     const season = R.seasonAt(todayStore(), P.season);
     const peakBps = R.peakMultiplierBps(P.season);
-    const peak = q('cf-xs').value === 'sim' || (q('cf-xs').value === 'auto' && season.cpmMultiplierBps > 10000);
+    // "Automático" usa o multiplicador de HOJE no calendário; "Sim" usa o maior do calendário; "Não" é 1×.
+    const mulBps = q('cf-xs').value === 'sim' ? peakBps : q('cf-xs').value === 'auto' ? season.cpmMultiplierBps : 10000;
+    const peak = mulBps > 10000;
     const base = { hook: pc('bh'), hold: pc('bd'), ctr: pc('bc'), cpmCents: mc('bm'), cpaCents: mc('ba'), targetCpaCents: mc('bt') };
     const win = { hook: pc('wh'), hold: pc('wd'), ctr: pc('wc'), cpmCents: mc('wm'), cpaCents: mc('wa'), impressions: R.toInt(q('cf-wi').value), freq7d: pc('wf') };
-    const ctx = { daysLive: pc('xl'), daysOfPattern: pc('xp'), audience: q('cf-xa').value, inLearning: q('cf-xi').value === 'sim', cpmMultiplierBps: peak ? peakBps : 10000, freeze: season.freeze };
+    const ctx = { daysLive: pc('xl'), daysOfPattern: pc('xp'), audience: q('cf-xa').value, inLearning: q('cf-xi').value === 'sim', cpmMultiplierBps: mulBps, freeze: season.freeze };
     const r = R.classifyFatigue(base, win, ctx, P);
     const label = { HEALTHY: 'Saudável', HOOK_FATIGUE: 'Fadiga de gancho', CONCEPT_FATIGUE: 'Fadiga de conceito', CREATIVE_FATIGUE: 'Fadiga de criativo (CTR)', AUDIENCE_FATIGUE: 'Fadiga de público', AUCTION_PRESSURE: 'Pressão do leilão', WARM_SATURATION: 'Saturação do público quente', LEARNING: 'Aprendendo', NOT_ENOUGH_DATA: 'Dados insuficientes', UNCLASSIFIED: 'Sinais mistos' }[r.state];
     const d = r.evidence.deltas || {};
@@ -113,7 +115,7 @@ function calcFatigue() {
         h('h4', null, r.action), r.notes.map((n) => h('p', { class: 'meta' }, n))),
       d.hook !== undefined ? h('div', { class: 'table-wrap' }, h('table', { class: 'data-table' }, h('thead', null, h('tr', null, ['Sinal', 'Base', 'Janela', 'Variação'].map((x, i) => h('th', { class: i ? 'n' : '' }, x)))),
         h('tbody', null,
-          [['Hook rate', base.hook + '%', win.hook + '%', d.hook], ['Hold rate', base.hold + '%', win.hold + '%', d.hold], ['CTR do link', R.fmtDec(base.ctr, 2) + '%', R.fmtDec(win.ctr, 2) + '%', d.ctr], ['CPM' + (peak ? ' (base × ' + R.fmtDec(peakBps / 10000, 1) + ')' : ''), usd(base.cpmCents), usd(win.cpmCents), d.cpm], ['CPA', base.cpaCents ? usd(base.cpaCents) : '—', win.cpaCents ? usd(win.cpaCents) : '—', d.cpa]].map((row) => h('tr', null, h('td', null, row[0]), h('td', { class: 'n' }, row[1]), h('td', { class: 'n' }, row[2]), h('td', { class: 'n' }, dl(row[3]))))))) : null,
+          [['Hook rate', base.hook + '%', win.hook + '%', d.hook], ['Hold rate', base.hold + '%', win.hold + '%', d.hold], ['CTR do link', R.fmtDec(base.ctr, 2) + '%', R.fmtDec(win.ctr, 2) + '%', d.ctr], ['CPM' + (peak ? ' (base × ' + R.fmtDec(mulBps / 10000, 1) + ')' : ''), usd(base.cpmCents), usd(win.cpmCents), d.cpm], ['CPA', base.cpaCents ? usd(base.cpaCents) : '—', win.cpaCents ? usd(win.cpaCents) : '—', d.cpa]].map((row) => h('tr', null, h('td', null, row[0]), h('td', { class: 'n' }, row[1]), h('td', { class: 'n' }, row[2]), h('td', { class: 'n' }, dl(row[3]))))))) : null,
       h('p', { class: 'dim', style: 'font-size:13px' }, 'Limites (limits.yaml): queda de ' + P.fatigue.hookDropPct + '% no gancho, ' + P.fatigue.holdDropPct + '% no hold, ' + P.fatigue.ctrDropPct + '% no CTR; frequência de 7 dias acima de ' + R.fmtDec(P.fatigue.coldFreqMax, 1) + ' no frio e ' + R.fmtDec(P.fatigue.warmFreqMax, 0) + ' no quente; ao menos ' + R.fmtInt(P.fatigue.minImpressions) + ' impressões.'));
   };
   form.addEventListener('input', calc);

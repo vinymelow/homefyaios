@@ -294,6 +294,27 @@ test('um cartão real de operação: campo obrigatório, prazo, versão invalida
   await ctx.close();
 });
 
+test('modo sombra: só conta a decisão que vale (no prazo, na versão atual e decidida), não a vencida, a invalidada nem o adiamento', async () => {
+  const seed = {
+    ...OWNER_DECISIONS,
+    'cards/s1': realCard({ title: 'Aprovado no prazo', expiresAt: '2026-10-25T10:00:00Z' }),
+    'decisions/s1': { status: 'approved', version: 1, note: '', title: 'x', decidedAt: '2026-10-19T12:00:00Z' },
+    'cards/s2': realCard({ title: 'Aprovado fora do prazo', expiresAt: '2026-10-19T10:00:00Z' }),
+    'decisions/s2': { status: 'approved', version: 1, note: '', title: 'x', decidedAt: '2026-10-19T12:00:00Z' },
+    'cards/s3': realCard({ title: 'Versão mudou', version: 2, expiresAt: '2026-10-25T10:00:00Z' }),
+    'decisions/s3': { status: 'approved', version: 1, note: '', title: 'x', decidedAt: '2026-10-19T12:00:00Z' },
+    'cards/s4': realCard({ title: 'Adiado', expiresAt: '2026-10-25T10:00:00Z' }),
+    'decisions/s4': { status: 'deferred', version: 1, note: '', title: 'x', decidedAt: '2026-10-19T12:00:00Z', deferUntil: '2026-10-22T12:00:00Z', deferCount: 1 },
+    'products/p1': { name: 'Produto real', stage: 1, state: 'working', updatedAt: '2026-10-19T09:00:00Z' },
+  };
+  const { ctx, page } = await open({ seed });
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  const txt = (await page.locator('#view-aprovacoes').textContent()).replace(/\s+/g, ' ');
+  assert.match(txt, /Concordância\s*100%\s*1 decisões de operação/, 'só a aprovada no prazo e na versão atual conta; vencida, invalidada e adiada não');
+  await ctx.close();
+});
+
 test('cartão aplicado fica travado: a decisão não muda mais aqui', async () => {
   const seed = { ...OWNER_DECISIONS, 'cards/c9': realCard({ title: 'Página publicada', gate: 3, appliedAt: '2026-10-19T14:00:00Z', appliedNote: 'Publicada pelo X1.' }), 'decisions/c9': { status: 'approved', version: 1, note: '', title: 'x', decidedAt: '2026-10-19T12:00:00Z' } };
   const { ctx, page } = await open({ seed });
@@ -415,6 +436,8 @@ test('testes: cada plano de exemplo é julgado pela regra certa e o conjunto de 
   await expectText('FSR_C02', /Pausar agora: gastou US\$ 27,65 sem nenhuma compra/);
   await expectText('FSR_C03', /Passou no critério de sucesso.*rastreamento diverge/);
   await expectText('FSR_C01_h2_v1', /Pode subir o orçamento diário de US\$ 20,00 para US\$ 24,00/);
+  // O teto diário da conta soma só os conjuntos registrados aqui, e diz que as campanhas de fora não entram.
+  assert.match((await page.locator('#te-detail .verdict').textContent()).replace(/\s+/g, ' '), /Soma dos conjuntos registrados aqui depois do passo: US\$ \d+,\d\d de US\$ 500,00 \(teto diário da conta\)\. Campanhas fora do painel não entram na conta/);
   await tap(pick(page, 'FSR_C01 · Antes e depois'));
   await tap(page.locator('.seg button', { hasText: 'Handoff' }));
   assert.match(await page.locator('#te-detail .verdict').textContent(), /Teste em andamento, sem gatilho/);
@@ -443,7 +466,11 @@ test('testes: lançar o dia valida os campos e, num exemplo, só muda a memória
   await settle(page, 200);
   assert.equal((await writes(page)).length, 0);
   assert.match(await page.locator('#te-detail table').textContent(), /US\$ 3,00/);
-  assert.doesNotMatch(await page.locator('#te-detail .verdict').textContent(), /Pausar agora: gastou US\$ 27,65 sem nenhuma compra/);
+  // Parar é parar: uma compra DEPOIS de a regra de corte rápido ter disparado não desfaz a pausa; o painel diz quando disparou e quanto se gastou depois.
+  const v = await page.locator('#te-detail .verdict').textContent();
+  assert.match(v, /Pausar agora/);
+  assert.match(v, /isso já valia em \d\d\/\d\d\/\d{4}/);
+  assert.match(v, /Depois disso foram gastos mais US\$ 3,00/);
   await ctx.close();
 });
 
@@ -545,7 +572,7 @@ test('testes: a escala mostra a janela, o teto sai da regra e a calculadora não
   const bars = (await page.locator('#te-detail .bar-label').allTextContents()).map((x) => x.replace(/\s+/g, ' '));
   assert.match(bars[0], /Gasto nos últimos \d+ dias/);
   assert.match(bars[0], /Sem teto de teste \(escala\)/);
-  assert.match(bars[1], /\(últimos \d+ dias\)/);
+  assert.match(bars[1], /\(nos últimos \d+ dias\)/);
   assert.match(await pick(page, 'FSR_C01_h2_v1').textContent(), /últimos \d+ dias: US\$/, 'a lista também diz que o total é da janela');
   // Teste: o teto mostrado é o da regra (o menor entre US$ 75 e 3× o equilíbrio).
   await tap(pick(page, 'FSR_C01 · Antes e depois'));
