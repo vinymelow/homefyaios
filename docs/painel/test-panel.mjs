@@ -2,7 +2,8 @@
 // Rodar: python3 docs/painel/build_page.py && node --test docs/painel/test-panel.mjs   (precisa do Chromium do Playwright)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { launch, openPanel, EARLY_DECISIONS, OWNER_DECISIONS, shots, NOW } from './harness.mjs';
+import { readFileSync } from 'node:fs';
+import { launch, openPanel, EARLY_DECISIONS, OWNER_DECISIONS, OWNER_REPLIES, shots, NOW } from './harness.mjs';
 
 const OUT = process.env.PAINEL_SHOTS || '/tmp/painel-shots';
 shots(OUT);
@@ -16,9 +17,11 @@ after(async () => {
   assert.deepEqual(errors, [], 'erros no console: ' + errors.join(' | '));
 });
 
-// Os testes de fluxo partem do começo (nove respondidas, D-04 a primeira pendente); os das respostas de verdade usam as 17.
+// Os testes de fluxo partem do começo (nove respondidas, D-04 a primeira pendente); os das respostas de verdade usam as 19 (com as respostas do agente em D-17 e D-18).
+const N_CARDS = JSON.parse(readFileSync(new URL('./decisions.json', import.meta.url), 'utf8')).length;
+const N_EARLY = Object.keys(EARLY_DECISIONS).length;
 const open = (opts) => openPanel(browser, { errors, seed: EARLY_DECISIONS, ...opts });
-const openAnswered = (opts) => openPanel(browser, { errors, seed: OWNER_DECISIONS, ...opts });
+const openAnswered = (opts) => openPanel(browser, { errors, seed: { ...OWNER_DECISIONS, ...OWNER_REPLIES }, ...opts });
 const writes = (page) => page.evaluate(() => window.__writes);
 const go = async (page, view) => {
   await page.evaluate((v) => { location.hash = v; }, view);
@@ -85,32 +88,100 @@ test('o link com #token abre a tela certa', async () => {
   await ctx.close();
 });
 
-test('as 19 decisões do projeto: 17 já respondidas (as respostas de verdade do dono), só D-18 e D-19 pendentes', async () => {
+test('as 24 decisões do projeto: 19 já respondidas (as respostas de verdade do dono), D-17 e D-18 voltaram com resposta do agente e D-20 a D-24 são novas', async () => {
   const { ctx, page } = await openAnswered();
   await demoOff(page);
   await go(page, 'aprovacoes');
-  assert.equal((await page.locator('#nav-op-list .nav-count').textContent()).trim(), '2');
+  // pendentes: D-17 e D-18 (o agente respondeu depois da nota do dono) e as cinco novas
+  assert.equal((await page.locator('#nav-op-list .nav-count').textContent()).trim(), '7');
   const chips = await page.locator('.filters').first().locator('.filter').allTextContents();
-  assert.ok(chips[0].startsWith('Pendentes') && chips[0].includes('2'), chips[0]);
-  assert.ok(chips.some((c) => c.startsWith('Decididos') && c.includes('12')), 'dez aprovadas e duas rejeitadas: ' + chips.join(' | '));
-  assert.ok(chips.some((c) => c.startsWith('Devolvidos') && c.includes('5')), 'D-01, D-04, D-07, D-12 e D-17: ' + chips.join(' | '));
-  // o primeiro cartão pendente é o D-18 (os que o dono já decidiu não aparecem em "Pendentes")
-  assert.match(await page.locator('#ap-detail .row-title').textContent(), /Regras de corte e de escala/);
+  assert.ok(chips[0].startsWith('Pendentes') && chips[0].includes('7'), chips[0]);
+  assert.ok(chips.some((c) => c.startsWith('Decididos') && c.includes('17')), 'dezesseis aprovadas e uma rejeitada: ' + chips.join(' | '));
+  assert.ok(chips.some((c) => c.startsWith('Devolvidos') && c.includes('0')), 'as duas devolvidas já têm resposta do agente: ' + chips.join(' | '));
+  // o primeiro cartão pendente é o D-17 (os que o dono já decidiu não aparecem em "Pendentes")
+  assert.match(await page.locator('#ap-detail .row-title').textContent(), /Decisões antigas/);
+  assert.match(await page.locator('#dz-D-17').textContent(), /Devolvida com ajuste/);
+  assert.match(await page.locator('#ap-detail').textContent(), /O nosso objetivo com o sistema ser proativo/);
   await tap(page.locator('.filters').first().locator('.filter', { hasText: 'Decididos' }));
-  assert.equal((await page.locator('.list .row-title').allTextContents()).length, 12);
-  // D-06 e D-14, que o dono rejeitou, mostram a rejeição
-  await tap(pick(page, 'Fonte de TikTok'));
-  assert.match(await page.locator('#dz-D-06').textContent(), /Rejeitada/);
+  assert.equal((await page.locator('.list .row-title').allTextContents()).length, 17);
+  // D-14, que o dono rejeitou, mostra a rejeição; D-06 foi aprovada na segunda rodada
   await tap(pick(page, 'Pipeline separado de tema'));
   assert.match(await page.locator('#dz-D-14').textContent(), /Rejeitada/);
+  await tap(pick(page, 'Fonte de TikTok'));
+  assert.match(await page.locator('#dz-D-06').textContent(), /Aprovada/);
   // D-10 foi aprovada com uma nota: a nota aparece na decisão
   await tap(pick(page, 'As cinco portas'));
   assert.match(await page.locator('#dz-D-10').textContent(), /etapa de research de competidores/);
-  // D-01, D-04, D-07 e D-17 voltaram com "não entendi"; D-12 com a nota sobre o horário
-  await tap(page.locator('.filters').first().locator('.filter', { hasText: 'Devolvidos' }));
-  assert.match(await page.locator('#dz-D-01').textContent(), /explique como se fosse para uma crianca de 5 anos/);
-  await tap(pick(page, 'Horário silencioso'));
-  assert.match(await page.locator('#dz-D-12').textContent(), /tempo livre para tomar acoes depois das 18/);
+  // D-01, D-04, D-07 e D-12 voltaram na primeira rodada e foram aprovadas na segunda
+  for (const [title, id] of [['O handoff entra', 'D-01'], ['A1 em dois modos', 'D-04'], ['NEEDS_DATA', 'D-07'], ['Horário silencioso', 'D-12']]) {
+    await tap(pick(page, title));
+    assert.match(await page.locator('#dz-' + id).textContent(), /Aprovada/, id);
+  }
+  await ctx.close();
+});
+
+test('as aprovações vêm em blocos de departamento, na ordem dos sete passos, com a contagem de cada um', async () => {
+  const { ctx, page } = await open();
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  const names = await page.locator('.dept .dept-name').allTextContents();
+  assert.deepEqual(names, ['Produtos', 'Concorrentes', 'Páginas e loja', 'Anúncios', 'Testes e escala', 'Canais e voz', 'Plataforma e regras'], 'só aparecem os departamentos com cartão pendente, na ordem do pipeline');
+  assert.deepEqual(await page.locator('.dept .dept-head .counter').allTextContents(), ['2 cartões', '1 cartão', '4 cartões', '2 cartões', '1 cartão', '2 cartões', '3 cartões']);
+  assert.match(await page.locator('.dept').first().locator('.dept-head').textContent(), /2 pendentes/);
+  assert.equal(await page.locator('.dept .row').count(), N_CARDS - N_EARLY, 'toda pendência está em algum bloco');
+  // cada cartão mostra o departamento no detalhe
+  await tap(pick(page, 'Uma porta nova'));
+  assert.match(await page.locator('#ap-detail .detail-hero').textContent(), /Concorrentes/);
+  // a linha de departamentos conta com os outros filtros: o botão "Anúncios" diz 2 e filtra
+  const adBtn = page.locator('.dept-filters .filter', { hasText: 'Anúncios' });
+  assert.equal((await adBtn.locator('.n').textContent()).trim(), '2');
+  await tap(adBtn);
+  assert.equal(await adBtn.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await page.locator('.dept .dept-name').allTextContents(), ['Anúncios']);
+  assert.equal(await page.locator('.dept .row').count(), 2);
+  // tocar de novo no mesmo botão volta a "todos"; "Todos os departamentos" também
+  await tap(adBtn);
+  assert.equal(await page.locator('.dept').count(), 7);
+  // mudar o estado muda as contagens dos departamentos: nos decididos, o Anúncios só tem a D-13? (no começo ninguém decidiu o D-13)
+  await tap(page.locator('.filters').first().locator('.filter', { hasText: 'Decididos' }));
+  assert.deepEqual(await page.locator('.dept .dept-name').allTextContents(), ['Produtos', 'Copy e ativos', 'Canais e voz', 'Plataforma e regras'], 'os nove decididos no começo: D-05 e D-06 (Produtos), D-08 e D-09 (Copy e ativos), D-02 e D-11 (Canais), D-03, D-10 e D-01 (Plataforma)');
+  await ctx.close();
+});
+
+test('recolher um bloco esconde só os cartões dele e fica lembrado; a pesquisa acha pelo nome do departamento', async () => {
+  const { ctx, page } = await open();
+  await demoOff(page);
+  await go(page, 'aprovacoes');
+  const head = page.locator('#dept-h-paginas .dept-head');
+  assert.equal(await head.getAttribute('aria-expanded'), 'true');
+  await tap(head);
+  assert.equal(await page.locator('#dept-h-paginas .dept-head').getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.locator('#dept-b-paginas').isVisible(), false);
+  assert.equal(await page.locator('#dept-b-produtos').isVisible(), true, 'os outros blocos seguem abertos');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('homefy-painel-v5')).collapsed), ['paginas']);
+  // o detalhe do cartão selecionado não depende de o bloco estar aberto
+  assert.equal(await page.locator('#ap-detail').count(), 1);
+  await tap(page.locator('#dept-h-paginas .dept-head'));
+  assert.equal(await page.locator('#dept-b-paginas').isVisible(), true);
+  // pesquisar o nome do departamento acha os cartões dele, mesmo sem a frase no título
+  await page.locator('#ap-q').fill('Canais e voz');
+  await settle(page);
+  assert.deepEqual(await page.locator('.dept .dept-name').allTextContents(), ['Canais e voz']);
+  await ctx.close();
+});
+
+test('a visão geral mostra o que espera por departamento, e tocar leva à fila daquele departamento', async () => {
+  const { ctx, page } = await open();
+  await demoOff(page);
+  await go(page, 'visao-geral');
+  const pills = await page.locator('.dept-pill').allTextContents();
+  assert.equal(pills.length, 7);
+  assert.match(pills[0], /Produtos\s*2/);
+  assert.match(pills[2], /Páginas e loja\s*4/);
+  await tap(page.locator('.dept-pill', { hasText: 'Páginas e loja' }));
+  assert.equal((await page.locator('#content h2').first().textContent()).trim(), 'Centro de aprovações');
+  assert.deepEqual(await page.locator('.dept .dept-name').allTextContents(), ['Páginas e loja']);
+  assert.equal(await page.locator('.dept .row').count(), 4);
   await ctx.close();
 });
 
@@ -127,7 +198,7 @@ test('aprovar grava a decisão com a versão e deixa uma linha na atividade', as
   assert.equal(w[2].title, 'A1 em dois modos: link submetido e descoberta proativa');
   assert.ok(/^20\d\d-\d\d-\d\dT/.test(w[2].decidedAt));
   assert.ok((await writes(page)).some((x) => x[1].startsWith('activity/') && /aprovou D-04/.test(x[2].text)));
-  assert.equal((await page.locator('#nav-op-list .nav-count').textContent()).trim(), '9');
+  assert.equal((await page.locator('#nav-op-list .nav-count').textContent()).trim(), String(N_CARDS - N_EARLY - 1));
   assert.match(await page.locator('#dz-D-04').textContent(), /Aprovada/);
   await ctx.close();
 });
@@ -232,7 +303,7 @@ test('exemplos: aparecem marcados, não entram na contagem do dono e decidir nel
   const { ctx, page } = await open();
   await go(page, 'aprovacoes');
   assert.match(await page.locator('.demo-ribbon').textContent(), /Exemplos ligados/);
-  assert.equal((await page.locator('#nav-op-list .nav-count').textContent()).trim(), '10', 'só os reais contam no selo');
+  assert.equal((await page.locator('#nav-op-list .nav-count').textContent()).trim(), String(N_CARDS - N_EARLY), 'só os reais contam no selo');
   await tap(page.locator('.filters').first().locator('.filter', { hasText: 'Pendentes' }));
   await tap(pick(page, 'gerar os vídeos dos 5 conceitos'));
   assert.match(await page.locator('#ap-detail').textContent(), /Exemplo/);
@@ -260,7 +331,7 @@ test('um cartão real de operação: campo obrigatório, prazo, versão invalida
   const { ctx, page } = await open({ seed });
   await demoOff(page);
   await go(page, 'aprovacoes');
-  assert.equal((await page.locator('#nav-op-list .nav-count').textContent()).trim(), '12', '10 do projeto + c1 + c2 invalidado; o c3 venceu');
+  assert.equal((await page.locator('#nav-op-list .nav-count').textContent()).trim(), String(N_CARDS - N_EARLY + 2), 'os do projeto + c1 + c2 invalidado; o c3 venceu');
   await tap(pick(page, 'Produto que pede o custo'));
   assert.match(await page.locator('#ap-detail').textContent(), /Porta 1 · Seleção do produto/);
   assert.match(await page.locator('#ap-detail').textContent(), /Em palavras simples/);
@@ -328,7 +399,7 @@ test('cartão aplicado fica travado: a decisão não muda mais aqui', async () =
 });
 
 test('a resposta do agente aparece no cartão e devolve o cartão ajustado à fila do dono (o caso do D-01)', async () => {
-  const seed = { ...OWNER_DECISIONS, 'replies/D-01': { items: [{ at: '2026-10-19T23:00:00Z', text: 'Imagine uma casa com a planta original.' }] } };
+  const seed = { ...EARLY_DECISIONS, 'replies/D-01': { items: [{ at: '2026-10-19T23:00:00Z', text: 'Imagine uma casa com a planta original.' }] } };
   const { ctx, page } = await open({ seed });
   await demoOff(page);
   await go(page, 'aprovacoes');
@@ -338,7 +409,7 @@ test('a resposta do agente aparece no cartão e devolve o cartão ajustado à fi
   assert.match(await page.locator('#ap-detail').textContent(), /O agente respondeu à sua nota de ajuste/);
   assert.match(await page.locator('#ap-detail .saved').first().textContent(), /Devolvida com ajuste/);
   assert.equal(await page.locator('#btn-approve-D-01').count(), 1, 'os botões de decidir voltaram');
-  assert.equal(await page.locator('.filters').first().locator('.filter', { hasText: 'Devolvidos' }).locator('.n').textContent(), '4', 'D-01 saiu de Devolvidos; ficam D-04, D-07, D-12 e D-17');
+  assert.equal(await page.locator('.filters').first().locator('.filter', { hasText: 'Devolvidos' }).locator('.n').textContent(), '0', 'D-01 saiu de Devolvidos (era o único devolvido no começo)');
   // O dono aprova de novo: vale a decisão nova, e a resposta (mais velha) não reabre.
   await tap(page.locator('#btn-approve-D-01'));
   await settle(page);
@@ -351,7 +422,7 @@ test('a resposta do agente aparece no cartão e devolve o cartão ajustado à fi
 });
 
 test('uma resposta ANTERIOR à decisão não reabre o cartão', async () => {
-  const seed = { ...OWNER_DECISIONS, 'replies/D-01': { items: [{ at: '2026-10-19T20:00:00Z', text: 'Resposta velha.' }] } };
+  const seed = { ...EARLY_DECISIONS, 'replies/D-01': { items: [{ at: '2026-10-19T20:00:00Z', text: 'Resposta velha.' }] } };
   const { ctx, page } = await open({ seed });
   await demoOff(page);
   await go(page, 'aprovacoes');
@@ -362,7 +433,7 @@ test('uma resposta ANTERIOR à decisão não reabre o cartão', async () => {
 });
 
 test('os cartões com resposta do agente ganham um chip e um filtro, que mostra todos os estados', async () => {
-  const seed = { ...OWNER_DECISIONS, 'replies/D-06': { items: [{ at: '2026-10-19T23:30:00Z', text: 'Qual fonte de TikTok você quer?' }] }, 'replies/D-01': { items: [{ at: '2026-10-19T23:30:00Z', text: 'Explicação simples.' }] } };
+  const seed = { ...EARLY_DECISIONS, 'replies/D-06': { items: [{ at: '2026-10-19T23:30:00Z', text: 'Qual fonte de TikTok você quer?' }] }, 'replies/D-01': { items: [{ at: '2026-10-19T23:30:00Z', text: 'Explicação simples.' }] } };
   const { ctx, page } = await open({ seed });
   await demoOff(page);
   await go(page, 'aprovacoes');
@@ -384,9 +455,9 @@ test('"O que eu fiz com a sua resposta" aparece enquanto a decisão gravada é a
   await tap(page.locator('.filters').first().locator('.filter', { hasText: 'Decididos' }));
   await tap(pick(page, 'Ordem dos marcos'));
   assert.match(await page.locator('#ap-detail').textContent(), /O que eu fiz com a sua resposta[\s\S]*M5a[\s\S]*M5b/);
-  // D-06 foi rejeitada: o texto fala da pergunta que ficou no cartão.
+  // D-06 foi aprovada na segunda rodada: o texto diz o que mudou no roteiro.
   await tap(pick(page, 'Fonte de TikTok'));
-  assert.match(await page.locator('#ap-detail').textContent(), /O que eu fiz com a sua resposta[\s\S]*Rejeitada sem nota/);
+  assert.match(await page.locator('#ap-detail').textContent(), /O que eu fiz com a sua resposta[\s\S]*Aprovada a recomendação[\s\S]*WinningHunter/);
   // O dono volta a pendente: a decisão gravada deixa de ser a aplicada, e o bloco some.
   await tap(page.locator('#ap-detail').getByRole('button', { name: /Voltar a pendente/ }));
   await settle(page);

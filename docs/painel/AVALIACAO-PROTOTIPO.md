@@ -112,8 +112,8 @@ de uma memória que não existe. Quando houver fonte, ela entra como atalhos.
 - Com o teto de 3× o CPA de equilíbrio por conceito, a regra "corte por CPA acima de 1,3× em três fechamentos" só dispara na escala; no teste,
   o teto do conceito vem antes. O painel mostra isso em vez de esconder (aba Testes).
 - Os números do Kling e do Veo (durações e preços) seguem `verified: false` até alguém ler a documentação deles (P3).
-- O painel foi testado num Chromium com um banco de mentira no lugar do `window.claude` (34 testes) e as regras por 61 testes de unidade e 3
-  de contraste (os dois últimos grupos rodam na CI: `pnpm test:painel`). O que só existe no visualizador real do Claude foi conferido na publicação, e o que não pôde ser conferido está dito no
+- O painel foi testado num Chromium com um banco de mentira no lugar do `window.claude` (37 testes) e as regras por 61 testes de unidade, 3
+  de contraste e 4 de dados (os três últimos grupos rodam na CI: `pnpm test:painel`). O que só existe no visualizador real do Claude foi conferido na publicação, e o que não pôde ser conferido está dito no
   relatório.
 
 ### 7.1 A revisão independente das regras (20/10)
@@ -200,6 +200,19 @@ Fica como está, dito aqui: o CPA aparece **arredondado ao centavo mais próximo
 menos de meio centavo acima do limite a tela mostra o mesmo valor do limite e não libera (3.871 ÷ 3 = US$ 12,9033 aparece como US$ 12,90 e não passa do
 alvo de US$ 12,90; 3.870 ÷ 3 passa). Arredondar para cima evitaria a confusão, mas faria o painel divergir da Meta em um centavo na metade dos
 casos, o que confunde mais.
+
+### 7.4 Aprovações por departamento (20/10)
+
+Pedido do dono: organizar a aba Aprovações em blocos de departamento, para achar depressa o que se procura. O que mudou:
+
+- **Nove departamentos**, na ordem dos sete passos que o dono descreveu: Produtos, Concorrentes, Copy e ativos, Páginas e loja, Criativos, Anúncios, Testes e
+  escala, Canais e voz, Plataforma e regras (`departments` em `pipeline.json`, com os agentes e as portas de cada um).
+- **De onde vem o departamento.** O cartão de projeto (D-xx) traz o seu em `decisions.json`; o cartão de operação herda o da porta (1 Produtos, 2 Copy e ativos,
+  3 Páginas e loja, 4 Criativos, 5 Anúncios). Cartão sem departamento conhecido não some: cai em "Sem departamento", e o teste de dados impede que isso aconteça.
+- **A fila vira blocos.** Cada bloco mostra o que o departamento faz, quantos cartões esperam e quantos tem; o cabeçalho recolhe os cartões dele (a escolha fica
+  lembrada neste navegador). Uma linha de botões filtra por departamento, contando com os outros filtros, e a pesquisa também acha pelo nome do departamento.
+- **Na Visão geral**, uma faixa mostra o que espera por departamento; tocar leva à fila só daquele departamento.
+- O mesmo agrupamento é o que o Jarvis vai usar na tela Decisões (ADR-042), com os departamentos vindos do tipo de cartão do sistema vivo.
 
 ## 8. Decisões que isto abriu
 

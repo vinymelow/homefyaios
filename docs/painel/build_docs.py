@@ -5,7 +5,6 @@ import datetime
 import hashlib
 import json
 import pathlib
-import subprocess
 import zoneinfo
 
 SP = pathlib.Path(__file__).resolve().parent
@@ -14,7 +13,8 @@ REPO = SP.parents[1]
 decisions = json.loads((SP / 'decisions.json').read_text())
 components = json.loads((SP / 'components.json').read_text())
 
-head = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=REPO, capture_output=True, text=True, check=True).stdout.strip()
+# O commit que foi auditado em 19/10/2026 (a verificação do §1 é daquele estado). Não muda quando o gerador roda de novo.
+head = '77aa1be'
 
 # 1) O handoff entrou no repositório como o dono o escreveu e não se edita: aqui só se confere o hash.
 dest = REPO / 'docs' / 'HANDOFF-2026-10-19.md'
@@ -43,9 +43,9 @@ w('')
 w(f'**Fonte:** [`docs/HANDOFF-2026-10-19.md`](HANDOFF-2026-10-19.md), cópia exata do documento do dono (SHA-256 `{sha}`). '
   'Este arquivo responde ao §22 do handoff: o que foi auditado, o estado real, as diferenças, as decisões que dependem do dono, '
   'o backlog e o primeiro marco pequeno. **Ele não muda código.** As decisões do dono entram no painel Homefy (um Artifact) e '
-  'quem as aplica nos documentos e no roteiro é o agente de código. A lista de decisões (D-01 a D-19) e a matriz abaixo são geradas '
+  f'quem as aplica nos documentos e no roteiro é o agente de código. A lista de decisões (D-01 a D-{len(decisions):02d}) e a matriz abaixo são geradas '
   'das mesmas fontes que alimentam o painel, para os dois nunca divergirem. D-18 e D-19 nasceram da avaliação do protótipo do dono '
-  '(`docs/painel/AVALIACAO-PROTOTIPO.md`); as respostas já dadas estão em §4.')
+  '(`docs/painel/AVALIACAO-PROTOTIPO.md`); D-20 a D-24 nasceram da nota do dono na D-17, em 20/10/2026. As respostas já dadas estão em §4.')
 w('')
 w('## 1. O que foi auditado')
 w('')
@@ -95,21 +95,21 @@ diffs = [
      'Resolvido, sem mudança. Um A10 para ativos exigiria mudar o contrato: D-08 recomenda não criar.'),
     ('Descoberta do A1', 'Dois modos (link e proativo), lote semanal de pelo menos 10 candidatos (§4.3).',
      'Só o modo link. Não existem `source_mode`, lote, fila de candidatos, tarefa agendada de descoberta nem tela.',
-     'Requisito novo: D-04.'),
+     'Requisito novo: D-04 (aprovada).'),
     ('Estado NEEDS_DATA', 'Cinco recomendações, com `NEEDS_DATA` para custo ausente (§4.1, §4.4).',
      '`PRODUCT_DECISIONS` = TEST, KIT_ONLY, ASK_OWNER, REJECT. Custo desconhecido é parada com pedido do custo (skill `product-scoring`).',
-     'Mudança de contrato: D-07.'),
+     'Mudança de contrato: D-07 (aprovada).'),
     ('Régua de pontuação', 'Pesos 20, 15, 10, 20, 10, 10, 5, 10 e cortes 70, 55, US$ 15 (§4.4).',
      'Iguais na skill `product-scoring` e no A1.', 'Sem diferença.'),
     ('Cinco portas de aprovação', 'Seleção, ativos, oferta e página, criativos, campanha (§7).',
      'Existem a página (`POL-PAGE-001`) e o vídeo por teto com revisão por amostragem; seleção só em `ASK_OWNER`; ativos e campanha não existem.',
-     'Decisão: D-10.'),
+     'Decisão: D-10 (aprovada); a porta dos concorrentes é a D-20.'),
     ('Horário silencioso', '22:00 às 08:00 (§12.5).',
-     'Blueprint §5.3: 22:00. `limits.yaml`: 23:00, adotado até o dono decidir (P-01, Q-12 d).', 'Decisão: D-12.'),
+     'Blueprint §5.3: 22:00. `limits.yaml`: 23:00, adotado até o dono decidir (P-01, Q-12 d).', 'Decisão: D-12 (aprovada na versão revista; ticket T-411).'),
     ('Roteamento por presença', 'Cartão no Jarvis se o dono está ativo, senão no WhatsApp (§12.4).',
      'O cartão vai na janela do briefing, até 5 por dia, fora do silêncio (ADR-039, G-84). Não há detecção de presença.', 'Decisão: D-11.'),
     ('Conector WinningHunter', 'Conector no servidor, só leitura, com lista de ferramentas (§5).',
-     'Não existe. O MCP da conta pessoal do dono não vale para o VPS.', 'Decisão: D-05, D-06.'),
+     'Não existe. O MCP da conta pessoal do dono não vale para o VPS.', 'Decisão: D-05 e D-06 (aprovadas: o TikTok vem só pelo WinningHunter).'),
     ('Ativos da página', 'Capacidade separada do A6, com `PageVisualBlueprint` (§6.2, §10).',
      'Não existe. O A4 usa a mídia que já existe; o A6 faz vídeo de anúncio (M5).', 'Decisão: D-08, D-09.'),
     ('Pipeline de tema', 'Capacidade separada do A4 e do X1 (§9).',
@@ -188,12 +188,15 @@ w('| Ordem | Item | Depende de | Risco | Marco |')
 w('| ---: | --- | --- | --- | --- |')
 backlog = [
     ('Terminar o M5 em falso: infra (T-512), a porta 4 como cartão ANTES de gerar vídeo (T-515, D-10) e o aceite (T-513)', 'T-501 a T-511 (prontos); D-03 e D-10 (aprovadas)', 'Baixo: só provedor, R2 e loja falsos', 'M5'),
-    ('Esqueletos de conhecimento (estratégia da marca, regras de design sem o tema, lista do dono) e ADRs propostas (descoberta, ativos, presença, conector MCP)', 'D-01 (devolvida para ajuste), D-15 (aprovada)', 'Nenhum: só documentos', 'H0'),
-    ('A1 em dois modos, `NEEDS_DATA`, lote semanal, tela Descoberta e WinningHunter falso', 'D-03 e D-05 (aprovadas); D-04 e D-07; teto de pesquisa; D-06 (rejeitada: sem TikTok até a resposta)', 'Baixo em falso; custo real só com a conta', 'M5a'),
-    ('Ativos da página: contrato, executor de imagens falso, auditoria do A5 e cartão de ativos', 'D-08, D-09 e D-10 (aprovadas)', 'Médio: fidelidade ao produto e IA', 'M5b'),
-    ('Anúncios em sombra: X2 pausado, E1, E2, A7, portão da campanha', 'M5, D-10, D-13', 'Alto: dinheiro e conta da Meta', 'M6'),
+    ('Esqueletos de conhecimento (estratégia da marca, regras de design sem o tema, lista do dono) e ADRs propostas (descoberta, ativos, presença, conector MCP)', 'D-01 e D-15 (aprovadas)', 'Nenhum: só documentos', 'H0'),
+    ('Janela dos cartões do dono (D-12): o briefing das 08:30 só informa; os cartões saem a partir das 18:30 e no briefing das 20:00, até 5 por dia', 'D-12 (aprovada); D-24 para o alerta grave', 'Baixo: só o planejador de avisos e `channels.yaml`', 'T-411'),
+    ('A1 em dois modos, `NEEDS_DATA`, lote semanal, tela Descoberta e WinningHunter falso', 'D-03, D-04, D-05, D-06 e D-07 (aprovadas); teto de pesquisa (limite novo); a porta dos concorrentes depende da D-20', 'Baixo em falso; custo real só com a conta', 'M5a'),
+    ('Ativos da página: contrato, executor de imagens falso, auditoria do A5 e cartão de ativos; uma página por ângulo (D-21) e a home como rascunho (D-23), se aprovadas', 'D-08, D-09 e D-10 (aprovadas); D-21 e D-23 aguardam', 'Médio: fidelidade ao produto e IA', 'M5b'),
+    ('Estudo das regras de corte e escala (EUA e Europa; simulação com pouco dado) antes de fixar os números do E1 e do E2', 'D-18 (devolvida: o estudo vem primeiro)', 'Nenhum: só pesquisa e documento', 'Antes do M6'),
+    ('Anúncios em sombra: X2 pausado, E1, E2, A7, portão da campanha', 'M5, D-10, D-13, estudo da D-18', 'Alto: dinheiro e conta da Meta', 'M6'),
     ('Tema e homepage: **não será feito** (a D-14 foi rejeitada em 19/10/2026; nada é feito no tema)', 'D-14 (rejeitada)', '—', 'Fora do roteiro'),
     ('Autonomia limitada, Klaviyo, operações e TikTok', 'M6 aceito', 'Alto', 'M7 e M8'),
+    ('TikTok Ads e Google Ads com campanhas (e não só leitura)', 'D-22 aguarda; a Meta provar o ciclo primeiro', 'Alto: uma conta e uma política por canal', 'M9 e M10 (se aprovados)'),
     ('Presença Jarvis e WhatsApp; conector MCP do Alfred; Jarvis no VPS com voz', 'VPS (P9), D-02, D-11', 'Médio: nova superfície de entrada', 'Depois do VPS'),
 ]
 for i, (item, dep, risk, milestone) in enumerate(backlog, start=1):
@@ -252,20 +255,21 @@ if hash_row not in s:
     s = s.replace(hash_anchor, hash_anchor + '\n' + hash_row)
 
 ids = lambda status: ', '.join(d['id'] for d in answered if d['answered']['status'] == status)
-unclear = ', '.join(d['id'] for d in answered if d['answered']['status'] == 'adjust' and 'entend' in (d['answered'].get('note') or '') or d['answered']['status'] == 'adjust' and 'sei do que' in (d['answered'].get('note') or ''))
-q17 = (f"| Q-17 | **As {len(decisions)} decisões do handoff de 19/10/2026** (D-01 a D-{len(decisions):02d} em `docs/HANDOFF-RECONCILIACAO.md` §4, as mesmas do painel Homefy): a hierarquia do handoff, "
+q17 = (f"| Q-17 | **As {len(decisions)} decisões do projeto** (D-01 a D-{len(decisions):02d} em `docs/HANDOFF-RECONCILIACAO.md` §4, as mesmas do painel Homefy): a hierarquia do handoff, "
        "o painel com poder de decisão e o Jarvis no VPS, a ordem dos marcos, a descoberta com WinningHunter, `NEEDS_DATA`, os ativos da página, as cinco portas, a presença, "
-       "o horário silencioso, os tetos, o pipeline de tema, os documentos de estratégia, a leitura da loja real, as ADRs antigas e, da avaliação do protótipo (D-18 e D-19), as regras "
-       "de corte e escala e os números de adiar | Nada é construído antes da resposta; cada decisão tem um padrão seguro (não gastar, não publicar, não escalar) | "
-       f"**{len(answered)} de {len(decisions)} respondidas no painel em 19/10/2026.** Aprovadas: {ids('approved')} (aplicadas no `docs/ROADMAP.md` e aqui; nada foi construído; a D-10 veio com uma nota sobre a pesquisa de concorrentes, que já é o trabalho do A2). "
-       f"**Rejeitadas: {ids('rejected')}**, sem nota (vale o padrão seguro de cada uma: sem TikTok na descoberta e nada no tema). "
-       f"**Devolvidas para ajuste: {ids('adjust')}**: o dono não entendeu {unclear} (as explicações foram reescritas em palavras simples) e, na D-12, avisou que só pode agir depois das 18h (a recomendação foi revista). "
+       "o horário silencioso, os tetos, o pipeline de tema, os documentos de estratégia, a leitura da loja real, as ADRs antigas, da avaliação do protótipo (D-18 e D-19) as regras "
+       "de corte e escala e os números de adiar e, da nota do dono em 20/10 (D-20 a D-24), a porta dos concorrentes, a página por ângulo, os canais de anúncio, a home como rascunho e o alerta grave de madrugada | "
+       "Nada é construído antes da resposta; cada decisão tem um padrão seguro (não gastar, não publicar, não escalar) | "
+       f"**{len(answered)} de {len(decisions)} respondidas no painel (19/10 e 20/10/2026).** Aprovadas: {ids('approved')} (aplicadas no `docs/ROADMAP.md` e aqui; a D-10 veio com uma nota sobre a pesquisa de concorrentes, que a D-20 transforma em porta; a D-12 virou o ticket T-411). "
+       f"**Rejeitada: {ids('rejected')}**, sem nota (vale o padrão seguro: nada no tema). "
+       f"**Devolvidas para ajuste: {ids('adjust')}**: a D-17 trouxe o objetivo do sistema em sete passos (mapeado na resposta do agente; gerou as D-20 a D-24) e a D-18 pediu um estudo dedicado das regras de anúncio, nos EUA e na Europa, antes de fixar números. "
        f"Aguardam: {', '.join(open_ids)}. **D-16**: o dono autorizou UMA leitura da loja real, só leitura; o ambiente bloqueou a leitura de produção e ela não foi feita (a autorização precisa ser dada também na conversa). "
        "As respostas viram ADRs e tickets no roteiro quando o marco delas abrir |")
 q18 = ("| Q-18 | **Uma página própria por ângulo de marketing?** O protótipo do dono diz que um produto pode ter vários ângulos e que cada um pode gerar um conjunto isolado de página, criativos e campanha. "
-       "O sistema hoje tem **uma página por produto** (o A3 escolhe um ângulo principal e um de reserva) e **um conjunto de anúncios por conceito**, com os seus 3 ganchos, para os resultados não se misturarem. "
-       "Opções: (a) manter uma página por produto e isolar só os anúncios (o que existe); (b) uma página por ângulo, o que pede versões de página, URL de destino e etiqueta de análise por ângulo, e muda o A4, o X1 e o cartão da porta 3 | "
-       "Nada agora; (b) mexe em contrato e executor, então só entra com uma ADR depois do M6 | **(a)** até haver teste de anúncio real que mostre que a página é o que muda o resultado |")
+       "O sistema tinha **uma página por produto** (o A3 escolhe um ângulo principal e um de reserva) e **um conjunto de anúncios por conceito**, com os seus 3 ganchos, para os resultados não se misturarem. "
+       "Opções: (a) manter uma página por produto e isolar só os anúncios; (b) uma página por ângulo, o que pede versões de página, URL de destino e etiqueta de análise por ângulo, e muda o A4, o X1 e o cartão da porta 3 | "
+       "Mantém-se (a) até a decisão | **Respondida em princípio em 20/10/2026**, na nota da D-17 (passo 4): páginas com ângulos diferentes para testar, todas as opções para aprovação. "
+       "O cartão D-21 pede o sim ao princípio (até 3 ângulos) e o desenho de como guardar cada página na Shopify, que pede uma permissão nova de criar produtos (Q-06), antes do M5b |")
 
 lines = s.split('\n')
 i17 = [i for i, l in enumerate(lines) if l.startswith('| Q-17 |')]

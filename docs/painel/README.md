@@ -30,7 +30,7 @@ anúncio) continuam no Jarvis, no WhatsApp e na voz (RECONCILIATION Q-15 e Q-16)
 
 1. Edite `decisions.json`, `components.json`, `pipeline.json`, `demo.json` ou `params.json` (ou o código em `src/`).
 2. `python3 docs/painel/build_docs.py` (os documentos) e `python3 docs/painel/build_page.py` (a página). Precisa de PyYAML.
-3. Testes: `node --test docs/painel/test-rules.mjs docs/painel/test-contrast.mjs docs/painel/test-panel.mjs` (o último precisa do Chromium do Playwright
+3. Testes: `node --test docs/painel/test-rules.mjs docs/painel/test-contrast.mjs docs/painel/test-data.mjs docs/painel/test-panel.mjs` (o último precisa do Chromium do Playwright
    em `/opt/pw-browsers/chromium`; `PAINEL_SHOTS=<pasta>` guarda as capturas de tela).
 4. Publique `docs/painel/painel.html` no mesmo Artifact (o link não muda). O que o dono decidiu fica no banco da página (`decisions/D-xx`), não no
    arquivo, e sobrevive às republicações.
@@ -44,8 +44,10 @@ anúncio) continuam no Jarvis, no WhatsApp e na voz (RECONCILIATION Q-15 e Q-16)
   são testados no valor exato (20% exatos, 25,0% contra 25,2%), onde o ponto flutuante errava. Um teste de mutação (526 variações do código,
   512 pegas; as 14 que sobram são equivalentes) mediu se os testes pegam o erro, e está contado em `AVALIACAO-PROTOTIPO.md` §7.3.
 - `test-contrast.mjs` (3): todo par de texto e fundo passa em 4,5:1 nos dois temas, e os dois blocos escuros são iguais.
-- `test-panel.mjs` (34): a página inteira num Chromium com um banco de mentira no lugar do `window.claude`: as nove telas em claro no computador e em escuro no
+- `test-data.mjs` (4): os dados do painel: cada decisão tem departamento e os campos que o dono lê, cada porta pertence a um só departamento, os ícones existem e o nome do empregador do dono não vai para o repositório.
+- `test-panel.mjs` (37): a página inteira num Chromium com um banco de mentira no lugar do `window.claude`: as nove telas em claro no computador e em escuro no
   celular sem rolagem lateral e sem erro; decidir, ajustar, adiar e rejeitar gravam o que devem e só o dono grava; o leitor vê e não decide; sem
-  `window.claude` a página avisa e continua; os exemplos nunca gravam; alvos de 44 px em tela de toque; o cartão aplicado trava.
+  `window.claude` a página avisa e continua; os exemplos nunca gravam; alvos de 44 px em tela de toque; o cartão aplicado trava; as aprovações em blocos de
+  departamento (ordem, contagem, filtro, recolher e a faixa da visão geral).
 
 O que só existe no visualizador de verdade do Claude (o `db` e o `downloads` reais) é conferido na publicação.

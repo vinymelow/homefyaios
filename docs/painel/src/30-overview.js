@@ -12,12 +12,13 @@ function phaseCounts(prods, cards) {
 function cardRow(c, opts) {
   const [stateLabel, stateCls, stateIcon] = CARD_STATE[c.state];
   const cd = c.expiresAtMs !== null ? R.countdown(c.expiresAtMs, nowMs(), P) : null;
-  const sub = c.kind === 'project' ? c.area + ' · ' + c.simple : (c.summary || c.simple || '');
+  const dep = deptOf(c);
+  const sub = c.kind === 'project' ? (opts && opts.hideArea ? '' : c.area + ' · ') + c.simple : (c.summary || c.simple || '');
   return h('button', { type: 'button', class: 'row', 'aria-current': opts && opts.selected ? 'true' : null, onclick: opts.onclick },
     h('div', { class: 'row-main' },
       h('div', { class: 'thumb', 'aria-hidden': 'true' }, c.kind === 'project' ? c.id.replace('D-', 'D') : 'P' + c.gate),
       h('div', { class: 'row-copy' },
-        h('div', { class: 'row-title' }, c.title, chip(stateLabel, stateCls, stateIcon), c.replies && c.replies.length ? chip('Resposta do agente', 's-info', 'edit') : null, c.demo ? demoChip() : null),
+        h('div', { class: 'row-title' }, c.title, chip(stateLabel, stateCls, stateIcon), c.replies && c.replies.length ? chip('Resposta do agente', 's-info', 'edit') : null, opts && opts.showDept ? chip(dep.name, '', dep.icon) : null, c.demo ? demoChip() : null),
         h('div', { class: 'row-sub' }, sub))),
     h('div', { class: 'row-meta' },
       h('div', null,
@@ -50,6 +51,14 @@ function renderOverview(root, cards) {
     metric('Testes em curso', 'flask', String(running.length), (running.length ? runAct + ' pedem ação agora' : 'Nenhum teste real em andamento') + (demoRunning ? ' · +' + demoRunning + ' exemplo(s)' : '')),
     metric('Dinheiro em jogo', 'dollar', atRisk > 0 ? usd(atRisk) : '—', atRisk > 0 ? 'Teto restante dos testes + custo dos cartões abertos' : 'Sem teste nem cartão com custo agora'));
 
+  const byDept = DEPTS.concat(real.some((c) => deptOf(c) === OTHER_DEPT) ? [OTHER_DEPT] : []).map((d) => ({ d, n: real.filter((c) => deptOf(c).id === d.id).length })).filter((x) => x.n > 0);
+  const deptStrip = byDept.length
+    ? h('section', { class: 'dept-strip-wrap', 'aria-labelledby': 'ov-dept' },
+      h('div', { class: 'section-title' }, h('div', null, h('h3', { id: 'ov-dept' }, 'Esperando você, por departamento'), h('p', null, 'Toque num departamento para ver só os cartões dele.'))),
+      h('div', { class: 'dept-strip' }, byDept.map(({ d, n }) => h('button', { type: 'button', class: 'dept-pill', 'aria-label': d.name + ': ' + n + (n === 1 ? ' cartão esperando' : ' cartões esperando'), onclick: () => openView('aprovacoes', { f: { status: 'pending', kind: 'all', dept: d.id, q: '', replied: false } }) },
+        icon(d.icon), h('span', { class: 't' }, d.name), h('span', { class: 'n num' }, String(n))))))
+    : null;
+
   const counts = phaseCounts(prods, cards);
   const strip = h('div', { class: 'pipeline' }, counts.map((c) => {
     const ph = c.phase;
@@ -64,7 +73,7 @@ function renderOverview(root, cards) {
   const nextCards = cards.filter(isOpen).slice(0, 4);
   const left = h('section', { class: 'panel', 'aria-labelledby': 'ov-next' },
     h('div', { class: 'panel-head' }, h('div', null, h('h3', { id: 'ov-next' }, 'Próximas decisões'), h('p', null, 'Ordenadas pelo prazo. As do projeto não têm prazo: nada acontece enquanto você não responder.')), h('button', { type: 'button', class: 'mini-link', onclick: () => openView('aprovacoes') }, 'Ver todas')),
-    nextCards.length ? h('div', { class: 'list' }, nextCards.map((c) => cardRow(c, { onclick: () => openView('aprovacoes', { card: c.id, f: { status: 'pending', kind: 'all', q: '' } }) })))
+    nextCards.length ? h('div', { class: 'list' }, nextCards.map((c) => cardRow(c, { showDept: true, onclick: () => openView('aprovacoes', { card: c.id, f: { status: 'pending', kind: 'all', q: '' } }) })))
       : emptyState('Nada esperando você', 'Quando um agente terminar um passo, o cartão aparece aqui.'));
 
   const rules = [
@@ -89,6 +98,7 @@ function renderOverview(root, cards) {
       h('button', { type: 'button', class: 'btn btn-primary', onclick: () => openView('aprovacoes') }, icon('inbox'), 'Rever aprovações ', h('span', { class: 'num' }, String(real.length))),
     ]),
     metrics,
+    deptStrip,
     h('div', { class: 'section-title' }, h('div', null, h('h3', null, 'Pipeline de produção'), h('p', null, 'Seis fases e cinco portas onde só o seu sim faz o produto avançar.' + (S.demo ? ' As contagens incluem os exemplos.' : ''))), h('button', { type: 'button', class: 'mini-link', onclick: () => openView('pipeline') }, 'Ver o pipeline todo')),
     strip,
     h('div', { class: 'grid-2' }, left, right),

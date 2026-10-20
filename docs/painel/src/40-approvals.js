@@ -104,6 +104,28 @@ function readInputs(c, requireAll) {
   return { ok, values };
 }
 
+/** Um bloco de departamento: o cabeçalho (nome, o que faz, quantos esperam) é um botão que recolhe os cartões dele. */
+function deptBlock(d, items, sel) {
+  const open = items.filter(isOpen).length;
+  const collapsed = S.ui.collapsed.has(d.id);
+  return h('section', { class: 'dept', 'aria-labelledby': 'dept-h-' + d.id },
+    h('h4', { id: 'dept-h-' + d.id, class: 'dept-title' },
+      h('button', { type: 'button', class: 'dept-head', 'aria-expanded': String(!collapsed), 'aria-controls': 'dept-b-' + d.id, onclick: () => toggleDept(d.id) },
+        h('span', { class: 'dept-ico', 'aria-hidden': 'true' }, icon(d.icon)),
+        h('span', { class: 'dept-text' }, h('span', { class: 'dept-name' }, d.name), h('span', { class: 'dept-short' }, d.short)),
+        h('span', { class: 'dept-counts' },
+          open ? chip(open + (open === 1 ? ' pendente' : ' pendentes'), 's-pending') : null,
+          h('span', { class: 'counter' }, items.length + (items.length === 1 ? ' cartão' : ' cartões'))),
+        icon('chevron', 'dept-chev'))),
+    h('div', { class: 'dept-body', id: 'dept-b-' + d.id, hidden: collapsed }, items.map((c) => cardRow(c, { hideArea: true, selected: sel && sel.id === c.id, onclick: () => { S.ui.sel.card = c.id; scheduleRender(); const dt = $('ap-detail'); if (dt && window.matchMedia('(max-width: 1250px)').matches) dt.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }))));
+}
+function toggleDept(id) {
+  if (S.ui.collapsed.has(id)) S.ui.collapsed.delete(id);
+  else S.ui.collapsed.add(id);
+  savePrefs();
+  scheduleRender();
+}
+
 function renderApprovals(root, cards) {
   const f = S.ui.f;
   const real = realOpen(cards);
@@ -119,7 +141,11 @@ function renderApprovals(root, cards) {
   const kindF = [['all', 'Todas'], ['project', 'Projeto'], ['1', 'Porta 1'], ['2', 'Porta 2'], ['3', 'Porta 3'], ['4', 'Porta 4'], ['5', 'Porta 5']];
   const q = f.q.trim().toLowerCase();
   const kindOk = (c) => f.kind === 'all' || (f.kind === 'project' ? c.kind === 'project' : c.gate === Number(f.kind));
-  const list = cards.filter((c) => inGroup(c, f.status) && kindOk(c) && (!f.replied || c.replies.length) && (!q || (c.title + ' ' + c.id + ' ' + (c.area || '') + ' ' + (c.simple || '')).toLowerCase().includes(q)));
+  const matchQ = (c) => !q || (c.title + ' ' + c.id + ' ' + (c.area || '') + ' ' + deptOf(c).name + ' ' + (c.simple || '')).toLowerCase().includes(q);
+  // `base` ignora o departamento: é com ele que se contam os botões de departamento, para cada um dizer quantos cartões tem COM os outros filtros.
+  const base = cards.filter((c) => inGroup(c, f.status) && kindOk(c) && (!f.replied || c.replies.length) && matchQ(c));
+  const list = base.filter((c) => f.dept === 'all' || deptOf(c).id === f.dept);
+  const deptList = DEPTS.concat(base.some((c) => deptOf(c) === OTHER_DEPT) ? [OTHER_DEPT] : []);
   let sel = cards.find((c) => c.id === S.ui.sel.card) || null;
   if (!sel || (!list.includes(sel) && S.ui.keep !== sel.id)) sel = list[0] || null;
   if (sel) S.ui.sel.card = sel.id;
@@ -129,17 +155,22 @@ function renderApprovals(root, cards) {
     h('div', { class: 'panel-head' }, h('div', null, h('h3', { id: 'ap-list-h' }, 'Fila de decisão'), h('p', null, 'Escolha um cartão para ler tudo e decidir.')), h('span', { class: 'counter', 'aria-live': 'polite' }, list.length + (list.length === 1 ? ' cartão' : ' cartões'))),
     h('div', { class: 'filters', role: 'group', 'aria-label': 'Filtrar por estado' }, statusF.map(([k, label]) => h('button', { type: 'button', class: 'filter', 'aria-pressed': String(f.status === k), onclick: () => { f.status = k; S.ui.keep = null; scheduleRender(); } }, label, h('span', { class: 'n' }, String(cnt(k)))))),
     h('div', { class: 'filters', role: 'group', 'aria-label': 'Filtrar por tipo' }, kindF.map(([k, label]) => h('button', { type: 'button', class: 'filter', 'aria-pressed': String(f.kind === k), onclick: () => { f.kind = k; S.ui.keep = null; scheduleRender(); } }, label)),
-      h('button', { type: 'button', class: 'filter', 'aria-pressed': String(f.replied), onclick: () => { f.replied = !f.replied; if (f.replied) { f.status = 'all'; f.kind = 'all'; } S.ui.keep = null; scheduleRender(); } }, 'Com resposta do agente', h('span', { class: 'n' }, String(cards.filter((c) => (S.demo || !c.demo) && c.replies.length).length))), search),
-    list.length ? h('div', { class: 'list' }, list.map((c) => cardRow(c, { selected: sel && sel.id === c.id, onclick: () => { S.ui.sel.card = c.id; scheduleRender(); const d = $('ap-detail'); if (d && window.matchMedia('(max-width: 1250px)').matches) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } })))
+      h('button', { type: 'button', class: 'filter', 'aria-pressed': String(f.replied), onclick: () => { f.replied = !f.replied; if (f.replied) { f.status = 'all'; f.kind = 'all'; f.dept = 'all'; } S.ui.keep = null; scheduleRender(); } }, 'Com resposta do agente', h('span', { class: 'n' }, String(cards.filter((c) => (S.demo || !c.demo) && c.replies.length).length))), search),
+    h('div', { class: 'filters dept-filters', role: 'group', 'aria-label': 'Filtrar por departamento' },
+      h('button', { type: 'button', class: 'filter', 'aria-pressed': String(f.dept === 'all'), onclick: () => { f.dept = 'all'; S.ui.keep = null; scheduleRender(); } }, 'Todos os departamentos', h('span', { class: 'n' }, String(base.length))),
+      deptList.map((d) => ({ d, n: base.filter((c) => deptOf(c).id === d.id).length })).filter(({ d, n }) => n > 0 || f.dept === d.id).map(({ d, n }) => {
+        return h('button', { type: 'button', class: 'filter' + (n ? '' : ' is-empty'), title: d.short, 'aria-pressed': String(f.dept === d.id), onclick: () => { f.dept = f.dept === d.id ? 'all' : d.id; S.ui.keep = null; scheduleRender(); } }, icon(d.icon), d.name, h('span', { class: 'n' }, String(n)));
+      })),
+    list.length ? h('div', { class: 'list' }, deptList.map((d) => ({ d, items: list.filter((c) => deptOf(c).id === d.id) })).filter((g) => g.items.length).map(({ d, items }) => deptBlock(d, items, sel)))
       : emptyState(f.status === 'pending' ? 'Nenhum cartão pendente com este filtro' : 'Nenhum cartão aqui', f.status === 'pending' ? 'Quando um agente terminar um passo que precisa do seu sim, o cartão aparece nesta fila.' : 'Troque o filtro ou a pesquisa.'));
 
   add(root, [
     pageHead('Human-in-the-loop', 'Centro de aprovações', 'Leia o cartão, decida e, se precisar, devolva com ajustes. Nada anda sem a sua resposta; sem resposta no prazo, nada acontece.', [
-      h('button', { type: 'button', class: 'btn', onclick: () => { f.status = 'deferred'; f.kind = 'all'; scheduleRender(); } }, 'Ver adiados'),
+      h('button', { type: 'button', class: 'btn', onclick: () => { f.status = 'deferred'; f.kind = 'all'; f.dept = 'all'; scheduleRender(); } }, 'Ver adiados'),
       h('button', { type: 'button', class: 'btn btn-primary', onclick: () => {
         const next = cards.find((c) => isOpen(c) && (S.demo || !c.demo));
         if (!next) { toast('Não há cartões pendentes agora.'); return; }
-        f.status = 'pending'; f.kind = 'all'; f.q = ''; S.ui.sel.card = next.id; S.ui.keep = next.id; scheduleRender();
+        f.status = 'pending'; f.kind = 'all'; f.dept = 'all'; f.q = ''; S.ui.sel.card = next.id; S.ui.keep = next.id; scheduleRender();
       } }, 'Próxima pendente ', icon('chevron')),
     ]),
     h('div', { class: 'notice' },
@@ -177,7 +208,7 @@ function renderCardDetail(c, cards) {
   }
   for (const r of replies) parts.push(h('div', { class: 'sec' }, h('div', { class: 'reply' }, h('small', null, 'Resposta do agente · ' + (isoToMs(r.at) ? fmtWhenFull(isoToMs(r.at)) : '')), h('p', null, String(r.text || '')))));
 
-  const heroChips = [chip(c.kind === 'project' ? 'Projeto · ' + c.area : 'Porta ' + c.gate + ' · ' + gateInfo.name, 's-info'), chip(stateLabel, stateCls, stateIcon), c.demo ? demoChip() : null, h('span', { class: 'chip mono-chip' }, c.id + ' · v' + c.version)];
+  const heroChips = [chip(deptOf(c).name, 's-info', deptOf(c).icon), chip(c.kind === 'project' ? 'Projeto · ' + c.area : 'Porta ' + c.gate + ' · ' + gateInfo.name, ''), chip(stateLabel, stateCls, stateIcon), c.demo ? demoChip() : null, h('span', { class: 'chip mono-chip' }, c.id + ' · v' + c.version)];
   const meta = [];
   if (c.expiresAtMs !== null) meta.push(['Prazo', fmtWhenFull(c.expiresAtMs) + ' · ' + R.countdown(c.expiresAtMs, nowMs(), P).label]);
   else meta.push(['Prazo', 'Sem prazo: nada acontece enquanto você não decidir']);

@@ -17,7 +17,7 @@
     "format:check": "prettier --check .",
     "test": "turbo run test",
     "test:contract": "turbo run test:contract",
-    "test:painel": "node --test docs/painel/test-rules.mjs docs/painel/test-contrast.mjs",
+    "test:painel": "node --test docs/painel/test-rules.mjs docs/painel/test-contrast.mjs docs/painel/test-data.mjs",
     "check:rules": "pnpm --filter @homefy/tools run check:rules",
     "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm check:rules && pnpm test && pnpm test:contract && pnpm test:painel",
     "e2e": "pnpm --filter @homefy/e2e run e2e",

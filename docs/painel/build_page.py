@@ -4,11 +4,13 @@
 Nada do que a página mostra como regra é digitado à mão: os números vêm de knowledge/ops/limits.yaml e do calendário Q4, os agentes
 vêm dos arquivos de .claude/agents, e as decisões e a matriz dos agentes saem das MESMAS listas que geram docs/HANDOFF-RECONCILIACAO.md.
 """
+import datetime
 import hashlib
 import json
 import pathlib
 import re
 import subprocess
+import zoneinfo
 
 import yaml
 
@@ -69,7 +71,7 @@ def main() -> None:
     commits = int(git('rev-list', '--count', 'HEAD'))
     data = {
         'meta': {
-            'date': '19/10/2026',
+            'date': datetime.datetime.fromisoformat(git('log', '-1', '--format=%cI')).astimezone(zoneinfo.ZoneInfo('Europe/Lisbon')).strftime('%d/%m/%Y'),
             'commit': git('rev-parse', '--short', 'HEAD'),
             'commits': f'{commits:,}'.replace(',', '.'),
             'ci': ci,

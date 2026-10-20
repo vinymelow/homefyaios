@@ -89,26 +89,34 @@ export const EARLY_DECISIONS = {
   'decisions/D-11': { status: 'approved', note: '', title: 'x', decidedAt: '2026-10-19T22:22:03.446Z' },
 };
 
-// O que o dono respondeu no painel de verdade até 22:30 UTC de 19/10/2026 (as 17 decisões de projeto; só D-18 e D-19 ficam pendentes). As notas são as dele,
-// menos o nome do empregador, que o repositório não precisa guardar.
+// O que o dono respondeu no painel de verdade até 11:14 UTC de 20/10/2026 (19 das 24 decisões de projeto; D-20 a D-24 são novas e ficam pendentes). As notas são as dele,
+// menos o nome do empregador, que o repositório não precisa guardar, e as duas notas longas, que vão em trecho.
 export const OWNER_DECISIONS = {
-  'decisions/D-01': { status: 'adjust', note: 'nao entendi, explique como se fosse para uma crianca de 5 anos.', title: 'x', decidedAt: '2026-10-19T21:56:55.978Z' },
+  'decisions/D-01': { status: 'approved', note: '', title: 'x', version: 1, decidedAt: '2026-10-20T06:29:03.616Z' },
   'decisions/D-02': { status: 'approved', note: '', title: 'x', decidedAt: '2026-10-19T21:56:21.614Z' },
   'decisions/D-03': { status: 'approved', note: '', title: 'x', decidedAt: '2026-10-19T22:17:14.707Z' },
-  'decisions/D-04': { status: 'adjust', note: 'nao entendi', title: 'x', decidedAt: '2026-10-19T22:30:35.450Z' },
+  'decisions/D-04': { status: 'approved', note: '', title: 'x', version: 1, decidedAt: '2026-10-20T06:29:10.321Z' },
   'decisions/D-05': { status: 'approved', note: '', title: 'x', decidedAt: '2026-10-19T22:18:13.340Z' },
-  'decisions/D-06': { status: 'rejected', note: '', title: 'x', decidedAt: '2026-10-19T22:19:05.870Z' },
-  'decisions/D-07': { status: 'adjust', note: 'nao entendi', title: 'x', decidedAt: '2026-10-19T22:30:22.741Z' },
+  'decisions/D-06': { status: 'approved', note: '', title: 'x', version: 1, decidedAt: '2026-10-20T06:29:11.352Z' },
+  'decisions/D-07': { status: 'approved', note: '', title: 'x', version: 1, decidedAt: '2026-10-20T06:29:15.317Z' },
   'decisions/D-08': { status: 'approved', note: '', title: 'x', decidedAt: '2026-10-19T22:19:56.562Z' },
   'decisions/D-09': { status: 'approved', note: '', title: 'x', decidedAt: '2026-10-19T22:20:02.779Z' },
   'decisions/D-10': { status: 'approved', note: 'Sim mas acho que apos selecionar produto podemos ter uma etapa de research de competidores do produto tanto atraves do winning hunter como atraves do google quando pesquisamos palavras chave do produto ou nome de algumas formas. e assim segue..', title: 'x', decidedAt: '2026-10-19T22:29:29.035Z' },
   'decisions/D-11': { status: 'approved', note: '', title: 'x', decidedAt: '2026-10-19T22:22:03.446Z' },
-  'decisions/D-12': { status: 'adjust', note: 'Trabalho das 9 as 18 horas em Portugal, por isso tenho mais tempo livre para tomar acoes depois das 18.', title: 'x', decidedAt: '2026-10-19T22:28:03.554Z' },
+  'decisions/D-12': { status: 'approved', note: '', title: 'x', version: 1, decidedAt: '2026-10-20T06:29:30.145Z' },
   'decisions/D-13': { status: 'approved', note: '', title: 'x', decidedAt: '2026-10-19T22:24:39.826Z' },
   'decisions/D-14': { status: 'rejected', note: '', title: 'x', decidedAt: '2026-10-19T22:26:13.196Z' },
   'decisions/D-15': { status: 'approved', note: '', title: 'x', decidedAt: '2026-10-19T22:26:34.704Z' },
   'decisions/D-16': { status: 'approved', note: '', title: 'x', decidedAt: '2026-10-19T22:26:50.008Z' },
-  'decisions/D-17': { status: 'adjust', note: 'nao sei do que esta falando.', title: 'x', decidedAt: '2026-10-19T22:27:53.315Z' },
+  'decisions/D-17': { status: 'adjust', note: 'O nosso objetivo com o sistema ser proativo consiste em: 1. Encontrar produtos para eu aprovar 2. Dos produtos aprovados fazer research para encontrarmos novos competidores que anunciam ... 7. Na fase de escala ... aumentar o budget do investimento em Ads. (trecho)', title: 'x', version: 1, decidedAt: '2026-10-20T11:09:40.955Z' },
+  'decisions/D-18': { status: 'adjust', note: 'Sobre essas regras, de facto precisamos perceber como funcionara a cada regra que iremos criar, talvez dedicarmos um tempo exclusivo para pensar em tudo isto. ... Nisso precisamos estudar as grandes referencias no mercado dos EUA e Europa ... (trecho)', title: 'x', version: 1, decidedAt: '2026-10-20T11:12:16.752Z' },
+  'decisions/D-19': { status: 'approved', note: '', title: 'x', version: 1, decidedAt: '2026-10-20T11:13:57.415Z' },
+};
+
+// As respostas do agente que o painel de verdade guarda para D-17 e D-18 (o cartão devolvido volta à fila do dono quando o agente responde depois da decisão).
+export const OWNER_REPLIES = {
+  'replies/D-17': { items: [{ at: '2026-10-20T12:30:00.000Z', text: 'Obrigado por escrever o objetivo. Ele é o mapa do sistema, e quase tudo já está no plano.' }] },
+  'replies/D-18': { items: [{ at: '2026-10-20T12:30:00.000Z', text: 'Entendi, e concordo: antes de escolher números vale estudar.' }] },
 };
 
 export function shots(dir) {

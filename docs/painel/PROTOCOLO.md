@@ -50,7 +50,7 @@ exemplo `G3-0007`.
 
 | Campo | Tipo | Obrigatório | Observação |
 | --- | --- | --- | --- |
-| `gate` | inteiro 1 a 5 | sim | As cinco portas (D-10): 1 seleção, 2 ativos da página, 3 oferta e página, 4 criativos, 5 lançamento |
+| `gate` | inteiro 1 a 5 | sim | As cinco portas (D-10): 1 seleção, 2 ativos da página, 3 oferta e página, 4 criativos, 5 lançamento. **A porta também decide o departamento** em que o cartão aparece na fila (1 Produtos, 2 Copy e ativos, 3 Páginas e loja, 4 Criativos, 5 Anúncios; `departments` em `pipeline.json`) |
 | `title` | texto | sim | Uma frase que diz a ação |
 | `simple` | texto | recomendado | "Em palavras simples" |
 | `summary` | texto | sim | O que será feito |

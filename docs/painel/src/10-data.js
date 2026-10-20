@@ -5,6 +5,16 @@ const STATUS_GROUPS = { pending: ['pending', 'invalidated'], deferred: ['deferre
 const inGroup = (card, g) => g === 'all' || (STATUS_GROUPS[g] || []).includes(card.state);
 const isOpen = (card) => STATUS_GROUPS.pending.includes(card.state);
 
+/**
+ * Departamentos: os blocos em que as aprovações se agrupam (`pipeline.json`, na ordem dos sete passos do dono). Um cartão de projeto traz o seu `dept`;
+ * um cartão de operação (porta 1 a 5) herda o departamento da porta. Cartão sem departamento conhecido não some: cai em "Sem departamento".
+ */
+const DEPTS = DATA.pipeline.departments;
+const DEPT_BY_ID = new Map(DEPTS.map((d) => [d.id, d]));
+const GATE_DEPT = new Map(DEPTS.flatMap((d) => d.gates.map((g) => [g, d.id])));
+const OTHER_DEPT = { id: 'outros', n: 99, name: 'Sem departamento', short: 'Cartões que ainda não têm departamento', icon: 'help', agents: [], gates: [], goal: '' };
+const deptOf = (card) => DEPT_BY_ID.get(card.dept) || OTHER_DEPT;
+
 function decisionView(d) {
   return {
     status: d.status,
@@ -20,7 +30,7 @@ function decisionView(d) {
 
 function projectCard(d) {
   return {
-    id: d.id, kind: 'project', gate: null, demo: false, title: d.title, area: d.area, simple: d.simple || '', ask: d.ask, today: d.today, rec: d.rec, fallback: d.fallback, refs: d.refs,
+    id: d.id, kind: 'project', gate: null, demo: false, title: d.title, area: d.area, dept: d.dept || null, simple: d.simple || '', ask: d.ask, today: d.today, rec: d.rec, fallback: d.fallback, refs: d.refs,
     version: 1, expiresAtMs: null, createdMs: null, numbers: [], inputs: [], missing: [], evidence: [], costCents: null, productId: null, createdBy: 'Claude', recStatus: null, appliedMs: null,
     // O que foi feito com a resposta do dono; só vale enquanto a decisão gravada ainda é a que foi aplicada.
     applied: d.applied || '', appliedFor: d.answered ? d.answered.status : null,
@@ -29,7 +39,7 @@ function projectCard(d) {
 function gateCard(id, c, demo) {
   const gate = Number.isInteger(c.gate) && c.gate >= 1 && c.gate <= 5 ? c.gate : 1;
   return {
-    id, kind: 'gate', gate, demo, productId: c.productId || null, title: String(c.title || id), area: 'Porta ' + gate, simple: c.simple || '', summary: c.summary || '',
+    id, kind: 'gate', gate, demo, productId: c.productId || null, title: String(c.title || id), area: 'Porta ' + gate, dept: GATE_DEPT.get(gate) || null, simple: c.simple || '', summary: c.summary || '',
     numbers: Array.isArray(c.numbers) ? c.numbers : [], rec: ['approved', 'rejected', 'deferred'].includes(c.rec) ? c.rec : null, recWhy: c.recWhy || '', risk: c.risk || '',
     missing: Array.isArray(c.missing) ? c.missing : [], inputs: Array.isArray(c.inputs) ? c.inputs : [], evidence: Array.isArray(c.evidence) ? c.evidence : [],
     costCents: Number.isInteger(c.costCents) ? c.costCents : null, version: Number.isInteger(c.version) && c.version > 0 ? c.version : 1,

@@ -98,10 +98,11 @@ const S = {
   mem: { demoDecisions: new Map(), demoTests: new Map(), demoDays: new Map() },
   ui: {
     sel: { card: null, phase: 1, test: null, agent: null },
-    f: { status: 'pending', kind: 'all', q: '', replied: false, agents: 'all', testTab: 'planos', perfTab: 'dinheiro', preset: P.test.activePreset },
+    f: { status: 'pending', kind: 'all', dept: 'all', q: '', replied: false, agents: 'all', testTab: 'planos', perfTab: 'dinheiro', preset: P.test.activePreset },
     dec: {},
     drafts: {},
     openAgents: new Set(),
+    collapsed: new Set(),
     keep: null,
   },
   widgets: {},
@@ -119,11 +120,12 @@ function loadPrefs() {
       S.demoTouched = true;
     }
     if (p.view && VIEWS.some((v) => v.id === p.view)) S.view = p.view;
+    if (Array.isArray(p.collapsed)) S.ui.collapsed = new Set(p.collapsed.filter((x) => typeof x === 'string'));
   } catch (e) { /* sem armazenamento: tudo funciona sem lembrar */ }
 }
 function savePrefs() {
   try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify({ demo: S.demoTouched ? S.demo : undefined, view: S.view }));
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ demo: S.demoTouched ? S.demo : undefined, view: S.view, collapsed: [...S.ui.collapsed] }));
   } catch (e) { /* idem */ }
 }
 

@@ -1,6 +1,6 @@
 # Handoff de 19/10/2026: reconciliação com o código
 
-**Fonte:** [`docs/HANDOFF-2026-10-19.md`](HANDOFF-2026-10-19.md), cópia exata do documento do dono (SHA-256 `69ff94338c6047315a92ba63efa2ad10198617066e653359e0450cef25b32910`). Este arquivo responde ao §22 do handoff: o que foi auditado, o estado real, as diferenças, as decisões que dependem do dono, o backlog e o primeiro marco pequeno. **Ele não muda código.** As decisões do dono entram no painel Homefy (um Artifact) e quem as aplica nos documentos e no roteiro é o agente de código. A lista de decisões (D-01 a D-19) e a matriz abaixo são geradas das mesmas fontes que alimentam o painel, para os dois nunca divergirem. D-18 e D-19 nasceram da avaliação do protótipo do dono (`docs/painel/AVALIACAO-PROTOTIPO.md`); as respostas já dadas estão em §4.
+**Fonte:** [`docs/HANDOFF-2026-10-19.md`](HANDOFF-2026-10-19.md), cópia exata do documento do dono (SHA-256 `69ff94338c6047315a92ba63efa2ad10198617066e653359e0450cef25b32910`). Este arquivo responde ao §22 do handoff: o que foi auditado, o estado real, as diferenças, as decisões que dependem do dono, o backlog e o primeiro marco pequeno. **Ele não muda código.** As decisões do dono entram no painel Homefy (um Artifact) e quem as aplica nos documentos e no roteiro é o agente de código. A lista de decisões (D-01 a D-24) e a matriz abaixo são geradas das mesmas fontes que alimentam o painel, para os dois nunca divergirem. D-18 e D-19 nasceram da avaliação do protótipo do dono (`docs/painel/AVALIACAO-PROTOTIPO.md`); D-20 a D-24 nasceram da nota do dono na D-17, em 20/10/2026. As respostas já dadas estão em §4.
 
 ## 1. O que foi auditado
 
@@ -95,13 +95,13 @@ Rótulos do §3 do handoff. **Pronto em falso** quer dizer que o código e os te
 | # | Assunto | O que o handoff diz | O que os documentos e o código dizem | Tratamento |
 | ---: | --- | --- | --- | --- |
 | 1 | IDs de agente | A revisão anterior achou os IDs restritos a um dígito e o runtime só até A6 (§1.2, §6.1). | `AGENT_IDS` já tem `A0` a `A9` (`packages/contracts/src/primitives.ts`) e o catálogo de eventos também. O runtime com modelo roda A1 a A6; A7 a A9 só têm ficha, skills e ID. | Resolvido, sem mudança. Um A10 para ativos exigiria mudar o contrato: D-08 recomenda não criar. |
-| 2 | Descoberta do A1 | Dois modos (link e proativo), lote semanal de pelo menos 10 candidatos (§4.3). | Só o modo link. Não existem `source_mode`, lote, fila de candidatos, tarefa agendada de descoberta nem tela. | Requisito novo: D-04. |
-| 3 | Estado NEEDS_DATA | Cinco recomendações, com `NEEDS_DATA` para custo ausente (§4.1, §4.4). | `PRODUCT_DECISIONS` = TEST, KIT_ONLY, ASK_OWNER, REJECT. Custo desconhecido é parada com pedido do custo (skill `product-scoring`). | Mudança de contrato: D-07. |
+| 2 | Descoberta do A1 | Dois modos (link e proativo), lote semanal de pelo menos 10 candidatos (§4.3). | Só o modo link. Não existem `source_mode`, lote, fila de candidatos, tarefa agendada de descoberta nem tela. | Requisito novo: D-04 (aprovada). |
+| 3 | Estado NEEDS_DATA | Cinco recomendações, com `NEEDS_DATA` para custo ausente (§4.1, §4.4). | `PRODUCT_DECISIONS` = TEST, KIT_ONLY, ASK_OWNER, REJECT. Custo desconhecido é parada com pedido do custo (skill `product-scoring`). | Mudança de contrato: D-07 (aprovada). |
 | 4 | Régua de pontuação | Pesos 20, 15, 10, 20, 10, 10, 5, 10 e cortes 70, 55, US$ 15 (§4.4). | Iguais na skill `product-scoring` e no A1. | Sem diferença. |
-| 5 | Cinco portas de aprovação | Seleção, ativos, oferta e página, criativos, campanha (§7). | Existem a página (`POL-PAGE-001`) e o vídeo por teto com revisão por amostragem; seleção só em `ASK_OWNER`; ativos e campanha não existem. | Decisão: D-10. |
-| 6 | Horário silencioso | 22:00 às 08:00 (§12.5). | Blueprint §5.3: 22:00. `limits.yaml`: 23:00, adotado até o dono decidir (P-01, Q-12 d). | Decisão: D-12. |
+| 5 | Cinco portas de aprovação | Seleção, ativos, oferta e página, criativos, campanha (§7). | Existem a página (`POL-PAGE-001`) e o vídeo por teto com revisão por amostragem; seleção só em `ASK_OWNER`; ativos e campanha não existem. | Decisão: D-10 (aprovada); a porta dos concorrentes é a D-20. |
+| 6 | Horário silencioso | 22:00 às 08:00 (§12.5). | Blueprint §5.3: 22:00. `limits.yaml`: 23:00, adotado até o dono decidir (P-01, Q-12 d). | Decisão: D-12 (aprovada na versão revista; ticket T-411). |
 | 7 | Roteamento por presença | Cartão no Jarvis se o dono está ativo, senão no WhatsApp (§12.4). | O cartão vai na janela do briefing, até 5 por dia, fora do silêncio (ADR-039, G-84). Não há detecção de presença. | Decisão: D-11. |
-| 8 | Conector WinningHunter | Conector no servidor, só leitura, com lista de ferramentas (§5). | Não existe. O MCP da conta pessoal do dono não vale para o VPS. | Decisão: D-05, D-06. |
+| 8 | Conector WinningHunter | Conector no servidor, só leitura, com lista de ferramentas (§5). | Não existe. O MCP da conta pessoal do dono não vale para o VPS. | Decisão: D-05 e D-06 (aprovadas: o TikTok vem só pelo WinningHunter). |
 | 9 | Ativos da página | Capacidade separada do A6, com `PageVisualBlueprint` (§6.2, §10). | Não existe. O A4 usa a mídia que já existe; o A6 faz vídeo de anúncio (M5). | Decisão: D-08, D-09. |
 | 10 | Pipeline de tema | Capacidade separada do A4 e do X1 (§9). | Não existe. O app Shopify de escrita do X1 não tem escopos de tema (Q-06). | Decisão: D-14, rejeitada (nada é feito no tema). |
 | 11 | Base de conhecimento | 27 arquivos previstos e três documentos novos (§11). | 29 arquivos em `knowledge/` (incluem `meta-audit-controls.md`, `creatives.yaml`, `video-providers.yaml` e os playbooks). Os três novos não existem. | Decisão: D-15. |
@@ -115,38 +115,36 @@ Rótulos do §3 do handoff. **Pronto em falso** quer dizer que o código e os te
 
 Agrupadas para não interromper o dono por detalhes (§21). Cada uma traz o que o handoff pede, o que existe hoje, a recomendação e o padrão seguro se ficar sem resposta. Sem resposta, nada é construído nem gasto: o desenvolvimento do resto segue.
 
-**19 decisões: 17 respondidas no painel, 2 aguardando** (D-18, D-19).
+**24 decisões: 19 respondidas no painel, 5 aguardando** (D-20, D-21, D-22, D-23, D-24).
 
 ### Respostas do dono e o que foi feito com elas
 
 | ID | Decisão | Resposta | Nota | Quando | O que foi aplicado |
 | --- | --- | --- | --- | --- | --- |
-| D-01 | O handoff entra como camada de atualização | Devolvida para ajuste | nao entendi, explique como se fosse para uma crianca de 5 anos. | 19/10/2026 22:56 (Lisboa) | Você pediu uma explicação de criança. Reescrevi o "Em palavras simples" (o livro de regras e a folha nova) e deixei uma resposta no cartão, que voltou para a fila. Nada foi aplicado: até você aprovar, vale a regra de desempate que já existia. |
+| D-01 | O handoff entra como camada de atualização | Aprovada | — | 20/10/2026 07:29 (Lisboa) | Aprovada: o handoff vale como camada de atualização, abaixo do código, das ADRs, do Blueprint e da Especificação. Onde divergir, o conflito vira entrada em `docs/RECONCILIATION.md` e uma pergunta a você. Nada mais a construir. |
 | D-02 | Jarvis no VPS, este painel com poder de decisão e a conversa aqui | Aprovada | — | 19/10/2026 22:56 (Lisboa) | Registrado em `docs/RECONCILIATION.md` (Q-15, Q-16, Q-17): este painel decide o PROJETO; o sistema vivo decide no Jarvis, no WhatsApp e na voz; o conector MCP do Alfred só vira ADR depois do VPS. Nada foi construído. |
 | D-03 | Ordem dos marcos com as novidades | Aprovada | — | 19/10/2026 23:17 (Lisboa) | `docs/ROADMAP.md` ficou na ordem aprovada: terminar o M5 em falso (T-512, T-515 e T-513), depois o M5a (Descoberta) e o M5b (Ativos da página), depois o M6 (anúncios). M7 e M8 não mudaram. Com a D-14 rejeitada, não há marco de tema. Nenhum marco novo começou: um de cada vez. |
-| D-04 | A1 em dois modos: link submetido e descoberta proativa | Devolvida para ajuste | nao entendi | 19/10/2026 23:30 (Lisboa) | Você não entendeu. Reescrevi o "Em palavras simples" sem termos técnicos e deixei uma resposta no cartão, que voltou para a fila. Nada foi aplicado: até você aprovar, o A1 continua só com link e não há pesquisa automática. |
+| D-04 | A1 em dois modos: link submetido e descoberta proativa | Aprovada | — | 20/10/2026 07:29 (Lisboa) | Aprovada: o marco M5a fica como descrito (A1 em dois modos, lote semanal de pelo menos 10 candidatos, disparo manual, sem agente novo, WinningHunter falso primeiro). O teto de créditos da pesquisa será um limite novo e, sem ele, nada roda. Começa depois do aceite do M5. |
 | D-05 | WinningHunter MCP: ferramentas, credencial e custo | Aprovada | — | 19/10/2026 23:18 (Lisboa) | Registrado para o M5a: ao A2 ficam liberadas só as buscas e o `check_credits`; `get_ad_transcript` e `brief_competitor` ficam de fora; a credencial só no cofre e só no processo dos agentes (leitura); o que a fonte devolve é dado não confiável (INV-004). O conector nasce no M5a, falso primeiro. Nada foi construído nem gasto. |
-| D-06 | Fonte de TikTok para a descoberta | Rejeitada | — | 19/10/2026 23:19 (Lisboa) | Rejeitada sem nota. Vale o padrão seguro (sem TikTok na descoberta) e deixei uma pergunta no cartão, que voltou para a fila: qual fonte de TikTok você quer no lugar, se quiser alguma? |
-| D-07 | Estado NEEDS_DATA e o marcador OWNER_DECISION_REQUIRED | Devolvida para ajuste | nao entendi | 19/10/2026 23:30 (Lisboa) | Você não entendeu. Reescrevi em palavras simples e deixei uma resposta no cartão, que voltou para a fila. Nada foi aplicado: até você aprovar, custo ausente continua significando "pedir o custo". |
+| D-06 | Fonte de TikTok para a descoberta | Aprovada | — | 20/10/2026 07:29 (Lisboa) | Aprovada a recomendação: na descoberta, o TikTok vem só do que o WinningHunter já traz (D-05); a integração direta com o TikTok fica para o M8. Antes valia "sem TikTok na descoberta" porque a primeira resposta tinha sido uma rejeição sem nota; o roteiro e a reconciliação foram corrigidos. |
+| D-07 | Estado NEEDS_DATA e o marcador OWNER_DECISION_REQUIRED | Aprovada | — | 20/10/2026 07:29 (Lisboa) | Aprovada: o contrato ganha NEEDS_DATA (mudança versionada, com teste), a precedência dos portões é escrita no código e no manual, e OWNER_DECISION_REQUIRED marca qualquer dado que só você pode dar. Entra no M5a. |
 | D-08 | Ativos da página: capacidade do fluxo atual ou agente novo | Aprovada | — | 19/10/2026 23:19 (Lisboa) | Registrado para o M5b: ativos da página como capacidade do fluxo atual (o A3 define o roteiro visual, o A4 pede, o A5 audita e um executor de imagens, no molde do X5, gera e guarda), sem criar um A10. Sem referência real suficiente do produto, vira pedido a você. Nada foi construído. |
 | D-09 | Provedor de imagem e divulgação de IA | Aprovada | — | 19/10/2026 23:20 (Lisboa) | Registrado para o M5b: provedor de imagem como adaptador trocável, falso até você escolher e ler a licença; os mesmos três tetos; todo ativo gerado por IA fica marcado; a ADR-041 passa a cobrir imagens quando o M5b abrir. Nada foi construído. |
 | D-10 | As cinco portas de aprovação | Aprovada | Sim mas acho que apos selecionar produto podemos ter uma etapa de research de competidores do produto tanto atraves do winning hunter como atraves do google quando pesquisamos palavras chave do produto ou nome de algumas formas. e assim segue.. | 19/10/2026 23:29 (Lisboa) | `docs/ROADMAP.md`: as cinco portas são requisito, e a porta 4 nova (um cartão com os conceitos e roteiros que o Auditor aprovou, ANTES de gerar o vídeo) entrou como T-515 no M5, antes do aceite (T-513). Sua nota, a pesquisa de concorrentes depois de escolher o produto, por palavra-chave e pelo nome do produto no Google e no WinningHunter, já é o trabalho do A2 na fase 2 (o A2 já tem a busca do Google; o WinningHunter chega no M5a): deixei isso escrito na fase 2 do pipeline, logo depois da porta 1. O painel já mostra as cinco portas. |
 | D-11 | Roteamento por presença entre Jarvis e WhatsApp | Aprovada | — | 19/10/2026 23:22 (Lisboa) | Registrado: fica para depois de você usar o fluxo atual por um tempo; então uma ADR de presença (sinal de vida do Jarvis) que só adia o envio ao WhatsApp. Nada a construir agora. |
-| D-12 | Horário silencioso: 22:00 ou 23:00 | Devolvida para ajuste | Trabalho das 9 às 18 horas em Portugal, por isso tenho mais tempo livre para tomar ações depois das 18. (nota resumida) | 19/10/2026 23:28 (Lisboa) | Você trabalha das 9h às 18h em Portugal e tem tempo depois das 18h. Revi a recomendação (está no cartão) e deixei uma resposta, e o cartão voltou para a fila. Nada foi aplicado: até você aprovar, vale 23:00 e as janelas de hoje (08:30 e 20:00). |
+| D-12 | Horário silencioso: 22:00 ou 23:00 | Aprovada | — | 20/10/2026 07:29 (Lisboa) | Aprovada a recomendação revista: o briefing das 08:30 só informa; os cartões que pedem decisão saem a partir das 18:30 e no briefing das 20:00 (no máximo 5 por dia); silêncio das 23:00 às 08:00; só o urgente fura a janela. Vira o ticket T-411 (planejador de avisos e `channels.yaml`, com teste). Ficou uma dúvida, que é o cartão D-24: o alerta grave também espera até de manhã? |
 | D-13 | Tetos financeiros, moeda e fuso da conta de anúncios | Aprovada | — | 19/10/2026 23:24 (Lisboa) | Registrado: definir agora só os três tetos de vídeo (por vídeo, por dia e por produto), pequenos, para a primeira rodada real de dois vídeos. Você escreve os números na aba Autonomia e limites e eu os aplico em `knowledge/ops/limits.yaml`. Nenhum número foi escrito ainda, então nada que gasta roda. Os demais tetos entram com os marcos deles. |
 | D-14 | Pipeline separado de tema e homepage | Rejeitada | — | 19/10/2026 23:26 (Lisboa) | Rejeitada sem nota. Vale o padrão seguro: nada é feito no tema nem na homepage. O tema saiu do roteiro (volta a ficar em "O que não construir agora") e a parte de tema da D-15 perde efeito. |
 | D-15 | Estratégia da Homefy, spec de design e checklist do dono | Aprovada | — | 19/10/2026 23:26 (Lisboa) | Aprovada: criar o esqueleto da estratégia da marca (14 itens), das regras de design e da lista do que só você sabe (`OWNER_INPUTS`), com `OWNER_DECISION_REQUIRED` onde falta decisão e sem preencher nada por palpite; este painel é a lista editável. A parte de tema da spec de design fica sem efeito (D-14). Os esqueletos ainda não foram criados: entram no marco H0, que espera a sua resposta à D-01. |
 | D-16 | Reauditar o catálogo real, só leitura | Aprovada | — | 19/10/2026 23:26 (Lisboa) | Você autorizou UMA leitura da loja real, só leitura. Tentei, e o ambiente bloqueou o acesso à loja de verdade (leitura de produção). Não contornei, e nada foi lido. Para eu ler, diga na conversa "pode ler a loja agora, só leitura" ou libere a permissão do conector. Até lá, 68 produtos, 26 sem HTML e 29 sem texto continuam sendo números históricos. |
-| D-17 | Decisões antigas que esperam o seu de acordo | Devolvida para ajuste | nao sei do que esta falando. | 19/10/2026 23:27 (Lisboa) | Você não sabia do que se tratava. Reescrevi em palavras simples, com a lista das 12 decisões técnicas e das 4 perguntas, e deixei uma resposta no cartão, que voltou para a fila. Até você aprovar, continuam como propostas, e o código já segue o que elas dizem. |
+| D-17 | Decisões antigas que esperam o seu de acordo | Devolvida para ajuste | O nosso objetivo com o sistema ser proativo consiste em:  1. Encontrar produtos para eu aprovar 2. Dos produtos aprovados fazer research para encontrarmos novos competidores que anunciam (atraves do winning hunter, biblioteca de anuncios do facebook, google) sendo as URLs da pagina do produto de cada competidor. enviar todos os resultados para eu aprovar quais irao para a proxima fase. 3. Extrair toda base de copy, estrutura de pagina, imagens e oferta de todos os URLs dos produtos que foram aprovados pela URL. 4. Construir a nossa estrutura para fase de teste sendo: gerar imagens/videos com IA para a pagina, copy, pagina de venda/descrição do produto HTML (nivel landing page). A ideia é criarmos paginas com angulos diferentes para testarmos. E nao esquecer de enviar todas as opções para eu aprovar as paginas 5. Construir a nossa estrutura de anuncios para rodar as campanhas direcionando para as paginas aprovadas acima, sendo assim focar em gerar criativos em UGC com IA em ingles para buscar anunciar esses criativos em campanhas no Tiktok ads, Meta Ads e Google Ads.  6. Alem de criar campanhas temos o trabalho na fase inicial de teste para rodar anuncios do produto durante X dias para depois realizar um processo de analise para perceber se o produto ta apto para continuar a investir ou descartar e sim seguindo a logistica de teste de produtos e escala de produtos. 7. Na fase de escala de produtos no caso seria campanhas que foram aprovadas (vendendo bem) o que precisamos fazer para sempre estarmos a escalar para obter mais resultad? Seja em aumentar numero de criiativos, testar novos publicos ou ate mesmo aumentar o budget do investimento em Ads. | 20/10/2026 12:09 (Lisboa) | Você deixou o objetivo do sistema em sete passos. Respondi no cartão com o mapa passo a passo (o que já existe, o que é do M5a, do M5b e do M6) e abri cinco cartões novos com o que é diferente do plano: D-20 (porta dos concorrentes), D-21 (página por ângulo), D-22 (canais de anúncio), D-23 (home como rascunho) e D-24 (alerta grave de madrugada). As decisões técnicas antigas continuam como propostas e o código já as segue. |
+| D-18 | Regras de corte e de escala: fazer o estudo antes de fixar os números | Devolvida para ajuste | Sobre essas regras, de facto precisamos perceber como funcionara a cada regra que iremos criar, talvez dedicarmos um tempo exclusivo para pensar em tudo isto. Nao so baseado em playbooks ou estruturas de grandes players mas perceber o que pode estar encaixando melhor nessas regras para nao falhar na entrega dos resultados. Nisso precisamos estudar as grandes referencias no mercado dos EUA e Europa para analisar como devemos criar o nosso playbook para regras de anuncio. | 20/10/2026 12:12 (Lisboa) | Você pediu um tempo dedicado para estudar as grandes referências dos EUA e da Europa antes de fixar as regras. Não escolhi nenhum conjunto. Abri o estudo (plataformas, praticantes, estatística com poucos dados e simulação das regras) e respondi no cartão com o plano. Vale o `limits.yaml` até lá, e nada roda sozinho antes do M6. |
+| D-19 | Adiar com data e dados velhos: quatro números novos do painel | Aprovada | — | 20/10/2026 12:13 (Lisboa) | Aprovada: os quatro números (adiar por 1, 3 ou 7 dias; no máximo 2 adiamentos nos cartões de operação; nunca além do prazo; dados de teste com mais de 48 horas não liberam escala) e os cinco cortes dos diagnósticos passam de proposta a parâmetro aprovado em `params.json`. Correção ao que o cartão dizia: eles NÃO entram em `knowledge/ops/limits.yaml` (G-93: agentes citam esse arquivo e mexer nele obriga a reavaliar A0, A7 e A8); quando existir o cartão de operação (M6), entram num arquivo que nenhum agente cita. |
 
 Uma resposta de "ajustar" ou "rejeitar" não é aplicada como aprovação: vale o padrão seguro da decisão até o dono responder de novo. Quando o agente responde depois disso, o cartão volta à fila do dono. O que voltou para ele:
 
-- **D-01** (devolvida para ajuste): explicação reescrita em linguagem de criança.
-- **D-04** (devolvida para ajuste): explicação reescrita sem termos técnicos.
-- **D-06** (rejeitada): pergunta: qual fonte de TikTok você quer no lugar.
-- **D-07** (devolvida para ajuste): explicação reescrita sem termos técnicos.
-- **D-12** (devolvida para ajuste): recomendação revista com o horário em que você pode agir (depois das 18h).
-- **D-17** (devolvida para ajuste): explicação reescrita, com a lista das 12 decisões técnicas e das 4 perguntas.
+- **D-17** (devolvida para ajuste): o objetivo em sete passos, mapeado no sistema; cinco cartões novos; e uma pergunta simples sobre as decisões técnicas antigas.
+- **D-18** (devolvida para ajuste): plano do estudo das regras de anúncio; o cartão agora pede só o "sim" ao estudo.
 
 
 ### D-01 · O handoff entra como camada de atualização
@@ -157,8 +155,8 @@ Uma resposta de "ajustar" ou "rejeitar" não é aplicada como aprovação: vale 
 - **Recomendação:** Aceitar essa hierarquia. Onde o handoff divergir do código ou das ADRs, o conflito vira uma entrada em `docs/RECONCILIATION.md` e uma pergunta a você, nunca uma troca silenciosa.
 - **Se não decidir:** Vale a regra de desempate que já existe: a fonte mais específica e mais recente; em empate, o que reduz risco financeiro.
 - **Onde:** Handoff §0, §1.1, §22
-- **Resposta do dono (19/10/2026 22:56 (Lisboa)):** Devolvida para ajuste. Nota: "nao entendi, explique como se fosse para uma crianca de 5 anos."
-- **O que foi feito:** Você pediu uma explicação de criança. Reescrevi o "Em palavras simples" (o livro de regras e a folha nova) e deixei uma resposta no cartão, que voltou para a fila. Nada foi aplicado: até você aprovar, vale a regra de desempate que já existia.
+- **Resposta do dono (20/10/2026 07:29 (Lisboa)):** Aprovada.
+- **O que foi feito:** Aprovada: o handoff vale como camada de atualização, abaixo do código, das ADRs, do Blueprint e da Especificação. Onde divergir, o conflito vira entrada em `docs/RECONCILIATION.md` e uma pergunta a você. Nada mais a construir.
 
 ### D-02 · Jarvis no VPS, este painel com poder de decisão e a conversa aqui
 
@@ -190,8 +188,8 @@ Uma resposta de "ajustar" ou "rejeitar" não é aplicada como aprovação: vale 
 - **Recomendação:** Aceitar como marco M5a, em falso: contrato com `source_mode` (`owner_submission` e `proactive_discovery`), tarefa agendada semanal e comando manual, deduplicação entre fontes e lotes, tela Descoberta com o lote ordenado e as evidências, e um WinningHunter falso de rede até você conectar a conta. O teto de créditos e de custo da pesquisa vira um limite novo: sem ele, nada roda.
 - **Se não decidir:** O A1 continua só com link e não há pesquisa automática.
 - **Onde:** Handoff §4, §5.4, §18.1
-- **Resposta do dono (19/10/2026 23:30 (Lisboa)):** Devolvida para ajuste. Nota: "nao entendi"
-- **O que foi feito:** Você não entendeu. Reescrevi o "Em palavras simples" sem termos técnicos e deixei uma resposta no cartão, que voltou para a fila. Nada foi aplicado: até você aprovar, o A1 continua só com link e não há pesquisa automática.
+- **Resposta do dono (20/10/2026 07:29 (Lisboa)):** Aprovada.
+- **O que foi feito:** Aprovada: o marco M5a fica como descrito (A1 em dois modos, lote semanal de pelo menos 10 candidatos, disparo manual, sem agente novo, WinningHunter falso primeiro). O teto de créditos da pesquisa será um limite novo e, sem ele, nada roda. Começa depois do aceite do M5.
 
 ### D-05 · WinningHunter MCP: ferramentas, credencial e custo
 
@@ -212,8 +210,8 @@ Uma resposta de "ajustar" ou "rejeitar" não é aplicada como aprovação: vale 
 - **Recomendação:** Na descoberta, usar só o que o WinningHunter já traz (anúncios e produtos do TikTok) e deixar a integração direta para o M8.
 - **Se não decidir:** Sem TikTok na descoberta.
 - **Onde:** Handoff §21.5
-- **Resposta do dono (19/10/2026 23:19 (Lisboa)):** Rejeitada.
-- **O que foi feito:** Rejeitada sem nota. Vale o padrão seguro (sem TikTok na descoberta) e deixei uma pergunta no cartão, que voltou para a fila: qual fonte de TikTok você quer no lugar, se quiser alguma?
+- **Resposta do dono (20/10/2026 07:29 (Lisboa)):** Aprovada.
+- **O que foi feito:** Aprovada a recomendação: na descoberta, o TikTok vem só do que o WinningHunter já traz (D-05); a integração direta com o TikTok fica para o M8. Antes valia "sem TikTok na descoberta" porque a primeira resposta tinha sido uma rejeição sem nota; o roteiro e a reconciliação foram corrigidos.
 
 ### D-07 · Estado NEEDS_DATA e o marcador OWNER_DECISION_REQUIRED
 
@@ -223,8 +221,8 @@ Uma resposta de "ajustar" ou "rejeitar" não é aplicada como aprovação: vale 
 - **Recomendação:** Acrescentar NEEDS_DATA ao contrato (mudança versionada, com teste) e escrever a precedência dos portões no código e no manual. OWNER_DECISION_REQUIRED passa a ser o marcador de qualquer dado que só você pode dar.
 - **Se não decidir:** Fica como está: custo ausente significa pedir o custo.
 - **Onde:** Handoff §4.4, §21; skill product-scoring
-- **Resposta do dono (19/10/2026 23:30 (Lisboa)):** Devolvida para ajuste. Nota: "nao entendi"
-- **O que foi feito:** Você não entendeu. Reescrevi em palavras simples e deixei uma resposta no cartão, que voltou para a fila. Nada foi aplicado: até você aprovar, custo ausente continua significando "pedir o custo".
+- **Resposta do dono (20/10/2026 07:29 (Lisboa)):** Aprovada.
+- **O que foi feito:** Aprovada: o contrato ganha NEEDS_DATA (mudança versionada, com teste), a precedência dos portões é escrita no código e no manual, e OWNER_DECISION_REQUIRED marca qualquer dado que só você pode dar. Entra no M5a.
 
 ### D-08 · Ativos da página: capacidade do fluxo atual ou agente novo
 
@@ -278,8 +276,8 @@ Uma resposta de "ajustar" ou "rejeitar" não é aplicada como aprovação: vale 
 - **Recomendação:** REVISADA depois da sua nota (você trabalha das 9h às 18h em Portugal e tem tempo para agir depois das 18h). (1) O briefing das 08:30 só informa, sem pedir decisão. (2) Os cartões que pedem decisão chegam a partir das 18:30 e no briefing das 20:00, no máximo 5 por dia. (3) Silêncio das 23:00 às 08:00: você fica mais livre à noite, e 23:00 é o valor que o `limits.yaml` já usa. (4) Só o que for urgente de verdade (parar tudo, algo quebrado) fura a janela, e nunca dentro do silêncio. São parâmetros em `knowledge/ops/channels.yaml`, com teste.
 - **Se não decidir:** Fica 23:00 e as janelas de hoje (08:30 e 20:00).
 - **Onde:** Handoff §12.5; P-01, Q-12 (d)
-- **Resposta do dono (19/10/2026 23:28 (Lisboa)):** Devolvida para ajuste. Nota: "Trabalho das 9 às 18 horas em Portugal, por isso tenho mais tempo livre para tomar ações depois das 18. (nota resumida)"
-- **O que foi feito:** Você trabalha das 9h às 18h em Portugal e tem tempo depois das 18h. Revi a recomendação (está no cartão) e deixei uma resposta, e o cartão voltou para a fila. Nada foi aplicado: até você aprovar, vale 23:00 e as janelas de hoje (08:30 e 20:00).
+- **Resposta do dono (20/10/2026 07:29 (Lisboa)):** Aprovada.
+- **O que foi feito:** Aprovada a recomendação revista: o briefing das 08:30 só informa; os cartões que pedem decisão saem a partir das 18:30 e no briefing das 20:00 (no máximo 5 por dia); silêncio das 23:00 às 08:00; só o urgente fura a janela. Vira o ticket T-411 (planejador de avisos e `channels.yaml`, com teste). Ficou uma dúvida, que é o cartão D-24: o alerta grave também espera até de manhã?
 
 ### D-13 · Tetos financeiros, moeda e fuso da conta de anúncios
 
@@ -330,30 +328,89 @@ Uma resposta de "ajustar" ou "rejeitar" não é aplicada como aprovação: vale 
 - **Área:** Governança
 - **O que o handoff pede:** O handoff pede uma lista única de decisões em aberto, para não interromper você por detalhes (§21).
 - **O que existe hoje:** Estão propostas e sem resposta as 12 ADRs 028, 029, 031, 032, 033, 034, 036, 037, 038, 039, 040 e 041, e as perguntas Q-11 (claude-ads), Q-12 (canais e voz), Q-13 (criativos UGC) e Q-14 (bake-off por provedor).
-- **Recomendação:** Aceitar como estão. Todas são reversíveis e nenhuma gasta dinheiro. Se algo incomodar, use Ajustar e diga qual.
+- **Recomendação:** Tratar as decisões técnicas antigas como aceitas e só voltar a perguntar se alguma mudar dinheiro, segurança ou a sua rotina. Todas são reversíveis e nenhuma gasta dinheiro. Se alguma incomodar, use Ajustar e diga qual. O objetivo em sete passos que você escreveu está mapeado na resposta do agente neste cartão.
 - **Se não decidir:** Continuam como propostas, e o código já segue o que elas dizem.
 - **Onde:** docs/adr/README.md; docs/RECONCILIATION.md §5
-- **Resposta do dono (19/10/2026 23:27 (Lisboa)):** Devolvida para ajuste. Nota: "nao sei do que esta falando."
-- **O que foi feito:** Você não sabia do que se tratava. Reescrevi em palavras simples, com a lista das 12 decisões técnicas e das 4 perguntas, e deixei uma resposta no cartão, que voltou para a fila. Até você aprovar, continuam como propostas, e o código já segue o que elas dizem.
+- **Resposta do dono (20/10/2026 12:09 (Lisboa)):** Devolvida para ajuste. Nota: "O nosso objetivo com o sistema ser proativo consiste em: 
+1. Encontrar produtos para eu aprovar
+2. Dos produtos aprovados fazer research para encontrarmos novos competidores que anunciam (atraves do winning hunter, biblioteca de anuncios do facebook, google) sendo as URLs da pagina do produto de cada competidor. enviar todos os resultados para eu aprovar quais irao para a proxima fase.
+3. Extrair toda base de copy, estrutura de pagina, imagens e oferta de todos os URLs dos produtos que foram aprovados pela URL.
+4. Construir a nossa estrutura para fase de teste sendo: gerar imagens/videos com IA para a pagina, copy, pagina de venda/descrição do produto HTML (nivel landing page). A ideia é criarmos paginas com angulos diferentes para testarmos. E nao esquecer de enviar todas as opções para eu aprovar as paginas
+5. Construir a nossa estrutura de anuncios para rodar as campanhas direcionando para as paginas aprovadas acima, sendo assim focar em gerar criativos em UGC com IA em ingles para buscar anunciar esses criativos em campanhas no Tiktok ads, Meta Ads e Google Ads. 
+6. Alem de criar campanhas temos o trabalho na fase inicial de teste para rodar anuncios do produto durante X dias para depois realizar um processo de analise para perceber se o produto ta apto para continuar a investir ou descartar e sim seguindo a logistica de teste de produtos e escala de produtos.
+7. Na fase de escala de produtos no caso seria campanhas que foram aprovadas (vendendo bem) o que precisamos fazer para sempre estarmos a escalar para obter mais resultad? Seja em aumentar numero de criiativos, testar novos publicos ou ate mesmo aumentar o budget do investimento em Ads."
+- **O que foi feito:** Você deixou o objetivo do sistema em sete passos. Respondi no cartão com o mapa passo a passo (o que já existe, o que é do M5a, do M5b e do M6) e abri cinco cartões novos com o que é diferente do plano: D-20 (porta dos concorrentes), D-21 (página por ângulo), D-22 (canais de anúncio), D-23 (home como rascunho) e D-24 (alerta grave de madrugada). As decisões técnicas antigas continuam como propostas e o código já as segue.
 
-### D-18 · Regras de corte e de escala: do arquivo, do handoff ou o meio-termo
+### D-18 · Regras de corte e de escala: fazer o estudo antes de fixar os números
 
 - **Área:** Testes e performance
 - **O que o handoff pede:** O `limits.yaml` e o handoff §8.3 trazem números diferentes para parar e escalar um teste. Arquivo: corte rápido a 1,5× o CPA de equilíbrio sem compra; corte com CPA acima de 1,3× por 3 dias depois de 3 compras; sucesso com 3 compras a CPA até o alvo (0,7×). Handoff: corte a 2× sem compra; corte com CPA acima de 1,5× depois de gastar 3×; escala com CPA até 0,8× e 5 compras em 3 dias.
-- **O que existe hoje:** O arquivo é o que os agentes leem e o padrão do painel. O handoff chama os seus números de iniciais e sujeitos à sua decisão (§8.3). O E1, o motor de regras de mídia, só nasce no M6. A aba Testes do painel já julga os mesmos números pelos três conjuntos, lado a lado.
-- **Recomendação:** Adotar o meio-termo, parar cedo e escalar tarde: corte rápido e corte por CPA do arquivo (1,5× sem compra; 1,3× por 3 dias) e graduar para a escala só com a exigência mais forte de cada par (5 compras, CPA até o alvo de 0,7×, 3 dias). Parar cedo custa pouco e se desfaz; escalar tarde evita subir dinheiro com pouca prova. Veja um mesmo teste julgado pelos três conjuntos na aba Testes.
-- **Se não decidir:** Vale o `limits.yaml` como está.
+- **O que existe hoje:** O arquivo é o que os agentes leem e o padrão do painel. O handoff chama os seus números de iniciais e sujeitos à sua decisão (§8.3). O E1, o motor de regras de mídia, só nasce no M6. A aba Testes do painel julga os mesmos números pelos três conjuntos, lado a lado. Em 20/10 você respondeu que antes de escolher é preciso entender cada regra e estudar as grandes referências dos EUA e da Europa; o estudo está em andamento (plataformas, praticantes, estatística com poucos dados e simulação).
+- **Recomendação:** REVISADA depois da sua nota. Fazer o estudo antes de fixar qualquer número: (1) o que Meta, TikTok e Google dizem oficialmente sobre aprendizado, mudança de orçamento e atribuição; (2) o que praticantes dos EUA e da Europa publicam com números e onde discordam; (3) a conta de decidir com pouco dado: com US$ 30 a US$ 75 por teste, quantas vezes cada conjunto de regras mata um produto bom ou escala um ruim (simulação); (4) uma proposta de regras com o porquê de cada número e o que só os dados reais da sua conta vão dizer, medido no modo sombra de 14 dias. Até lá vale o `limits.yaml` (parar cedo, gastar mais só com mais provas).
+- **Se não decidir:** Vale o `limits.yaml` como está, e nada roda sozinho antes do M6.
 - **Onde:** Handoff §8.3; knowledge/ops/limits.yaml; skill meta-test-structure
-- **Resposta do dono:** ainda sem resposta (vale o padrão seguro acima).
+- **Resposta do dono (20/10/2026 12:12 (Lisboa)):** Devolvida para ajuste. Nota: "Sobre essas regras, de facto precisamos perceber como funcionara a cada regra que iremos criar, talvez dedicarmos um tempo exclusivo para pensar em tudo isto. Nao so baseado em playbooks ou estruturas de grandes players mas perceber o que pode estar encaixando melhor nessas regras para nao falhar na entrega dos resultados. Nisso precisamos estudar as grandes referencias no mercado dos EUA e Europa para analisar como devemos criar o nosso playbook para regras de anuncio."
+- **O que foi feito:** Você pediu um tempo dedicado para estudar as grandes referências dos EUA e da Europa antes de fixar as regras. Não escolhi nenhum conjunto. Abri o estudo (plataformas, praticantes, estatística com poucos dados e simulação das regras) e respondi no cartão com o plano. Vale o `limits.yaml` até lá, e nada roda sozinho antes do M6.
 
 ### D-19 · Adiar com data e dados velhos: quatro números novos do painel
 
 - **Área:** Aprovações
 - **O que o handoff pede:** O handoff manda que, sem resposta no prazo, nada aconteça, e que a falta de métricas por um tempo configurado impeça a escala (§7, §8.3), mas não dá os números.
 - **O que existe hoje:** O protótipo deixa adiar sem limite. O painel já usa estes valores, que são propostas minhas e não estão em documento nenhum: adiar por 1, 3 ou 7 dias; no máximo 2 adiamentos por cartão de operação; nunca além do prazo do cartão; dados de teste com mais de 48 horas não liberam escala. As calculadoras e o modo sombra usam também cinco cortes meus que as skills e o handoff deixam sem número (10 compras para o percentual de divergência valer sozinho, 10% para dizer que o gancho caiu, 4 de 5 etapas do funil para dizer que tudo caiu, 20% de queda para dizer que uma etapa do funil quebrou, 10 decisões para o modo sombra deixar de ser amostra pequena). Eles só mudam o texto do diagnóstico e o aviso, nunca liberam gasto, e estão marcados como proposta em `params.json`.
-- **Recomendação:** Aprovar os quatro como parâmetros configuráveis. Quando você aprovar, eles entram em `knowledge/ops/limits.yaml` e na tabela de limites do Alfred, e deixam de ser números fixos do painel.
+- **Recomendação:** Aprovar os quatro como parâmetros configuráveis. Eles ficam em `params.json` com a fonte "aprovado pelo dono"; quando existir o cartão de operação do Alfred (M6) entram num arquivo que nenhum agente cita (G-93), não no `limits.yaml`.
 - **Se não decidir:** Ficam como estão no painel e valem só aqui.
 - **Onde:** Handoff §7, §8.3, §18.7; docs/painel/params.json
+- **Resposta do dono (20/10/2026 12:13 (Lisboa)):** Aprovada.
+- **O que foi feito:** Aprovada: os quatro números (adiar por 1, 3 ou 7 dias; no máximo 2 adiamentos nos cartões de operação; nunca além do prazo; dados de teste com mais de 48 horas não liberam escala) e os cinco cortes dos diagnósticos passam de proposta a parâmetro aprovado em `params.json`. Correção ao que o cartão dizia: eles NÃO entram em `knowledge/ops/limits.yaml` (G-93: agentes citam esse arquivo e mexer nele obriga a reavaliar A0, A7 e A8); quando existir o cartão de operação (M6), entram num arquivo que nenhum agente cita.
+
+### D-20 · Uma porta nova: aprovar os concorrentes antes de extrair as páginas deles
+
+- **Área:** Concorrentes
+- **O que o handoff pede:** Depois que você escolhe um produto (porta 1), o A2 procura quem já anuncia esse produto (WinningHunter, bibliotecas de anúncios e Google) e traz a lista de páginas dos concorrentes. Você pediu para aprovar essa lista antes de o sistema extrair texto, estrutura, imagens e oferta de cada página (passos 2 e 3 da sua nota na D-17).
+- **O que existe hoje:** O A2 já sabe pesquisar concorrentes (M2, em teste), mas o roteiro tem cinco portas e nenhuma é a dos concorrentes: a lista seguiria direto para a extração. Nada disso toca a internet de verdade ainda (Apify e WinningHunter só em falso).
+- **Recomendação:** Criar a porta dos concorrentes. O cartão mostra, para cada concorrente, a URL da página do produto, há quanto tempo anuncia, o formato dos anúncios e a oferta, e você marca quais seguem. A extração só roda nos que você marcar. As imagens deles entram só como REFERÊNCIA (o A2 descreve o que mostram e nós geramos as nossas com IA): copiar texto ou imagem de concorrente é risco de direitos autorais e a Meta recusa. Entra no marco M5a, junto com a descoberta. As portas passam de cinco para seis e os números das seguintes mudam (as de hoje 2 a 5 viram 3 a 6); eu faço a renumeração nos documentos e no painel quando você aprovar.
+- **Se não decidir:** Sem a porta, o A2 pesquisa e extrai tudo sozinho e você só vê o resultado resumido no cartão da página; custa mais em extração e você não escolhe os concorrentes.
+- **Onde:** Nota da D-17 (passos 2 e 3); D-10; handoff §7; skills competitor-pdp-teardown e ip-terms-check
+- **Resposta do dono:** ainda sem resposta (vale o padrão seguro acima).
+
+### D-21 · Uma página de venda para cada ângulo de marketing
+
+- **Área:** Páginas
+- **O que o handoff pede:** Na sua nota (passo 4), criar páginas com ângulos diferentes do mesmo produto para testar, e mandar todas as opções para você aprovar. Hoje o sistema faz uma página por produto (a pergunta Q-18).
+- **O que existe hoje:** O A3 escolhe um ângulo principal e um de reserva, o A4 monta uma página e o X1 só atualiza a descrição de um produto que já existe (`productUpdate`). Criar mais de uma página por produto pede uma permissão nova na Shopify (criar produto) e uma regra para não confundir o catálogo nem o Google.
+- **Recomendação:** Aceitar o princípio: até 3 ângulos por produto (número configurável), cada um com a sua página e os seus criativos, e um cartão da porta da página que mostra os três lado a lado para você escolher quais publicar. Como guardar cada página na Shopify eu desenho antes de construir (marco M5b) e você aprova o desenho. A opção que eu recomendo é um produto duplicado, escondido da vitrine, com noindex e alcançável só pelo anúncio, o que pede a permissão de criar produtos que hoje não existe (Q-06). O tema continua intocado.
+- **Se não decidir:** Fica uma página por produto e os ângulos diferentes só nos anúncios.
+- **Onde:** Nota da D-17 (passo 4); Q-18; Blueprint §11 (nada de edição autônoma de tema); IMPLEMENTATION §10.2 (X1)
+- **Resposta do dono:** ainda sem resposta (vale o padrão seguro acima).
+
+### D-22 · Em quais canais criar campanhas, e em que ordem
+
+- **Área:** Anúncios
+- **O que o handoff pede:** Na sua nota (passo 5) você citou TikTok Ads, Meta Ads e Google Ads. O plano atual cria campanhas só na Meta (M6), lê TikTok e Google só para ler (M8) e deixa a escrita no Google Ads de fora (Blueprint §11).
+- **O que existe hoje:** O M6 cria campanhas da Meta, sempre pausadas. O TikTok e o Google ficam em leitura no M8. Cada canal é um conector novo, com regras, conta de anúncios e política próprias.
+- **Recomendação:** Ordem: Meta primeiro (M6 e M7); TikTok Ads depois, porque os vídeos UGC já nascem nesse formato; Google Ads por último e com outro desenho (Shopping e Performance Max usam o catálogo, não os vídeos UGC). Cada canal só começa quando o anterior provou o ciclo (14 dias em modo sombra). Se aprovar, eu abro os marcos M9 (TikTok Ads) e M10 (Google Ads) no roteiro e tiro "escrita no Google Ads" da lista de "não construir agora".
+- **Se não decidir:** Só a Meta no plano; TikTok e Google ficam em leitura (M8).
+- **Onde:** Nota da D-17 (passo 5); ROADMAP M6 a M8 e §5; Blueprint §11
+- **Resposta do dono:** ainda sem resposta (vale o padrão seguro acima).
+
+### D-23 · Design da home page: o A4 propõe, você aplica
+
+- **Área:** Páginas
+- **O que o handoff pede:** Na sua mensagem de hoje, o responsável pela página de venda poderia cuidar também do design da home page. Na D-14 você rejeitou um pipeline separado de tema e homepage.
+- **O que existe hoje:** A home e o tema estão fora do roteiro (D-14 rejeitada; Blueprint §11: nada de edição autônoma de tema). O A4 monta o HTML da descrição do produto, que cabe dentro do tema sem alterá-lo.
+- **Recomendação:** Manter o tema intocado. Se você quiser, o A4 passa a propor a home como RASCUNHO (seções, textos e imagens com os mesmos ativos e a mesma copy), em arquivo para você aplicar no editor da Shopify. Nada escreve no tema, e a mesma porta de aprovação e o mesmo Auditor valem. Não é pipeline novo: é mais uma saída do A4, depois do M5b.
+- **Se não decidir:** Sem home no escopo.
+- **Onde:** Mensagem do dono de 20/10; D-14; Blueprint §11; ROADMAP §5
+- **Resposta do dono:** ainda sem resposta (vale o padrão seguro acima).
+
+### D-24 · Alerta grave de madrugada: avisa na hora ou espera até de manhã?
+
+- **Área:** Canais
+- **O que o handoff pede:** Na D-12 você aprovou "só o que for urgente de verdade fura a janela, e nunca dentro do silêncio". Falta saber se um alerta grave (limite de gasto estourado, algo quebrado) também espera até as 08:00.
+- **O que existe hoje:** O desenho de hoje (ADR-039) deixa o alerta CRÍTICO passar pelo silêncio, porque o Alfred já para o gasto sozinho (kill switch) e o aviso é para você saber. Os cartões normais respeitam o silêncio e a cota. Ainda não há WhatsApp de verdade ligado.
+- **Recomendação:** Manter o crítico passando pelo silêncio, mas só para o que parou sozinho dinheiro ou publicação (kill switch, limite estourado). Tudo o que pede decisão sua espera até as 18:30. Se quiser silêncio total, ligue o "não incomodar" do celular para esse número.
+- **Se não decidir:** Vale o desenho de hoje (o crítico passa).
+- **Onde:** D-12; ADR-039; RECONCILIATION G-78
 - **Resposta do dono:** ainda sem resposta (vale o padrão seguro acima).
 
 ## 5. Backlog priorizado por dependência e risco
@@ -361,13 +418,16 @@ Uma resposta de "ajustar" ou "rejeitar" não é aplicada como aprovação: vale 
 | Ordem | Item | Depende de | Risco | Marco |
 | ---: | --- | --- | --- | --- |
 | 1 | Terminar o M5 em falso: infra (T-512), a porta 4 como cartão ANTES de gerar vídeo (T-515, D-10) e o aceite (T-513) | T-501 a T-511 (prontos); D-03 e D-10 (aprovadas) | Baixo: só provedor, R2 e loja falsos | M5 |
-| 2 | Esqueletos de conhecimento (estratégia da marca, regras de design sem o tema, lista do dono) e ADRs propostas (descoberta, ativos, presença, conector MCP) | D-01 (devolvida para ajuste), D-15 (aprovada) | Nenhum: só documentos | H0 |
-| 3 | A1 em dois modos, `NEEDS_DATA`, lote semanal, tela Descoberta e WinningHunter falso | D-03 e D-05 (aprovadas); D-04 e D-07; teto de pesquisa; D-06 (rejeitada: sem TikTok até a resposta) | Baixo em falso; custo real só com a conta | M5a |
-| 4 | Ativos da página: contrato, executor de imagens falso, auditoria do A5 e cartão de ativos | D-08, D-09 e D-10 (aprovadas) | Médio: fidelidade ao produto e IA | M5b |
-| 5 | Anúncios em sombra: X2 pausado, E1, E2, A7, portão da campanha | M5, D-10, D-13 | Alto: dinheiro e conta da Meta | M6 |
-| 6 | Tema e homepage: **não será feito** (a D-14 foi rejeitada em 19/10/2026; nada é feito no tema) | D-14 (rejeitada) | — | Fora do roteiro |
-| 7 | Autonomia limitada, Klaviyo, operações e TikTok | M6 aceito | Alto | M7 e M8 |
-| 8 | Presença Jarvis e WhatsApp; conector MCP do Alfred; Jarvis no VPS com voz | VPS (P9), D-02, D-11 | Médio: nova superfície de entrada | Depois do VPS |
+| 2 | Esqueletos de conhecimento (estratégia da marca, regras de design sem o tema, lista do dono) e ADRs propostas (descoberta, ativos, presença, conector MCP) | D-01 e D-15 (aprovadas) | Nenhum: só documentos | H0 |
+| 3 | Janela dos cartões do dono (D-12): o briefing das 08:30 só informa; os cartões saem a partir das 18:30 e no briefing das 20:00, até 5 por dia | D-12 (aprovada); D-24 para o alerta grave | Baixo: só o planejador de avisos e `channels.yaml` | T-411 |
+| 4 | A1 em dois modos, `NEEDS_DATA`, lote semanal, tela Descoberta e WinningHunter falso | D-03, D-04, D-05, D-06 e D-07 (aprovadas); teto de pesquisa (limite novo); a porta dos concorrentes depende da D-20 | Baixo em falso; custo real só com a conta | M5a |
+| 5 | Ativos da página: contrato, executor de imagens falso, auditoria do A5 e cartão de ativos; uma página por ângulo (D-21) e a home como rascunho (D-23), se aprovadas | D-08, D-09 e D-10 (aprovadas); D-21 e D-23 aguardam | Médio: fidelidade ao produto e IA | M5b |
+| 6 | Estudo das regras de corte e escala (EUA e Europa; simulação com pouco dado) antes de fixar os números do E1 e do E2 | D-18 (devolvida: o estudo vem primeiro) | Nenhum: só pesquisa e documento | Antes do M6 |
+| 7 | Anúncios em sombra: X2 pausado, E1, E2, A7, portão da campanha | M5, D-10, D-13, estudo da D-18 | Alto: dinheiro e conta da Meta | M6 |
+| 8 | Tema e homepage: **não será feito** (a D-14 foi rejeitada em 19/10/2026; nada é feito no tema) | D-14 (rejeitada) | — | Fora do roteiro |
+| 9 | Autonomia limitada, Klaviyo, operações e TikTok | M6 aceito | Alto | M7 e M8 |
+| 10 | TikTok Ads e Google Ads com campanhas (e não só leitura) | D-22 aguarda; a Meta provar o ciclo primeiro | Alto: uma conta e uma política por canal | M9 e M10 (se aprovados) |
+| 11 | Presença Jarvis e WhatsApp; conector MCP do Alfred; Jarvis no VPS com voz | VPS (P9), D-02, D-11 | Médio: nova superfície de entrada | Depois do VPS |
 
 ## 6. Primeiro marco pequeno depois do M5: M5a, A1 em dois modos (em falso; a ordem foi aprovada em D-03)
 

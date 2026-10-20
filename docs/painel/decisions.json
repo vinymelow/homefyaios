@@ -2,6 +2,7 @@
   {
     "id": "D-01",
     "area": "Governança",
+    "dept": "plataforma",
     "title": "O handoff entra como camada de atualização",
     "ask": "O documento se apresenta como camada de atualização sobre o que já existe, abaixo do código, das ADRs, do Blueprint e da Especificação (§1.1), e pede auditoria antes de qualquer mudança (§0).",
     "today": "Registrei o handoff em `docs/HANDOFF-2026-10-19.md` (cópia exata, com hash) e esta matriz em `docs/HANDOFF-RECONCILIACAO.md`. Nenhum código mudou por causa dele ainda.",
@@ -10,17 +11,17 @@
     "refs": "Handoff §0, §1.1, §22",
     "simple": "Pense num livro de regras de um jogo. O livro já está pronto e funciona. Você me deu uma folha nova com ideias novas. A pergunta é só esta: a folha nova manda mais do que o livro? Minha resposta é não. A folha nova é um papel extra que a gente cola no livro. Se uma ideia da folha brigar com uma regra do livro que já funciona, eu paro e pergunto a você qual vale. Assim eu nunca estrago o que já está certo. Se for assim que você quer, toque em Aprovar.",
     "answered": {
-      "status": "adjust",
-      "note": "nao entendi, explique como se fosse para uma crianca de 5 anos.",
-      "at": "2026-10-19T21:56:55.978Z",
+      "status": "approved",
+      "note": "",
+      "at": "2026-10-20T06:29:03.616Z",
       "via": "painel"
     },
-    "applied": "Você pediu uma explicação de criança. Reescrevi o \"Em palavras simples\" (o livro de regras e a folha nova) e deixei uma resposta no cartão, que voltou para a fila. Nada foi aplicado: até você aprovar, vale a regra de desempate que já existia.",
-    "followUp": "explicação reescrita em linguagem de criança"
+    "applied": "Aprovada: o handoff vale como camada de atualização, abaixo do código, das ADRs, do Blueprint e da Especificação. Onde divergir, o conflito vira entrada em `docs/RECONCILIATION.md` e uma pergunta a você. Nada mais a construir."
   },
   {
     "id": "D-02",
     "area": "Canal e painel",
+    "dept": "canais",
     "title": "Jarvis no VPS, este painel com poder de decisão e a conversa aqui",
     "ask": "Jarvis num VPS com voz; o painel Homefy como Artifact com poder de aprovar, rejeitar ou ajustar; conversa normal por aqui; o painel e a voz do Jarvis trabalhando com tudo do handoff.",
     "today": "O Jarvis, o WhatsApp e a voz já decidem os cartões do sistema (M4, em falso). Uma página do Artifact não tem a sessão nem a passkey do Jarvis e não pode guardar credencial (INV-008). O VPS ainda não existe (P9).",
@@ -39,6 +40,7 @@
   {
     "id": "D-03",
     "area": "Governança",
+    "dept": "plataforma",
     "title": "Ordem dos marcos com as novidades",
     "ask": "Prioridades P0 a P6: auditar; núcleo e conhecimento; descoberta com WinningHunter; ativos da página; anúncios; tema e homepage; canais, retenção e operações. Preservar M0 a M8 se forem o esquema oficial.",
     "today": "M0 a M4 aceitos em falso. O M5 (vídeos de anúncio) tem 11 de 14 tickets prontos: faltam a infra (T-512), o aceite (T-513) e o bake-off com contas reais (T-514, portão seu). M6 anúncios em sombra, M7 autonomia e Klaviyo, M8 operações.",
@@ -57,6 +59,7 @@
   {
     "id": "D-04",
     "area": "Descoberta",
+    "dept": "produtos",
     "title": "A1 em dois modos: link submetido e descoberta proativa",
     "ask": "Mesma missão e mesmo contrato para os dois modos. Um lote semanal com pelo menos 10 candidatos (menos, se a qualidade não der, sem inventar). Disparo manual no Jarvis ou no WhatsApp. Sem agente novo.",
     "today": "O A1 só analisa link (M2, em falso). Não existe `source_mode`, lote semanal, fila de candidatos nem tela de descoberta.",
@@ -65,17 +68,17 @@
     "refs": "Handoff §4, §5.4, §18.1",
     "simple": "Hoje eu só olho um produto quando você me manda o link dele. A ideia nova é esta: uma vez por semana eu também saio procurando sozinho, como quem olha vitrines, e volto com uma lista de uns 10 produtos. Para cada um eu escrevo por que achei bom. Você escolhe quais seguem, e os outros eu deixo de lado. Eu não compro nada, não publico nada e não gasto nada sem o seu sim. Primeiro eu construo tudo de brincadeira, com uma vitrine de mentira, só para testar. Só ligo a vitrine de verdade quando você der a conta e disser quanto posso gastar na busca. Se for assim, toque em Aprovar.",
     "answered": {
-      "status": "adjust",
-      "note": "nao entendi",
-      "at": "2026-10-19T22:30:35.450Z",
+      "status": "approved",
+      "note": "",
+      "at": "2026-10-20T06:29:10.321Z",
       "via": "painel"
     },
-    "applied": "Você não entendeu. Reescrevi o \"Em palavras simples\" sem termos técnicos e deixei uma resposta no cartão, que voltou para a fila. Nada foi aplicado: até você aprovar, o A1 continua só com link e não há pesquisa automática.",
-    "followUp": "explicação reescrita sem termos técnicos"
+    "applied": "Aprovada: o marco M5a fica como descrito (A1 em dois modos, lote semanal de pelo menos 10 candidatos, disparo manual, sem agente novo, WinningHunter falso primeiro). O teto de créditos da pesquisa será um limite novo e, sem ele, nada roda. Começa depois do aceite do M5."
   },
   {
     "id": "D-05",
     "area": "Descoberta",
+    "dept": "produtos",
     "title": "WinningHunter MCP: ferramentas, credencial e custo",
     "ask": "Conector no servidor, só leitura na primeira fase: busca de produtos e de anúncios do Facebook e do TikTok, lojas Shopify, kit de inspiração e `check_credits` antes de lotes grandes. Sem `track_brand`, `track_store` e `save_ad`. Sinal de anúncio não é prova de lucro.",
     "today": "Nenhum conector existe, e o MCP da sua conta pessoal não vale para o VPS. O A2 só tem `fetch_page` e `apify_run`, com lista fechada de atores.",
@@ -94,6 +97,7 @@
   {
     "id": "D-06",
     "area": "Descoberta",
+    "dept": "produtos",
     "title": "Fonte de TikTok para a descoberta",
     "ask": "Confirmar se a fonte necessária é TikTok Shop, TikTok Ads, Creative Center ou uma combinação, sem presumir que uma conexão cobre tudo.",
     "today": "Não há nada de TikTok no código. O roteiro prevê TikTok Ads e Shop em leitura só no M8.",
@@ -102,17 +106,17 @@
     "refs": "Handoff §21.5",
     "simple": "Dúvida: de onde tirar ideias do TikTok. Eu sugiro usar só o que o WinningHunter já mostra por enquanto e ligar o TikTok direto bem mais para a frente.",
     "answered": {
-      "status": "rejected",
+      "status": "approved",
       "note": "",
-      "at": "2026-10-19T22:19:05.870Z",
+      "at": "2026-10-20T06:29:11.352Z",
       "via": "painel"
     },
-    "applied": "Rejeitada sem nota. Vale o padrão seguro (sem TikTok na descoberta) e deixei uma pergunta no cartão, que voltou para a fila: qual fonte de TikTok você quer no lugar, se quiser alguma?",
-    "followUp": "pergunta: qual fonte de TikTok você quer no lugar"
+    "applied": "Aprovada a recomendação: na descoberta, o TikTok vem só do que o WinningHunter já traz (D-05); a integração direta com o TikTok fica para o M8. Antes valia \"sem TikTok na descoberta\" porque a primeira resposta tinha sido uma rejeição sem nota; o roteiro e a reconciliação foram corrigidos."
   },
   {
     "id": "D-07",
     "area": "Descoberta",
+    "dept": "produtos",
     "title": "Estado NEEDS_DATA e o marcador OWNER_DECISION_REQUIRED",
     "ask": "Recomendações TEST, KIT_ONLY, ASK_OWNER, NEEDS_DATA e REJECT. Sem custo posto, NEEDS_DATA e nada de anúncios. Precedência dos portões: risco bloqueante, custo ausente, regra de preço e kit, score.",
     "today": "O contrato tem TEST, KIT_ONLY, ASK_OWNER e REJECT. Sem custo, o A1 para e pede o custo. A régua de 100 pontos (20, 15, 10, 20, 10, 10, 5, 10) e os cortes (70, 55 e US$ 15) já são os mesmos do handoff.",
@@ -121,17 +125,17 @@
     "refs": "Handoff §4.4, §21; skill product-scoring",
     "simple": "Todo produto tem um custo: o que eu pago para trazê-lo. Sem o custo eu não sei se o produto dá lucro. Hoje, quando falta o custo, eu paro e peço. A mudança é só um nome: eu coloco no produto uma etiqueta que diz \"faltam dados\" (NEEDS_DATA), e enquanto ela estiver lá ninguém faz anúncio desse produto. E sempre que algo só você sabe, eu escrevo \"isso é com o dono\" (OWNER_DECISION_REQUIRED) em vez de adivinhar. Resumindo: eu nunca chuto. Se for assim, toque em Aprovar.",
     "answered": {
-      "status": "adjust",
-      "note": "nao entendi",
-      "at": "2026-10-19T22:30:22.741Z",
+      "status": "approved",
+      "note": "",
+      "at": "2026-10-20T06:29:15.317Z",
       "via": "painel"
     },
-    "applied": "Você não entendeu. Reescrevi em palavras simples e deixei uma resposta no cartão, que voltou para a fila. Nada foi aplicado: até você aprovar, custo ausente continua significando \"pedir o custo\".",
-    "followUp": "explicação reescrita sem termos técnicos"
+    "applied": "Aprovada: o contrato ganha NEEDS_DATA (mudança versionada, com teste), a precedência dos portões é escrita no código e no manual, e OWNER_DECISION_REQUIRED marca qualquer dado que só você pode dar. Entra no M5a."
   },
   {
     "id": "D-08",
     "area": "Ativos da página",
+    "dept": "copy",
     "title": "Ativos da página: capacidade do fluxo atual ou agente novo",
     "ask": "Imagem principal, imagens de uso, infográficos, GIFs e vídeo de demonstração da PÁGINA, separados do A6 (criativos de anúncio). Contrato `PageVisualBlueprint`, fidelidade ao produto, auditoria do A5 em cada ativo e aprovação própria.",
     "today": "Não existe. O A4 só usa a mídia que já existe, e o A6 faz vídeo de anúncio (M5). Os IDs de agente vão de A0 a A9: um A10 pede mudar o contrato.",
@@ -150,6 +154,7 @@
   {
     "id": "D-09",
     "area": "Ativos da página",
+    "dept": "copy",
     "title": "Provedor de imagem e divulgação de IA",
     "ask": "Política de divulgação de IA em imagens e vídeos, com os formatos exigidos por plataforma e mercado. Provedor trocável e custo máximo.",
     "today": "Há provedores de vídeo (Kling e Veo) para os anúncios, com `commercial_use_ok` falso até você ler os termos (P3). Não há provedor de imagem. A ADR-041 cobre a divulgação no vídeo.",
@@ -168,6 +173,7 @@
   {
     "id": "D-10",
     "area": "Aprovações",
+    "dept": "plataforma",
     "title": "As cinco portas de aprovação",
     "ask": "(1) selecionar o produto, (2) ativos da página, (3) oferta e página, (4) criativos de anúncio, (5) lançamento da campanha. O cartão traz ID, motivo, evidência, recomendação, riscos, dados em falta, custo e prazo. Sem resposta, nada acontece. A aprovação vale para uma versão.",
     "today": "A (3) existe: é o cartão de publicar a página. A (4) existe de outro jeito: o vídeo sai dentro dos três tetos e você revisa uma amostra (20% depois dos 20 primeiros por categoria). A (1) só aparece nos casos ASK_OWNER. A (2) e a (5) não existem.",
@@ -186,6 +192,7 @@
   {
     "id": "D-11",
     "area": "Canal e painel",
+    "dept": "canais",
     "title": "Roteamento por presença entre Jarvis e WhatsApp",
     "ask": "Com o Jarvis aberto e a voz ligada, o cartão aparece ali; offline ou sem resposta, vai ao WhatsApp. Mesma decisão e mesma ID nos dois canais, sem mensagem duplicada.",
     "today": "O cartão vai ao WhatsApp na janela do briefing (08:30 e 20:00), no máximo 5 por dia, nunca no silêncio, e fica também no Jarvis. Não existe detecção de presença.",
@@ -204,6 +211,7 @@
   {
     "id": "D-12",
     "area": "Parâmetros e dinheiro",
+    "dept": "canais",
     "title": "Horário silencioso: 22:00 ou 23:00",
     "ask": "Silêncio das 22:00 às 08:00, briefings às 08:30 e 20:00 e no máximo 5 cartões por dia (Europe/Lisbon).",
     "today": "O Blueprint e o handoff dizem 22:00. O arquivo `limits.yaml`, que os agentes leem, diz 23:00, e é o valor adotado até você decidir (P-01). A cota e os briefings são iguais nas fontes.",
@@ -212,17 +220,17 @@
     "refs": "Handoff §12.5; P-01, Q-12 (d)",
     "simple": "Das 22h (ou das 23h) até as 8h eu não incomodo você. Dois documentos seus dizem 22h e o arquivo que os agentes leem diz 23h. É só escolher uma hora.",
     "answered": {
-      "status": "adjust",
-      "note": "Trabalho das 9 às 18 horas em Portugal, por isso tenho mais tempo livre para tomar ações depois das 18. (nota resumida)",
-      "at": "2026-10-19T22:28:03.554Z",
+      "status": "approved",
+      "note": "",
+      "at": "2026-10-20T06:29:30.145Z",
       "via": "painel"
     },
-    "applied": "Você trabalha das 9h às 18h em Portugal e tem tempo depois das 18h. Revi a recomendação (está no cartão) e deixei uma resposta, e o cartão voltou para a fila. Nada foi aplicado: até você aprovar, vale 23:00 e as janelas de hoje (08:30 e 20:00).",
-    "followUp": "recomendação revista com o horário em que você pode agir (depois das 18h)"
+    "applied": "Aprovada a recomendação revista: o briefing das 08:30 só informa; os cartões que pedem decisão saem a partir das 18:30 e no briefing das 20:00 (no máximo 5 por dia); silêncio das 23:00 às 08:00; só o urgente fura a janela. Vira o ticket T-411 (planejador de avisos e `channels.yaml`, com teste). Ficou uma dúvida, que é o cartão D-24: o alerta grave também espera até de manhã?"
   },
   {
     "id": "D-13",
     "area": "Parâmetros e dinheiro",
+    "dept": "anuncios",
     "title": "Tetos financeiros, moeda e fuso da conta de anúncios",
     "ask": "Teto diário total de anúncios; orçamento por produto e por teste ou ângulo; custo de IA por produto; limites de imagem, vídeo e pesquisa; moeda e fuso da conta de anúncios (reconciliar com America/Denver).",
     "today": "Os três tetos de vídeo (por vídeo, por dia, por produto) estão construídos e sem valor: nada é gerado até você definir (P8). Os demais valores estão como `TODO(owner)` em `limits.yaml`. Moeda e fuso da Meta só existem no M6.",
@@ -241,6 +249,7 @@
   {
     "id": "D-14",
     "area": "Tema e homepage",
+    "dept": "paginas",
     "title": "Pipeline separado de tema e homepage",
     "ask": "Capacidade `Theme Engineering` separada do A4 e do X1: brief, tema não publicado, Theme Check, testes visuais, preview com diff, aprovação ligada à versão exata, rollback, credenciais próprias, nada de `push` no tema ao vivo e nenhum script de terceiros sem revisão.",
     "today": "Não existe. O A4 só monta `descriptionHtml`. Escrever tema pede escopos que o app de escrita do X1 não tem (Q-06).",
@@ -259,6 +268,7 @@
   {
     "id": "D-15",
     "area": "Conhecimento",
+    "dept": "plataforma",
     "title": "Estratégia da Homefy, spec de design e checklist do dono",
     "ask": "`knowledge/brand/homefy-strategy.md` com 14 itens, uma spec de design e tema versionada e um `OWNER_INPUTS.md` ou checklist editável no Jarvis. Onde falta decisão, `OWNER_DECISION_REQUIRED`, sem adivinhar.",
     "today": "Há 29 arquivos em `knowledge/` (o handoff conta 27) e nenhum desses três. As pendências suas estão em `docs/ROADMAP.md` §4 e em `docs/RECONCILIATION.md` §5.",
@@ -277,6 +287,7 @@
   {
     "id": "D-16",
     "area": "Loja real",
+    "dept": "paginas",
     "title": "Reauditar o catálogo real, só leitura",
     "ask": "A leitura de 8/10 (68 produtos, 66 ativos e 2 rascunhos) é histórica. O A5 deve reauditar o catálogo real e relatar produto, campo, evidência, gravidade, correção sugerida e se depende de você. Nenhuma alteração em lote.",
     "today": "O A5 varre o catálogo em modo falso. Eu nunca conferi as contagens reais (68 produtos, 26 sem HTML e 29 sem texto vêm da leitura antiga). A Shopify está conectada aqui, mas o projeto só toca a loja real depois do portão.",
@@ -295,42 +306,120 @@
   {
     "id": "D-17",
     "area": "Governança",
+    "dept": "plataforma",
     "title": "Decisões antigas que esperam o seu de acordo",
     "ask": "O handoff pede uma lista única de decisões em aberto, para não interromper você por detalhes (§21).",
     "today": "Estão propostas e sem resposta as 12 ADRs 028, 029, 031, 032, 033, 034, 036, 037, 038, 039, 040 e 041, e as perguntas Q-11 (claude-ads), Q-12 (canais e voz), Q-13 (criativos UGC) e Q-14 (bake-off por provedor).",
-    "rec": "Aceitar como estão. Todas são reversíveis e nenhuma gasta dinheiro. Se algo incomodar, use Ajustar e diga qual.",
+    "rec": "Tratar as decisões técnicas antigas como aceitas e só voltar a perguntar se alguma mudar dinheiro, segurança ou a sua rotina. Todas são reversíveis e nenhuma gasta dinheiro. Se alguma incomodar, use Ajustar e diga qual. O objetivo em sete passos que você escreveu está mapeado na resposta do agente neste cartão.",
     "fallback": "Continuam como propostas, e o código já segue o que elas dizem.",
     "refs": "docs/adr/README.md; docs/RECONCILIATION.md §5",
     "simple": "Enquanto eu construía o sistema, tomei umas 12 decisões técnicas e deixei 4 perguntas para você. São como combinados: onde guardar os dados, como o sistema pede o seu sim, como ele fala com você no WhatsApp e por voz, como faz os vídeos. Tudo isso já funciona em modo de teste. Nenhuma gasta dinheiro e todas dá para desfazer. Eu só preciso do seu \"tudo bem\" para chamá-las de definitivas. Você não precisa ler uma por uma: aprovar quer dizer \"confio, pode seguir\". Se alguma te incomodar, toque em Ajustar e me diga qual.",
     "answered": {
       "status": "adjust",
-      "note": "nao sei do que esta falando.",
-      "at": "2026-10-19T22:27:53.315Z",
+      "note": "O nosso objetivo com o sistema ser proativo consiste em: \n1. Encontrar produtos para eu aprovar\n2. Dos produtos aprovados fazer research para encontrarmos novos competidores que anunciam (atraves do winning hunter, biblioteca de anuncios do facebook, google) sendo as URLs da pagina do produto de cada competidor. enviar todos os resultados para eu aprovar quais irao para a proxima fase.\n3. Extrair toda base de copy, estrutura de pagina, imagens e oferta de todos os URLs dos produtos que foram aprovados pela URL.\n4. Construir a nossa estrutura para fase de teste sendo: gerar imagens/videos com IA para a pagina, copy, pagina de venda/descrição do produto HTML (nivel landing page). A ideia é criarmos paginas com angulos diferentes para testarmos. E nao esquecer de enviar todas as opções para eu aprovar as paginas\n5. Construir a nossa estrutura de anuncios para rodar as campanhas direcionando para as paginas aprovadas acima, sendo assim focar em gerar criativos em UGC com IA em ingles para buscar anunciar esses criativos em campanhas no Tiktok ads, Meta Ads e Google Ads. \n6. Alem de criar campanhas temos o trabalho na fase inicial de teste para rodar anuncios do produto durante X dias para depois realizar um processo de analise para perceber se o produto ta apto para continuar a investir ou descartar e sim seguindo a logistica de teste de produtos e escala de produtos.\n7. Na fase de escala de produtos no caso seria campanhas que foram aprovadas (vendendo bem) o que precisamos fazer para sempre estarmos a escalar para obter mais resultad? Seja em aumentar numero de criiativos, testar novos publicos ou ate mesmo aumentar o budget do investimento em Ads.",
+      "at": "2026-10-20T11:09:40.955Z",
       "via": "painel"
     },
-    "applied": "Você não sabia do que se tratava. Reescrevi em palavras simples, com a lista das 12 decisões técnicas e das 4 perguntas, e deixei uma resposta no cartão, que voltou para a fila. Até você aprovar, continuam como propostas, e o código já segue o que elas dizem.",
-    "followUp": "explicação reescrita, com a lista das 12 decisões técnicas e das 4 perguntas"
+    "applied": "Você deixou o objetivo do sistema em sete passos. Respondi no cartão com o mapa passo a passo (o que já existe, o que é do M5a, do M5b e do M6) e abri cinco cartões novos com o que é diferente do plano: D-20 (porta dos concorrentes), D-21 (página por ângulo), D-22 (canais de anúncio), D-23 (home como rascunho) e D-24 (alerta grave de madrugada). As decisões técnicas antigas continuam como propostas e o código já as segue.",
+    "followUp": "o objetivo em sete passos, mapeado no sistema; cinco cartões novos; e uma pergunta simples sobre as decisões técnicas antigas"
   },
   {
     "id": "D-18",
     "area": "Testes e performance",
-    "title": "Regras de corte e de escala: do arquivo, do handoff ou o meio-termo",
+    "dept": "performance",
+    "title": "Regras de corte e de escala: fazer o estudo antes de fixar os números",
     "ask": "O `limits.yaml` e o handoff §8.3 trazem números diferentes para parar e escalar um teste. Arquivo: corte rápido a 1,5× o CPA de equilíbrio sem compra; corte com CPA acima de 1,3× por 3 dias depois de 3 compras; sucesso com 3 compras a CPA até o alvo (0,7×). Handoff: corte a 2× sem compra; corte com CPA acima de 1,5× depois de gastar 3×; escala com CPA até 0,8× e 5 compras em 3 dias.",
-    "today": "O arquivo é o que os agentes leem e o padrão do painel. O handoff chama os seus números de iniciais e sujeitos à sua decisão (§8.3). O E1, o motor de regras de mídia, só nasce no M6. A aba Testes do painel já julga os mesmos números pelos três conjuntos, lado a lado.",
-    "rec": "Adotar o meio-termo, parar cedo e escalar tarde: corte rápido e corte por CPA do arquivo (1,5× sem compra; 1,3× por 3 dias) e graduar para a escala só com a exigência mais forte de cada par (5 compras, CPA até o alvo de 0,7×, 3 dias). Parar cedo custa pouco e se desfaz; escalar tarde evita subir dinheiro com pouca prova. Veja um mesmo teste julgado pelos três conjuntos na aba Testes.",
-    "fallback": "Vale o `limits.yaml` como está.",
+    "today": "O arquivo é o que os agentes leem e o padrão do painel. O handoff chama os seus números de iniciais e sujeitos à sua decisão (§8.3). O E1, o motor de regras de mídia, só nasce no M6. A aba Testes do painel julga os mesmos números pelos três conjuntos, lado a lado. Em 20/10 você respondeu que antes de escolher é preciso entender cada regra e estudar as grandes referências dos EUA e da Europa; o estudo está em andamento (plataformas, praticantes, estatística com poucos dados e simulação).",
+    "rec": "REVISADA depois da sua nota. Fazer o estudo antes de fixar qualquer número: (1) o que Meta, TikTok e Google dizem oficialmente sobre aprendizado, mudança de orçamento e atribuição; (2) o que praticantes dos EUA e da Europa publicam com números e onde discordam; (3) a conta de decidir com pouco dado: com US$ 30 a US$ 75 por teste, quantas vezes cada conjunto de regras mata um produto bom ou escala um ruim (simulação); (4) uma proposta de regras com o porquê de cada número e o que só os dados reais da sua conta vão dizer, medido no modo sombra de 14 dias. Até lá vale o `limits.yaml` (parar cedo, gastar mais só com mais provas).",
+    "fallback": "Vale o `limits.yaml` como está, e nada roda sozinho antes do M6.",
     "refs": "Handoff §8.3; knowledge/ops/limits.yaml; skill meta-test-structure",
-    "simple": "Para decidir quando parar um anúncio e quando gastar mais nele, os seus dois documentos usam números diferentes. Proponho um meio-termo seguro: parar cedo, que custa pouco, e gastar mais só com mais provas."
+    "simple": "Você tem razão: antes de escolher números é preciso entender por que cada regra existe. Vou estudar como os grandes (EUA e Europa) fazem, ver o que a própria Meta diz, e testar no computador quantas vezes cada regra erra com pouco dinheiro. Só depois eu proponho as regras. Até lá vale o arquivo de hoje, e nada gasta nem escala sozinho. Se for assim, toque em Aprovar.",
+    "answered": {
+      "status": "adjust",
+      "note": "Sobre essas regras, de facto precisamos perceber como funcionara a cada regra que iremos criar, talvez dedicarmos um tempo exclusivo para pensar em tudo isto. Nao so baseado em playbooks ou estruturas de grandes players mas perceber o que pode estar encaixando melhor nessas regras para nao falhar na entrega dos resultados. Nisso precisamos estudar as grandes referencias no mercado dos EUA e Europa para analisar como devemos criar o nosso playbook para regras de anuncio.",
+      "at": "2026-10-20T11:12:16.752Z",
+      "via": "painel"
+    },
+    "applied": "Você pediu um tempo dedicado para estudar as grandes referências dos EUA e da Europa antes de fixar as regras. Não escolhi nenhum conjunto. Abri o estudo (plataformas, praticantes, estatística com poucos dados e simulação das regras) e respondi no cartão com o plano. Vale o `limits.yaml` até lá, e nada roda sozinho antes do M6.",
+    "followUp": "plano do estudo das regras de anúncio; o cartão agora pede só o \"sim\" ao estudo"
   },
   {
     "id": "D-19",
     "area": "Aprovações",
+    "dept": "plataforma",
     "title": "Adiar com data e dados velhos: quatro números novos do painel",
     "ask": "O handoff manda que, sem resposta no prazo, nada aconteça, e que a falta de métricas por um tempo configurado impeça a escala (§7, §8.3), mas não dá os números.",
     "today": "O protótipo deixa adiar sem limite. O painel já usa estes valores, que são propostas minhas e não estão em documento nenhum: adiar por 1, 3 ou 7 dias; no máximo 2 adiamentos por cartão de operação; nunca além do prazo do cartão; dados de teste com mais de 48 horas não liberam escala. As calculadoras e o modo sombra usam também cinco cortes meus que as skills e o handoff deixam sem número (10 compras para o percentual de divergência valer sozinho, 10% para dizer que o gancho caiu, 4 de 5 etapas do funil para dizer que tudo caiu, 20% de queda para dizer que uma etapa do funil quebrou, 10 decisões para o modo sombra deixar de ser amostra pequena). Eles só mudam o texto do diagnóstico e o aviso, nunca liberam gasto, e estão marcados como proposta em `params.json`.",
-    "rec": "Aprovar os quatro como parâmetros configuráveis. Quando você aprovar, eles entram em `knowledge/ops/limits.yaml` e na tabela de limites do Alfred, e deixam de ser números fixos do painel.",
+    "rec": "Aprovar os quatro como parâmetros configuráveis. Eles ficam em `params.json` com a fonte \"aprovado pelo dono\"; quando existir o cartão de operação do Alfred (M6) entram num arquivo que nenhum agente cita (G-93), não no `limits.yaml`.",
     "fallback": "Ficam como estão no painel e valem só aqui.",
     "refs": "Handoff §7, §8.3, §18.7; docs/painel/params.json",
-    "simple": "Adiar não pode ser um jeito de empurrar para sempre. Proponho: adiar no máximo 2 vezes, por 1, 3 ou 7 dias, e nunca depois do prazo do cartão. E números de anúncio com mais de 2 dias não bastam para gastar mais."
+    "simple": "Adiar não pode ser um jeito de empurrar para sempre. Proponho: adiar no máximo 2 vezes, por 1, 3 ou 7 dias, e nunca depois do prazo do cartão. E números de anúncio com mais de 2 dias não bastam para gastar mais.",
+    "answered": {
+      "status": "approved",
+      "note": "",
+      "at": "2026-10-20T11:13:57.415Z",
+      "via": "painel"
+    },
+    "applied": "Aprovada: os quatro números (adiar por 1, 3 ou 7 dias; no máximo 2 adiamentos nos cartões de operação; nunca além do prazo; dados de teste com mais de 48 horas não liberam escala) e os cinco cortes dos diagnósticos passam de proposta a parâmetro aprovado em `params.json`. Correção ao que o cartão dizia: eles NÃO entram em `knowledge/ops/limits.yaml` (G-93: agentes citam esse arquivo e mexer nele obriga a reavaliar A0, A7 e A8); quando existir o cartão de operação (M6), entram num arquivo que nenhum agente cita."
+  },
+  {
+    "id": "D-20",
+    "area": "Concorrentes",
+    "dept": "concorrentes",
+    "title": "Uma porta nova: aprovar os concorrentes antes de extrair as páginas deles",
+    "ask": "Depois que você escolhe um produto (porta 1), o A2 procura quem já anuncia esse produto (WinningHunter, bibliotecas de anúncios e Google) e traz a lista de páginas dos concorrentes. Você pediu para aprovar essa lista antes de o sistema extrair texto, estrutura, imagens e oferta de cada página (passos 2 e 3 da sua nota na D-17).",
+    "today": "O A2 já sabe pesquisar concorrentes (M2, em teste), mas o roteiro tem cinco portas e nenhuma é a dos concorrentes: a lista seguiria direto para a extração. Nada disso toca a internet de verdade ainda (Apify e WinningHunter só em falso).",
+    "rec": "Criar a porta dos concorrentes. O cartão mostra, para cada concorrente, a URL da página do produto, há quanto tempo anuncia, o formato dos anúncios e a oferta, e você marca quais seguem. A extração só roda nos que você marcar. As imagens deles entram só como REFERÊNCIA (o A2 descreve o que mostram e nós geramos as nossas com IA): copiar texto ou imagem de concorrente é risco de direitos autorais e a Meta recusa. Entra no marco M5a, junto com a descoberta. As portas passam de cinco para seis e os números das seguintes mudam (as de hoje 2 a 5 viram 3 a 6); eu faço a renumeração nos documentos e no painel quando você aprovar.",
+    "fallback": "Sem a porta, o A2 pesquisa e extrai tudo sozinho e você só vê o resultado resumido no cartão da página; custa mais em extração e você não escolhe os concorrentes.",
+    "refs": "Nota da D-17 (passos 2 e 3); D-10; handoff §7; skills competitor-pdp-teardown e ip-terms-check",
+    "simple": "Você disse: depois de escolher o produto, quero ver os concorrentes que anunciam e escolher quais seguem. Proponho exatamente isso: uma lista com as páginas deles, você marca as boas, e só dessas eu tiro o texto, a estrutura, a oferta e as imagens, como referência para a gente criar as nossas, sem copiar. Isso vira uma porta nova, logo depois da escolha do produto."
+  },
+  {
+    "id": "D-21",
+    "area": "Páginas",
+    "dept": "paginas",
+    "title": "Uma página de venda para cada ângulo de marketing",
+    "ask": "Na sua nota (passo 4), criar páginas com ângulos diferentes do mesmo produto para testar, e mandar todas as opções para você aprovar. Hoje o sistema faz uma página por produto (a pergunta Q-18).",
+    "today": "O A3 escolhe um ângulo principal e um de reserva, o A4 monta uma página e o X1 só atualiza a descrição de um produto que já existe (`productUpdate`). Criar mais de uma página por produto pede uma permissão nova na Shopify (criar produto) e uma regra para não confundir o catálogo nem o Google.",
+    "rec": "Aceitar o princípio: até 3 ângulos por produto (número configurável), cada um com a sua página e os seus criativos, e um cartão da porta da página que mostra os três lado a lado para você escolher quais publicar. Como guardar cada página na Shopify eu desenho antes de construir (marco M5b) e você aprova o desenho. A opção que eu recomendo é um produto duplicado, escondido da vitrine, com noindex e alcançável só pelo anúncio, o que pede a permissão de criar produtos que hoje não existe (Q-06). O tema continua intocado.",
+    "fallback": "Fica uma página por produto e os ângulos diferentes só nos anúncios.",
+    "refs": "Nota da D-17 (passo 4); Q-18; Blueprint §11 (nada de edição autônoma de tema); IMPLEMENTATION §10.2 (X1)",
+    "simple": "Você quer testar vários jeitos de vender o mesmo produto, cada um numa página, e escolher quais publicar. Proponho assim: até 3 páginas por produto, lado a lado num cartão só, para você escolher. O jeito técnico de guardar essas páginas na loja eu te mostro antes de construir."
+  },
+  {
+    "id": "D-22",
+    "area": "Anúncios",
+    "dept": "anuncios",
+    "title": "Em quais canais criar campanhas, e em que ordem",
+    "ask": "Na sua nota (passo 5) você citou TikTok Ads, Meta Ads e Google Ads. O plano atual cria campanhas só na Meta (M6), lê TikTok e Google só para ler (M8) e deixa a escrita no Google Ads de fora (Blueprint §11).",
+    "today": "O M6 cria campanhas da Meta, sempre pausadas. O TikTok e o Google ficam em leitura no M8. Cada canal é um conector novo, com regras, conta de anúncios e política próprias.",
+    "rec": "Ordem: Meta primeiro (M6 e M7); TikTok Ads depois, porque os vídeos UGC já nascem nesse formato; Google Ads por último e com outro desenho (Shopping e Performance Max usam o catálogo, não os vídeos UGC). Cada canal só começa quando o anterior provou o ciclo (14 dias em modo sombra). Se aprovar, eu abro os marcos M9 (TikTok Ads) e M10 (Google Ads) no roteiro e tiro \"escrita no Google Ads\" da lista de \"não construir agora\".",
+    "fallback": "Só a Meta no plano; TikTok e Google ficam em leitura (M8).",
+    "refs": "Nota da D-17 (passo 5); ROADMAP M6 a M8 e §5; Blueprint §11",
+    "simple": "Você quer anunciar na Meta, no TikTok e no Google. Cada um é um trabalho à parte, com contas e regras próprias. Proponho fazer um de cada vez: Meta, depois TikTok, depois Google. Assim a gente aprende no primeiro e erra menos nos outros."
+  },
+  {
+    "id": "D-23",
+    "area": "Páginas",
+    "dept": "paginas",
+    "title": "Design da home page: o A4 propõe, você aplica",
+    "ask": "Na sua mensagem de hoje, o responsável pela página de venda poderia cuidar também do design da home page. Na D-14 você rejeitou um pipeline separado de tema e homepage.",
+    "today": "A home e o tema estão fora do roteiro (D-14 rejeitada; Blueprint §11: nada de edição autônoma de tema). O A4 monta o HTML da descrição do produto, que cabe dentro do tema sem alterá-lo.",
+    "rec": "Manter o tema intocado. Se você quiser, o A4 passa a propor a home como RASCUNHO (seções, textos e imagens com os mesmos ativos e a mesma copy), em arquivo para você aplicar no editor da Shopify. Nada escreve no tema, e a mesma porta de aprovação e o mesmo Auditor valem. Não é pipeline novo: é mais uma saída do A4, depois do M5b.",
+    "fallback": "Sem home no escopo.",
+    "refs": "Mensagem do dono de 20/10; D-14; Blueprint §11; ROADMAP §5",
+    "simple": "Mexer no tema da loja é arriscado, então ninguém mexe sozinho. Mas posso desenhar a home como um rascunho (textos e imagens prontos) e você cola na loja quando gostar. Quer isso depois das páginas de venda?"
+  },
+  {
+    "id": "D-24",
+    "area": "Canais",
+    "dept": "canais",
+    "title": "Alerta grave de madrugada: avisa na hora ou espera até de manhã?",
+    "ask": "Na D-12 você aprovou \"só o que for urgente de verdade fura a janela, e nunca dentro do silêncio\". Falta saber se um alerta grave (limite de gasto estourado, algo quebrado) também espera até as 08:00.",
+    "today": "O desenho de hoje (ADR-039) deixa o alerta CRÍTICO passar pelo silêncio, porque o Alfred já para o gasto sozinho (kill switch) e o aviso é para você saber. Os cartões normais respeitam o silêncio e a cota. Ainda não há WhatsApp de verdade ligado.",
+    "rec": "Manter o crítico passando pelo silêncio, mas só para o que parou sozinho dinheiro ou publicação (kill switch, limite estourado). Tudo o que pede decisão sua espera até as 18:30. Se quiser silêncio total, ligue o \"não incomodar\" do celular para esse número.",
+    "fallback": "Vale o desenho de hoje (o crítico passa).",
+    "refs": "D-12; ADR-039; RECONCILIATION G-78",
+    "simple": "Se der um problema grave de madrugada, o sistema para o gasto sozinho. A pergunta é só se você quer ser avisado na hora (e talvez acordar) ou ler de manhã. Eu sugiro avisar só desses casos graves."
   }
 ]

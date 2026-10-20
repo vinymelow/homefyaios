@@ -621,5 +621,135 @@
       "name": "Retenção e operações (fora do pipeline do produto)",
       "text": "O A9 escreve rascunhos de e-mail e SMS (Klaviyo) e o X3 envia as mensagens do sistema ao dono. O X4 trata exceções de pedido e estoque (M8). Reembolsos e cancelamentos seguem humanos."
     }
+  ],
+  "departments": [
+    {
+      "id": "produtos",
+      "n": 1,
+      "name": "Produtos",
+      "short": "Garimpo e análise de produtos",
+      "icon": "box",
+      "agents": [
+        "A1"
+      ],
+      "gates": [
+        1
+      ],
+      "phase": 1,
+      "goal": "Achar produtos para você aprovar e dar a cada um fatos, custo posto e uma nota."
+    },
+    {
+      "id": "concorrentes",
+      "n": 2,
+      "name": "Concorrentes",
+      "short": "Links e páginas de quem já vende",
+      "icon": "search",
+      "agents": [
+        "A2"
+      ],
+      "gates": [],
+      "phase": 2,
+      "goal": "Achar quem já anuncia o produto, trazer a página de cada um e extrair texto, estrutura e oferta como referência."
+    },
+    {
+      "id": "copy",
+      "n": 3,
+      "name": "Copy e ativos",
+      "short": "Texto, imagens e vídeos da página",
+      "icon": "edit",
+      "agents": [
+        "A3",
+        "A4"
+      ],
+      "gates": [
+        2
+      ],
+      "phase": 3,
+      "goal": "Definir ângulo e oferta, escrever a copy presa a fatos e produzir os ativos visuais fiéis ao produto."
+    },
+    {
+      "id": "paginas",
+      "n": 4,
+      "name": "Páginas e loja",
+      "short": "Página de venda, home e catálogo",
+      "icon": "book",
+      "agents": [
+        "A4",
+        "A5"
+      ],
+      "gates": [
+        3
+      ],
+      "phase": 3,
+      "goal": "Montar, auditar e publicar a página com cópia de segurança e reversão; cuidar do catálogo da loja."
+    },
+    {
+      "id": "criativos",
+      "n": 5,
+      "name": "Criativos",
+      "short": "Vídeos UGC por ângulo",
+      "icon": "spark",
+      "agents": [
+        "A6",
+        "A5"
+      ],
+      "gates": [
+        4
+      ],
+      "phase": 4,
+      "goal": "Criar conceitos distintos, roteiros e vídeos UGC dentro dos tetos de gasto, com auditoria antes e depois."
+    },
+    {
+      "id": "anuncios",
+      "n": 6,
+      "name": "Anúncios",
+      "short": "Campanhas e orçamento",
+      "icon": "dollar",
+      "agents": [
+        "A7"
+      ],
+      "gates": [
+        5
+      ],
+      "phase": 5,
+      "goal": "Calcular o envelope de dinheiro, desenhar o teste e criar a campanha pausada."
+    },
+    {
+      "id": "performance",
+      "n": 7,
+      "name": "Testes e escala",
+      "short": "Parar o que falha, escalar o que vende",
+      "icon": "chart",
+      "agents": [
+        "A8"
+      ],
+      "gates": [],
+      "phase": 6,
+      "goal": "Ler o dinheiro, aplicar as regras de corte e de escala e diagnosticar fadiga e funil."
+    },
+    {
+      "id": "canais",
+      "n": 8,
+      "name": "Canais e voz",
+      "short": "Alfred, Jarvis, WhatsApp e voz",
+      "icon": "bell",
+      "agents": [
+        "A0"
+      ],
+      "gates": [],
+      "phase": null,
+      "goal": "Como o sistema fala com você: horários, cartões, briefings, voz e painel."
+    },
+    {
+      "id": "plataforma",
+      "n": 9,
+      "name": "Plataforma e regras",
+      "short": "Marcos, conhecimento e governança",
+      "icon": "shield",
+      "agents": [],
+      "gates": [],
+      "phase": null,
+      "goal": "Como o projeto é construído e governado: ordem dos marcos, portas, parâmetros e documentos."
+    }
   ]
 }
