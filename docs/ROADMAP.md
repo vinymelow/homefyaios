@@ -184,6 +184,24 @@ Detalhado agora que o M5 foi aceito em falso (Especificação §18.5). Tudo cont
 | T-526 | Aceite do M5a em falso (e2e nas duas pilhas) | T-517 a T-525 | Os sete critérios do handoff §6, todos contra o WinningHunter falso de rede | Feito em falso na pilha nativa (9 testes do `m5a.spec.ts`: critérios 2 a 7, a porta 1 e a porta dos concorrentes); a pilha Compose roda no CI (`E2E_STACK=compose`) |
 | T-527 | Seção "Regras e métricas" (pedido do dono, 20/10): filtros do garimpo (WinningHunter), regras de anúncio (orçamento diário, teto, métricas) e tetos de imagem e vídeo, página × anúncios; tudo em branco até o dono definir | T-519 | No Painel: valida faixa e amarras, grava em centavos, limpa sem apagar, o leitor não define; passkey + Ledger quando for do Jarvis (M7) | Feito no Painel (G-160); Jarvis e tabela do Alfred no M7 |
 
+### M5b — Ativos da página e biblioteca (ADR-046; D-08, D-09; G-162, G-163)
+
+Tudo contra provedor de imagem **falso**; nenhuma conta nem licença de verdade. A biblioteca vem primeiro porque já há o que mostrar. **D-21 (páginas por ângulo) e D-23 (home) esperam a ADR-047, que o dono aprova antes.**
+
+| ID | Ticket | Depende de | Aceito quando | Status |
+| --- | --- | --- | --- | --- |
+| T-529 | Conceito do M5b: ADR-046, reconciliação (G-162, G-163), nomes de contrato no `IMPLEMENTATION.md` §10.9 e os tickets | M5a | Os nomes novos (tabela, eventos, rotas, engines, propostas, arquivos de parâmetros) estão escritos antes do código | Feito |
+| T-530 | **Biblioteca de ativos (leitura)**: `GET /api/library`, `GET /api/library/pages/:artifactId`, download com `Content-Disposition: attachment`; tela `/biblioteca` com Páginas (código e preview isolado), Vídeos e Imagens (vazia até o T-535) | T-529 | O HTML de cada versão aparece como código e como preview sem script; o vídeo baixa pelo proxy; nenhum endereço do R2 chega ao navegador; o texto do HTML é dado, nunca executado; axe AA e 250 KB | A fazer |
+| T-531 | Contratos: `PageVisualBlueprint` (artefato `visual_blueprint`), `PageAsset`, eventos `page.asset.*` e `page.assets.approved`, propostas `image.generate` e `page.approve_assets` | T-529 | Nova versão e teste de contrato; o roteiro sem referência vira `needs_reference` e não gera | A fazer |
+| T-532 | Banco: migração `page_assets` (reversível, só-acréscimo no que importa, campo `angle` nulo), matriz de papéis | T-531 | Sobe e desce; nada se apaga (INV-006); só o executor escreve o arquivo e o estado de geração | A fazer |
+| T-533 | Provedor de imagem como porta: `ImageProvider`, `knowledge/ops/image-providers.yaml` (licença falsa), estimativa pura, falso em memória e `fake-image` de rede nas duas pilhas | T-531 | O falso fala o protocolo; a estimativa é pura; `commercial_use_ok` dos reais nasce falso | A fazer |
+| T-534 | A3 escreve o roteiro visual e o A5 o audita (ficha, skill, validador, roteiro falso); o playbook ganha o passo `visual` | T-531 | Sem referência suficiente o item vira pedido ao dono; nenhuma medida ou certificação inventada | A fazer |
+| T-535 | Executor de imagens (X5 com `image.generate`), `POL-IMAGE-001`, tetos `ai.site.*`, engine `page.produce_assets`, armazenamento no R2 e proxy de leitura | T-532, T-533 | Sem os tetos nada é gerado; uma vez só por item; custo no livro; arquivo com hash; tipo MIME fixado | A fazer |
+| T-536 | Porta dos ativos: engine `page.approve_assets`, proposta `execution: approval`, cartão e tela com a referência ao lado do gerado | T-535 | Só os marcados entram na página; imagem gerada marcada como IA | A fazer |
+| T-537 | O A4 monta a página com os ativos aprovados (alt text, FAQ) e o A5 audita a página inteira | T-536 | Nenhum ativo não aprovado aparece no HTML | A fazer |
+| T-538 | Painel e Jarvis: a biblioteca mostra as imagens (proveniência, alt, custo, veredicto); a seção Regras e métricas ganha os tetos `ai.site.*` no Jarvis | T-535 | Download da imagem; a marca "gerado por IA" em toda tela | A fazer |
+| T-539 | Aceite do M5b em falso (e2e nas duas pilhas) | T-529 a T-538 | O fluxo vai do roteiro visual aos ativos aprovados na página, dentro dos tetos, sem URL do R2 no navegador | A fazer |
+
 ### M6 a M8 — tickets principais
 
 Detalhados quando o marco anterior estiver aceito em falso (Especificação §18.5). O M5 está detalhado logo acima; M6 a M8 seguem como resumo.
