@@ -141,7 +141,7 @@ describe('analyzeDiscoveryCandidate — o A1 sobre um candidato', () => {
 });
 
 describe('analysisOf — o IntelBrief vira a linha da tela', () => {
-  const base = { total: 82, missing_data: [] } as never;
+  const base = { total: 82, missing_data: [], compliance_flags: [] } as never;
   it('TEST recomenda com a nota; REJECT/KIT_ONLY/ASK_OWNER ficam de fora; NEEDS_DATA espera e diz o que falta', () => {
     const c = candidate();
     expect(analysisOf({ ...(base as object), decision: 'TEST' } as never, c)).toMatchObject({
@@ -161,6 +161,7 @@ describe('analysisOf — o IntelBrief vira a linha da tela', () => {
       {
         total: 40,
         decision: 'NEEDS_DATA',
+        compliance_flags: [],
         missing_data: [{ field: 'unit_cost', reason: 'x', who: 'owner_decision_required' }],
       } as never,
       c,
@@ -172,6 +173,22 @@ describe('analysisOf — o IntelBrief vira a linha da tela', () => {
     expect(analysisOf({ ...(base as object), decision: 'TEST' } as never, c).reason).toContain(
       '73 dias',
     );
+  });
+});
+
+describe('analysisOf — a conformidade vence tudo (T-523, INV-011)', () => {
+  it('uma trava red tira o candidato mesmo que o custo também falte (NEEDS_DATA não a esconde)', () => {
+    const out = analysisOf(
+      {
+        total: 55,
+        decision: 'NEEDS_DATA',
+        compliance_flags: [{ flag: 'covert_surveillance', severity: 'red', evidence: 'x' }],
+        missing_data: [{ field: 'unit_cost', reason: 'x', who: 'owner_decision_required' }],
+      } as never,
+      candidate(),
+    );
+    expect(out.status).toBe('dismissed');
+    expect(out.reason).toContain('covert_surveillance');
   });
 });
 

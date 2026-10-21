@@ -16,6 +16,7 @@ import {
   AGENT_OUTPUTS,
   AuditVerdict,
   CopyDoc,
+  gatePrecedence,
   HtmlFragment,
   pageClaims,
   type AgentJob,
@@ -942,6 +943,16 @@ const MISSING_LABEL: Readonly<Record<string, string>> = {
 export function analysisOf(brief: IntelBrief, candidate: CandidateInput): CandidateAnalysis {
   const days = candidate.evidence.ad.daysRunning;
   const signals = days === null ? '' : ` Anúncio rodando há ${days} dias.`;
+  // A conformidade vence tudo (T-523, INV-011): uma trava `red` tira o candidato de vez, mesmo que o dado do custo também falte.
+  const verdict = gatePrecedence(brief);
+  if (verdict.outcome === 'blocked_compliance') {
+    return {
+      status: 'dismissed',
+      score: brief.total,
+      reason: verdict.reason.slice(0, 300),
+      briefArtifactId: null,
+    };
+  }
   switch (brief.decision) {
     case 'TEST':
       return {
