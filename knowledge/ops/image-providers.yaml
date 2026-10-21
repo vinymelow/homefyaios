@@ -1,0 +1,32 @@
+# Image providers of the page-asset pipeline (M5b; ADR-046 point 4; RECONCILIATION G-163).
+# Read at boot by alfred-scheduler, alfred-api and alfred-executor (price and limits only; the credentials live in the executor).
+# No agent cites this file, on purpose: changing a file an agent cites forces a new evaluation of that agent (G-31). Money is integer
+# micro-dollars (INV-010).
+#
+# commercial_use_ok: the owner read the provider's license and confirmed commercial use for a store page (pending item P-09). It starts
+#   FALSE for every real provider, and the executor (X5) refuses to generate with a provider that does not have it.
+# verified: price, sizes and request/response shapes come from public documentation; none was checked in a real call yet.
+# max_pixels: the largest width*height the provider accepts in one call. The executor refuses a bigger item before spending.
+# Only with CONNECTORS_MODE=fake (INV-013): the in-process provider of the tests and of the end-to-end stack.
+version: 1
+providers:
+  fake:
+    commercial_use_ok: true
+    verified: false
+    price_per_image_usd_micros: 40000 # US$ 0.04 per image (a plausible reference, only to exercise the caps)
+    max_pixels: 16777216 # 4096 x 4096
+    options: {}
+  openai:
+    commercial_use_ok: false # TODO(owner) P-09: read the provider license for commercial use on a store page, then change this
+    verified: false
+    price_per_image_usd_micros: 40000
+    max_pixels: 4194304
+    options:
+      model: gpt-image-1
+  google:
+    commercial_use_ok: false # TODO(owner) P-09: read the provider license for commercial use on a store page, then change this
+    verified: false
+    price_per_image_usd_micros: 39000
+    max_pixels: 4194304
+    options:
+      model: imagen-4.0-generate
