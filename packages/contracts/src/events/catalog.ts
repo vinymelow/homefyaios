@@ -708,7 +708,7 @@ export const EVENTS = {
       facts: z.record(z.string(), z.unknown()),
     }),
     subjects: ['rule'],
-    actors: ['engine:E1', 'engine:E2'],
+    actors: ['system', 'engine:E1', 'engine:E2'],
     consumers: ['gera proposta'],
     example: {
       rule: 'kill.no_purchase',
@@ -862,7 +862,8 @@ export const EVENTS = {
       toState: E1State,
     }),
     subjects: ['ad_entity'],
-    actors: ['engine:E1'],
+    // O E1 roda no scheduler, que só emite como `system` (actor_allowed_for_role).
+    actors: ['system', 'engine:E1'],
     consumers: ['Jarvis', 'relatório de concordância'],
     example: {
       shadowId: ids.corr,

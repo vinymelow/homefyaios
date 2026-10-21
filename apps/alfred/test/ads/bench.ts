@@ -18,7 +18,7 @@ export const EUR_ACCOUNT = 'act_2000000000002';
 
 export const INGEST_CONFIG: AdsConfig['ingest'] = {
   at: ['00:20', '03:20', '06:20', '09:20', '12:20', '15:20', '18:20', '21:20'],
-  lookback_days: 3,
+  lookback_days: 7,
   stale_after_minutes: 240,
 };
 

@@ -214,7 +214,7 @@ Detalhado agora que o M5b está aceito na pilha nativa (a Compose do M5a/M5b dep
 | T-604 | Banco: `ad_accounts`, `ad_entities`, `metrics_daily`, `ad_shadow_proposals` (reversível; papéis; só-acréscimo no que importa) | T-603 | Sobe e desce; nada se apaga | Feito |
 | T-605 | Porta `AdsPlatform` (leitura e escrita separadas), `fake-meta` de rede nas duas pilhas e `tools.lock.json` | T-603 | O falso fala o protocolo; ferramenta mudada desliga as escritas | Feito |
 | T-606 | Ingestão de métricas a cada 3 h (idempotente) e marca de dado velho | T-604, T-605 | Mesma coleta duas vezes não duplica; sem coleta, sem proposta de escala | Feito |
-| T-607 | **E1** em modo sombra: máquina de estados e regras, parâmetros sem valor inicial, registro de sombra | T-602, T-606 | Regra sem parâmetro fica inativa e diz qual; nada executa | A fazer |
+| T-607 | **E1** em modo sombra: máquina de estados e regras, parâmetros sem valor inicial, registro de sombra | T-602, T-606 | Regra sem parâmetro fica inativa e diz qual; nada executa | Feito |
 | T-608 | A7 (ficha, contrato `AdTestPlan`, roteiro falso) e o playbook do teste | T-602, T-603 | Plano dentro do envelope; sem custo, sem teste | A fazer |
 | T-609 | Políticas `POL-BUDGET-001` e `POL-ADS-001`, fatos `ads.*`; X2 criando tudo PAUSADO | T-604, T-605, T-608 | Nada nasce ativo; teto indefinido nega; kill switch 2 só deixa pausar | A fazer |
 | T-610 | Tela Anúncios e cartão de concordância no Jarvis; relatório de concordância | T-607, T-609 | Números do dia batem com a plataforma falsa e mostram a defasagem | A fazer |

@@ -15,6 +15,7 @@ import { loadDiscoveryConfig, WEEKDAYS } from './discovery/config';
 import { DISCOVERY_QUEUES } from './discovery/queues';
 import { createPool } from '@homefy/db';
 import { loadAdsConfig } from './ads/config';
+import { E1Shadow } from './ads/e1-shadow';
 import { AdsIngest } from './ads/ingest';
 import { adsSchedules, registerAdsWorkers } from './ads/workers';
 import { briefingSchedules } from './channels/briefing';
@@ -104,9 +105,14 @@ async function main(): Promise<void> {
   const adsConfig = loadAdsConfig(); // arquivo inválido impede o boot, com a lista dos problemas
   const metaReader = createMetaReaderFor(config.meta);
   if (metaReader !== null) {
+    // O E1 em MODO SOMBRA acorda no fim de cada ingestão: só registra o que faria (ADR-047 ponto 1), nunca executa.
+    const e1 = new E1Shadow({ pool, config: adsConfig.ingest, logger });
     await registerAdsWorkers({
       jobs: queue,
       db: pool,
+      afterIngest: async () => {
+        await e1.run();
+      },
       ingest: new AdsIngest({
         pool,
         reader: metaReader,
