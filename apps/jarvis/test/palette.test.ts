@@ -25,13 +25,14 @@ describe('normalize', () => {
 });
 
 describe('sem texto: as telas', () => {
-  it('oferece as sete telas, na ordem da navegação', () => {
+  it('oferece as oito telas, na ordem da navegação', () => {
     expect(actions('')).toEqual([
       { kind: 'navigate', href: '/' },
       { kind: 'navigate', href: '/pipeline' },
       { kind: 'navigate', href: '/descoberta' },
       { kind: 'navigate', href: '/decisions' },
       { kind: 'navigate', href: '/creatives' },
+      { kind: 'navigate', href: '/biblioteca' },
       { kind: 'navigate', href: '/settings' },
       { kind: 'navigate', href: '/submit' },
     ]);
@@ -41,6 +42,7 @@ describe('sem texto: as telas', () => {
       'Ir para Descoberta',
       'Ir para Decisões',
       'Ir para Criativos',
+      'Ir para Biblioteca',
       'Ir para Configurações',
       'Ir para Novo produto',
     ]);
@@ -51,6 +53,9 @@ describe('sem texto: as telas', () => {
     ['dec', ['/decisions']],
     ['desc', ['/descoberta']],
     ['dossie', ['/descoberta']],
+    ['bib', ['/biblioteca']],
+    ['biblioteca', ['/biblioteca']],
+    ['ativos', ['/biblioteca']],
     ['decisões', ['/decisions']],
     ['DECISOES', ['/decisions']],
     ['config', ['/settings']],

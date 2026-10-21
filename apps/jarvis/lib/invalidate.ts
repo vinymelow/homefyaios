@@ -22,7 +22,8 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   // qual produto são. O Jarvis relê então o detalhe de todo produto aberto (`product:*`): é barato, só as telas abertas
   // buscam de novo, e é o que mantém as abas Página, Fatos, Artefatos e Execuções em dia.
   'agent.task.started': ['product:*'],
-  'artifact.created': ['products', 'product:*'],
+  // A Biblioteca (M5b) lista cada versão da página (artefato) e cada vídeo: os mesmos eventos a mantêm em dia.
+  'artifact.created': ['products', 'product:*', 'library'],
   'audit.verdict': ['products', 'product:*'],
   'proposal.created': ['product:*'],
   'policy.decided': ['approvals', 'product:*'],
@@ -50,11 +51,11 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   // as consultas de criativos (resumo, lista, detalhe, relatório) de uma vez, e o produto, que mostra o estágio e a aba Criativos.
   'creatives.requested': ['creatives', 'products', 'product'],
   'creative.planned': ['creatives', 'product:*'],
-  'creative.ready': ['creatives', 'costs'],
+  'creative.ready': ['creatives', 'costs', 'library'],
   'creative.checked': ['creatives'],
   'creative.audited': ['creatives', 'costs'],
-  'creative.reviewed': ['creatives', 'product:*'],
-  'creative.failed': ['creatives', 'product:*'],
+  'creative.reviewed': ['creatives', 'product:*', 'library'],
+  'creative.failed': ['creatives', 'product:*', 'library'],
   // M5a: o lote da Descoberta abre, ganha um candidato e fecha; a tela relê o lote mais recente (as duas coisas vêm numa consulta só).
   'discovery.batch.opened': ['discovery'],
   'discovery.candidate.found': ['discovery'],

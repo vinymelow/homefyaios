@@ -185,6 +185,13 @@ describe('invalidationsFor (tabela da Especificação §11.3)', () => {
     );
   });
 
+  it.each(['artifact.created', 'creative.ready', 'creative.reviewed', 'creative.failed'])(
+    '%s relê a Biblioteca (M5b, T-530)',
+    (type) => {
+      expect(keys(type, { type: 'artifact', id: 'a-1' })).toContain('["library"]');
+    },
+  );
+
   it('o custo do vídeo e o do Auditor atualizam os custos; o evento do vídeo não vira id de produto', () => {
     expect(keys('creative.ready', { type: 'creative', id: 'v-1' })).toContain('["costs"]');
     const k = keys('creative.reviewed', { type: 'creative', id: 'v-1' });

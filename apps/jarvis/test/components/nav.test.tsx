@@ -34,7 +34,7 @@ const open = (n: number) =>
   });
 
 describe('Nav', () => {
-  it('lista Núcleo, Decisões, Pipeline, Descoberta, Criativos e Configurações, na ordem, com a tela atual marcada', () => {
+  it('lista Núcleo, Decisões, Pipeline, Descoberta, Criativos, Biblioteca e Configurações, na ordem, com a tela atual marcada', () => {
     mockApi(withCreatives(0));
     pathname = '/pipeline/abc';
     renderWithQuery(<Nav />);
@@ -48,6 +48,7 @@ describe('Nav', () => {
       'Pipeline',
       'Descoberta',
       'Criativos',
+      'Biblioteca',
       'Configurações',
     ]);
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
@@ -56,6 +57,7 @@ describe('Nav', () => {
       '/pipeline',
       '/descoberta',
       '/creatives',
+      '/biblioteca',
       '/settings',
     ]);
     expect(screen.getByRole('link', { name: 'Pipeline' })).toHaveAttribute('aria-current', 'page');
@@ -71,7 +73,7 @@ describe('Nav', () => {
       within(operacao)
         .getAllByRole('link')
         .map((l) => l.getAttribute('href')),
-    ).toEqual(['/', '/decisions', '/pipeline', '/descoberta', '/creatives']);
+    ).toEqual(['/', '/decisions', '/pipeline', '/descoberta', '/creatives', '/biblioteca']);
     expect(
       within(sistema)
         .getAllByRole('link')

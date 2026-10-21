@@ -6,6 +6,7 @@ import {
   Clapperboard,
   Columns3,
   Gauge,
+  Library,
   ListChecks,
   Megaphone,
   PackageSearch,
@@ -15,7 +16,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-export type NavId = 'nucleo' | 'decisions' | 'pipeline' | 'discovery' | 'creatives' | 'settings';
+export type NavId =
+  'nucleo' | 'decisions' | 'pipeline' | 'discovery' | 'creatives' | 'library' | 'settings';
 
 export interface NavItem {
   id: NavId;
@@ -41,6 +43,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { id: 'pipeline', href: '/pipeline', label: 'Pipeline', icon: Columns3 },
       { id: 'discovery', href: '/descoberta', label: 'Descoberta', icon: Telescope },
       { id: 'creatives', href: '/creatives', label: 'Criativos', icon: Clapperboard },
+      { id: 'library', href: '/biblioteca', label: 'Biblioteca', icon: Library },
     ],
   },
   {

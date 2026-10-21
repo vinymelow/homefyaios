@@ -18,6 +18,8 @@ import {
   type DiscoveryEvidence,
   type EventType,
   type FactView,
+  type LibraryListResponse,
+  type LibraryPageDetail,
   type LimitView,
   type MacroStage,
   type OverviewResponse,
@@ -36,6 +38,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { vi } from 'vitest';
+import type { LibraryImageItem, LibraryPageItem, LibraryVideoItem } from '@/lib/library';
 import { useJarvisStore } from '@/lib/store';
 
 export const json = (status: number, body?: unknown): Response =>
@@ -930,3 +933,80 @@ export const discoveryView = (
   candidates: DiscoveryCandidate[],
   batch: Partial<DiscoveryBatch> = {},
 ): DiscoveryBatchView => ({ batch: discoveryBatch(batch), candidates });
+
+// --- Biblioteca (M5b, T-530) ----------------------------------------------------------------------------
+
+const LIBRARY_PRODUCT = {
+  productId: '0197a5c0-0000-7000-8000-00000000a001',
+  productTitle: 'Escova Elétrica Pro',
+};
+
+export const libraryPage = (over: Partial<LibraryPageItem> = {}): LibraryPageItem => ({
+  kind: 'page',
+  id: uid(),
+  ...LIBRARY_PRODUCT,
+  createdAt: '2026-10-20T12:00:00.000Z',
+  simulated: false,
+  version: 1,
+  status: 'draft',
+  bytes: 2048,
+  ...over,
+});
+
+export const libraryPageDetail = (
+  item: LibraryPageItem,
+  html = '<h1>Escova</h1><p>Leve e silenciosa.</p>',
+): LibraryPageDetail => ({
+  id: item.id,
+  productId: item.productId,
+  productTitle: item.productTitle,
+  createdAt: item.createdAt,
+  simulated: item.simulated,
+  version: item.version,
+  status: item.status,
+  html,
+  bytes: html.length,
+  filename: `escova_pagina_v${item.version}.html`,
+});
+
+export const libraryVideo = (over: Partial<LibraryVideoItem> = {}): LibraryVideoItem => ({
+  kind: 'video',
+  id: uid(),
+  ...LIBRARY_PRODUCT,
+  createdAt: '2026-10-20T13:00:00.000Z',
+  simulated: false,
+  name: 'escova_ugc_demo_v1',
+  status: 'approved',
+  hasMedia: true,
+  bytes: 1_572_864,
+  aiGenerated: true,
+  ...over,
+});
+
+export const libraryImage = (over: Partial<LibraryImageItem> = {}): LibraryImageItem => ({
+  kind: 'image',
+  id: uid(),
+  ...LIBRARY_PRODUCT,
+  createdAt: '2026-10-20T14:00:00.000Z',
+  simulated: false,
+  name: 'escova_hero_1',
+  provenance: 'authentic',
+  status: 'approved',
+  mime: 'image/png',
+  bytes: 40_960,
+  alt: 'Escova elétrica na bancada do banheiro',
+  ...over,
+});
+
+export const libraryList = (
+  items: LibraryListResponse['items'],
+  counts: Partial<LibraryListResponse['counts']> = {},
+): LibraryListResponse => ({
+  items,
+  counts: {
+    page: items.filter((i) => i.kind === 'page').length,
+    image: items.filter((i) => i.kind === 'image').length,
+    video: items.filter((i) => i.kind === 'video').length,
+    ...counts,
+  },
+});

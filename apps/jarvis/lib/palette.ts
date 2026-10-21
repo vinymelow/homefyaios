@@ -38,6 +38,11 @@ const SCREENS: readonly { href: string; label: string; aliases: readonly string[
   { href: '/descoberta', label: 'Descoberta', aliases: ['lote', 'winners', 'dossie'] },
   { href: '/decisions', label: 'Decisões', aliases: ['cartoes', 'aprovacoes'] },
   { href: '/creatives', label: 'Criativos', aliases: ['videos', 'ugc', 'revisao'] },
+  {
+    href: '/biblioteca',
+    label: 'Biblioteca',
+    aliases: ['ativos', 'paginas', 'imagens', 'codigo', 'html'],
+  },
   { href: '/settings', label: 'Configurações', aliases: ['ajustes', 'passkeys', 'sessoes'] },
   { href: '/submit', label: 'Novo produto', aliases: ['enviar produto'] },
 ];
