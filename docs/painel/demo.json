@@ -34,7 +34,7 @@
     {
       "id": "demo-g4-fsr",
       "kind": "gate",
-      "gate": 4,
+      "gate": 5,
       "productId": "demo-fsr",
       "title": "Fridge Storage Rack: gerar os vídeos dos 5 conceitos?",
       "simple": "Os 15 roteiros já foram lidos pelo Auditor e passaram. Se você aprovar, o sistema começa a gerar os vídeos, sem passar de três limites de gasto.",
@@ -58,7 +58,7 @@
     {
       "id": "demo-g5-fsr",
       "kind": "gate",
-      "gate": 5,
+      "gate": 6,
       "productId": "demo-fsr",
       "title": "Fridge Storage Rack: criar a campanha de teste (pausada)?",
       "simple": "É o plano do teste: quanto pode gastar, quando parar e quando considerar que deu certo. Se você aprovar, a campanha nasce desligada; ligar é outra decisão.",
@@ -83,7 +83,7 @@
     {
       "id": "demo-g3-slm",
       "kind": "gate",
-      "gate": 3,
+      "gate": 4,
       "productId": "demo-slm",
       "title": "Sleepfy mask: publicar a página (versão 2)?",
       "simple": "A página tinha uma promessa que não pode (curar insônia). O agente trocou por 'conforto e bloqueio de luz' e o Auditor aprovou. Falta só o seu sim.",

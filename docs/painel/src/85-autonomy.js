@@ -13,7 +13,7 @@ const ACTION_TYPES = [
   ['Leitura de dados e pesquisa', 'Só leitura, com ferramentas de lista fechada. Falha nunca vira permissão.', 'Já é assim'],
   ['Gerar análise, copy, HTML, brief, ativos e roteiros', 'Pode produzir rascunhos dentro do orçamento, com a auditoria adequada.', 'Rascunhos, sempre com o A5 antes'],
   ['Escrever conteúdo de produto em rascunho', 'Só pelo X1, com política válida e cópia de segurança.', 'Você aplica (modo manual)'],
-  ['Publicar página de produto', 'Aprovação humana no início; autonomia futura só com critérios formais.', 'Porta 3, sempre sua'],
+  ['Publicar página de produto', 'Aprovação humana no início; autonomia futura só com critérios formais.', 'Porta 4, sempre sua'],
   ['Criar campanhas, conjuntos e anúncios', 'Nascem pausados; teto e proposta registrados.', 'Você cria o rascunho pausado'],
   ['Ativar campanha paga', 'Aprovação humana obrigatória no começo.', 'Sempre sua'],
   ['Pausar anúncio por regra de segurança', 'Pode ser liberado pela política porque reduz risco; sempre auditado.', 'Você pausa; o painel diz quando'],

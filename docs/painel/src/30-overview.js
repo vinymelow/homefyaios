@@ -99,7 +99,7 @@ function renderOverview(root, cards) {
     ]),
     metrics,
     deptStrip,
-    h('div', { class: 'section-title' }, h('div', null, h('h3', null, 'Pipeline de produção'), h('p', null, 'Seis fases e cinco portas onde só o seu sim faz o produto avançar.' + (S.demo ? ' As contagens incluem os exemplos.' : ''))), h('button', { type: 'button', class: 'mini-link', onclick: () => openView('pipeline') }, 'Ver o pipeline todo')),
+    h('div', { class: 'section-title' }, h('div', null, h('h3', null, 'Pipeline de produção'), h('p', null, 'Seis fases e seis portas onde só o seu sim faz o produto avançar.' + (S.demo ? ' As contagens incluem os exemplos.' : ''))), h('button', { type: 'button', class: 'mini-link', onclick: () => openView('pipeline') }, 'Ver o pipeline todo')),
     strip,
     h('div', { class: 'grid-2' }, left, right),
     h('div', { style: 'margin-top:16px' }, feed),

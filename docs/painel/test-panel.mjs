@@ -733,14 +733,14 @@ test('agentes: dez cartões da equipe, registro sem repetir os agentes e filtro 
   await ctx.close();
 });
 
-test('pipeline: seis fases, cinco portas e os produtos de cada fase', async () => {
+test('pipeline: seis fases, seis portas e os produtos de cada fase', async () => {
   const { ctx, page } = await open();
   await go(page, 'pipeline');
   assert.equal(await page.locator('#view-pipeline .flow-node').count(), 6);
-  assert.equal(await page.locator('#view-pipeline .flow-gate').count(), 4, 'as portas 1, 3, 4 e 5 entre as fases; a 2 fica dentro da fase 3');
+  assert.equal(await page.locator('#view-pipeline .flow-gate').count(), 5, 'as portas 1, 2, 4, 5 e 6 entre as fases; a 3 fica dentro da fase 4');
   await tap(page.locator('#view-pipeline .flow-node', { hasText: 'Página e imagens' }));
-  assert.match(await page.locator('#view-pipeline').textContent(), /Porta 2 · Ativos da página/);
-  assert.match(await page.locator('#view-pipeline').textContent(), /Porta 3 · Oferta e página/);
+  assert.match(await page.locator('#view-pipeline').textContent(), /Porta 3 · Ativos da página/);
+  assert.match(await page.locator('#view-pipeline').textContent(), /Porta 4 · Oferta e página/);
   await tap(page.locator('#view-pipeline .flow-node', { hasText: 'Criativos' }));
   assert.match(await page.locator('#view-pipeline table').textContent(), /Fridge Storage Rack/);
   assert.match(await page.locator('#view-pipeline').textContent(), /CREATIVE_BRIEF/);

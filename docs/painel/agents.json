@@ -3,7 +3,7 @@
     "id": "A0",
     "file": "a0-alfred.md",
     "phase": "Todas (atendimento ao dono)",
-    "gates": [1, 2, 3, 4, 5],
+    "gates": [1, 2, 3, 4, 5, 6],
     "outputs": ["Briefing das 08:30 e das 20:00 (Lisboa)", "Cartões de decisão", "Respostas de status e de custos"],
     "tasks": [
       "Montar o briefing da manhã e o da noite, em português, numa tela de celular, com cada número ao lado da sua comparação.",
@@ -31,7 +31,7 @@
     "id": "A2",
     "file": "a2-market-researcher.md",
     "phase": "2 · Pesquisa e oferta",
-    "gates": [],
+    "gates": [2],
     "outputs": ["02-evidence.json (EvidencePack)"],
     "tasks": [
       "Desmontar até 8 páginas de concorrentes: preço, kits, garantia, frete, prova social e estrutura.",
@@ -44,7 +44,7 @@
     "id": "A3",
     "file": "a3-strategist-copywriter.md",
     "phase": "2 · Pesquisa e oferta",
-    "gates": [2, 3],
+    "gates": [3, 4],
     "outputs": ["03-copy.json (CopyDoc)"],
     "tasks": [
       "Decidir o nível de consciência do comprador e escolher o ângulo principal e o de reserva a partir da evidência.",
@@ -58,7 +58,7 @@
     "id": "A4",
     "file": "a4-page-builder.md",
     "phase": "3 · Página e imagens",
-    "gates": [2, 3],
+    "gates": [3, 4],
     "outputs": ["05-page.json (descriptionHtml)"],
     "tasks": [
       "Montar o HTML da descrição do produto com componentes aprovados, mobile primeiro, na ordem certa para o nível de consciência.",
@@ -71,7 +71,7 @@
     "id": "A5",
     "file": "a5-auditor.md",
     "phase": "2 a 5 (atravessa o pipeline)",
-    "gates": [2, 3, 4],
+    "gates": [3, 4, 5],
     "outputs": ["04-audit-copy.json", "06-audit-page.json", "08-audit-creative.json"],
     "tasks": [
       "Dar PASS, REWORK ou BLOCK à copy, à página, aos ativos, aos roteiros e aos vídeos, de forma independente de quem os fez.",
@@ -84,7 +84,7 @@
     "id": "A6",
     "file": "a6-creative-director.md",
     "phase": "4 · Criativos",
-    "gates": [4],
+    "gates": [5],
     "outputs": ["07-creative.json (CreativeBrief)", "pedidos de vídeo (video.generate)"],
     "tasks": [
       "Escolher uma bateria de conceitos realmente distintos (ângulo, formato, persona, cenário, prova) e medir a distância entre eles.",
@@ -98,7 +98,7 @@
     "id": "A7",
     "file": "a7-ads-strategist.md",
     "phase": "5 · Campanhas",
-    "gates": [5],
+    "gates": [6],
     "outputs": ["09-adplan.json (AdTestPlan)"],
     "tasks": [
       "Calcular ou conferir o envelope de orçamento (equilíbrio, alvo, teto por conceito, orçamento diário) e o multiplicador de pico.",

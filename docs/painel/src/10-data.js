@@ -7,7 +7,7 @@ const isOpen = (card) => STATUS_GROUPS.pending.includes(card.state);
 
 /**
  * Departamentos: os blocos em que as aprovações se agrupam (`pipeline.json`, na ordem dos sete passos do dono). Um cartão de projeto traz o seu `dept`;
- * um cartão de operação (porta 1 a 5) herda o departamento da porta. Cartão sem departamento conhecido não some: cai em "Sem departamento".
+ * um cartão de operação (porta 1 a 6) herda o departamento da porta. Cartão sem departamento conhecido não some: cai em "Sem departamento".
  */
 const DEPTS = DATA.pipeline.departments;
 const DEPT_BY_ID = new Map(DEPTS.map((d) => [d.id, d]));
@@ -37,7 +37,7 @@ function projectCard(d) {
   };
 }
 function gateCard(id, c, demo) {
-  const gate = Number.isInteger(c.gate) && c.gate >= 1 && c.gate <= 5 ? c.gate : 1;
+  const gate = Number.isInteger(c.gate) && c.gate >= 1 && c.gate <= 6 ? c.gate : 1;
   return {
     id, kind: 'gate', gate, demo, productId: c.productId || null, title: String(c.title || id), area: 'Porta ' + gate, dept: GATE_DEPT.get(gate) || null, simple: c.simple || '', summary: c.summary || '',
     numbers: Array.isArray(c.numbers) ? c.numbers : [], rec: ['approved', 'rejected', 'deferred'].includes(c.rec) ? c.rec : null, recWhy: c.recWhy || '', risk: c.risk || '',

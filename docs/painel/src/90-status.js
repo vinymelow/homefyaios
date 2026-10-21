@@ -122,7 +122,7 @@ function renderStatus(root, cards) {
 function renderHelp(root) {
   const coll = [
     ['decisions', 'Você (aqui)', 'A sua decisão sobre cada cartão: estado, nota, versão, ajustes, motivos e data de volta.'],
-    ['cards', 'O agente', 'Os cartões das portas 1 a 5: o que será feito, números, recomendação, risco, dados em falta, custo, prazo e versão.'],
+    ['cards', 'O agente', 'Os cartões das portas 1 a 6: o que será feito, números, recomendação, risco, dados em falta, custo, prazo e versão.'],
     ['replies', 'O agente', 'A resposta do agente a uma nota sua, mostrada no próprio cartão.'],
     ['products', 'O agente', 'Cada produto e a fase em que está.'],
     ['tests', 'O agente (e você, ao marcar como pausado)', 'Os planos de teste e de escala, com o envelope, o desenho e a estrutura.'],

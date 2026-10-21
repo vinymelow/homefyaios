@@ -1,13 +1,14 @@
 /* ============================================================================================================
- * Aprovações: a fila de cartões (projeto e portas 1 a 5) e o cartão completo com Aprovar, Ajustar, Adiar e Rejeitar.
+ * Aprovações: a fila de cartões (projeto e portas 1 a 6) e o cartão completo com Aprovar, Ajustar, Adiar e Rejeitar.
  * Aprovar vale para uma versão do cartão. Prazo vencido = nada aconteceu. Decisão sobre Exemplo nunca é gravada.
  * ========================================================================================================== */
 const GATE_VERB = {
   1: 'Aprovar o produto',
-  2: 'Aprovar os ativos da página',
-  3: 'Aprovar a oferta e a página',
-  4: 'Aprovar conceitos e roteiros',
-  5: 'Aprovar criar a campanha (pausada)',
+  2: 'Aprovar os concorrentes marcados',
+  3: 'Aprovar os ativos da página',
+  4: 'Aprovar a oferta e a página',
+  5: 'Aprovar conceitos e roteiros',
+  6: 'Aprovar criar a campanha (pausada)',
 };
 const PROJECT_REJECT_REASONS = ['Não concordo', 'Falta informação', 'Prefiro outra opção', 'Outro'];
 const AFTER = {
@@ -138,7 +139,7 @@ function renderApprovals(root, cards) {
     metric('Concordância', 'shield', shadow.pct === null ? '—' : shadow.pct + '%', shadow.n ? shadow.n + ' decisões de operação · modo sombra pede ' + P.shadow.days + ' dias e ' + P.shadow.agreementPct + '%' : 'Ainda sem decisões de operação'));
 
   const statusF = [['pending', 'Pendentes'], ['deferred', 'Adiados'], ['adjust', 'Devolvidos'], ['decided', 'Decididos'], ['expired', 'Vencidos'], ['all', 'Todos']];
-  const kindF = [['all', 'Todas'], ['project', 'Projeto'], ['1', 'Porta 1'], ['2', 'Porta 2'], ['3', 'Porta 3'], ['4', 'Porta 4'], ['5', 'Porta 5']];
+  const kindF = [['all', 'Todas'], ['project', 'Projeto'], ['1', 'Porta 1'], ['2', 'Porta 2'], ['3', 'Porta 3'], ['4', 'Porta 4'], ['5', 'Porta 5'], ['6', 'Porta 6']];
   const q = f.q.trim().toLowerCase();
   const kindOk = (c) => f.kind === 'all' || (f.kind === 'project' ? c.kind === 'project' : c.gate === Number(f.kind));
   const matchQ = (c) => !q || (c.title + ' ' + c.id + ' ' + (c.area || '') + ' ' + deptOf(c).name + ' ' + (c.simple || '')).toLowerCase().includes(q);

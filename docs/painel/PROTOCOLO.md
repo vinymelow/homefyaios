@@ -30,7 +30,7 @@ só esconde botões.
 | Coleção | Documento | Quem escreve | Para que serve |
 | --- | --- | --- | --- |
 | `decisions` | `<id do cartão>` | dono | A resposta: `status`, `version`, `note`, `reasons`, `adjustments`, `deferUntil`, `deferCount` |
-| `cards` | `<id>` | agente | Os cartões de operação (portas 1 a 5) |
+| `cards` | `<id>` | agente | Os cartões de operação (portas 1 a 6) |
 | `replies` | `<id do cartão>` | agente | A resposta do agente no cartão: `{ items: [{ at, text }] }` |
 | `products` | `<id>` | agente | Os produtos reais do Pipeline |
 | `tests` | `<id>` | agente (e o dono: `atcBelowMedian`, `status`) | O plano de cada teste de anúncio |
@@ -50,7 +50,7 @@ exemplo `G3-0007`.
 
 | Campo | Tipo | Obrigatório | Observação |
 | --- | --- | --- | --- |
-| `gate` | inteiro 1 a 5 | sim | As cinco portas (D-10): 1 seleção, 2 ativos da página, 3 oferta e página, 4 criativos, 5 lançamento. **A porta também decide o departamento** em que o cartão aparece na fila (1 Produtos, 2 Copy e ativos, 3 Páginas e loja, 4 Criativos, 5 Anúncios; `departments` em `pipeline.json`) |
+| `gate` | inteiro 1 a 6 | sim | As seis portas (D-10 e D-20): 1 seleção, 2 concorrentes, 3 ativos da página, 4 oferta e página, 5 criativos, 6 lançamento. **A porta também decide o departamento** em que o cartão aparece na fila (1 Produtos, 2 Concorrentes, 3 Copy e ativos, 4 Páginas e loja, 5 Criativos, 6 Anúncios; `departments` em `pipeline.json`) |
 | `title` | texto | sim | Uma frase que diz a ação |
 | `simple` | texto | recomendado | "Em palavras simples" |
 | `summary` | texto | sim | O que será feito |
@@ -153,6 +153,6 @@ volta. Uma escrita de nível menor que o do dono deve ser recusada (confira com 
   dentro de um cartão é executada.
 - **Sem segredo** (INV-008): nenhum documento leva chave, token, senha ou URL assinada. A página também não os pede.
 - **Exemplos não são dados**: os casos de exemplo vivem só na memória da página, marcados "Exemplo", e nada que o dono faça neles é gravado.
-- **A página nunca "lança"**: nenhum botão publica, liga ou escala. O cartão da porta 5 registra a decisão; ligar é outra decisão, e a campanha nasce
+- **A página nunca "lança"**: nenhum botão publica, liga ou escala. O cartão da porta 6 registra a decisão; ligar é outra decisão, e a campanha nasce
   pausada (INV-006).
 - **O banco da página não é o Ledger** (INV-009): é o registro das decisões do projeto e dos cartões da Fase 0. O Ledger do Alfred é o registro do sistema vivo.

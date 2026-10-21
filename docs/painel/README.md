@@ -15,7 +15,7 @@ anúncio) continuam no Jarvis, no WhatsApp e na voz (RECONCILIATION Q-15 e Q-16)
 | `decisions.json` | As decisões D-01 a D-19: o que o handoff pede, o que existe hoje, a recomendação e o padrão seguro; `answered` guarda o que o dono já respondeu e `applied` o que foi feito com a resposta |
 | `components.json` | A matriz de agentes, motores, executores, conectores e telas, com os rótulos do §3 do handoff |
 | `agents.json` | Os dez agentes (A0 a A9) ligados aos arquivos de `.claude/agents` (a página lê a ficha de cada um) |
-| `pipeline.json` | As seis fases, os 23 estágios do produto e as cinco portas |
+| `pipeline.json` | As seis fases, os 23 estágios do produto e as seis portas |
 | `params.json` | Parâmetros além do `knowledge/ops/limits.yaml`, cada um com a sua fonte; os que são proposta minha estão marcados (D-19) |
 | `demo.json` | Os casos de exemplo (Fridge Storage Rack e companhia). Só vivem na memória da página, marcados "Exemplo" |
 | `src/rules.js` | As regras puras: envelope de orçamento, julgamento de teste e de escala, fadiga, funil, tamanho de amostra, estado do cartão, dinheiro em centavos |

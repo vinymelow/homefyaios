@@ -59,6 +59,7 @@ Depois que o dono escolhe um produto, o A2 procura quem já anuncia esse produto
 - Variante `competitor_set` no `ApprovalSummary` (`packages/contracts/src/api/approvals.ts`): para cada concorrente, a URL da página, há quanto tempo anuncia, o formato dos anúncios e a oferta; o dono marca quais seguir.
 - Política `POL-COMPETITORS-001.yaml` (`min_level_for_auto: 4`, nunca sozinha; prazo, adiamentos, `push: whatsapp`), com os fatos que precisar.
 - **As imagens dos concorrentes entram só como REFERÊNCIA**: o A2 descreve o que mostram e nós geramos as nossas com IA; copiar texto ou imagem é risco de direitos autorais (G-146).
+- **Como foi construída (G-159):** o A2 roda em duas fases (`competitors` lista; `research` extrai só os marcados), com `EvidencePack.phase` e `candidates[]`; a escolha do dono fica em `approvals.selection` (migração 0018) e `fetch_page` recusa em código qualquer URL não aprovada.
 - **As portas passam de cinco para seis** e as seguintes mudam de número (2 a 5 viram 3 a 6); a renumeração é feita de uma vez nos documentos, no painel e nos cartões (G-146).
 
 ### 6. O teto de pesquisa (D-04, §6.5)

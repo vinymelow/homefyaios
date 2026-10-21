@@ -1,5 +1,5 @@
 /* ============================================================================================================
- * Pipeline: as seis fases do produto à aquisição, as cinco portas, quem faz o quê e o que trava cada passo.
+ * Pipeline: as seis fases do produto à aquisição, as seis portas, quem faz o quê e o que trava cada passo.
  * Os estágios são os do banco (product_stage); as portas são as do handoff §7, aprovadas na D-10.
  * ========================================================================================================== */
 const compById = {};
@@ -85,7 +85,7 @@ function renderPipeline(root, cards) {
     : emptyState('Nenhum produto nesta fase', 'Quando um produto avançar da fase anterior, ele aparece aqui. Os agentes gravam o andamento; o Painel não move produtos sozinho.');
 
   add(root, [
-    pageHead('Orquestração de agentes', 'Pipeline de produção', 'Cada produto passa por seis fases e só avança com o seu sim nas cinco portas. Veja quem faz o quê, o que sai de cada fase e o que a trava.', [
+    pageHead('Orquestração de agentes', 'Pipeline de produção', 'Cada produto passa por seis fases e só avança com o seu sim nas seis portas. Veja quem faz o quê, o que sai de cada fase e o que a trava.', [
       h('button', { type: 'button', class: 'btn', onclick: () => openView('agentes') }, icon('robot'), 'Ver os agentes'),
     ]),
     h('div', { class: 'notice' }, h('strong', null, 'Um produto, vários conceitos. '), 'A página é uma por produto. Cada conceito de anúncio vira um conjunto de anúncios isolado, com os seus 3 ganchos, para os resultados não se misturarem. Página própria por ângulo é a pergunta Q-18, ainda sem decisão.'),

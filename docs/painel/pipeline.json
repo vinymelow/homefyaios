@@ -111,7 +111,7 @@
           "what": "nível de consciência, ângulo, oferta real, copy da página e blocos de copy de anúncio, cada frase com seu fato"
         }
       ],
-      "gate": null,
+      "gate": 2,
       "steps": [
         {
           "who": "A2",
@@ -194,9 +194,9 @@
           "what": "imagem principal, imagens de uso, infográficos, GIFs e vídeo de demonstração, cada um preso ao produto e à variante"
         }
       ],
-      "gate": 3,
+      "gate": 4,
       "extraGates": [
-        2
+        3
       ],
       "steps": [
         {
@@ -291,7 +291,7 @@
           "what": "um arquivo por vídeo, com checagens automáticas, veredito e custo"
         }
       ],
-      "gate": 4,
+      "gate": 5,
       "steps": [
         {
           "who": "A6",
@@ -374,7 +374,7 @@
           "what": "envelope (equilíbrio, alvo, teto por conceito), estrutura HF_TEST, critérios com número e origem, veredito do preflight (firme, provisório ou precisa de dados)"
         }
       ],
-      "gate": 5,
+      "gate": 6,
       "steps": [
         {
           "who": "E2",
@@ -524,6 +524,27 @@
     },
     {
       "n": 2,
+      "name": "Concorrentes a seguir",
+      "phase": 2,
+      "from": "A2",
+      "question": "Quais destes concorrentes o A2 pode estudar a fundo?",
+      "card": [
+        "a lista de quem anuncia o produto (URL, plataforma, há quantos dias, formato e oferta)",
+        "caixas para marcar quais seguir",
+        "o que será lido em cada um",
+        "custo e o que fica de fora"
+      ],
+      "today": "Construída no M5a (D-20): o A2 só lista; a página só é lida nos marcados. Imagens de concorrente entram só como referência.",
+      "rejectReasons": [
+        "Nenhum parece relevante",
+        "Muito concorrente genérico",
+        "Faltou um que eu conheço",
+        "Risco de direitos autorais",
+        "Outro"
+      ]
+    },
+    {
+      "n": 3,
       "name": "Ativos da página",
       "phase": 3,
       "from": "A4",
@@ -544,7 +565,7 @@
       ]
     },
     {
-      "n": 3,
+      "n": 4,
       "name": "Oferta e página",
       "phase": 3,
       "from": "A4",
@@ -565,7 +586,7 @@
       ]
     },
     {
-      "n": 4,
+      "n": 5,
       "name": "Criativos de anúncio",
       "phase": 4,
       "from": "A6",
@@ -586,7 +607,7 @@
       ]
     },
     {
-      "n": 5,
+      "n": 6,
       "name": "Lançamento da campanha",
       "phase": 5,
       "from": "A7",
@@ -647,7 +668,9 @@
       "agents": [
         "A2"
       ],
-      "gates": [],
+      "gates": [
+        2
+      ],
       "phase": 2,
       "goal": "Achar quem já anuncia o produto, trazer a página de cada um e extrair texto, estrutura e oferta como referência."
     },
@@ -662,7 +685,7 @@
         "A4"
       ],
       "gates": [
-        2
+        3
       ],
       "phase": 3,
       "goal": "Definir ângulo e oferta, escrever a copy presa a fatos e produzir os ativos visuais fiéis ao produto."
@@ -678,7 +701,7 @@
         "A5"
       ],
       "gates": [
-        3
+        4
       ],
       "phase": 3,
       "goal": "Montar, auditar e publicar a página com cópia de segurança e reversão; cuidar do catálogo da loja."
@@ -694,7 +717,7 @@
         "A5"
       ],
       "gates": [
-        4
+        5
       ],
       "phase": 4,
       "goal": "Criar conceitos distintos, roteiros e vídeos UGC dentro dos tetos de gasto, com auditoria antes e depois."
@@ -709,7 +732,7 @@
         "A7"
       ],
       "gates": [
-        5
+        6
       ],
       "phase": 5,
       "goal": "Calcular o envelope de dinheiro, desenhar o teste e criar a campanha pausada."

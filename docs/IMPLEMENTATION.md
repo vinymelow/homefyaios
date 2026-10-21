@@ -670,11 +670,11 @@ O orquestrador é uma função pequena e idempotente, `advance(runId)`, que lê 
 ```yaml
 # knowledge/playbooks/PLB-SALES-001.yaml
 id: PLB-SALES-001
-version: 1.1.0
+version: 1.2.0
 subject: product
 trigger: { event: product.submitted }
 sla_minutes: 60
-max_cost_usd: 3.00                 # teto de IA para o fluxo inteiro
+max_cost_usd: 3.50                 # teto de IA do fluxo inteiro; A1 a A5 somam US$ 2,70 e o A2 roda duas vezes (listar e extrair)
 steps:
   - key: intel
     kind: agent
@@ -682,17 +682,29 @@ steps:
     stage: INTELLIGENCE
     output: intel_brief
     branches:                      # a decisão do A1 (campo `decision`): só TEST segue sozinho
-      TEST: research
+      TEST: competitors
       KIT_ONLY: block
       ASK_OWNER: block
+      NEEDS_DATA: block
       REJECT: block
     on: { invalid_output: retry_once, budget_exceeded: block, error: retry }
-  - key: research
+  - key: competitors               # A2, fase 1 (D-20): só LISTA quem anuncia; nenhuma página é lida
     kind: agent
     agent: A2
     stage: RESEARCH
     needs: [intel]
-    output: evidence_pack
+    output: evidence_pack          # `phase: candidates`
+  - key: approve_competitors       # a porta: o dono MARCA quais concorrentes seguir
+    kind: engine
+    engine: research.approve_competitors
+    stage: RESEARCH
+    needs: [intel, competitors]
+  - key: research                  # A2, fase 2: extrai SÓ os marcados (fetch_page recusa o resto)
+    kind: agent
+    agent: A2
+    stage: RESEARCH
+    needs: [intel, competitors, approve_competitors]
+    output: evidence_pack          # `phase: extracted`
   - key: copy
     kind: agent
     agent: A3
@@ -738,7 +750,7 @@ O carregador (`orchestrator/playbook-loader.ts`) valida cada arquivo com zod no 
 | Tipo | O que faz | Termina quando |
 | --- | --- | --- |
 | `agent` | Enfileira `agents.run` com o agente e os artefatos de entrada | o runtime grava `artifact.created` ou falha |
-| `engine` | Chama um motor determinístico de uma lista fechada (M5: `creatives.approve_round`, `creatives.produce` e `creatives.review`; E1 e E2 entram quando o M6 os trouxer) | o `settle` do motor diz `done` ou `failed` |
+| `engine` | Chama um motor determinístico de uma lista fechada (`creatives.approve_round`, `creatives.produce`, `creatives.review` e `research.approve_competitors`; E1 e E2 entram quando o M6 os trouxer) | o `settle` do motor diz `done` ou `failed` |
 | `proposal` | Cria uma proposta e entrega ao motor de políticas | a proposta chega a `executed`, `denied`, `rejected` ou `expired` |
 | `wait_event` | Espera um evento que case com um filtro (ex.: `creative.ready` de 15 criativos) | o filtro é satisfeito ou o prazo vence |
 | `fanout` | Cria N subtarefas iguais (ex.: um roteiro por ângulo × gancho) | todas terminam ou a fração mínima configurada termina |
@@ -858,7 +870,7 @@ Os valores de modelo, turnos e orçamento são os iniciais e ficam em configura�
 | Agente | Modelo inicial | Turnos | Teto por tarefa | Ferramentas | Saída |
 | --- | --- | --- | --- | --- | --- |
 | A1 Analista de Produto | `sonnet` | 12 | US$ 0,40 | `fetch_page`; `get_submission`, `list_facts`, `get_supplier`, `list_product_media`, `catalog_search`, `get_category_rules`, `get_shipping_policy` | `IntelBrief` |
-| A2 Pesquisador de Mercado | `sonnet` | 25 | US$ 0,80 | `WebSearch` (nativa), `fetch_page`; `get_intel_brief`, `list_facts`, `get_category_rules`, `apify_run` (só atores da lista permitida, só leitura) | `EvidencePack` |
+| A2 Pesquisador de Mercado | `sonnet` | 25 | US$ 0,80 | `WebSearch` (nativa), `fetch_page` (só as URLs que o dono marcou na fase 2); `get_intel_brief`, `list_facts`, `get_category_rules`, `apify_run` (só atores da lista permitida, só leitura), `wh_check_credits`, `wh_search` (WinningHunter, só leitura) | `EvidencePack` (`phase: candidates` ou `extracted`) |
 | A3 Estrategista e Redator | `opus` | 8 | US$ 0,60 | `get_intel_brief`, `get_evidence_pack`, `list_facts`, `get_active_offers`, `get_calendar`, `get_shipping_policy`, `get_returns_policy`, `get_christmas_cutoff`, `catalog_search`, `search_lessons` | `CopyDoc` |
 | A4 Construtor de Página | `sonnet` | 10 | US$ 0,40 | `get_copy`, `list_facts`, `list_product_media`, `list_components`, `get_theme_spec`, `get_shipping_policy`, `get_returns_policy`, `validate_html` | `HtmlFragment` |
 | A5 Auditor | `opus` | 10 | US$ 0,50 | `get_html`, `get_copy`, `list_facts`, `check_claims`, `audit_page`, `get_shopify_product`, `get_active_offers`, `get_shipping_policy`, `get_returns_policy`, `get_christmas_cutoff`, `validate_html`; nos criativos (M5): `get_creative_brief`, `get_creative`, `audit_creative` | `AuditVerdict` |
@@ -1170,7 +1182,7 @@ O A2 só pode rodar atores de uma lista permitida em `connectors/apify/actors.al
 - **Como o A1 entra nos dois modos (Q-19, resolvida 21/10/2026).** O evento `product.submitted` ganha `sourceMode` (`owner_submission` por padrão, para os eventos antigos seguirem válidos; `proactive_discovery` na descoberta) e `discovery` (fonte, `sourceUrls`, `retrievedAt`; `null` no modo link); o ator `system` pode emiti-lo. A **busca paga** é feita pelo **lote** (determinística, sob o teto `research.*`), não pelo laço do A1; o A1 **recebe um candidato por vez** e o analisa no modo descoberta (um `IntelBrief` por produto), com `NEEDS_DATA` quando falta o custo que só o dono dá. O `IntelBrief` (`source_mode`, `source_urls`, `retrieved_at`, `missing_data`) já vem do T-518.
 - **Conector WinningHunter** (`apps/alfred/src/connectors/winninghunter/`, no molde do `shopify/`, ADR-037): `reader`, `client` (credencial do cofre, só no processo dos agentes, INV-001), `fake/` em memória e falso de rede (`WINNINGHUNTER_FAKE_URL`, só com `CONNECTORS_MODE=fake`, INV-013), e a fábrica `createWinningHunterReaderFor`. Só `search` e `check_credits` (D-05); `get_ad_transcript` e `brief_competitor` ficam de fora. O retorno é dado não confiável (INV-004; caso de injeção no teste, §6.6). O A1 (descoberta) e o A2 (concorrentes) usam o mesmo conector, só com consultas diferentes (G-154).
 - **Teto de pesquisa** (`research.*` em `knowledge/ops/limits.yaml`): crédito/custo por dia e por lote. Sem o teto, nada roda (INV-011); cota esgotada ou erro da fonte entrega o lote menor com o motivo, sem laço de custo (§6.5).
-- **Porta dos concorrentes** (D-20, no molde da porta 4, ADR-043): engine `research.approve_competitors` em `ENGINE_IDS` (`playbook.ts`), proposta `research.approve_competitors` em `PROPOSAL_CONTRACTS` com `execution: 'approval'` (`proposals.ts`), variante `competitor_set` em `ApprovalSummary` (`api/approvals.ts`), política `POL-COMPETITORS-001.yaml`. As portas passam de cinco para seis (renumeração de uma vez nos documentos, no painel e nos cartões); imagens de concorrente só como referência (G-146).
+- **Porta dos concorrentes** (D-20, no molde da porta 4, ADR-043; G-159): o A2 roda em DUAS fases com a porta no meio. (1) `competitors` (A2) só LISTA quem anuncia o produto e devolve um `EvidencePack` com `phase: 'candidates'` e `candidates[]` (URL, nome, plataforma, `days_running`, formato, oferta curta), sem ler nenhuma página; (2) `approve_competitors` (engine `research.approve_competitors` em `ENGINE_IDS`, `playbook.ts`; `waitsFor: 'owner'`) lê a lista em `ctx.inputs`, abre a proposta `research.approve_competitors` (`PROPOSAL_CONTRACTS` com `execution: 'approval'`; variante `competitor_set` em `ApprovalSummary`, `api/approvals.ts`; política `POL-COMPETITORS-001.yaml`, fato `research.candidates_ready`) e espera; (3) `research` (A2) extrai só os marcados (`phase: 'extracted'`): `AgentJob.competitorSelection` leva as URLs aprovadas e `fetch_page` recusa em código qualquer outra (D-20). Quais foram marcados fica em `approvals.selection` (`int[]`, números 1-based que o dono marcou; migração `0018_approval_selection`, reversível); aprovar pelo WhatsApp aprova todos, escolher um subconjunto é no Jarvis (cartão com caixas de marcar). Sem resposta no prazo, ou rejeitada, nada é extraído (INV-011). As portas passam de cinco para seis (renumeração de uma vez nos documentos, no painel e nos cartões); imagens de concorrente só como referência (G-146). Teto do fluxo: `max_cost_usd: 3.50` (A1 a A5 somam US$ 2,70; o A2 roda duas vezes).
 - **Tela Descoberta** (`apps/jarvis/app/(hq)/descoberta/`, item em `lib/nav.ts`, no molde da Pipeline): o lote ordenado com motivos, evidências, confiança e limitações; os cartões "selecionar candidatos" e dos concorrentes pelo mesmo motor de cartões (§6.7). Textos ao dono curtos e objetivos (G-153).
 
 ## 11. API HTTP, tempo real e autenticação

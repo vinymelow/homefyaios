@@ -295,7 +295,7 @@ function renderTestPlans(cards) {
     h('div', { class: 'panel-head' }, h('div', null, h('h3', { id: 'te-list' }, 'Planos de teste'), h('p', null, 'Um conjunto de anúncios por conceito, com os 3 ganchos como anúncios. A regra decide; você aplica no Gerenciador.')), h('span', { class: 'counter' }, running.length + ' em curso')),
     h('div', { class: 'filters' }, h('span', { class: 'dim', style: 'font-size:13px;margin-right:6px' }, 'Regras:'), presetSeg()),
     tests.length ? h('div', { class: 'list' }, tests.map((t) => testRow(t, sel && sel.id === t.id)))
-      : emptyState('Nenhum plano de teste ainda', 'O A7 propõe o plano (Porta 5) e, aprovado, ele aparece aqui para você lançar os números do dia. Ligue os Exemplos para ver como funciona.'));
+      : emptyState('Nenhum plano de teste ainda', 'O A7 propõe o plano (Porta 6) e, aprovado, ele aparece aqui para você lançar os números do dia. Ligue os Exemplos para ver como funciona.'));
   return h('div', null, strip, h('div', { class: 'md' }, list, sel ? testDetail(sel) : h('aside', { class: 'panel detail' }, emptyState('Nenhum plano selecionado', 'Escolha um plano na lista.'))));
 }
 
