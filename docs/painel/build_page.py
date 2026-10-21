@@ -42,6 +42,14 @@ def main() -> None:
     components = read_json('components.json')
     pipeline = read_json('pipeline.json')
     demo = read_json('demo.json')
+    rule_defs = read_json('rules-defs.json')
+    rule_defs.pop('_nota', None)
+    for g in rule_defs['groups']:
+        for s in g['sections']:
+            for d in s['defs']:
+                ref = d.get('ref')
+                if ref:  # a referência do pacote tem de existir no limits.yaml (nada digitado à mão)
+                    assert isinstance(yaml.safe_load((REPO / 'knowledge/ops/limits.yaml').read_text()).get(ref[0], {}).get(ref[1]), (int, float)), f"rules-defs: {d['key']} cita {ref}, que não está no limits.yaml"
     extra = read_json('params.json')
     extra.pop('_nota', None)
     extra.pop('sources', None)
@@ -86,6 +94,7 @@ def main() -> None:
         'limits': limits,
         'channels': channels,
         'extra': extra,
+        'ruleDefs': rule_defs,
         'calendar': {'phases': calendar.get('phases', [])},
     }
 

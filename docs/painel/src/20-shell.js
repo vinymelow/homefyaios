@@ -8,6 +8,7 @@ const VIEWS = [
   { id: 'testes', label: 'Testes', icon: 'flask', group: 'op', render: (r, c) => renderTests(r, c) },
   { id: 'performance', label: 'Performance', icon: 'chart', group: 'op', render: (r, c) => renderPerformance(r, c) },
   { id: 'agentes', label: 'Agentes', icon: 'robot', group: 'sys', render: (r, c) => renderAgents(r, c) },
+  { id: 'regras', label: 'Regras e métricas', icon: 'shield', group: 'sys', render: (r, c) => renderRules(r, c) },
   { id: 'autonomia', label: 'Autonomia e limites', icon: 'sliders', group: 'sys', render: (r, c) => renderAutonomy(r, c) },
   { id: 'estado', label: 'Estado do projeto', icon: 'flag', group: 'sys', render: (r, c) => renderStatus(r, c) },
   { id: 'como-usar', label: 'Como usar', icon: 'help', group: 'sys', render: (r, c) => renderHelp(r, c) },

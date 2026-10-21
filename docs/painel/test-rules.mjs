@@ -1509,3 +1509,65 @@ test('fadiga e funil: CPM exatamente na faixa não é saturação do público, e
   assert.ok(st(rn0, 'purchase').base > 0);
   assert.equal(st(rn0, 'purchase').delta, null);
 });
+
+// ---------- Regras e métricas (T-527) ----------
+const ruleDefs = JSON.parse(readFileSync(path.join(here, 'rules-defs.json'), 'utf8'));
+const allRuleDefs = ruleDefs.groups.flatMap((g) => g.sections.flatMap((s) => s.defs));
+const liveKeys = [...readFileSync(path.join(here, 'src/10-data.js'), 'utf8').matchAll(/\{ key: '([a-z._]+)', label:/g)].map((m) => m[1]);
+
+test('regras e métricas: chaves únicas, tipos conhecidos, referências que existem e amarras que se resolvem', () => {
+  const keys = allRuleDefs.map((d) => d.key);
+  assert.equal(new Set(keys).size, keys.length, 'chave repetida');
+  const kinds = ['int', 'cents', 'micros', 'pct', 'ratio', 'multi'];
+  for (const d of allRuleDefs) {
+    if (d.live) {
+      assert.ok(liveKeys.includes(d.key), `${d.key}: não existe em LIVE_LIMITS`);
+      continue;
+    }
+    assert.equal(d.store, 'rules', d.key);
+    assert.ok(kinds.includes(d.kind), `${d.key}: tipo ${d.kind}`);
+    assert.ok(d.label.length > 3 && d.why.length > 10, d.key);
+    if (d.kind === 'multi') assert.ok(d.choices.length >= 2, `${d.key}: sem opções`);
+    else assert.ok(Number.isInteger(d.min) && Number.isInteger(d.max) && d.min <= d.max, `${d.key}: faixa`);
+    if (d.ref) assert.ok(Number.isFinite(limits[d.ref[0]]?.[d.ref[1]]), `${d.key}: a referência ${d.ref} não está no limits.yaml`);
+  }
+  for (const d of allRuleDefs) for (const rel of d.rel || []) assert.ok(keys.includes(rel.key) || liveKeys.includes(rel.key), `${d.key} amarra com ${rel.key}, que não existe`);
+});
+
+test('regras e métricas: dinheiro vira centavos inteiros, razão vira pontos-base e a faixa é respeitada', () => {
+  const cents = { kind: 'cents', min: 0, max: 100000 };
+  assert.deepEqual(R.ruleValue(cents, '6,00'), { value: 600 });
+  assert.deepEqual(R.ruleValue(cents, '12.5'), { value: 1250 });
+  assert.match(R.ruleValue(cents, 'abc').error, /dólares/);
+  assert.match(R.ruleValue(cents, '1000,01').error, /Fora da faixa/);
+  assert.match(R.ruleValue(cents, '').error, /Digite/);
+  const micros = { kind: 'micros', min: 0, max: 10000000000 };
+  assert.deepEqual(R.ruleValue(micros, '12,50'), { value: 125000 * 100 });
+  const ratio = { kind: 'ratio', min: 0, max: 7000 };
+  assert.deepEqual(R.ruleValue(ratio, '0,7'), { value: 7000 });
+  assert.deepEqual(R.ruleValue({ kind: 'ratio', min: 0, max: 200000 }, '2,5'), { value: 25000 });
+  assert.match(R.ruleValue(ratio, '0,8').error, /Fora da faixa/);
+  assert.deepEqual(R.ruleValue({ kind: 'pct', min: 1, max: 100 }, '20'), { value: 20 });
+  assert.match(R.ruleValue({ kind: 'pct', min: 0, max: 100 }, '101').error, /0 a 100/);
+  assert.match(R.ruleValue({ kind: 'int', min: 0, max: 1000 }, '1,5').error, /inteiro/);
+  assert.deepEqual(R.ruleValue({ kind: 'int', min: 0, max: 1000 }, '73'), { value: 73 });
+});
+
+test('regras e métricas: a lista de opções só aceita as opções e guarda na ordem da definição', () => {
+  const multi = { kind: 'multi', choices: [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok']] };
+  assert.deepEqual(R.ruleValue(multi, ['tiktok', 'facebook']), { value: ['facebook', 'tiktok'] });
+  assert.match(R.ruleValue(multi, ['myspace']).error, /opções/);
+  assert.equal(R.ruleDisplay(multi, ['facebook', 'tiktok']), 'Facebook, TikTok');
+  assert.equal(R.ruleDisplay(multi, []), '—');
+});
+
+test('regras e métricas: como o dono lê cada valor', () => {
+  assert.equal(R.ruleDisplay({ kind: 'cents' }, 600), 'US$ 6,00');
+  assert.equal(R.ruleDisplay({ kind: 'micros' }, 6000000), 'US$ 6,00');
+  assert.equal(R.ruleDisplay({ kind: 'ratio' }, 7000), '0,7×');
+  assert.equal(R.ruleDisplay({ kind: 'pct' }, 25), '25%');
+  assert.equal(R.ruleDisplay({ kind: 'int', unit: 'dias' }, 1), '1 dia');
+  assert.equal(R.ruleDisplay({ kind: 'int', unit: 'dias' }, 30), '30 dias');
+  assert.equal(R.ruleDisplay({ kind: 'int', unit: 'horas' }, 48), '48 h');
+  assert.equal(R.ruleDisplay({ kind: 'cents' }, null), '—');
+});

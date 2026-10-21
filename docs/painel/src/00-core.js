@@ -94,7 +94,7 @@ const S = {
   demoTouched: false,
   bootMs: Date.now(),
   conn: { db: null, user: null, owner: false, ready: false, error: null, loading: true },
-  db: { decisions: new Map(), cards: new Map(), products: new Map(), tests: new Map(), testdays: new Map(), perf: new Map(), replies: new Map(), limits: new Map(), activity: [] },
+  db: { decisions: new Map(), cards: new Map(), products: new Map(), tests: new Map(), testdays: new Map(), perf: new Map(), replies: new Map(), limits: new Map(), rules: new Map(), activity: [] },
   mem: { demoDecisions: new Map(), demoTests: new Map(), demoDays: new Map() },
   ui: {
     sel: { card: null, phase: 1, test: null, agent: null },
@@ -272,7 +272,7 @@ async function connect() {
       scheduleRender();
       return;
     }
-    for (const name of ['decisions', 'cards', 'products', 'tests', 'testdays', 'perf', 'replies', 'limits']) {
+    for (const name of ['decisions', 'cards', 'products', 'tests', 'testdays', 'perf', 'replies', 'limits', 'rules']) {
       watch(name, (snap) => {
         S.db[name] = mapOf(snap);
       });

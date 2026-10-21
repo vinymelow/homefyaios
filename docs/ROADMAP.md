@@ -181,6 +181,7 @@ Detalhado agora que o M5 foi aceito em falso (Especificação §18.5). Tudo cont
 | T-524 | Porta dos concorrentes (D-20): engine `research.approve_competitors`, proposta `execution: approval`, `ApprovalSummary` `competitor_set`, `POL-COMPETITORS-001.yaml`, playbook; renumeração das portas 5→6 | T-520, T-523 | A extração só roda nos concorrentes marcados; imagens só como referência; o cartão sai pelo motor de cartões; nada é extraído antes do sim | Feito (G-159); portas 1 a 6 no Painel |
 | T-525 | Tela Descoberta no Jarvis: rota, nav, componentes; o lote ordenado; os cartões "selecionar candidatos" e concorrentes pelo motor de cartões | T-522, T-524 | axe AA nos dois temas e 250 KB na primeira carga; nada decide na tela; os cartões batem com os do Jarvis, WhatsApp e voz | Feito (rota, nav, lote e os dois cartões); axe AA e 250 KB conferidos no aceite, T-526 |
 | T-526 | Aceite do M5a em falso (e2e nas duas pilhas) | T-517 a T-525 | Os sete critérios do handoff §6, todos contra o WinningHunter falso de rede | A fazer |
+| T-527 | Seção "Regras e métricas" (pedido do dono, 20/10): filtros do garimpo (WinningHunter), regras de anúncio (orçamento diário, teto, métricas) e tetos de imagem e vídeo, página × anúncios; tudo em branco até o dono definir | T-519 | No Painel: valida faixa e amarras, grava em centavos, limpa sem apagar, o leitor não define; passkey + Ledger quando for do Jarvis (M7) | Feito no Painel (G-160); Jarvis e tabela do Alfred no M7 |
 
 ### M6 a M8 — tickets principais
 

@@ -779,6 +779,68 @@ test('autonomia: definir um teto confirma na página, valida a faixa e grava em 
   await ctx.close();
 });
 
+test('regras e métricas: filtros, tetos e mídia; valida a faixa e as amarras, grava e limpa', async () => {
+  const { ctx, page } = await open();
+  await go(page, 'regras');
+  const view = page.locator('#view-regras');
+  assert.match(await view.textContent(), /0 de 35 definidos/);
+  assert.match(await view.textContent(), /Filtros da etapa de anúncios do Winning Hunter/);
+  assert.match(await view.textContent(), /Quanto gastar com mídia gerada, na página e nos anúncios/);
+  const row = (text) => view.locator('tr', { hasText: text });
+  // filtro: dias no ar. Mínimo e máximo se amarram
+  await page.locator('#rule-wh-days-running-max').fill('90');
+  await tap(row('rodando há no máximo').locator('.btn', { hasText: 'Definir' }));
+  await tap(page.locator('#modal .btn-primary'));
+  await page.waitForFunction(() => window.__db.has('rules/wh.days_running_max'));
+  assert.equal((await page.evaluate(() => window.__db.get('rules/wh.days_running_max'))).value, 90);
+  await page.locator('#rule-wh-days-running-min').fill('120');
+  await tap(row('rodando há no mínimo').locator('.btn', { hasText: 'Definir' }));
+  assert.match(await page.locator('#rule-wh-days-running-min-err').textContent(), /Não pode passar de/);
+  // lista de opções
+  await page.locator('#rule-wh-platforms-tiktok').check();
+  await tap(row('Plataformas').locator('.btn', { hasText: 'Definir' }));
+  await tap(page.locator('#modal .btn-primary'));
+  await page.waitForFunction(() => window.__db.has('rules/wh.platforms'));
+  assert.deepEqual((await page.evaluate(() => window.__db.get('rules/wh.platforms'))).value, ['tiktok']);
+  // dinheiro em centavos; o teto da página não passa do teto geral
+  await page.locator('#rule-ai-site-daily-cap-cents').fill('20,00');
+  await tap(row('Teto diário de mídia da página').locator('.btn', { hasText: 'Definir' }));
+  await tap(page.locator('#modal .btn-primary'));
+  await page.waitForFunction(() => window.__db.has('rules/ai.site.daily_cap_cents'));
+  assert.equal((await page.evaluate(() => window.__db.get('rules/ai.site.daily_cap_cents'))).value, 2000);
+  // um teto que já existe em limits/ aparece aqui e grava no mesmo lugar
+  await page.locator('#rule-ai-daily-cap-cents').fill('10,00');
+  await tap(row('Teto diário de IA e vídeo').locator('.btn', { hasText: 'Definir' }));
+  assert.match(await page.locator('#rule-ai-daily-cap-cents-err').textContent(), /Não pode ficar abaixo de "Teto diário de mídia da página"/);
+  await page.locator('#rule-ai-daily-cap-cents').fill('40,00');
+  await tap(row('Teto diário de IA e vídeo').locator('.btn', { hasText: 'Definir' }));
+  await tap(page.locator('#modal .btn-primary'));
+  await page.waitForFunction(() => window.__db.has('limits/ai.daily_cap_cents'));
+  assert.equal((await page.evaluate(() => window.__db.get('limits/ai.daily_cap_cents'))).value, 4000);
+  // razão em pontos-base e porcentagem
+  await page.locator('#rule-ads-kill-cpa-x-breakeven').fill('1,3');
+  await tap(row('Parar: CPA acima de').locator('.btn', { hasText: 'Definir' }));
+  await tap(page.locator('#modal .btn-primary'));
+  await page.waitForFunction(() => window.__db.has('rules/ads.kill_cpa_x_breakeven'));
+  assert.equal((await page.evaluate(() => window.__db.get('rules/ads.kill_cpa_x_breakeven'))).value, 13000);
+  await page.locator('#rule-ads-scale-step-pct-max').fill('150');
+  await tap(row('Aumento máximo de orçamento').locator('.btn', { hasText: 'Definir' }));
+  assert.match(await page.locator('#rule-ads-scale-step-pct-max-err').textContent(), /0 a 100/);
+  assert.match(await view.textContent(), /5 de 35 definidos/);
+  // limpar um filtro: volta a "Sem filtro" e o valor fica nulo, sem apagar o documento
+  await tap(row('rodando há no máximo').locator('.btn', { hasText: 'Limpar' }));
+  await tap(page.locator('#modal .btn-primary'));
+  await page.waitForFunction(() => window.__db.get('rules/wh.days_running_max').value === null);
+  assert.match(await row('rodando há no máximo').textContent(), /Sem filtro/);
+  await ctx.close();
+  // o leitor vê as regras e não define nada
+  const reader = await open({ owner: false });
+  await go(reader.page, 'regras');
+  assert.equal(await reader.page.locator('#view-regras .btn').count(), 0);
+  assert.match(await reader.page.locator('#view-regras').textContent(), /Só o dono define/);
+  await reader.ctx.close();
+});
+
 test('exportar o resumo passa pelo downloads (CSV com BOM e ponto e vírgula); sem downloads, avisa', async () => {
   const { ctx, page } = await open();
   await tap(page.locator('button', { hasText: 'Exportar resumo' }));

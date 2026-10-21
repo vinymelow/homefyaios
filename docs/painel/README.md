@@ -16,6 +16,7 @@ anúncio) continuam no Jarvis, no WhatsApp e na voz (RECONCILIATION Q-15 e Q-16)
 | `components.json` | A matriz de agentes, motores, executores, conectores e telas, com os rótulos do §3 do handoff |
 | `agents.json` | Os dez agentes (A0 a A9) ligados aos arquivos de `.claude/agents` (a página lê a ficha de cada um) |
 | `pipeline.json` | As seis fases, os 23 estágios do produto e as seis portas |
+| `rules-defs.json` | As regras e métricas que o dono define (filtros do Winning Hunter, anúncios, mídia por IA): chave, faixa, referência do pacote e amarras (T-527) |
 | `params.json` | Parâmetros além do `knowledge/ops/limits.yaml`, cada um com a sua fonte; os que são proposta minha estão marcados (D-19) |
 | `demo.json` | Os casos de exemplo (Fridge Storage Rack e companhia). Só vivem na memória da página, marcados "Exemplo" |
 | `src/rules.js` | As regras puras: envelope de orçamento, julgamento de teste e de escala, fadiga, funil, tamanho de amostra, estado do cartão, dinheiro em centavos |

@@ -26,15 +26,16 @@ const M5A_STEPS = [
   ['521', 'A1 em dois modos', 'O link como hoje; o novo modo recebe candidatos, deduplica e marca o que falta dado.', 'done'],
   ['522', 'Lote semanal e comando', 'Todo domingo (e quando você pedir) o lote busca sob o teto, monta o dossiê de cada candidato e o A1 recomenda os 10 melhores. Sem crédito, entrega o lote menor com o motivo.', 'done'],
   ['523', 'Precedência dos portões', 'Conformidade primeiro, depois dado faltando, depois a nota: a nota alta nunca pula a trava.', 'done'],
-  ['524', 'Porta dos concorrentes', 'O cartão com a lista; a extração só roda nos que você marcar; imagem de concorrente só como referência (D-20).', 'todo'],
-  ['525', 'Tela Descoberta', 'O lote ordenado com motivos e evidências, e os cartões pelo mesmo motor do Jarvis, WhatsApp e voz.', 'todo'],
+  ['524', 'Porta dos concorrentes', 'O cartão com a lista; a extração só roda nos que você marcar; imagem de concorrente só como referência (D-20). Seis portas no total.', 'done'],
+  ['525', 'Tela Descoberta', 'O lote ordenado com motivos e evidências, e os cartões pelo mesmo motor do Jarvis, WhatsApp e voz.', 'done'],
+  ['527', 'Regras e métricas', 'A seção nova do painel: filtros do Winning Hunter, regras de anúncio e tetos de imagem e vídeo (página e anúncios). Tudo em branco até você definir.', 'done'],
   ['526', 'Aceite em falso', 'Os sete critérios do handoff §6, contra o WinningHunter falso, nas duas pilhas.', 'todo'],
 ];
 
 /* Os sete passos do dono (D-17, 20/10) e onde cada um está. A avaliação completa está em docs/AVALIACAO-DO-PROJETO.md. */
 const SEVEN_STEPS = [
   ['1', 'Garimpar produtos', 'O A1 analisa o link que você manda (em falso). O modo que descobre produtos sozinho é o M5a, agora em obra: a base (ADR-044) está pronta e a construção começou.', 'M5a em obra', 's-warn'],
-  ['2', 'Links dos concorrentes', 'O A2 e as skills existem. Falta a porta de aprovação da lista (D-20) e a Apify de verdade.', 'só desenho', 's-wait'],
+  ['2', 'Links dos concorrentes', 'O A2 lista quem anuncia, você marca quais seguir (porta 2) e só esses são lidos, em falso. Falta a Apify de verdade.', 'pronto em falso', 's-ok'],
   ['3', 'Ativos e copy', 'A copy presa a fatos funciona em falso. Imagens e vídeos da página são o M5b (D-08 e D-09).', 'copy em falso · M5b', 's-warn'],
   ['4', 'Página de venda e home', 'Publicação com cópia de segurança e reversão contra a loja falsa. Página por ângulo (D-21) e home (D-23) esperam você.', 'em falso', 's-ok'],
   ['5', 'Criativos UGC por ângulo', 'T-501 a T-513 e a porta 4 (T-515) aceitos em falso, nas duas pilhas. Vídeo de verdade só com provedor, licença e tetos (T-514, portão seu).', 'M5 em falso', 's-ok'],

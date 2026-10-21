@@ -37,6 +37,7 @@ só esconde botões.
 | `testdays` | `<testId>_<AAAA-MM-DD>` | dono | Um dia de um teste |
 | `perf` | `<AAAA-MM-DD do primeiro dia da semana>` | dono | Uma semana de performance |
 | `limits` | `<chave com pontos>` | dono | Os tetos vivos (ex.: `limits/ai.video_max_cents`) |
+| `rules` | `<chave com pontos>` | dono | As regras e métricas da tela Regras e métricas (ex.: `rules/wh.days_running_max`) |
 | `activity` | `<epoch>-<sufixo>` | dono (pela página) e agente | O registro das últimas ações; a página lê as 30 mais novas |
 
 Limites do banco do Artifact: 256 KiB por documento, 25.000 documentos, **uma gravação por vez em cada documento** (a página enfileira as
@@ -127,6 +128,8 @@ descartada em silêncio**; o veredito a conta, avisa e trava a graduação e a e
 
 **`limits/<chave>`**: `{ key, value, setAt }`. As quatro chaves vivas: `ai.video_max_cents`, `ai.daily_cap_cents`,
 `ai.cost_per_product_cap_micros`, `voice.daily_minutes_cap`. **A tabela de limites do Alfred é a autoridade (G-115)**: o painel só espelha.
+
+**`rules/<chave>`** (T-527): `{ key, value, setAt }`. `value` é inteiro (dias, horas, contagem, `pct`, `cents`, `ratio` em pontos-base: 0,7× = 7000), lista de opções (`multi`) ou `null` quando o dono limpa (o documento não é apagado). As definições, faixas e amarras estão em `rules-defs.json`; um teto que já existe em `limits/` continua lá e só aparece nas duas telas. **O Alfred é a autoridade (G-115, G-160)**: o painel registra "definido no painel" até eu aplicar.
 
 **`activity/<id>`**: `{ at, text, kind (owner|test|agent), ref }`.
 

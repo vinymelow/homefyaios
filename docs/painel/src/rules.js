@@ -1230,9 +1230,56 @@
     };
   }
 
+
+  /**
+   * Os números que o dono define na tela "Regras e métricas" (T-527). Um valor por definição `def` ({ kind, min, max, choices }):
+   * `cents` (US$ → centavos inteiros, INV-010), `micros` (US$ → micro-dólares, o custo de IA), `int` (contagem, dias, horas), `pct` (inteiro de 0 a 100), `ratio` (razão em
+   * pontos-base: 0,7 → 7000, 2,5 → 25000) e `multi` (uma lista de opções). Devolve `{ value }` ou `{ error }`; nunca lança. Nada
+   * é gravado daqui: a tela confirma e grava, e o Alfred aplica com passkey.
+   */
+  function ruleValue(def, raw) {
+    if (def.kind === 'multi') {
+      const list = Array.isArray(raw) ? raw : [];
+      const allowed = (def.choices || []).map((c) => c[0]);
+      if (!list.every((v) => allowed.includes(v))) return { error: 'Escolha só entre as opções da lista.' };
+      return { value: allowed.filter((v) => list.includes(v)) };
+    }
+    const text = typeof raw === 'string' ? raw.trim() : '';
+    if (text === '') return { error: 'Digite um valor.' };
+    let value = null;
+    let hint = 'Digite um número inteiro.';
+    if (def.kind === 'cents' || def.kind === 'micros') {
+      const cents = toCents(text);
+      value = cents === null ? null : def.kind === 'micros' ? centsToMicros(cents) : cents;
+      hint = 'Digite o valor em dólares, por exemplo 6,00.';
+    } else if (def.kind === 'ratio') {
+      const n = toNumber(text);
+      value = n === null ? null : Math.round(n * 10000);
+      hint = 'Digite a razão com vírgula, por exemplo 0,7 ou 1,5.';
+    } else value = toInt(text);
+    if (value === null) return { error: hint };
+    if (def.kind === 'pct' && value > 100) return { error: 'Porcentagem de 0 a 100.' };
+    if (value < def.min || value > def.max) return { error: 'Fora da faixa aceita: de ' + ruleDisplay(def, def.min) + ' a ' + ruleDisplay(def, def.max) + '.' };
+    return { value };
+  }
+  /** O valor de uma regra como o dono lê: dinheiro em dólares, razão com "×", porcentagem com "%", lista com os rótulos. */
+  function ruleDisplay(def, value) {
+    if (def.kind === 'multi') {
+      if (!Array.isArray(value)) return '—';
+      const label = new Map(def.choices || []);
+      return value.length ? value.map((v) => label.get(v) || v).join(', ') : '—';
+    }
+    if (!isInt(value)) return '—';
+    if (def.kind === 'cents') return fmtMoney(value);
+    if (def.kind === 'micros') return fmtMoney(microsToCents(value));
+    if (def.kind === 'ratio') return fmtBpsX(value);
+    if (def.kind === 'pct') return value + '%';
+    return fmtInt(value) + (def.unit === 'dias' ? (value === 1 ? ' dia' : ' dias') : def.unit === 'horas' ? ' h' : '');
+  }
+
   return {
     // formatos
-    toCents, toInt, toNumber, fmtMoney, fmtInt, fmtDec, fmtPct, fmtPctShort, fmtLastDays, fmtBpsX, fmtDay, fmtDayLong, microsToCents, centsToMicros, roundDiv, ceilDiv,
+    toCents, toInt, toNumber, ruleValue, ruleDisplay, fmtMoney, fmtInt, fmtDec, fmtPct, fmtPctShort, fmtLastDays, fmtBpsX, fmtDay, fmtDayLong, microsToCents, centsToMicros, roundDiv, ceilDiv,
     // dias
     isDay, parseDay, daysBetween, addDays, dayInZone, countdown, seasonAt, peakMultiplierBps,
     // economia

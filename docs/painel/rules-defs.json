@@ -1,0 +1,117 @@
+{
+  "_nota": "As regras e métricas que o DONO define na tela Regras e métricas (T-527). Nenhum número nasce pronto: o valor do pacote (`ref`, de knowledge/ops/limits.yaml ou discovery.yaml) é só uma referência a confirmar. `live: true` reaproveita um teto que já existe em LIVE_LIMITS (src/10-data.js) e continua gravado em `limits/<chave>`; os demais ficam em `rules/<chave>`. `rel` amarra um valor a outro (o mínimo não passa do máximo; o teto da página não passa do teto geral). O Alfred é a autoridade: o painel só registra o que você definiu, até eu aplicar (G-115, G-160). Nomes dos filtros do WinningHunter: a confirmar no P-05.",
+  "groups": [
+    {
+      "id": "garimpo",
+      "title": "Garimpo de produtos",
+      "short": "Filtros da etapa de anúncios do Winning Hunter",
+      "intro": "Estes filtros dizem ao lote de domingo que produtos o WinningHunter deve trazer. Em branco = sem esse filtro. As travas de conformidade do A1 valem sempre, com ou sem filtro. Os nomes exatos dos filtros do WinningHunter são conferidos no P-05; o Alfred só aplica o que a ferramenta aceitar.",
+      "scope": "filter",
+      "sections": [
+        {
+          "title": "Tempo e força do anúncio",
+          "defs": [
+            { "key": "wh.days_running_min", "label": "Anúncio rodando há no mínimo", "unit": "dias", "kind": "int", "min": 0, "max": 1000, "store": "rules", "ref": null, "why": "Anúncio que continua no ar por muito tempo é sinal de que dá retorno, nunca prova.", "rel": [{ "key": "wh.days_running_max", "op": "le" }] },
+            { "key": "wh.days_running_max", "label": "Anúncio rodando há no máximo", "unit": "dias", "kind": "int", "min": 0, "max": 1000, "store": "rules", "ref": null, "why": "Tira o que já saturou o mercado.", "rel": [{ "key": "wh.days_running_min", "op": "ge" }] },
+            { "key": "wh.first_seen_within_days", "label": "Visto pela primeira vez há no máximo", "unit": "dias", "kind": "int", "min": 1, "max": 365, "store": "rules", "ref": null, "why": "Só produto novo no radar." },
+            { "key": "wh.active_ads_min", "label": "Anúncios ativos do produto, no mínimo", "unit": "anúncios", "kind": "int", "min": 0, "max": 100000, "store": "rules", "ref": null, "why": "Muitos anúncios ativos mostram que alguém está escalando." },
+            { "key": "wh.advertisers_min", "label": "Anunciantes diferentes, no mínimo", "unit": "anunciantes", "kind": "int", "min": 0, "max": 10000, "store": "rules", "ref": null, "why": "Mais de uma loja vendendo prova demanda; demais, concorrência." },
+            { "key": "wh.engagement_min", "label": "Engajamento do anúncio, no mínimo", "unit": "reações, comentários e compartilhamentos", "kind": "int", "min": 0, "max": 100000000, "store": "rules", "ref": null, "why": "Interesse real do público no anúncio." }
+          ]
+        },
+        {
+          "title": "Onde e em que formato",
+          "defs": [
+            { "key": "wh.platforms", "label": "Plataformas", "unit": "", "kind": "multi", "choices": [["facebook", "Facebook"], ["instagram", "Instagram"], ["tiktok", "TikTok"]], "store": "rules", "ref": null, "why": "Em branco = todas. Só mercado dos EUA." },
+            { "key": "wh.formats", "label": "Formatos do anúncio", "unit": "", "kind": "multi", "choices": [["video", "Vídeo"], ["image", "Imagem"]], "store": "rules", "ref": null, "why": "Em branco = qualquer formato." }
+          ]
+        },
+        {
+          "title": "Preço e margem",
+          "defs": [
+            { "key": "wh.price_min_cents", "label": "Preço de venda, no mínimo", "unit": "US$", "kind": "cents", "min": 0, "max": 1000000, "store": "rules", "ref": null, "why": "Abaixo disso a margem não paga o anúncio.", "rel": [{ "key": "wh.price_max_cents", "op": "le" }] },
+            { "key": "wh.price_max_cents", "label": "Preço de venda, no máximo", "unit": "US$", "kind": "cents", "min": 0, "max": 1000000, "store": "rules", "ref": null, "why": "Produto caro demais pede mais confiança e mais tráfego.", "rel": [{ "key": "wh.price_min_cents", "op": "ge" }] },
+            { "key": "wh.margin_min_pct", "label": "Margem de contribuição estimada, no mínimo", "unit": "% do preço", "kind": "pct", "min": 0, "max": 100, "store": "rules", "ref": null, "why": "O A1 calcula a margem com o custo posto; abaixo disso o produto nem chega até você." }
+          ]
+        },
+        {
+          "title": "Tamanho do lote",
+          "defs": [
+            { "key": "wh.batch_size", "label": "Candidatos por domingo", "unit": "produtos", "kind": "int", "min": 1, "max": 50, "store": "rules", "ref": ["research", "weekly_target"], "why": "O teto duro é o crédito do plano do WinningHunter: sem crédito o lote sai menor, com o motivo." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "anuncios",
+      "title": "Anúncios (Meta)",
+      "short": "Orçamento, teto e métricas de decisão",
+      "intro": "Sem o teto de dinheiro definido, o plano de anúncios vai sem valores e nada gasta (INV-011). Anúncio novo nasce pausado (INV-006). Estas regras só APERTAM o que o envelope de margem já calcula: nunca afrouxam. O painel não cria, liga nem muda nada na Meta.",
+      "scope": "spend",
+      "sections": [
+        {
+          "title": "Orçamento diário e tetos",
+          "defs": [
+            { "key": "ads.daily_account_cap_cents", "live": true, "rel": [{ "key": "ads.max_daily_budget_per_adset_cents", "op": "ge" }] },
+            { "key": "ads.max_test_budget_per_concept_cents", "live": true },
+            { "key": "ads.min_daily_budget_per_adset_cents", "label": "Orçamento diário mínimo por conjunto", "unit": "US$ por dia", "kind": "cents", "min": 0, "max": 100000000, "store": "rules", "ref": ["ads", "min_daily_budget_per_adset_cents"], "why": "Abaixo disso o conjunto não sai da fase de aprendizado.", "rel": [{ "key": "ads.max_daily_budget_per_adset_cents", "op": "le" }] },
+            { "key": "ads.max_daily_budget_per_adset_cents", "label": "Teto de orçamento diário por conjunto de anúncios", "unit": "US$ por dia", "kind": "cents", "min": 0, "max": 100000000, "store": "rules", "ref": null, "why": "Nenhum conjunto passa disto por dia, nem na escala.", "rel": [{ "key": "ads.min_daily_budget_per_adset_cents", "op": "ge" }, { "key": "ads.daily_account_cap_cents", "op": "le" }] },
+            { "key": "ads.scale_step_pct_max", "label": "Aumento máximo de orçamento por passo", "unit": "% do orçamento", "kind": "pct", "min": 1, "max": 100, "store": "rules", "ref": ["ads", "scale_step_pct_max"], "why": "Aumentos grandes reiniciam o aprendizado." },
+            { "key": "ads.scale_step_min_hours", "label": "Intervalo mínimo entre aumentos", "unit": "horas", "kind": "int", "min": 0, "max": 720, "store": "rules", "ref": ["ads", "scale_step_min_hours"], "why": "Dá tempo de ler o efeito antes do próximo passo." }
+          ]
+        },
+        {
+          "title": "Metas e métricas de decisão",
+          "defs": [
+            { "key": "ads.max_cpa_cents", "label": "CPA máximo aceito", "unit": "US$ por compra", "kind": "cents", "min": 0, "max": 10000000, "store": "rules", "ref": null, "why": "Teto do custo por compra, em cima do que o equilíbrio já permite." },
+            { "key": "ads.min_roas", "label": "ROAS mínimo para manter o anúncio", "unit": "× o gasto", "kind": "ratio", "min": 0, "max": 1000000, "store": "rules", "ref": null, "why": "O ROAS sozinho não decide: a margem vem primeiro; isto é um piso a mais." },
+            { "key": "ads.target_cpa_ratio", "label": "CPA alvo", "unit": "× o CPA de equilíbrio", "kind": "ratio", "min": 0, "max": 7000, "store": "rules", "ref": ["ads", "target_cpa_ratio"], "why": "Nunca passa de 0,7× o equilíbrio (regra do pacote); o painel só deixa apertar." },
+            { "key": "ads.test_window_days", "label": "Janela do teste", "unit": "dias", "kind": "int", "min": 1, "max": 30, "store": "rules", "ref": ["ads", "test_window_days"], "why": "Quantos dias um teste roda antes do veredito." },
+            { "key": "ads.success_min_purchases", "label": "Compras mínimas para o teste valer", "unit": "compras", "kind": "int", "min": 1, "max": 100, "store": "rules", "ref": ["ads", "success_min_purchases"], "why": "Com menos compras o resultado é ruído." }
+          ]
+        },
+        {
+          "title": "Quando parar e quando desconfiar",
+          "defs": [
+            { "key": "ads.kill_fast_spend_x_breakeven", "label": "Parar rápido: gasto sem nenhuma compra", "unit": "× o CPA de equilíbrio", "kind": "ratio", "min": 0, "max": 100000, "store": "rules", "ref": ["ads", "kill_fast_spend_x_breakeven"], "why": "Gastou isto e não vendeu nada: pausa." },
+            { "key": "ads.kill_cpa_x_breakeven", "label": "Parar: CPA acima de", "unit": "× o CPA de equilíbrio", "kind": "ratio", "min": 0, "max": 100000, "store": "rules", "ref": ["ads", "kill_cpa_x_breakeven"], "why": "Depois de algumas compras, por três dias seguidos." },
+            { "key": "ads.cold_frequency_7d_max", "label": "Frequência máxima em público frio (7 dias)", "unit": "vezes", "kind": "ratio", "min": 0, "max": 200000, "store": "rules", "ref": ["fatigue", "cold_frequency_7d_max"], "why": "Acima disso o anúncio cansa o público." },
+            { "key": "ads.tracking_divergence_max_pct", "label": "Divergência máxima Shopify × Meta", "unit": "% das compras", "kind": "pct", "min": 0, "max": 100, "store": "rules", "ref": ["ads", "tracking_divergence_max_pct"], "why": "Acima disso a medição não é confiável e nada escala." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "midia",
+      "title": "Imagens e vídeo (IA)",
+      "short": "Quanto gastar com mídia gerada, na página e nos anúncios",
+      "intro": "Sem o teto definido nada é gerado (INV-011). Os tetos da página e os dos anúncios são separados e só apertam o teto geral: nenhum deles passa dele. Imagem de concorrente entra só como referência.",
+      "scope": "spend",
+      "sections": [
+        {
+          "title": "Página do produto (site)",
+          "defs": [
+            { "key": "ai.site.image_max_cents", "label": "Teto por imagem da página", "unit": "US$ por imagem", "kind": "cents", "min": 0, "max": 100000, "store": "rules", "ref": null, "why": "Imagens, infográficos e GIFs da página (M5b).", "rel": [{ "key": "ai.site.per_product_cap_cents", "op": "le" }] },
+            { "key": "ai.site.video_max_cents", "label": "Teto por vídeo da página", "unit": "US$ por vídeo", "kind": "cents", "min": 0, "max": 100000, "store": "rules", "ref": null, "why": "Vídeo de demonstração na página.", "rel": [{ "key": "ai.site.per_product_cap_cents", "op": "le" }] },
+            { "key": "ai.site.per_product_cap_cents", "label": "Teto de mídia da página por produto", "unit": "US$ por produto", "kind": "cents", "min": 0, "max": 1000000, "store": "rules", "ref": null, "why": "Soma de todas as imagens e vídeos de uma página." },
+            { "key": "ai.site.daily_cap_cents", "label": "Teto diário de mídia da página", "unit": "US$ por dia", "kind": "cents", "min": 0, "max": 10000000, "store": "rules", "ref": null, "why": "Nunca passa do teto diário geral.", "rel": [{ "key": "ai.daily_cap_cents", "op": "le" }] }
+          ]
+        },
+        {
+          "title": "Anúncios",
+          "defs": [
+            { "key": "ai.video_max_cents", "live": true },
+            { "key": "ai.ads.image_max_cents", "label": "Teto por imagem de anúncio", "unit": "US$ por imagem", "kind": "cents", "min": 0, "max": 100000, "store": "rules", "ref": null, "why": "Imagem estática de anúncio.", "rel": [{ "key": "ai.cost_per_product_cap_micros", "op": "le" }] },
+            { "key": "ai.cost_per_product_cap_micros", "live": true }
+          ]
+        },
+        {
+          "title": "Geral (vale para tudo)",
+          "defs": [
+            { "key": "ai.daily_cap_cents", "live": true, "rel": [{ "key": "ai.site.daily_cap_cents", "op": "ge" }] }
+          ]
+        }
+      ]
+    }
+  ]
+}
