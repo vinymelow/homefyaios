@@ -78,6 +78,51 @@ export const FROM_FACT: readonly {
 const corruptFirstNumber = (text: string): string =>
   text.replace(/\d+(?:\.\d+)?/, (n) => String(Number(n) + 2));
 
+/**
+ * O roteiro visual no modo falso (M5b): uma imagem de prova visual e, se há medida, um infográfico com o número do fato; ambos partem de
+ * uma imagem REAL do produto. Sem nenhuma imagem do produto, o item fica sem referência (`reference: null`): vira pedido ao dono e nada
+ * é gerado (HANDOFF §10.4).
+ */
+function visualBlueprint(
+  images: readonly { url: string; alt: string }[],
+  dims: PageFact | undefined,
+  anchorFact: PageFact | null,
+): CopyDoc['visual_blueprint'] {
+  if (!anchorFact) return [];
+  const ref = images[0] ? { url: images[0].url, role: 'in_scale' as const } : null;
+  const items: CopyDoc['visual_blueprint'] = [
+    {
+      slot: 'v1',
+      kind: 'image',
+      section: 'visual_proof',
+      purpose: 'Mostra o produto em uso, na escala real.',
+      width: 1200,
+      height: 1200,
+      alt: clip(images[0]?.alt || 'The product in use', 125),
+      variant: null,
+      fact_ids: [anchorFact.id],
+      reference: ref,
+      text_on_image: null,
+    },
+  ];
+  if (dims && ref) {
+    items.push({
+      slot: 'v2',
+      kind: 'infographic',
+      section: 'specs',
+      purpose: 'Mostra a medida do produto para o cliente conferir o encaixe.',
+      width: 1200,
+      height: 800,
+      alt: clip(`Dimensions: ${withUnit(dims)}`, 125),
+      variant: null,
+      fact_ids: [dims.id],
+      reference: ref,
+      text_on_image: clip(withUnit(dims), 120),
+    });
+  }
+  return items;
+}
+
 export const a3: FakeScript = async (ctx) => {
   const brief = contentOf(await call(ctx, 'get_intel_brief')) as Json;
   if (!brief) throw new Error('o Intel Brief não existe: o A3 só roda depois do A1');
@@ -89,6 +134,10 @@ export const a3: FakeScript = async (ctx) => {
   const offers = await call(ctx, 'get_active_offers');
   const calendar = await call(ctx, 'get_calendar');
 
+  const media = await call(ctx, 'list_product_media');
+  const images = ((contentOf(media)?.images ?? []) as { url: string; alt: string }[]).filter(
+    (i) => typeof i.url === 'string' && /^https?:\/\//.test(i.url),
+  );
   const usable = all.filter((f) => f.canSupportCopy);
   const byKey = new Map(usable.map((f) => [f.key, f]));
   const picked = FROM_FACT.flatMap((spec) => {
@@ -142,6 +191,7 @@ export const a3: FakeScript = async (ctx) => {
         headlines_by_awareness: { problem_aware: [], solution_aware: [], product_aware: [] },
         primary_texts: { short: '', medium: '', long: '' },
       },
+      visual_blueprint: [],
       seo: { title_tag: '', meta_description: '' },
       dropped_claims: [],
       facts_needed:
@@ -217,6 +267,7 @@ export const a3: FakeScript = async (ctx) => {
         long: clip(`${title}. ${lines.join(' ')}`, 1_200),
       },
     },
+    visual_blueprint: visualBlueprint(images, dims, picked[0]?.fact ?? usable[0] ?? null),
     seo: {
       title_tag: clip(`${title} | Homefy`, 70),
       meta_description: clip(lines.slice(0, 2).join(' '), 170),

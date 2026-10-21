@@ -36,6 +36,7 @@ import { registerMessageRoutes } from './routes/messages';
 import { registerOverviewRoutes } from './routes/overview';
 import type { JobQueue } from '../lib/queue';
 import { registerDiscoveryRoutes } from './routes/discovery';
+import { registerLibraryRoutes } from './routes/library';
 import { registerProductEngineRoutes } from './routes/product-engine';
 import { registerProductRoutes } from './routes/products';
 import { registerRunRoutes } from './routes/runs';
@@ -253,6 +254,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       registerProductRoutes(api, { pool: deps.pool });
       registerProductEngineRoutes(api, { pool: deps.pool });
       registerDiscoveryRoutes(api, { pool: deps.pool, jobs: deps.jobs });
+      registerLibraryRoutes(api, { pool: deps.pool });
       registerActionRoutes(api, {
         pool: deps.pool,
         hooks,

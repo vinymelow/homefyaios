@@ -197,6 +197,22 @@ export const TABLE_GRANTS: Record<string, Grants> = {
       'UPDATE(status,proposal_id,failure_code,failure_message,rejected_by,checks,checks_passed,checked_at,audit_task_id,audit_verdict,audit_issues,audited_at,sampled,sample_reason,reviewed_at,reviewed_via)',
     ],
   },
+  // --- Ativos da página (M5b; ADR-046, T-532) -----------------------------------------------------
+  // Mesmo molde de `creatives`: o motor do scheduler planeja e decide a porta dos ativos; o X5 do executor gera e guarda o arquivo; a API e os
+  // agentes só leem. O gatilho confere as arestas do estado e o arquivo/custo gravados uma vez só. Nenhum papel apaga (INV-006).
+  page_assets: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT'],
+    executor_rw: [
+      'SELECT',
+      'UPDATE(status,failure_code,failure_message,submit_started_at,generated_at,cost_usd_micros,media_uri,media_sha256,media_bytes,media_type,media_width,media_height,provider_meta)',
+    ],
+    scheduler_rw: [
+      'SELECT',
+      'INSERT',
+      'UPDATE(status,proposal_id,failure_code,failure_message,decided_at)',
+    ],
+  },
   creative_reviews: {
     api_rw: ['SELECT', 'INSERT'],
     agents_rw: ['SELECT'],
@@ -282,8 +298,11 @@ export const FUNCTION_GRANTS: Record<string, readonly RoleName[]> = {
   voice_calls_guard: [],
   voice_confirmations_guard: [],
   creative_transition_ok: [],
+  page_asset_transition_ok: [],
   creatives_insert_guard: [],
   creatives_guard: [],
+  page_assets_insert_guard: [],
+  page_assets_guard: [],
   discovery_batches_guard: [],
 };
 

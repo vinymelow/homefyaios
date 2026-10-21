@@ -3,6 +3,7 @@
  * ao menos um `fact_id`. O banco confere o resto (os ids existem e são do mesmo produto, `copy_claims`).
  */
 import { z } from 'zod';
+import { VisualBlueprint } from './visual-blueprint';
 
 const strict = z.strictObject;
 
@@ -71,6 +72,11 @@ export const CopyDoc = strict({
       long: z.string().max(1200),
     }),
   }),
+  /**
+   * O roteiro visual da página (M5b, ADR-046): os ativos que ela precisa, cada um preso a uma referência real do produto e aos fatos. Vazio é
+   * válido (a página usa só a mídia que existe); cópias antigas, de antes do M5b, não o têm e leem como vazio.
+   */
+  visual_blueprint: VisualBlueprint.default([]),
   seo: strict({ title_tag: z.string().max(70), meta_description: z.string().max(170) }),
   dropped_claims: z.array(strict({ claim: z.string().max(300), reason: z.string().max(300) })),
   facts_needed: z.array(z.string().max(200)),

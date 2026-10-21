@@ -22,6 +22,7 @@ export * from './gates';
 export * from './html-fragment';
 export * from './intel-brief';
 export * from './jobs';
+export * from './visual-blueprint';
 
 /** Os rótulos de saída do A3: a copy sai pronta (`OK`) ou faltam fatos para escrever sem inventar (`THIN_FACTS`). */
 export const COPY_STATUSES = ['OK', 'THIN_FACTS'] as const;

@@ -78,6 +78,7 @@ import {
   intelBriefProblems,
   joinProblems,
   normalizeUrl,
+  visualBlueprintProblems,
 } from './validators';
 import type { PageFetcher } from './web/fetch';
 
@@ -635,6 +636,19 @@ export class AgentRuntime {
             value: f.value,
             unit: f.unit,
           }));
+          const visualProblems = visualBlueprintProblems(
+            copy.visual_blueprint,
+            facts.map((f) => ({
+              id: f.id,
+              value: f.value,
+              unit: f.unit,
+              class: f.class,
+              supersededBy: f.supersededBy,
+            })),
+            await this.#productImageUrls(ctx.productId),
+          );
+          if (visualProblems.length > 0)
+            return fail('invalid_output', joinProblems(visualProblems));
           const report = checkClaims(pageClaims(copy), refs, ctx.productId);
           if (!report.ok) {
             return fail(
@@ -904,6 +918,27 @@ export class AgentRuntime {
         [old.id, replacement],
       );
     }
+  }
+
+  /**
+   * As imagens REAIS do produto (as que a página do fornecedor mostrou): a lista de onde uma referência do roteiro visual pode vir. `null`
+   * quando o produto ainda não tem página do fornecedor lida (não dá para conferir, e o validador não inventa a lista).
+   */
+  async #productImageUrls(productId: string): Promise<Set<string> | null> {
+    const { rows } = await this.#pool.query<{ images: unknown }>(
+      `SELECT extracted -> 'images' AS images FROM evidence
+        WHERE product_id = $1 AND kind = 'supplier_page' ORDER BY fetched_at DESC LIMIT 1`,
+      [productId],
+    );
+    const images = rows[0]?.images;
+    if (!Array.isArray(images)) return null;
+    return new Set(
+      images.flatMap((i) =>
+        typeof (i as { url?: unknown }).url === 'string'
+          ? [normalizeUrl((i as { url: string }).url)]
+          : [],
+      ),
+    );
   }
 
   async #insertClaims(tx: PoolClient, artifactId: string, copy: CopyDoc): Promise<void> {

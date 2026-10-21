@@ -13,6 +13,7 @@ import {
   type EvidencePack,
   type FactClass,
   type IntelBrief,
+  type VisualItem,
 } from '@homefy/contracts/agents';
 
 /** O limite de pontos do rubrica de 100 pontos (skill product-scoring). */
@@ -295,6 +296,65 @@ export function creativeBriefProblems(
         if (changed.length > MAX_ITERATION_DIMENSIONS_CHANGED) {
           problems.push(
             `a iteração ${who} muda ${changed.length} dimensões do pai ${parent.conceptId} (uma iteração muda o gancho ou uma dimensão)`,
+          );
+        }
+      }
+    }
+  }
+  return problems;
+}
+
+/** Um fato como o validador do roteiro visual o lê (id, valor, unidade e se pode sustentar texto). */
+export interface VisualFactRef {
+  id: string;
+  value: string;
+  unit: string | null;
+  class: FactClass;
+  supersededBy: string | null;
+}
+
+const numbersIn = (text: string): string[] =>
+  text.match(/\d+(?:[.,]\d+)?/g)?.map((n) => n.replace(',', '.')) ?? [];
+
+/**
+ * O roteiro visual do A3 (M5b, ADR-046; HANDOFF §10.4). Cada item cita fatos que existem e podem sustentar (FACT ou INFERENCE, vigentes);
+ * a referência, quando há, é uma imagem que o produto REALMENTE tem (`knownReferences`; `null` = não deu para ler a lista, então não se
+ * confere); e o texto de um infográfico só leva números que os fatos citados dizem (medida inventada é erro).
+ */
+export function visualBlueprintProblems(
+  items: readonly VisualItem[],
+  facts: readonly VisualFactRef[],
+  knownReferences: ReadonlySet<string> | null,
+): string[] {
+  const problems: string[] = [];
+  const byId = new Map(facts.map((f) => [f.id, f]));
+  for (const item of items) {
+    const where = `visual_blueprint ${item.slot}`;
+    const cited = item.fact_ids.map((id) => byId.get(id));
+    item.fact_ids.forEach((id, i) => {
+      const fact = cited[i];
+      if (!fact) problems.push(`${where}: o fato ${id} não existe neste produto`);
+      else if (fact.supersededBy !== null || !SUPPORTING_FACT_CLASSES.includes(fact.class)) {
+        problems.push(
+          `${where}: o fato ${id} não pode sustentar um ativo (use FACT ou INFERENCE vigente)`,
+        );
+      }
+    });
+    if (item.reference !== null && knownReferences !== null) {
+      if (!knownReferences.has(normalizeUrl(item.reference.url))) {
+        problems.push(
+          `${where}: a referência ${item.reference.url} não é uma imagem do produto (veja list_product_media); sem referência real, deixe reference null`,
+        );
+      }
+    }
+    if (item.kind === 'infographic' && item.text_on_image !== null) {
+      const allowed = new Set(
+        cited.flatMap((f) => (f ? numbersIn(`${f.value} ${f.unit ?? ''}`) : [])),
+      );
+      for (const n of numbersIn(item.text_on_image)) {
+        if (!allowed.has(n)) {
+          problems.push(
+            `${where}: o número ${n} do texto da imagem não está nos fatos citados; só escreva o que os fatos dizem`,
           );
         }
       }

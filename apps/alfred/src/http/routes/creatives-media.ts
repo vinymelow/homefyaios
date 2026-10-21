@@ -26,6 +26,7 @@ import { isMediaStoreError } from '../../connectors/storage/errors';
 import { keyOfMediaUri } from '../../connectors/storage/key';
 import type { MediaReader } from '../../connectors/storage/types';
 import { parseByteRange } from '../../lib/byte-range';
+import { attachment, slugify } from '../../lib/filename';
 import { problemFor, sendProblem } from '../problem';
 
 /** Quantos bytes o proxy pede ao armazenamento de cada vez. */
@@ -67,8 +68,11 @@ export function registerCreativeMediaRoutes(api: FastifyInstance, deps: Creative
 
   api.get('/creatives/:id/media', async (request: FastifyRequest, reply) => {
     const { id } = z.object({ id: z.uuid() }).parse(request.params);
-    const { rows } = await pool.query<MediaRow>(
-      'SELECT media_uri, media_sha256, media_bytes::text AS media_bytes FROM creatives WHERE id = $1',
+    // `?download=1` (biblioteca, M5b): o MESMO arquivo, como anexo. O nome vem do nome do criativo (padrão do Alfred) por um slug ASCII.
+    const download =
+      z.object({ download: z.literal('1').optional() }).parse(request.query).download === '1';
+    const { rows } = await pool.query<MediaRow & { name: string }>(
+      'SELECT media_uri, media_sha256, media_bytes::text AS media_bytes, name FROM creatives WHERE id = $1',
       [id],
     );
     const row = rows[0];
@@ -98,7 +102,10 @@ export function registerCreativeMediaRoutes(api: FastifyInstance, deps: Creative
       .header('ETag', etag)
       // O arquivo não muda (o hash está na chave): o navegador do dono pode guardar. Só o dele (`private`).
       .header('Cache-Control', 'private, max-age=3600')
-      .header('Content-Disposition', 'inline')
+      .header(
+        'Content-Disposition',
+        download ? attachment(`${slugify(row.name, 'video', 80)}.mp4`) : 'inline',
+      )
       .header('Content-Security-Policy', "default-src 'none'; sandbox")
       .header('Cross-Origin-Resource-Policy', 'same-origin');
 

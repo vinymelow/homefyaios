@@ -47,6 +47,7 @@ export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
   ],
   A3: [
     'get_intel_brief',
+    'list_product_media',
     'get_evidence_pack',
     'list_facts',
     'get_active_offers',

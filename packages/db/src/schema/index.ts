@@ -778,6 +778,61 @@ export const discoveryCandidates = pgTable(
   (t) => [index('discovery_candidates_batch_idx').on(t.batchId, t.createdAt, t.id)],
 );
 
+/** Um ativo da página (imagem, infográfico, GIF) gerado de uma referência real do produto (M5b; ADR-046). Só o X5 escreve o arquivo; nada se apaga. */
+export const pageAssets = pgTable(
+  'page_assets',
+  {
+    id: uuid('id').primaryKey(),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id),
+    runId: uuid('run_id').references(() => workflowRuns.id),
+    copyArtifactId: uuid('copy_artifact_id')
+      .notNull()
+      .references(() => artifacts.id),
+    slot: text('slot').notNull(),
+    kind: text('kind').notNull().$type<'image' | 'infographic' | 'gif'>(),
+    section: text('section').notNull(),
+    purpose: text('purpose').notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    alt: text('alt').notNull(),
+    variant: text('variant'),
+    factIds: uuid('fact_ids').array().notNull(),
+    referenceUrl: text('reference_url').notNull(),
+    referenceRole: text('reference_role').notNull(),
+    textOnImage: text('text_on_image'),
+    provenance: text('provenance').notNull().default('ai_generated'),
+    angle: text('angle'),
+    provider: text('provider').notNull(),
+    estimateUsdMicros: bigint('estimate_usd_micros', { mode: 'number' }).notNull(),
+    clientRef: text('client_ref').notNull().unique(),
+    status: text('status').notNull().default('planned'),
+    proposalId: uuid('proposal_id')
+      .unique()
+      .references(() => proposals.id),
+    failureCode: text('failure_code'),
+    failureMessage: text('failure_message'),
+    submitStartedAt: tstz('submit_started_at'),
+    generatedAt: tstz('generated_at'),
+    costUsdMicros: bigint('cost_usd_micros', { mode: 'number' }),
+    mediaUri: text('media_uri'),
+    mediaSha256: text('media_sha256'),
+    mediaBytes: bigint('media_bytes', { mode: 'number' }),
+    mediaType: text('media_type'),
+    mediaWidth: integer('media_width'),
+    mediaHeight: integer('media_height'),
+    providerMeta: jsonb('provider_meta').$type<Record<string, unknown>>(),
+    decidedAt: tstz('decided_at'),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+    updatedAt: tstz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('page_assets_product_idx').on(t.productId, t.createdAt, t.id),
+    index('page_assets_open_idx').on(t.status, t.updatedAt),
+  ],
+);
+
 /** A seleção da porta 1 (G-161): um candidato vira no máximo UM produto. Só-acréscimo e imutável (INV-006, INV-009). */
 export const discoverySelections = pgTable('discovery_selections', {
   candidateId: uuid('candidate_id')
@@ -832,4 +887,5 @@ export const allTables = {
   discoveryBatches,
   discoveryCandidates,
   discoverySelections,
+  pageAssets,
 };

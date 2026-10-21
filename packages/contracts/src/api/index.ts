@@ -6,6 +6,7 @@ export * from './creatives';
 export * from './discovery';
 export * from './facts';
 export * from './killswitch';
+export * from './library';
 export * from './limits';
 export * from './messages';
 export * from './overview';
