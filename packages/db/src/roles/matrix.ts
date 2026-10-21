@@ -213,6 +213,42 @@ export const TABLE_GRANTS: Record<string, Grants> = {
       'UPDATE(status,proposal_id,failure_code,failure_message,decided_at)',
     ],
   },
+  // --- Anúncios em modo sombra (M6; ADR-047, T-604) ----------------------------------------------
+  // A ingestão e o E1 rodam no scheduler (leitura da plataforma com token SÓ de leitura): ele espelha contas e entidades, grava as métricas
+  // (só-acréscimo) e os registros de sombra. O X2 (executor) só CRIA entidade pausada e muda estado e orçamento (INV-001, INV-006). A API só
+  // lê e registra a resposta do dono. Nenhum papel apaga.
+  ad_accounts: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT'],
+    executor_rw: ['SELECT'],
+    scheduler_rw: [
+      'SELECT',
+      'INSERT',
+      'UPDATE(name,currency,time_zone,state,spend_cap_cents,ingestible,last_synced_at,last_metrics_at)',
+    ],
+  },
+  ad_entities: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT'],
+    executor_rw: ['SELECT', 'INSERT', 'UPDATE(status,daily_budget_cents)'],
+    scheduler_rw: [
+      'SELECT',
+      'INSERT',
+      'UPDATE(name,status,daily_budget_cents,product_id,creative_id,e1_state,e1_state_at)',
+    ],
+  },
+  metrics_daily: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT'],
+    executor_rw: ['SELECT'],
+    scheduler_rw: ['SELECT', 'INSERT'],
+  },
+  ad_shadow_proposals: {
+    api_rw: ['SELECT', 'UPDATE(answer,answered_at)'],
+    agents_rw: ['SELECT'],
+    executor_rw: ['SELECT'],
+    scheduler_rw: ['SELECT', 'INSERT'],
+  },
   creative_reviews: {
     api_rw: ['SELECT', 'INSERT'],
     agents_rw: ['SELECT'],
@@ -303,6 +339,12 @@ export const FUNCTION_GRANTS: Record<string, readonly RoleName[]> = {
   creatives_guard: [],
   page_assets_insert_guard: [],
   page_assets_guard: [],
+  ad_accounts_guard: [],
+  ad_entities_insert_guard: [],
+  ad_entities_guard: [],
+  metrics_daily_insert_guard: [],
+  ad_shadow_insert_guard: [],
+  ad_shadow_guard: [],
   discovery_batches_guard: [],
 };
 

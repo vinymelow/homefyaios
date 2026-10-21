@@ -4,6 +4,7 @@
  */
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   bigint,
   bigserial,
   boolean,
@@ -18,6 +19,7 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -845,6 +847,106 @@ export const discoverySelections = pgTable('discovery_selections', {
   selectedAt: tstz('selected_at').notNull().defaultNow(),
 });
 
+/** A conta de anúncios (M6; migração 0023). Conta fora do dólar só é ingerida com a taxa registrada (ADR-047 ponto 5). */
+export const adAccounts = pgTable(
+  'ad_accounts',
+  {
+    id: uuid('id').primaryKey(),
+    platform: text('platform').notNull().$type<'meta' | 'tiktok' | 'google'>(),
+    externalId: text('external_id').notNull(),
+    name: text('name').notNull(),
+    currency: text('currency').notNull(),
+    timeZone: text('time_zone').notNull(),
+    state: text('state').notNull().$type<'active' | 'disabled' | 'unknown'>(),
+    spendCapCents: bigint('spend_cap_cents', { mode: 'number' }),
+    ingestible: boolean('ingestible').notNull(),
+    lastSyncedAt: tstz('last_synced_at'),
+    lastMetricsAt: tstz('last_metrics_at'),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+    updatedAt: tstz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [unique('ad_accounts_platform_external_id_key').on(t.platform, t.externalId)],
+);
+
+/** Campanha, conjunto e anúncio. O que o X2 cria nasce PAUSADO (INV-006, gatilho `ad_entities_insert_guard`). */
+export const adEntities = pgTable(
+  'ad_entities',
+  {
+    id: uuid('id').primaryKey(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => adAccounts.id),
+    platform: text('platform').notNull().$type<'meta' | 'tiktok' | 'google'>(),
+    level: text('level').notNull().$type<'campaign' | 'adset' | 'ad'>(),
+    externalId: text('external_id').notNull(),
+    parentId: uuid('parent_id').references((): AnyPgColumn => adEntities.id),
+    productId: uuid('product_id').references(() => products.id),
+    creativeId: uuid('creative_id').references(() => creatives.id),
+    proposalId: uuid('proposal_id').references(() => proposals.id),
+    name: text('name').notNull(),
+    status: text('status').notNull().$type<'paused' | 'active' | 'archived' | 'unknown'>(),
+    dailyBudgetCents: bigint('daily_budget_cents', { mode: 'number' }),
+    e1State: text('e1_state'),
+    e1StateAt: tstz('e1_state_at'),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+    updatedAt: tstz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    unique('ad_entities_platform_external_id_key').on(t.platform, t.externalId),
+    index('ad_entities_account_idx').on(t.accountId, t.level),
+  ],
+);
+
+/** Uma entidade num dia, só-acréscimo: recoleta com números novos entra como a próxima `revision`. */
+export const metricsDaily = pgTable(
+  'metrics_daily',
+  {
+    entityId: uuid('entity_id')
+      .notNull()
+      .references(() => adEntities.id),
+    dayStart: tstz('day_start').notNull(),
+    dayLabel: text('day_label').notNull(),
+    revision: integer('revision').notNull(),
+    dayClosed: boolean('day_closed').notNull(),
+    spendCents: bigint('spend_cents', { mode: 'number' }).notNull(),
+    impressions: bigint('impressions', { mode: 'number' }).notNull(),
+    clicks: bigint('clicks', { mode: 'number' }).notNull(),
+    addToCarts: bigint('add_to_carts', { mode: 'number' }).notNull(),
+    checkouts: bigint('checkouts', { mode: 'number' }).notNull(),
+    purchases: bigint('purchases', { mode: 'number' }).notNull(),
+    revenueCents: bigint('revenue_cents', { mode: 'number' }).notNull(),
+    frequencyMilli: integer('frequency_milli').notNull(),
+    collectedAt: tstz('collected_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.entityId, t.dayStart, t.revision] })],
+);
+
+/** O que o E1 TERIA feito (ADR-047 ponto 1): nada aqui executa. */
+export const adShadowProposals = pgTable(
+  'ad_shadow_proposals',
+  {
+    id: uuid('id').primaryKey(),
+    rule: text('rule').notNull(),
+    action: text('action').notNull(),
+    entityId: uuid('entity_id')
+      .notNull()
+      .references(() => adEntities.id),
+    productId: uuid('product_id').references(() => products.id),
+    fromState: text('from_state').notNull(),
+    toState: text('to_state').notNull(),
+    facts: jsonb('facts').notNull().$type<Record<string, number>>(),
+    summary: text('summary').notNull(),
+    windowKey: text('window_key').notNull(),
+    firedAt: tstz('fired_at').notNull().defaultNow(),
+    answer: text('answer').$type<'agree' | 'disagree' | 'defer'>(),
+    answeredAt: tstz('answered_at'),
+  },
+  (t) => [
+    unique('ad_shadow_proposals_rule_entity_window_key').on(t.rule, t.entityId, t.windowKey),
+    index('ad_shadow_entity_idx').on(t.entityId, t.firedAt),
+  ],
+);
+
 /** Todas as tabelas de domínio descritas aqui (o teste de deriva percorre esta lista). */
 export const allTables = {
   eventTypes,
@@ -888,4 +990,8 @@ export const allTables = {
   discoveryCandidates,
   discoverySelections,
   pageAssets,
+  adAccounts,
+  adEntities,
+  metricsDaily,
+  adShadowProposals,
 };
