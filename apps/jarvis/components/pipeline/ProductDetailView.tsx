@@ -14,13 +14,9 @@ import { ApiError } from '@/lib/api';
 import { Button } from '../ui/button';
 import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
 import { Tabs } from '../ui/tabs';
-import { ArtifactsTab } from './ArtifactsTab';
-import { FactsTab } from './FactsTab';
 import { PageTab } from './PageTab';
-import { PublicationsTab } from './PublicationsTab';
 import { useProductDetail } from './queries';
 import { RewriteDialog } from './RewriteDialog';
-import { RunsTab } from './RunsTab';
 import { StageBadge } from './StageBadge';
 
 // A aba Criativos (o resumo, o modo revisão e o pedido da rodada) só é baixada quando o dono a abre: fora do orçamento de
@@ -30,6 +26,17 @@ const ProductCreativesTab = lazy(() =>
     default: module.ProductCreativesTab,
   })),
 );
+
+// As abas que o dono abre sob demanda (Fatos, Artefatos, Publicações e Execuções) só são baixadas quando ele as abre: a primeira carga do detalhe
+// fica nas abas Geral e Página, dentro dos 250 KB (INV-023, §12.5). A cada marco o detalhe ganhou texto, e foi isto que o devolveu ao orçamento.
+const lazyTab = <T extends Record<string, React.ComponentType<{ productId: string }>>>(
+  load: () => Promise<T>,
+  name: keyof T,
+) => lazy(() => load().then((module) => ({ default: module[name] })));
+const FactsTab = lazyTab(() => import('./FactsTab'), 'FactsTab');
+const ArtifactsTab = lazyTab(() => import('./ArtifactsTab'), 'ArtifactsTab');
+const PublicationsTab = lazyTab(() => import('./PublicationsTab'), 'PublicationsTab');
+const RunsTab = lazyTab(() => import('./RunsTab'), 'RunsTab');
 
 /** Mantém `?aba=` (e a versão da página) na URL sem navegar: o link da aba aberta pode ser copiado e recarregado. */
 function syncUrl(tab: ProductTab, versionId: string | null): void {
@@ -159,17 +166,25 @@ function Loaded({
         ) : tab === 'pagina' ? (
           <PageTab productId={product.id} versionId={versionId} hasShopifyHtml={product.hasHtml} />
         ) : tab === 'fatos' ? (
-          <FactsTab productId={product.id} />
+          <Suspense fallback={<Skeleton className="h-32 w-full" />}>
+            <FactsTab productId={product.id} />
+          </Suspense>
         ) : tab === 'artefatos' ? (
-          <ArtifactsTab productId={product.id} />
+          <Suspense fallback={<Skeleton className="h-32 w-full" />}>
+            <ArtifactsTab productId={product.id} />
+          </Suspense>
         ) : tab === 'publicacoes' ? (
-          <PublicationsTab productId={product.id} />
+          <Suspense fallback={<Skeleton className="h-32 w-full" />}>
+            <PublicationsTab productId={product.id} />
+          </Suspense>
         ) : tab === 'criativos' ? (
           <Suspense fallback={<Skeleton className="h-32 w-full" />}>
             <ProductCreativesTab productId={product.id} title={product.title} />
           </Suspense>
         ) : (
-          <RunsTab productId={product.id} />
+          <Suspense fallback={<Skeleton className="h-32 w-full" />}>
+            <RunsTab productId={product.id} />
+          </Suspense>
         )}
       </Tabs>
     </>

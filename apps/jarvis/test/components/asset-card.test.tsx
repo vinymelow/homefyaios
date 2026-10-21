@@ -112,16 +112,6 @@ const setup = async () => {
   const user = userEvent.setup();
   renderWithQuery(<DecisionCardView code={CODE} />);
   await screen.findByTestId('decision-title');
-  // O cartão dos ativos é baixado à parte (fora dos 250 KB da primeira carga): espera a grade chegar.
-  await waitFor(
-    () =>
-      expect(
-        document.querySelector(
-          '[data-testid="assets-summary"],[data-testid="assets-unreadable"],[data-testid="assets-chosen"]',
-        ),
-      ).not.toBeNull(),
-    { timeout: 8000 },
-  );
   return user;
 };
 const boxes = () => screen.getAllByRole('checkbox') as HTMLInputElement[];
