@@ -356,7 +356,6 @@ test('a biblioteca mostra as imagens com a miniatura e a proveniência SEMPRE em
   }
   await expect(page.getByTestId('library-image-thumb').first()).toBeVisible();
 
-  const first = assets[0];
   const href = (await cards.first().getByTestId('library-image-download').getAttribute('href')) ?? '';
   expect(href).toMatch(/^\/api\/library\/assets\/[0-9a-f-]{36}\/media\?download=1$/);
   const download = await page.request.get(href);
@@ -368,7 +367,10 @@ test('a biblioteca mostra as imagens com a miniatura e a proveniência SEMPRE em
   expect(download.headers()['x-content-type-options']).toBe('nosniff');
   const bytes = await download.body();
   expect(signalOf(bytes)).toBe(PNG_SIGNATURE);
-  expect(bytes.byteLength).toBe(first?.mediaBytes);
+  // A lista vai do mais novo ao mais antigo: o arquivo baixado é o do ativo que o endereço nomeia.
+  const named = assets.find((a) => href.includes(a.id));
+  expect(named, 'o endereço do download nomeia um ativo deste produto').toBeDefined();
+  expect(bytes.byteLength).toBe(named?.mediaBytes);
 
   // A lista da API (e o proxy) não trazem endereço do armazenamento nem URL assinada.
   const list = await page.request.get('/api/library?type=image');
