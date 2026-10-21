@@ -145,3 +145,7 @@ export const DiscoveryBatchView = strict({
   candidates: z.array(DiscoveryCandidate),
 });
 export type DiscoveryBatchView = z.infer<typeof DiscoveryBatchView>;
+
+/** `GET /api/discovery/batches/latest`: o lote mais recente (aberto ou fechado) com os candidatos; `null` se nunca houve lote. */
+export const DiscoveryLatestResponse = strict({ view: DiscoveryBatchView.nullable() });
+export type DiscoveryLatestResponse = z.infer<typeof DiscoveryLatestResponse>;

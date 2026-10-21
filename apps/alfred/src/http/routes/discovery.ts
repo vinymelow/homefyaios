@@ -1,13 +1,18 @@
 /**
  * A descoberta na API (M5a; ADR-044 §2, G-158):
  *
- *   POST /api/discovery/batch   o dono pede um lote AGORA, fora do domingo
+ *   POST /api/discovery/batch          o dono pede um lote AGORA, fora do domingo
+ *   GET  /api/discovery/batches/latest o lote mais recente com os candidatos e o dossiê (a tela Descoberta; só leitura)
  *
  * A API não busca nada e não tem a credencial do WinningHunter (INV-001): ela só ENFILEIRA o pedido (`discovery.batch`) na mesma
  * transação da idempotência; quem roda o lote é o `alfred-agents`, sob o teto de pesquisa e o crédito do plano (INV-011). O termo
  * (`query`) é dado do dono (INV-004). Só um pedido espera por vez: com um já na fila, a rota responde 409 em vez de empilhar custo.
  */
-import { DiscoveryBatchAccepted, DiscoveryBatchRequest } from '@homefy/contracts';
+import {
+  DiscoveryBatchAccepted,
+  DiscoveryBatchRequest,
+  DiscoveryLatestResponse,
+} from '@homefy/contracts';
 import { ConflictError } from '@homefy/core';
 import type { Pool } from '@homefy/db';
 import { uuidv7 } from '@homefy/core';
@@ -23,8 +28,80 @@ export interface DiscoveryRouteDeps {
   jobs: JobQueue | null | undefined;
 }
 
+const iso = (d: Date): string => d.toISOString();
+
+interface BatchRow {
+  id: string;
+  source: 'winninghunter';
+  trigger_kind: 'weekly' | 'manual';
+  status: 'open' | 'closed' | 'failed';
+  opened_at: Date;
+  closed_at: Date | null;
+  target: number;
+  found: number;
+  recommended: number;
+  short_reason: string | null;
+}
+interface CandidateRow {
+  id: string;
+  source: 'winninghunter';
+  source_urls: string[];
+  retrieved_at: Date;
+  title: string;
+  evidence: unknown;
+  score: number | null;
+  status: 'recommended' | 'needs_data' | 'dismissed';
+  reason: string;
+  brief_artifact_id: string | null;
+}
+
 export function registerDiscoveryRoutes(api: FastifyInstance, deps: DiscoveryRouteDeps): void {
   const { pool, jobs } = deps;
+
+  // O lote mais recente, com os candidatos na ordem que o dono lê: recomendados (maior nota primeiro), depois os que esperam um dado,
+  // depois os descartados. Só leitura (`api_rw` só tem SELECT nas tabelas do lote); tudo é dado não confiável, já saneado na escrita.
+  api.get('/discovery/batches/latest', async () => {
+    const { rows: batches } = await pool.query<BatchRow>(
+      `SELECT id, source, trigger_kind, status, opened_at, closed_at, target, found, recommended, short_reason
+         FROM discovery_batches ORDER BY opened_at DESC, id DESC LIMIT 1`,
+    );
+    const batch = batches[0];
+    if (!batch) return DiscoveryLatestResponse.parse({ view: null });
+    const { rows } = await pool.query<CandidateRow>(
+      `SELECT id, source, source_urls, retrieved_at, title, evidence, score, status, reason, brief_artifact_id
+         FROM discovery_candidates WHERE batch_id = $1
+        ORDER BY CASE status WHEN 'recommended' THEN 0 WHEN 'needs_data' THEN 1 ELSE 2 END, score DESC NULLS LAST, created_at, id`,
+      [batch.id],
+    );
+    return DiscoveryLatestResponse.parse({
+      view: {
+        batch: {
+          id: batch.id,
+          source: batch.source,
+          trigger: batch.trigger_kind,
+          status: batch.status,
+          openedAt: iso(batch.opened_at),
+          closedAt: batch.closed_at ? iso(batch.closed_at) : null,
+          target: batch.target,
+          found: batch.found,
+          recommended: batch.recommended,
+          shortReason: batch.short_reason,
+        },
+        candidates: rows.map((c) => ({
+          id: c.id,
+          source: c.source,
+          sourceUrls: c.source_urls,
+          retrievedAt: iso(c.retrieved_at),
+          title: c.title,
+          evidence: c.evidence,
+          score: c.score,
+          status: c.status,
+          reason: c.reason,
+          briefArtifactId: c.brief_artifact_id,
+        })),
+      },
+    });
+  });
 
   api.post('/discovery/batch', async (request, reply) => {
     const body = DiscoveryBatchRequest.parse(request.body ?? {});
