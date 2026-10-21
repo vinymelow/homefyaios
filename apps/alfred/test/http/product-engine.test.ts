@@ -365,6 +365,8 @@ describe('o produto percorre o pipeline e o Jarvis lê cada aba', () => {
       ['approve_competitors', 'succeeded'],
       ['research', 'succeeded'],
       ['copy', 'succeeded'],
+      ['assets', 'succeeded'],
+      ['approve_assets', 'succeeded'],
       ['page', 'succeeded'],
       ['audit', 'succeeded'],
       ['publish', 'waiting'],
@@ -378,8 +380,8 @@ describe('o produto percorre o pipeline e o Jarvis lê cada aba', () => {
     });
     expect(intel.task?.promptVersion).toMatch(/^[0-9a-f]{12}$/);
     expect(intel.outputArtifact).toMatchObject({ kind: 'intel_brief', version: 1 });
-    expect(run.steps[6]?.label).toBe('PASS');
-    expect(run.steps[7]).toMatchObject({ proposalId: ctx.proposalId, task: null });
+    expect(run.steps[8]?.label).toBe('PASS');
+    expect(run.steps[9]).toMatchObject({ proposalId: ctx.proposalId, task: null });
   });
 
   it('Fatos: chave, valor, classe e a página de onde veio; quantas frases da copy os citam', async () => {

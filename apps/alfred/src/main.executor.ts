@@ -27,8 +27,11 @@ import { registerExecutorWorker } from './executors/worker';
 import { X1Executor } from './executors/x1';
 import { registerX3Worker, X3Sender, X3Sweeper } from './executors/x3';
 import { X5Executor } from './executors/x5';
+import { X5ImageExecutor } from './executors/x5-images';
 import { registerX5Worker, X5Sweeper } from './executors/x5-worker';
+import { FakeImageProvider } from './connectors/image/fake';
 import { createLogger } from './lib/log';
+import { loadImageProviders } from './page-assets/image-providers';
 import { PgBossQueue } from './lib/queue';
 import { createScrubber } from './lib/redact';
 import { installShutdown } from './lib/shutdown';
@@ -116,9 +119,28 @@ async function main(): Promise<void> {
     ownerTimeZone: config.timeZones.operator,
     logger,
   });
-  await registerX5Worker({ jobs: queue, db: pool, executor: x5, logger });
+  // O X5 de imagens (M5b; ADR-046): o mesmo armazenamento e a mesma trava de gasto. Sem `IMAGE_PROVIDER` ele não gera nenhuma imagem
+  // (INV-011): a proposta liberada termina `failed` com a frase "sem provedor configurado". A licença e o preço vêm do arquivo.
+  const imageProviders = loadImageProviders(); // arquivo inválido impede o boot, com a lista dos problemas
+  const image = config.image
+    ? new FakeImageProvider({
+        priceUsdMicros: imageProviders.get('fake').price_per_image_usd_micros,
+      })
+    : null;
+  const x5Images = new X5ImageExecutor({
+    pool,
+    provider: image,
+    catalog: imageProviders,
+    media,
+    policy,
+    settings: config.x5,
+    ownerTimeZone: config.timeZones.operator,
+    logger,
+  });
+  await registerX5Worker({ jobs: queue, db: pool, executor: x5, images: x5Images, logger });
   const x5Sweeper = new X5Sweeper({
     executor: x5,
+    images: x5Images,
     jobs: queue,
     intervalMs: config.x5.sweepIntervalSeconds * 1000,
     logger,
@@ -170,6 +192,13 @@ async function main(): Promise<void> {
             armazenamento: config.media?.mode === 'real' ? 'R2' : 'falso',
           }
         : 'sem provedor configurado (VIDEO_PROVIDER): o X5 não gera nada',
+      imagem: image
+        ? {
+            provedor: image.id,
+            licencaComercialConfirmada: imageProviders.get(image.id).commercial_use_ok,
+            armazenamento: config.media?.mode === 'real' ? 'R2' : 'falso',
+          }
+        : 'sem provedor configurado (IMAGE_PROVIDER): o X5 não gera imagens',
       whatsapp: {
         dono: maskNumber(config.operatorDigits),
         evolution: evolution.writer.mode === 'real' ? connection : `falsa (${connection})`,

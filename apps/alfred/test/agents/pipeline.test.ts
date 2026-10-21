@@ -49,11 +49,13 @@ describe('o caminho feliz: do envio à página auditada', () => {
       'approve_competitors#1:succeeded',
       'research#1:succeeded',
       'copy#1:succeeded',
+      'assets#1:succeeded', // sem provedor de imagem os motores dos ativos terminam na hora (M5b, INV-011)
+      'approve_assets#1:succeeded',
       'page#1:succeeded',
       'audit#1:succeeded',
       'publish#1:waiting',
     ]);
-    expect(steps[6]?.outcome).toMatchObject({ verdict: 'PASS', label: 'PASS' });
+    expect(steps[8]?.outcome).toMatchObject({ verdict: 'PASS', label: 'PASS' });
     expect(await runOf(rig, runId)).toMatchObject({ state: 'waiting', current_step: 'publish' });
     expect(await stageOf(rig, productId)).toBe('STAGED');
   });
@@ -269,9 +271,13 @@ describe('o Auditor manda refazer (REWORK) e o redator conserta', () => {
       'approve_competitors#1:succeeded',
       'research#1:succeeded',
       'copy#1:OK',
+      'assets#1:succeeded',
+      'approve_assets#1:succeeded',
       'page#1:succeeded',
       'audit#1:REWORK',
       'copy#2:OK',
+      'assets#2:succeeded',
+      'approve_assets#2:succeeded',
       'page#2:succeeded',
       'audit#2:PASS',
       'publish#1:waiting',

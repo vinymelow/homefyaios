@@ -19,6 +19,9 @@ import { FakeAgentRunner } from '../../src/agents/runner.fake';
 import { loadCreativesConfig } from '../../src/creatives/config';
 import { createCreativeEngines } from '../../src/creatives/engines';
 import { createApproveCompetitorsEngine } from '../../src/research/approve-competitors';
+import { loadPageAssetsConfig } from '../../src/page-assets/config';
+import { createPageAssetEngines } from '../../src/page-assets/engines';
+import { loadImageProviders } from '../../src/page-assets/image-providers';
 import { CreativeJudge } from '../../src/creatives/judge';
 import { loadVideoProviders, parseVideoProviders } from '../../src/creatives/video-providers';
 import { knowledgePath } from '../../src/lib/resources';
@@ -113,6 +116,12 @@ async function toProduce(
   if (options.approve ?? true) await approveRound(rig, result.runId);
   return { productId, runId: result.runId };
 }
+
+const pageAssetEngines = createPageAssetEngines({
+  provider: null,
+  catalog: loadImageProviders(),
+  config: loadPageAssetsConfig(),
+});
 
 describe('o pedido de criativos abre uma rodada (e só quando faz sentido)', () => {
   it('um produto no ar abre PLB-CREATIVE-001 com a rodada no job do A6 e sem voltar o estágio a INTAKE', async () => {
@@ -382,6 +391,7 @@ describe('creatives.produce · uma linha e uma proposta por vídeo', () => {
     const local = await createRig({
       engines: [
         createApproveCompetitorsEngine({ proposalTtlHours: 48 }),
+        ...pageAssetEngines,
         ...createCreativeEngines({ providers: parseVideoProviders(text), config }),
       ],
     });
@@ -698,6 +708,7 @@ describe('o início automático depois de publicar (G-107) e os eventos que acor
       creatives: { ...config, autostart_after_publish: on },
       engines: [
         createApproveCompetitorsEngine({ proposalTtlHours: 48 }),
+        ...pageAssetEngines,
         ...createCreativeEngines({
           providers: loadVideoProviders(),
           config: { ...config, autostart_after_publish: on },

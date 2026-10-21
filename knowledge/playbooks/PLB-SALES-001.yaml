@@ -8,11 +8,15 @@
 # nenhuma página; `approve_competitors` (motor) abre o cartão e espera o dono MARCAR quais concorrentes seguir; `research` (A2) extrai só
 # os marcados (a ferramenta `fetch_page` recusa qualquer outra página). Sem resposta no prazo, ou rejeitada, nada é extraído (INV-011).
 #
+# Os ativos da página (M5b, ADR-046) têm UMA porta no meio: `assets` (motor) transforma o roteiro visual da cópia em imagens, que o executor gera de uma
+# foto REAL do produto; `approve_assets` (motor) abre o cartão e espera o dono MARCAR quais entram. Imagem é reforço, não requisito: sem provedor, sem
+# licença, sem os tetos do dono ou sem foto real, os dois passos terminam na hora e a página segue só com as fotos do produto (INV-011).
+#
 # Ramos (`branches`): quem devolve um desfecho (a decisão do A1, o status do A3, o veredicto do A5) é obrigado a dizer o que fazer
 # em TODOS eles. Só TEST (A1) e OK (A3) seguem sozinhos; REJECT, ASK_OWNER, KIT_ONLY, NEEDS_DATA e THIN_FACTS param no terminal e pedem a
 # decisão do dono: o padrão seguro é parar (INV-011), e nenhum dólar de IA é gasto em um produto que o analista recusou.
 id: PLB-SALES-001
-version: 1.2.0
+version: 1.3.0
 subject: product
 trigger: { event: product.submitted }
 sla_minutes: 60
@@ -54,13 +58,23 @@ steps:
     needs: [intel, research]
     output: copy
     branches:
-      OK: page
+      OK: assets
       THIN_FACTS: block
+  - key: assets
+    kind: engine
+    engine: page.produce_assets
+    stage: COPY
+    needs: [copy]
+  - key: approve_assets
+    kind: engine
+    engine: page.approve_assets
+    stage: COPY
+    needs: [copy, assets]
   - key: page
     kind: agent
     agent: A4
     stage: PAGE_BUILD
-    needs: [copy]
+    needs: [copy, approve_assets]
     output: html
   - key: audit
     kind: agent

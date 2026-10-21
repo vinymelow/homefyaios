@@ -40,7 +40,7 @@ function problemsOf(text: string): string[] {
 describe('o playbook do repositório', () => {
   const loaded = compilePlaybook(REAL, 'PLB-SALES-001.yaml');
 
-  it('carrega: nove passos (a porta dos concorrentes no meio), teto de US$ 3,50 em micro-dólares (INV-010) e hash do conteúdo', () => {
+  it('carrega: onze passos (a porta dos concorrentes e a dos ativos no meio), teto de US$ 3,50 em micro-dólares (INV-010) e hash do conteúdo', () => {
     expect(loaded.definition.id).toBe('PLB-SALES-001');
     expect(loaded.definition.steps.map((s) => s.key)).toEqual([
       'intel',
@@ -48,6 +48,8 @@ describe('o playbook do repositório', () => {
       'approve_competitors',
       'research',
       'copy',
+      'assets',
+      'approve_assets',
       'page',
       'audit',
       'publish',
@@ -55,7 +57,7 @@ describe('o playbook do repositório', () => {
     ]);
     expect(loaded.maxCostMicros).toBe(3_500_000);
     expect(loaded.hash).toMatch(/^[0-9a-f]{64}$/);
-    expect(loaded.index.get('audit')).toBe(6);
+    expect(loaded.index.get('audit')).toBe(8);
   });
 
   it('os passos de agente seguem A1→A5, e cada um produz o artefato que o contrato do agente manda', () => {
@@ -207,7 +209,7 @@ describe('playbook inválido impede o boot, com a lista de problemas (T-201)', (
     ],
     [
       'A3 sem dizer o que fazer com o status',
-      mutate('    branches:\n      OK: page\n      THIN_FACTS: block\n', ''),
+      mutate('    branches:\n      OK: assets\n      THIN_FACTS: block\n', ''),
       'o passo de A3 precisa dizer o que fazer em OK, THIN_FACTS',
     ],
     ['falta o ramo de uma decisão', mutate('      REJECT: block\n', ''), 'falta o ramo REJECT'],
@@ -257,7 +259,9 @@ describe('playbook inválido impede o boot, com a lista de problemas (T-201)', (
 
   it('ciclo sem limite: um ramo simples que volta fecha um laço que nunca termina', () => {
     const problems = problemsOf(mutate('      BLOCK: block\n', '      BLOCK: copy\n'));
-    expect(problems.join('\n')).toMatch(/ciclo sem limite \(copy → page → audit → copy\)/);
+    expect(problems.join('\n')).toMatch(
+      /ciclo sem limite \(copy → assets → approve_assets → page → audit → copy\)/,
+    );
   });
 
   it('o ramo que pula para um destino que depende de um passo pulado é recusado', () => {
@@ -449,7 +453,7 @@ describe('versões no banco (G-25): mudar o arquivo nunca altera uma execução 
     expect(old.hash).toBe(v1.hash);
     expect(old.definition.sla_minutes).toBe(60);
     expect(old.maxCostMicros).toBe(3_500_000);
-    expect(old.index.get('publish')).toBe(7);
+    expect(old.index.get('publish')).toBe(9);
 
     await expect(registry.resolve(pool, 'PLB-SALES-001', 'f'.repeat(64))).rejects.toThrow(
       /não está registrada/,

@@ -23,7 +23,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { Readable } from 'node:stream';
 import { z } from 'zod';
 import { isMediaStoreError } from '../../connectors/storage/errors';
-import { keyOfMediaUri } from '../../connectors/storage/key';
+import { keyOfVideoUri } from '../../connectors/storage/key';
 import type { MediaReader } from '../../connectors/storage/types';
 import { parseByteRange } from '../../lib/byte-range';
 import { attachment, slugify } from '../../lib/filename';
@@ -77,7 +77,7 @@ export function registerCreativeMediaRoutes(api: FastifyInstance, deps: Creative
     );
     const row = rows[0];
     if (!row) throw new NotFoundError('creative.not_found', 'vídeo não encontrado');
-    const key = row.media_uri === null ? null : keyOfMediaUri(row.media_uri);
+    const key = row.media_uri === null ? null : keyOfVideoUri(row.media_uri);
     const total = row.media_bytes === null ? Number.NaN : Number(row.media_bytes);
     if (key === null || row.media_sha256 === null || !Number.isSafeInteger(total) || total < 1) {
       throw new NotFoundError(

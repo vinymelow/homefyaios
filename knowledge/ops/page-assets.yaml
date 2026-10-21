@@ -1,0 +1,10 @@
+# Parameters of the page-asset pipeline (M5b; ADR-046 points 3, 6 and 10; RECONCILIATION G-163).
+# Read at boot by alfred-scheduler (the engines page.produce_assets and page.approve_assets). Invalid file = no boot, with the full list of problems.
+# Money is NOT here: the owner's caps live in `limits` (ai.site.*), set in the Painel with the passkey. Without them no image is generated (INV-011).
+version: 1
+produce:
+  # How long an image request waits for the policy and the executor before it expires (nothing is generated, INV-011).
+  proposal_ttl_hours: 24
+approve:
+  # How long the asset card waits for the owner. Expired: no asset enters the page (INV-011).
+  proposal_ttl_hours: 48

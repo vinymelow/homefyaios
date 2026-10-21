@@ -26,6 +26,7 @@ import { DISCOVERY_QUEUES } from './discovery/queues';
 import { ORCHESTRATOR_QUEUES } from './orchestrator/queues';
 import { PolicyEngine } from './policy/engine';
 import { loadCreativesConfig } from './creatives/config';
+import { loadImageProviders } from './page-assets/image-providers';
 import { loadVideoProviders } from './creatives/video-providers';
 import { loadPolicyConfig } from './policy/loader';
 import { PolicySweeper } from './policy/sweeper';
@@ -71,6 +72,7 @@ async function main(): Promise<void> {
     deferHours: config.policy.deferHours,
     strongAboveCents: config.policy.strongAboveCents,
     videoProviders,
+    imageProviders: loadImageProviders(),
     ownerTimeZone: config.timeZones.operator,
   });
   const queue = new PgBossQueue({ pool, logger });

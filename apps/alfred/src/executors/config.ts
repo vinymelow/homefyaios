@@ -4,6 +4,7 @@
  * arquitetura `security/write-credentials.test.ts` confere). Os auxiliares genéricos (ambiente, banco, modo dos conectores, leitura
  * da Shopify) são os mesmos dos outros processos e vêm de `../config`.
  */
+import { IMAGE_PROVIDER_IDS } from '@homefy/contracts';
 import { assertTimeZone, DEFAULT_OPERATOR_TZ, DEFAULT_STORE_TZ } from '@homefy/core';
 import {
   ConfigError,
@@ -82,7 +83,9 @@ export interface X5Settings {
   maxWaitMinutes: number;
   /** O maior arquivo de vídeo aceito, em bytes. */
   maxVideoBytes: number;
-  /** De quanto em quanto tempo a varredura procura propostas de vídeo liberadas e vídeos parados, em segundos. */
+  /** O maior arquivo de imagem aceito, em bytes (M5b, ADR-046 ponto 3). */
+  maxImageBytes: number;
+  /** De quanto em quanto tempo a varredura procura propostas de vídeo e imagem liberadas e itens parados, em segundos. */
   sweepIntervalSeconds: number;
   /** Quanto tempo um vídeo em geração pode ficar sem andar antes de a varredura o retomar, em segundos. */
   staleSeconds: number;
@@ -94,6 +97,7 @@ export const DEFAULT_X5_SETTINGS: X5Settings = Object.freeze({
   pollSeconds: 30,
   maxWaitMinutes: 30,
   maxVideoBytes: 104_857_600,
+  maxImageBytes: 10_485_760,
   sweepIntervalSeconds: 30,
   staleSeconds: 300,
   maxResumes: 3,
@@ -119,6 +123,12 @@ export interface ExecutorConfig {
    * gera nada (INV-011) e o armazenamento nem é configurado.
    */
   video: VideoWriteConfig | null;
+  /**
+   * A imagem da página (M5b; ADR-046 ponto 4): o provedor que gera (`IMAGE_PROVIDER`). `null`: sem `IMAGE_PROVIDER` o X5 não gera nenhuma
+   * imagem (INV-011). Só o provedor falso existe até o dono confirmar a licença de um de verdade (P-09).
+   */
+  image: ImageWriteConfig | null;
+  /** O armazenamento do vídeo e da imagem (o mesmo bucket e as mesmas chaves de escrita); `null` sem vídeo nem imagem. */
   media: MediaWriteConfig | null;
   x5: X5Settings;
   logLevel: LogLevel;
@@ -180,6 +190,37 @@ function readEvolutionWrite(
     problems.push('EVOLUTION_API_KEY_WRITE parece incompleta (menos de 16 caracteres)');
   }
   return { mode: 'real', url, instance: instance ?? '', apiKeyWrite: apiKeyWrite ?? '' };
+}
+
+/** O provedor de imagem do executor. Hoje só o falso, de processo, sem rede e sem chave (INV-013); o real chega com a licença (P-09). */
+export interface ImageWriteConfig {
+  mode: 'fake';
+  provider: 'fake';
+}
+
+/**
+ * `IMAGE_PROVIDER` (ADR-046 ponto 4). Sem ele o X5 não gera nenhuma imagem (INV-011). `fake` só vale com conectores falsos (INV-013). Os
+ * provedores de verdade (`openai`, `google`) ainda não têm conector: pedi-los é um erro de montagem, e o processo não sobe em vez de fingir.
+ */
+function readImageWrite(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  problems: string[],
+): ImageWriteConfig | null {
+  const provider = base.oneOf('IMAGE_PROVIDER', IMAGE_PROVIDER_IDS);
+  if (provider === undefined) return null;
+  const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
+  if (provider !== 'fake') {
+    problems.push(
+      `IMAGE_PROVIDER=${provider} ainda não tem conector (depende da licença de uso comercial, pendência P-09); use fake em desenvolvimento`,
+    );
+    return null;
+  }
+  if (real) {
+    problems.push('IMAGE_PROVIDER=fake só vale com CONNECTORS_MODE=fake (INV-013)');
+    return null;
+  }
+  return { mode: 'fake', provider: 'fake' };
 }
 
 const VIDEO_PROVIDERS = ['kling', 'veo', 'fake'] as const;
@@ -258,10 +299,10 @@ function readVideoWrite(
 function readMediaWrite(
   base: EnvironmentBase,
   mode: ConnectorsMode,
-  video: VideoWriteConfig | null,
+  enabled: boolean,
   problems: string[],
 ): MediaWriteConfig | null {
-  if (video === null) return null;
+  if (!enabled) return null;
   const endpointRaw = base.get('R2_ENDPOINT');
   const bucket = base.get('R2_BUCKET');
   const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
@@ -342,6 +383,12 @@ function readX5Settings(base: EnvironmentBase, problems: string[]): X5Settings {
       DEFAULT_X5_SETTINGS.maxVideoBytes,
       1_048_576,
       1_073_741_824,
+    ),
+    maxImageBytes: integer(
+      'X5_MAX_IMAGE_BYTES',
+      DEFAULT_X5_SETTINGS.maxImageBytes,
+      65_536,
+      104_857_600,
     ),
     sweepIntervalSeconds: integer(
       'X5_SWEEP_SECONDS',
@@ -478,7 +525,8 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
   const operatorDigits = readOperatorWhatsapp(base, problems);
   const x3 = readX3Settings(base, problems);
   const video = readVideoWrite(base, connectorsMode, problems);
-  const media = readMediaWrite(base, connectorsMode, video, problems);
+  const image = readImageWrite(base, connectorsMode, problems);
+  const media = readMediaWrite(base, connectorsMode, video !== null || image !== null, problems);
   const x5 = readX5Settings(base, problems);
 
   if (problems.length > 0) throw new ConfigError(problems);
@@ -495,6 +543,7 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
     operatorDigits,
     x3: Object.freeze(x3),
     video: video === null ? null : Object.freeze(video),
+    image: image === null ? null : Object.freeze(image),
     media: media === null ? null : Object.freeze(media),
     x5: Object.freeze(x5),
     logLevel: base.logLevel,

@@ -85,6 +85,10 @@ export function actionLabel(actionType: string): string {
       return 'aprovar a rodada de criativos';
     case 'research.approve_competitors':
       return 'escolher os concorrentes a seguir';
+    case 'page.approve_assets':
+      return 'escolher as imagens da página';
+    case 'image.generate':
+      return 'gerar uma imagem da página';
     default:
       return actionType;
   }
@@ -97,6 +101,9 @@ export function actionLabel(actionType: string): string {
 export function afterApproval(actionType: string, channel: 'text' | 'voice'): string {
   if (actionType === 'research.approve_competitors') {
     return 'Concorrentes liberados: leio só as páginas deles. O resultado aparece na tela Descoberta do Jarvis.';
+  }
+  if (actionType === 'page.approve_assets') {
+    return 'Imagens liberadas: só as que você marcou entram na página. Veja todas na Biblioteca do Jarvis.';
   }
   if (isApprovalOnlyAction(actionType)) {
     return 'Rodada liberada: os vídeos começam agora. A revisão fica na tela Criativos do Jarvis.';
@@ -136,7 +143,9 @@ export function describeOutcome(card: ApprovalCard): string {
     card.status === 'approved' && isApprovalOnlyAction(card.actionType)
       ? card.actionType === 'research.approve_competitors'
         ? 'aprovado: os concorrentes estão liberados'
-        : 'aprovado: a rodada está liberada'
+        : card.actionType === 'page.approve_assets'
+          ? 'aprovado: as imagens estão liberadas'
+          : 'aprovado: a rodada está liberada'
       : STATUS_TEXT[card.status];
   if (card.decision === 'approve' && card.decidedVia !== null && card.status !== 'denied') {
     return `${base} (aprovado ${VIA[card.decidedVia]})`;
@@ -175,6 +184,11 @@ function dataLine(card: ApprovalCard): string | null {
     );
     return parts.join(' · ');
   }
+  if (card.summary.kind === 'asset_set') {
+    return card.summary.assets === null
+      ? 'as imagens não puderam ser lidas'
+      : `${card.summary.assets.length} imagens geradas por IA · de fotos reais do produto`;
+  }
   if (card.summary.kind === 'competitor_set') {
     return card.summary.competitors === null
       ? 'a lista não pôde ser lida'
@@ -191,6 +205,15 @@ function competitorLines(card: ApprovalCard): string[] {
     return `${i + 1}. ${oneLine(c.name, 50)} · ${oneLine(c.platform, 20)}${days}`;
   });
   return [...lines, 'Aprovar aqui libera todos; para escolher alguns, use o Jarvis.'];
+}
+
+/** Uma linha por imagem (o propósito é DADO de agente: cortado e em linha única, INV-004). Aprovar pelo WhatsApp libera todas; escolher algumas é no Jarvis. */
+function assetLines(card: ApprovalCard): string[] {
+  if (card.summary.kind !== 'asset_set' || card.summary.assets === null) return [];
+  const lines = card.summary.assets.map(
+    (a, i) => `${i + 1}. ${a.slot} · ${oneLine(a.purpose, 70)} · ${a.width}×${a.height}`,
+  );
+  return [...lines, 'Aprovar aqui libera todas; para ver as imagens e escolher, use o Jarvis.'];
 }
 
 /** Uma linha por conceito da rodada (o que a A6 escreveu é DADO: cortado e em linha única, INV-004); os roteiros inteiros ficam no Jarvis. */
@@ -222,7 +245,7 @@ export function formatCard(card: ApprovalCard, ctx: CardTextContext): string {
   if (card.product) lines.push(`Produto: ${oneLine(card.product.title, 120)}`);
   const data = dataLine(card);
   if (data) lines.push(`Dados: ${data}`);
-  lines.push(...conceptLines(card), ...competitorLines(card));
+  lines.push(...conceptLines(card), ...competitorLines(card), ...assetLines(card));
   lines.push(`Recomendação: ${oneLine(card.rationale, 300)}`);
   const money = card.moneyAtRiskCents > 0 ? ` · ${formatUsd(card.moneyAtRiskCents)} em risco` : '';
   lines.push(`Risco: ${riskLabel(card.risk)}${money}`);

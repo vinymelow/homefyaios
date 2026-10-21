@@ -14,6 +14,9 @@ import { createCreativeEngines } from '../../src/creatives/engines';
 import { PolicyEngine } from '../../src/policy/engine';
 import { loadPolicyConfig } from '../../src/policy/loader';
 import { createApproveCompetitorsEngine } from '../../src/research/approve-competitors';
+import { loadPageAssetsConfig } from '../../src/page-assets/config';
+import { createPageAssetEngines } from '../../src/page-assets/engines';
+import { loadImageProviders } from '../../src/page-assets/image-providers';
 import { loadVideoProviders } from '../../src/creatives/video-providers';
 import { emit } from '../../src/ledger/emit';
 import { loadEvent, type StoredEvent } from '../../src/ledger/event-job';
@@ -58,6 +61,12 @@ export function creativeKit(config: CreativesConfig = loadCreativesConfig()): {
     // O motor da porta dos concorrentes (D-20) é do fluxo de venda; o resto é do fluxo de criativos.
     engines: [
       createApproveCompetitorsEngine({ proposalTtlHours: 48 }),
+      // Os ativos da página (M5b): sem provedor configurado o motor termina na hora, e o fluxo de venda segue como antes.
+      ...createPageAssetEngines({
+        provider: null,
+        catalog: loadImageProviders(),
+        config: loadPageAssetsConfig(),
+      }),
       ...createCreativeEngines({ providers: loadVideoProviders(), config }),
     ],
   };
@@ -288,6 +297,8 @@ export interface FakeTask {
   category?: string | null;
   /** Deixa a tarefa em `running` (o agente ainda trabalha). */
   stillRunning?: boolean;
+  /** O conteúdo do artefato que o agente grava (padrão: um objeto qualquer; o A3 do M5b leva uma cópia com o roteiro visual). */
+  content?: unknown;
 }
 
 /** A saída mínima que cada agente grava: o desfecho pelo qual o playbook ramifica e o que o texto do dono lê. */
@@ -382,7 +393,10 @@ export async function runAgent(rig: Rig, runId: string, task: FakeTask = {}): Pr
               rows[0]?.next ?? 1,
               // A2 ao LISTAR (D-20): a lista de quem anuncia é o que a porta dos concorrentes lê e mostra ao dono.
               JSON.stringify(
-                job.agent === 'A2' && job.competitorSelection === null ? CANDIDATES_PACK : { a: 1 },
+                task.content ??
+                  (job.agent === 'A2' && job.competitorSelection === null
+                    ? CANDIDATES_PACK
+                    : { a: 1 }),
               ),
               'e'.repeat(64),
               taskId,

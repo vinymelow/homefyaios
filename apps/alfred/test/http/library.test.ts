@@ -14,6 +14,8 @@ import { SoftwareAuthenticator } from '../auth/authenticator';
 import { registerFirstPasskey } from '../auth/flows';
 import { patternBytes, seedRound, storeVideo, type SeededRound } from '../creatives/api-support';
 import { createRig, type Rig } from '../orchestrator/rig';
+import { seedGeneratedAsset } from '../page-assets/bench';
+import { solidPng } from '../../src/connectors/image/png';
 import { createTestApp, type TestApp } from './app';
 
 let rig: Rig;
@@ -167,5 +169,148 @@ describe('o vídeo: download pelo proxy que já existe', () => {
     );
     expect(file.rawPayload.equals(inline.rawPayload)).toBe(true);
     expect((await get(`/api/creatives/${videoId}/media?download=2`)).statusCode).toBe(400);
+  });
+});
+
+describe('as imagens: lista, proxy e download (T-538)', () => {
+  const png = solidPng(256, 256, [10, 20, 30]);
+  let assetId: string;
+  let sha256: string;
+
+  beforeAll(async () => {
+    const seeded = await seedGeneratedAsset(rig.admin, store, {
+      productId: round.productId,
+      bytes: png,
+      width: 256,
+      height: 256,
+      status: 'approved',
+      alt: 'Rack on a fridge shelf',
+    });
+    assetId = seeded.assetId;
+    sha256 = seeded.sha256;
+  });
+
+  it('a aba Imagens lista o ativo com proveniência, medidas, custo e a contagem', async () => {
+    const body = LibraryListResponse.parse((await get('/api/library?type=image')).json());
+    expect(body.counts.image).toBe(1);
+    expect(body.items).toHaveLength(1);
+    expect(body.items[0]).toMatchObject({
+      kind: 'image',
+      id: assetId,
+      slot: 'v1',
+      assetKind: 'image',
+      provenance: 'ai_generated',
+      status: 'approved',
+      mime: 'image/png',
+      bytes: png.byteLength,
+      width: 256,
+      height: 256,
+      costUsdMicros: 40_000,
+      simulated: true,
+    });
+    // Nenhum endereço do armazenamento chega ao navegador (INV-008).
+    expect(JSON.stringify(body)).not.toMatch(/page-assets|r2:|amazonaws/i);
+  });
+
+  it('o proxy serve o arquivo com o tipo FIXADO por nós, nosniff, CSP sandbox e ETag forte', async () => {
+    const res = await get(`/api/library/assets/${assetId}/media`);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.headers['content-type']).toBe('image/png');
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['content-security-policy']).toBe("default-src 'none'; sandbox");
+    expect(res.headers['content-disposition']).toBe('inline');
+    expect(res.headers.etag).toBe(`"${sha256}"`);
+    expect(res.headers['cache-control']).toBe('private, max-age=3600');
+    expect(Buffer.from(res.rawPayload).equals(Buffer.from(png))).toBe(true);
+  });
+
+  it('`?download=1` é o mesmo arquivo como anexo, com nome de slug ASCII; `If-None-Match` devolve 304', async () => {
+    const res = await get(`/api/library/assets/${assetId}/media?download=1`);
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-disposition']).toMatch(
+      /^attachment; filename="[A-Za-z0-9_.-]+_imagem_v1\.png"/,
+    );
+    const cached = await t.app.inject({
+      method: 'GET',
+      url: `/api/library/assets/${assetId}/media`,
+      headers: { cookie: `${SESSION_COOKIE}=${cookie}`, 'if-none-match': `"${sha256}"` },
+    });
+    expect(cached.statusCode).toBe(304);
+  });
+
+  it('exige sessão; id desconhecido é 404; ativo sem arquivo é 404 (nunca chega ao armazenamento)', async () => {
+    expect((await get(`/api/library/assets/${assetId}/media`, false)).statusCode).toBe(401);
+    expect(
+      (await get('/api/library/assets/0190a7b0-0000-7000-8000-000000000000/media')).statusCode,
+    ).toBe(404);
+    expect((await get('/api/library/assets/não-é-uuid/media')).statusCode).toBe(400);
+  });
+
+  it('o tipo sai do banco, nunca do que o armazenamento diz: o arquivo vem como `image/png` mesmo guardado com outro tipo', async () => {
+    const evil = new InMemoryMediaStore();
+    const other = await createTestApp({ db: rig.db, extra: { media: evil } });
+    try {
+      const { assetId: id, key } = await seedGeneratedAsset(rig.admin, evil, {
+        productId: round.productId,
+        slot: 'v2',
+        bytes: png,
+        width: 256,
+        height: 256,
+      });
+      // O armazenamento diz que o objeto é HTML: o Alfred ignora e serve o tipo que o banco guarda.
+      await evil.put(key, png, 'text/html');
+      const res = await other.app.inject({
+        method: 'GET',
+        url: `/api/library/assets/${id}/media`,
+        headers: { cookie: `${SESSION_COOKIE}=${cookie}` },
+      });
+      // A sessão está no banco: o mesmo cookie vale para este outro servidor, que lê o mesmo banco.
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('image/png');
+    } finally {
+      await other.close();
+    }
+  });
+
+  it('um objeto de outro tamanho que o do banco não é servido (502), e sem armazenamento a rota diz 503', async () => {
+    const mismatched = new InMemoryMediaStore();
+    const app = await createTestApp({ db: rig.db, extra: { media: mismatched } });
+    try {
+      const { assetId: id } = await seedGeneratedAsset(rig.admin, mismatched, {
+        productId: round.productId,
+        slot: 'v3',
+        bytes: png,
+        width: 256,
+        height: 256,
+      });
+      const row = await rig.admin.query<{ media_uri: string }>(
+        'SELECT media_uri FROM page_assets WHERE id = $1',
+        [id],
+      );
+      await mismatched.put(
+        (row.rows[0]?.media_uri as string).slice(3),
+        new Uint8Array(10),
+        'image/png',
+      );
+      const res = await app.app.inject({
+        method: 'GET',
+        url: `/api/library/assets/${id}/media`,
+        headers: { cookie: `${SESSION_COOKIE}=${cookie}` },
+      });
+      expect(res.statusCode).toBe(502);
+    } finally {
+      await app.close();
+    }
+    const off = await createTestApp({ db: rig.db, extra: { media: null } });
+    try {
+      const res = await off.app.inject({
+        method: 'GET',
+        url: `/api/library/assets/${assetId}/media`,
+        headers: { cookie: `${SESSION_COOKIE}=${cookie}` },
+      });
+      expect(res.statusCode).toBe(503);
+    } finally {
+      await off.close();
+    }
   });
 });

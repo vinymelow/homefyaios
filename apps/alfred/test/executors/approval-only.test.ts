@@ -10,24 +10,28 @@ import {
 } from '@homefy/contracts/proposals';
 import { describe, expect, it } from 'vitest';
 import { X1_ACTIONS } from '../../src/executors/x1';
+import { ACTION_IMAGE } from '../../src/policy/image-facts';
 import { ACTION_VIDEO } from '../../src/policy/video-facts';
 
 describe('quem cumpre cada ação', () => {
-  it('toda ação com `execution: executor` tem um executor (X1 ou X5), e nenhuma outra tem', () => {
+  it('toda ação com `execution: executor` tem um executor (X1 ou X5, vídeo e imagem), e nenhuma outra tem', () => {
     for (const action of PROPOSAL_ACTION_TYPES) {
-      const hasExecutor = X1_ACTIONS.includes(action) || action === ACTION_VIDEO;
+      const hasExecutor =
+        X1_ACTIONS.includes(action) || action === ACTION_VIDEO || action === ACTION_IMAGE;
       expect(hasExecutor, action).toBe(PROPOSAL_CONTRACTS[action].execution === 'executor');
     }
   });
 
-  it('só a rodada de criativos e os concorrentes são cumpridos pela aprovação: nenhum executor os pega e nenhum rollback os espera', () => {
+  it('só a rodada de criativos, os concorrentes e os ativos da página são cumpridos pela aprovação: nenhum executor os pega e nenhum rollback os espera', () => {
     expect([...APPROVAL_ONLY_ACTIONS].sort()).toEqual([
       'creatives.approve_round',
+      'page.approve_assets',
       'research.approve_competitors',
     ]);
     for (const action of APPROVAL_ONLY_ACTIONS) {
       expect(X1_ACTIONS).not.toContain(action);
       expect(action).not.toBe(ACTION_VIDEO);
+      expect(action).not.toBe(ACTION_IMAGE);
     }
   });
 });

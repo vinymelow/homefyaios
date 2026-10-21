@@ -102,6 +102,8 @@ const files = {
     ...common,
     `DATABASE_URL=${url('scheduler_rw', password.scheduler_rw)}`,
     `SHOPIFY_FAKE_URL=${FAKE_SHOPIFY_URL}`,
+    // Os ativos da página (M5b): o provedor de imagem FALSO, de processo; o motor só planeja imagem com ele e com os tetos do dono.
+    'IMAGE_PROVIDER=fake',
   ],
   // O alfred-agents (M2) conecta como agents_rw. Local e nos testes roda em modo falso: não há chave da Anthropic aqui.
   // A descoberta (M5a) busca no WinningHunter FALSO, só de leitura: nenhuma chave de verdade nasce aqui.
@@ -121,6 +123,8 @@ const files = {
     'VIDEO_PROVIDER=kling',
     `VIDEO_FAKE_URL=${FAKE_VIDEO_URL}`,
     `R2_ENDPOINT=${FAKE_R2_URL}`,
+    // A imagem da página (M5b): o provedor FALSO de processo, no mesmo `fake-r2` do vídeo.
+    'IMAGE_PROVIDER=fake',
   ],
   // A loja falsa (infra/compose.fake.yml): escuta na rede do Compose e entrega os webhooks ao alfred-api, assinados.
   'fake-shopify.env': [

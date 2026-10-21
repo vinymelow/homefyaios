@@ -11,6 +11,7 @@ import type { JobQueue } from '../lib/queue';
 import { defineWorker } from '../lib/worker';
 import { EXECUTOR_QUEUES } from './queues';
 import type { X5Executor, X5Trigger } from './x5';
+import type { X5ImageExecutor } from './x5-images';
 
 export interface X5Job {
   proposalId: string;
@@ -35,6 +36,8 @@ export interface X5WorkerOptions {
   /** Pool do `executor_rw`: lê o kill switch. */
   db: Pool;
   executor: X5Executor;
+  /** O X5 de imagens (M5b): a proposta `image.generate` vai a ele, de uma passada só (a imagem é síncrona). */
+  images?: X5ImageExecutor;
   logger?: Logger;
   /** De quanto em quanto tempo olhar a fila quando está vazia, em segundos. Os testes encurtam. */
   pollingIntervalSeconds?: number;
@@ -54,6 +57,13 @@ export async function registerX5Worker(options: X5WorkerOptions): Promise<void> 
       : { pollingIntervalSeconds: options.pollingIntervalSeconds }),
     handler: async (job) => {
       const { proposalId, trigger } = job.data;
+      if (options.images && (await options.images.owns(proposalId))) {
+        const done = await options.images.run(proposalId, {
+          trigger: trigger === 'resume' ? 'resume' : 'event',
+        });
+        log.info({ proposalId, trigger, resultado: done.kind }, 'passada da imagem concluída');
+        return;
+      }
       const outcome = await executor.run(proposalId, { trigger });
       if (outcome.kind === 'waiting') {
         await enqueueX5(
@@ -69,6 +79,8 @@ export async function registerX5Worker(options: X5WorkerOptions): Promise<void> 
 
 export interface X5SweeperOptions {
   executor: X5Executor;
+  /** O X5 de imagens (M5b): a varredura enfileira também as imagens liberadas e as paradas. */
+  images?: X5ImageExecutor;
   jobs: JobQueue;
   /** Padrão: 30 s. */
   intervalMs?: number;
@@ -84,6 +96,7 @@ export interface X5SweeperOptions {
  */
 export class X5Sweeper {
   readonly #executor: X5Executor;
+  readonly #images: X5ImageExecutor | null;
   readonly #jobs: JobQueue;
   readonly #intervalMs: number;
   readonly #limit: number;
@@ -93,6 +106,7 @@ export class X5Sweeper {
 
   constructor(options: X5SweeperOptions) {
     this.#executor = options.executor;
+    this.#images = options.images ?? null;
     this.#jobs = options.jobs;
     this.#intervalMs = options.intervalMs ?? 30_000;
     this.#limit = options.limit ?? 20;
@@ -128,7 +142,10 @@ export class X5Sweeper {
   }
 
   async #sweep(): Promise<number> {
-    const work = await this.#executor.pending(this.#limit);
+    const work = [
+      ...(await this.#executor.pending(this.#limit)),
+      ...((await this.#images?.pending(this.#limit)) ?? []),
+    ];
     for (const item of work) {
       await enqueueX5(this.#jobs, {
         proposalId: item.proposalId,
@@ -136,7 +153,7 @@ export class X5Sweeper {
       });
     }
     if (work.length > 0) {
-      this.#log.info({ videos: work.length }, 'a varredura do X5 reenfileirou vídeos');
+      this.#log.info({ itens: work.length }, 'a varredura do X5 reenfileirou vídeos e imagens');
     }
     return work.length;
   }

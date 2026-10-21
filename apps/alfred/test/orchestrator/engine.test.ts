@@ -172,14 +172,18 @@ describe('o fluxo feliz até a proposta (A1 a A5, política e dono)', () => {
       ['approve_competitors', 'succeeded'],
       ['research', 'succeeded'],
       ['copy', 'succeeded'],
+      ['assets', 'succeeded'], // sem provedor de imagem o motor termina na hora (M5b, INV-011)
+      ['approve_assets', 'succeeded'],
       ['page', 'succeeded'],
       ['audit', 'succeeded'],
       ['publish', 'waiting'],
     ]);
     // A saída de cada passo é o artefato do agente (o A5 não gera artefato: a saída dele é o veredicto).
-    expect([0, 1, 3, 4, 5].every((i) => steps[i]?.output_artifact !== null)).toBe(true);
+    expect([0, 1, 3, 4, 7].every((i) => steps[i]?.output_artifact !== null)).toBe(true);
     expect(steps[2]).toMatchObject({ output_artifact: null }); // a porta dos concorrentes não gera artefato
-    expect(steps[6]).toMatchObject({ output_artifact: null, outcome: { verdict: 'PASS' } });
+    expect(steps[5]).toMatchObject({ output_artifact: null }); // os motores dos ativos tampouco
+    expect(steps[6]).toMatchObject({ output_artifact: null });
+    expect(steps[8]).toMatchObject({ output_artifact: null, outcome: { verdict: 'PASS' } });
   });
 
   it('o PASS cria a proposta de publicar como `system`, com o evento no Ledger, e a execução espera (sem consumir worker)', async () => {

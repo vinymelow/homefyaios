@@ -16,6 +16,7 @@ import { createApiMedia } from '../connectors/storage/reader-access';
 import type { MediaReader } from '../connectors/storage/types';
 import { loadCreativesConfig, type CreativesConfig } from '../creatives/config';
 import { loadVideoProviders, type VideoProviderCatalog } from '../creatives/video-providers';
+import { loadImageProviders, type ImageProviderCatalog } from '../page-assets/image-providers';
 import { loadLimitReferences, type LimitReferences } from '../lib/limit-references';
 import { PolicyEngine } from '../policy/engine';
 import { loadPolicyConfig } from '../policy/loader';
@@ -89,6 +90,8 @@ export interface ServerDeps {
   creatives?: CreativesConfig;
   /** `knowledge/ops/video-providers.yaml` (M5): a licença e as durações de cada provedor. O processo passa o que carregou no boot. */
   videoProviders?: VideoProviderCatalog;
+  /** `knowledge/ops/image-providers.yaml` (M5b): a licença, o preço e o tamanho de cada provedor de imagem. */
+  imageProviders?: ImageProviderCatalog;
   /**
    * O leitor do armazenamento dos vídeos (M5, proxy `GET /api/creatives/:id/media`, só leitura). Padrão: o que a configuração manda
    * (`config.media`); `null` = proxy desligado (503). Os testes injetam o deles.
@@ -166,6 +169,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       deferHours: deps.config.policy.deferHours,
       strongAboveCents: deps.config.policy.strongAboveCents,
       videoProviders,
+      imageProviders: deps.imageProviders ?? loadImageProviders(),
       ownerTimeZone: deps.config.timeZones.operator,
     });
 
@@ -254,7 +258,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       registerProductRoutes(api, { pool: deps.pool });
       registerProductEngineRoutes(api, { pool: deps.pool });
       registerDiscoveryRoutes(api, { pool: deps.pool, jobs: deps.jobs });
-      registerLibraryRoutes(api, { pool: deps.pool });
+      registerLibraryRoutes(api, { pool: deps.pool, media });
       registerActionRoutes(api, {
         pool: deps.pool,
         hooks,

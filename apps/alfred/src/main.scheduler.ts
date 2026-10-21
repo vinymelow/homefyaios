@@ -21,6 +21,9 @@ import { createShopifyReaderFor } from './connectors/shopify';
 import { loadCreativesConfig } from './creatives/config';
 import { createCreativeEngines } from './creatives/engines';
 import { createApproveCompetitorsEngine } from './research/approve-competitors';
+import { loadPageAssetsConfig, readImageProviderId } from './page-assets/config';
+import { createPageAssetEngines } from './page-assets/engines';
+import { loadImageProviders } from './page-assets/image-providers';
 import { CreativeJudge } from './creatives/judge';
 import { CreativeSweeper } from './creatives/sweeper';
 import { registerCreativeJudgeWorker } from './creatives/worker';
@@ -137,6 +140,12 @@ async function main(): Promise<void> {
     creatives: creativesConfig,
     engines: [
       createApproveCompetitorsEngine({ proposalTtlHours: discovery.competitorsTtlHours }),
+      // Ativos da página (M5b, ADR-046): o motor só PLANEJA e pergunta; quem gera é o X5, no executor. Sem `IMAGE_PROVIDER` nada é planejado.
+      ...createPageAssetEngines({
+        provider: readImageProviderId(),
+        catalog: loadImageProviders(),
+        config: loadPageAssetsConfig(),
+      }),
       ...createCreativeEngines({ providers: loadVideoProviders(), config: creativesConfig }),
     ],
   });

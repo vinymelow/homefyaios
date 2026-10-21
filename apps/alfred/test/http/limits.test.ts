@@ -210,6 +210,9 @@ describe('GET /api/limits: os tetos como a tela dos tetos os mostra (M5, ADR-041
       'ai.video_max_cents',
       'ai.daily_cap_cents',
       'ai.cost_per_product_cap_micros',
+      'ai.site.image_max_cents',
+      'ai.site.daily_cap_cents',
+      'ai.site.per_product_cap_cents',
     ]);
     expect(items.find((item) => item.key === 'ai.video_max_cents')).toMatchObject({
       label: 'Teto por vídeo',

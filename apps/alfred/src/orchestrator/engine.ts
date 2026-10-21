@@ -171,6 +171,8 @@ const MAX_ENGINE_HOPS = 8;
 /** O que o dono lê no feed enquanto o motor trabalha. */
 const ENGINE_LABELS: Record<EnginePlaybookStep['engine'], string> = {
   'research.approve_competitors': 'Esperando você marcar os concorrentes a seguir',
+  'page.produce_assets': 'Gerando as imagens da página',
+  'page.approve_assets': 'Esperando você marcar as imagens da página',
   'creatives.approve_round': 'Esperando a sua aprovação da rodada de criativos',
   'creatives.produce': 'Gerando os vídeos dos criativos',
   'creatives.review': 'Esperando a sua revisão dos vídeos',

@@ -15,6 +15,7 @@ import { defineWorker } from '../lib/worker';
 import { EXECUTOR_QUEUES } from './queues';
 import type { X1Executor } from './x1';
 import { ACTION_VIDEO } from './x5';
+import { ACTION_IMAGE } from './x5-images';
 import { enqueueX5 } from './x5-worker';
 
 /** O job da varredura: ids, como os do despachante. O que vem do despachante é um `EventJob`. */
@@ -33,8 +34,8 @@ export interface ExecutorWorkerOptions {
   db: Pool;
   executor: X1Executor;
   /**
-   * Com o X5 ligado (M5), a proposta `video.generate` liberada NÃO é cumprida aqui: este worker só a passa à fila `executor.x5`, onde
-   * cada passada do laço do vídeo roda (e agenda a seguinte). Sem isto, o X1 a ignora (`not_x1`).
+   * Com o X5 ligado (M5), a proposta `video.generate` (e a `image.generate`, M5b) liberada NÃO é cumprida aqui: este worker só a passa à
+   * fila `executor.x5`, onde cada passada do laço roda (e, no vídeo, agenda a seguinte). Sem isto, o X1 a ignora (`not_x1`).
    */
   videoEnabled?: boolean;
   logger?: Logger;
@@ -79,9 +80,9 @@ export async function registerExecutorWorker(options: ExecutorWorkerOptions): Pr
           'SELECT action_type FROM proposals WHERE id = $1',
           [proposalId],
         );
-        if (rows[0]?.action_type === ACTION_VIDEO) {
+        if (rows[0]?.action_type === ACTION_VIDEO || rows[0]?.action_type === ACTION_IMAGE) {
           await enqueueX5(jobs, { proposalId, trigger: 'event' });
-          log.info({ proposalId }, 'proposta de vídeo liberada passada à fila do X5');
+          log.info({ proposalId }, 'proposta de vídeo ou imagem liberada passada à fila do X5');
           return;
         }
       }

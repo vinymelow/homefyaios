@@ -62,6 +62,8 @@ const UP_TO_PAGE: Entry[] = [
   ['approve_competitors', 'succeeded'],
   ['research', 'succeeded'],
   ['copy', 'succeeded'],
+  ['assets', 'succeeded'],
+  ['approve_assets', 'succeeded'],
   ['page', 'succeeded'],
 ];
 const startOf = (d: Decision) => {
@@ -106,6 +108,8 @@ describe('o fluxo padrão', () => {
       'approve_competitors',
       'research',
       'copy',
+      'assets',
+      'approve_assets',
       'page',
       'audit',
     ];
@@ -156,7 +160,13 @@ describe('o Auditor: PASS, REWORK com volta limitada e BLOCK', () => {
     const entries: Entry[] = [...UP_TO_PAGE];
     verdicts.forEach((verdict, i) => {
       entries.push(['audit', 'succeeded', { verdict }]);
-      if (i < verdicts.length - 1) entries.push(['copy', 'succeeded'], ['page', 'succeeded']);
+      if (i < verdicts.length - 1)
+        entries.push(
+          ['copy', 'succeeded'],
+          ['assets', 'succeeded'],
+          ['approve_assets', 'succeeded'],
+          ['page', 'succeeded'],
+        );
     });
     return entries;
   };
@@ -231,7 +241,7 @@ describe('o Auditor: PASS, REWORK com volta limitada e BLOCK', () => {
       ),
     );
     const history = timeline(...UP_TO_PAGE, ['audit', 'succeeded', { verdict: 'REWORK' }]);
-    expect(startOf(next(history, {}, plain))).toMatchObject({ reworkOf: 'rec-7' });
+    expect(startOf(next(history, {}, plain))).toMatchObject({ reworkOf: 'rec-9' });
     // PASS que vai para um terminal não carrega motivo de bloqueio.
     const passToTerminal = timeline(...UP_TO_PAGE, ['audit', 'succeeded', { verdict: 'PASS' }]);
     expect(finishOf(next(passToTerminal, {}, plain)).reason).toBeNull();
@@ -347,6 +357,8 @@ describe('falhas de agente (§7.4)', () => {
       failed('copy', 'error'),
       failed('copy', 'error'),
       ['copy', 'succeeded'],
+      ['assets', 'succeeded'],
+      ['approve_assets', 'succeeded'],
       ['page', 'succeeded'],
       ['audit', 'succeeded', { verdict: 'REWORK' }],
       failed('copy', 'error'), // a única falha desde o último sucesso do copy

@@ -397,6 +397,65 @@ describe('a lista do que o Alfred entende', () => {
   });
 });
 
+describe('o cartão dos ativos da página (M5b): uma linha por imagem, e aprovar libera todas', () => {
+  const asset = (slot: string, purpose: string) => ({
+    id: `0190a7b0-0000-7000-8000-0000000000${slot.slice(1).padStart(2, '0')}`,
+    slot,
+    kind: 'image' as const,
+    section: 'visual_proof',
+    purpose,
+    alt: 'alt',
+    width: 1024,
+    height: 768,
+    provenance: 'ai_generated' as const,
+    referenceUrl: 'https://supplier.example/img/1.jpg',
+    costUsdMicros: 40_000,
+  });
+  const assets = card({
+    actionType: 'page.approve_assets',
+    rationale: 'Marcar as imagens da página: 2 imagens geradas por IA.',
+    product: { id: 'p-1', title: 'Escorredor de silicone', stage: 'COPY' },
+    summary: {
+      kind: 'asset_set',
+      copyArtifactId: '0190a7b0-0000-7000-8000-0000000000aa',
+      assets: [asset('v1', 'O produto em uso.'), asset('v2', 'Detalhe\ndo acabamento.')],
+    },
+  });
+
+  it('mostra cada imagem (numerada, em linha única) e diz que escolher é no Jarvis', () => {
+    const text = formatCard(assets, ctx);
+    expect(text).toContain('DECISÃO #214 · escolher as imagens da página');
+    expect(text).toContain('Dados: 2 imagens geradas por IA · de fotos reais do produto');
+    expect(text).toContain('1. v1 · O produto em uso. · 1024×768');
+    expect(text).toContain('2. v2 · Detalhe do acabamento. · 1024×768');
+    expect(text).toContain(
+      'Aprovar aqui libera todas; para ver as imagens e escolher, use o Jarvis.',
+    );
+    expect(text).not.toContain('Detalhe\n');
+  });
+
+  it('sem as imagens legíveis o cartão diz isso e não inventa nenhuma', () => {
+    const text = formatCard(
+      card({
+        ...assets,
+        summary: {
+          kind: 'asset_set',
+          copyArtifactId: '0190a7b0-0000-7000-8000-0000000000aa',
+          assets: null,
+        },
+      }),
+      ctx,
+    );
+    expect(text).toContain('Dados: as imagens não puderam ser lidas');
+    expect(text).not.toContain('1.');
+  });
+
+  it('depois de aprovar, o Alfred diz que só as marcadas entram e manda ver a Biblioteca', () => {
+    expect(afterApproval('page.approve_assets', 'text')).toMatch(/Biblioteca do Jarvis/);
+    expect(afterApproval('page.approve_assets', 'voice')).toMatch(/só as que você marcou entram/);
+  });
+});
+
 describe('o cartão dos concorrentes (D-20): uma linha por concorrente, e aprovar libera todos', () => {
   const competitors = card({
     actionType: 'research.approve_competitors',

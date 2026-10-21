@@ -372,6 +372,7 @@ describe('o vídeo do X5 (M5, ADR-041): provedor, armazenamento e ritmo', () => 
       pollSeconds: 30,
       maxWaitMinutes: 30,
       maxVideoBytes: 104_857_600,
+      maxImageBytes: 10_485_760,
       sweepIntervalSeconds: 30,
       staleSeconds: 300,
       maxResumes: 3,
@@ -499,6 +500,7 @@ describe('o vídeo do X5 (M5, ADR-041): provedor, armazenamento e ritmo', () => 
       X5_POLL_SECONDS: '10',
       X5_MAX_WAIT_MINUTES: '45',
       X5_MAX_VIDEO_BYTES: '52428800',
+      X5_MAX_IMAGE_BYTES: '5242880',
       X5_SWEEP_SECONDS: '15',
       X5_STALE_SECONDS: '600',
       X5_MAX_RESUMES: '2',
@@ -507,6 +509,7 @@ describe('o vídeo do X5 (M5, ADR-041): provedor, armazenamento e ritmo', () => 
       pollSeconds: 10,
       maxWaitMinutes: 45,
       maxVideoBytes: 52_428_800,
+      maxImageBytes: 5_242_880,
       sweepIntervalSeconds: 15,
       staleSeconds: 600,
       maxResumes: 2,
@@ -515,6 +518,7 @@ describe('o vídeo do X5 (M5, ADR-041): provedor, armazenamento e ritmo', () => 
       ['X5_POLL_SECONDS', '0', 'entre 1 e 300'],
       ['X5_MAX_WAIT_MINUTES', '241', 'entre 1 e 240'],
       ['X5_MAX_VIDEO_BYTES', '1000', 'entre 1048576 e 1073741824'],
+      ['X5_MAX_IMAGE_BYTES', '1000', 'entre 65536 e 104857600'],
       ['X5_SWEEP_SECONDS', '4', 'entre 5 e 3600'],
       ['X5_STALE_SECONDS', '29', 'entre 30 e 3600'],
       ['X5_MAX_RESUMES', '11', 'entre 1 e 10'],
@@ -544,5 +548,30 @@ describe('o vídeo do X5 (M5, ADR-041): provedor, armazenamento e ritmo', () => 
         );
       }
     }
+  });
+});
+
+describe('a imagem da página no executor (M5b, ADR-046 ponto 4)', () => {
+  it('sem IMAGE_PROVIDER o X5 não gera nenhuma imagem (INV-011): sem provedor e sem armazenamento', () => {
+    const config = loadExecutorConfig({ DATABASE_URL: DB });
+    expect(config.image).toBeNull();
+    expect(config.media).toBeNull();
+  });
+
+  it('em desenvolvimento: IMAGE_PROVIDER=fake é o provedor de processo e liga o armazenamento (em memória) para guardar a imagem', () => {
+    const config = loadExecutorConfig({ DATABASE_URL: DB, IMAGE_PROVIDER: 'fake' });
+    expect(config.image).toEqual({ mode: 'fake', provider: 'fake' });
+    expect(config.video).toBeNull();
+    expect(config.media).toEqual({ mode: 'fake' });
+  });
+
+  it('os provedores de verdade ainda não têm conector (licença P-09): pedi-los é um erro de montagem, não um silêncio', () => {
+    for (const provider of ['openai', 'google']) {
+      const problems = problemsOf({ DATABASE_URL: DB, IMAGE_PROVIDER: provider });
+      expect(problems.join('\n')).toMatch(
+        new RegExp(`IMAGE_PROVIDER=${provider} ainda não tem conector`),
+      );
+    }
+    expect(problemsOf({ DATABASE_URL: DB, IMAGE_PROVIDER: 'dalle' })[0]).toMatch(/IMAGE_PROVIDER/);
   });
 });
