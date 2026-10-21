@@ -39,7 +39,7 @@ async function toProposal(): Promise<Pending> {
   const { productId, runId } = await p.submitRack();
   await p.drive(runId);
   const proposal = await p.rows<{ id: string; status: string }>(
-    'SELECT id, status FROM proposals WHERE run_id = $1',
+    "SELECT id, status FROM proposals WHERE run_id = $1 AND action_type <> 'research.approve_competitors'",
     [runId],
   );
   expect(proposal).toHaveLength(1);

@@ -32,8 +32,9 @@ const PERFECT_PAGE = {
 } as const;
 
 describe('knowledge/policies compila', () => {
-  it('as regras do M2, do M3 e do M5 estão carregadas e a versão é o hash do conteúdo', () => {
+  it('as regras do M2, do M3, do M5 e do M5a estão carregadas e a versão é o hash do conteúdo', () => {
     expect(config.rules.map((r) => r.id).sort()).toEqual([
+      'POL-COMPETITORS-001',
       'POL-PAGE-001',
       'POL-PAGE-002',
       'POL-REVERT-001',
@@ -50,6 +51,46 @@ describe('knowledge/policies compila', () => {
     expect(config.escalationActions).toEqual(['ads.activate']);
     expect(config.version).toMatch(/^[0-9a-f]{64}$/);
     expect(loadPolicyConfig().version).toBe(config.version);
+  });
+});
+
+describe('os concorrentes (M5a, POL-COMPETITORS-001, ADR-044 §5, D-20): quem seguir é do dono, sempre', () => {
+  const ready = { 'research.candidates_ready': true } as const;
+  const competitors = (f: Partial<FactSnapshot> = {}) =>
+    evaluate(
+      { actionType: 'research.approve_competitors', risk: 'low', moneyAtRiskCents: 0 },
+      snapshot({ facts: { 'proposal.money_at_risk_cents': 0, ...ready }, ...f }),
+      config,
+    );
+
+  it('pede o dono mesmo no maior nível de autonomia (nunca é liberada sozinha)', () => {
+    for (const level of [0, 1, 2, 3]) {
+      expect(
+        competitors({ autonomy: { 'research.approve_competitors': level } }),
+        `nível ${level}`,
+      ).toMatchObject({ decision: 'REQUIRE_APPROVAL', ruleIds: ['POL-COMPETITORS-001'] });
+    }
+  });
+
+  it('o cartão tem prazo de 2 dias, 2 adiamentos e vai pelo WhatsApp', () => {
+    const rule = config.rules.find((r) => r.id === 'POL-COMPETITORS-001');
+    expect(rule?.approval).toEqual({ expiresInMs: 2 * 86_400_000, maxDefers: 2, push: 'whatsapp' });
+  });
+
+  it('sem a lista (ou com a lista vazia, ou de outro produto) a condição falha e o cartão mostra qual (INV-011)', () => {
+    for (const facts of [{ 'research.candidates_ready': false }, {} as Record<string, never>]) {
+      const d = competitors({ facts: { 'proposal.money_at_risk_cents': 0, ...facts } });
+      expect(d.decision).toBe('REQUIRE_APPROVAL');
+      expect(d.failed?.map((c) => c.fact)).toEqual(['research.candidates_ready']);
+    }
+  });
+
+  it('o kill switch no nível 3 nega; no nível 1 ela segue pedindo o dono', () => {
+    expect(competitors({ killswitch: { level: 3 } })).toMatchObject({
+      decision: 'DENY',
+      ruleIds: ['KILL-3'],
+    });
+    expect(competitors({ killswitch: { level: 1 } }).decision).toBe('REQUIRE_APPROVAL');
   });
 });
 

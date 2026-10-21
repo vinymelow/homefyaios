@@ -18,6 +18,7 @@ import { a6 } from '../../src/agents/fake/a6';
 import { FakeAgentRunner } from '../../src/agents/runner.fake';
 import { loadCreativesConfig } from '../../src/creatives/config';
 import { createCreativeEngines } from '../../src/creatives/engines';
+import { createApproveCompetitorsEngine } from '../../src/research/approve-competitors';
 import { CreativeJudge } from '../../src/creatives/judge';
 import { loadVideoProviders, parseVideoProviders } from '../../src/creatives/video-providers';
 import { knowledgePath } from '../../src/lib/resources';
@@ -379,7 +380,10 @@ describe('creatives.produce · uma linha e uma proposta por vídeo', () => {
     );
     expect(text).not.toBe(readFileSync(knowledgePath('ops', 'video-providers.yaml'), 'utf8'));
     const local = await createRig({
-      engines: createCreativeEngines({ providers: parseVideoProviders(text), config }),
+      engines: [
+        createApproveCompetitorsEngine({ proposalTtlHours: 48 }),
+        ...createCreativeEngines({ providers: parseVideoProviders(text), config }),
+      ],
     });
     const lp = pipelineFor(local);
     try {
@@ -692,10 +696,13 @@ describe('o início automático depois de publicar (G-107) e os eventos que acor
       jobs: rig.queue,
       playbooks: loadPlaybooks(),
       creatives: { ...config, autostart_after_publish: on },
-      engines: createCreativeEngines({
-        providers: loadVideoProviders(),
-        config: { ...config, autostart_after_publish: on },
-      }),
+      engines: [
+        createApproveCompetitorsEngine({ proposalTtlHours: 48 }),
+        ...createCreativeEngines({
+          providers: loadVideoProviders(),
+          config: { ...config, autostart_after_publish: on },
+        }),
+      ],
     });
 
   it('desligado (o padrão), page.published não pede rodada nenhuma', async () => {

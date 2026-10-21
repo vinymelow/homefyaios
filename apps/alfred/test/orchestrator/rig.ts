@@ -11,6 +11,9 @@ import { createPool, installQueueSchema, type Pool } from '@homefy/db';
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
 import { loadCreativesConfig, type CreativesConfig } from '../../src/creatives/config';
 import { createCreativeEngines } from '../../src/creatives/engines';
+import { PolicyEngine } from '../../src/policy/engine';
+import { loadPolicyConfig } from '../../src/policy/loader';
+import { createApproveCompetitorsEngine } from '../../src/research/approve-competitors';
 import { loadVideoProviders } from '../../src/creatives/video-providers';
 import { emit } from '../../src/ledger/emit';
 import { loadEvent, type StoredEvent } from '../../src/ledger/event-job';
@@ -52,7 +55,11 @@ export function creativeKit(config: CreativesConfig = loadCreativesConfig()): {
 } {
   return {
     creatives: config,
-    engines: createCreativeEngines({ providers: loadVideoProviders(), config }),
+    // O motor da porta dos concorrentes (D-20) é do fluxo de venda; o resto é do fluxo de criativos.
+    engines: [
+      createApproveCompetitorsEngine({ proposalTtlHours: 48 }),
+      ...createCreativeEngines({ providers: loadVideoProviders(), config }),
+    ],
   };
 }
 
@@ -311,6 +318,38 @@ function outputFor(agent: string, task: FakeTask): Record<string, unknown> {
  * O que o runtime de agentes faz com o passo em andamento da execução: cria a tarefa, e, ao fim, grava o artefato que o
  * contrato do agente manda (na mesma transação) e fecha a tarefa. Devolve o id da tarefa.
  */
+/** Um pacote da fase `candidates` (D-20): dois concorrentes listados, nenhuma página lida. */
+export const CANDIDATES_PACK = {
+  phase: 'candidates',
+  candidates: [
+    {
+      url: 'https://shop-a.example/products/fridge-organizer-rack',
+      name: 'Shop A',
+      platform: 'facebook',
+      days_running: 73,
+      ad_format: 'video',
+      offer: 'Buy 2 get 1 free',
+    },
+    {
+      url: 'https://shop-b.example/products/stackable-fridge-shelf',
+      name: 'Shop B',
+      platform: 'web',
+      days_running: null,
+      ad_format: 'unknown',
+      offer: null,
+    },
+  ],
+  queries: [],
+  competitors: [],
+  ads: [],
+  customer_language: [],
+  objections: [],
+  price_band: null,
+  dominant_angles: [],
+  angle_gaps: [],
+  summary: 'duas lojas listadas',
+} as const;
+
 export async function runAgent(rig: Rig, runId: string, task: FakeTask = {}): Promise<string> {
   const step = await lastStep(rig, runId);
   const job = AgentJob.parse((await agentJobs(rig)).find((j) => j.singleton_key === step.id)?.data);
@@ -335,8 +374,19 @@ export async function runAgent(rig: Rig, runId: string, task: FakeTask = {}): Pr
           );
           await client.query(
             `INSERT INTO artifacts (id, product_id, kind, version, status, content, content_hash, produced_by_task)
-             VALUES ($1, $2, $3, $4, 'draft', '{"a":1}', $5, $6)`,
-            [uuidv7(), job.productId, artifact, rows[0]?.next ?? 1, 'e'.repeat(64), taskId],
+             VALUES ($1, $2, $3, $4, 'draft', $5::jsonb, $6, $7)`,
+            [
+              uuidv7(),
+              job.productId,
+              artifact,
+              rows[0]?.next ?? 1,
+              // A2 ao LISTAR (D-20): a lista de quem anuncia é o que a porta dos concorrentes lê e mostra ao dono.
+              JSON.stringify(
+                job.agent === 'A2' && job.competitorSelection === null ? CANDIDATES_PACK : { a: 1 },
+              ),
+              'e'.repeat(64),
+              taskId,
+            ],
           );
         }
       }
@@ -363,6 +413,49 @@ export async function runAgent(rig: Rig, runId: string, task: FakeTask = {}): Pr
   return taskId;
 }
 
+/**
+ * A porta dos concorrentes (D-20, ADR-044 §5): a política de verdade avalia o pedido, o dono decide o cartão e a execução acorda (no
+ * sistema vivo, o evento `approval.decided` faz isso). `selection` são os números marcados; omitido = todos os listados.
+ */
+export async function decideCompetitors(
+  rig: Rig,
+  runId: string,
+  decision: 'approve' | 'reject' | 'defer' = 'approve',
+  selection?: readonly number[],
+  note = '',
+): Promise<{ proposalId: string; shortCode: number; outcome: string }> {
+  const engine = new PolicyEngine({
+    pool: rig.api,
+    config: loadPolicyConfig(),
+    videoProviders: loadVideoProviders(),
+  });
+  const found = await rig.admin.query<{ id: string; status: string }>(
+    `SELECT id, status FROM proposals WHERE run_id = $1 AND action_type = 'research.approve_competitors'
+      ORDER BY created_at DESC, id DESC LIMIT 1`,
+    [runId],
+  );
+  const proposal = found.rows[0];
+  if (!proposal) throw new Error('a execução não abriu o cartão dos concorrentes');
+  if (proposal.status === 'pending_policy') await engine.evaluateProposal(proposal.id);
+  const card = await rig.admin.query<{ short_code: number }>(
+    'SELECT short_code FROM approvals WHERE proposal_id = $1',
+    [proposal.id],
+  );
+  const shortCode = card.rows[0]?.short_code;
+  if (shortCode === undefined)
+    throw new Error('a política não abriu um cartão para os concorrentes');
+  const decided = await engine.decide({
+    shortCode,
+    decision,
+    note,
+    via: 'jarvis',
+    strong: true,
+    selection,
+  });
+  await rig.orchestrator.advance(runId);
+  return { proposalId: proposal.id, shortCode, outcome: decided.outcome };
+}
+
 /** Termina o passo em andamento com os agentes simulados e deixa o orquestrador andar (o que o evento faria). */
 export async function finishStep(rig: Rig, runId: string, task: FakeTask = {}): Promise<string> {
   const taskId = await runAgent(rig, runId, task);
@@ -374,15 +467,25 @@ export async function finishStep(rig: Rig, runId: string, task: FakeTask = {}): 
 export async function runUntil(
   rig: Rig,
   runId: string,
-  until: 'research' | 'copy' | 'page' | 'audit' | 'publish',
+  until: 'competitors' | 'approve_competitors' | 'research' | 'copy' | 'page' | 'audit' | 'publish',
 ): Promise<void> {
-  const order = ['intel', 'research', 'copy', 'page', 'audit'];
+  const order = [
+    'intel',
+    'competitors',
+    'approve_competitors',
+    'research',
+    'copy',
+    'page',
+    'audit',
+  ];
   const stop = until === 'publish' ? order.length : order.indexOf(until);
   for (const key of order.slice(0, stop)) {
     const step = await lastStep(rig, runId);
     if (step.key !== key)
       throw new Error(`esperava o passo ${key}, mas a execução está em ${step.key}`);
-    await finishStep(rig, runId, { verdict: 'PASS' });
+    // A porta dos concorrentes (D-20) é do dono: a bancada o faz marcar todos os listados.
+    if (key === 'approve_competitors') await decideCompetitors(rig, runId);
+    else await finishStep(rig, runId, { verdict: 'PASS' });
   }
 }
 

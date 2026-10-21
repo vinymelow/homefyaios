@@ -64,7 +64,7 @@ afterAll(async () => {
 const proposalOf = async (runId: string) =>
   (
     await p.rows<{ id: string; status: string }>(
-      'SELECT id, status FROM proposals WHERE run_id = $1',
+      "SELECT id, status FROM proposals WHERE run_id = $1 AND action_type <> 'research.approve_competitors'",
       [runId],
     )
   )[0];

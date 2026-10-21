@@ -127,6 +127,24 @@ export const ApprovalSummary = z.discriminatedUnion('kind', [
     verdict: z.enum(['PASS', 'REWORK', 'BLOCK', 'NONE']),
     issueCount: z.number().int().min(0),
   }),
+  z.strictObject({
+    kind: z.literal('competitor_set'),
+    candidatesArtifactId: Uuid,
+    /** Quem anuncia o produto, na ordem do cartão: o número `i+1` é o que o dono marca. `null` se o pacote não pôde ser lido. */
+    competitors: z
+      .array(
+        z.strictObject({
+          url: z.string(),
+          name: z.string(),
+          platform: z.string(),
+          /** Há quantos dias anuncia; `null` se a fonte não disse. */
+          daysRunning: z.number().int().min(0).nullable(),
+          adFormat: z.enum(['image', 'video', 'unknown']),
+          offer: z.string().nullable(),
+        }),
+      )
+      .nullable(),
+  }),
   z.strictObject({ kind: z.literal('generic') }),
 ]);
 export type ApprovalSummary = z.infer<typeof ApprovalSummary>;
@@ -160,6 +178,8 @@ export const ApprovalCard = z.strictObject({
   decidedAt: IsoDateTime.nullable(),
   decidedVia: Channel.nullable(),
   note: z.string().nullable(),
+  /** Os números marcados no cartão dos concorrentes (D-20); `null` nos outros cartões e enquanto não aprovou. */
+  selection: z.array(z.number().int().min(1).max(8)).nullable(),
   /** Quantas vezes ainda dá para adiar. */
   defersLeft: z.number().int().min(0),
   /** Aprovar exige a passkey nos últimos 5 minutos (valor em risco acima do limite, §11.2). */
@@ -198,6 +218,11 @@ export type ApprovalPage = z.infer<typeof ApprovalPage>;
 export const ApprovalDecisionRequest = z.strictObject({
   decision: ApprovalDecision,
   note: z.string().trim().max(500).default(''),
+  /**
+   * Só no cartão dos concorrentes (D-20), ao aprovar: os números (1, 2, …) dos concorrentes que o dono marcou. Omitido = todos os
+   * listados. Em qualquer outro cartão, ou ao rejeitar/adiar, é recusado.
+   */
+  selection: z.array(z.number().int().min(1).max(8)).min(1).max(8).optional(),
 });
 export type ApprovalDecisionRequest = z.infer<typeof ApprovalDecisionRequest>;
 

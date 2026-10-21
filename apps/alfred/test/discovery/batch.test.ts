@@ -36,6 +36,7 @@ const CONFIG: DiscoveryConfig = {
   terms: ['kitchen'],
   maxCandidatesPerBatch: 25,
   pageTimeoutMs: 5_000,
+  competitorsTtlHours: 48,
 };
 
 const rows = (n: number, over: Partial<FakeRow> = {}): FakeRow[] =>

@@ -62,7 +62,14 @@ export function registerApprovalRoutes(api: FastifyInstance, deps: ApprovalRoute
       body,
       async (tx) => {
         const result = await engine.decide(
-          { shortCode: code, decision: body.decision, note: body.note, via: 'jarvis', strong },
+          {
+            shortCode: code,
+            decision: body.decision,
+            note: body.note,
+            via: 'jarvis',
+            strong,
+            selection: body.selection,
+          },
           tx,
         );
         if (result.outcome === 'voided') {

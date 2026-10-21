@@ -13,8 +13,8 @@ import type {
   ProposalDetail,
 } from '@homefy/contracts';
 import { GENERATED_PRODUCTION_MODES, microsToCentsCeil, ProductStage } from '@homefy/contracts';
-import { CreativeBrief } from '@homefy/contracts/agents';
-import { ApproveRoundPayload } from '@homefy/contracts/proposals';
+import { CreativeBrief, EvidencePack } from '@homefy/contracts/agents';
+import { ApproveCompetitorsPayload, ApproveRoundPayload } from '@homefy/contracts/proposals';
 import { dayBoundsUtc, localDate } from '@homefy/core';
 import type { Queryable } from '@homefy/db';
 import { readVideoCaps } from '../creatives/preflight';
@@ -99,6 +99,13 @@ async function defersByApproval(
   return out;
 }
 
+/** A escolha gravada (`jsonb`): só uma lista de inteiros de 1 a 8 vale; o resto vira `null`. */
+function selectionOf(value: unknown): number[] | null {
+  if (!Array.isArray(value)) return null;
+  const numbers = value.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= 8);
+  return numbers.length === value.length && numbers.length > 0 ? numbers : null;
+}
+
 interface CardRow {
   approval_id: string;
   short_code: number;
@@ -110,6 +117,7 @@ interface CardRow {
   decided_at: Date | null;
   decided_via: 'whatsapp' | 'jarvis' | 'voice' | null;
   note: string | null;
+  selection: unknown;
   proposal_id: string;
   run_id: string | null;
   action_type: string;
@@ -125,7 +133,7 @@ interface CardRow {
 
 const CARD_SELECT = `
   SELECT a.id AS approval_id, a.short_code, a.requested_at, a.expires_at AS approval_expires_at,
-         a.expires_at::text AS approval_expires_text, a.decision, a.decided_at, a.decided_via, a.note,
+         a.expires_at::text AS approval_expires_text, a.decision, a.decided_at, a.decided_via, a.note, a.selection,
          p.id AS proposal_id, p.run_id, p.action_type, p.risk, p.money_at_risk_cents, p.rationale, p.status, p.payload,
          pr.id AS product_id, pr.title AS product_title, pr.stage AS product_stage
     FROM approvals a
@@ -206,6 +214,43 @@ async function roundSummaryOf(
   };
 }
 
+/**
+ * O resumo da lista de concorrentes (D-20): quem anuncia o produto, na ordem do cartão (o número `i+1` é o que o dono marca). Vem do
+ * pacote da fase `candidates` que o payload aponta (a aprovação vale para ESSA lista); ilegível: o cartão diz isso e não lista ninguém.
+ */
+async function competitorSetSummaryOf(
+  db: Queryable,
+  row: CardRow,
+): Promise<ApprovalCard['summary']> {
+  const payload = ApproveCompetitorsPayload.safeParse(row.payload);
+  if (!payload.success) return { kind: 'generic' };
+  const { candidatesArtifactId, urls } = payload.data;
+  const artifact = await db.query<{ content: unknown }>(
+    `SELECT content FROM artifacts WHERE id = $1 AND kind = 'evidence_pack'`,
+    [candidatesArtifactId],
+  );
+  const pack = EvidencePack.safeParse(artifact.rows[0]?.content);
+  if (!pack.success) return { kind: 'competitor_set', candidatesArtifactId, competitors: null };
+  // A ordem e o conjunto são os do payload (o que o dono viu); o resto vem do pacote.
+  const byUrl = new Map(pack.data.candidates.map((c) => [c.url, c]));
+  const competitors = urls.flatMap((url) => {
+    const c = byUrl.get(url);
+    return c
+      ? [
+          {
+            url: c.url,
+            name: c.name,
+            platform: c.platform,
+            daysRunning: c.days_running,
+            adFormat: c.ad_format,
+            offer: c.offer,
+          },
+        ]
+      : [];
+  });
+  return { kind: 'competitor_set', candidatesArtifactId, competitors };
+}
+
 /** O resumo do que está em jogo, por tipo de ação. Ação sem resumo próprio aparece como `generic`. */
 async function summaryOf(
   db: Queryable,
@@ -213,6 +258,7 @@ async function summaryOf(
   engine: PolicyEngine,
 ): Promise<ApprovalCard['summary']> {
   if (row.action_type === 'creatives.approve_round') return roundSummaryOf(db, row, engine);
+  if (row.action_type === 'research.approve_competitors') return competitorSetSummaryOf(db, row);
   // Publicar e atualizar a descrição de um produto em rascunho (G-69) têm a mesma página por trás; o rótulo muda no Jarvis, pelo
   // tipo da ação.
   if (
@@ -280,6 +326,7 @@ async function buildCards(
       decidedAt: row.decided_at ? iso(row.decided_at) : null,
       decidedVia: row.decided_via,
       note: row.note,
+      selection: selectionOf(row.selection),
       defersLeft: Math.max(
         0,
         engine.maxDefersFor(atRequest?.ruleIds[0]) - (defers.get(row.approval_id) ?? 0),

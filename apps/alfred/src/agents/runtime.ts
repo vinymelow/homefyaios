@@ -70,6 +70,7 @@ import { runDeterministicAudit } from './tools/audit';
 import type { ApifyRunner, ToolContext } from './tools/context';
 import { AGENT_BUILTIN_TOOLS, buildToolbox } from './tools/registry';
 import type { CandidateAnalysis, CandidateInput } from '../discovery/analyzer';
+import type { WinningHunterReader } from '../connectors/winninghunter';
 import {
   creativeBriefProblems,
   evidencePackProblems,
@@ -91,6 +92,8 @@ export interface AgentRuntimeOptions {
   runner: AgentRunner;
   fetcher: PageFetcher;
   apify?: ApifyRunner | null;
+  /** O WinningHunter só de leitura para o A2 listar quem anuncia (D-05). `null`/ausente = conta não conectada (P-05). */
+  winningHunter?: WinningHunterReader | null;
   prompts: ReadonlyMap<string, AssembledPrompt>;
   settings: Readonly<Record<OutputAgentId, AgentSettings>>;
   timeZone?: string;
@@ -191,6 +194,7 @@ export class AgentRuntime {
   readonly #runner: AgentRunner;
   readonly #fetcher: PageFetcher;
   readonly #apify: ApifyRunner | null;
+  readonly #winningHunter: WinningHunterReader | null;
   readonly #prompts: ReadonlyMap<string, AssembledPrompt>;
   readonly #settings: Readonly<Record<OutputAgentId, AgentSettings>>;
   readonly #timeZone: string;
@@ -205,6 +209,7 @@ export class AgentRuntime {
     this.#runner = options.runner;
     this.#fetcher = options.fetcher;
     this.#apify = options.apify ?? null;
+    this.#winningHunter = options.winningHunter ?? null;
     this.#prompts = options.prompts;
     this.#settings = options.settings;
     this.#timeZone = options.timeZone ?? 'America/Denver';
@@ -384,6 +389,8 @@ export class AgentRuntime {
       ...(plan.discovery ? { ephemeral: true } : {}),
       fetcher: this.#fetcher,
       apify: this.#apify,
+      winningHunter: this.#winningHunter,
+      ...(agent === 'A2' ? { research: researchModeOf(input) } : {}),
       maxFetches: settings.maxFetches,
       now: this.#clock,
       timeZone: this.#timeZone,
@@ -601,6 +608,7 @@ export class AgentRuntime {
         return { status: 'succeeded', message: null, output, extras: { facts: plan } };
       }
       case 'A2': {
+        const selected = input.competitorSelection?.untrusted.content.urls;
         const urls = await this.#pool.query<{ url: string | null }>(
           `SELECT url FROM evidence WHERE product_id = $1 AND kind = 'competitor'`,
           [ctx.productId],
@@ -608,6 +616,7 @@ export class AgentRuntime {
         const problems = evidencePackProblems(output as never, {
           fetchedUrls: new Set(urls.rows.flatMap((r) => (r.url ? [normalizeUrl(r.url)] : []))),
           apifyOk: trace.some((t) => t.tool === 'apify_run' && t.ok),
+          phase: selected ? { mode: 'extract', approvedUrls: selected } : { mode: 'list' },
         });
         if (problems.length > 0) return fail('invalid_output', joinProblems(problems));
         return { status: 'succeeded', message: null, output, extras: {} };
@@ -904,6 +913,12 @@ export class AgentRuntime {
       );
     }
   }
+}
+
+/** A fase do A2 pela entrada da tarefa: com concorrentes marcados pelo dono, extrai só esses; sem eles, só lista (D-20). */
+function researchModeOf(input: TaskInput): NonNullable<ToolContext['research']> {
+  const selected = input.competitorSelection?.untrusted.content.urls;
+  return selected ? { mode: 'extract', approvedUrls: selected } : { mode: 'list' };
 }
 
 /** O JSON Schema que o SDK recebe: gerado do mesmo zod que valida depois. */

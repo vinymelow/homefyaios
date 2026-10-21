@@ -149,7 +149,7 @@ export async function createExecRig(
     }
     await p.drive(runId);
     const rows = await p.rows<{ id: string; status: string }>(
-      'SELECT id, status FROM proposals WHERE run_id = $1',
+      "SELECT id, status FROM proposals WHERE run_id = $1 AND action_type <> 'research.approve_competitors'",
       [runId],
     );
     expect(rows).toHaveLength(1);

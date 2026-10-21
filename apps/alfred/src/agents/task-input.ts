@@ -8,6 +8,7 @@ import type {
   AgentJob,
   ArtifactRef,
   AuditVerdict,
+  CompetitorSelection,
   CreativeAuditJob,
   Intake,
   OutputAgentId,
@@ -64,6 +65,8 @@ export interface TaskInput {
   creativeRound: CreativeRoundInput | null;
   /** A auditoria de UM vídeo já gerado (só a tarefa do A5 sobre um vídeo, M5-g); `null` nas demais. */
   creativeAudit: { creativeId: string } | null;
+  /** Os concorrentes que o dono marcou (só o A2 na extração, D-20): as ÚNICAS páginas que ele pode ler. `null` ao listar e nos demais. */
+  competitorSelection: Untrusted<CompetitorSelection> | null;
   /** O dossiê do candidato da descoberta (só o A1 em modo descoberta, M5a): sinais observados, DADO não confiável; `null` nas demais. */
   dossier: Untrusted<{ title: string; evidence: DiscoveryEvidence }> | null;
 }
@@ -108,6 +111,9 @@ export function buildTaskInput(
     previousAudit: previousAudit ? untrusted('previous_audit', previousAudit) : null,
     creativeAudit: null,
     dossier: null,
+    competitorSelection: job.competitorSelection
+      ? untrusted('approved_competitors', job.competitorSelection)
+      : null,
     creativeRound: round
       ? {
           sprintId: round.sprintId,
@@ -140,6 +146,7 @@ export function buildCreativeAuditTaskInput(job: CreativeAuditJob, intake: Intak
     creativeRound: null,
     creativeAudit: { creativeId: job.creativeId },
     dossier: null,
+    competitorSelection: null,
   };
 }
 
@@ -167,8 +174,15 @@ export function buildDiscoveryTaskInput(
     creativeRound: null,
     creativeAudit: null,
     dossier: untrusted('discovery_dossier', dossier),
+    competitorSelection: null,
   };
 }
+
+/** O A2 em duas fases (D-20): primeiro lista quem anuncia (nada é lido), depois extrai SÓ os concorrentes que o dono marcou. */
+const A2_LIST_TEXT =
+  'LIST phase: find who is advertising this product (use wh_check_credits then wh_search, and apify_run only if configured) and return the EvidencePack with phase "candidates": up to 8 candidates (url, name, platform, days_running, ad_format, a short offer) and competitors empty. Do NOT read any competitor page: fetch_page is refused in this phase. The owner will choose which ones to follow.';
+const A2_EXTRACT_TEXT =
+  'EXTRACT phase: the owner approved the competitors listed in input.competitorSelection. Read ONLY those pages with fetch_page (any other page is refused) and return the EvidencePack with phase "extracted", candidates empty and competitors only from the approved pages. Extract patterns, never copy.';
 
 /** O A1 sobre um candidato que o lote semanal trouxe: ninguém o enviou, e o custo só o dono dá. */
 const A1_DISCOVERY_TEXT =
@@ -180,11 +194,15 @@ export const taskPrompt = (agent: OutputAgentId, input: TaskInput): string =>
     task:
       agent === 'A1' && input.dossier
         ? A1_DISCOVERY_TEXT
-        : agent === 'A5' && input.creativeAudit
-          ? A5_CREATIVE_TEXT
-          : agent === 'A5' && isScriptAudit(input)
-            ? A5_SCRIPT_TEXT
-            : TASK_TEXT[agent],
+        : agent === 'A2'
+          ? input.competitorSelection
+            ? A2_EXTRACT_TEXT
+            : A2_LIST_TEXT
+          : agent === 'A5' && input.creativeAudit
+            ? A5_CREATIVE_TEXT
+            : agent === 'A5' && isScriptAudit(input)
+              ? A5_SCRIPT_TEXT
+              : TASK_TEXT[agent],
     input,
   });
 

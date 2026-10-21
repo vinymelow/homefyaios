@@ -23,6 +23,7 @@ import { creativeTools } from './creative';
 import { pageTools } from './page';
 import { policyTools } from './policy';
 import { productTools } from './product';
+import { researchTools } from './research';
 
 export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
   A1: [
@@ -35,7 +36,15 @@ export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
     'get_category_rules',
     'get_shipping_policy',
   ],
-  A2: ['get_intel_brief', 'list_facts', 'get_category_rules', 'fetch_page', 'apify_run'],
+  A2: [
+    'get_intel_brief',
+    'list_facts',
+    'get_category_rules',
+    'fetch_page',
+    'apify_run',
+    'wh_check_credits',
+    'wh_search',
+  ],
   A3: [
     'get_intel_brief',
     'get_evidence_pack',
@@ -101,6 +110,7 @@ export function buildToolbox(agent: OutputAgentId, ctx: ToolContext): Toolbox {
     ...artifactTools(ctx),
     ...policyTools(ctx),
     ...pageTools(ctx),
+    ...researchTools(ctx),
     ...auditTools(ctx),
     ...creativeTools(ctx),
   ];
@@ -120,6 +130,7 @@ export const ALL_TOOL_NAMES = (ctx: ToolContext): string[] =>
     ...artifactTools(ctx),
     ...policyTools(ctx),
     ...pageTools(ctx),
+    ...researchTools(ctx),
     ...auditTools(ctx),
     ...creativeTools(ctx),
   ].map((t) => t.name);

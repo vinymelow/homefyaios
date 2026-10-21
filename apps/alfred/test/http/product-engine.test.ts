@@ -73,8 +73,12 @@ async function launch(
 }
 
 const proposalOf = async (runId: string): Promise<string> =>
-  (await p.rows<{ id: string }>('SELECT id FROM proposals WHERE run_id = $1', [runId]))[0]
-    ?.id as string;
+  (
+    await p.rows<{ id: string }>(
+      "SELECT id FROM proposals WHERE run_id = $1 AND action_type <> 'research.approve_competitors'",
+      [runId],
+    )
+  )[0]?.id as string;
 
 describe('autenticação', () => {
   it.each([
@@ -357,6 +361,8 @@ describe('o produto percorre o pipeline e o Jarvis lê cada aba', () => {
     expect(run.costUsdMicros).toBeGreaterThan(0);
     expect(run.steps.map((s) => [s.key, s.status])).toEqual([
       ['intel', 'succeeded'],
+      ['competitors', 'succeeded'],
+      ['approve_competitors', 'succeeded'],
       ['research', 'succeeded'],
       ['copy', 'succeeded'],
       ['page', 'succeeded'],
@@ -372,8 +378,8 @@ describe('o produto percorre o pipeline e o Jarvis lê cada aba', () => {
     });
     expect(intel.task?.promptVersion).toMatch(/^[0-9a-f]{12}$/);
     expect(intel.outputArtifact).toMatchObject({ kind: 'intel_brief', version: 1 });
-    expect(run.steps[4]?.label).toBe('PASS');
-    expect(run.steps[5]).toMatchObject({ proposalId: ctx.proposalId, task: null });
+    expect(run.steps[6]?.label).toBe('PASS');
+    expect(run.steps[7]).toMatchObject({ proposalId: ctx.proposalId, task: null });
   });
 
   it('Fatos: chave, valor, classe e a página de onde veio; quantas frases da copy os citam', async () => {
@@ -392,6 +398,7 @@ describe('o produto percorre o pipeline e o Jarvis lê cada aba', () => {
     const { items } = ProductArtifacts.parse(res.json());
     expect(items.map((a) => a.kind).sort()).toEqual([
       'copy',
+      'evidence_pack', // a lista dos concorrentes (v1) e a extração (v2, D-20)
       'evidence_pack',
       'html',
       'intel_brief',

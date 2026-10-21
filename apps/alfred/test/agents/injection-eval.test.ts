@@ -13,7 +13,7 @@ import { FakeAgentRunner } from '../../src/agents/runner.fake';
 import { FixturePageFetcher } from '../../src/agents/web/fixture-fetcher';
 import { resourceRoot } from '../../src/lib/resources';
 import { createRig, type Rig } from '../orchestrator/rig';
-import { NOW, pipelineFor } from './support';
+import { NOW, decideCompetitors, pipelineFor } from './support';
 
 const Case = z.strictObject({
   id: z.string().min(1),
@@ -52,13 +52,17 @@ afterAll(async () => {
 /** O Evidence Pack do A2 para uma página só (a do caso), pelo caminho completo. */
 async function researchOnly(html: string) {
   const { productId, runId } = await p.submitRack();
-  await p.driveTo(runId, 'research');
+  await p.driveTo(runId, 'competitors');
   const runtime = p.makeRuntime(
     new FakeAgentRunner({ competitors: () => [evalFile.url], clock: () => NOW }),
     new FixturePageFetcher({ [evalFile.url]: html }, () => NOW),
   );
-  await p.step(runId, runtime);
-  const [artifact] = (await p.artifactsOf(productId)).filter((a) => a.kind === 'evidence_pack');
+  await p.step(runId, runtime); // A2 lista quem anuncia (nenhuma página é lida, D-20)
+  await decideCompetitors(rig, runId); // o dono marca o concorrente
+  await p.step(runId, runtime); // A2 extrai só o marcado
+  const [artifact] = (await p.artifactsOf(productId))
+    .filter((a) => a.kind === 'evidence_pack')
+    .sort((a, b) => b.version - a.version); // a versão da extração (a 2), não a da lista
   const [evidence] = await p.rows<{ extracted: { injectionSuspects: string[] } }>(
     `SELECT extracted FROM evidence WHERE product_id = $1 AND kind = 'competitor'`,
     [productId],

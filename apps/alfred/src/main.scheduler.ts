@@ -20,6 +20,7 @@ import { ConfigError, loadSchedulerConfig } from './config';
 import { createShopifyReaderFor } from './connectors/shopify';
 import { loadCreativesConfig } from './creatives/config';
 import { createCreativeEngines } from './creatives/engines';
+import { createApproveCompetitorsEngine } from './research/approve-competitors';
 import { CreativeJudge } from './creatives/judge';
 import { CreativeSweeper } from './creatives/sweeper';
 import { registerCreativeJudgeWorker } from './creatives/worker';
@@ -134,7 +135,10 @@ async function main(): Promise<void> {
     logger,
     proposalTtlSeconds: config.orchestrator.proposalTtlHours * 3600,
     creatives: creativesConfig,
-    engines: createCreativeEngines({ providers: loadVideoProviders(), config: creativesConfig }),
+    engines: [
+      createApproveCompetitorsEngine({ proposalTtlHours: discovery.competitorsTtlHours }),
+      ...createCreativeEngines({ providers: loadVideoProviders(), config: creativesConfig }),
+    ],
   });
   await orchestrator.register(); // grava a versão (hash) de cada playbook: execução antiga segue com o dela
   await registerOrchestratorWorkers({ jobs: queue, db: pool, orchestrator, logger });

@@ -3,7 +3,7 @@
  * rodada ANTES de qualquer vídeo. O contrato é estrito e o dinheiro é inteiro em centavos (INV-010).
  */
 import { describe, expect, it } from 'vitest';
-import { ApprovalSummary } from '../src/api/approvals';
+import { ApprovalDecisionRequest, ApprovalSummary } from '../src/api/approvals';
 
 const BRIEF = '0197a5c0-0000-7000-8000-0000000000b3';
 
@@ -83,5 +83,59 @@ describe('ApprovalSummary · creative_round (ADR-043)', () => {
       }).success,
     ).toBe(true);
     expect(ApprovalSummary.safeParse({ kind: 'sem_resumo' }).success).toBe(false);
+  });
+});
+
+describe('ApprovalSummary · competitor_set (a porta dos concorrentes, D-20)', () => {
+  const set = {
+    kind: 'competitor_set',
+    candidatesArtifactId: '0197a5c0-0000-7000-8000-0000000000b4',
+    competitors: [
+      {
+        url: 'https://rival.example/p/x',
+        name: 'Rival',
+        platform: 'facebook',
+        daysRunning: 73,
+        adFormat: 'video',
+        offer: 'Buy 2, get 1',
+      },
+      {
+        url: 'https://other.example/p/y',
+        name: 'Other',
+        platform: 'tiktok',
+        daysRunning: null,
+        adFormat: 'unknown',
+        offer: null,
+      },
+    ],
+  };
+
+  it('aceita a lista; `competitors: null` diz que o pacote não pôde ser lido', () => {
+    expect(ApprovalSummary.parse(set)).toEqual(set);
+    expect(ApprovalSummary.parse({ ...set, competitors: null }).kind).toBe('competitor_set');
+  });
+
+  it('é estrito: formato de anúncio inventado e campo a mais são recusados', () => {
+    expect(
+      ApprovalSummary.safeParse({
+        ...set,
+        competitors: [{ ...set.competitors[0], adFormat: 'gif' }],
+      }).success,
+    ).toBe(false);
+    expect(ApprovalSummary.safeParse({ ...set, extra: 1 }).success).toBe(false);
+  });
+});
+
+describe('ApprovalDecisionRequest · selection (os concorrentes marcados)', () => {
+  it('é opcional; quando vem, são 1 a 8 números a partir de 1', () => {
+    expect(ApprovalDecisionRequest.parse({ decision: 'approve' }).selection).toBeUndefined();
+    expect(
+      ApprovalDecisionRequest.parse({ decision: 'approve', selection: [1, 3] }).selection,
+    ).toEqual([1, 3]);
+    for (const bad of [[], [0], [9], [1.5], Array.from({ length: 9 }, (_, i) => i + 1)]) {
+      expect(
+        ApprovalDecisionRequest.safeParse({ decision: 'approve', selection: bad }).success,
+      ).toBe(false);
+    }
   });
 });

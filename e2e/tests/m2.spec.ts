@@ -36,6 +36,7 @@ import {
   firstLoadScriptBytes,
   isSandboxedFrameNoise,
   registerNewDevice,
+  approveCompetitorCards,
 } from './support';
 
 /** Orçamento do §12.1: JavaScript da primeira carga, comprimido. */
@@ -89,7 +90,12 @@ async function submitViaApi(over: Record<string, unknown>): Promise<Launched> {
 async function openCardOf(id: string): Promise<ApprovalCard | undefined> {
   const response = await page.request.get('/api/approvals?status=open&limit=100');
   expect(response.status()).toBe(200);
-  return ApprovalPage.parse(await response.json()).items.find((c) => c.product?.id === id);
+  const open = await approveCompetitorCards(
+    page,
+    ApprovalPage.parse(await response.json()).items,
+    JARVIS_ORIGIN,
+  );
+  return open.find((c) => c.product?.id === id);
 }
 
 async function waitForCard(id: string): Promise<ApprovalCard> {

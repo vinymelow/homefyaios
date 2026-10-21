@@ -303,7 +303,7 @@ describe('INV-005 · as regras de domínio vêm depois do esquema', () => {
       mutated(a3, (o) => ({ ...o, page: { ...o.page, benefits: [] } })),
       /benefits/,
     );
-    expect(r.artifactKinds).toEqual(['evidence_pack', 'intel_brief']); // só o que os passos anteriores gravaram
+    expect(r.artifactKinds).toEqual(['evidence_pack', 'evidence_pack', 'intel_brief']); // só o que os passos anteriores gravaram (o A2 roda duas vezes: lista e extração)
     const claims = await p.rows<{ n: string }>(
       `SELECT count(*)::text AS n FROM copy_claims c JOIN artifacts a ON a.id = c.artifact_id
         WHERE a.product_id = $1 AND a.kind = 'copy'`,

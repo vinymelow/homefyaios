@@ -45,6 +45,63 @@ const kindOfPhrase = (phrase: string): 'problem' | 'result' | 'complaint' => {
   return 'problem';
 };
 
+/** A fase de listar (D-20): quem anuncia o produto, sem abrir nenhuma página de concorrente. O dono marca quais seguir no cartão. */
+async function listing(
+  ctx: Parameters<FakeScript>[0],
+  title: string,
+  category: string,
+  queries: string[],
+) {
+  const found = new Map<string, EvidencePack['candidates'][number]>();
+  // O WinningHunter (só leitura): se a conta está conectada, quem anuncia vem dele; senão a lacuna é relatada.
+  const wh = await call(ctx, 'wh_search', {
+    kind: 'shopify_store',
+    terms: clip(title, 200),
+    limit: 8,
+  });
+  if (wh.ok) {
+    for (const r of (contentOf(wh) ?? []) as Json[]) {
+      if (typeof r.url !== 'string' || found.size >= 8) continue;
+      found.set(r.url, {
+        url: r.url,
+        name: clip(String(r.title ?? new URL(r.url).hostname), 200),
+        platform: clip(String(r.platform ?? 'unknown'), 40),
+        days_running: Number.isInteger(r.daysRunning) && r.daysRunning >= 0 ? r.daysRunning : null,
+        ad_format: 'unknown',
+        offer: null,
+      });
+    }
+  }
+  for (const url of ctx.competitorsFor(category)) {
+    if (found.size >= 8 || found.has(url)) continue;
+    found.set(url, {
+      url,
+      name: clip(new URL(url).hostname, 200),
+      platform: 'web',
+      days_running: null,
+      ad_format: 'unknown',
+      offer: null,
+    });
+  }
+  const candidates = [...found.values()];
+  return {
+    phase: 'candidates',
+    candidates,
+    queries,
+    competitors: [],
+    ads: [],
+    customer_language: [],
+    objections: [],
+    price_band: null,
+    dominant_angles: [],
+    angle_gaps: [],
+    summary: clip(
+      `Found ${candidates.length} competitor${candidates.length === 1 ? '' : 's'} for the owner to choose from; no page was read yet.${wh.ok ? '' : ' WinningHunter is not connected, so the list comes from the fixture index only.'}`,
+      1_500,
+    ),
+  } satisfies EvidencePack;
+}
+
 export const a2: FakeScript = async (ctx) => {
   const briefResponse = await call(ctx, 'get_intel_brief');
   const brief = contentOf(briefResponse) as Json;
@@ -61,7 +118,10 @@ export const a2: FakeScript = async (ctx) => {
     `${noun} gift`,
   ].map((q) => clip(q, 300));
 
-  const urls = ctx.competitorsFor(category);
+  // D-20: sem concorrentes marcados pelo dono, só lista; com eles, extrai SÓ os marcados.
+  const selected = ctx.input.competitorSelection?.untrusted.content.urls;
+  if (!selected) return listing(ctx, title, category, queries);
+  const urls = selected;
   const competitors: Competitor[] = [];
   const customerLanguage: EvidencePack['customer_language'] = [];
   const faqByTheme = new Map<string, { theme: string; count: number; examples: string[] }>();
@@ -173,6 +233,8 @@ export const a2: FakeScript = async (ctx) => {
   ].filter(Boolean);
 
   return {
+    phase: 'extracted',
+    candidates: [],
     queries,
     competitors,
     ads: [],

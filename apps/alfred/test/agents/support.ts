@@ -11,8 +11,16 @@ import { FixturePageFetcher } from '../../src/agents/web/fixture-fetcher';
 import type { PageFetcher } from '../../src/agents/web/fetch';
 import { loadVideoProviders } from '../../src/creatives/video-providers';
 import { captureLogger } from '../helpers';
-import { agentJobs, lastStep, runOf, startRun, type Rig } from '../orchestrator/rig';
+import {
+  agentJobs,
+  decideCompetitors,
+  lastStep,
+  runOf,
+  startRun,
+  type Rig,
+} from '../orchestrator/rig';
 
+export { decideCompetitors };
 export const NOW = new Date('2026-10-11T18:00:00Z');
 export const SUPPLIER = 'https://supplier.example/item';
 export const RACK = `${SUPPLIER}/fridge-rack`;
@@ -32,6 +40,12 @@ export interface SubmitOptions {
   /** M5a: o modo do envio e, na descoberta, os metadados do candidato (o lote os traz). */
   sourceMode?: 'owner_submission' | 'proactive_discovery';
   discovery?: { source: 'winninghunter'; sourceUrls: string[]; retrievedAt: string } | null;
+}
+
+/** A execução está parada no cartão dos concorrentes, esperando o dono? */
+async function atCompetitorsGate(rig: Rig, runId: string): Promise<boolean> {
+  const last = await lastStep(rig, runId);
+  return last.key === 'approve_competitors' && last.status === 'waiting';
 }
 
 export function pipelineFor(rig: Rig) {
@@ -66,8 +80,18 @@ export function pipelineFor(rig: Rig) {
   };
 
   /** Roda os passos até a execução parar de esperar um agente (bloqueada, pronta ou esperando a proposta). */
-  const drive = async (runId: string, using: AgentRuntime = runtime, max = 12): Promise<void> => {
+  const drive = async (
+    runId: string,
+    using: AgentRuntime = runtime,
+    max = 12,
+    /** `approve` (padrão): o dono marca todos os concorrentes e a execução segue. `stop`: para no cartão, esperando o dono. */
+    competitors: 'approve' | 'stop' = 'approve',
+  ): Promise<void> => {
     for (let i = 0; i < max; i += 1) {
+      if (competitors === 'approve' && (await atCompetitorsGate(rig, runId))) {
+        await decideCompetitors(rig, runId);
+        continue;
+      }
       const run = await runOf(rig, runId);
       if (run.state !== 'running') return;
       const last = await lastStep(rig, runId);
@@ -81,7 +105,12 @@ export function pipelineFor(rig: Rig) {
   const driveTo = async (runId: string, key: string): Promise<void> => {
     for (let i = 0; i < 12; i += 1) {
       const last = await lastStep(rig, runId);
-      if (last.key === key && last.status === 'queued') return;
+      if (last.key === key && (last.status === 'queued' || last.key === 'approve_competitors'))
+        return;
+      if (await atCompetitorsGate(rig, runId)) {
+        await decideCompetitors(rig, runId);
+        continue;
+      }
       await step(runId);
     }
     throw new Error(`a execução não chegou ao passo ${key}`);

@@ -62,6 +62,7 @@ import {
   firstLoadScriptBytes,
   isSandboxedFrameNoise,
   registerNewDevice,
+  approveCompetitorCards,
 } from './support';
 
 const PRODUCTS = 2;
@@ -108,7 +109,12 @@ const sameApi = (): { headers: Record<string, string> } => ({
 async function openCardOf(id: string, actionType?: string): Promise<ApprovalCard | undefined> {
   const response = await page.request.get('/api/approvals?status=open&limit=100');
   expect(response.status()).toBe(200);
-  return ApprovalPage.parse(await response.json()).items.find(
+  const open = await approveCompetitorCards(
+    page,
+    ApprovalPage.parse(await response.json()).items,
+    JARVIS_ORIGIN,
+  );
+  return open.find(
     (c) => c.product?.id === id && (actionType === undefined || c.actionType === actionType),
   );
 }

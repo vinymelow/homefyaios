@@ -143,6 +143,8 @@ export const approvals = pgTable('approvals', {
   decidedAt: tstz('decided_at'),
   decidedVia: text('decided_via').$type<'whatsapp' | 'jarvis' | 'voice'>(),
   note: text('note'),
+  /** Os números marcados no cartão dos concorrentes (D-20); `null` nos demais cartões. */
+  selection: jsonb('selection').$type<number[]>(),
 });
 
 export const actions = pgTable('actions', {

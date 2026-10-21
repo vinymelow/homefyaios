@@ -20,6 +20,7 @@ import { auditPage } from '../audit/auditor';
 import { loadAuditInput } from '../audit/input';
 import { mergeVerdicts } from '../audit/merge';
 import type { VideoProviderCatalog } from '../creatives/video-providers';
+import { competitorsFacts } from './competitors-facts';
 import { roundFacts } from './round-facts';
 import { videoFacts } from './video-facts';
 
@@ -63,6 +64,7 @@ const ACTION_FACTS: Readonly<Record<string, ProposalFacts>> = {
   'shopify.revert_page': revertFacts,
   'video.generate': videoFacts,
   'creatives.approve_round': roundFacts,
+  'research.approve_competitors': competitorsFacts,
 };
 
 export async function loadSnapshot(

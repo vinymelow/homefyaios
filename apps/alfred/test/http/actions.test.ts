@@ -458,7 +458,7 @@ describe('reescrever a página de um produto que já está na loja (G-63, T-305)
     if (!started.started) throw new Error(`a execução não iniciou: ${started.reason}`);
     await ctx.p.drive(started.runId);
     const proposals = await ctx.p.rows<{ action_type: string; status: string }>(
-      'SELECT action_type, status FROM proposals WHERE run_id = $1',
+      "SELECT action_type, status FROM proposals WHERE run_id = $1 AND action_type <> 'research.approve_competitors'",
       [started.runId],
     );
     // ACTIVE na loja: a proposta é de publicar a página (o cartão chega ao dono).
@@ -605,7 +605,7 @@ describe('reescrever a página de um produto que já está na loja (G-63, T-305)
     if (!started.started) throw new Error('a execução não iniciou');
     await ctx.p.drive(started.runId);
     const proposals = await ctx.p.rows<{ action_type: string }>(
-      'SELECT action_type FROM proposals WHERE run_id = $1',
+      "SELECT action_type FROM proposals WHERE run_id = $1 AND action_type <> 'research.approve_competitors'",
       [started.runId],
     );
     expect(proposals).toEqual([{ action_type: 'shopify.update_description' }]);

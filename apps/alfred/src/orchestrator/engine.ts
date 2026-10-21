@@ -44,6 +44,7 @@ import { emit } from '../ledger/emit';
 import type { StoredEvent } from '../ledger/event-job';
 import { noopLogger, type Logger } from '../lib/logger';
 import type { JobQueue } from '../lib/queue';
+import { approvedCompetitorUrls } from '../research/approve-competitors';
 import {
   EngineRefusal,
   engineRegistry,
@@ -169,6 +170,7 @@ export const sprintIdOf = (now: Date, eventId: string): string =>
 const MAX_ENGINE_HOPS = 8;
 /** O que o dono lê no feed enquanto o motor trabalha. */
 const ENGINE_LABELS: Record<EnginePlaybookStep['engine'], string> = {
+  'research.approve_competitors': 'Esperando você marcar os concorrentes a seguir',
   'creatives.approve_round': 'Esperando a sua aprovação da rodada de criativos',
   'creatives.produce': 'Gerando os vídeos dos criativos',
   'creatives.review': 'Esperando a sua revisão dos vídeos',
@@ -1056,6 +1058,7 @@ export class Orchestrator {
       inputs: await this.#inputsFor(tx, run.id, step.needs),
       retryNote: decision.retryNote,
       reworkOfTask,
+      competitorSelection: await this.#competitorSelection(tx, run.id, step.agent),
       creativeRound: run.context.creative
         ? {
             sprintId: run.context.creative.sprintId,
@@ -1070,6 +1073,20 @@ export class Orchestrator {
       singletonKey: stepId,
       ...(decision.delaySeconds > 0 ? { startAfterSeconds: decision.delaySeconds } : {}),
     });
+  }
+
+  /**
+   * Os concorrentes que o dono marcou (D-20): só o A2 os recebe, e só depois da aprovação. Sem aprovação, `null`: o A2 só lista e
+   * nenhuma página de concorrente é lida.
+   */
+  async #competitorSelection(
+    tx: Tx,
+    runId: string,
+    agent: string,
+  ): Promise<{ urls: string[] } | null> {
+    if (agent !== 'A2') return null;
+    const urls = await approvedCompetitorUrls(tx, runId);
+    return urls ? { urls } : null;
   }
 
   /** A última versão que cada passo de que este depende produziu. */

@@ -82,7 +82,10 @@ describe('Ledger → despachante → fila → worker → orquestrador', () => {
         costUsdMicros: 100_000,
       },
     });
-    await waitFor('o passo research', async () => (await lastStep(rig, runId)).key === 'research');
+    await waitFor(
+      'o passo competitors',
+      async () => (await lastStep(rig, runId)).key === 'competitors',
+    );
     expect((await stepsOf(rig, runId)).map((s) => s.status)).toEqual(['succeeded', 'queued']);
     expect(await agentJobs(rig)).toHaveLength(2);
   });
@@ -140,7 +143,7 @@ describe('a varredura (Sweeper)', () => {
     try {
       await waitFor(
         'o passo research',
-        async () => (await lastStep(rig, runId)).key === 'research',
+        async () => (await lastStep(rig, runId)).key === 'competitors',
       );
     } finally {
       await sweeper.stop();

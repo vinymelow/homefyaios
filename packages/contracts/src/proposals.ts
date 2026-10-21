@@ -76,6 +76,21 @@ export const ApproveRoundPayload = strict({
 });
 
 /**
+ * Aprovar a lista de CONCORRENTES antes de extrair qualquer página (D-20, ADR-044 §5, a porta dos concorrentes). O alvo é o produto. O
+ * payload leva a lista que o dono viu, na ordem (`urls[i]` é o número `i+1` do cartão): a escolha dele é um subconjunto desses números, e
+ * a aprovação nunca vale para uma página que não estava no cartão.
+ */
+export const ApproveCompetitorsTarget = strict({
+  type: z.literal('product'),
+  productId: Uuid,
+});
+export const ApproveCompetitorsPayload = strict({
+  /** O pacote da fase `candidates` que o dono viu. */
+  candidatesArtifactId: Uuid,
+  urls: z.array(z.string().max(2000)).min(1).max(8),
+});
+
+/**
  * Como cada tipo de ação se cumpre. `executor`: um executor (X1 a X5) escreve no mundo e grava o `rollback_ref` (INV-003). `approval`:
  * a própria aprovação é o efeito e ninguém executa nada (ADR-043); a proposta fica em `approved` e o varredor de prazos não a vence,
  * porque vencer uma proposta cujo efeito já aconteceu faria o cartão decidido mudar para "venceu sem resposta".
@@ -115,6 +130,13 @@ export const PROPOSAL_CONTRACTS = {
   'creatives.approve_round': {
     target: ApproveRoundTarget,
     payload: ApproveRoundPayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'approval' satisfies ProposalExecution,
+  },
+  /** A porta dos concorrentes (D-20): a extração só roda nos que o dono marcar. Aprovar não gasta nada e não escreve em lugar nenhum (POL-COMPETITORS-001). */
+  'research.approve_competitors': {
+    target: ApproveCompetitorsTarget,
+    payload: ApproveCompetitorsPayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
     execution: 'approval' satisfies ProposalExecution,
   },

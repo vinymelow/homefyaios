@@ -20,8 +20,11 @@ describe('quem cumpre cada ação', () => {
     }
   });
 
-  it('a rodada de criativos é a única ação cumprida pela aprovação: nenhum executor a pega e nenhum rollback a espera', () => {
-    expect(APPROVAL_ONLY_ACTIONS).toEqual(['creatives.approve_round']);
+  it('só a rodada de criativos e os concorrentes são cumpridos pela aprovação: nenhum executor os pega e nenhum rollback os espera', () => {
+    expect([...APPROVAL_ONLY_ACTIONS].sort()).toEqual([
+      'creatives.approve_round',
+      'research.approve_competitors',
+    ]);
     for (const action of APPROVAL_ONLY_ACTIONS) {
       expect(X1_ACTIONS).not.toContain(action);
       expect(action).not.toBe(ACTION_VIDEO);

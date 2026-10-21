@@ -63,6 +63,7 @@ import {
   firstLoadScriptBytes,
   isSandboxedFrameNoise,
   registerNewDevice,
+  approveCompetitorCards,
 } from './support';
 
 /** Dez decisões só por mensagem (T-410) e mais um cartão de reserva, que a voz decide. */
@@ -162,7 +163,11 @@ async function settled(read: () => Promise<number>, gapMs = 1_500, rounds = 3): 
 async function openCards(): Promise<ApprovalCard[]> {
   const response = await page.request.get('/api/approvals?status=open&limit=100');
   expect(response.status()).toBe(200);
-  return ApprovalPage.parse(await response.json()).items;
+  return approveCompetitorCards(
+    page,
+    ApprovalPage.parse(await response.json()).items,
+    JARVIS_ORIGIN,
+  );
 }
 
 /** Espera o cartão aberto de CADA produto do lote; uma execução bloqueada falha logo, dizendo por quê. */

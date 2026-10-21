@@ -98,8 +98,9 @@ describe('playbook (§7.1)', () => {
     expect([...FUTURE_STEP_KINDS]).toEqual(['wait_event', 'fanout']);
   });
 
-  it('a lista fechada de motores traz o cartão da rodada, a produção e a revisão (ADR-041, ADR-043)', () => {
+  it('a lista fechada de motores traz a porta dos concorrentes, o cartão da rodada, a produção e a revisão (ADR-041, ADR-043, ADR-044)', () => {
     expect([...ENGINE_IDS]).toEqual([
+      'research.approve_competitors',
       'creatives.approve_round',
       'creatives.produce',
       'creatives.review',

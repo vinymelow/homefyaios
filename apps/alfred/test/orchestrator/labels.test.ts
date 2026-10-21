@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { describeOutcome, usd } from '../../src/orchestrator/outcome-text';
 import {
+  decideCompetitors,
   agentJobs,
   createRig,
   finishStep,
@@ -133,8 +134,8 @@ describe('a decisão do A1 ramifica o fluxo', () => {
     const r = await open();
     const { runId } = await startRun(r);
     await finishStep(r, runId, { label: 'TEST' });
-    expect(await lastStep(r, runId)).toMatchObject({ key: 'research', attempt: 1 });
-    expect(await runOf(r, runId)).toMatchObject({ state: 'running', current_step: 'research' });
+    expect(await lastStep(r, runId)).toMatchObject({ key: 'competitors', attempt: 1 });
+    expect(await runOf(r, runId)).toMatchObject({ state: 'running', current_step: 'competitors' });
   });
 
   it.each([
@@ -206,7 +207,7 @@ describe('a decisão do A1 ramifica o fluxo', () => {
     await r.orchestrator.handleEvent(await loadEvent(r.pool, sent.id));
     expect(await lastStep(r, runId)).toMatchObject({ key: 'intel', attempt: 2 });
     await finishStep(r, runId, { label: 'TEST' });
-    expect(await lastStep(r, runId)).toMatchObject({ key: 'research' });
+    expect(await lastStep(r, runId)).toMatchObject({ key: 'competitors' });
   });
 });
 
@@ -215,20 +216,30 @@ describe('o status da copy (A3) ramifica o fluxo', () => {
     const r = await open();
     const ok = await startRun(r);
     await finishStep(r, ok.runId, {}); // A1: TEST
-    await finishStep(r, ok.runId, {}); // A2
+    await finishStep(r, ok.runId, {}); // A2 lista
+    await decideCompetitors(r, ok.runId); // o dono marca os concorrentes (D-20)
+    await finishStep(r, ok.runId, {}); // A2 extrai
     await finishStep(r, ok.runId, { label: 'OK' }); // A3
     expect(await lastStep(r, ok.runId)).toMatchObject({ key: 'page' });
 
     const thin = await startRun(r);
-    await finishStep(r, thin.runId, {});
-    await finishStep(r, thin.runId, {});
+    await finishStep(r, thin.runId, {}); // intel
+    await finishStep(r, thin.runId, {}); // competitors (lista)
+    await decideCompetitors(r, thin.runId); // o dono marca os concorrentes (D-20)
+    await finishStep(r, thin.runId, {}); // research (extrai os marcados)
     await finishStep(r, thin.runId, { label: 'THIN_FACTS' });
     expect(await runOf(r, thin.runId)).toMatchObject({
       state: 'blocked',
       block_reason: 'thin_facts',
     });
-    expect((await stepsOf(r, thin.runId)).map((s) => s.key)).toEqual(['intel', 'research', 'copy']);
-    expect((await stepsOf(r, thin.runId))[2]?.outcome).toMatchObject({
+    expect((await stepsOf(r, thin.runId)).map((s) => s.key)).toEqual([
+      'intel',
+      'competitors',
+      'approve_competitors',
+      'research',
+      'copy',
+    ]);
+    expect((await stepsOf(r, thin.runId))[4]?.outcome).toMatchObject({
       label: 'THIN_FACTS',
       message: 'Fatos que faltam: Dimensões confirmadas.',
     });

@@ -55,9 +55,11 @@ const OPTIONS = { floorSeq: 0, costMicros: 0 };
 const next = (history: StepRecord[], over: Partial<typeof OPTIONS> = {}, playbook = pb): Decision =>
   resolveNext(playbook, history, { ...OPTIONS, ...over });
 
-/** Os quatro passos antes do Auditor, já concluídos. */
+/** Os passos antes do Auditor, já concluídos (a porta dos concorrentes inclusa, D-20). */
 const UP_TO_PAGE: Entry[] = [
   ['intel', 'succeeded'],
+  ['competitors', 'succeeded'],
+  ['approve_competitors', 'succeeded'],
   ['research', 'succeeded'],
   ['copy', 'succeeded'],
   ['page', 'succeeded'],
@@ -98,7 +100,15 @@ describe('começo e espera', () => {
 
 describe('o fluxo padrão', () => {
   it('cada passo concluído leva ao seguinte, na ordem declarada', () => {
-    const order = ['intel', 'research', 'copy', 'page', 'audit'];
+    const order = [
+      'intel',
+      'competitors',
+      'approve_competitors',
+      'research',
+      'copy',
+      'page',
+      'audit',
+    ];
     for (let n = 1; n < order.length; n += 1) {
       const history = timeline(...order.slice(0, n).map((key): Entry => [key, 'succeeded']));
       expect(startOf(next(history)).step.key).toBe(order[n]);
@@ -221,7 +231,7 @@ describe('o Auditor: PASS, REWORK com volta limitada e BLOCK', () => {
       ),
     );
     const history = timeline(...UP_TO_PAGE, ['audit', 'succeeded', { verdict: 'REWORK' }]);
-    expect(startOf(next(history, {}, plain))).toMatchObject({ reworkOf: 'rec-5' });
+    expect(startOf(next(history, {}, plain))).toMatchObject({ reworkOf: 'rec-7' });
     // PASS que vai para um terminal não carrega motivo de bloqueio.
     const passToTerminal = timeline(...UP_TO_PAGE, ['audit', 'succeeded', { verdict: 'PASS' }]);
     expect(finishOf(next(passToTerminal, {}, plain)).reason).toBeNull();
@@ -331,6 +341,8 @@ describe('falhas de agente (§7.4)', () => {
   it('a contagem recomeça depois de um sucesso do mesmo passo e não mistura tipos de falha', () => {
     const history = timeline(
       ['intel', 'succeeded'],
+      ['competitors', 'succeeded'],
+      ['approve_competitors', 'succeeded'],
       ['research', 'succeeded'],
       failed('copy', 'error'),
       failed('copy', 'error'),
@@ -431,11 +443,11 @@ describe('repetir o passo em que parou (ordem do dono)', () => {
   it('cria a tentativa seguinte do mesmo passo, sem espera', () => {
     const history = timeline(
       ['intel', 'succeeded'],
-      ['research', 'failed', { failure: 'budget_exceeded' }],
+      ['competitors', 'failed', { failure: 'budget_exceeded' }],
     );
     const d = startOf(relaunchLast(pb, history, { floorSeq: 2, costMicros: 0 }) as Decision);
     expect(d).toMatchObject({ attempt: 2, delaySeconds: 0, reworkOf: null });
-    expect(d.step.key).toBe('research');
+    expect(d.step.key).toBe('competitors');
   });
 
   it('o teto de custo continua valendo: repetir não compra mais IA do que o fluxo permite', () => {

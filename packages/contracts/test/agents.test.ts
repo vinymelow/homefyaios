@@ -56,6 +56,8 @@ const intel = {
 };
 
 const evidence = {
+  phase: 'extracted',
+  candidates: [],
   queries: ['collapsible colander'],
   competitors: [
     {
@@ -201,6 +203,70 @@ describe('formato estrito (INV-005)', () => {
     expect(
       IntelBrief.safeParse({ ...needs, missing_data: [{ field: 'x', reason: 'y', who: 'nobody' }] })
         .success,
+    ).toBe(false);
+  });
+});
+
+describe('A2 em duas fases (D-20): listar quem anuncia, e só depois extrair os marcados', () => {
+  const candidate = {
+    url: 'https://rival.example/p/colander',
+    name: 'Rival Colander',
+    platform: 'facebook',
+    days_running: 73,
+    ad_format: 'video',
+    offer: 'Buy 2, get 1 free',
+  };
+  const listing = { ...evidence, phase: 'candidates', candidates: [candidate], competitors: [] };
+
+  it('a fase `candidates` leva a lista de quem anuncia; a oferta segue o limite de 15 palavras', () => {
+    expect(EvidencePack.parse(listing).candidates).toHaveLength(1);
+    const long = Array.from({ length: 16 }, (_, i) => `w${i}`).join(' ');
+    expect(
+      EvidencePack.safeParse({ ...listing, candidates: [{ ...candidate, offer: long }] }).success,
+    ).toBe(false);
+    expect(
+      EvidencePack.safeParse({ ...listing, candidates: [{ ...candidate, offer: null }] }).success,
+    ).toBe(true);
+  });
+
+  it('no máximo 8 candidatos, a fase é obrigatória e só `candidates`/`extracted` valem', () => {
+    const nine = Array.from({ length: 9 }, () => candidate);
+    expect(EvidencePack.safeParse({ ...listing, candidates: nine }).success).toBe(false);
+    const { phase: _omit, ...noPhase } = listing;
+    expect(EvidencePack.safeParse(noPhase).success).toBe(false);
+    expect(EvidencePack.safeParse({ ...listing, phase: 'tudo' }).success).toBe(false);
+  });
+
+  it('o job do A2 leva os concorrentes marcados só na extração (1 a 8 endereços; campo extra é recusado)', () => {
+    const base = {
+      runId: '0197a5c0-0000-7000-8000-0000000000a1',
+      stepId: '0197a5c0-0000-7000-8000-0000000000a2',
+      stepKey: 'research',
+      attempt: 1,
+      agent: 'A2',
+      productId: '0197a5c0-0000-7000-8000-0000000000a3',
+      correlationId: '0197a5c0-0000-7000-8000-0000000000a4',
+      intake: {
+        sourceUrl: 'https://supplier.example/item/1',
+        supplier: 'cj',
+        market: 'US',
+        notes: '',
+        unitCostCents: 610,
+        sourceMode: 'owner_submission',
+        discovery: null,
+      },
+      inputs: [],
+      retryNote: null,
+      reworkOfTask: null,
+    };
+    expect(AgentJob.parse(base).competitorSelection).toBeNull();
+    expect(
+      AgentJob.parse({ ...base, competitorSelection: { urls: [candidate.url] } })
+        .competitorSelection,
+    ).toEqual({ urls: [candidate.url] });
+    expect(AgentJob.safeParse({ ...base, competitorSelection: { urls: [] } }).success).toBe(false);
+    expect(
+      AgentJob.safeParse({ ...base, competitorSelection: { urls: [candidate.url], x: 1 } }).success,
     ).toBe(false);
   });
 });
@@ -434,7 +500,7 @@ describe('AgentJob: o que o orquestrador entrega ao runtime de agentes', () => {
 
   it('aceita o job completo e o intake é o payload de product.submitted', () => {
     // sem rodada de criativos o job fica com `creativeRound: null` (os fluxos de venda não a têm)
-    expect(AgentJob.parse(job)).toEqual({ ...job, creativeRound: null });
+    expect(AgentJob.parse(job)).toEqual({ ...job, creativeRound: null, competitorSelection: null });
   });
 
   it('é estrito: campo extra (ex.: uma credencial) e campo faltando são recusados', () => {

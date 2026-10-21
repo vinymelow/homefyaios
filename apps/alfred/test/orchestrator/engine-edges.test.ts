@@ -63,7 +63,7 @@ describe('estado corrompido: avisa e para, não anda às cegas', () => {
     );
     await expect(r.orchestrator.advance(broken.runId)).rejects.toThrow(InvariantError);
     expect(await r.orchestrator.sweep()).toEqual({ advanced: 1, failed: 1 });
-    expect((await stepsOf(r, good.runId)).map((s) => s.key)).toEqual(['intel', 'research']); // a boa andou
+    expect((await stepsOf(r, good.runId)).map((s) => s.key)).toEqual(['intel', 'competitors']); // a boa andou
     expect(
       r.log.entries.some((e) => e.msg === 'a varredura não conseguiu avançar a execução'),
     ).toBe(true);
@@ -119,9 +119,10 @@ describe('tarefas e propostas com defeito', () => {
     const denied = await startRun(r);
     await runUntil(r, denied.runId, 'publish');
     const proposalId = (
-      await r.admin.query<{ id: string }>('SELECT id FROM proposals WHERE run_id = $1', [
-        denied.runId,
-      ])
+      await r.admin.query<{ id: string }>(
+        "SELECT id FROM proposals WHERE run_id = $1 AND action_type = 'shopify.publish_page'",
+        [denied.runId],
+      )
     ).rows[0]?.id;
     await r.api.query(`UPDATE proposals SET status = 'denied' WHERE id = $1`, [proposalId]);
     await r.orchestrator.advance(denied.runId);
@@ -155,7 +156,10 @@ describe('tarefas e propostas com defeito', () => {
     expect(
       String((await eventsOf(r, 'product.stage.changed', productId)).at(-1)?.payload.reason),
     ).toContain('Não há página (HTML) para publicar');
-    expect((await r.admin.query('SELECT 1 FROM proposals')).rowCount).toBe(0);
+    expect(
+      (await r.admin.query("SELECT 1 FROM proposals WHERE action_type = 'shopify.publish_page'"))
+        .rowCount,
+    ).toBe(0);
   });
 
   it('ação de proposta sem contrato (um playbook montado à mão, que o carregador recusaria) para a execução', async () => {

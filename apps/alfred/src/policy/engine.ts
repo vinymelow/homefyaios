@@ -13,7 +13,7 @@
  * Nenhum processo com LLM decide, avalia ou aprova (INV-001, ADR-033).
  */
 import type { EventPayload } from '@homefy/contracts';
-import { APPROVAL_ONLY_ACTIONS } from '@homefy/contracts/proposals';
+import { APPROVAL_ONLY_ACTIONS, ApproveCompetitorsPayload } from '@homefy/contracts/proposals';
 import {
   ConflictError,
   DEFAULT_OPERATOR_TZ,
@@ -21,6 +21,7 @@ import {
   InvariantError,
   NotFoundError,
   uuidv7,
+  ValidationError,
 } from '@homefy/core';
 import { withTransaction, type Pool, type PoolClient, type Queryable } from '@homefy/db';
 import {
@@ -86,6 +87,8 @@ export type DecideInput = {
   via: 'jarvis' | 'whatsapp' | 'voice';
   /** A confirmação forte (passkey recente) está em vigor. */
   strong: boolean;
+  /** Só no cartão dos concorrentes (D-20), ao aprovar: os números marcados (1, 2, …). Omitido = todos os listados. */
+  selection?: readonly number[] | undefined;
 };
 
 export interface DecideResult {
@@ -333,6 +336,9 @@ export class PolicyEngine {
       );
     }
 
+    // A escolha só existe ao APROVAR o cartão dos concorrentes, e só entre os números que o cartão mostrou (D-20).
+    const selection = this.#selectionOf(proposal, input);
+
     const correlationId = await correlationOf(tx, proposal);
     const decided = (decision: 'approve' | 'reject' | 'defer'): Promise<unknown> =>
       emit(tx, {
@@ -426,8 +432,13 @@ export class PolicyEngine {
     );
     const judgement = judgeApproval(before, fresh);
     await tx.query(
-      `UPDATE approvals SET decision = 'approve', decided_at = now(), decided_via = $2, note = $3 WHERE id = $1`,
-      [row.approval_id, input.via, input.note || null],
+      `UPDATE approvals SET decision = 'approve', decided_at = now(), decided_via = $2, note = $3, selection = $4::jsonb WHERE id = $1`,
+      [
+        row.approval_id,
+        input.via,
+        input.note || null,
+        selection ? JSON.stringify(selection) : null,
+      ],
     );
     await decided('approve');
 
@@ -478,6 +489,30 @@ export class PolicyEngine {
       reason: judgement.reason,
       ruleIds: judgement.ruleIds,
     };
+  }
+
+  /**
+   * A escolha do dono no cartão dos concorrentes: números distintos, de 1 até a quantidade de concorrentes que o cartão listou. Em
+   * qualquer outro cartão, ou ao rejeitar/adiar, uma escolha é recusada (não existe o que escolher). `null` = todos os listados.
+   */
+  #selectionOf(proposal: StoredProposal, input: DecideInput): number[] | null {
+    if (input.selection === undefined) return null;
+    if (proposal.actionType !== 'research.approve_competitors' || input.decision !== 'approve') {
+      throw new ValidationError(
+        'approval.selection_not_allowed',
+        'Só dá para escolher ao aprovar o cartão dos concorrentes.',
+      );
+    }
+    const payload = ApproveCompetitorsPayload.safeParse(proposal.payload);
+    const listed = payload.success ? payload.data.urls.length : 0;
+    const unique = [...new Set(input.selection)].sort((a, b) => a - b);
+    if (unique.length === 0 || unique.some((n) => n < 1 || n > listed)) {
+      throw new ValidationError(
+        'approval.selection_invalid',
+        `Escolha números de 1 a ${listed}, os do cartão.`,
+      );
+    }
+    return unique;
   }
 
   // --- 3. O prazo passou ---------------------------------------------------------------------------------------------

@@ -3,6 +3,8 @@ import { gzipSync } from 'node:zlib';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type BrowserContext, type Page } from '@playwright/test';
 import type { CDPSession } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import type { ApprovalCard } from '@homefy/contracts';
 
 export interface VirtualAuthenticator {
   credentials(): Promise<{ signCount: number; isResidentCredential: boolean }[]>;
@@ -166,4 +168,25 @@ export async function registerNewDevice(
   await page.getByTestId('register-passkey').click();
   await expect(page.getByTestId('status-strip')).toBeVisible();
   return authenticator;
+}
+
+const COMPETITORS_ACTION = 'research.approve_competitors';
+
+/**
+ * A porta dos concorrentes (D-20, ADR-044 §5): nos fluxos que só querem chegar à página, o "dono" aprova a lista inteira pela mesma rota do
+ * Jarvis. Recebe os cartões abertos, responde os dos concorrentes (um 409 é um cartão que outra leitura já respondeu) e devolve os demais.
+ */
+export async function approveCompetitorCards(
+  page: Page,
+  items: readonly ApprovalCard[],
+  jarvisOrigin: string,
+): Promise<ApprovalCard[]> {
+  for (const card of items.filter((c) => c.actionType === COMPETITORS_ACTION)) {
+    const response = await page.request.post(`/api/approvals/${card.shortCode}/decision`, {
+      headers: { origin: jarvisOrigin, 'x-jarvis': '1', 'idempotency-key': randomUUID() },
+      data: { decision: 'approve', note: '' },
+    });
+    expect([200, 409], await response.text()).toContain(response.status());
+  }
+  return items.filter((c) => c.actionType !== COMPETITORS_ACTION);
 }

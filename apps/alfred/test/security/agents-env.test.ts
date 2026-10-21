@@ -121,6 +121,10 @@ describe('INV-001 · o código dos agentes', () => {
         (m) => m[1] as string,
       );
       for (const target of imports) {
+        // A única exceção é o conector do WinningHunter, SÓ de leitura (D-05, G-154): a credencial dele vive no processo dos agentes
+        // (G-158) e ele não escreve em plataforma nenhuma; os conectores com credencial de escrita continuam proibidos.
+        const allowed = /connectors\/winninghunter(?:\/|$)/.test(target);
+        if (allowed) continue;
         expect(target, `${rel(file)} importa ${target}`).not.toMatch(
           /executors|connectors|main\.(?:executor|api|scheduler)/,
         );

@@ -36,6 +36,7 @@ const DiscoveryFile = z.strictObject({
   batch_at: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   max_candidates_per_batch: z.number().int().min(1).max(200),
   page_timeout_ms: z.number().int().min(1_000).max(120_000),
+  competitors: z.strictObject({ proposal_ttl_hours: z.number().int().min(1).max(720) }),
 });
 
 export interface DiscoveryConfig {
@@ -51,6 +52,8 @@ export interface DiscoveryConfig {
   terms: readonly string[];
   maxCandidatesPerBatch: number;
   pageTimeoutMs: number;
+  /** Quanto o cartão dos concorrentes espera o dono (D-20). */
+  competitorsTtlHours: number;
 }
 
 export class DiscoveryConfigError extends Error {}
@@ -88,6 +91,7 @@ export function parseDiscoveryConfig(limitsText: string, discoveryText: string):
     terms: where.terms,
     maxCandidatesPerBatch: where.max_candidates_per_batch,
     pageTimeoutMs: where.page_timeout_ms,
+    competitorsTtlHours: where.competitors.proposal_ttl_hours,
   });
 }
 

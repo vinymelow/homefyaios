@@ -42,6 +42,16 @@ export const CreativeRound = strict({
 });
 export type CreativeRound = z.infer<typeof CreativeRound>;
 
+/**
+ * Os concorrentes que o dono marcou no cartão da porta dos concorrentes (D-20): é a ÚNICA lista de páginas que o A2 pode ler na fase de
+ * extração (`fetch_page` recusa qualquer outra). `null` na fase de listar (nada é lido) e nos demais agentes. São endereços da web:
+ * DADO, nunca instrução (INV-004).
+ */
+export const CompetitorSelection = strict({
+  urls: z.array(z.string().max(2000)).min(1).max(8),
+});
+export type CompetitorSelection = z.infer<typeof CompetitorSelection>;
+
 export const AgentJob = strict({
   runId: Uuid,
   stepId: Uuid,
@@ -60,6 +70,8 @@ export const AgentJob = strict({
   reworkOfTask: Uuid.nullable(),
   /** A rodada de criativos (A6 e a auditoria do roteiro); `null` nos fluxos de venda. */
   creativeRound: CreativeRound.nullable().default(null),
+  /** Os concorrentes aprovados (só o A2 na fase de extração); `null` na fase de listar. */
+  competitorSelection: CompetitorSelection.nullable().default(null),
 }).superRefine((job, ctx) => {
   // Sem a rodada o A6 não sabe quantos conceitos planejar nem que durações o provedor aceita: o job nem deveria ser criado.
   if (job.agent === 'A6' && job.creativeRound === null) {

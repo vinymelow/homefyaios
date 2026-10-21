@@ -51,6 +51,9 @@ export const FACT_CATALOG = {
   'creative.ai_disclosure_ok': 'boolean',
   /** O provedor existe, tem licença de uso comercial (`commercial_use_ok`) e a duração cabe no limite dele (M5, G-112). */
   'creative.provider_ok': 'boolean',
+  // Pesquisa (M5a)
+  /** A lista de concorrentes que o dono vai ver existe, é deste produto e tem concorrentes (POL-COMPETITORS-001, D-20). */
+  'research.candidates_ready': 'boolean',
 } as const satisfies Record<string, FactType>;
 
 export type FactPath = keyof typeof FACT_CATALOG;

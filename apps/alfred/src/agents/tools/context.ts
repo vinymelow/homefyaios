@@ -2,7 +2,14 @@ import type { ArtifactRef, Intake } from '@homefy/contracts/agents';
 import type { Queryable } from '@homefy/db';
 import type { Logger } from '../../lib/logger';
 import type { AgentId } from '../definitions';
+import type { WinningHunterReader } from '../../connectors/winninghunter';
 import type { PageFetcher } from '../web/fetch';
+
+/**
+ * As duas fases do A2 (D-20, ADR-044 §5): `list` lista quem anuncia e NÃO lê nenhuma página de concorrente; `extract` lê só as páginas que o
+ * dono marcou no cartão. É imposto aqui, no código: `fetch_page` recusa o que não estiver liberado, qualquer que seja o pedido do modelo.
+ */
+export type ResearchMode = { mode: 'list' } | { mode: 'extract'; approvedUrls: readonly string[] };
 
 /** Um ator Apify liberado em `knowledge/ops/apify-actors.yaml`. A execução real é do conector (portão do dono). */
 export interface ApifyRunner {
@@ -34,6 +41,10 @@ export interface ToolContext {
   creativeId?: string | null;
   fetcher: PageFetcher;
   apify: ApifyRunner | null;
+  /** O WinningHunter, só de leitura (`search`/`check_credits`, D-05). `null`/ausente = conta não conectada (P-05). */
+  winningHunter?: WinningHunterReader | null;
+  /** A fase do A2. Ausente nos demais agentes (o A1 lê a página do fornecedor sem essa trava). */
+  research?: ResearchMode;
   /** Páginas externas que a tarefa pode ler (limite por agente, configuração). */
   maxFetches: number;
   now(): Date;

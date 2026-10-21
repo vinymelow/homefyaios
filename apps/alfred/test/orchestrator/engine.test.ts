@@ -14,6 +14,7 @@ import {
   INTAKE,
   agentJobs,
   creativeKit,
+  decideCompetitors,
   createRig,
   eventsOf,
   finishStep,
@@ -141,12 +142,21 @@ describe('o fluxo feliz até a proposta (A1 a A5, política e dono)', () => {
     const { productId, runId } = await startRun(rig);
     const expected = [
       ['intel', 'INTELLIGENCE', []],
-      ['research', 'RESEARCH', ['intel_brief']],
+      ['competitors', 'RESEARCH', ['intel_brief']],
+      ['research', 'RESEARCH', ['evidence_pack', 'intel_brief']],
       ['copy', 'COPY', ['evidence_pack', 'intel_brief']],
       ['page', 'PAGE_BUILD', ['copy']],
       ['audit', 'AUDIT', ['html', 'intel_brief']],
     ] as const;
     for (const [key, stage, inputKinds] of expected) {
+      // A porta dos concorrentes (D-20): depois de listar, o dono marca quais seguir e só então o A2 extrai.
+      if (key === 'research') {
+        expect(await lastStep(rig, runId)).toMatchObject({
+          key: 'approve_competitors',
+          status: 'waiting',
+        });
+        await decideCompetitors(rig, runId);
+      }
       const step = await lastStep(rig, runId);
       expect(step).toMatchObject({ key, status: 'queued' });
       expect(await stageOf(rig, productId)).toBe(stage);
@@ -158,6 +168,8 @@ describe('o fluxo feliz até a proposta (A1 a A5, política e dono)', () => {
     const steps = await stepsOf(rig, runId);
     expect(steps.map((s) => [s.key, s.status])).toEqual([
       ['intel', 'succeeded'],
+      ['competitors', 'succeeded'],
+      ['approve_competitors', 'succeeded'],
       ['research', 'succeeded'],
       ['copy', 'succeeded'],
       ['page', 'succeeded'],
@@ -165,8 +177,9 @@ describe('o fluxo feliz até a proposta (A1 a A5, política e dono)', () => {
       ['publish', 'waiting'],
     ]);
     // A saída de cada passo é o artefato do agente (o A5 não gera artefato: a saída dele é o veredicto).
-    expect(steps.slice(0, 4).every((s) => s.output_artifact !== null)).toBe(true);
-    expect(steps[4]).toMatchObject({ output_artifact: null, outcome: { verdict: 'PASS' } });
+    expect([0, 1, 3, 4, 5].every((i) => steps[i]?.output_artifact !== null)).toBe(true);
+    expect(steps[2]).toMatchObject({ output_artifact: null }); // a porta dos concorrentes não gera artefato
+    expect(steps[6]).toMatchObject({ output_artifact: null, outcome: { verdict: 'PASS' } });
   });
 
   it('o PASS cria a proposta de publicar como `system`, com o evento no Ledger, e a execução espera (sem consumir worker)', async () => {
@@ -180,7 +193,7 @@ describe('o fluxo feliz até a proposta (A1 a A5, política e dono)', () => {
     const { rows } = await rig.admin.query(
       `SELECT id, run_id, agent_task_id, proposed_by, action_type, target, payload, rationale, risk,
               money_at_risk_cents, status, expires_at > now() + interval '23 hours' AS ttl_ok
-         FROM proposals`,
+         FROM proposals WHERE action_type = 'shopify.publish_page'`,
     );
     expect(rows).toHaveLength(1);
     const proposal = rows[0];
@@ -230,8 +243,11 @@ describe('o fluxo feliz até a proposta (A1 a A5, política e dono)', () => {
   it('enquanto a política e o dono não decidem, nada anda; aprovada, a proposta espera o executor (M3) e NADA é publicado', async () => {
     const { productId, runId } = await startRun(rig);
     await runUntil(rig, runId, 'publish');
-    const proposalId = (await rig.admin.query<{ id: string }>('SELECT id FROM proposals')).rows[0]
-      ?.id as string;
+    const proposalId = (
+      await rig.admin.query<{ id: string }>(
+        "SELECT id FROM proposals WHERE action_type = 'shopify.publish_page'",
+      )
+    ).rows[0]?.id as string;
     const before = await count('SELECT count(*) AS n FROM events');
 
     for (const status of ['awaiting_approval', 'approved']) {
@@ -252,8 +268,11 @@ describe('o fluxo feliz até a proposta (A1 a A5, política e dono)', () => {
   it('quando o executor concluir a proposta (M3), a execução termina e o produto vai para PUBLISHED', async () => {
     const { productId, runId } = await startRun(rig);
     await runUntil(rig, runId, 'publish');
-    const proposalId = (await rig.admin.query<{ id: string }>('SELECT id FROM proposals')).rows[0]
-      ?.id as string;
+    const proposalId = (
+      await rig.admin.query<{ id: string }>(
+        "SELECT id FROM proposals WHERE action_type = 'shopify.publish_page'",
+      )
+    ).rows[0]?.id as string;
     // O executor ainda não existe no M2: o banco de teste faz o papel dele, passando só por transições válidas.
     for (const status of ['awaiting_approval', 'approved', 'executing', 'executed']) {
       await rig.admin.query(`UPDATE proposals SET status = $2::proposal_status WHERE id = $1`, [
@@ -284,7 +303,7 @@ describe('dois workers não criam passo duplicado (§7.3, T-202)', () => {
     expect(started).toHaveLength(1);
     expect(results.filter((r) => r.outcome === 'waiting')).toHaveLength(7);
     const steps = await stepsOf(rig, runId);
-    expect(steps.map((s) => s.key)).toEqual(['intel', 'research']);
+    expect(steps.map((s) => s.key)).toEqual(['intel', 'competitors']);
     expect(await agentJobs(rig)).toHaveLength(2);
   });
 
@@ -304,7 +323,7 @@ describe('dois workers não criam passo duplicado (§7.3, T-202)', () => {
       second.advance(runId),
     ]);
     expect(results.filter((r) => r.outcome === 'started')).toHaveLength(1);
-    expect((await stepsOf(rig, runId)).map((s) => s.key)).toEqual(['intel', 'research']);
+    expect((await stepsOf(rig, runId)).map((s) => s.key)).toEqual(['intel', 'competitors']);
   });
 
   it('o banco recusa o passo duplicado mesmo que o código erre (UNIQUE run, passo, tentativa)', async () => {
@@ -383,13 +402,13 @@ describe('saída inválida, orçamento e teto de custo', () => {
     expect(reason).toContain('estourou o orçamento');
   });
 
-  it('teto de custo do fluxo (US$ 3,00): chegando nele, o próximo passo não nasce e a execução vai para BLOCKED', async () => {
+  it('teto de custo do fluxo (US$ 3,50): chegando nele, o próximo passo não nasce e a execução vai para BLOCKED', async () => {
     const { runId } = await startRun(rig);
-    await finishStep(rig, runId, { cost: 2_999_999 }); // um micro-dólar abaixo do teto: o fluxo continua
-    expect((await lastStep(rig, runId)).key).toBe('research');
+    await finishStep(rig, runId, { cost: 3_499_999 }); // um micro-dólar abaixo do teto: o fluxo continua
+    expect((await lastStep(rig, runId)).key).toBe('competitors');
     await finishStep(rig, runId, { cost: 1 }); // agora o gasto é exatamente o teto
     expect(await runOf(rig, runId)).toMatchObject({ state: 'blocked', block_reason: 'cost_cap' });
-    expect((await stepsOf(rig, runId)).map((s) => s.key)).toEqual(['intel', 'research']);
+    expect((await stepsOf(rig, runId)).map((s) => s.key)).toEqual(['intel', 'competitors']);
   });
 
   it('tarefa ainda rodando: o passo passa a `running` e a execução espera', async () => {
@@ -501,7 +520,9 @@ describe('o Auditor: REWORK volta ao redator no máximo 2 vezes; BLOCK para (§7
     });
     expect(await stageOf(rig, productId)).toBe('BLOCKED');
     expect(await count(`SELECT count(*) AS n FROM artifacts WHERE status = 'rejected'`)).toBe(2);
-    expect(await count('SELECT count(*) AS n FROM proposals')).toBe(0); // nada chegou à política
+    expect(
+      await count("SELECT count(*) AS n FROM proposals WHERE action_type = 'shopify.publish_page'"),
+    ).toBe(0); // nada chegou à política
   });
 
   it('Auditor que termina sem veredicto não deixa a execução andar (padrão seguro)', async () => {
@@ -529,8 +550,11 @@ describe('a proposta que não vira publicação: negada, rejeitada ou expirada �
   }> => {
     const run = await startRun(rig);
     await runUntil(rig, run.runId, 'publish');
-    const proposalId = (await rig.admin.query<{ id: string }>('SELECT id FROM proposals')).rows[0]
-      ?.id as string;
+    const proposalId = (
+      await rig.admin.query<{ id: string }>(
+        "SELECT id FROM proposals WHERE action_type = 'shopify.publish_page'",
+      )
+    ).rows[0]?.id as string;
     return { ...run, proposalId };
   };
 
@@ -627,7 +651,7 @@ describe('os eventos que acordam o orquestrador (handleEvent)', () => {
     });
     const { loadEvent } = await import('../../src/ledger/event-job');
     await rig.orchestrator.handleEvent(await loadEvent(rig.pool, sent.id));
-    expect((await lastStep(rig, runId)).key).toBe('research');
+    expect((await lastStep(rig, runId)).key).toBe('competitors');
 
     // Uma tarefa que não pertence a nenhuma execução não faz nada.
     const orphan = '0197a5c0-0000-7000-8000-0000000000aa';
@@ -654,8 +678,11 @@ describe('os eventos que acordam o orquestrador (handleEvent)', () => {
     await runUntil(rig, runId, 'publish');
     const { emit } = await import('../../src/ledger/emit');
     const { loadEvent } = await import('../../src/ledger/event-job');
-    const proposalId = (await rig.admin.query<{ id: string }>('SELECT id FROM proposals')).rows[0]
-      ?.id as string;
+    const proposalId = (
+      await rig.admin.query<{ id: string }>(
+        "SELECT id FROM proposals WHERE action_type = 'shopify.publish_page'",
+      )
+    ).rows[0]?.id as string;
 
     await rig.api.query(`UPDATE proposals SET status = 'awaiting_approval' WHERE id = $1`, [
       proposalId,
@@ -823,9 +850,10 @@ describe('o dono manda cancelar ou repetir (run.control_requested, §11.2)', () 
     const proposed = await startRun(rig);
     await runUntil(rig, proposed.runId, 'publish');
     const first = (
-      await rig.admin.query<{ id: string }>('SELECT id FROM proposals WHERE run_id = $1', [
-        proposed.runId,
-      ])
+      await rig.admin.query<{ id: string }>(
+        "SELECT id FROM proposals WHERE run_id = $1 AND action_type = 'shopify.publish_page'",
+        [proposed.runId],
+      )
     ).rows[0]?.id as string;
     await rig.api.query(`UPDATE proposals SET status = 'awaiting_approval' WHERE id = $1`, [first]);
     await rig.api.query(`UPDATE proposals SET status = 'rejected' WHERE id = $1`, [first]);
@@ -834,7 +862,10 @@ describe('o dono manda cancelar ou repetir (run.control_requested, §11.2)', () 
       applied: true,
     });
     expect(
-      await count('SELECT count(*) AS n FROM proposals WHERE run_id = $1', [proposed.runId]),
+      await count(
+        "SELECT count(*) AS n FROM proposals WHERE run_id = $1 AND action_type = 'shopify.publish_page'",
+        [proposed.runId],
+      ),
     ).toBe(2);
     expect((await runOf(rig, proposed.runId)).state).toBe('waiting');
   });
@@ -856,7 +887,7 @@ describe('o dono manda cancelar ou repetir (run.control_requested, §11.2)', () 
     });
     expect((await runOf(rig, runId)).state).toBe('running');
 
-    await finishStep(rig, runId, { cost: 3_000_000 });
+    await finishStep(rig, runId, { cost: 3_500_000 });
     expect((await runOf(rig, runId)).block_reason).toBe('cost_cap');
     expect(await control(productId, runId, 'retry')).toEqual({
       applied: false,
@@ -893,12 +924,12 @@ describe('o kill switch e o SLA', () => {
     await raiseKillswitch(rig.pool, { level: 2, reason: 'teste', actor: 'system' });
     expect(await rig.orchestrator.advance(runId)).toMatchObject({
       outcome: 'started',
-      stepKey: 'research',
+      stepKey: 'competitors',
     });
     await runAgent(rig, runId);
     await raiseKillswitch(rig.pool, { level: 3, reason: 'teste', actor: 'system' });
     expect(await rig.orchestrator.advance(runId)).toEqual({ outcome: 'frozen' });
-    expect((await stepsOf(rig, runId)).map((s) => s.key)).toEqual(['intel', 'research']);
+    expect((await stepsOf(rig, runId)).map((s) => s.key)).toEqual(['intel', 'competitors']);
   });
 
   it('execução desconhecida', async () => {
@@ -956,7 +987,7 @@ describe('a varredura reencontra o que um evento perdido deixou parado', () => {
     await runAgent(rig, runId); // o agente terminou; o evento nunca chegou ao orquestrador
     expect((await stepsOf(rig, runId)).length).toBe(1);
     expect(await rig.orchestrator.sweep()).toEqual({ advanced: 1, failed: 0 });
-    expect((await stepsOf(rig, runId)).map((s) => s.key)).toEqual(['intel', 'research']);
+    expect((await stepsOf(rig, runId)).map((s) => s.key)).toEqual(['intel', 'competitors']);
     // Varrer de novo não cria nada.
     await rig.orchestrator.sweep();
     expect((await stepsOf(rig, runId)).length).toBe(2);
@@ -983,16 +1014,21 @@ describe('a varredura reencontra o que um evento perdido deixou parado', () => {
     await rig.admin.query(`ALTER TABLE workflow_runs ENABLE TRIGGER workflow_runs_guard`);
     const result = await rig.orchestrator.sweep();
     expect(result.advanced + result.failed).toBe(2);
-    expect((await stepsOf(rig, good.runId)).map((s) => s.key)).toEqual(['intel', 'research']);
+    expect((await stepsOf(rig, good.runId)).map((s) => s.key)).toEqual(['intel', 'competitors']);
   });
 });
 
 describe('mudar o playbook nunca altera uma execução em andamento (G-25)', () => {
   it('a execução segue com a versão (hash) com que nasceu, lida do banco, mesmo que o arquivo vigente seja outro', async () => {
-    const { runId } = await startRun(rig); // nasce com a v1 (teto de US$ 3,00)
+    const { runId } = await startRun(rig); // nasce com a v1 (teto de US$ 3,50)
     // O arquivo "muda" para um teto de US$ 0,01 e o orquestrador sobe de novo com ele.
-    const v2 = playbookVariant((t) => t.replace('max_cost_usd: 3.00', 'max_cost_usd: 0.01'));
-    const restarted = new Orchestrator({ pool: rig.pool, jobs: rig.queue, playbooks: v2 });
+    const v2 = playbookVariant((t) => t.replace('max_cost_usd: 3.50', 'max_cost_usd: 0.01'));
+    const restarted = new Orchestrator({
+      pool: rig.pool,
+      jobs: rig.queue,
+      playbooks: v2,
+      ...creativeKit(),
+    });
     await restarted.register();
     // a v1 do fluxo da página, a v1 do fluxo de criativos (o rig registra os dois) e a v2 da página
     expect(await count('SELECT count(*) AS n FROM playbook_versions')).toBe(3);
@@ -1005,7 +1041,7 @@ describe('mudar o playbook nunca altera uma execução em andamento (G-25)', () 
     await runAgent(rig, runId, { cost: 500_000 }); // com a v2 isto estouraria o teto; com a v1 (a da execução) não
     expect(await restarted.advance(runId)).toMatchObject({
       outcome: 'started',
-      stepKey: 'research',
+      stepKey: 'competitors',
     });
 
     // Uma execução NOVA já nasce com a v2 e para no teto dela.

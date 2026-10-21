@@ -137,9 +137,15 @@ describe('a rodada de dez produtos', () => {
     const proposals = await rows<{ status: string; action_type: string }>(
       `SELECT status, action_type FROM proposals`,
     );
-    expect(proposals).toHaveLength(8); // uma por página pronta
-    expect(proposals.every((p) => p.action_type === 'shopify.publish_page')).toBe(true);
-    expect(proposals.every((p) => p.status === 'pending_policy')).toBe(true);
+    // A porta dos concorrentes (D-20) abre um cartão por produto e a bancada o aprova; as de publicar são uma por página pronta.
+    const publish = proposals.filter((p) => p.action_type === 'shopify.publish_page');
+    expect(publish).toHaveLength(8);
+    expect(publish.every((p) => p.status === 'pending_policy')).toBe(true);
+    expect(
+      proposals
+        .filter((p) => p.action_type === 'research.approve_competitors')
+        .every((p) => p.status === 'approved'),
+    ).toBe(true);
     const [acted] = await rows<{ n: string }>(
       `SELECT count(*)::text AS n FROM events WHERE type LIKE 'action.%' OR type = 'page.published'`,
     );

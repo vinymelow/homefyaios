@@ -45,13 +45,15 @@ describe('o caminho feliz: do envio à página auditada', () => {
     const steps = await stepsOf(rig, runId);
     expect(steps.map((s) => `${s.key}#${s.attempt}:${s.status}`)).toEqual([
       'intel#1:succeeded',
+      'competitors#1:succeeded',
+      'approve_competitors#1:succeeded',
       'research#1:succeeded',
       'copy#1:succeeded',
       'page#1:succeeded',
       'audit#1:succeeded',
       'publish#1:waiting',
     ]);
-    expect(steps[4]?.outcome).toMatchObject({ verdict: 'PASS', label: 'PASS' });
+    expect(steps[6]?.outcome).toMatchObject({ verdict: 'PASS', label: 'PASS' });
     expect(await runOf(rig, runId)).toMatchObject({ state: 'waiting', current_step: 'publish' });
     expect(await stageOf(rig, productId)).toBe('STAGED');
   });
@@ -118,7 +120,10 @@ describe('o caminho feliz: do envio à página auditada', () => {
   });
 
   it('A2: o Evidence Pack lê só pela ferramenta, relata a lacuna dos anúncios e ignora a injeção', async () => {
-    const [pack] = (await artifactsOf(productId)).filter((a) => a.kind === 'evidence_pack');
+    // O A2 roda duas vezes (D-20): a versão 1 lista quem anuncia; a 2 extrai só os concorrentes que o dono marcou.
+    const [pack] = (await artifactsOf(productId))
+      .filter((a) => a.kind === 'evidence_pack')
+      .sort((a, b) => b.version - a.version);
     const content = pack?.content as {
       competitors: { url: string; price_cents: number | null }[];
       ads: unknown[];
@@ -213,7 +218,7 @@ describe('o caminho feliz: do envio à página auditada', () => {
         WHERE product_id = $1 ORDER BY created_at`,
       [productId],
     );
-    expect(tasks.map((t) => t.agent)).toEqual(['A1', 'A2', 'A3', 'A4', 'A5']);
+    expect(tasks.map((t) => t.agent)).toEqual(['A1', 'A2', 'A2', 'A3', 'A4', 'A5']);
     expect(tasks.every((t) => Number.isInteger(t.cost) && t.cost > 0)).toBe(true);
     const ledger = await rows<{
       ref_id: string;
@@ -223,13 +228,13 @@ describe('o caminho feliz: do envio à página auditada', () => {
     }>(`SELECT ref_id, cost_usd_micros, provider, kind FROM cost_ledger WHERE product_id = $1`, [
       productId,
     ]);
-    expect(ledger).toHaveLength(5);
+    expect(ledger).toHaveLength(6);
     expect(ledger.every((l) => l.provider === 'anthropic' && l.kind === 'llm')).toBe(true);
     for (const t of tasks) {
       expect(ledger.find((l) => l.ref_id === t.id)?.cost_usd_micros).toBe(t.cost);
     }
     const total = tasks.reduce((sum, t) => sum + t.cost, 0);
-    expect(total).toBeLessThan(3_000_000);
+    expect(total).toBeLessThan(3_500_000);
     // O prompt gravado é o montado (SHA-256), o mesmo do lock.
     const prompts = assembleAll();
     for (const t of tasks) expect(t.prompt_version).toBe(prompts.get(t.agent as 'A1')?.hash);
@@ -244,9 +249,9 @@ describe('o caminho feliz: do envio à página auditada', () => {
       [correlation_id],
     );
     const count = (type: string) => events.filter((e) => e.type === type).length;
-    expect(count('agent.task.started')).toBe(5);
-    expect(count('agent.task.finished')).toBe(5);
-    expect(count('artifact.created')).toBe(4);
+    expect(count('agent.task.started')).toBe(6);
+    expect(count('agent.task.finished')).toBe(6);
+    expect(count('artifact.created')).toBe(5);
     expect(count('audit.verdict')).toBe(1);
     expect(events.every((e) => e.actor.startsWith('agent:A'))).toBe(true);
   });
@@ -260,6 +265,8 @@ describe('o Auditor manda refazer (REWORK) e o redator conserta', () => {
     const steps = await stepsOf(rig, runId);
     expect(steps.map((s) => `${s.key}#${s.attempt}:${s.outcome?.label ?? s.status}`)).toEqual([
       'intel#1:TEST',
+      'competitors#1:succeeded',
+      'approve_competitors#1:succeeded',
       'research#1:succeeded',
       'copy#1:OK',
       'page#1:succeeded',
@@ -494,7 +501,13 @@ describe('o analista para o fluxo antes de gastar mais', () => {
     const { runId, productId } = await submitRack('fake:thin');
     await drive(runId);
     expect(await runOf(rig, runId)).toMatchObject({ state: 'blocked', block_reason: 'thin_facts' });
-    expect((await stepsOf(rig, runId)).map((s) => s.key)).toEqual(['intel', 'research', 'copy']);
+    expect((await stepsOf(rig, runId)).map((s) => s.key)).toEqual([
+      'intel',
+      'competitors',
+      'approve_competitors',
+      'research',
+      'copy',
+    ]);
     const copy = CopyDoc.parse(
       (await artifactsOf(productId)).find((a) => a.kind === 'copy')?.content,
     );

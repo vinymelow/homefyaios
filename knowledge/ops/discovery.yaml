@@ -17,5 +17,8 @@ terms:
   - gift
 # Quantos candidatos o lote analisa, no máximo, por lote (cada análise é uma chamada de IA; o teto segura o custo, INV-011).
 max_candidates_per_batch: 25
+# A porta dos concorrentes (D-20): quanto o cartão espera o dono marcar quais seguir (sem resposta, nada é extraído, INV-011).
+competitors:
+  proposal_ttl_hours: 48
 # Tempo, em ms, que o lote espera por cada página de concorrente.
 page_timeout_ms: 15000

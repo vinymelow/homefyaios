@@ -50,6 +50,7 @@ const CONFIG: DiscoveryConfig = {
   terms: ['kitchen'],
   maxCandidatesPerBatch: 10,
   pageTimeoutMs: 5_000,
+  competitorsTtlHours: 48,
 };
 
 const evidence = DiscoveryEvidence.parse({

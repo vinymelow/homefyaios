@@ -83,6 +83,8 @@ export function actionLabel(actionType: string): string {
       return 'gerar um vídeo de criativo';
     case 'creatives.approve_round':
       return 'aprovar a rodada de criativos';
+    case 'research.approve_competitors':
+      return 'escolher os concorrentes a seguir';
     default:
       return actionType;
   }
@@ -93,6 +95,9 @@ export function actionLabel(actionType: string): string {
  * para a rodada de criativos a aprovação É o efeito (ADR-043): não há o que executar, os vídeos começam e a revisão é no Jarvis.
  */
 export function afterApproval(actionType: string, channel: 'text' | 'voice'): string {
+  if (actionType === 'research.approve_competitors') {
+    return 'Concorrentes liberados: leio só as páginas deles. O resultado aparece na tela Descoberta do Jarvis.';
+  }
   if (isApprovalOnlyAction(actionType)) {
     return 'Rodada liberada: os vídeos começam agora. A revisão fica na tela Criativos do Jarvis.';
   }
@@ -129,7 +134,9 @@ export function describeOutcome(card: ApprovalCard): string {
   // Uma ação cujo efeito é a própria aprovação (a rodada de criativos) não espera execução nenhuma.
   const base =
     card.status === 'approved' && isApprovalOnlyAction(card.actionType)
-      ? 'aprovado: a rodada está liberada'
+      ? card.actionType === 'research.approve_competitors'
+        ? 'aprovado: os concorrentes estão liberados'
+        : 'aprovado: a rodada está liberada'
       : STATUS_TEXT[card.status];
   if (card.decision === 'approve' && card.decidedVia !== null && card.status !== 'denied') {
     return `${base} (aprovado ${VIA[card.decidedVia]})`;
@@ -168,7 +175,22 @@ function dataLine(card: ApprovalCard): string | null {
     );
     return parts.join(' · ');
   }
+  if (card.summary.kind === 'competitor_set') {
+    return card.summary.competitors === null
+      ? 'a lista não pôde ser lida'
+      : `${card.summary.competitors.length} concorrentes listados · nenhuma página lida ainda`;
+  }
   return null;
+}
+
+/** Uma linha por concorrente listado (nome e endereço são DADO de fora: cortados e em linha única, INV-004). Aprovar pelo WhatsApp vale para todos; escolher alguns é no Jarvis. */
+function competitorLines(card: ApprovalCard): string[] {
+  if (card.summary.kind !== 'competitor_set' || card.summary.competitors === null) return [];
+  const lines = card.summary.competitors.map((c, i) => {
+    const days = c.daysRunning === null ? '' : ` · anuncia há ${c.daysRunning} dias`;
+    return `${i + 1}. ${oneLine(c.name, 50)} · ${oneLine(c.platform, 20)}${days}`;
+  });
+  return [...lines, 'Aprovar aqui libera todos; para escolher alguns, use o Jarvis.'];
 }
 
 /** Uma linha por conceito da rodada (o que a A6 escreveu é DADO: cortado e em linha única, INV-004); os roteiros inteiros ficam no Jarvis. */
@@ -200,7 +222,7 @@ export function formatCard(card: ApprovalCard, ctx: CardTextContext): string {
   if (card.product) lines.push(`Produto: ${oneLine(card.product.title, 120)}`);
   const data = dataLine(card);
   if (data) lines.push(`Dados: ${data}`);
-  lines.push(...conceptLines(card));
+  lines.push(...conceptLines(card), ...competitorLines(card));
   lines.push(`Recomendação: ${oneLine(card.rationale, 300)}`);
   const money = card.moneyAtRiskCents > 0 ? ` · ${formatUsd(card.moneyAtRiskCents)} em risco` : '';
   lines.push(`Risco: ${riskLabel(card.risk)}${money}`);

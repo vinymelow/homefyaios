@@ -4,15 +4,19 @@
 #
 # O hash do conteúdo é gravado em cada execução: mudar este arquivo nunca altera uma execução em andamento.
 #
+# A pesquisa de mercado tem DUAS fases e uma porta no meio (D-20, ADR-044 §5): `competitors` (A2) só LISTA quem anuncia o produto, sem ler
+# nenhuma página; `approve_competitors` (motor) abre o cartão e espera o dono MARCAR quais concorrentes seguir; `research` (A2) extrai só
+# os marcados (a ferramenta `fetch_page` recusa qualquer outra página). Sem resposta no prazo, ou rejeitada, nada é extraído (INV-011).
+#
 # Ramos (`branches`): quem devolve um desfecho (a decisão do A1, o status do A3, o veredicto do A5) é obrigado a dizer o que fazer
 # em TODOS eles. Só TEST (A1) e OK (A3) seguem sozinhos; REJECT, ASK_OWNER, KIT_ONLY, NEEDS_DATA e THIN_FACTS param no terminal e pedem a
 # decisão do dono: o padrão seguro é parar (INV-011), e nenhum dólar de IA é gasto em um produto que o analista recusou.
 id: PLB-SALES-001
-version: 1.1.0
+version: 1.2.0
 subject: product
 trigger: { event: product.submitted }
 sla_minutes: 60
-max_cost_usd: 3.00 # teto de IA do fluxo inteiro; a soma dos tetos de A1 a A5 é US$ 2,70 (§8.2)
+max_cost_usd: 3.50 # teto de IA do fluxo inteiro; A1 a A5 somam US$ 2,70 (§8.2) e o A2 agora roda duas vezes (listar e extrair)
 steps:
   - key: intel
     kind: agent
@@ -20,17 +24,28 @@ steps:
     stage: INTELLIGENCE
     output: intel_brief
     branches:
-      TEST: research
+      TEST: competitors
       KIT_ONLY: block
       ASK_OWNER: block
       NEEDS_DATA: block
       REJECT: block
     on: { invalid_output: retry_once, budget_exceeded: block, error: retry }
-  - key: research
+  - key: competitors
     kind: agent
     agent: A2
     stage: RESEARCH
     needs: [intel]
+    output: evidence_pack
+  - key: approve_competitors
+    kind: engine
+    engine: research.approve_competitors
+    stage: RESEARCH
+    needs: [intel, competitors]
+  - key: research
+    kind: agent
+    agent: A2
+    stage: RESEARCH
+    needs: [intel, competitors, approve_competitors]
     output: evidence_pack
   - key: copy
     kind: agent

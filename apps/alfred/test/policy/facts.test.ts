@@ -54,9 +54,10 @@ describe('loadSnapshot', () => {
   const toProposal = async () => {
     const { productId, runId } = await p.submitRack();
     await p.drive(runId);
-    const [row] = await p.rows<{ id: string }>('SELECT id FROM proposals WHERE run_id = $1', [
-      runId,
-    ]);
+    const [row] = await p.rows<{ id: string }>(
+      "SELECT id FROM proposals WHERE run_id = $1 AND action_type <> 'research.approve_competitors'",
+      [runId],
+    );
     return { productId, proposalId: row?.id as string };
   };
   const stored = async (proposalId: string) => {

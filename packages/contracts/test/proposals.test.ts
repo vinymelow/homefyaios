@@ -127,13 +127,59 @@ describe('registro de ações', () => {
     for (const contract of Object.values(PROPOSAL_CONTRACTS)) {
       expect(PROPOSAL_EXECUTIONS).toContain(contract.execution);
     }
-    // só a rodada de criativos é cumprida pela aprovação; toda ação que escreve na loja ou gasta vídeo tem executor
-    expect(APPROVAL_ONLY_ACTIONS).toEqual(['creatives.approve_round']);
+    // só a rodada de criativos e a lista de concorrentes são cumpridas pela aprovação; toda ação que escreve na loja ou gasta vídeo tem executor
+    expect(APPROVAL_ONLY_ACTIONS).toEqual([
+      'creatives.approve_round',
+      'research.approve_competitors',
+    ]);
+    expect(isApprovalOnlyAction('research.approve_competitors')).toBe(true);
     expect(isApprovalOnlyAction('creatives.approve_round')).toBe(true);
     for (const action of ['shopify.publish_page', 'shopify.revert_page', 'video.generate']) {
       expect(isApprovalOnlyAction(action), action).toBe(false);
     }
     expect(isApprovalOnlyAction('toString')).toBe(false);
+  });
+});
+
+describe('research.approve_competitors (a porta dos concorrentes, D-20, ADR-044 §5)', () => {
+  const ok = {
+    target: { type: 'product', productId: PRODUCT },
+    payload: {
+      candidatesArtifactId: '0197a5c0-0000-7000-8000-0000000000b4',
+      urls: ['https://rival-one.example/p/x', 'https://rival-two.example/p/y'],
+    },
+  };
+
+  it('aceita o alvo e o payload; é cumprida pela própria aprovação e de risco baixo', () => {
+    expect(parseProposalParts('research.approve_competitors', ok)).toEqual(ok);
+    expect(PROPOSAL_CONTRACTS['research.approve_competitors']).toMatchObject({
+      risk: 'low',
+      execution: 'approval',
+    });
+  });
+
+  it('recusa campo a mais, lista vazia e mais de 8 concorrentes', () => {
+    expect(() =>
+      parseProposalParts('research.approve_competitors', {
+        ...ok,
+        payload: { ...ok.payload, extra: 1 },
+      }),
+    ).toThrow();
+    expect(() =>
+      parseProposalParts('research.approve_competitors', {
+        ...ok,
+        payload: { ...ok.payload, urls: [] },
+      }),
+    ).toThrow();
+    expect(() =>
+      parseProposalParts('research.approve_competitors', {
+        ...ok,
+        payload: {
+          ...ok.payload,
+          urls: Array.from({ length: 9 }, (_, i) => `https://r${i}.example/`),
+        },
+      }),
+    ).toThrow();
   });
 });
 

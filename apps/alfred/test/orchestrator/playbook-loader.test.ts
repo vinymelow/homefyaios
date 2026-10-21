@@ -40,10 +40,12 @@ function problemsOf(text: string): string[] {
 describe('o playbook do repositório', () => {
   const loaded = compilePlaybook(REAL, 'PLB-SALES-001.yaml');
 
-  it('carrega: sete passos, teto de US$ 3,00 em micro-dólares (INV-010) e hash do conteúdo', () => {
+  it('carrega: nove passos (a porta dos concorrentes no meio), teto de US$ 3,50 em micro-dólares (INV-010) e hash do conteúdo', () => {
     expect(loaded.definition.id).toBe('PLB-SALES-001');
     expect(loaded.definition.steps.map((s) => s.key)).toEqual([
       'intel',
+      'competitors',
+      'approve_competitors',
       'research',
       'copy',
       'page',
@@ -51,21 +53,28 @@ describe('o playbook do repositório', () => {
       'publish',
       'block',
     ]);
-    expect(loaded.maxCostMicros).toBe(3_000_000);
+    expect(loaded.maxCostMicros).toBe(3_500_000);
     expect(loaded.hash).toMatch(/^[0-9a-f]{64}$/);
-    expect(loaded.index.get('audit')).toBe(4);
+    expect(loaded.index.get('audit')).toBe(6);
   });
 
   it('os passos de agente seguem A1→A5, e cada um produz o artefato que o contrato do agente manda', () => {
     const agents = loaded.definition.steps.flatMap((s) =>
       s.kind === 'agent' ? [`${s.agent}:${s.output ?? '-'}`] : [],
     );
-    expect(agents).toEqual(['A1:intel_brief', 'A2:evidence_pack', 'A3:copy', 'A4:html', 'A5:-']);
+    expect(agents).toEqual([
+      'A1:intel_brief',
+      'A2:evidence_pack', // listar quem anuncia (D-20)
+      'A2:evidence_pack', // extrair só os marcados
+      'A3:copy',
+      'A4:html',
+      'A5:-',
+    ]);
   });
 
   it('o terminal de parada e o passo seguinte na ordem declarada', () => {
     expect(blockingTerminal(loaded.definition)?.key).toBe('block');
-    expect(nextInOrder(loaded.definition, 'intel')?.key).toBe('research');
+    expect(nextInOrder(loaded.definition, 'intel')?.key).toBe('competitors');
     expect(nextInOrder(loaded.definition, 'publish')).toBeUndefined(); // o seguinte é terminal: não se cai nele
     expect(nextInOrder(loaded.definition, 'block')).toBeUndefined();
     expect(nextInOrder(loaded.definition, 'nao_existe')).toBeUndefined();
@@ -191,7 +200,7 @@ describe('playbook inválido impede o boot, com a lista de problemas (T-201)', (
     [
       'A1 sem dizer o que fazer com a decisão',
       mutate(
-        '    branches:\n      TEST: research\n      KIT_ONLY: block\n      ASK_OWNER: block\n      NEEDS_DATA: block\n      REJECT: block\n',
+        '    branches:\n      TEST: competitors\n      KIT_ONLY: block\n      ASK_OWNER: block\n      NEEDS_DATA: block\n      REJECT: block\n',
         '',
       ),
       'o passo de A1 precisa dizer o que fazer em TEST, KIT_ONLY, ASK_OWNER, NEEDS_DATA, REJECT',
@@ -205,7 +214,7 @@ describe('playbook inválido impede o boot, com a lista de problemas (T-201)', (
     ['falta o ramo THIN_FACTS', mutate('      THIN_FACTS: block\n', ''), 'falta o ramo THIN_FACTS'],
     [
       'rótulo que o agente não devolve',
-      mutate('      TEST: research\n', '      TEST: research\n      PASS: research\n'),
+      mutate('      TEST: competitors\n', '      TEST: competitors\n      PASS: research\n'),
       'A1 não devolve "PASS" (devolve: TEST, KIT_ONLY, ASK_OWNER, NEEDS_DATA, REJECT)',
     ],
     [
@@ -369,7 +378,7 @@ steps:
   });
 
   it('teto de IA com mais de duas casas decimais é recusado (dinheiro não passa por float, INV-010)', () => {
-    expect(problemsOf(mutate('max_cost_usd: 3.00', 'max_cost_usd: 0.005')).join('\n')).toContain(
+    expect(problemsOf(mutate('max_cost_usd: 3.50', 'max_cost_usd: 0.005')).join('\n')).toContain(
       'no máximo duas casas decimais',
     );
   });
@@ -439,8 +448,8 @@ describe('versões no banco (G-25): mudar o arquivo nunca altera uma execução 
     const old = await registry.resolve(pool, 'PLB-SALES-001', v1.hash);
     expect(old.hash).toBe(v1.hash);
     expect(old.definition.sla_minutes).toBe(60);
-    expect(old.maxCostMicros).toBe(3_000_000);
-    expect(old.index.get('publish')).toBe(5);
+    expect(old.maxCostMicros).toBe(3_500_000);
+    expect(old.index.get('publish')).toBe(7);
 
     await expect(registry.resolve(pool, 'PLB-SALES-001', 'f'.repeat(64))).rejects.toThrow(
       /não está registrada/,

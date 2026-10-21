@@ -21,6 +21,24 @@ export const Competitor = strict({
   fetched_at: IsoDateTime,
 });
 
+/**
+ * Um concorrente que o A2 ACHOU, antes de qualquer extração (D-20, ADR-044 §5): só o que a busca e a biblioteca de anúncios dizem
+ * (onde anuncia, há quanto tempo, em que formato, qual a oferta). É o que o dono vê no cartão para marcar quais seguir; a página só é
+ * lida nos marcados. A oferta é uma frase curta (nunca cópia de texto de concorrente).
+ */
+export const CompetitorCandidate = strict({
+  url: z.string().max(2000),
+  name: z.string().max(200),
+  platform: z.string().max(40),
+  days_running: z.number().int().min(0).nullable(),
+  ad_format: z.enum(['image', 'video', 'unknown']),
+  offer: ShortExtract.nullable(),
+});
+export type CompetitorCandidate = z.infer<typeof CompetitorCandidate>;
+
+/** As duas fases do A2 (D-20): `candidates` lista quem anuncia (nada é extraído); `extracted` é o pacote de verdade, só dos marcados. */
+export const EVIDENCE_PHASES = ['candidates', 'extracted'] as const;
+
 export const AdObservation = strict({
   source: z.string().max(80),
   url: z.string().max(2000),
@@ -33,6 +51,10 @@ export const AdObservation = strict({
 });
 
 export const EvidencePack = strict({
+  /** `candidates`: só a lista de concorrentes, antes do cartão do dono. `extracted`: o pacote completo, só dos concorrentes aprovados. */
+  phase: z.enum(EVIDENCE_PHASES),
+  /** Quem anuncia o produto (fase `candidates`); vazio na fase `extracted`. */
+  candidates: z.array(CompetitorCandidate).max(8),
   queries: z.array(z.string().max(300)).max(40),
   competitors: z.array(Competitor).max(20),
   ads: z.array(AdObservation).max(40),

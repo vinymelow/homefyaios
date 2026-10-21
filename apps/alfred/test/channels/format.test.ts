@@ -94,6 +94,7 @@ describe('rótulos', () => {
     expect(actionLabel('shopify.update_description')).toBe('atualizar a descrição do produto');
     expect(actionLabel('video.generate')).toBe('gerar um vídeo de criativo');
     expect(actionLabel('creatives.approve_round')).toBe('aprovar a rodada de criativos');
+    expect(actionLabel('research.approve_competitors')).toBe('escolher os concorrentes a seguir');
     expect(actionLabel('meta.scale_budget')).toBe('meta.scale_budget');
   });
 });
@@ -114,6 +115,7 @@ function card(over: Partial<ApprovalCard> = {}): ApprovalCard {
     decidedAt: null,
     decidedVia: null,
     note: null,
+    selection: null,
     defersLeft: 2,
     strongRequired: false,
     product: { id: 'p-1', title: 'Escorredor de silicone', stage: 'STAGED' },
@@ -392,5 +394,69 @@ describe('a lista do que o Alfred entende', () => {
     ]) {
       expect(HELP_TEXT, word).toContain(word);
     }
+  });
+});
+
+describe('o cartão dos concorrentes (D-20): uma linha por concorrente, e aprovar libera todos', () => {
+  const competitors = card({
+    actionType: 'research.approve_competitors',
+    rationale: 'Marcar os concorrentes a seguir: o A2 achou 2.',
+    product: { id: 'p-1', title: 'Escorredor de silicone', stage: 'RESEARCH' },
+    summary: {
+      kind: 'competitor_set',
+      candidatesArtifactId: 'a-9',
+      competitors: [
+        {
+          url: 'https://rival.example/p/x',
+          name: 'Rival Co',
+          platform: 'facebook',
+          daysRunning: 73,
+          adFormat: 'video',
+          offer: 'Buy 2',
+        },
+        {
+          url: 'https://other.example/p/y',
+          name: 'Other\nShop',
+          platform: 'tiktok',
+          daysRunning: null,
+          adFormat: 'unknown',
+          offer: null,
+        },
+      ],
+    },
+  });
+
+  it('mostra quem anuncia (numerado, em linha única) e diz que escolher alguns é no Jarvis', () => {
+    const text = formatCard(competitors, ctx);
+    expect(text).toContain('DECISÃO #214 · escolher os concorrentes a seguir');
+    expect(text).toContain('Dados: 2 concorrentes listados · nenhuma página lida ainda');
+    expect(text).toContain('1. Rival Co · facebook · anuncia há 73 dias');
+    expect(text).toContain('2. Other Shop · tiktok');
+    expect(text).toContain('Aprovar aqui libera todos; para escolher alguns, use o Jarvis.');
+    expect(text).not.toContain('Other\n');
+  });
+
+  it('sem a lista legível o cartão diz isso e não inventa concorrente', () => {
+    const text = formatCard(
+      card({
+        ...competitors,
+        summary: { kind: 'competitor_set', candidatesArtifactId: 'a-9', competitors: null },
+      }),
+      ctx,
+    );
+    expect(text).toContain('Dados: a lista não pôde ser lida');
+    expect(text).not.toContain('1.');
+  });
+
+  it('depois de aprovar, diz que os concorrentes estão liberados (e não "rodada de vídeos")', () => {
+    expect(afterApproval('research.approve_competitors', 'text')).toContain(
+      'Concorrentes liberados',
+    );
+    expect(afterApproval('creatives.approve_round', 'text')).toContain('Rodada liberada');
+    expect(
+      describeOutcome(
+        card({ ...competitors, status: 'approved', decision: 'approve', decidedVia: 'jarvis' }),
+      ),
+    ).toBe('aprovado: os concorrentes estão liberados (aprovado no Jarvis)');
   });
 });

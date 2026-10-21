@@ -23,6 +23,8 @@ kinds: [product]
 terms: [kitchen gadget]
 max_candidates_per_batch: 25
 page_timeout_ms: 15000
+competitors:
+  proposal_ttl_hours: 48
 `;
 
 describe('o carregador dos parâmetros do lote', () => {

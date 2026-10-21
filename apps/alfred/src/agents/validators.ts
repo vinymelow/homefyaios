@@ -118,7 +118,13 @@ export function intelBriefProblems(brief: IntelBrief): string[] {
   return problems;
 }
 
+/** A fase do A2 que a tarefa rodou (D-20): quem lista, ou quem extrai só os concorrentes que o dono marcou. */
+export type EvidencePhaseContext =
+  { mode: 'list' } | { mode: 'extract'; approvedUrls: readonly string[] };
+
 export interface EvidenceCheckContext {
+  /** Ausente = o pacote antigo de uma fase só (os testes de unidade); presente nas tarefas do playbook. */
+  phase?: EvidencePhaseContext;
   /** As URLs de página de concorrente que a tarefa (e as anteriores do produto) de fato leram. */
   fetchedUrls: ReadonlySet<string>;
   /** `apify_run` devolveu dados nesta tarefa. */
@@ -127,6 +133,37 @@ export interface EvidenceCheckContext {
 
 export function evidencePackProblems(pack: EvidencePack, context: EvidenceCheckContext): string[] {
   const problems: string[] = [];
+  const phase = context.phase;
+  if (phase?.mode === 'list') {
+    if (pack.phase !== 'candidates') {
+      problems.push('nesta fase você só lista quem anuncia: devolva phase "candidates"');
+    }
+    if (pack.competitors.length > 0) {
+      problems.push(
+        'nesta fase nenhuma página foi lida: competitors tem de ficar vazio (use candidates)',
+      );
+    }
+    if (pack.candidates.length === 0) {
+      problems.push(
+        'liste ao menos um concorrente em candidates (ou diga na summary por que não achou nenhum)',
+      );
+    }
+  } else if (phase?.mode === 'extract') {
+    if (pack.phase !== 'extracted') {
+      problems.push(
+        'nesta fase você extrai só os concorrentes aprovados: devolva phase "extracted"',
+      );
+    }
+    if (pack.candidates.length > 0) problems.push('na extração candidates fica vazio');
+    const approved = new Set(phase.approvedUrls.map(normalizeUrl));
+    for (const competitor of pack.competitors) {
+      if (!approved.has(normalizeUrl(competitor.url))) {
+        problems.push(
+          `o concorrente ${competitor.url} não foi marcado pelo dono: tire-o (só os aprovados entram)`,
+        );
+      }
+    }
+  }
   for (const competitor of pack.competitors) {
     if (!context.fetchedUrls.has(normalizeUrl(competitor.url))) {
       problems.push(

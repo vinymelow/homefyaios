@@ -7,6 +7,7 @@ import type { Queryable } from '@homefy/db';
 import { assemblePage } from '@homefy/html';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
+import { FakeWinningHunter } from '../../src/connectors/winninghunter/fake/server';
 import { UnknownToolError } from '../../src/agents/tools/base';
 import type { ApifyRunner } from '../../src/agents/tools/context';
 import { AGENT_TOOLS, ALL_TOOL_NAMES, buildToolbox } from '../../src/agents/tools/registry';
@@ -49,6 +50,9 @@ describe('registro de ferramentas', () => {
         .map(([agent]) => agent);
     expect(who('fetch_page')).toEqual(['A1', 'A2']);
     expect(who('apify_run')).toEqual(['A2']);
+    // O WinningHunter só de leitura (D-05) é do A2; nenhum agente tem outra ferramenta dele.
+    expect(who('wh_search')).toEqual(['A2']);
+    expect(who('wh_check_credits')).toEqual(['A2']);
     expect(who('validate_html')).toEqual(['A4', 'A5']);
     expect(who('get_html')).toEqual(['A5']);
   });
@@ -274,6 +278,100 @@ describe('ferramentas contra o banco', () => {
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ kind: 'supplier_page', url: INTAKE.sourceUrl });
       expect(rows[0]?.content_hash).toBe(out.contentHash);
+    });
+
+    describe('as duas fases do A2 (D-20): só se lê a página que o dono marcou', () => {
+      const APPROVED = 'https://shop-a.example/products/fridge-organizer-rack';
+      const OTHER = 'https://shop-b.example/products/stackable-fridge-shelf';
+
+      it('ao LISTAR, nenhuma página de concorrente é lida (e nada é gravado)', async () => {
+        const id = await seedProduct(rig);
+        const box = buildToolbox('A2', toolContext(rig, id, { research: { mode: 'list' } }));
+        const out = await box.call('fetch_page', { url: APPROVED });
+        expect(out).toMatchObject({ ok: false, failure: 'not_approved' });
+        const { rows } = await rig.admin.query(`SELECT 1 FROM evidence WHERE product_id = $1`, [
+          id,
+        ]);
+        expect(rows).toHaveLength(0);
+      });
+
+      it('ao EXTRAIR, só a página aprovada (mesmo com âncora ou barra no fim); qualquer outra é recusada', async () => {
+        const id = await seedProduct(rig);
+        const box = buildToolbox(
+          'A2',
+          toolContext(rig, id, {
+            agent: 'A2',
+            research: { mode: 'extract', approvedUrls: [APPROVED] },
+          }),
+        );
+        expect(await box.call('fetch_page', { url: `${APPROVED}/#top` })).toMatchObject({
+          ok: true,
+          kind: 'competitor',
+        });
+        expect(await box.call('fetch_page', { url: OTHER })).toMatchObject({
+          ok: false,
+          failure: 'not_approved',
+        });
+        const { rows } = await rig.admin.query<{ url: string }>(
+          `SELECT url FROM evidence WHERE product_id = $1`,
+          [id],
+        );
+        expect(rows).toHaveLength(1); // só a aprovada virou evidência
+        expect(rows[0]?.url).toContain('fridge-organizer-rack');
+      });
+    });
+
+    describe('wh_search e wh_check_credits (D-05: só leitura, dado de fora)', () => {
+      it('sem a conta conectada (P-05) a ferramenta diz isso, sem inventar', async () => {
+        const id = await seedProduct(rig);
+        const box = buildToolbox('A2', toolContext(rig, id, { winningHunter: null }));
+        expect(await box.call('wh_check_credits')).toMatchObject({ ok: false, unavailable: true });
+        expect(
+          await box.call('wh_search', { kind: 'shopify_store', terms: 'colander' }),
+        ).toMatchObject({
+          ok: false,
+          unavailable: true,
+        });
+      });
+
+      it('com a conta, devolve o crédito e os resultados dentro de `untrusted`; cada busca conta contra o limite da tarefa', async () => {
+        const id = await seedProduct(rig);
+        const reader = new FakeWinningHunter({
+          seed: [
+            {
+              kind: 'shopify_store',
+              terms: 'colander',
+              id: 'w1',
+              title: 'Shop One',
+              url: 'https://one.example/',
+              platform: 'shopify',
+              firstSeen: null,
+              daysRunning: 40,
+            },
+          ],
+          credits: 7,
+        });
+        const box = buildToolbox(
+          'A2',
+          toolContext(rig, id, { winningHunter: reader, maxFetches: 1 }),
+        );
+        expect(await box.call('wh_check_credits')).toMatchObject({ ok: true, remaining: 7 });
+        const first = (await box.call('wh_search', {
+          kind: 'shopify_store',
+          terms: 'colander',
+        })) as Json;
+        expect(first).toMatchObject({ ok: true, count: 1 });
+        expect(first.untrusted.source).toBe('winninghunter_search');
+        expect(first.untrusted.content[0]).toMatchObject({ title: 'Shop One', daysRunning: 40 });
+        // O limite da tarefa (1) já foi gasto: o modelo não dispara busca paga em laço aberto (INV-011).
+        expect(
+          await box.call('wh_search', { kind: 'shopify_store', terms: 'colander' }),
+        ).toMatchObject({
+          ok: false,
+          failure: 'limit',
+        });
+        expect(reader.credits).toBe(6);
+      });
     });
 
     it('o A2 grava a página como concorrente', async () => {
