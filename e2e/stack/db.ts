@@ -1044,7 +1044,6 @@ export function competitorChoiceOf(
   });
 }
 
-
 export interface PageAssetRow {
   id: string;
   productId: string;
@@ -1078,39 +1077,43 @@ export function pageAssetsOf(productId?: string): Promise<PageAssetRow[]> {
          FROM page_assets WHERE ($1::uuid IS NULL OR product_id = $1) ORDER BY created_at, slot`,
       [productId ?? null],
     );
-    return rows.map(
-      (r): PageAssetRow => ({
-        id: r.id,
-        productId: r.product_id,
-        slot: r.slot,
-        kind: r.kind,
-        status: r.status,
-        provenance: r.provenance,
-        provider: r.provider,
-        width: r.width,
-        height: r.height,
-        referenceUrl: r.reference_url,
-        estimateUsdMicros: Number(r.estimate),
-        costUsdMicros: r.cost === null ? null : Number(r.cost),
-        mediaUri: r.media_uri,
-        mediaSha256: r.media_sha256,
-        mediaBytes: r.bytes === null ? null : Number(r.bytes),
-        mediaType: r.media_type,
-        mediaWidth: r.media_width,
-        mediaHeight: r.media_height,
-        proposalId: r.proposal_id,
-        failureCode: r.failure_code,
-      }),
-    );
+    return rows.map((r): PageAssetRow => ({
+      id: r.id,
+      productId: r.product_id,
+      slot: r.slot,
+      kind: r.kind,
+      status: r.status,
+      provenance: r.provenance,
+      provider: r.provider,
+      width: r.width,
+      height: r.height,
+      referenceUrl: r.reference_url,
+      estimateUsdMicros: Number(r.estimate),
+      costUsdMicros: r.cost === null ? null : Number(r.cost),
+      mediaUri: r.media_uri,
+      mediaSha256: r.media_sha256,
+      mediaBytes: r.bytes === null ? null : Number(r.bytes),
+      mediaType: r.media_type,
+      mediaWidth: r.media_width,
+      mediaHeight: r.media_height,
+      proposalId: r.proposal_id,
+      failureCode: r.failure_code,
+    }));
   });
 }
 
 /** O que a imagem custou no livro, por ativo (`ref_type = 'page_asset'`), em micro-dólares (M5b). */
-export function pageAssetCosts(): Promise<{ assetId: string; kind: string; costUsdMicros: number }[]> {
+export function pageAssetCosts(): Promise<
+  { assetId: string; kind: string; costUsdMicros: number }[]
+> {
   return withAdminDb(async (db) => {
     const { rows } = await db.query(
       `SELECT ref_id, kind, cost_usd_micros::float8 AS cost FROM cost_ledger WHERE ref_type = 'page_asset' ORDER BY ts, id`,
     );
-    return rows.map((r) => ({ assetId: r.ref_id as string, kind: r.kind as string, costUsdMicros: Number(r.cost) }));
+    return rows.map((r) => ({
+      assetId: r.ref_id as string,
+      kind: r.kind as string,
+      costUsdMicros: Number(r.cost),
+    }));
   });
 }

@@ -256,7 +256,9 @@ test('o roteiro visual vira imagens: o X5 gera dentro dos tetos, com o custo no 
         if (found) return true;
         const run = await latestRun(secondProductId);
         if (run?.state === 'blocked' || run?.state === 'failed') {
-          throw new Error(`a execução parou (${run.state}, ${run.blockReason}): ${run.blockMessage}`);
+          throw new Error(
+            `a execução parou (${run.state}, ${run.blockReason}): ${run.blockMessage}`,
+          );
         }
         return false;
       },
@@ -276,7 +278,9 @@ test('o roteiro visual vira imagens: o X5 gera dentro dos tetos, com o custo no 
       mediaType: 'image/png',
     });
     expect([a.mediaWidth, a.mediaHeight]).toEqual([a.width, a.height]);
-    expect(a.mediaUri).toMatch(new RegExp(`^r2:page-assets/${secondProductId}/[0-9a-f]{64}\\.png$`));
+    expect(a.mediaUri).toMatch(
+      new RegExp(`^r2:page-assets/${secondProductId}/[0-9a-f]{64}\\.png$`),
+    );
     expect(a.costUsdMicros).toBe(a.estimateUsdMicros);
     expect(a.referenceUrl).toMatch(/^https?:\/\//);
   }
@@ -307,7 +311,9 @@ test('o dono vê as imagens no cartão e marca UMA: só ela entra na página, e 
   // As miniaturas saem do proxy da Alfred (a mesma origem) e CARREGAM de verdade; nenhuma passa pelo endereço do armazenamento.
   for (let i = 0; i < assets.length; i += 1) {
     const thumb = thumbs.nth(i);
-    expect(await thumb.getAttribute('src')).toMatch(/^\/api\/library\/assets\/[0-9a-f-]{36}\/media$/);
+    expect(await thumb.getAttribute('src')).toMatch(
+      /^\/api\/library\/assets\/[0-9a-f-]{36}\/media$/,
+    );
     await expect
       .poll(() => thumb.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
       .toBe(true);
@@ -340,7 +346,10 @@ test('o dono vê as imagens no cartão e marca UMA: só ela entra na página, e 
 
   // O fluxo segue: A4 e Auditor, até o cartão de publicar.
   await expect
-    .poll(async () => productStage(secondProductId), { timeout: PIPELINE_BUDGET_MS, intervals: [1_500] })
+    .poll(async () => productStage(secondProductId), {
+      timeout: PIPELINE_BUDGET_MS,
+      intervals: [1_500],
+    })
     .toBe('STAGED');
 });
 
@@ -356,7 +365,8 @@ test('a biblioteca mostra as imagens com a miniatura e a proveniência SEMPRE em
   }
   await expect(page.getByTestId('library-image-thumb').first()).toBeVisible();
 
-  const href = (await cards.first().getByTestId('library-image-download').getAttribute('href')) ?? '';
+  const href =
+    (await cards.first().getByTestId('library-image-download').getAttribute('href')) ?? '';
   expect(href).toMatch(/^\/api\/library\/assets\/[0-9a-f-]{36}\/media\?download=1$/);
   const download = await page.request.get(href);
   expect(download.status()).toBe(200);
@@ -375,12 +385,16 @@ test('a biblioteca mostra as imagens com a miniatura e a proveniência SEMPRE em
   // A lista da API (e o proxy) não trazem endereço do armazenamento nem URL assinada.
   const list = await page.request.get('/api/library?type=image');
   expect(list.status()).toBe(200);
-  expect(await list.text()).not.toMatch(/r2\.cloudflarestorage|amazonaws|X-Amz|r2:\/\/|page-assets\//i);
+  expect(await list.text()).not.toMatch(
+    /r2\.cloudflarestorage|amazonaws|X-Amz|r2:\/\/|page-assets\//i,
+  );
   await expectAccessible(page, '/biblioteca (imagens)', ['[data-testid="library-image-thumb"]']);
 });
 
 test('o proxy não serve o que não é imagem do banco: id desconhecido é 404 e sem sessão é 401', async () => {
-  const none = await page.request.get('/api/library/assets/0190a7b0-0000-7000-8000-000000000000/media');
+  const none = await page.request.get(
+    '/api/library/assets/0190a7b0-0000-7000-8000-000000000000/media',
+  );
   expect(none.status()).toBe(404);
   const bare = await context.browser()!.newContext({ baseURL: JARVIS_ORIGIN });
   try {
