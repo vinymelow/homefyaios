@@ -2,7 +2,7 @@
  * Do que a Meta devolve ao que o Alfred guarda (INV-004, INV-010): a resposta da plataforma é dado não confiável, então cada campo entra
  * por um schema estrito, o texto é clipado e limpo de caracteres de controle, e os números viram inteiros sem passar por `float`.
  */
-import type { AdAccount, AdEntity, AdEntityStatus, AdLevel } from '@homefy/contracts';
+import type { AdAccount, AdEntity, AdEntityStatus, AdLevel } from '@homefy/contracts/ads';
 import { z } from 'zod';
 import { MetaError } from './errors';
 import { decimalToCents, decimalToMilli } from './money';

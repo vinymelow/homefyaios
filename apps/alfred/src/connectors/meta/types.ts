@@ -6,7 +6,7 @@
  * Tudo o que sai daqui é inteiro: dinheiro em centavos da MOEDA DA CONTA (a conversão é decisão do dono, ADR-047 ponto 5), frequência
  * em milésimos, o dia como `AAAA-MM-DD` no fuso da conta.
  */
-import type { AdAccount, AdEntity, AdLevel } from '@homefy/contracts';
+import type { AdAccount, AdEntity, AdLevel } from '@homefy/contracts/ads';
 
 export interface CallOptions {
   signal?: AbortSignal;

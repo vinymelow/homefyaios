@@ -10,7 +10,7 @@
  *  - NADA se apaga: o que sumiu da plataforma continua no espelho. O que a plataforma devolve é dado não confiável (INV-004).
  */
 import { addDays, dayBoundsUtc, localDate, uuidv7 } from '@homefy/core';
-import { AD_LEVELS, accountIngestible, type AdLevel } from '@homefy/contracts';
+import { AD_LEVELS, accountIngestible, type AdLevel } from '@homefy/contracts/ads';
 import { appendEvent, withTransaction, type Pool, type Queryable } from '@homefy/db';
 import type { AdsReader, InsightRow } from '../connectors/meta';
 import { noopLogger, type Logger } from '../lib/logger';

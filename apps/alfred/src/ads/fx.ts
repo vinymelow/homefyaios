@@ -3,7 +3,8 @@
  * que não é em dólar só é ingerida depois de o dono registrar a taxa (`ads.fx.<moeda>_usd_milli`, em `limits`, uma vez, com passkey):
  * converter em silêncio mudaria o gasto real sem ele saber. A taxa é "dólares por unidade da moeda, em milésimos" (1,085 = 1085).
  */
-import { AD_BASE_CURRENCY, type LimitKey } from '@homefy/contracts';
+import type { LimitKey } from '@homefy/contracts';
+import { AD_BASE_CURRENCY } from '@homefy/contracts/ads';
 
 /** Moedas para as quais o dono pode registrar a taxa, e a chave de `limits` de cada uma (lista fechada em `LIMIT_DEFINITIONS`; outra moeda pede uma decisão nova). */
 export const FX_LIMIT_KEYS = { EUR: 'ads.fx.eur_usd_milli' } as const satisfies Record<

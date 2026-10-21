@@ -2,7 +2,7 @@
  * O leitor da Meta (M6; ADR-047 ponto 3): as três ferramentas de LEITURA do servidor MCP, com o token SÓ de leitura. Mora no scheduler
  * (ingestão a cada 3 horas) e nos agentes (que leem por ferramentas do app, não por aqui). Nada neste arquivo escreve na plataforma.
  */
-import type { AdAccount, AdEntity } from '@homefy/contracts';
+import type { AdAccount, AdEntity } from '@homefy/contracts/ads';
 import type { LockGate } from './lock';
 import type { McpClient } from './mcp';
 import { parseAccounts, parseEntities, parseInsights } from './normalize';
