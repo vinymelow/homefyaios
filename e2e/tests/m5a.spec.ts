@@ -378,7 +378,7 @@ test('a porta 1: o dono escolhe dois candidatos na tela; cada um vira um produto
   ]);
 });
 
-test('sem custo posto o produto para em NEEDS_DATA e nada avança para anúncios (critério 4, INV-011)', async () => {
+test('sem custo posto o produto para (NEEDS_DATA no A1) e nada avança para anúncios (critério 4, INV-011)', async () => {
   await expect
     .poll(async () => (await latestRun(withoutCost.productId))?.state, {
       timeout: PIPELINE_BUDGET_MS,
@@ -386,7 +386,9 @@ test('sem custo posto o produto para em NEEDS_DATA e nada avança para anúncios
       message: 'a execução do produto sem custo não parou',
     })
     .toBe('blocked');
-  expect(await productStage(withoutCost.productId)).toBe('NEEDS_DATA');
+  // O desfecho NEEDS_DATA do A1 é um ramo `block` do playbook: a execução para, com a frase do que falta, e o produto fica em Bloqueado.
+  expect(await productStage(withoutCost.productId)).toBe('BLOCKED');
+  expect((await latestRun(withoutCost.productId))?.blockMessage).toBeTruthy();
   // Nenhuma proposta, nenhum cartão de concorrentes, nenhum pacote do A2: o fluxo não chegou à pesquisa nem à página.
   expect(await proposalsOf(withoutCost.productId, { withCompetitors: true })).toEqual([]);
   expect(await evidencePacksOf(withoutCost.productId)).toEqual([]);
