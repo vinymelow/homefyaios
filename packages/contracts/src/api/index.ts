@@ -3,6 +3,7 @@ export * from './approvals';
 export * from './artifacts';
 export * from './auth';
 export * from './creatives';
+export * from './discovery';
 export * from './facts';
 export * from './killswitch';
 export * from './limits';

@@ -23,6 +23,16 @@ ads:
   tracking_divergence_max_pct: 25         # Shopify vs Meta purchases; above = no scaling
   new_concepts_per_week: { min: 2, max: 4 }
 
+# Descoberta de produtos (M5a, ADR-044 §9). O dono recebe 10 produtos recomendados todo domingo (~40/mês). O TETO DURO é o
+# crédito do plano basic do WinningHunter: o lote lê check_credits antes e, se faltar, entrega o lote menor com o motivo
+# (INV-011 — sem crédito, nada roda; nenhum teto em dólar é inventado). A busca é feita pelo lote, não pelo laço do A1 (Q-19).
+research:
+  weekly_target: 10            # produtos recomendados por lote
+  monthly_cap: 40              # teto de recomendações por mês (plano basic)
+  batch_day: sunday            # dia do lote semanal (fuso da loja, America/Denver)
+  max_searches_per_batch: 60   # teto de buscas por lote, para um lote não esgotar o crédito do plano sozinho
+  min_credits_to_run: 1        # sem crédito no check_credits, o lote nem abre
+
 season:
   cpm_multiplier:
     - { from: 2026-11-20, to: 2026-12-01, value: 1.3 }

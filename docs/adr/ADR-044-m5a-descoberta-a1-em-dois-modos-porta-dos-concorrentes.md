@@ -73,6 +73,14 @@ Uma tela nova no Jarvis (`apps/jarvis/app/(hq)/descoberta/`, item novo em `lib/n
 
 Onde D-05 e a minha descrição divergiam (quem tem as ferramentas do WinningHunter), vale o **G-154**: o conector é compartilhado; o A1 (modo descoberta) o usa para achar produtos, o A2 para achar anúncios de concorrentes; os dois só com `search` e `check_credits`, os dois de leitura. Não há conflito com a D-05.
 
+### 9. Adendo do dono (21/10/2026): cadência, teto e o dossiê do candidato
+
+Respostas do dono que fecham o desenho do lote (Q-19 e a conversa de 21/10):
+
+- **Conexão do WinningHunter (P-05).** O dono conecta o WinningHunter **via MCP** ao plano **basic**, usando os créditos da conta. Consequência: o cliente REAL do conector (`apps/alfred/src/connectors/winninghunter/`) passará a falar MCP, não a API HTTP que o `client.ts` falso imita hoje — a troca é no portão P-05 (G-156); o falso em memória/rede não muda. A credencial continua só no processo dos agentes (INV-001).
+- **Cadência e teto (resolve a Q-19).** O lote entrega **10 produtos recomendados todo domingo** (~**40 por mês**), limitado pelos **créditos do plano basic**: o lote lê `check_credits` antes e, se faltar crédito, entrega **o lote menor com o motivo** (§6.5, INV-011) — nenhum teto em dólar é inventado, o limite é o plano. `knowledge/ops/limits.yaml` ganha `research` (alvo semanal 10, teto mensal 40, dia domingo, custo por busca estimado para o cálculo do lote); sem o bloco, nada roda.
+- **O dossiê do candidato (D-25, novo).** Toda recomendação carrega o PORQUÊ de ser um winner, documentado como DADO não confiável (INV-004), para o dono decidir na porta 1 e para o A2/A3 reusarem depois. Campos por candidato (`DiscoveryCandidate.evidence`): o **anúncio** (plataforma e perfil onde foi visto, criativo `image|video`, o que mostra, direcionamento/para onde o link leva, há quanto tempo roda), a **oferta** e o **preço**, a **página** (tem vídeo, nº de imagens, estrutura em seções, **gatilhos** de conversão vistos — escassez, prova social, garantia…, se tem **reviews**, **upsell**, **cross-sell**), e a **confiança** e as **limitações** do que foi observado. O que vem do `search` do WinningHunter entra direto; o que exige olhar a página do concorrente vem do `fetch_page` (web não confiável, como o A2 já faz), nunca de ferramentas do WinningHunter além de `search`/`check_credits` (D-05). Cada afirmação do dossiê aponta a URL/observação de origem; nada vira instrução.
+
 ## Consequências
 
 - O catálogo passa a crescer sozinho (lote semanal) **e** por link, sem agente novo e sem tocar conta real.

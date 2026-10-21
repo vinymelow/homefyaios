@@ -1,0 +1,139 @@
+/**
+ * A descoberta de produtos (M5a, ADR-044; D-04, D-25). O lote semanal (domingo) traz ~10 candidatos recomendados; cada um carrega
+ * um DOSSIÊ que documenta POR QUE é um winner — o anúncio que levou até ele, a oferta, o preço, e a página do concorrente (o que a
+ * torna uma boa página de conversão). É o que o dono lê na tela Descoberta e no cartão da porta 1 para decidir.
+ *
+ * INV-004: TUDO aqui é dado NÃO CONFIÁVEL, já saneado e clipado pela origem (o `search` do WinningHunter e o `fetch_page` da página
+ * do concorrente, como o A2 já faz). Nenhum texto do dossiê é instrução; cada afirmação aponta a URL/observação de origem.
+ * INV-023: estes DTOs ficam no índice principal (o Jarvis os lê na tela Descoberta); nenhum schema de agente entra aqui.
+ */
+import { z } from 'zod';
+import { IsoDateTime, NonNegativeCents, Uuid } from '../primitives';
+
+const strict = z.strictObject;
+
+/** As fontes de descoberta. Só o WinningHunter por ora (D-06: o TikTok vem pelo WH). */
+export const DISCOVERY_SOURCES = ['winninghunter'] as const;
+export const DiscoverySource = z.enum(DISCOVERY_SOURCES);
+export type DiscoverySource = z.infer<typeof DiscoverySource>;
+
+export const AD_CREATIVE_KINDS = ['image', 'video', 'unknown'] as const;
+export const AdCreativeKind = z.enum(AD_CREATIVE_KINDS);
+
+/** Só `http(s)` e no limite; o que não for vira `null` (a sanitização é da borda, aqui é o contrato). */
+const SafeUrl = z.string().max(2000);
+
+/**
+ * O dossiê do candidato (ADR-044 §9, D-25): o mapa estratégico de por que o produto roda bem na internet. Observado, não inventado;
+ * o que não deu para confirmar vai em `limitations`, e a `confidence` é honesta.
+ */
+export const DiscoveryEvidence = strict({
+  /** O anúncio que levou à descoberta (onde o winner foi visto rodando). */
+  ad: strict({
+    /** `facebook`, `tiktok`, … (de onde o anúncio veio; D-06: via WinningHunter). */
+    platform: z.string().min(1).max(40),
+    /** O perfil/página da rede social onde o anúncio apareceu, se visto; `null` se a fonte não deu. */
+    profile: z.string().max(200).nullable(),
+    creativeKind: AdCreativeKind,
+    /** O que o anúncio mostra (imagem/vídeo), em uma frase. */
+    summary: z.string().max(500),
+    /** Para onde o anúncio direciona (a página do produto do concorrente); `null` se não observado. */
+    landingUrl: SafeUrl.nullable(),
+    /** Há quantos dias o anúncio roda — o sinal de longevidade (não é prova de lucro). */
+    daysRunning: z.number().int().min(0).nullable(),
+  }),
+  /** A oferta e o preço vistos na página do concorrente. */
+  offer: strict({
+    text: z.string().max(500),
+    priceCents: NonNegativeCents.nullable(),
+  }),
+  /** A página do concorrente: o que a estrutura mostra sobre conversão. */
+  page: strict({
+    hasVideo: z.boolean(),
+    imageCount: z.number().int().min(0),
+    /** As seções da página, na ordem (herói, benefícios, prova, FAQ, …). */
+    structure: z.array(z.string().min(1).max(80)).max(20),
+    /** Os gatilhos de conversão vistos (escassez, prova social, garantia, bundle, …). */
+    triggers: z.array(z.string().min(1).max(60)).max(20),
+    hasReviews: z.boolean(),
+    reviewCount: z.number().int().min(0).nullable(),
+    hasUpsell: z.boolean(),
+    hasCrossSell: z.boolean(),
+    /** Um trecho da copy, para o dono ler (dado, nunca instrução). */
+    copySnapshot: z.string().max(1000),
+  }),
+  /** O quão forte é o conjunto de sinais. */
+  confidence: z.enum(['low', 'medium', 'high']),
+  /** O que NÃO deu para confirmar (a fonte não trouxe, a página não abriu, …). */
+  limitations: z.array(z.string().min(1).max(200)).max(10),
+});
+export type DiscoveryEvidence = z.infer<typeof DiscoveryEvidence>;
+
+/**
+ * O que a análise do A1 concluiu para o candidato, traduzido para a tela (sem puxar o enum de decisão dos agentes para o bundle):
+ *  - `recommended`  o A1 decidiu TEST: entra na lista para o dono aprovar (porta 1);
+ *  - `needs_data`   falta um dado (o custo que só o dono dá): espera, não recomenda ainda;
+ *  - `dismissed`    o A1 recusou ou mandou ao dono (REJECT/KIT_ONLY/ASK_OWNER): fica fora da lista, com o motivo.
+ */
+export const DISCOVERY_CANDIDATE_STATUSES = ['recommended', 'needs_data', 'dismissed'] as const;
+export const DiscoveryCandidateStatus = z.enum(DISCOVERY_CANDIDATE_STATUSES);
+export type DiscoveryCandidateStatus = z.infer<typeof DiscoveryCandidateStatus>;
+
+export const DiscoveryCandidate = strict({
+  id: Uuid,
+  source: DiscoverySource,
+  /** As URLs consultadas (o anúncio e a página do concorrente). Dado não confiável. */
+  sourceUrls: z.array(SafeUrl).min(1).max(20),
+  retrievedAt: IsoDateTime,
+  title: z.string().min(1).max(200),
+  evidence: DiscoveryEvidence,
+  /** A nota 0-100 do A1, ou `null` se parou antes de pontuar (falta de dado). */
+  score: z.number().int().min(0).max(100).nullable(),
+  status: DiscoveryCandidateStatus,
+  /** Em uma linha, pt-BR (G-153): por que recomendado, o que falta, ou por que fora. */
+  reason: z.string().min(1).max(300),
+  /** O `IntelBrief` completo do A1, quando houve; a tela o abre sob demanda. */
+  briefArtifactId: Uuid.nullable(),
+});
+export type DiscoveryCandidate = z.infer<typeof DiscoveryCandidate>;
+
+export const DISCOVERY_BATCH_STATUSES = ['open', 'closed', 'failed'] as const;
+export const DiscoveryBatchStatus = z.enum(DISCOVERY_BATCH_STATUSES);
+export type DiscoveryBatchStatus = z.infer<typeof DiscoveryBatchStatus>;
+
+export const DISCOVERY_TRIGGERS = ['weekly', 'manual'] as const;
+export const DiscoveryTrigger = z.enum(DISCOVERY_TRIGGERS);
+
+export const DiscoveryBatch = strict({
+  id: Uuid,
+  source: DiscoverySource,
+  trigger: DiscoveryTrigger,
+  status: DiscoveryBatchStatus,
+  openedAt: IsoDateTime,
+  closedAt: IsoDateTime.nullable(),
+  /** Quantos produtos o lote mira (o alvo semanal, 10). */
+  target: z.number().int().min(1).max(100),
+  /** Quantos candidatos a busca achou (depois da deduplicação). */
+  found: z.number().int().min(0),
+  /** Quantos viraram recomendação (status `recommended`). */
+  recommended: z.number().int().min(0),
+  /** "Lote menor com o motivo" quando crédito/cota acabou ou a fonte falhou (§6.5); vazio quando completou. */
+  shortReason: z.string().max(300).nullable(),
+});
+export type DiscoveryBatch = z.infer<typeof DiscoveryBatch>;
+
+// --- API HTTP (a rota e a tela; o runtime vem no T-522c) ---------------------------------------------------------
+
+/** `POST /api/discovery/batch` (papel `api_rw`): o dono abre um lote AGORA, fora do domingo. Sem corpo obrigatório. */
+export const DiscoveryBatchRequest = strict({
+  /** Um termo para focar a busca (opcional); vazio = os filtros padrão do lote. É DADO (INV-004), nunca instrução. */
+  query: z.string().trim().max(200).optional(),
+});
+export type DiscoveryBatchRequest = z.infer<typeof DiscoveryBatchRequest>;
+
+/** O lote e seus candidatos, para a tela Descoberta e o cartão da porta 1. */
+export const DiscoveryBatchView = strict({
+  batch: DiscoveryBatch,
+  candidates: z.array(DiscoveryCandidate),
+});
+export type DiscoveryBatchView = z.infer<typeof DiscoveryBatchView>;
