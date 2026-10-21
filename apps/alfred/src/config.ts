@@ -34,6 +34,7 @@ import type { MediaReadConfig } from './connectors/storage/reader-access';
 import { parseFakeUltravoxUrl } from './connectors/ultravox/fake/remote';
 import { ULTRAVOX_API_ORIGIN } from './connectors/ultravox/version';
 import { DEFECT_KINDS, type DefectKind } from './connectors/video/fake/defects';
+import { parseFakeWinningHunterUrl } from './connectors/winninghunter/fake/remote';
 import type { LogLevel } from './lib/log';
 import { findWriteCredentials } from './security/write-credentials';
 
@@ -1011,6 +1012,75 @@ export function readShopifyRead(
   };
 }
 
+/**
+ * O que o processo dos agentes precisa para LER o WinningHunter (M5a, ADR-044 §4). SÓ a chave de pesquisa de LEITURA (D-05: só
+ * `search` e `check_credits`). A chave vive só aqui, no `alfred-agents` (INV-001): o api e o executor não a leem.
+ */
+export type WinningHunterReadConfig =
+  | {
+      mode: 'fake';
+      /** O WinningHunter falso DE REDE (ADR-037): `http://host:porta` do serviço `fake-winninghunter`. Só em modo `fake` (INV-013). */
+      fakeUrl?: string;
+    }
+  | {
+      mode: 'real';
+      /** Contém segredo: nunca registrar. */
+      apiKey: string;
+    }
+  /**
+   * Conta ainda não conectada: em modo real sem `WINNINGHUNTER_API_KEY`. A descoberta não roda (INV-011: sem a credencial e o teto
+   * de pesquisa, nada roda) até o dono ligar a conta (P-05, portão do dono). Não derruba o boot: o resto do sistema funciona.
+   */
+  | { mode: 'off' };
+
+const MIN_WH_KEY_LENGTH = 20;
+
+/**
+ * `WINNINGHUNTER_FAKE_URL`: onde está o WinningHunter falso de rede (ADR-037). Só vale com `CONNECTORS_MODE=fake` (INV-013): num
+ * ambiente com conectores reais a variável é um erro de montagem, e o processo não sobe em vez de falar com o falso por engano.
+ */
+function readFakeWinningHunterUrl(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  problems: string[],
+): string | undefined {
+  const raw = base.get('WINNINGHUNTER_FAKE_URL');
+  if (raw === undefined) return undefined;
+  if (mode !== 'fake') {
+    problems.push('WINNINGHUNTER_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)');
+    return undefined;
+  }
+  try {
+    return parseFakeWinningHunterUrl(raw).origin;
+  } catch {
+    problems.push(
+      'WINNINGHUNTER_FAKE_URL deve ser http://host:porta, sem credencial, caminho ou parâmetros',
+    );
+    return undefined;
+  }
+}
+
+export function readWinningHunter(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  problems: string[],
+): WinningHunterReadConfig {
+  if (mode !== 'real' || base.isLocal || base.nodeEnv === 'test') {
+    const fakeUrl = readFakeWinningHunterUrl(base, mode, problems);
+    return fakeUrl === undefined ? { mode: 'fake' } : { mode: 'fake', fakeUrl };
+  }
+  readFakeWinningHunterUrl(base, mode, problems); // recusa a variável em modo real
+  const apiKey = base.get('WINNINGHUNTER_API_KEY');
+  // A conta do WinningHunter ainda não está conectada (P-05): sem a chave, a descoberta fica DESLIGADA, não derruba o boot.
+  if (apiKey === undefined) return { mode: 'off' };
+  if (apiKey.length < MIN_WH_KEY_LENGTH) {
+    problems.push(
+      `WINNINGHUNTER_API_KEY parece incompleta (menos de ${MIN_WH_KEY_LENGTH} caracteres)`,
+    );
+  }
+  return { mode: 'real', apiKey };
+}
+
 function readCatalog(base: EnvironmentBase, problems: string[]): CatalogConfig {
   const pageSize = ((): number => {
     const raw = base.get('CATALOG_PAGE_SIZE');
@@ -1125,6 +1195,11 @@ export interface AgentsConfig {
   connectorsMode: ConnectorsMode;
   /** A chave da Anthropic: só existe com `CONNECTORS_MODE=real`. Contém segredo: nunca registrar. */
   anthropicApiKey: string | null;
+  /**
+   * A leitura do WinningHunter (M5a, ADR-044 §4): o A1 (descoberta) e o A2 (concorrentes) buscam produtos e anúncios por ele, só
+   * `search` e `check_credits` (D-05). A chave vive só aqui, no processo dos agentes (INV-001). Contém segredo: nunca registrar.
+   */
+  winningHunter: WinningHunterReadConfig;
   /** Modelo, turnos, teto em dólares, prazo e páginas por tarefa de cada agente (§8.2). */
   agents: Readonly<Record<OutputAgentId, AgentSettings>>;
   logLevel: LogLevel;
@@ -1211,6 +1286,7 @@ export function loadAgentsConfig(env: Env = process.env): AgentsConfig {
       );
     } else anthropicApiKey = key;
   }
+  const winningHunter = readWinningHunter(base, connectorsMode, problems);
   const agents = readAgentSettings(base, problems);
 
   if (problems.length > 0) throw new ConfigError(problems);
@@ -1221,6 +1297,7 @@ export function loadAgentsConfig(env: Env = process.env): AgentsConfig {
     timeZones: Object.freeze(timeZones),
     connectorsMode,
     anthropicApiKey,
+    winningHunter: Object.freeze(winningHunter),
     agents: Object.freeze(agents),
     logLevel: base.logLevel,
   });

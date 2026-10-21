@@ -22,7 +22,7 @@ const M5A_STEPS = [
   ['517', 'Conceito', 'ADR-044, a reconciliação e os nomes de contrato escritos antes do código.', 'done'],
   ['518', 'Contrato', 'IntelBrief v2 (de onde veio, quando, o modo) e o estado NEEDS_DATA para o que falta dado.', 'done'],
   ['519', 'Banco de dados', 'O estágio NEEDS_DATA no banco e no contrato (as tabelas de lote e candidato vão com o lote).', 'done'],
-  ['520', 'WinningHunter falso', 'O conector só de leitura (buscas e créditos), falso de rede, com caso de injeção no teste.', 'todo'],
+  ['520', 'WinningHunter falso', 'O conector só de leitura (buscas e créditos), falso de rede, com caso de injeção no teste.', 'done'],
   ['521', 'A1 em dois modos', 'O link como hoje; o novo modo recebe candidatos, deduplica e marca o que falta dado.', 'todo'],
   ['522', 'Lote semanal e comando', 'A tarefa semanal e o comando manual, com o teto de pesquisa: sem ele, nada roda.', 'todo'],
   ['523', 'Precedência dos portões', 'Conformidade primeiro, depois dado faltando, depois a nota: a nota alta nunca pula a trava.', 'todo'],

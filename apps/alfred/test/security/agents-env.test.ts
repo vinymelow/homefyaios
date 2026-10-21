@@ -34,6 +34,8 @@ describe('INV-001 · o subprocesso do agente só enxerga PATH, HOME e a chave da
       EVOLUTION_API_KEY_WRITE: 'evo_escrita',
       R2_KEY_WRITE: 'r2_escrita',
       SHOPIFY_TOKEN_READ: 'shpat_leitura',
+      // A credencial de pesquisa do WinningHunter (M5a): de leitura, mas mesmo assim NUNCA chega ao subprocesso (INV-001).
+      WINNINGHUNTER_API_KEY: 'winninghunter-leitura-escapou',
       AWS_SECRET_ACCESS_KEY: 'aws',
     };
     const before = { ...process.env };
@@ -74,7 +76,9 @@ describe('INV-001 · o subprocesso do agente só enxerga PATH, HOME e a chave da
 
       expect(runner.mode).toBe('sdk');
       expect(Object.keys(options.env ?? {}).sort()).toEqual(['ANTHROPIC_API_KEY', 'HOME', 'PATH']);
-      expect(JSON.stringify(options)).not.toMatch(/_WRITE|shpat_|meta_escrita|postgres:\/\//);
+      expect(JSON.stringify(options)).not.toMatch(
+        /_WRITE|shpat_|meta_escrita|postgres:\/\/|winninghunter-leitura/,
+      );
       expect(options.settingSources).toEqual([]);
       expect(options.strictMcpConfig).toBe(true);
       expect(options.persistSession).toBe(false);

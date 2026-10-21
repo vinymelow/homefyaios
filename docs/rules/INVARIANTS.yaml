@@ -41,6 +41,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/boot-fake-video.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/boot-fake-r2.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/winninghunter.config.test.ts, milestone: M5, status: present }
 
   - id: INV-002
     title: Executores só aceitam proposta liberada pela política ou aprovada por humano
@@ -123,6 +124,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/http/creatives-media.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/http/creatives-api.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/jarvis/test/components/video-detail.test.tsx, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/winninghunter.contract.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/fake-winninghunter.test.ts, milestone: M5, status: present }
 
   - id: INV-005
     title: Saída de agente e payload de evento são JSON validado por schema
@@ -174,6 +177,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/connectors/video.contract.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/connectors/storage.contract.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/connectors/fake-video.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/winninghunter.contract.test.ts, milestone: M5, status: present }
 
   - id: INV-008
     title: Nenhum segredo no repositório, nos logs ou no front-end
@@ -328,6 +332,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/http/creatives.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/creatives/frame-inspector.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/jarvis/test/components/video-detail.test.tsx, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/fake-winninghunter.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/winninghunter.config.test.ts, milestone: M5, status: present }
 
   - id: INV-014
     title: O kill switch nível 3 congela todo processamento
