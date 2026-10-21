@@ -200,7 +200,7 @@ Tudo contra provedor de imagem **falso**; nenhuma conta nem licença de verdade.
 | T-536 | Porta dos ativos: engine `page.approve_assets`, proposta `execution: approval`, cartão e tela com a referência ao lado do gerado | T-535 | Só os marcados entram na página; imagem gerada marcada como IA | Feito (motor `page.approve_assets`, `POL-ASSETS-001`, cartão `asset_set` no Jarvis e no WhatsApp com a escolha por número) |
 | T-537 | O A4 monta a página com os ativos aprovados (alt text, FAQ) e o A5 audita a página inteira | T-536 | Nenhum ativo não aprovado aparece no HTML | Aberto: o A4 **não embute** as imagens (elas moram no R2 privado; subir para a Shopify é uma escrita nova e pede ADR própria, G-165). O ativo aprovado fica na biblioteca, com download |
 | T-538 | Painel e Jarvis: a biblioteca mostra as imagens (proveniência, alt, custo, veredicto); a seção Regras e métricas ganha os tetos `ai.site.*` no Jarvis | T-535 | Download da imagem; a marca "gerado por IA" em toda tela | Feito: a biblioteca mostra as imagens com miniatura, proveniência, alt, custo e download, e a marca "Gerada por IA" em toda tela; falta o campo dos tetos `ai.site.*` na tela de limites do Jarvis |
-| T-539 | Aceite do M5b em falso (e2e nas duas pilhas) | T-529 a T-538 | O fluxo vai do roteiro visual aos ativos aprovados na página, dentro dos tetos, sem URL do R2 no navegador | A fazer |
+| T-539 | Aceite do M5b em falso (e2e nas duas pilhas) | T-529 a T-538 | O fluxo vai do roteiro visual aos ativos aprovados na página, dentro dos tetos, sem URL do R2 no navegador | Feito na pilha nativa (12 testes do `m5b.spec.ts`); Compose: CI run 73 |
 
 ### M6 a M8 — tickets principais
 
