@@ -282,8 +282,8 @@ describe('playbook inválido impede o boot, com a lista de problemas (T-201)', (
 
   it('passo de proposta com ação sem contrato é recusado (INV-005)', () => {
     expect(
-      problemsOf(mutate('action: shopify.publish_page', 'action: ads.activate')).join('\n'),
-    ).toContain('a ação ads.activate ainda não tem contrato de proposta');
+      problemsOf(mutate('action: shopify.publish_page', 'action: tiktok.launch_ad')).join('\n'),
+    ).toContain('a ação tiktok.launch_ad ainda não tem contrato de proposta');
   });
 
   it('terminal: precisa existir um com estágio BLOCKED, e o primeiro passo não pode ser terminal', () => {

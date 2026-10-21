@@ -4,9 +4,10 @@
  * Fora do índice principal: o Jarvis não precisa destes schemas. Uso: `import { PROPOSAL_CONTRACTS } from '@homefy/contracts/proposals'`.
  */
 import { z } from 'zod';
+import { AdLevel } from './ads';
 import { VideoProviderId } from './creatives';
 import { ImageProviderId } from './page-assets';
-import { MicroUsd, NonNegativeCents, ShopifyGid, Uuid, type Risk } from './primitives';
+import { MicroUsd, NonNegativeCents, Platform, ShopifyGid, Uuid, type Risk } from './primitives';
 
 const strict = z.strictObject;
 
@@ -124,6 +125,42 @@ export const ApproveCompetitorsPayload = strict({
 });
 
 /**
+ * Anúncios (M6; ADR-047; IMPLEMENTATION.md §10.10). Criar é sempre RASCUNHO PAUSADO (INV-006): o alvo é o produto e o payload aponta o plano
+ * (`AdTestPlan`) que o dono viu; o X2 cria campanha, conjuntos e anúncios pausados, com orçamento diário explícito dentro do teto.
+ */
+export const CreatePausedTarget = strict({
+  type: z.literal('product'),
+  productId: Uuid,
+});
+export const CreatePausedPayload = strict({
+  /** O artefato `ad_plan` (saída validada do A7) de que a criação parte. */
+  planArtifactId: Uuid,
+  /** A conta de anúncios (`ad_accounts.external_id`) onde o rascunho nasce. */
+  accountExternalId: z.string().min(1).max(64),
+});
+
+/** Ativar, pausar ou mudar o orçamento miram UMA entidade da plataforma. */
+export const AdEntityTarget = strict({
+  type: z.literal('ad_entity'),
+  platform: Platform,
+  level: AdLevel,
+  externalId: z.string().min(1).max(64),
+});
+export const ActivatePayload = strict({
+  /** O rótulo de IA do criativo está confirmado (P2): sem isso a política nega a ativação (ADR-047 ponto 2). */
+  aiLabelConfirmed: z.boolean(),
+});
+export const PausePayload = strict({
+  reason: z.string().min(1).max(300),
+});
+export const BudgetChangePayload = strict({
+  /** O orçamento diário de agora e o pedido, em centavos de USD: a política confere o teto sobre o valor novo. */
+  fromCents: NonNegativeCents,
+  toCents: NonNegativeCents,
+  reason: z.string().min(1).max(300),
+});
+
+/**
  * Como cada tipo de ação se cumpre. `executor`: um executor (X1 a X5) escreve no mundo e grava o `rollback_ref` (INV-003). `approval`:
  * a própria aprovação é o efeito e ninguém executa nada (ADR-043); a proposta fica em `approved` e o varredor de prazos não a vence,
  * porque vencer uma proposta cujo efeito já aconteceu faria o cartão decidido mudar para "venceu sem resposta".
@@ -186,6 +223,33 @@ export const PROPOSAL_CONTRACTS = {
     payload: ApproveCompetitorsPayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
     execution: 'approval' satisfies ProposalExecution,
+  },
+  /** Cria o rascunho PAUSADO do teste (X2). Nada vai ao ar; o risco é o gasto futuro, e quem o limita são os tetos de `limits` (POL-LIMITS-001, POL-ADS-001). */
+  'ads.create_paused': {
+    target: CreatePausedTarget,
+    payload: CreatePausedPayload,
+    risk: 'medium' satisfies z.infer<typeof Risk>,
+    execution: 'executor' satisfies ProposalExecution,
+  },
+  /** Ativar é a ação que gasta dinheiro de verdade: nunca automática no M6, sempre cartão do dono (POL-ADS-001). */
+  'ads.activate': {
+    target: AdEntityTarget,
+    payload: ActivatePayload,
+    risk: 'high' satisfies z.infer<typeof Risk>,
+    execution: 'executor' satisfies ProposalExecution,
+  },
+  /** Pausar só reduz o gasto: é a única ação de anúncio que o kill switch 2 deixa passar. */
+  'ads.pause': {
+    target: AdEntityTarget,
+    payload: PausePayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'executor' satisfies ProposalExecution,
+  },
+  'ads.budget_change': {
+    target: AdEntityTarget,
+    payload: BudgetChangePayload,
+    risk: 'high' satisfies z.infer<typeof Risk>,
+    execution: 'executor' satisfies ProposalExecution,
   },
 } as const;
 

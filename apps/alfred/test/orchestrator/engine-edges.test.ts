@@ -165,7 +165,7 @@ describe('tarefas e propostas com defeito', () => {
   it('ação de proposta sem contrato (um playbook montado à mão, que o carregador recusaria) para a execução', async () => {
     const real = compilePlaybook(PLAYBOOK_TEXT, 'real.yaml');
     const steps = real.definition.steps.map((s) =>
-      s.kind === 'proposal' ? { ...s, action: 'ads.activate' } : s,
+      s.kind === 'proposal' ? { ...s, action: 'tiktok.launch_ad' } : s,
     );
     const forged: LoadedPlaybook = { ...real, definition: { ...real.definition, steps } };
     const r = await open({ playbooks: new PlaybookRegistry([forged]) });

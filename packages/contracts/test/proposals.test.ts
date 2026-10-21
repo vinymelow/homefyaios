@@ -113,7 +113,8 @@ describe('registro de ações', () => {
     expect(isProposalAction('shopify.publish_page')).toBe(true);
     expect(isProposalAction('shopify.update_description')).toBe(true);
     expect(isProposalAction('shopify.revert_page')).toBe(true);
-    expect(isProposalAction('ads.activate')).toBe(false);
+    expect(isProposalAction('ads.activate')).toBe(true);
+    expect(isProposalAction('ads.create_test')).toBe(false); // o nome do contrato é ads.create_paused
     expect(isProposalAction('toString')).toBe(false); // propriedades herdadas não valem
   });
 
@@ -228,6 +229,65 @@ describe('creatives.approve_round (a porta 4 da D-10, ADR-043)', () => {
         () => parseProposalParts('creatives.approve_round', bad),
         JSON.stringify(bad),
       ).toThrow();
+    }
+  });
+});
+
+describe('anúncios (M6; ADR-047)', () => {
+  const entity = {
+    type: 'ad_entity',
+    platform: 'meta',
+    level: 'adset',
+    externalId: '120210000000001',
+  };
+
+  it('criar é sempre rascunho: alvo é o produto, payload aponta o plano; é executada pelo X2 e não é só-aprovação', () => {
+    const ok = {
+      target: { type: 'product', productId: PRODUCT },
+      payload: { planArtifactId: ARTIFACT, accountExternalId: 'act_1000000000001' },
+    };
+    expect(parseProposalParts('ads.create_paused', ok)).toEqual(ok);
+    expect(PROPOSAL_CONTRACTS['ads.create_paused'].execution).toBe('executor');
+    expect(() =>
+      parseProposalParts('ads.create_paused', {
+        ...ok,
+        payload: { ...ok.payload, status: 'ACTIVE' },
+      }),
+    ).toThrow();
+  });
+
+  it('ativar, pausar e mudar orçamento miram uma entidade, e o orçamento é em centavos inteiros', () => {
+    expect(
+      parseProposalParts('ads.activate', { target: entity, payload: { aiLabelConfirmed: true } })
+        .payload,
+    ).toEqual({ aiLabelConfirmed: true });
+    expect(
+      parseProposalParts('ads.pause', { target: entity, payload: { reason: 'sem compra' } })
+        .payload,
+    ).toEqual({ reason: 'sem compra' });
+    const change = { fromCents: 1500, toCents: 1800, reason: 'passo de escala' };
+    expect(
+      parseProposalParts('ads.budget_change', { target: entity, payload: change }).payload,
+    ).toEqual(change);
+    expect(() =>
+      parseProposalParts('ads.budget_change', {
+        target: entity,
+        payload: { ...change, toCents: 18.5 },
+      }),
+    ).toThrow();
+    expect(() =>
+      parseProposalParts('ads.pause', {
+        target: { ...entity, type: 'product' },
+        payload: { reason: 'x' },
+      }),
+    ).toThrow();
+  });
+
+  it('ativar é a ação mais arriscada; pausar a menos, e nenhuma é só-aprovação', () => {
+    expect(PROPOSAL_CONTRACTS['ads.activate'].risk).toBe('high');
+    expect(PROPOSAL_CONTRACTS['ads.pause'].risk).toBe('low');
+    for (const a of ['ads.create_paused', 'ads.activate', 'ads.pause', 'ads.budget_change']) {
+      expect(isApprovalOnlyAction(a), a).toBe(false);
     }
   });
 });

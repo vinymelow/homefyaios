@@ -209,8 +209,8 @@ Detalhado agora que o M5b está aceito na pilha nativa (a Compose do M5a/M5b dep
 | ID | Ticket | Depende de | Aceito quando | Status |
 | --- | --- | --- | --- | --- |
 | T-601 | Conceito do M6: ADR-047, reconciliação, nomes de contrato (§10.10) | — | ADR escrita; o que o dono já decidiu e o que falta fica explícito | Feito |
-| T-602 | **E2**: margem, CPA e ROAS de equilíbrio e envelope de orçamento, função pura em inteiros | T-601 | Faltou dado, sem teste (`missing`); aritmética conferida contra a skill `budget-envelope` | A fazer |
-| T-603 | Contratos: estados do E1, `AdAccount`, `AdEntity`, `MetricsDay`, `AdTestPlan`, propostas `ads.create_test`, `ads.activate`, `ads.pause`, `ads.budget_change`, eventos | T-601 | Nova versão e teste de contrato | A fazer |
+| T-602 | **E2**: margem, CPA e ROAS de equilíbrio e envelope de orçamento, função pura em inteiros | T-601 | Faltou dado, sem teste (`missing`); aritmética conferida contra a skill `budget-envelope` | Feito |
+| T-603 | Contratos: estados do E1, `AdAccount`, `AdEntity`, `MetricsDay`, `AdTestPlan`, propostas `ads.create_paused`, `ads.activate`, `ads.pause`, `ads.budget_change`, eventos | T-601 | Nova versão e teste de contrato | Feito |
 | T-604 | Banco: `ad_accounts`, `ad_entities`, `metrics_daily`, `ad_shadow_proposals` (reversível; papéis; só-acréscimo no que importa) | T-603 | Sobe e desce; nada se apaga | A fazer |
 | T-605 | Porta `AdsPlatform` (leitura e escrita separadas), `fake-meta` de rede nas duas pilhas e `tools.lock.json` | T-603 | O falso fala o protocolo; ferramenta mudada desliga as escritas | A fazer |
 | T-606 | Ingestão de métricas a cada 3 h (idempotente) e marca de dado velho | T-604, T-605 | Mesma coleta duas vezes não duplica; sem coleta, sem proposta de escala | A fazer |

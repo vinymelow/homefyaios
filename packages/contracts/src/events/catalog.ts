@@ -8,6 +8,7 @@
  * Os payloads são `strictObject`: campo desconhecido é erro. Mudar um contrato exige nova `schemaVersion`.
  */
 import { z } from 'zod';
+import { AdLevel, E1Rule, E1State, ShadowAction, ShadowAnswer } from '../ads';
 import {
   AgentId,
   Cents,
@@ -828,6 +829,74 @@ export const EVENTS = {
     actors: ['operator', 'system'],
     consumers: ['Jarvis', 'custos'],
     example: { callId: ids.corr, seconds: 184, costUsdMicros: 153_333, endedBy: 'client' },
+  }),
+
+  // --- Anúncios em modo sombra (M6; ADR-047 ponto 11) ---------------------------------------------
+  'ads.plan.proposed': defineEvent({
+    payload: strict({
+      /** O artefato `ad_plan` (saída validada do A7). */
+      planArtifactId: Uuid,
+      /** O veredito do preflight: `firm`, `provisional` ou `needs_input` (um plano sem teto definido nunca é `firm`). */
+      verdict: z.enum(['firm', 'provisional', 'needs_input']),
+      adSets: z.number().int().min(1),
+      /** A soma dos orçamentos diários dos conjuntos, em centavos de USD. */
+      dailyBudgetCents: NonNegativeCents,
+    }),
+    subjects: ['product'],
+    actors: ['agent:A7', 'system'],
+    consumers: ['orquestrador', 'Jarvis'],
+    example: {
+      planArtifactId: ids.corr,
+      verdict: 'provisional',
+      adSets: 2,
+      dailyBudgetCents: 3000,
+    },
+  }),
+  'ads.shadow.proposed': defineEvent({
+    payload: strict({
+      shadowId: Uuid,
+      rule: E1Rule,
+      action: ShadowAction,
+      level: AdLevel,
+      fromState: E1State,
+      toState: E1State,
+    }),
+    subjects: ['ad_entity'],
+    actors: ['engine:E1'],
+    consumers: ['Jarvis', 'relatório de concordância'],
+    example: {
+      shadowId: ids.corr,
+      rule: 'kill.no_purchase',
+      action: 'pause',
+      level: 'adset',
+      fromState: 'TEST',
+      toState: 'KILL',
+    },
+  }),
+  'ads.shadow.answered': defineEvent({
+    payload: strict({ shadowId: Uuid, answer: ShadowAnswer }),
+    subjects: ['ad_entity'],
+    actors: ['operator'],
+    consumers: ['relatório de concordância'],
+    example: { shadowId: ids.corr, answer: 'agree' },
+  }),
+  'ads.account.synced': defineEvent({
+    payload: strict({
+      platform: Platform,
+      accountExternalId: z.string().min(1).max(64),
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      /** Falso se a conta não é em dólar e o dono ainda não registrou a taxa (ADR-047 ponto 5): nada é ingerido. */
+      ingestible: z.boolean(),
+    }),
+    subjects: ['metrics'],
+    actors: ['system'],
+    consumers: ['Jarvis', 'ingestão'],
+    example: {
+      platform: 'meta',
+      accountExternalId: 'act_1000000000001',
+      currency: 'USD',
+      ingestible: true,
+    },
   }),
 } as const;
 
