@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { VideoProviderId } from './creatives';
+import { ImageProviderId } from './page-assets';
 import { MicroUsd, NonNegativeCents, ShopifyGid, Uuid, type Risk } from './primitives';
 
 const strict = z.strictObject;
@@ -76,6 +77,38 @@ export const ApproveRoundPayload = strict({
 });
 
 /**
+ * Gerar UMA imagem da página (M5b; ADR-046 ponto 3). O alvo é o ativo (a linha de `page_assets` que o motor gravou a partir do roteiro visual
+ * do A3); a referência, o tamanho e o produto são lidos dele pelo X5, e o payload leva só o que a política precisa conferir ao propor e o X5
+ * repete ao executar: o provedor, o tamanho e a estimativa em micro-dólares (INV-010).
+ */
+export const ImageGenerateTarget = strict({
+  type: z.literal('page_asset'),
+  assetId: Uuid,
+  productId: Uuid,
+});
+export const ImageGeneratePayload = strict({
+  assetId: Uuid,
+  provider: ImageProviderId,
+  width: z.number().int().min(256).max(4096),
+  height: z.number().int().min(256).max(4096),
+  estimateUsdMicros: MicroUsd,
+});
+
+/**
+ * Aprovar os ATIVOS da página antes de o A4 montá-la (M5b; ADR-046 ponto 6, a porta dos ativos). O alvo é o produto. O payload leva os ativos que o
+ * dono viu, na ordem (`assetIds[i]` é o número `i+1` do cartão): a escolha dele é um subconjunto desses números, e só os marcados entram.
+ */
+export const ApproveAssetsTarget = strict({
+  type: z.literal('product'),
+  productId: Uuid,
+});
+export const ApproveAssetsPayload = strict({
+  /** A cópia (CopyDoc) cujo roteiro visual originou os ativos. */
+  copyArtifactId: Uuid,
+  assetIds: z.array(Uuid).min(1).max(8),
+});
+
+/**
  * Aprovar a lista de CONCORRENTES antes de extrair qualquer página (D-20, ADR-044 §5, a porta dos concorrentes). O alvo é o produto. O
  * payload leva a lista que o dono viu, na ordem (`urls[i]` é o número `i+1` do cartão): a escolha dele é um subconjunto desses números, e
  * a aprovação nunca vale para uma página que não estava no cartão.
@@ -125,6 +158,20 @@ export const PROPOSAL_CONTRACTS = {
     payload: VideoGeneratePayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
     execution: 'executor' satisfies ProposalExecution,
+  },
+  /** Nada vai a público; o risco é o dinheiro, e quem o limita são os tetos de `limits` (POL-IMAGE-001, POL-LIMITS-001). */
+  'image.generate': {
+    target: ImageGenerateTarget,
+    payload: ImageGeneratePayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'executor' satisfies ProposalExecution,
+  },
+  /** A porta dos ativos: o dono vê as imagens ao lado da referência ANTES de o A4 montar a página. Aprovar não gasta nada e não escreve em lugar nenhum (POL-ASSETS-001). */
+  'page.approve_assets': {
+    target: ApproveAssetsTarget,
+    payload: ApproveAssetsPayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'approval' satisfies ProposalExecution,
   },
   /** A porta 4 (D-10): o dono vê os conceitos e os roteiros ANTES de qualquer vídeo. Aprovar não gasta nada e não escreve em lugar nenhum (POL-ROUND-001). */
   'creatives.approve_round': {

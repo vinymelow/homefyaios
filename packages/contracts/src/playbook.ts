@@ -71,12 +71,14 @@ export const ProposalStep = strict({
 /**
  * Os motores que um passo `engine` pode chamar (ADR-041 ponto 2; M5). Lista FECHADA: um motor é código determinístico, sem modelo e
  * sem credencial, que mora no `alfred-scheduler`; um playbook não inventa motor, só escolhe um destes. `research.approve_competitors` abre o
- * cartão dos concorrentes (D-20) e espera o dono marcar quais seguir; `creatives.approve_round` abre o
+ * cartão dos concorrentes (D-20) e espera o dono marcar quais seguir; `page.produce_assets` (M5b, ADR-046) transforma o roteiro visual da cópia em imagens, que o executor gera, e `page.approve_assets` abre o cartão dos ativos e espera o dono marcar quais entram na página; `creatives.approve_round` abre o
  * cartão da rodada (a porta 4 da D-10, ADR-043) e espera o dono; `creatives.produce` transforma o brief auditado, e já aprovado pelo dono,
  * em vídeos e propostas e espera a produção; `creatives.review` espera a revisão do dono e fecha o que falta.
  */
 export const ENGINE_IDS = [
   'research.approve_competitors',
+  'page.produce_assets',
+  'page.approve_assets',
   'creatives.approve_round',
   'creatives.produce',
   'creatives.review',

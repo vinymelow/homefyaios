@@ -14,7 +14,11 @@ import type {
 } from '@homefy/contracts';
 import { GENERATED_PRODUCTION_MODES, microsToCentsCeil, ProductStage } from '@homefy/contracts';
 import { CreativeBrief, EvidencePack } from '@homefy/contracts/agents';
-import { ApproveCompetitorsPayload, ApproveRoundPayload } from '@homefy/contracts/proposals';
+import {
+  ApproveAssetsPayload,
+  ApproveCompetitorsPayload,
+  ApproveRoundPayload,
+} from '@homefy/contracts/proposals';
 import { dayBoundsUtc, localDate } from '@homefy/core';
 import type { Queryable } from '@homefy/db';
 import { readVideoCaps } from '../creatives/preflight';
@@ -251,6 +255,60 @@ async function competitorSetSummaryOf(
   return { kind: 'competitor_set', candidatesArtifactId, competitors };
 }
 
+/**
+ * O resumo dos ativos da página (M5b): o que o dono vai ver e marcar, na ordem do cartão (o número `i+1` é o que ele marca). A ordem e o
+ * conjunto são os do payload; o resto vem de `page_assets`. Texto do roteiro (propósito, alt) é DADO de agente: o Jarvis o mostra como texto.
+ */
+async function assetSetSummaryOf(db: Queryable, row: CardRow): Promise<ApprovalCard['summary']> {
+  const payload = ApproveAssetsPayload.safeParse(row.payload);
+  if (!payload.success) return { kind: 'generic' };
+  const { copyArtifactId, assetIds } = payload.data;
+  const { rows } = await db.query<{
+    id: string;
+    slot: string;
+    kind: 'image' | 'infographic' | 'gif';
+    section: string;
+    purpose: string;
+    alt: string;
+    width: number;
+    height: number;
+    provenance: 'authentic' | 'edited' | 'ai_generated';
+    reference_url: string;
+    cost_usd_micros: string | null;
+  }>(
+    `SELECT id, slot, kind, section, purpose, alt, width, height, provenance, reference_url,
+            cost_usd_micros::text AS cost_usd_micros
+       FROM page_assets WHERE id = ANY($1::uuid[])`,
+    [assetIds],
+  );
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const assets = assetIds.flatMap((id) => {
+    const a = byId.get(id);
+    return a
+      ? [
+          {
+            id: a.id,
+            slot: a.slot,
+            kind: a.kind,
+            section: a.section,
+            purpose: a.purpose,
+            alt: a.alt,
+            width: a.width,
+            height: a.height,
+            provenance: a.provenance,
+            referenceUrl: a.reference_url,
+            costUsdMicros: a.cost_usd_micros === null ? null : Number(a.cost_usd_micros),
+          },
+        ]
+      : [];
+  });
+  return {
+    kind: 'asset_set',
+    copyArtifactId,
+    assets: assets.length === assetIds.length ? assets : null,
+  };
+}
+
 /** O resumo do que está em jogo, por tipo de ação. Ação sem resumo próprio aparece como `generic`. */
 async function summaryOf(
   db: Queryable,
@@ -259,6 +317,7 @@ async function summaryOf(
 ): Promise<ApprovalCard['summary']> {
   if (row.action_type === 'creatives.approve_round') return roundSummaryOf(db, row, engine);
   if (row.action_type === 'research.approve_competitors') return competitorSetSummaryOf(db, row);
+  if (row.action_type === 'page.approve_assets') return assetSetSummaryOf(db, row);
   // Publicar e atualizar a descrição de um produto em rascunho (G-69) têm a mesma página por trás; o rótulo muda no Jarvis, pelo
   // tipo da ação.
   if (

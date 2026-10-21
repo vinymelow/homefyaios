@@ -23,6 +23,7 @@ import { DEFAULT_OPERATOR_TZ, dayBoundsUtc, localDate } from '@homefy/core';
 import type { Queryable } from '@homefy/db';
 import type { FactValue } from '@homefy/policy';
 import { secondsFit } from '../connectors/video/pricing';
+import { assetFlight } from './asset-flight';
 import type { FactsDeps, StoredProposal } from './facts';
 
 interface CreativeRow {
@@ -156,12 +157,22 @@ export async function videoFacts(
         )`,
     [creativeId, row.product_id, turn.rows[0]?.at ?? null, proposal.id],
   );
+  // As imagens da página em voo também são gasto de IA do dia e do produto: o teto geral é um só (G-163).
+  const assets = await assetFlight(db, {
+    excludeAssetId: null,
+    productId: row.product_id,
+    turnAt: null,
+    proposalId: proposal.id,
+  });
   // O maior entre o que a proposta diz e o que o criativo guarda: a conta nunca fica abaixo do custo (INV-010).
   const own = Math.max(estimateUsdMicros, toNumber(row.estimate_usd_micros));
   facts['account.ai_spend_after_cents'] = microsToCentsCeil(
-    toNumber(today.rows[0]?.micros) + toNumber(flight.rows[0]?.all_micros) + own,
+    toNumber(today.rows[0]?.micros) + toNumber(flight.rows[0]?.all_micros) + assets.allMicros + own,
   );
   facts['product.ai_cost_after_micros'] =
-    toNumber(product.rows[0]?.micros) + toNumber(flight.rows[0]?.product_micros) + own;
+    toNumber(product.rows[0]?.micros) +
+    toNumber(flight.rows[0]?.product_micros) +
+    assets.productMicros +
+    own;
   return facts;
 }

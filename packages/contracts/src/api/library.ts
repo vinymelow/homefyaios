@@ -7,7 +7,7 @@
  * ou dentro de um `iframe sandbox=""` sem script. Nada aqui é instrução.
  */
 import { z } from 'zod';
-import { IsoDateTime, Uuid } from '../primitives';
+import { IsoDateTime, MicroUsd, Uuid } from '../primitives';
 
 const strict = z.strictObject;
 
@@ -63,12 +63,19 @@ export const LibraryImageItem = strict({
   kind: z.literal('image'),
   ...Common,
   name: z.string(),
+  /** O item do roteiro visual (`v1`, `v2`…). */
+  slot: z.string(),
+  assetKind: z.enum(['image', 'infographic', 'gif']),
   /** Como o ativo nasceu: do fornecedor, editado ou gerado por IA. */
   provenance: z.enum(['authentic', 'edited', 'ai_generated']),
   status: z.string(),
   mime: z.string(),
   bytes: z.number().int().min(0),
+  width: z.number().int().min(1),
+  height: z.number().int().min(1),
   alt: z.string(),
+  /** O que custou, em micro-dólares inteiros (INV-010). */
+  costUsdMicros: MicroUsd.nullable(),
 });
 
 export const LibraryItem = z.discriminatedUnion('kind', [

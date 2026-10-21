@@ -145,6 +145,29 @@ export const ApprovalSummary = z.discriminatedUnion('kind', [
       )
       .nullable(),
   }),
+  z.strictObject({
+    kind: z.literal('asset_set'),
+    copyArtifactId: Uuid,
+    /** Os ativos gerados, na ordem do cartão: o número `i+1` é o que o dono marca. `null` se não puderam ser lidos. */
+    assets: z
+      .array(
+        z.strictObject({
+          id: Uuid,
+          slot: z.string(),
+          kind: z.enum(['image', 'infographic', 'gif']),
+          section: z.string(),
+          purpose: z.string(),
+          alt: z.string(),
+          width: z.number().int().min(1),
+          height: z.number().int().min(1),
+          provenance: z.enum(['authentic', 'edited', 'ai_generated']),
+          /** A foto REAL do produto de que o ativo partiu (o dono a vê ao lado). */
+          referenceUrl: z.string(),
+          costUsdMicros: MicroUsd.nullable(),
+        }),
+      )
+      .nullable(),
+  }),
   z.strictObject({ kind: z.literal('generic') }),
 ]);
 export type ApprovalSummary = z.infer<typeof ApprovalSummary>;
@@ -178,7 +201,7 @@ export const ApprovalCard = z.strictObject({
   decidedAt: IsoDateTime.nullable(),
   decidedVia: Channel.nullable(),
   note: z.string().nullable(),
-  /** Os números marcados no cartão dos concorrentes (D-20); `null` nos outros cartões e enquanto não aprovou. */
+  /** Os números marcados no cartão dos concorrentes (D-20) ou dos ativos (M5b); `null` nos outros cartões e enquanto não aprovou. */
   selection: z.array(z.number().int().min(1).max(8)).nullable(),
   /** Quantas vezes ainda dá para adiar. */
   defersLeft: z.number().int().min(0),

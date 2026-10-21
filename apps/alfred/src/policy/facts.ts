@@ -20,7 +20,9 @@ import { auditPage } from '../audit/auditor';
 import { loadAuditInput } from '../audit/input';
 import { mergeVerdicts } from '../audit/merge';
 import type { VideoProviderCatalog } from '../creatives/video-providers';
+import type { ImageProviderCatalog } from '../page-assets/image-providers';
 import { competitorsFacts } from './competitors-facts';
+import { assetsFacts, imageFacts } from './image-facts';
 import { roundFacts } from './round-facts';
 import { videoFacts } from './video-facts';
 
@@ -47,6 +49,8 @@ export interface FactsDeps {
   root?: string | undefined;
   /** Os provedores de vídeo (`video-providers.yaml`): sem eles `creative.provider_ok` fica ausente e o vídeo não é liberado (INV-011). */
   videoProviders?: VideoProviderCatalog | undefined;
+  /** Os provedores de imagem (`image-providers.yaml`): sem eles `asset.provider_ok` fica ausente e a imagem não é liberada (INV-011). */
+  imageProviders?: ImageProviderCatalog | undefined;
   /** O fuso do dono: "o dia" do teto diário de IA e vídeo (padrão Europe/Lisbon). */
   ownerTimeZone?: string | undefined;
 }
@@ -65,6 +69,8 @@ const ACTION_FACTS: Readonly<Record<string, ProposalFacts>> = {
   'video.generate': videoFacts,
   'creatives.approve_round': roundFacts,
   'research.approve_competitors': competitorsFacts,
+  'image.generate': imageFacts,
+  'page.approve_assets': assetsFacts,
 };
 
 export async function loadSnapshot(

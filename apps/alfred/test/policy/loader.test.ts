@@ -34,7 +34,9 @@ const PERFECT_PAGE = {
 describe('knowledge/policies compila', () => {
   it('as regras do M2, do M3, do M5 e do M5a estão carregadas e a versão é o hash do conteúdo', () => {
     expect(config.rules.map((r) => r.id).sort()).toEqual([
+      'POL-ASSETS-001',
       'POL-COMPETITORS-001',
+      'POL-IMAGE-001',
       'POL-PAGE-001',
       'POL-PAGE-002',
       'POL-REVERT-001',
@@ -47,6 +49,11 @@ describe('knowledge/policies compila', () => {
       'LIM-AI-VIDEO',
       'LIM-AI-DAILY',
       'LIM-AI-PRODUCT',
+      'LIM-SITE-IMAGE',
+      'LIM-SITE-DAILY',
+      'LIM-SITE-PRODUCT',
+      'LIM-AI-DAILY-IMAGE',
+      'LIM-AI-PRODUCT-IMAGE',
     ]);
     expect(config.escalationActions).toEqual(['ads.activate']);
     expect(config.version).toMatch(/^[0-9a-f]{64}$/);

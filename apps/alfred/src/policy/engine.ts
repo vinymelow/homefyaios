@@ -13,7 +13,11 @@
  * Nenhum processo com LLM decide, avalia ou aprova (INV-001, ADR-033).
  */
 import type { EventPayload } from '@homefy/contracts';
-import { APPROVAL_ONLY_ACTIONS, ApproveCompetitorsPayload } from '@homefy/contracts/proposals';
+import {
+  APPROVAL_ONLY_ACTIONS,
+  ApproveAssetsPayload,
+  ApproveCompetitorsPayload,
+} from '@homefy/contracts/proposals';
 import {
   ConflictError,
   DEFAULT_OPERATOR_TZ,
@@ -34,6 +38,7 @@ import {
 import { emit } from '../ledger/emit';
 import { noopLogger, type Logger } from '../lib/logger';
 import type { VideoProviderCatalog } from '../creatives/video-providers';
+import type { ImageProviderCatalog } from '../page-assets/image-providers';
 import { loadSnapshot, type FactsDeps, type StoredProposal } from './facts';
 import { ACTION_VIDEO, lockVideoBudget } from './video-facts';
 import {
@@ -67,6 +72,8 @@ export interface PolicyEngineOptions {
   loadFacts?: typeof loadSnapshot;
   /** Os provedores de vídeo (M5): sem eles o vídeo nunca é liberado (INV-011). */
   videoProviders?: VideoProviderCatalog;
+  /** Os provedores de imagem (M5b): sem eles a imagem nunca é liberada (INV-011). */
+  imageProviders?: ImageProviderCatalog;
   /** O fuso do dono (M5): o dia do teto diário de IA e vídeo. */
   ownerTimeZone?: string;
 }
@@ -112,6 +119,7 @@ export class PolicyEngine {
   readonly #clock: () => Date;
   readonly #loadFacts: typeof loadSnapshot;
   readonly #videoProviders: VideoProviderCatalog | undefined;
+  readonly #imageProviders: ImageProviderCatalog | undefined;
   readonly #ownerTimeZone: string | undefined;
 
   constructor(options: PolicyEngineOptions) {
@@ -124,6 +132,7 @@ export class PolicyEngine {
     this.#clock = options.clock ?? (() => new Date());
     this.#loadFacts = options.loadFacts ?? loadSnapshot;
     this.#videoProviders = options.videoProviders;
+    this.#imageProviders = options.imageProviders;
     this.#ownerTimeZone = options.ownerTimeZone;
   }
 
@@ -133,6 +142,7 @@ export class PolicyEngine {
       now: this.#clock(),
       root: this.#root,
       videoProviders: this.#videoProviders,
+      imageProviders: this.#imageProviders,
       ownerTimeZone: this.#ownerTimeZone,
     };
   }
@@ -492,19 +502,28 @@ export class PolicyEngine {
   }
 
   /**
-   * A escolha do dono no cartão dos concorrentes: números distintos, de 1 até a quantidade de concorrentes que o cartão listou. Em
-   * qualquer outro cartão, ou ao rejeitar/adiar, uma escolha é recusada (não existe o que escolher). `null` = todos os listados.
+   * A escolha do dono no cartão dos concorrentes (D-20) ou no dos ativos da página (M5b): números distintos, de 1 até a quantidade que o cartão
+   * listou. Em qualquer outro cartão, ou ao rejeitar/adiar, uma escolha é recusada (não existe o que escolher). `null` = todos os listados.
    */
   #selectionOf(proposal: StoredProposal, input: DecideInput): number[] | null {
     if (input.selection === undefined) return null;
-    if (proposal.actionType !== 'research.approve_competitors' || input.decision !== 'approve') {
+    const selectable =
+      proposal.actionType === 'research.approve_competitors' ||
+      proposal.actionType === 'page.approve_assets';
+    if (!selectable || input.decision !== 'approve') {
       throw new ValidationError(
         'approval.selection_not_allowed',
-        'Só dá para escolher ao aprovar o cartão dos concorrentes.',
+        'Só dá para escolher ao aprovar o cartão dos concorrentes ou o das imagens da página.',
       );
     }
-    const payload = ApproveCompetitorsPayload.safeParse(proposal.payload);
-    const listed = payload.success ? payload.data.urls.length : 0;
+    let listed = 0;
+    if (proposal.actionType === 'research.approve_competitors') {
+      const payload = ApproveCompetitorsPayload.safeParse(proposal.payload);
+      listed = payload.success ? payload.data.urls.length : 0;
+    } else {
+      const payload = ApproveAssetsPayload.safeParse(proposal.payload);
+      listed = payload.success ? payload.data.assetIds.length : 0;
+    }
     const unique = [...new Set(input.selection)].sort((a, b) => a - b);
     if (unique.length === 0 || unique.some((n) => n < 1 || n > listed)) {
       throw new ValidationError(

@@ -128,13 +128,20 @@ describe('registro de ações', () => {
       expect(PROPOSAL_EXECUTIONS).toContain(contract.execution);
     }
     // só a rodada de criativos e a lista de concorrentes são cumpridas pela aprovação; toda ação que escreve na loja ou gasta vídeo tem executor
-    expect(APPROVAL_ONLY_ACTIONS).toEqual([
+    expect([...APPROVAL_ONLY_ACTIONS].sort()).toEqual([
       'creatives.approve_round',
+      'page.approve_assets',
       'research.approve_competitors',
     ]);
+    expect(isApprovalOnlyAction('page.approve_assets')).toBe(true);
     expect(isApprovalOnlyAction('research.approve_competitors')).toBe(true);
     expect(isApprovalOnlyAction('creatives.approve_round')).toBe(true);
-    for (const action of ['shopify.publish_page', 'shopify.revert_page', 'video.generate']) {
+    for (const action of [
+      'shopify.publish_page',
+      'shopify.revert_page',
+      'video.generate',
+      'image.generate',
+    ]) {
       expect(isApprovalOnlyAction(action), action).toBe(false);
     }
     expect(isApprovalOnlyAction('toString')).toBe(false);

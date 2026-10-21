@@ -30,11 +30,15 @@ export const FACT_CATALOG = {
   'product.page_matches_shopify': 'boolean',
   /** O custo de IA e vídeo do produto até agora, mais o que está em voo, mais a proposta (M5). Em micro-dólares. */
   'product.ai_cost_after_micros': 'number',
+  /** O custo de mídia da PÁGINA do produto até agora, mais o que está em voo, mais a proposta (M5b, G-163). Em centavos inteiros. */
+  'product.ai_site_cost_after_cents': 'number',
   // A conta de anúncios e o dia
   'account.spend_today_cents': 'number',
   'account.spend_after_cents': 'number',
   /** O gasto de IA e vídeo do dia do dono, mais o que está em voo, mais a proposta (M5, G-115). Em centavos inteiros. */
   'account.ai_spend_after_cents': 'number',
+  /** O gasto de mídia da PÁGINA no dia do dono, mais o que está em voo, mais a proposta (M5b, G-163). Em centavos inteiros. */
+  'account.ai_site_spend_after_cents': 'number',
   // Qualidade dos dados
   'data.tracking_divergence_pct': 'number',
   'data.metrics_age_hours': 'number',
@@ -51,6 +55,13 @@ export const FACT_CATALOG = {
   'creative.ai_disclosure_ok': 'boolean',
   /** O provedor existe, tem licença de uso comercial (`commercial_use_ok`) e a duração cabe no limite dele (M5, G-112). */
   'creative.provider_ok': 'boolean',
+  // Ativos da página (M5b)
+  /** O item do roteiro tem referência real, o provedor tem licença comercial e o tamanho cabe nele (POL-IMAGE-001, ADR-046). */
+  'asset.provider_ok': 'boolean',
+  /** O roteiro visual do A3 existe para este ativo e o ativo é do produto da proposta. */
+  'asset.blueprint_ok': 'boolean',
+  /** Os ativos que o dono vai ver existem, são deste produto e já foram gerados (POL-ASSETS-001). */
+  'asset.set_ready': 'boolean',
   // Pesquisa (M5a)
   /** A lista de concorrentes que o dono vai ver existe, é deste produto e tem concorrentes (POL-COMPETITORS-001, D-20). */
   'research.candidates_ready': 'boolean',
@@ -69,6 +80,9 @@ export const LIMIT_CATALOG = {
   'ai.cost_per_product_cap_micros': 'micros',
   'ai.daily_cap_cents': 'cents',
   'ai.video_max_cents': 'cents',
+  'ai.site.image_max_cents': 'cents',
+  'ai.site.daily_cap_cents': 'cents',
+  'ai.site.per_product_cap_cents': 'cents',
   'agents.concurrency': 'count',
 } as const;
 export type LimitKey = keyof typeof LIMIT_CATALOG;

@@ -139,3 +139,45 @@ describe('ApprovalDecisionRequest · selection (os concorrentes marcados)', () =
     }
   });
 });
+
+describe('ApprovalSummary · asset_set (a porta dos ativos da página, M5b)', () => {
+  const asset = {
+    id: '0197a5c0-0000-7000-8000-0000000000c1',
+    slot: 'v1',
+    kind: 'image',
+    section: 'visual_proof',
+    purpose: 'O produto em uso.',
+    alt: 'Rack on a fridge shelf',
+    width: 1024,
+    height: 768,
+    provenance: 'ai_generated',
+    referenceUrl: 'https://supplier.example/img/rack-1.jpg',
+    costUsdMicros: 40_000,
+  };
+  const set = {
+    kind: 'asset_set',
+    copyArtifactId: '0197a5c0-0000-7000-8000-0000000000b4',
+    assets: [
+      asset,
+      { ...asset, id: '0197a5c0-0000-7000-8000-0000000000c2', slot: 'v2', costUsdMicros: null },
+    ],
+  };
+
+  it('aceita a lista; `assets: null` diz que os ativos não puderam ser lidos', () => {
+    expect(ApprovalSummary.parse(set)).toEqual(set);
+    expect(ApprovalSummary.parse({ ...set, assets: null }).kind).toBe('asset_set');
+  });
+
+  it('é estrito: tipo e proveniência inventados, custo fracionário e campo a mais são recusados', () => {
+    expect(
+      ApprovalSummary.safeParse({ ...set, assets: [{ ...asset, kind: 'video' }] }).success,
+    ).toBe(false);
+    expect(
+      ApprovalSummary.safeParse({ ...set, assets: [{ ...asset, provenance: 'stolen' }] }).success,
+    ).toBe(false);
+    expect(
+      ApprovalSummary.safeParse({ ...set, assets: [{ ...asset, costUsdMicros: 0.5 }] }).success,
+    ).toBe(false); // INV-010
+    expect(ApprovalSummary.safeParse({ ...set, extra: 1 }).success).toBe(false);
+  });
+});

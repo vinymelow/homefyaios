@@ -54,6 +54,7 @@ export const SUBJECT_TYPES = [
   'briefing',
   'voice_call',
   'discovery_batch',
+  'page_asset',
 ] as const;
 export const SubjectType = z.enum(SUBJECT_TYPES);
 export type SubjectType = z.infer<typeof SubjectType>;
@@ -317,6 +318,48 @@ export const EVENTS = {
       title: 'Collapsible Silicone Colander',
       unitCostCents: 610,
     },
+  }),
+
+  // --- Ativos da página (M5b; ADR-046 pontos 3, 6 e 9) -------------------------------------------------------
+  // O motor `page.produce_assets` (scheduler, `system`) planeja um ativo por item do roteiro visual que tem referência real; o X5 (executor) o gera
+  // e o guarda; a porta dos ativos decide quais entram na página. Dinheiro em micro-dólares inteiros (INV-010).
+  'page.asset.planned': defineEvent({
+    payload: strict({
+      assetId: Uuid,
+      slot: z.string().regex(/^v[1-9][0-9]?$/),
+      kind: z.enum(['image', 'infographic', 'gif']),
+      estimateUsdMicros: MicroUsd,
+    }),
+    subjects: ['page_asset'],
+    actors: ['system'],
+    consumers: ['Jarvis'],
+    example: { assetId: ids.corr, slot: 'v1', kind: 'image', estimateUsdMicros: 40_000 },
+  }),
+  'page.asset.generated': defineEvent({
+    payload: strict({ assetId: Uuid, costUsdMicros: MicroUsd, bytes: z.number().int().min(1) }),
+    subjects: ['page_asset'],
+    actors: ['executor:X5'],
+    consumers: ['Jarvis', 'motor dos ativos'],
+    example: { assetId: ids.corr, costUsdMicros: 40_000, bytes: 52_000 },
+  }),
+  'page.asset.failed': defineEvent({
+    payload: strict({ code: z.string().min(1).max(40), message: z.string().min(1).max(500) }),
+    subjects: ['page_asset'],
+    actors: ['executor:X5', 'system'],
+    consumers: ['Jarvis'],
+    example: { code: 'provider_unavailable', message: 'O provedor de imagem está fora do ar.' },
+  }),
+  'page.assets.approved': defineEvent({
+    payload: strict({
+      copyArtifactId: Uuid,
+      /** Os ativos que o dono marcou (entram na página); os outros ficam rejeitados. */
+      approvedAssetIds: z.array(Uuid).max(8),
+      rejectedAssetIds: z.array(Uuid).max(8),
+    }),
+    subjects: ['product'],
+    actors: ['system'],
+    consumers: ['A4', 'Jarvis'],
+    example: { copyArtifactId: ids.corr, approvedAssetIds: [ids.corr], rejectedAssetIds: [] },
   }),
 
   // O dono manda cancelar ou repetir uma execução bloqueada (§11.2). O comando é um evento para ficar no Ledger e para o

@@ -1,0 +1,16 @@
+# Gerar uma imagem da página no provedor (image.generate, X5). IMPLEMENTATION.md §10.9, ADR-046 pontos 3 e 4, RECONCILIATION G-163.
+# O que autoriza o GASTO são os tetos em dinheiro de POL-LIMITS-001 (ai.site.image_max_cents, ai.site.daily_cap_cents,
+# ai.site.per_product_cap_cents e, por cima deles, ai.daily_cap_cents e ai.cost_per_product_cap_micros): sem eles definidos por você, a proposta é
+# NEGADA antes de chegar aqui (INV-011), e com eles as imagens saem sem um cartão cada. Quem quiser aprovar cada imagem à mão sobe
+# min_level_for_auto para 1 (a ação nasce no nível 0). Cada condição abaixo vale de novo no instante da execução (INV-002), com os fatos de agora.
+id: POL-IMAGE-001
+version: 1.0.0
+action: image.generate
+min_level_for_auto: 0
+allow_if:
+  - { fact: asset.blueprint_ok, op: eq, value: true } # o ativo vem do roteiro visual do A3 e é do produto da proposta
+  - { fact: asset.provider_ok, op: eq, value: true } # referência real, provedor com licença comercial (P-09) e tamanho dentro do limite dele
+approval:
+  expires_in: 2d
+  max_defers: 2
+  push: jarvis

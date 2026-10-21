@@ -33,11 +33,16 @@ describe('LibraryItem', () => {
         kind: 'image',
         ...common,
         name: 'hero',
+        slot: 'v1',
+        assetKind: 'image',
         provenance: 'ai_generated',
         status: 'approved',
         mime: 'image/png',
         bytes: 900,
+        width: 1200,
+        height: 800,
         alt: 'Rack na prateleira',
+        costUsdMicros: 40_000,
       }).kind,
     ).toBe('image');
   });
@@ -59,11 +64,16 @@ describe('LibraryItem', () => {
         kind: 'image',
         ...common,
         name: 'x',
+        slot: 'v1',
+        assetKind: 'image',
         provenance: 'stolen',
         status: 's',
         mime: 'image/png',
         bytes: 1,
+        width: 256,
+        height: 256,
         alt: 'a',
+        costUsdMicros: null,
       }).success,
     ).toBe(false);
   });

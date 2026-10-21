@@ -53,6 +53,31 @@ export const LIMIT_DEFINITIONS = {
     max: 10_000_000_000,
     integer: true,
   },
+  /**
+   * M5b (ADR-046 ponto 3; G-163): os tetos de mídia da PÁGINA, separados dos de anúncio (pedido do dono, 20/10). Só APERTAM o teto geral
+   * (`ai.daily_cap_cents` e o por produto): nenhum passa dele. Sem valor, nenhuma imagem é gerada (`when_undefined: deny`, INV-011).
+   */
+  'ai.site.image_max_cents': {
+    label: 'Teto por imagem da página',
+    unit: 'centavos de dólar por imagem',
+    min: 0,
+    max: 100_000,
+    integer: true,
+  },
+  'ai.site.daily_cap_cents': {
+    label: 'Teto diário de mídia da página',
+    unit: 'centavos de dólar por dia',
+    min: 0,
+    max: 10_000_000,
+    integer: true,
+  },
+  'ai.site.per_product_cap_cents': {
+    label: 'Teto de mídia da página por produto',
+    unit: 'centavos de dólar por produto',
+    min: 0,
+    max: 1_000_000,
+    integer: true,
+  },
 } as const satisfies Record<string, LimitDefinition>;
 
 export type LimitKey = keyof typeof LIMIT_DEFINITIONS;

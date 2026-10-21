@@ -1,0 +1,14 @@
+# Aprovar os ativos da página (page.approve_assets, motor page.approve_assets). IMPLEMENTATION.md §10.9, ADR-046 ponto 6.
+# O dono vê cada imagem ao lado da referência real e MARCA quais entram na página. A ação NUNCA é liberada sozinha (min_level_for_auto 4, acima do
+# maior nível de autonomia): quem decide é você, e sem resposta no prazo nenhum ativo entra (INV-011). A condição vale de novo no instante em que
+# você aprova (§9.4). Aprovar não gasta nada e não escreve em lugar nenhum; imagem gerada por IA fica sempre marcada como tal (D-09).
+id: POL-ASSETS-001
+version: 1.0.0
+action: page.approve_assets
+min_level_for_auto: 4
+allow_if:
+  - { fact: asset.set_ready, op: eq, value: true } # os ativos que o dono vê existem, são deste produto e já foram gerados
+approval:
+  expires_in: 2d
+  max_defers: 2
+  push: jarvis
