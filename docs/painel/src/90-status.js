@@ -24,7 +24,7 @@ const M5A_STEPS = [
   ['519', 'Banco de dados', 'O estágio NEEDS_DATA no banco e no contrato (as tabelas de lote e candidato vão com o lote).', 'done'],
   ['520', 'WinningHunter falso', 'O conector só de leitura (buscas e créditos), falso de rede, com caso de injeção no teste.', 'done'],
   ['521', 'A1 em dois modos', 'O link como hoje; o novo modo recebe candidatos, deduplica e marca o que falta dado.', 'done'],
-  ['522', 'Lote semanal e comando', 'A tarefa semanal e o comando manual, com o teto de pesquisa: sem ele, nada roda.', 'todo'],
+  ['522', 'Lote semanal e comando', 'Fundação pronta: o teto de pesquisa, os contratos (o dossiê), as tabelas, os eventos e os privilégios. Falta a tarefa de domingo, a busca sob o teto e a análise por candidato.', 'wip'],
   ['523', 'Precedência dos portões', 'Conformidade primeiro, depois dado faltando, depois a nota: a nota alta nunca pula a trava.', 'done'],
   ['524', 'Porta dos concorrentes', 'O cartão com a lista; a extração só roda nos que você marcar; imagem de concorrente só como referência (D-20).', 'todo'],
   ['525', 'Tela Descoberta', 'O lote ordenado com motivos e evidências, e os cartões pelo mesmo motor do Jarvis, WhatsApp e voz.', 'todo'],
@@ -50,7 +50,7 @@ function renderStatus(root, cards) {
   const others = pendingProj.filter((c) => !(c.replies && c.replies.length));
   const ruler = h('ol', { class: 'ruler', 'aria-label': 'Os ' + MILESTONES.length + ' marcos' }, MILESTONES.map(([id, name, st]) =>
     h('li', { style: 'min-width:0' }, h('span', { style: 'display:block;height:8px;border-radius:4px;background:' + (st === 'done' ? 'var(--green)' : st === 'now' ? 'var(--amber)' : 'var(--line)') }), h('span', { class: 'mono', style: 'display:block;margin-top:8px;font-size:12px;color:' + (st === 'now' ? 'var(--amber)' : 'var(--muted)') + ';font-weight:' + (st === 'now' ? '600' : '400') }, id), h('span', { class: 'dim', style: 'display:block;font-size:12px;line-height:1.3' }, name))));
-  const stepsA = h('ol', { class: 'step-list' }, M5A_STEPS.map(([l, t, d, st]) => h('li', { style: 'grid-template-columns:40px minmax(0,1fr) auto' }, h('span', { class: 'who mono', style: 'font-size:12px' }, 'T-'+l), h('span', null, h('b', null, t), h('span', { class: 'd' }, d)), st === 'done' ? chip('pronto', 's-ok') : chip('a fazer', 's-wait'))));
+  const stepsA = h('ol', { class: 'step-list' }, M5A_STEPS.map(([l, t, d, st]) => h('li', { style: 'grid-template-columns:40px minmax(0,1fr) auto' }, h('span', { class: 'who mono', style: 'font-size:12px' }, 'T-'+l), h('span', null, h('b', null, t), h('span', { class: 'd' }, d)), st === 'done' ? chip('pronto', 's-ok') : st === 'wip' ? chip('em obra', 's-warn') : chip('a fazer', 's-wait'))));
   const steps = h('ol', { class: 'step-list' }, M5_STEPS.map(([l, t, d, st]) => h('li', { style: 'grid-template-columns:30px minmax(0,1fr) auto' }, h('span', { class: 'who' }, l), h('span', null, h('b', null, t), h('span', { class: 'd' }, d)), st === 'done' ? chip('pronto', 's-ok') : st === 'now' ? chip('próximo', 's-warn') : st === 'owner' ? chip('portão seu', 's-stop') : chip('depois', 's-wait'))));
   const issues = [
     ['Documentos que se contradizem', 'precisa de você', 's-stop', 'Contradições entre as fontes ficam em docs/RECONCILIATION.md, cada uma com a decisão adotada. As perguntas que precisam de você estão em Aprovações, no tipo Projeto.'],
