@@ -386,9 +386,9 @@ test('sem custo posto o produto para (NEEDS_DATA no A1) e nada avança para anú
       message: 'a execução do produto sem custo não parou',
     })
     .toBe('blocked');
-  // O desfecho NEEDS_DATA do A1 é um ramo `block` do playbook: a execução para, com a frase do que falta, e o produto fica em Bloqueado.
+  // O desfecho NEEDS_DATA do A1 é um ramo `block` do playbook: a execução para, com o motivo, e o produto fica em Bloqueado.
   expect(await productStage(withoutCost.productId)).toBe('BLOCKED');
-  expect((await latestRun(withoutCost.productId))?.blockMessage).toBeTruthy();
+  expect((await latestRun(withoutCost.productId))?.blockReason).toBeTruthy();
   // Nenhuma proposta, nenhum cartão de concorrentes, nenhum pacote do A2: o fluxo não chegou à pesquisa nem à página.
   expect(await proposalsOf(withoutCost.productId, { withCompetitors: true })).toEqual([]);
   expect(await evidencePacksOf(withoutCost.productId)).toEqual([]);
@@ -414,9 +414,9 @@ test('a porta dos concorrentes: o A2 só lista; o dono marca quais seguir; só e
   await page.getByTestId('competitor-check-3').uncheck();
   const chosen = urls.filter((_, i) => i !== 0 && i !== 2);
   await page.getByTestId('decision-approve').click();
-  // O botão pede a confirmação (a ação não é desfeita pelo Jarvis).
-  const confirm = page.getByTestId('decision-approve');
-  if ((await confirm.textContent())?.match(/confirm/i)) await confirm.click();
+  // A aprovação pede a confirmação (Enter, como no teclado do dono).
+  await expect(page.getByTestId('decision-confirm')).toBeFocused();
+  await page.getByTestId('decision-confirm').click();
   await expect(page.getByTestId('competitors-released')).toBeVisible();
 
   const choice = await competitorChoiceOf(withCost.productId);
