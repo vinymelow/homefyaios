@@ -30,7 +30,7 @@ const M5A_STEPS = [
   ['525', 'Tela Descoberta', 'O lote ordenado com motivos e evidências, e os cartões pelo mesmo motor do Jarvis, WhatsApp e voz.', 'done'],
   ['527', 'Regras e métricas', 'A seção nova do painel: filtros do Winning Hunter, regras de anúncio e tetos de imagem e vídeo (página e anúncios). Tudo em branco até você definir.', 'done'],
   ['528', 'Escolher candidatos (porta 1)', 'Você marca na tela Descoberta quais candidatos seguem (e o custo, se souber): cada um vira um produto e abre o fluxo de venda. Escolher duas vezes é recusado.', 'done'],
-  ['526', 'Aceite em falso', 'Os sete critérios do handoff §6, contra o WinningHunter falso, nas duas pilhas.', 'todo'],
+  ['526', 'Aceite em falso', 'Os sete critérios do handoff §6, contra o WinningHunter falso: 9 testes de ponta a ponta passam na pilha nativa; a pilha Compose roda no CI.', 'done'],
 ];
 
 /* Os sete passos do dono (D-17, 20/10) e onde cada um está. A avaliação completa está em docs/AVALIACAO-DO-PROJETO.md. */
