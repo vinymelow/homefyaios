@@ -334,6 +334,16 @@ evidence}, total, decision, open_questions[].
 
 **Saída, escalonamento e avaliação.** Saída `IntelBrief`. Escala para você quando falta custo, quando a decisão é ASK\_OWNER ou quando há bandeira vermelha. Avaliação: os 68 produtos atuais pontuados às cegas e comparados com o seu histórico de vendas; a barra é acertar a ordem dos 10 melhores e dos 10 piores em pelo menos 70%.
 
+### 6.4 Precedência dos portões (M5a, D-07)
+
+Depois do A1, o que decide se o produto chega à porta seguinte (a porta 1, a sua seleção) segue esta ordem — e a nota alta nunca pula a trava:
+
+1. **Conformidade `red`** (vigilância, marca de terceiro, sem voltagem dos EUA…): para o produto de vez.
+2. **`NEEDS_DATA`**: falta um dado (o custo que só você dá, ou algo que a fonte não trouxe). Espera, não avança.
+3. **Nota/decisão**: só então a decisão do A1 — `TEST` avança; `KIT_ONLY`, `ASK_OWNER` e `REJECT` são terminais ou esperam por você.
+
+A regra é uma função pura testada (`gatePrecedence`, `packages/contracts/src/agents/gates.ts`): um produto em `NEEDS_DATA` ou com trava `red` nunca avança, por mais alta que seja a nota (INV-011, o padrão seguro é parar). A tela Descoberta e o cartão usam este veredito.
+
 ## 7. A2 — Pesquisador de Mercado
 
 **Missão.** Descobrir como o mercado já vende esse produto (ou o problema que ele resolve) e como o cliente fala dele, sem copiar ninguém.

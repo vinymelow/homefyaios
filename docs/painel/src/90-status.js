@@ -25,7 +25,7 @@ const M5A_STEPS = [
   ['520', 'WinningHunter falso', 'O conector só de leitura (buscas e créditos), falso de rede, com caso de injeção no teste.', 'done'],
   ['521', 'A1 em dois modos', 'O link como hoje; o novo modo recebe candidatos, deduplica e marca o que falta dado.', 'todo'],
   ['522', 'Lote semanal e comando', 'A tarefa semanal e o comando manual, com o teto de pesquisa: sem ele, nada roda.', 'todo'],
-  ['523', 'Precedência dos portões', 'Conformidade primeiro, depois dado faltando, depois a nota: a nota alta nunca pula a trava.', 'todo'],
+  ['523', 'Precedência dos portões', 'Conformidade primeiro, depois dado faltando, depois a nota: a nota alta nunca pula a trava.', 'done'],
   ['524', 'Porta dos concorrentes', 'O cartão com a lista; a extração só roda nos que você marcar; imagem de concorrente só como referência (D-20).', 'todo'],
   ['525', 'Tela Descoberta', 'O lote ordenado com motivos e evidências, e os cartões pelo mesmo motor do Jarvis, WhatsApp e voz.', 'todo'],
   ['526', 'Aceite em falso', 'Os sete critérios do handoff §6, contra o WinningHunter falso, nas duas pilhas.', 'todo'],

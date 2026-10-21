@@ -295,6 +295,7 @@ invariants:
       - { kind: test, path: apps/jarvis/test/components/caps-panel.test.tsx, milestone: M5, status: present }
       - { kind: test, path: apps/jarvis/test/components/product-creatives-tab.test.tsx, milestone: M5, status: present }
       - { kind: test, path: apps/jarvis/test/components/video-detail.test.tsx, milestone: M5, status: present }
+      - { kind: test, path: packages/contracts/test/gates.test.ts, milestone: M5, status: present }
 
   - id: INV-012
     title: Testes de banco usam Postgres real
