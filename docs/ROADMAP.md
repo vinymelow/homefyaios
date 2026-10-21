@@ -202,6 +202,24 @@ Tudo contra provedor de imagem **falso**; nenhuma conta nem licença de verdade.
 | T-538 | Painel e Jarvis: a biblioteca mostra as imagens (proveniência, alt, custo, veredicto); a seção Regras e métricas ganha os tetos `ai.site.*` no Jarvis | T-535 | Download da imagem; a marca "gerado por IA" em toda tela | Feito: a biblioteca mostra as imagens com miniatura, proveniência, alt, custo e download, e a marca "Gerada por IA" em toda tela; falta o campo dos tetos `ai.site.*` na tela de limites do Jarvis |
 | T-539 | Aceite do M5b em falso (e2e nas duas pilhas) | T-529 a T-538 | O fluxo vai do roteiro visual aos ativos aprovados na página, dentro dos tetos, sem URL do R2 no navegador | Feito na pilha nativa (12 testes do `m5b.spec.ts`); Compose: CI run 73 |
 
+### M6 — Anúncios em modo sombra (ADR-048)
+
+Detalhado agora que o M5b está aceito na pilha nativa (a Compose do M5a/M5b depende do CI). Nenhum número de corte ou de escala é fixado (D-18): cada limiar é parâmetro sem valor inicial e a regra sem parâmetro fica inativa.
+
+| ID | Ticket | Depende de | Aceito quando | Status |
+| --- | --- | --- | --- | --- |
+| T-601 | Conceito do M6: ADR-048, reconciliação, nomes de contrato (§10.10) | — | ADR escrita; o que o dono já decidiu e o que falta fica explícito | Feito |
+| T-602 | **E2**: margem, CPA e ROAS de equilíbrio e envelope de orçamento, função pura em inteiros | T-601 | Faltou dado, sem teste (`missing`); aritmética conferida contra a skill `budget-envelope` | A fazer |
+| T-603 | Contratos: estados do E1, `AdAccount`, `AdEntity`, `MetricsDay`, `AdTestPlan`, propostas `ads.create_test`, `ads.activate`, `ads.pause`, `ads.budget_change`, eventos | T-601 | Nova versão e teste de contrato | A fazer |
+| T-604 | Banco: `ad_accounts`, `ad_entities`, `metrics_daily`, `ad_shadow_proposals` (reversível; papéis; só-acréscimo no que importa) | T-603 | Sobe e desce; nada se apaga | A fazer |
+| T-605 | Porta `AdsPlatform` (leitura e escrita separadas), `fake-meta` de rede nas duas pilhas e `tools.lock.json` | T-603 | O falso fala o protocolo; ferramenta mudada desliga as escritas | A fazer |
+| T-606 | Ingestão de métricas a cada 3 h (idempotente) e marca de dado velho | T-604, T-605 | Mesma coleta duas vezes não duplica; sem coleta, sem proposta de escala | A fazer |
+| T-607 | **E1** em modo sombra: máquina de estados e regras, parâmetros sem valor inicial, registro de sombra | T-602, T-606 | Regra sem parâmetro fica inativa e diz qual; nada executa | A fazer |
+| T-608 | A7 (ficha, contrato `AdTestPlan`, roteiro falso) e o playbook do teste | T-602, T-603 | Plano dentro do envelope; sem custo, sem teste | A fazer |
+| T-609 | Políticas `POL-BUDGET-001` e `POL-ADS-001`, fatos `ads.*`; X2 criando tudo PAUSADO | T-604, T-605, T-608 | Nada nasce ativo; teto indefinido nega; kill switch 2 só deixa pausar | A fazer |
+| T-610 | Tela Anúncios e cartão de concordância no Jarvis; relatório de concordância | T-607, T-609 | Números do dia batem com a plataforma falsa e mostram a defasagem | A fazer |
+| T-611 | Aceite do M6 em falso (e2e nas duas pilhas) | T-601 a T-610 | Do plano ao rascunho pausado e ao registro de sombra, sem ativar nada | A fazer |
+
 ### M6 a M8 — tickets principais
 
 Detalhados quando o marco anterior estiver aceito em falso (Especificação §18.5). O M5 está detalhado logo acima; M6 a M8 seguem como resumo.
