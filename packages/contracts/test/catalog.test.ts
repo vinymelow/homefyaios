@@ -152,6 +152,74 @@ describe('INV-005 — o catálogo de eventos é o contrato do Ledger', () => {
   });
 });
 
+describe('product.submitted em dois modos (M5a, ADR-044)', () => {
+  const payload = EVENTS['product.submitted'].payload;
+
+  it('modo link (padrão): sem sourceMode, cai em owner_submission e discovery null (eventos antigos seguem válidos)', () => {
+    const parsed = payload.parse({
+      sourceUrl: 'https://supplier.example/item/1',
+      supplier: 'cj',
+      market: 'US',
+      notes: '',
+      unitCostCents: 620,
+    });
+    expect(parsed.sourceMode).toBe('owner_submission');
+    expect(parsed.discovery).toBeNull();
+  });
+
+  it('modo descoberta: proactive_discovery com a fonte, as URLs e a data', () => {
+    const parsed = payload.parse({
+      sourceUrl: 'https://supplier.example/item/9',
+      supplier: 'cj',
+      market: 'US',
+      notes: '',
+      unitCostCents: null,
+      sourceMode: 'proactive_discovery',
+      discovery: {
+        source: 'winninghunter',
+        sourceUrls: ['https://winninghunter.example/ad/1'],
+        retrievedAt: '2026-10-21T00:00:00.000Z',
+      },
+    });
+    expect(parsed.sourceMode).toBe('proactive_discovery');
+    expect(parsed.discovery?.source).toBe('winninghunter');
+    expect(parsed.discovery?.sourceUrls).toHaveLength(1);
+  });
+
+  it('recusa um sourceMode inventado e uma fonte de descoberta desconhecida', () => {
+    expect(
+      payload.safeParse({
+        sourceUrl: 'https://x.example/1',
+        supplier: 'cj',
+        market: 'US',
+        notes: '',
+        unitCostCents: null,
+        sourceMode: 'guessing',
+      }).success,
+    ).toBe(false);
+    expect(
+      payload.safeParse({
+        sourceUrl: 'https://x.example/1',
+        supplier: 'cj',
+        market: 'US',
+        notes: '',
+        unitCostCents: null,
+        sourceMode: 'proactive_discovery',
+        discovery: {
+          source: 'tiktok',
+          sourceUrls: ['https://x.example/a'],
+          retrievedAt: '2026-10-21T00:00:00.000Z',
+        },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('o ator system pode emitir product.submitted (a descoberta é do sistema)', () => {
+    expect(EVENTS['product.submitted'].actors).toContain('system');
+    expect(EVENTS['product.submitted'].actors).toContain('operator');
+  });
+});
+
 describe('INV-005 — envelope do evento', () => {
   const type: EventType = 'page.published';
   const good = () => envelopeFor(type, EVENTS[type].example);

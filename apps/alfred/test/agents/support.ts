@@ -29,6 +29,9 @@ export interface SubmitOptions {
   title?: string;
   sourceUrl?: string;
   unitCostCents?: number | null;
+  /** M5a: o modo do envio e, na descoberta, os metadados do candidato (o lote os traz). */
+  sourceMode?: 'owner_submission' | 'proactive_discovery';
+  discovery?: { source: 'winninghunter'; sourceUrls: string[]; retrievedAt: string } | null;
 }
 
 export function pipelineFor(rig: Rig) {
@@ -92,6 +95,8 @@ export function pipelineFor(rig: Rig) {
         supplier: 'cj',
         notes,
         unitCostCents: extra.unitCostCents === undefined ? 610 : extra.unitCostCents,
+        ...(extra.sourceMode ? { sourceMode: extra.sourceMode } : {}),
+        ...(extra.discovery !== undefined ? { discovery: extra.discovery } : {}),
       },
     });
 

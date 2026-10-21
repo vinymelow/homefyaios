@@ -107,6 +107,9 @@ export async function rewriteProduct(
       market,
       notes: input.notes,
       unitCostCents: input.unitCostCents,
+      // Reescrita de um produto que o dono já tem na loja: modo link, sem metadados de descoberta.
+      sourceMode: 'owner_submission',
+      discovery: null,
     },
   });
   return {

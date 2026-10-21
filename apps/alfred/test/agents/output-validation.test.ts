@@ -7,6 +7,7 @@
  */
 import { uuidv7 } from '@homefy/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { IntelBrief } from '@homefy/contracts/agents';
 import { a1 } from '../../src/agents/fake/a1';
 import { a2 } from '../../src/agents/fake/a2';
 import { a3 } from '../../src/agents/fake/a3';
@@ -15,7 +16,7 @@ import { a5 } from '../../src/agents/fake/a5';
 import type { FakeScript, Json } from '../../src/agents/fake/common';
 import { FakeAgentRunner } from '../../src/agents/runner.fake';
 import { createRig, runOf, type Rig } from '../orchestrator/rig';
-import { NOW, pipelineFor } from './support';
+import { NOW, pipelineFor, RACK } from './support';
 
 type Agent = 'A1' | 'A2' | 'A3' | 'A4' | 'A5';
 const STEP_OF: Record<Agent, string> = {
@@ -428,5 +429,67 @@ describe('INV-019 · o Auditor de um modelo é juntado ao que o código enxerga 
     );
     expect(task?.output.verdict).toBe('BLOCK');
     expect(task?.output.issues.map((i) => i.rule_id)).toEqual(['C10-mismatch']);
+  });
+});
+
+describe('A1 em dois modos (M5a, T-521)', () => {
+  const DISCOVERY = {
+    source: 'winninghunter' as const,
+    sourceUrls: ['https://winninghunter.example/ad/777'],
+    retrievedAt: '2026-10-20T09:00:00.000Z',
+  };
+
+  /** Roda o A1 de verdade no passo `intel` e devolve o IntelBrief gravado. */
+  const briefOf = async (
+    extra: Parameters<typeof p.submitRack>[1],
+  ): Promise<{ brief: IntelBrief; status: string }> => {
+    const { productId, runId } = await p.submitRack('', extra);
+    await p.driveTo(runId, 'intel');
+    await p.step(runId, p.makeRuntime(new FakeAgentRunner({ clock: () => NOW })));
+    const [task] = await p.rows<{ status: string }>(
+      `SELECT status FROM agent_tasks WHERE product_id = $1 AND agent = 'A1' ORDER BY created_at DESC LIMIT 1`,
+      [productId],
+    );
+    const artifact = (await p.artifactsOf(productId)).find((a) => a.kind === 'intel_brief');
+    return { brief: IntelBrief.parse(artifact?.content), status: task?.status ?? '' };
+  };
+
+  it('modo link (o de hoje): o brief sai owner_submission, com a URL do dono', async () => {
+    const { brief, status } = await briefOf({});
+    expect(status).toBe('succeeded');
+    expect(brief.source_mode).toBe('owner_submission');
+    expect(brief.source_urls).toEqual([RACK]);
+    expect(brief.missing_data).toEqual([]);
+    // Com custo posto, o link decide normalmente (não é NEEDS_DATA por falta de dado).
+    expect(brief.decision).not.toBe('NEEDS_DATA');
+  });
+
+  it('modo descoberta sem custo: proactive_discovery, NEEDS_DATA e o custo como dado que só o dono dá (D-07)', async () => {
+    const { brief, status } = await briefOf({
+      sourceMode: 'proactive_discovery',
+      discovery: DISCOVERY,
+      unitCostCents: null,
+    });
+    expect(status).toBe('succeeded');
+    expect(brief.source_mode).toBe('proactive_discovery');
+    // As URLs da fonte entram antes da página do candidato; a data é a da coleta, não o relógio.
+    expect(brief.source_urls).toContain('https://winninghunter.example/ad/777');
+    expect(brief.retrieved_at).toBe('2026-10-20T09:00:00.000Z');
+    expect(brief.decision).toBe('NEEDS_DATA');
+    const unitCost = brief.missing_data.find((m) => m.field === 'unit_cost');
+    expect(unitCost?.who).toBe('owner_decision_required');
+    // Falta de custo na descoberta NÃO vira trava de conformidade vermelha (seria bloqueio, não espera).
+    expect(brief.compliance_flags.some((f) => f.flag === 'economics_unknown')).toBe(false);
+  });
+
+  it('modo descoberta com custo: decide pela nota, sem NEEDS_DATA', async () => {
+    const { brief } = await briefOf({
+      sourceMode: 'proactive_discovery',
+      discovery: DISCOVERY,
+      unitCostCents: 610,
+    });
+    expect(brief.source_mode).toBe('proactive_discovery');
+    expect(brief.decision).not.toBe('NEEDS_DATA');
+    expect(brief.missing_data.filter((m) => m.who === 'owner_decision_required')).toEqual([]);
   });
 });

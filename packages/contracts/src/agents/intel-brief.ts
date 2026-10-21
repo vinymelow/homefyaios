@@ -7,7 +7,7 @@
  * `external_source`); um `owner_decision_required` obriga a decisão a ser `NEEDS_DATA` (conferido em `intelBriefProblems`).
  */
 import { z } from 'zod';
-import { IsoDateTime, NonNegativeCents } from '../primitives';
+import { IsoDateTime, NonNegativeCents, SOURCE_MODES, SourceMode } from '../primitives';
 import { FactClass, FactKey } from './common';
 
 const strict = z.strictObject;
@@ -17,10 +17,8 @@ export const PRODUCT_DECISIONS = ['TEST', 'KIT_ONLY', 'ASK_OWNER', 'NEEDS_DATA',
 export const ProductDecision = z.enum(PRODUCT_DECISIONS);
 export type ProductDecision = z.infer<typeof ProductDecision>;
 
-/** De onde o candidato veio: um link que o dono mandou, ou a descoberta proativa (M5a). */
-export const SOURCE_MODES = ['owner_submission', 'proactive_discovery'] as const;
-export const SourceMode = z.enum(SOURCE_MODES);
-export type SourceMode = z.infer<typeof SourceMode>;
+/** De onde o candidato veio (M5a): reexportado dos primitivos, onde o evento e o brief compartilham o contrato. */
+export { SOURCE_MODES, SourceMode };
 
 /**
  * Um dado que falta para decidir. `who` diz quem pode dá-lo: `owner_decision_required` (só o dono, ex.: o custo unitário)

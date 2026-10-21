@@ -43,6 +43,8 @@ export const INTAKE = {
   market: 'US',
   notes: 'herói do Q4',
   unitCostCents: 610,
+  sourceMode: 'owner_submission' as const,
+  discovery: null,
 };
 
 export interface SeedProduct {

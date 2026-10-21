@@ -417,6 +417,8 @@ describe('AgentJob: o que o orquestrador entrega ao runtime de agentes', () => {
       market: 'US',
       notes: 'herói do Q4',
       unitCostCents: 620,
+      sourceMode: 'owner_submission',
+      discovery: null,
     },
     inputs: [
       {

@@ -49,6 +49,9 @@ export interface TaskInput {
     supplier: string;
     market: string;
     unitCostCents: number | null;
+    /** M5a: como o candidato entrou (link do dono ou descoberta) e, na descoberta, a fonte/URLs/data (dado, INV-004). */
+    sourceMode: Intake['sourceMode'];
+    discovery: Intake['discovery'];
   } & Untrusted<{ notes: string }>;
   /** Os artefatos que o passo deve ler, na versão exata (as ferramentas `get_*` os entregam). */
   inputs: ArtifactRef[];
@@ -93,6 +96,8 @@ export function buildTaskInput(
       supplier: job.intake.supplier,
       market: job.intake.market,
       unitCostCents: job.intake.unitCostCents,
+      sourceMode: job.intake.sourceMode,
+      discovery: job.intake.discovery,
       ...untrusted('owner_notes', { notes: job.intake.notes }),
     },
     inputs: job.inputs,
@@ -121,6 +126,8 @@ export function buildCreativeAuditTaskInput(job: CreativeAuditJob, intake: Intak
       supplier: intake.supplier,
       market: intake.market,
       unitCostCents: intake.unitCostCents,
+      sourceMode: intake.sourceMode,
+      discovery: intake.discovery,
       ...untrusted('owner_notes', { notes: intake.notes }),
     },
     inputs: [],

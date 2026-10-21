@@ -92,11 +92,15 @@ export const a1: FakeScript = async (ctx) => {
   );
   const page = await call(ctx, 'fetch_page', { url: submission.sourceUrl });
 
+  // M5a (T-521): o modo vem do envio. Link = a página que o dono mandou; descoberta = o candidato que o lote trouxe (Q-19, 21/10).
+  const discovery =
+    submission.sourceMode === 'proactive_discovery' ? (submission.discovery ?? null) : null;
   const base = {
-    // Este falso é do modo link (o modo descoberta chega no T-521): a fonte é a página que o dono mandou.
-    source_mode: 'owner_submission' as const,
-    source_urls: [clip(submission.sourceUrl, 2000)],
-    retrieved_at: ctx.now.toISOString(),
+    source_mode: submission.sourceMode,
+    source_urls: discovery
+      ? [...discovery.sourceUrls, submission.sourceUrl].map((u) => clip(u, 2000)).slice(0, 20)
+      : [clip(submission.sourceUrl, 2000)],
+    retrieved_at: discovery ? discovery.retrievedAt : ctx.now.toISOString(),
     missing_data: [] as IntelBrief['missing_data'],
     product: {
       title_working: clip(submission.workingTitle ?? 'Produto sem nome', 200),
@@ -310,20 +314,39 @@ export const a1: FakeScript = async (ctx) => {
       ? parseCents(/\$\s?\d+(?:\.\d{2})?/.exec(shippingRaw)?.[0] ?? '')
       : null) ?? submission.shippingCostCents;
   const ddp = dutiesRaw !== null && /\bddp\b|duties included/i.test(dutiesRaw);
+  // M5a: na descoberta, custo e frete que faltam são DADO que falta (NEEDS_DATA), não trava de conformidade: o candidato espera
+  // o dado em vez de ser bloqueado como se fosse um problema de política (D-07). No modo link segue o `economics_unknown` vermelho.
+  const missing: IntelBrief['missing_data'] = [];
   if (unit === null) {
-    flags.push({
-      flag: 'economics_unknown',
-      severity: 'red',
-      evidence: 'O custo unitário não foi informado no envio.',
-    });
+    if (discovery) {
+      missing.push({
+        field: 'unit_cost',
+        reason: 'A descoberta não traz o custo unitário; só você o informa.',
+        who: 'owner_decision_required',
+      });
+    } else {
+      flags.push({
+        flag: 'economics_unknown',
+        severity: 'red',
+        evidence: 'O custo unitário não foi informado no envio.',
+      });
+    }
     questions.push('Qual é o custo unitário do fornecedor, em dólares?');
   }
   if (shipping === null) {
-    flags.push({
-      flag: 'economics_unknown',
-      severity: 'red',
-      evidence: 'O frete do fornecedor para os EUA não aparece na página nem no envio.',
-    });
+    if (discovery) {
+      missing.push({
+        field: 'shipping_cost',
+        reason: 'A fonte não trouxe o frete do fornecedor até os EUA.',
+        who: 'external_source',
+      });
+    } else {
+      flags.push({
+        flag: 'economics_unknown',
+        severity: 'red',
+        evidence: 'O frete do fornecedor para os EUA não aparece na página nem no envio.',
+      });
+    }
     questions.push('Qual é o frete do fornecedor até os EUA, em dólares?');
   }
   if (!ddp) {
@@ -439,7 +462,10 @@ export const a1: FakeScript = async (ctx) => {
   }
 
   let decision: IntelBrief['decision'];
-  if (landed === null) decision = 'ASK_OWNER';
+  // M5a: um candidato da descoberta sem o dado que falta espera em NEEDS_DATA (D-07); no modo link, `missing` fica vazio e o
+  // fluxo é o de sempre. A precedência final (conformidade red → NEEDS_DATA → nota) é do `gatePrecedence` (T-523), no portão.
+  if (missing.length > 0) decision = 'NEEDS_DATA';
+  else if (landed === null) decision = 'ASK_OWNER';
   else if (red) decision = 'REJECT';
   else if (kitOnly) decision = 'KIT_ONLY';
   else if (total >= TEST_MIN_TOTAL) decision = 'TEST';
@@ -463,6 +489,7 @@ export const a1: FakeScript = async (ctx) => {
     score,
     total,
     decision,
+    missing_data: missing,
     open_questions: questions.map((q) => clip(q, 300)),
   } satisfies IntelBrief;
 };

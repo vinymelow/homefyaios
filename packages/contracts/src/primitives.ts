@@ -62,6 +62,15 @@ export const PRODUCT_STAGES = [
 export const ProductStage = z.enum(PRODUCT_STAGES);
 export type ProductStage = z.infer<typeof ProductStage>;
 
+/**
+ * De onde um candidato a produto veio (M5a, ADR-044): o link que o dono mandou (`owner_submission`), ou a descoberta proativa
+ * semanal (`proactive_discovery`). Fica aqui, nos primitivos, porque o evento `product.submitted` (eventos) e o `IntelBrief`
+ * (agentes) usam o MESMO contrato.
+ */
+export const SOURCE_MODES = ['owner_submission', 'proactive_discovery'] as const;
+export const SourceMode = z.enum(SOURCE_MODES);
+export type SourceMode = z.infer<typeof SourceMode>;
+
 export const KillswitchLevel = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
 export type KillswitchLevel = z.infer<typeof KillswitchLevel>;
 

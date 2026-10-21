@@ -62,6 +62,9 @@ export function productTools(ctx: ToolContext): AgentTool[] {
             shippingCostCents: row?.shipping_cost_cents ?? null,
             category: row?.category ?? null,
             regulated: row?.regulated ?? false,
+            // M5a: como o candidato entrou. No modo descoberta, a fonte e as URLs vêm do lote (dado não confiável, INV-004).
+            sourceMode: ctx.intake.sourceMode,
+            discovery: ctx.intake.discovery,
           },
           ...untrusted('owner_notes', { notes: ctx.intake.notes }),
         };

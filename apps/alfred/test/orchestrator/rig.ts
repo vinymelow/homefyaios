@@ -105,6 +105,8 @@ export interface TestIntake {
   market: string;
   notes: string;
   unitCostCents: number | null;
+  sourceMode: 'owner_submission' | 'proactive_discovery';
+  discovery: { source: 'winninghunter'; sourceUrls: string[]; retrievedAt: string } | null;
 }
 
 export const INTAKE: TestIntake = {
@@ -113,6 +115,23 @@ export const INTAKE: TestIntake = {
   market: 'US',
   notes: 'herói do Q4',
   unitCostCents: 620,
+  sourceMode: 'owner_submission',
+  discovery: null,
+};
+
+/** Um candidato da descoberta (M5a): modo proativo, com a fonte e a data, e SEM custo (o dono ainda não deu). */
+export const DISCOVERY_INTAKE: TestIntake = {
+  sourceUrl: 'https://supplier.example/item/9',
+  supplier: 'winninghunter',
+  market: 'US',
+  notes: '',
+  unitCostCents: null,
+  sourceMode: 'proactive_discovery',
+  discovery: {
+    source: 'winninghunter',
+    sourceUrls: ['https://winninghunter.example/ad/1'],
+    retrievedAt: '2026-10-21T00:00:00.000Z',
+  },
 };
 
 /** Um produto no estágio SUBMITTED (como a rota de envio o cria, com o papel `api_rw`). */

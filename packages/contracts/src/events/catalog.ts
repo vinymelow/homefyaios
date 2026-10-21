@@ -22,6 +22,7 @@ import {
   ProductStage,
   Risk,
   ShopifyGid,
+  SourceMode,
   Uuid,
 } from '../primitives';
 import {
@@ -202,9 +203,25 @@ export const EVENTS = {
       market: z.string().min(2).max(8),
       notes: z.string().max(2000),
       unitCostCents: NonNegativeCents.nullable(),
+      /**
+       * Como o candidato entrou (M5a, ADR-044): `owner_submission` é o link que o dono mandou (o modo de hoje; o padrão, para os
+       * eventos antigos continuarem válidos); `proactive_discovery` é a descoberta semanal. O ator `system` emite os de descoberta.
+       */
+      sourceMode: SourceMode.default('owner_submission'),
+      /**
+       * Os metadados da descoberta, quando `sourceMode = proactive_discovery`: a fonte, as URLs consultadas (dado não confiável,
+       * INV-004) e quando. `null` no modo link. A busca paga é feita pelo lote, sob o teto `research.*` (Q-19, 21/10/2026).
+       */
+      discovery: strict({
+        source: z.enum(['winninghunter']),
+        sourceUrls: z.array(z.url()).min(1).max(20),
+        retrievedAt: IsoDateTime,
+      })
+        .nullable()
+        .default(null),
     }),
     subjects: ['product'],
-    actors: ['operator'],
+    actors: ['operator', 'system'],
     consumers: ['orquestrador'],
     example: {
       sourceUrl: 'https://supplier.example/item/1',

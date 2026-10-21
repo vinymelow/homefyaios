@@ -116,6 +116,9 @@ export async function submitProduct(
       market,
       notes: input.notes,
       unitCostCents: input.unitCostCents,
+      // O dono mandou o link (M5a): modo link, sem metadados de descoberta.
+      sourceMode: 'owner_submission',
+      discovery: null,
     },
   });
   return {
