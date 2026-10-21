@@ -258,6 +258,16 @@ export function proposalsOf(
   });
 }
 
+/** Os ids das propostas da porta dos concorrentes (D-20): os fluxos que só querem chegar à página as aprovam pela API, como o Jarvis. */
+export function competitorProposalIds(): Promise<Set<string>> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ id: string }>(
+      `SELECT id FROM proposals WHERE action_type = 'research.approve_competitors'`,
+    );
+    return new Set(rows.map((r) => r.id));
+  });
+}
+
 /** As avaliações da política de uma proposta, na ordem (pedido e, se houve, a reavaliação da aprovação). */
 export function policyDecisionsOf(
   proposalId: string,

@@ -293,7 +293,8 @@ test('um produto cuja tag de exagero está na loja PARA na hora, com a frase do 
   expect(run?.blockMessage).toContain('corrija-o na Shopify');
   expect((await agentTasksOf(entry.product.id)).map((t) => t.agent)).toEqual([
     'A1',
-    'A2',
+    'A2', // a lista dos concorrentes (D-20)
+    'A2', // a extração, depois do sim do dono
     'A3',
     'A4',
     'A5',

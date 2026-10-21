@@ -31,6 +31,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { bootstrapCode } from '../stack/cli';
 import {
   approvalsByCode,
+  competitorProposalIds,
   costRowsOf,
   discardQueuedCards,
   killswitchChanges,
@@ -461,7 +462,13 @@ test('dez decisões só por mensagem: os cartões esperam a janela, saem na jane
   }
   const decidedEvents = await ledgerSince(ledgerBefore, 'approval.decided');
   expect(decidedEvents.filter((e) => e.payload.via === 'whatsapp')).toHaveLength(10);
-  expect(decidedEvents.filter((e) => e.payload.via !== 'whatsapp')).toEqual([]);
+  // Fora do WhatsApp só aprovaram a porta dos concorrentes (D-20), que o lote responde pela API do Jarvis só para chegar à página.
+  const competitors = await competitorProposalIds();
+  expect(
+    decidedEvents.filter(
+      (e) => e.payload.via !== 'whatsapp' && !competitors.has(String(e.payload.proposalId)),
+    ),
+  ).toEqual([]);
 
   // O Alfred respondeu cada uma, em português, pelo mesmo canal.
   for (const step of steps) {
