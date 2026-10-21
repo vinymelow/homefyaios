@@ -4,7 +4,11 @@ import {
   batchCountsLine,
   batchRequestError,
   daysRunningLabel,
+  isSelectable,
   reviewsLabel,
+  SELECT_MAX,
+  selectDoneMessage,
+  selectError,
   safeHttpUrl,
   triggerLabel,
 } from '../lib/discovery';
@@ -70,5 +74,38 @@ describe('textos', () => {
     );
     expect(batchRequestError(new ApiError(500, 'internal', 'Falhou.'))).toBe('Falhou.');
     expect(batchRequestError(new Error('boom'))).toBe('Algo deu errado.');
+  });
+});
+
+describe('a porta 1 (escolha dos candidatos)', () => {
+  const candidate = (over: { status?: string; productId?: string | null }) =>
+    ({ status: 'recommended', productId: null, ...over }) as Parameters<typeof isSelectable>[0];
+
+  it('só recomendado ou "espera um dado", sem produto, pode ser escolhido', () => {
+    expect(isSelectable(candidate({}))).toBe(true);
+    expect(isSelectable(candidate({ status: 'needs_data' }))).toBe(true);
+    expect(isSelectable(candidate({ status: 'dismissed' }))).toBe(false);
+    expect(isSelectable(candidate({ productId: 'x' }))).toBe(false);
+  });
+
+  it('o teto é o do contrato e a mensagem de sucesso usa singular e plural', () => {
+    expect(SELECT_MAX).toBe(10);
+    expect(selectDoneMessage(1)).toBe('1 produto entrou no Pipeline');
+    expect(selectDoneMessage(3)).toBe('3 produtos entraram no Pipeline');
+  });
+
+  it('os erros da escolha, em português e sem vazar texto técnico', () => {
+    const text = (status: number, code: string) => selectError(new ApiError(status, code, 'x'));
+    expect(text(409, 'discovery.already_selected')).toBe(
+      'Um candidato já foi escolhido. Nada foi criado.',
+    );
+    expect(text(409, 'discovery.candidate_dismissed')).toContain('saiu da lista');
+    expect(text(409, 'discovery.no_link')).toContain('não tem link');
+    expect(text(409, 'product.already_in_progress')).toContain('já está em andamento');
+    expect(text(404, 'discovery.candidate_not_found')).toContain('não existe mais');
+    expect(text(400, 'http.400')).toContain('Pedido inválido');
+    expect(text(503, 'discovery.unavailable')).toBe('A descoberta ainda não está ligada.');
+    expect(text(500, 'internal')).toBe('x');
+    expect(selectError(new Error('boom'))).toBe('Algo deu errado.');
   });
 });

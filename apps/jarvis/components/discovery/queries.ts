@@ -7,7 +7,9 @@
 import {
   DiscoveryBatchAccepted,
   DiscoveryLatestResponse,
+  DiscoverySelectResponse,
   type DiscoveryBatchRequest,
+  type DiscoverySelectRequest,
 } from '@homefy/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost } from '@/lib/api';
@@ -29,6 +31,23 @@ export function useRequestBatch() {
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['discovery'] });
+      void queryClient.invalidateQueries({ queryKey: ['ledger'] });
+    },
+  });
+}
+
+/**
+ * A porta 1: o dono escolhe os candidatos que seguem. Tudo-ou-nada na Alfred; no fim (certo ou errado) relê o lote, o Pipeline e o
+ * Ledger, porque uma recusa pode ter vindo de um lote que já mudou.
+ */
+export function useSelectCandidates() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: DiscoverySelectRequest) =>
+      apiPost('/api/discovery/candidates/select', body, DiscoverySelectResponse),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['discovery'] });
+      void queryClient.invalidateQueries({ queryKey: ['products'] });
       void queryClient.invalidateQueries({ queryKey: ['ledger'] });
     },
   });

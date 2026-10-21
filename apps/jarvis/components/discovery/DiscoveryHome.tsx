@@ -1,18 +1,21 @@
 'use client';
 
 import type { DiscoveryBatchView } from '@homefy/contracts';
-import { CANDIDATE_GROUPS, candidatesOf } from '@/lib/discovery';
+import { useState } from 'react';
+import { CANDIDATE_GROUPS, candidatesOf, isSelectable } from '@/lib/discovery';
+import { parseMoneyInput } from '@/lib/submit-form';
 import { selectIsStale, useJarvisStore } from '@/lib/store';
 import { PageHead } from '../ui/page-head';
 import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
 import { BatchRequest } from './BatchRequest';
 import { BatchSummary } from './BatchSummary';
 import { CandidateRow } from './CandidateRow';
-import { useLatestDiscovery } from './queries';
+import { useLatestDiscovery, useSelectCandidates } from './queries';
+import { SelectBar } from './SelectBar';
 
 /**
  * A tela Descoberta (M5a, T-525): o lote semanal de produtos e, para cada candidato, o dossiê de por que parece um winner. Só
- * mostra: nenhum botão aqui aprova ou rejeita (a escolha dos candidatos é um cartão, em Decisões).
+ * mostra, e leva UMA decisão do dono: quais candidatos seguem (a porta 1). Nada mais se decide aqui.
  */
 export function DiscoveryHome() {
   const latest = useLatestDiscovery();
@@ -50,6 +53,33 @@ export function DiscoveryHome() {
 
 function Batch({ view }: { view: DiscoveryBatchView }) {
   const { batch, candidates } = view;
+  const stale = useJarvisStore(selectIsStale);
+  const select = useSelectCandidates();
+  /** Candidato marcado → o custo digitado (texto; vazio = não informei). Desmarcado não está no mapa. */
+  const [marked, setMarked] = useState<Readonly<Record<string, string>>>({});
+
+  // Só conta o que ainda pode ser escolhido: um lote relido pode ter mudado um candidato (já escolhido, fora da lista).
+  const chosen = candidates.filter(
+    (candidate) => isSelectable(candidate) && candidate.id in marked,
+  );
+  const costs = chosen.map((candidate) => parseMoneyInput(marked[candidate.id] ?? ''));
+
+  const forget = () => {
+    if (!select.isPending) select.reset();
+  };
+
+  const submit = () => {
+    if (select.isPending || stale || chosen.length === 0) return;
+    const items = chosen.map((candidate, index) => {
+      const cost = costs[index];
+      return {
+        candidateId: candidate.id,
+        unitCostCents: cost !== undefined && cost.ok ? cost.cents : null,
+      };
+    });
+    select.mutate({ items }, { onSuccess: () => setMarked({}) });
+  };
+
   return (
     <>
       <BatchSummary batch={batch} />
@@ -60,27 +90,62 @@ function Batch({ view }: { view: DiscoveryBatchView }) {
             : 'Este lote não trouxe candidatos.'}
         </p>
       ) : (
-        CANDIDATE_GROUPS.map(({ status, heading }) => {
-          const group = candidatesOf(candidates, status);
-          if (group.length === 0) return null;
-          return (
-            <section
-              key={status}
-              aria-labelledby={`grupo-${status}`}
-              data-testid={`group-${status}`}
-              className="flex flex-col gap-3"
-            >
-              <h2 id={`grupo-${status}`} className="text-base font-medium">
-                {heading} <span className="num text-dim">({group.length})</span>
-              </h2>
-              <ul className="flex flex-col gap-3">
-                {group.map((candidate) => (
-                  <CandidateRow key={candidate.id} candidate={candidate} />
-                ))}
-              </ul>
-            </section>
-          );
-        })
+        <>
+          {CANDIDATE_GROUPS.map(({ status, heading }) => {
+            const group = candidatesOf(candidates, status);
+            if (group.length === 0) return null;
+            return (
+              <section
+                key={status}
+                aria-labelledby={`grupo-${status}`}
+                data-testid={`group-${status}`}
+                className="flex flex-col gap-3"
+              >
+                <h2 id={`grupo-${status}`} className="text-base font-medium">
+                  {heading} <span className="num text-dim">({group.length})</span>
+                </h2>
+                <ul className="flex flex-col gap-3">
+                  {group.map((candidate) => (
+                    <CandidateRow
+                      key={candidate.id}
+                      candidate={candidate}
+                      selection={{
+                        cost: candidate.id in marked ? (marked[candidate.id] ?? '') : null,
+                        disabled: select.isPending,
+                        onToggle: (checked) => {
+                          forget();
+                          setMarked((now) => {
+                            const next = { ...now };
+                            if (checked) next[candidate.id] = '';
+                            else delete next[candidate.id];
+                            return next;
+                          });
+                        },
+                        onCost: (text) => {
+                          forget();
+                          setMarked((now) => ({ ...now, [candidate.id]: text }));
+                        },
+                      }}
+                    />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+          {candidates.some(isSelectable) || select.isSuccess || select.isError ? (
+            <SelectBar
+              count={chosen.length}
+              hasInvalidCost={costs.some((cost) => !cost.ok)}
+              hasMissingCost={costs.some((cost) => cost.ok && cost.cents === null)}
+              pending={select.isPending}
+              stale={stale}
+              done={select.data}
+              error={select.error}
+              failed={select.isError}
+              onSubmit={submit}
+            />
+          ) : null}
+        </>
       )}
     </>
   );

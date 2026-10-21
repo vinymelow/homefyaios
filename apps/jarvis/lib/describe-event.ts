@@ -125,6 +125,10 @@ const DESCRIBERS: Describers = {
       : p.shortReason
         ? warn(`Descoberta fechou menor: ${p.recommended} de ${p.found} — ${p.shortReason}`)
         : neutral(`Descoberta fechou: ${p.recommended} recomendados de ${p.found}`),
+  'discovery.candidate.selected': (p) =>
+    neutral(
+      `Você escolheu na Descoberta: ${p.title}${p.unitCostCents === null ? ' (sem custo: o A1 vai pedir)' : ''}`,
+    ),
   'run.control_requested': (p) =>
     neutral(
       `Você mandou ${p.command === 'retry' ? 'repetir' : 'cancelar'} a execução ${p.runId.slice(0, 8)}${p.note ? `: ${p.note}` : ''}`,

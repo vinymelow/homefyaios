@@ -59,6 +59,8 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   'discovery.batch.opened': ['discovery'],
   'discovery.candidate.found': ['discovery'],
   'discovery.batch.closed': ['discovery'],
+  // A porta 1: o dono escolheu candidatos (de outra aba ou da conversa); o lote mostra "Em andamento" e o Pipeline ganha o produto.
+  'discovery.candidate.selected': ['discovery', 'products'],
   // O teto que o dono define muda a tela dos tetos e o que o Núcleo mostra do gasto.
   'limit.changed': ['limits', 'governance'],
   // M4: a conversa com o Alfred no WhatsApp (a gaveta) e os briefings. O bloco `channels` do Núcleo já vem de `overview`.

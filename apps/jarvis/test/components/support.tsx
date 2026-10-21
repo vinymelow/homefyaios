@@ -905,6 +905,7 @@ export function discoveryCandidate(over: Partial<DiscoveryCandidate> = {}): Disc
     status: 'recommended',
     reason: 'Anúncio há 73 dias, página com prova social e garantia.',
     briefArtifactId: null,
+    productId: null,
     ...over,
   };
 }

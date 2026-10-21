@@ -2,6 +2,7 @@
  * Os textos e as regras puras da tela Descoberta (M5a, T-525; ADR-044 §9). Tudo o que vem do lote é dado NÃO CONFIÁVEL (INV-004):
  * a tela só o mostra como texto, e um endereço só vira link se for http(s) de verdade (`safeHttpUrl`).
  */
+import { DISCOVERY_SELECT_MAX } from '@homefy/contracts';
 import type {
   DiscoveryBatch,
   DiscoveryBatchStatus,
@@ -109,6 +110,46 @@ export function batchRequestError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === BATCH_PENDING) return 'Já tem um lote na fila. Espere ele começar.';
     if (error.code === DISCOVERY_UNAVAILABLE) return 'A descoberta ainda não está ligada.';
+  }
+  return errorMessage(error);
+}
+
+// --- A porta 1: o dono escolhe quais candidatos seguem (G-161) -----------------------------------------------------------
+
+/** O teto de candidatos por escolha (o do contrato `DISCOVERY_SELECT_MAX`). */
+export const SELECT_MAX = DISCOVERY_SELECT_MAX;
+
+export const SELECT_COST_WARNING = 'Cada produto escolhido roda o A1 e a pesquisa; gasta IA.';
+export const SELECT_NO_COST_WARNING = 'Sem custo, o A1 para e pede o dado.';
+export const SELECT_LIMIT_TEXT = `Até ${SELECT_MAX} por vez.`;
+export const SELECT_COST_INVALID = 'Valor inválido. Ex.: 6,10';
+
+/** Só `recommended` e `needs_data` sem produto podem ser escolhidos; o que já virou produto ou saiu da lista, não. */
+export const isSelectable = (candidate: DiscoveryCandidate): boolean =>
+  candidate.status !== 'dismissed' && candidate.productId === null;
+
+/** "1 produto entrou no Pipeline" / "3 produtos entraram no Pipeline". */
+export const selectDoneMessage = (count: number): string =>
+  count === 1 ? '1 produto entrou no Pipeline' : `${count} produtos entraram no Pipeline`;
+
+/** Os códigos de problema de `POST /api/discovery/candidates/select`. Tudo é tudo-ou-nada: quando falha, nada foi criado. */
+export const SELECT_ERROR_TEXT: Readonly<Record<string, string>> = {
+  'discovery.already_selected': 'Um candidato já foi escolhido. Nada foi criado.',
+  'discovery.candidate_dismissed': 'Um candidato saiu da lista. Desmarque e tente de novo.',
+  'discovery.no_link': 'Um candidato não tem link do produto. Desmarque e tente de novo.',
+  'product.already_in_progress': 'Esse produto já está em andamento no Pipeline.',
+  'discovery.candidate_not_found': 'Um candidato não existe mais. Recarregue a lista.',
+  [DISCOVERY_UNAVAILABLE]: 'A descoberta ainda não está ligada.',
+};
+
+export function selectError(error: unknown): string {
+  if (error instanceof ApiError) {
+    const text = Object.hasOwn(SELECT_ERROR_TEXT, error.code)
+      ? SELECT_ERROR_TEXT[error.code]
+      : undefined;
+    if (text !== undefined) return text;
+    if (error.status === 400)
+      return `Pedido inválido. Confira o custo e o limite de ${SELECT_MAX}.`;
   }
   return errorMessage(error);
 }

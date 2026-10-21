@@ -153,6 +153,19 @@ describe('describeEvent', () => {
         }),
       ).tone,
     ).toBe('warn');
+    expect(describeEvent(eventOf('discovery.candidate.selected')).text).toBe(
+      'Você escolheu na Descoberta: Collapsible Silicone Colander',
+    );
+    expect(
+      describeEvent(
+        eventOf('discovery.candidate.selected', {
+          ...EVENTS['discovery.candidate.selected'].example,
+          unitCostCents: null,
+        }),
+      ).text,
+    ).toBe(
+      'Você escolheu na Descoberta: Collapsible Silicone Colander (sem custo: o A1 vai pedir)',
+    );
     expect(describeEvent(eventOf('discovery.batch.closed')).text).toBe(
       'Descoberta fechou: 10 recomendados de 12',
     );

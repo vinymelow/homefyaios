@@ -23,12 +23,14 @@ describe('invalidationsFor (tabela da Especificação §11.3)', () => {
     expect(keys(type)).toEqual(expect.arrayContaining(['["products"]', '["product","p-9"]']));
   });
 
-  it.each(['discovery.batch.opened', 'discovery.candidate.found', 'discovery.batch.closed'])(
-    '%s relê o lote da Descoberta',
-    (type) => {
-      expect(keys(type, { type: 'discovery_batch', id: 'b-1' })).toContain('["discovery"]');
-    },
-  );
+  it.each([
+    'discovery.batch.opened',
+    'discovery.candidate.found',
+    'discovery.candidate.selected',
+    'discovery.batch.closed',
+  ])('%s relê o lote da Descoberta', (type) => {
+    expect(keys(type, { type: 'discovery_batch', id: 'b-1' })).toContain('["discovery"]');
+  });
 
   it('um fato confirmado relê o detalhe do produto dele', () => {
     expect(keys('fact.verified')).toContain('["product","p-9"]');
