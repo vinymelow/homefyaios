@@ -50,3 +50,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [042](ADR-042-jarvis-adota-a-linguagem-visual-e-a-estrutura-do-painel-homefy.md) | O Jarvis adota a linguagem visual e a estrutura do Painel Homefy | Proposta |
 | [043](ADR-043-porta-4-um-cartao-por-rodada-de-criativos-antes-de-gerar-qualquer-video.md) | Porta 4: um cartão por rodada de criativos, antes de gerar qualquer vídeo | Proposta |
 | [044](ADR-044-m5a-descoberta-a1-em-dois-modos-porta-dos-concorrentes.md) | M5a: descoberta de produtos (A1 em dois modos, WinningHunter falso, porta dos concorrentes) | Proposta |
+| [045](ADR-045-credenciais-pelo-painel-cofre-cifrado-so-de-escrita.md) | Credenciais pelo Painel: formulário só de escrita e cofre cifrado (M7) | Aceita |
