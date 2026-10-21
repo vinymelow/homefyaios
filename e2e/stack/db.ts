@@ -237,8 +237,14 @@ export interface ProposalRow {
   actionType: string;
 }
 
-/** As propostas das execuções do produto, da mais antiga para a mais nova. */
-export function proposalsOf(productId: string): Promise<ProposalRow[]> {
+/**
+ * As propostas das execuções do produto, da mais antiga para a mais nova. A da porta dos concorrentes (D-20) é do passo de pesquisa e só
+ * o aceite do M5a a quer (`withCompetitors`): os fluxos que vão até a página contam a proposta de PUBLICAR.
+ */
+export function proposalsOf(
+  productId: string,
+  options: { withCompetitors?: boolean } = {},
+): Promise<ProposalRow[]> {
   return withAdminDb(async (db) => {
     const { rows } = await db.query<{ id: string; status: string; action_type: string }>(
       `SELECT p.id, p.status, p.action_type
@@ -246,7 +252,9 @@ export function proposalsOf(productId: string): Promise<ProposalRow[]> {
         WHERE r.subject_type = 'product' AND r.subject_id = $1 ORDER BY p.created_at, p.id`,
       [productId],
     );
-    return rows.map((r) => ({ id: r.id, status: r.status, actionType: r.action_type }));
+    return rows
+      .filter((r) => options.withCompetitors || r.action_type !== 'research.approve_competitors')
+      .map((r) => ({ id: r.id, status: r.status, actionType: r.action_type }));
   });
 }
 
@@ -897,5 +905,131 @@ export function actionsByExecutor(executor: string): Promise<
       rollbackObjectKey: r.rollback_object_key,
       creativeId: r.creative_id,
     }));
+  });
+}
+
+// --- Descoberta de produtos (M5a, T-526) -----------------------------------------------------------------------------
+
+export interface DiscoveryBatchRow {
+  id: string;
+  trigger: string;
+  status: string;
+  found: number;
+  recommended: number;
+  shortReason: string | null;
+}
+
+/** Os lotes de descoberta, do mais novo para o mais antigo. */
+export function discoveryBatches(): Promise<DiscoveryBatchRow[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      id: string;
+      trigger_kind: string;
+      status: string;
+      found: number;
+      recommended: number;
+      short_reason: string | null;
+    }>(
+      `SELECT id, trigger_kind, status, found, recommended, short_reason
+         FROM discovery_batches ORDER BY opened_at DESC, id DESC`,
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      trigger: r.trigger_kind,
+      status: r.status,
+      found: r.found,
+      recommended: r.recommended,
+      shortReason: r.short_reason,
+    }));
+  });
+}
+
+export interface DiscoveryCandidateRow {
+  id: string;
+  title: string;
+  status: string;
+  score: number | null;
+  sourceUrls: string[];
+  reason: string;
+  productId: string | null;
+}
+
+/** Os candidatos de um lote (e o produto que nasceu da escolha do dono, se houve). */
+export function discoveryCandidatesOf(batchId: string): Promise<DiscoveryCandidateRow[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      id: string;
+      title: string;
+      status: string;
+      score: number | null;
+      source_urls: string[];
+      reason: string;
+      product_id: string | null;
+    }>(
+      `SELECT c.id, c.title, c.status, c.score, c.source_urls, c.reason, s.product_id
+         FROM discovery_candidates c LEFT JOIN discovery_selections s ON s.candidate_id = c.id
+        WHERE c.batch_id = $1 ORDER BY c.created_at, c.id`,
+      [batchId],
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      status: r.status,
+      score: r.score,
+      sourceUrls: r.source_urls,
+      reason: r.reason,
+      productId: r.product_id,
+    }));
+  });
+}
+
+export interface EvidencePackRow {
+  version: number;
+  phase: string;
+  candidateUrls: string[];
+  competitorUrls: string[];
+}
+
+/** Os pacotes do A2 do produto: a lista (fase `candidates`) e, depois da porta, a extração (fase `extracted`). */
+export function evidencePacksOf(productId: string): Promise<EvidencePackRow[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ version: number; content: Record<string, unknown> }>(
+      `SELECT version, content FROM artifacts
+        WHERE product_id = $1 AND kind = 'evidence_pack' ORDER BY version`,
+      [productId],
+    );
+    const urls = (value: unknown): string[] =>
+      Array.isArray(value) ? value.map((v) => String((v as { url?: unknown }).url)) : [];
+    return rows.map((r) => ({
+      version: r.version,
+      phase: String(r.content.phase),
+      candidateUrls: urls(r.content.candidates),
+      competitorUrls: urls(r.content.competitors),
+    }));
+  });
+}
+
+/** A escolha do dono no cartão dos concorrentes: a lista que ele viu e os números que marcou (`null` = todos). */
+export function competitorChoiceOf(
+  productId: string,
+): Promise<{ status: string; urls: string[]; selection: number[] | null } | null> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      status: string;
+      payload: { urls?: string[] };
+      selection: number[] | null;
+    }>(
+      `SELECT p.status::text AS status, p.payload, a.selection
+         FROM proposals p
+         JOIN workflow_runs r ON r.id = p.run_id
+         LEFT JOIN approvals a ON a.proposal_id = p.id
+        WHERE r.subject_type = 'product' AND r.subject_id = $1 AND p.action_type = 'research.approve_competitors'
+        ORDER BY p.created_at DESC, p.id DESC LIMIT 1`,
+      [productId],
+    );
+    const row = rows[0];
+    return row
+      ? { status: row.status, urls: row.payload.urls ?? [], selection: row.selection }
+      : null;
   });
 }

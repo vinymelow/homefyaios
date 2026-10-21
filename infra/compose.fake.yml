@@ -9,11 +9,13 @@
 #    ferramentas de voz do `alfred-api` com o token da chamada. Sem áudio e sem chave de verdade.
 #  - `fake-video` (T-512, ADR-041 ponto 14): o provedor de vídeo, com os protocolos da Kling e do Veo. O `alfred-executor` (o X5) pede,
 #    consulta e baixa o vídeo por ela, e o teste confere o que foi cobrado, como faria com o provedor de verdade.
+#  - `fake-winninghunter` (T-526, ADR-044 §4): o WinningHunter, só de leitura (`search` e `check_credits`). O `alfred-agents` busca por ele no lote
+#    semanal de descoberta e no A2; o teste troca o catálogo, zera o crédito e confere as buscas.
 #  - `fake-r2` (T-512, ADR-041 ponto 14): o armazenamento S3 dos vídeos. O `alfred-executor` escreve nela e o `alfred-api` lê (o proxy do
 #    vídeo), cada um com o seu par de chaves, como no R2 de verdade. Não tem `DELETE` (INV-006).
 #
 # NUNCA entram em homologação nem produção (INV-013): `compose.prod.yml` não as inclui, os serviços só sobem com ALFRED_ENV=local e
-# CONNECTORS_MODE=fake (o boot recusa o resto), e `SHOPIFY_FAKE_URL`, `EVOLUTION_FAKE_URL`, `ULTRAVOX_FAKE_URL` e `VIDEO_FAKE_URL` são
+# CONNECTORS_MODE=fake (o boot recusa o resto), e `SHOPIFY_FAKE_URL`, `EVOLUTION_FAKE_URL`, `ULTRAVOX_FAKE_URL`, `VIDEO_FAKE_URL` e `WINNINGHUNTER_FAKE_URL` são
 # recusadas pela configuração com conectores reais. Não falam com o banco, não guardam segredo de plataforma (as chaves que conferem são
 # constantes do código delas, claramente falsas) e só atendem a rede interna do Compose.
 #
@@ -155,6 +157,33 @@ services:
       driver: json-file
       options: { max-size: 10m, max-file: '5' }
 
+  fake-winninghunter:
+    image: ${ALFRED_IMAGE:-homefy/alfred:local}
+    build:
+      context: ..
+      dockerfile: apps/alfred/Dockerfile
+    command: ['node', 'dist/main.fake-winninghunter.js']
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    stop_grace_period: 15s
+    env_file: [{ path: '${SECRETS_DIR:-secrets}/fake-winninghunter.env' }]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4060/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 3s
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '5' }
+
   # Quem lê ou escreve na loja só sobe depois que ela responde, e a loja avisa o alfred-api dos webhooks: ela não depende
   # dele (entrega e segue), mas o api é quem confere a assinatura. O mesmo vale para o WhatsApp: o executor só sobe depois de a
   # Evolution responder, e o celular entrega o webhook ao api quando o teste manda, sem o api esperar por ela. O api só espera a
@@ -171,3 +200,6 @@ services:
       fake-r2: { condition: service_healthy }
   alfred-api:
     depends_on: { fake-ultravox: { condition: service_healthy } }
+  # A descoberta (M5a): o `alfred-agents` busca no WinningHunter falso, e sem ele o lote semanal sai menor com o motivo (INV-011).
+  alfred-agents:
+    depends_on: { fake-winninghunter: { condition: service_healthy } }

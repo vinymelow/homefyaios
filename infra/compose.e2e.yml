@@ -5,7 +5,8 @@
 # requisições) e de onde edita um produto "como o dono no admin" para provar a deriva (ADR-036, ponto 7); a Evolution falsa é
 # onde ele lê o que o Alfred mandou ao WhatsApp e de onde o "celular do dono" responde; a Ultravox falsa, onde ele faz o papel do
 # modelo de voz (ADR-039, ADR-040); o `fake-video`, onde ele confere o que o provedor cobrou e injeta defeito (ADR-041, ponto 14); e o
-# `fake-r2`, onde ele confere o que o executor guardou.
+# `fake-r2`, onde ele confere o que o executor guardou; e o `fake-winninghunter`, onde ele troca o catálogo, zera o crédito e confere as
+# buscas do lote de descoberta (ADR-044 §4).
 #
 # A licença de uso comercial da Kling (a pendência P3 do dono) nasce FALSA em `knowledge/ops/video-providers.yaml`, e o X5 recusa gerar
 # sem ela. O teste faz o que o dono fará ao ler os termos: monta uma cópia dos recursos (`e2e/stack/resources.ts`) com a licença da Kling
@@ -57,3 +58,5 @@ services:
     ports: ['127.0.0.1:${E2E_FAKE_VIDEO_PORT:-4140}:4040']
   fake-r2:
     ports: ['127.0.0.1:${E2E_FAKE_R2_PORT:-4150}:4050']
+  fake-winninghunter:
+    ports: ['127.0.0.1:${E2E_FAKE_WINNINGHUNTER_PORT:-4160}:4060']

@@ -32,6 +32,12 @@ export const FAKE_VIDEO_PORT = Number(process.env.E2E_FAKE_VIDEO_PORT ?? 4140);
 export const FAKE_VIDEO_URL = `http://127.0.0.1:${FAKE_VIDEO_PORT}`;
 export const FAKE_R2_PORT = Number(process.env.E2E_FAKE_R2_PORT ?? 4150);
 export const FAKE_R2_URL = `http://127.0.0.1:${FAKE_R2_PORT}`;
+/**
+ * O WinningHunter FALSO (ADR-044 §4), só de leitura: o `alfred-agents` busca por ele (o lote semanal de descoberta e o A2) e o teste troca o
+ * catálogo (`POST /__fake/rows`), zera o crédito (`POST /__fake/credits`) e confere as buscas (`GET /__fake/state`).
+ */
+export const FAKE_WINNINGHUNTER_PORT = Number(process.env.E2E_FAKE_WINNINGHUNTER_PORT ?? 4160);
+export const FAKE_WINNINGHUNTER_URL = `http://127.0.0.1:${FAKE_WINNINGHUNTER_PORT}`;
 /** O navegador usa `localhost` (e não 127.0.0.1): é o que a passkey (RP ID `localhost`) e o cookie `Secure` aceitam. */
 export const JARVIS_ORIGIN = `http://localhost:${JARVIS_PORT}`;
 export const ALFRED_URL = `http://127.0.0.1:${ALFRED_PORT}`;

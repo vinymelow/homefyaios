@@ -13,6 +13,7 @@ import {
   COMPOSE_PROJECT,
   FAKE_EVOLUTION_PORT,
   FAKE_R2_PORT,
+  FAKE_WINNINGHUNTER_PORT,
   FAKE_SHOPIFY_PORT,
   FAKE_ULTRAVOX_PORT,
   FAKE_VIDEO_PORT,
@@ -46,6 +47,7 @@ const composeEnv = (): NodeJS.ProcessEnv => ({
   E2E_FAKE_ULTRAVOX_PORT: String(FAKE_ULTRAVOX_PORT),
   E2E_FAKE_VIDEO_PORT: String(FAKE_VIDEO_PORT),
   E2E_FAKE_R2_PORT: String(FAKE_R2_PORT),
+  E2E_FAKE_WINNINGHUNTER_PORT: String(FAKE_WINNINGHUNTER_PORT),
 });
 
 const args = (rest: string[]): string[] => ['compose', '-p', COMPOSE_PROJECT, ...FILES, ...rest];

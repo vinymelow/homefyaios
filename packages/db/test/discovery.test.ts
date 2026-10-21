@@ -289,3 +289,104 @@ describe('descoberta — os eventos no Ledger (INV-009)', () => {
     );
   });
 });
+
+describe('a seleção da porta 1 (migração 0019, G-161)', () => {
+  const candidateWithProduct = async (): Promise<{ candidateId: string; productId: string }> => {
+    const batchId = uuidv7();
+    await roles.agents().query(
+      `INSERT INTO discovery_batches (id, source, trigger_kind, target, correlation_id)
+       VALUES ($1, 'winninghunter', 'manual', 10, $2)`,
+      [batchId, uuidv7()],
+    );
+    const candidateId = uuidv7();
+    await roles.agents().query(
+      `INSERT INTO discovery_candidates
+         (id, batch_id, source, source_urls, retrieved_at, title, evidence, score, status, reason)
+       VALUES ($1, $2, 'winninghunter', ARRAY['https://competitor.example/x'], now(), 'Produto', $3::jsonb, 80, 'recommended', 'ok')`,
+      [candidateId, batchId, EVIDENCE],
+    );
+    const productId = uuidv7();
+    await roles
+      .api()
+      .query(
+        `INSERT INTO products (id, title, stage, market, source_url) VALUES ($1, 'Produto', 'SUBMITTED', 'US', 'https://competitor.example/x')`,
+        [productId],
+      );
+    return { candidateId, productId };
+  };
+
+  it('só a API grava a seleção; os outros papéis só leem', async () => {
+    const { candidateId, productId } = await candidateWithProduct();
+    await roles
+      .api()
+      .query(`INSERT INTO discovery_selections (candidate_id, product_id) VALUES ($1, $2)`, [
+        candidateId,
+        productId,
+      ]);
+    for (const role of [roles.agents, roles.scheduler, roles.executor]) {
+      await expectDenied(
+        role().query(
+          `INSERT INTO discovery_selections (candidate_id, product_id) VALUES ($1, $2)`,
+          [candidateId, productId],
+        ),
+      );
+    }
+    expect(
+      (await roles.scheduler().query(`SELECT count(*)::int AS n FROM discovery_selections`)).rows[0]
+        .n,
+    ).toBeGreaterThanOrEqual(1);
+  });
+
+  it('um candidato vira no máximo um produto, e um produto vem de no máximo um candidato', async () => {
+    const first = await candidateWithProduct();
+    const second = await candidateWithProduct();
+    await roles
+      .api()
+      .query(`INSERT INTO discovery_selections (candidate_id, product_id) VALUES ($1, $2)`, [
+        first.candidateId,
+        first.productId,
+      ]);
+    // o mesmo candidato com outro produto
+    await expect(
+      roles
+        .api()
+        .query(`INSERT INTO discovery_selections (candidate_id, product_id) VALUES ($1, $2)`, [
+          first.candidateId,
+          second.productId,
+        ]),
+    ).rejects.toMatchObject({ code: '23505' });
+    // outro candidato com o mesmo produto
+    await expect(
+      roles
+        .api()
+        .query(`INSERT INTO discovery_selections (candidate_id, product_id) VALUES ($1, $2)`, [
+          second.candidateId,
+          first.productId,
+        ]),
+    ).rejects.toMatchObject({ code: '23505' });
+  });
+
+  it('a seleção não se altera nem se apaga (INV-006), nem pelo administrador', async () => {
+    const { candidateId, productId } = await candidateWithProduct();
+    await roles
+      .api()
+      .query(`INSERT INTO discovery_selections (candidate_id, product_id) VALUES ($1, $2)`, [
+        candidateId,
+        productId,
+      ]);
+    await expectDenied(
+      roles
+        .api()
+        .query(`UPDATE discovery_selections SET selected_at = now() WHERE candidate_id = $1`, [
+          candidateId,
+        ]),
+    );
+    await expectDenied(
+      roles.api().query(`DELETE FROM discovery_selections WHERE candidate_id = $1`, [candidateId]),
+    );
+    await expect(
+      db.admin.query(`DELETE FROM discovery_selections WHERE candidate_id = $1`, [candidateId]),
+    ).rejects.toBeTruthy();
+    await expect(db.admin.query(`TRUNCATE discovery_selections`)).rejects.toBeTruthy();
+  });
+});

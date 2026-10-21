@@ -50,9 +50,9 @@ const envelopeFor = (type: EventType, payload: unknown) => ({
 });
 
 describe('INV-005 — o catálogo de eventos é o contrato do Ledger', () => {
-  it('tem os 35 tipos da V1 e os que os marcos acrescentaram (M2: run.control_requested, fact.verified; M4: voice.session.*, limit.changed; M5: creatives.requested, creative.planned, .checked, .audited, .reviewed e .failed; M5a: discovery.batch.opened, discovery.candidate.found, discovery.batch.closed)', () => {
-    expect(EVENT_TYPES).toHaveLength(50);
-    expect(new Set(EVENT_TYPES).size).toBe(50);
+  it('tem os 35 tipos da V1 e os que os marcos acrescentaram (M2: run.control_requested, fact.verified; M4: voice.session.*, limit.changed; M5: creatives.requested, creative.planned, .checked, .audited, .reviewed e .failed; M5a: discovery.batch.opened, discovery.candidate.found, discovery.batch.closed, discovery.candidate.selected)', () => {
+    expect(EVENT_TYPES).toHaveLength(51);
+    expect(new Set(EVENT_TYPES).size).toBe(51);
   });
 
   it('bate, tipo a tipo, com a tabela §6.3 de docs/IMPLEMENTATION.md (código e documento não divergem)', () => {

@@ -2,6 +2,7 @@
  * A descoberta na API (M5a; ADR-044 §2, G-158):
  *
  *   POST /api/discovery/batch          o dono pede um lote AGORA, fora do domingo
+ *   POST /api/discovery/candidates/select o dono ESCOLHE candidatos: cada um vira um produto e abre o fluxo de venda (porta 1, G-161)
  *   GET  /api/discovery/batches/latest o lote mais recente com os candidatos e o dossiê (a tela Descoberta; só leitura)
  *
  * A API não busca nada e não tem a credencial do WinningHunter (INV-001): ela só ENFILEIRA o pedido (`discovery.batch`) na mesma
@@ -12,12 +13,15 @@ import {
   DiscoveryBatchAccepted,
   DiscoveryBatchRequest,
   DiscoveryLatestResponse,
+  DiscoverySelectRequest,
+  DiscoverySelectResponse,
 } from '@homefy/contracts';
 import { ConflictError } from '@homefy/core';
 import type { Pool } from '@homefy/db';
 import { uuidv7 } from '@homefy/core';
 import type { FastifyInstance } from 'fastify';
 import { DISCOVERY_QUEUES } from '../../discovery/queues';
+import { selectCandidates } from '../../discovery/select';
 import type { JobQueue } from '../../lib/queue';
 import { runIdempotent } from '../idempotency';
 import { problemFor, sendProblem } from '../problem';
@@ -53,6 +57,7 @@ interface CandidateRow {
   status: 'recommended' | 'needs_data' | 'dismissed';
   reason: string;
   brief_artifact_id: string | null;
+  product_id: string | null;
 }
 
 export function registerDiscoveryRoutes(api: FastifyInstance, deps: DiscoveryRouteDeps): void {
@@ -68,9 +73,11 @@ export function registerDiscoveryRoutes(api: FastifyInstance, deps: DiscoveryRou
     const batch = batches[0];
     if (!batch) return DiscoveryLatestResponse.parse({ view: null });
     const { rows } = await pool.query<CandidateRow>(
-      `SELECT id, source, source_urls, retrieved_at, title, evidence, score, status, reason, brief_artifact_id
-         FROM discovery_candidates WHERE batch_id = $1
-        ORDER BY CASE status WHEN 'recommended' THEN 0 WHEN 'needs_data' THEN 1 ELSE 2 END, score DESC NULLS LAST, created_at, id`,
+      `SELECT c.id, c.source, c.source_urls, c.retrieved_at, c.title, c.evidence, c.score, c.status, c.reason, c.brief_artifact_id,
+              s.product_id
+         FROM discovery_candidates c LEFT JOIN discovery_selections s ON s.candidate_id = c.id
+        WHERE c.batch_id = $1
+        ORDER BY CASE c.status WHEN 'recommended' THEN 0 WHEN 'needs_data' THEN 1 ELSE 2 END, c.score DESC NULLS LAST, c.created_at, c.id`,
       [batch.id],
     );
     return DiscoveryLatestResponse.parse({
@@ -98,6 +105,7 @@ export function registerDiscoveryRoutes(api: FastifyInstance, deps: DiscoveryRou
           status: c.status,
           reason: c.reason,
           briefArtifactId: c.brief_artifact_id,
+          productId: c.product_id,
         })),
       },
     });
@@ -130,5 +138,22 @@ export function registerDiscoveryRoutes(api: FastifyInstance, deps: DiscoveryRou
       }
       return { status: 202, body: DiscoveryBatchAccepted.parse({ requestId, query }) };
     });
+  });
+
+  // A porta 1 (G-161): quem decide quais candidatos seguem é o dono. A rota cria os produtos, e o fluxo de venda (A1, concorrentes, copy,
+  // página) só roda para eles. Idempotente (a mesma chave devolve a mesma resposta), e escolher duas vezes o mesmo candidato é 409.
+  api.post('/discovery/candidates/select', async (request, reply) => {
+    const body = DiscoverySelectRequest.parse(request.body);
+    return runIdempotent(
+      pool,
+      request,
+      reply,
+      'POST /api/discovery/candidates/select',
+      body,
+      async (tx) => ({
+        status: 201,
+        body: DiscoverySelectResponse.parse(await selectCandidates(tx, body)),
+      }),
+    );
   });
 }

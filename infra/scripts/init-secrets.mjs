@@ -55,6 +55,8 @@ const FAKE_VIDEO_URL = 'http://fake-video:4040';
  * que são constantes do código da falsa. O bucket também é o padrão do código nos três (`homefy-videos-fake`): nenhum deles o declara aqui.
  */
 const FAKE_R2_URL = 'http://fake-r2:4050';
+/** O WinningHunter falso de rede (ADR-044 §4): o `alfred-agents` (o único com a credencial de leitura, G-158) busca produtos e anúncios por ele. */
+const FAKE_WINNINGHUNTER_URL = 'http://fake-winninghunter:4060';
 /**
  * O client secret com que o api confere a assinatura dos webhooks da Shopify. A loja falsa assina com ESTE mesmo valor o
  * webhook que entrega depois de uma escrita, como a Shopify faz: por isso ele entra no api.env e no fake-shopify.env.
@@ -102,7 +104,12 @@ const files = {
     `SHOPIFY_FAKE_URL=${FAKE_SHOPIFY_URL}`,
   ],
   // O alfred-agents (M2) conecta como agents_rw. Local e nos testes roda em modo falso: não há chave da Anthropic aqui.
-  'agents.env': [...common, `DATABASE_URL=${url('agents_rw', password.agents_rw)}`],
+  // A descoberta (M5a) busca no WinningHunter FALSO, só de leitura: nenhuma chave de verdade nasce aqui.
+  'agents.env': [
+    ...common,
+    `DATABASE_URL=${url('agents_rw', password.agents_rw)}`,
+    `WINNINGHUNTER_FAKE_URL=${FAKE_WINNINGHUNTER_URL}`,
+  ],
   // O executor (M3) conecta como executor_rw e escreve na loja FALSA, no WhatsApp FALSO e no vídeo FALSO: nenhuma variável de escrita nasce aqui
   // (INV-001). A Kling é o provedor padrão (`default_provider` em knowledge/ops/creatives.yaml); com ele o X5 só gera depois de o dono
   // confirmar a licença (P3), e o e2e faz isso numa cópia dos recursos (infra/compose.e2e.yml).
@@ -164,6 +171,15 @@ const files = {
     'LOG_LEVEL=info',
     'HOST=0.0.0.0',
     'PORT=4050',
+  ],
+  // O WinningHunter falso (infra/compose.fake.yml): escuta na rede do Compose; não fala com o banco nem guarda chave de verdade.
+  'fake-winninghunter.env': [
+    'NODE_ENV=production',
+    'ALFRED_ENV=local',
+    'CONNECTORS_MODE=fake',
+    'LOG_LEVEL=info',
+    'HOST=0.0.0.0',
+    'PORT=4060',
   ],
   'jarvis.env': ['ALFRED_INTERNAL_URL=http://alfred-api:3001'],
 };

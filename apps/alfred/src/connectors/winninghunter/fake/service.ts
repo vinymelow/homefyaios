@@ -9,7 +9,10 @@
  *  - `POST /v1/search`        o mesmo protocolo (chave em `X-API-Key`); devolve `{ results: [...linhas de rede...] }`;
  *  - `GET  /v1/credits`       o saldo (`check_credits`, D-05);
  *  - `POST /__fake/faults`    a(s) próxima(s) chamada(s) falha(m) (`http`, `network` ou `bad_body`);
- *  - `POST /__fake/reset`     repõe o crédito e esquece as faltas;
+ *  - `POST /__fake/reset`     repõe o crédito e esquece as faltas e o registro das buscas;
+ *  - `POST /__fake/rows`      troca o catálogo que as buscas devolvem (`{ rows: [...linhas de rede...] }`);
+ *  - `POST /__fake/credits`   define o crédito que sobrou (`{ credits }`);
+ *  - `GET  /__fake/state`     o crédito e as buscas que chegaram, para o teste conferir (a verdade independente do Alfred);
  *  - `GET  /healthz`          o Compose confere se subiu.
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -36,6 +39,9 @@ const SearchBody = z.strictObject({
   market: z.string().regex(/^[A-Za-z]{2}$/),
   limit: z.number().int().min(1).max(WH_MAX_RESULTS),
 });
+
+const RowsBody = z.strictObject({ rows: z.array(z.record(z.string(), z.unknown())).max(500) });
+const CreditsBody = z.strictObject({ credits: z.number().int().min(0).max(1_000_000) });
 
 const FaultBody = z.strictObject({
   kind: z.enum(['http', 'network', 'bad_body']),
@@ -155,6 +161,30 @@ export async function startFakeWinningHunterService(
       const { kind, status, times } = parsed.data;
       server.injectFault({ kind, times, ...(status === undefined ? {} : { status }) });
       send(response, 200, { queued: times });
+      return;
+    }
+    if (method === 'POST' && url.pathname === '/__fake/rows') {
+      const parsed = RowsBody.safeParse(parseJson(await readBody(request)));
+      if (!parsed.success) {
+        send(response, 422, { errors: parsed.error.issues.map((i) => i.message) });
+        return;
+      }
+      server.setRows(parsed.data.rows);
+      send(response, 200, { rows: parsed.data.rows.length });
+      return;
+    }
+    if (method === 'POST' && url.pathname === '/__fake/credits') {
+      const parsed = CreditsBody.safeParse(parseJson(await readBody(request)));
+      if (!parsed.success) {
+        send(response, 422, { errors: parsed.error.issues.map((i) => i.message) });
+        return;
+      }
+      server.setCredits(parsed.data.credits);
+      send(response, 200, { credits: parsed.data.credits });
+      return;
+    }
+    if (method === 'GET' && url.pathname === '/__fake/state') {
+      send(response, 200, { credits: server.credits, queries: server.queries });
       return;
     }
     if (method === 'POST' && url.pathname === '/__fake/reset') {

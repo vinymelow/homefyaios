@@ -218,6 +218,12 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     agents_rw: ['SELECT', 'INSERT'],
     scheduler_rw: ['SELECT'],
   },
+  // A seleção (porta 1, G-161): a escolha é do dono, então a API a grava (só-acréscimo), junto do produto e do evento. Ninguém mais escreve.
+  discovery_selections: {
+    api_rw: ['SELECT', 'INSERT'],
+    agents_rw: ['SELECT'],
+    scheduler_rw: ['SELECT'],
+  },
   // A voz é da API: a chave da Ultravox só existe nela (INV-026), então só ela guarda a chamada e a confirmação.
   voice_calls: {
     api_rw: ['SELECT', 'INSERT', 'UPDATE(ended_at,ended_by,seconds,cost_usd_micros)'],

@@ -11,6 +11,8 @@ import {
   DiscoveryBatchView,
   DiscoveryCandidate,
   DiscoveryEvidence,
+  DiscoverySelectRequest,
+  DiscoverySelectResponse,
 } from '../src';
 
 const evidence = {
@@ -49,6 +51,7 @@ const candidate = {
   status: 'recommended',
   reason: 'Anúncio há 73 dias, página com prova social e garantia; nota 82.',
   briefArtifactId: '0197a5c0-0000-7000-8000-0000000000d2',
+  productId: null,
 };
 
 const batch = {
@@ -138,5 +141,56 @@ describe('DiscoveryBatch e as DTOs da rota', () => {
   it('a visão da tela junta o lote e os candidatos', () => {
     const view = DiscoveryBatchView.parse({ batch, candidates: [candidate] });
     expect(view.candidates).toHaveLength(1);
+  });
+});
+
+describe('A porta 1: escolher candidatos (G-161)', () => {
+  const a = '0197a5c0-0000-7000-8000-0000000000a1';
+  const b = '0197a5c0-0000-7000-8000-0000000000a2';
+
+  it('o pedido leva o candidato e o custo em centavos (ou null), de 1 a 10 por vez', () => {
+    expect(
+      DiscoverySelectRequest.parse({ items: [{ candidateId: a, unitCostCents: 610 }] }).items[0]
+        ?.unitCostCents,
+    ).toBe(610);
+    expect(
+      DiscoverySelectRequest.parse({ items: [{ candidateId: a, unitCostCents: null }] }).items,
+    ).toHaveLength(1);
+    expect(DiscoverySelectRequest.safeParse({ items: [] }).success).toBe(false);
+    const many = Array.from({ length: 11 }, (_, i) => ({
+      candidateId: `0197a5c0-0000-7000-8000-${String(i).padStart(12, '0')}`,
+      unitCostCents: null,
+    }));
+    expect(DiscoverySelectRequest.safeParse({ items: many }).success).toBe(false);
+  });
+
+  it('recusa o mesmo candidato duas vezes, custo em dólar fracionado ou negativo e campo a mais', () => {
+    expect(
+      DiscoverySelectRequest.safeParse({
+        items: [
+          { candidateId: a, unitCostCents: null },
+          { candidateId: a, unitCostCents: 5 },
+        ],
+      }).success,
+    ).toBe(false);
+    for (const unitCostCents of [6.1, -1]) {
+      expect(
+        DiscoverySelectRequest.safeParse({ items: [{ candidateId: a, unitCostCents }] }).success,
+      ).toBe(false);
+    }
+    expect(
+      DiscoverySelectRequest.safeParse({
+        items: [{ candidateId: a, unitCostCents: null, extra: 1 }],
+      }).success,
+    ).toBe(false);
+    expect(DiscoverySelectRequest.safeParse({ items: [{ candidateId: b }] }).success).toBe(false);
+  });
+
+  it('a resposta traz o produto de cada candidato, e o candidato da tela diz qual produto nasceu dele', () => {
+    expect(
+      DiscoverySelectResponse.parse({ items: [{ candidateId: a, productId: b, title: 'Produto' }] })
+        .items[0]?.productId,
+    ).toBe(b);
+    expect(DiscoveryCandidate.parse({ ...candidate, productId: b }).productId).toBe(b);
   });
 });

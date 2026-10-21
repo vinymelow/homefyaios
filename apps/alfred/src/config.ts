@@ -1741,6 +1741,58 @@ export function loadFakeR2Config(env: Env = process.env): FakeR2Config {
   });
 }
 
+/**
+ * O WinningHunter FALSO de rede (ADR-044 §4; mesmo desenho do `fake-video` e do `fake-r2`, ADR-037): só em desenvolvimento e teste
+ * (INV-013). Não fala com o banco e recusa uma chave de verdade no ambiente: a chave que ele confere é constante e claramente falsa.
+ */
+export interface FakeWinningHunterConfig {
+  env: AlfredEnv;
+  nodeEnv: NodeEnv;
+  host: string;
+  port: number;
+  logLevel: LogLevel;
+}
+
+export function loadFakeWinningHunterConfig(env: Env = process.env): FakeWinningHunterConfig {
+  const problems: string[] = [];
+  const base = readEnvironment(env, 'fake-winninghunter', problems);
+
+  const mode = base.oneOf('CONNECTORS_MODE', CONNECTORS_MODES) ?? 'fake';
+  if (mode !== 'fake') {
+    problems.push('o WinningHunter falso só roda com CONNECTORS_MODE=fake (INV-013)');
+  }
+  if (!base.isLocal) {
+    problems.push(
+      'o WinningHunter falso só roda com ALFRED_ENV=local (INV-013): staging e produção usam o WinningHunter de verdade',
+    );
+  }
+  if (base.get('WINNINGHUNTER_API_KEY') !== undefined) {
+    problems.push(
+      'WINNINGHUNTER_API_KEY no ambiente do fake-winninghunter: a chave que ele confere é constante no código; uma chave de verdade aqui é erro de montagem',
+    );
+  }
+
+  const port = ((): number => {
+    const raw = base.get('PORT');
+    if (raw === undefined) return 4060;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 65_535) {
+      problems.push('PORT deve ser um inteiro entre 1 e 65535');
+      return 4060;
+    }
+    return n;
+  })();
+
+  if (problems.length > 0) throw new ConfigError(problems);
+  return Object.freeze({
+    env: base.env,
+    nodeEnv: base.nodeEnv,
+    host: base.get('HOST') ?? '127.0.0.1',
+    port,
+    logLevel: base.logLevel,
+  });
+}
+
 /** Resumo para o log de partida: sem segredos, sem a URL do banco. */
 export function describeConfig(config: ApiConfig): Record<string, unknown> {
   return {

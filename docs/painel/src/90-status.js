@@ -29,6 +29,7 @@ const M5A_STEPS = [
   ['524', 'Porta dos concorrentes', 'O cartão com a lista; a extração só roda nos que você marcar; imagem de concorrente só como referência (D-20). Seis portas no total.', 'done'],
   ['525', 'Tela Descoberta', 'O lote ordenado com motivos e evidências, e os cartões pelo mesmo motor do Jarvis, WhatsApp e voz.', 'done'],
   ['527', 'Regras e métricas', 'A seção nova do painel: filtros do Winning Hunter, regras de anúncio e tetos de imagem e vídeo (página e anúncios). Tudo em branco até você definir.', 'done'],
+  ['528', 'Escolher candidatos (porta 1)', 'Você marca na tela Descoberta quais candidatos seguem (e o custo, se souber): cada um vira um produto e abre o fluxo de venda. Escolher duas vezes é recusado.', 'done'],
   ['526', 'Aceite em falso', 'Os sete critérios do handoff §6, contra o WinningHunter falso, nas duas pilhas.', 'todo'],
 ];
 

@@ -94,6 +94,8 @@ export const DiscoveryCandidate = strict({
   reason: z.string().min(1).max(300),
   /** O `IntelBrief` completo do A1, quando houve; a tela o abre sob demanda. */
   briefArtifactId: Uuid.nullable(),
+  /** O produto que o dono criou ao escolher este candidato (porta 1, G-161); `null` = ainda não escolhido. */
+  productId: Uuid.nullable(),
 });
 export type DiscoveryCandidate = z.infer<typeof DiscoveryCandidate>;
 
@@ -149,3 +151,36 @@ export type DiscoveryBatchView = z.infer<typeof DiscoveryBatchView>;
 /** `GET /api/discovery/batches/latest`: o lote mais recente (aberto ou fechado) com os candidatos; `null` se nunca houve lote. */
 export const DiscoveryLatestResponse = strict({ view: DiscoveryBatchView.nullable() });
 export type DiscoveryLatestResponse = z.infer<typeof DiscoveryLatestResponse>;
+
+// --- A porta 1: o dono escolhe quais candidatos seguem (G-161) ----------------------------------------------------
+
+/** Quantos candidatos se escolhe de uma vez: cada produto abre um fluxo que gasta IA (o teto do fluxo é do playbook), então há um teto. */
+export const DISCOVERY_SELECT_MAX = 10;
+
+/**
+ * `POST /api/discovery/candidates/select` (papel `api_rw`): o dono escolhe candidatos de um lote. Cada um vira um produto e abre o
+ * fluxo de venda (`product.submitted`, modo `proactive_discovery`). O candidato não traz o custo unitário (só o dono o sabe): ele o
+ * informa aqui, ou o A1 devolve `NEEDS_DATA` e nada avança para anúncios (INV-011).
+ */
+export const DiscoverySelectRequest = strict({
+  items: z
+    .array(
+      strict({
+        candidateId: Uuid,
+        /** O custo unitário em centavos (INV-010), se o dono já o sabe. */
+        unitCostCents: NonNegativeCents.nullable(),
+      }),
+    )
+    .min(1)
+    .max(DISCOVERY_SELECT_MAX)
+    .refine((items) => new Set(items.map((i) => i.candidateId)).size === items.length, {
+      message: 'o mesmo candidato não entra duas vezes',
+    }),
+});
+export type DiscoverySelectRequest = z.infer<typeof DiscoverySelectRequest>;
+
+/** A resposta (201): o produto de cada candidato escolhido, na ordem do pedido. */
+export const DiscoverySelectResponse = strict({
+  items: z.array(strict({ candidateId: Uuid, productId: Uuid, title: z.string() })).min(1),
+});
+export type DiscoverySelectResponse = z.infer<typeof DiscoverySelectResponse>;

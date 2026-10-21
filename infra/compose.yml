@@ -16,7 +16,7 @@
 # `alfred-api` recebe do R2 só um token de leitura (o proxy do vídeo). A imagem é a mesma: o Claude Agent SDK só é instalado na imagem de
 # produção dele (ADR-034, item 5).
 #
-# As plataformas falsas de rede (`fake-shopify`, ADR-037; `fake-evolution`, `fake-ultravox`, `fake-video` e `fake-r2`) NÃO estão aqui:
+# As plataformas falsas de rede (`fake-shopify`, ADR-037; `fake-evolution`, `fake-ultravox`, `fake-video`, `fake-r2` e `fake-winninghunter`) NÃO estão aqui:
 # moram em `compose.fake.yml`, que só entra em desenvolvimento e testes. Este arquivo é também a base da produção, onde as plataformas
 # são as de verdade (INV-013).
 name: homefy

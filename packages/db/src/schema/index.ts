@@ -778,6 +778,18 @@ export const discoveryCandidates = pgTable(
   (t) => [index('discovery_candidates_batch_idx').on(t.batchId, t.createdAt, t.id)],
 );
 
+/** A seleção da porta 1 (G-161): um candidato vira no máximo UM produto. Só-acréscimo e imutável (INV-006, INV-009). */
+export const discoverySelections = pgTable('discovery_selections', {
+  candidateId: uuid('candidate_id')
+    .primaryKey()
+    .references(() => discoveryCandidates.id),
+  productId: uuid('product_id')
+    .notNull()
+    .unique()
+    .references(() => products.id),
+  selectedAt: tstz('selected_at').notNull().defaultNow(),
+});
+
 /** Todas as tabelas de domínio descritas aqui (o teste de deriva percorre esta lista). */
 export const allTables = {
   eventTypes,
@@ -819,4 +831,5 @@ export const allTables = {
   creativeReviews,
   discoveryBatches,
   discoveryCandidates,
+  discoverySelections,
 };

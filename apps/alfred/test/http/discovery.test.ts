@@ -2,7 +2,11 @@
  * `POST /api/discovery/batch` (M5a, T-522c3; ADR-044 §2, G-158): o dono pede um lote AGORA. A API só ENFILEIRA (não tem a credencial
  * do WinningHunter, INV-001); o pedido é idempotente, exige sessão, o termo é dado (INV-004) e só um espera por vez (INV-011).
  */
-import { DiscoveryBatchAccepted, DiscoveryLatestResponse } from '@homefy/contracts';
+import {
+  DiscoveryBatchAccepted,
+  DiscoveryLatestResponse,
+  DiscoverySelectResponse,
+} from '@homefy/contracts';
 import { uuidv7 } from '@homefy/core';
 import { installQueueSchema } from '@homefy/db';
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
@@ -170,5 +174,204 @@ describe('GET /api/discovery/batches/latest', () => {
       shortReason: 'crédito do plano acabou',
     });
     expect(view?.candidates.map((c) => c.title)).toEqual(['a-90', 'b-70', 'espera', 'fora']);
+  });
+});
+
+describe('POST /api/discovery/candidates/select (a porta 1, G-161)', () => {
+  const EVIDENCE = JSON.stringify({
+    ad: {
+      platform: 'facebook',
+      profile: null,
+      creativeKind: 'video',
+      summary: 's',
+      landingUrl: null,
+      daysRunning: 60,
+    },
+    offer: { text: 'o', priceCents: 2990 },
+    page: {
+      hasVideo: false,
+      imageCount: 0,
+      structure: [],
+      triggers: [],
+      hasReviews: false,
+      reviewCount: null,
+      hasUpsell: false,
+      hasCrossSell: false,
+      copySnapshot: '',
+    },
+    confidence: 'low',
+    limitations: [],
+  });
+  let batchId: string;
+  const candidate = async (title: string, status: string, urls?: string[]): Promise<string> => {
+    const id = uuidv7();
+    await db.admin.query(
+      `INSERT INTO discovery_candidates (id, batch_id, source, source_urls, retrieved_at, title, evidence, score, status, reason)
+       VALUES ($1, $2, 'winninghunter', $3, '2026-10-25T09:00:00Z', $4, $5::jsonb, $6, $7, 'r')`,
+      [
+        id,
+        batchId,
+        urls ?? [
+          `https://shop.example/products/${id}`,
+          'https://www.facebook.com/ads/library/?id=1',
+        ],
+        title,
+        EVIDENCE,
+        status === 'needs_data' ? null : 80,
+        status,
+      ],
+    );
+    return id;
+  };
+  const select = (items: unknown[], key?: string) =>
+    apiPost(t, '/api/discovery/candidates/select', { items }, { cookie, ...(key ? { key } : {}) });
+
+  beforeAll(async () => {
+    batchId = uuidv7();
+    await db.admin.query(
+      `INSERT INTO discovery_batches (id, source, trigger_kind, status, closed_at, target, found, recommended, correlation_id)
+       VALUES ($1, 'winninghunter', 'manual', 'closed', now(), 10, 3, 1, $2)`,
+      [batchId, uuidv7()],
+    );
+  });
+
+  it('exige sessão', async () => {
+    const res = await apiPost(t, '/api/discovery/candidates/select', {
+      items: [{ candidateId: uuidv7(), unitCostCents: null }],
+    });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('escolher um candidato cria o produto, dá a partida no fluxo (modo descoberta) e grava a escolha no Ledger', async () => {
+    const id = await candidate('Fridge Rack Pro', 'recommended');
+    const res = await select([{ candidateId: id, unitCostCents: 610 }]);
+    expect(res.statusCode, res.body).toBe(201);
+    const { items } = DiscoverySelectResponse.parse(res.json());
+    expect(items).toHaveLength(1);
+    const productId = items[0]?.productId as string;
+
+    const product = (
+      await db.admin.query(
+        `SELECT title, stage, source_url, unit_cost_cents, market FROM products WHERE id = $1`,
+        [productId],
+      )
+    ).rows[0];
+    expect(product).toMatchObject({
+      title: 'Fridge Rack Pro',
+      stage: 'SUBMITTED',
+      unit_cost_cents: 610,
+      market: 'US',
+    });
+    expect(product.source_url).toContain('shop.example/products/');
+
+    const events = (
+      await db.admin.query(
+        `SELECT type, actor, subject_type, payload FROM events
+          WHERE (subject_id = $1 AND type = 'product.submitted')
+             OR (payload ->> 'candidateId' = $2 AND type = 'discovery.candidate.selected')
+          ORDER BY seq`,
+        [productId, id],
+      )
+    ).rows;
+    expect(events.map((e) => [e.type, e.actor, e.subject_type])).toEqual([
+      ['product.submitted', 'operator', 'product'],
+      ['discovery.candidate.selected', 'operator', 'discovery_batch'],
+    ]);
+    expect(events[0].payload).toMatchObject({
+      sourceMode: 'proactive_discovery',
+      unitCostCents: 610,
+      discovery: { source: 'winninghunter' },
+    });
+    expect(events[0].payload.discovery.sourceUrls).toHaveLength(2);
+    expect(events[1].payload).toMatchObject({ candidateId: id, productId, unitCostCents: 610 });
+
+    // a tela passa a mostrar qual produto nasceu do candidato
+    const latest = DiscoveryLatestResponse.parse(
+      (await get(t, '/api/discovery/batches/latest', cookie)).json(),
+    );
+    expect(latest.view?.candidates.find((c) => c.id === id)?.productId).toBe(productId);
+  });
+
+  it('sem custo o produto nasce sem custo (o A1 devolverá NEEDS_DATA); um candidato que espera dado também se escolhe', async () => {
+    const id = await candidate('Falta custo', 'needs_data');
+    const res = await select([{ candidateId: id, unitCostCents: null }]);
+    expect(res.statusCode, res.body).toBe(201);
+    const productId = DiscoverySelectResponse.parse(res.json()).items[0]?.productId;
+    const row = (
+      await db.admin.query(`SELECT unit_cost_cents FROM products WHERE id = $1`, [productId])
+    ).rows[0];
+    expect(row.unit_cost_cents).toBeNull();
+  });
+
+  it('escolher de novo o mesmo candidato é 409 e não cria um segundo produto', async () => {
+    const id = await candidate('Uma vez só', 'recommended');
+    expect((await select([{ candidateId: id, unitCostCents: null }])).statusCode).toBe(201);
+    const again = await select([{ candidateId: id, unitCostCents: null }]);
+    expect(again.statusCode).toBe(409);
+    expect(again.json()).toMatchObject({ code: 'discovery.already_selected' });
+    expect(
+      (await db.admin.query(`SELECT count(*)::int AS n FROM products WHERE title = 'Uma vez só'`))
+        .rows[0].n,
+    ).toBe(1);
+  });
+
+  it('descartado, inexistente e sem link válido são recusados com o motivo', async () => {
+    const dismissed = await candidate('Descartado', 'dismissed');
+    const r1 = await select([{ candidateId: dismissed, unitCostCents: null }]);
+    expect(r1.statusCode).toBe(409);
+    expect(r1.json()).toMatchObject({ code: 'discovery.candidate_dismissed' });
+
+    const r2 = await select([{ candidateId: uuidv7(), unitCostCents: null }]);
+    expect(r2.statusCode).toBe(404);
+    expect(r2.json()).toMatchObject({ code: 'discovery.candidate_not_found' });
+
+    const bad = await candidate('Sem link', 'recommended', ['javascript:alert(1)']);
+    const r3 = await select([{ candidateId: bad, unitCostCents: null }]);
+    expect(r3.statusCode).toBe(409);
+    expect(r3.json()).toMatchObject({ code: 'discovery.no_link' });
+  });
+
+  it('tudo ou nada: se um dos escolhidos é recusado, nenhum produto nasce', async () => {
+    const good = await candidate('Bom do lote', 'recommended');
+    const dismissed = await candidate('Ruim do lote', 'dismissed');
+    const res = await select([
+      { candidateId: good, unitCostCents: 500 },
+      { candidateId: dismissed, unitCostCents: 500 },
+    ]);
+    expect(res.statusCode).toBe(409);
+    expect(
+      (await db.admin.query(`SELECT count(*)::int AS n FROM products WHERE title = 'Bom do lote'`))
+        .rows[0].n,
+    ).toBe(0);
+    expect(
+      (
+        await db.admin.query(
+          `SELECT count(*)::int AS n FROM discovery_selections WHERE candidate_id = $1`,
+          [good],
+        )
+      ).rows[0].n,
+    ).toBe(0);
+  });
+
+  it('o mesmo link já em andamento não abre um segundo fluxo (INV-011: custo não empilha)', async () => {
+    const link = 'https://shop.example/products/mesmo-link';
+    const a = await candidate('Primeiro', 'recommended', [link]);
+    const b = await candidate('Segundo', 'recommended', [link]);
+    expect((await select([{ candidateId: a, unitCostCents: null }])).statusCode).toBe(201);
+    const res = await select([{ candidateId: b, unitCostCents: null }]);
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ code: 'product.already_in_progress' });
+  });
+
+  it('a mesma Idempotency-Key repete a resposta; corpo fora do contrato é 400', async () => {
+    const id = await candidate('Com chave', 'recommended');
+    const key = 'select-key-0001';
+    const first = await select([{ candidateId: id, unitCostCents: 100 }], key);
+    const again = await select([{ candidateId: id, unitCostCents: 100 }], key);
+    expect(first.statusCode).toBe(201);
+    expect(again.statusCode).toBe(201);
+    expect(again.json()).toEqual(first.json());
+    expect((await select([])).statusCode).toBe(400);
+    expect((await select([{ candidateId: id, unitCostCents: 1.5 }])).statusCode).toBe(400);
   });
 });

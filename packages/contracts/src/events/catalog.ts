@@ -297,6 +297,28 @@ export const EVENTS = {
     example: { status: 'closed', found: 12, recommended: 10, shortReason: null },
   }),
 
+  // A porta 1 (G-161): o dono escolhe quais candidatos seguem. Cada um vira um produto (`product.submitted`, modo `proactive_discovery`) e abre o
+  // fluxo de venda; este evento registra a escolha. Quem escolhe é o dono (`operator`), pelo Jarvis.
+  'discovery.candidate.selected': defineEvent({
+    payload: strict({
+      candidateId: Uuid,
+      /** O produto que nasceu do candidato. */
+      productId: Uuid,
+      title: z.string().min(1).max(200),
+      /** O custo unitário que o dono informou ao escolher (o candidato não o traz); `null` = ainda falta (o A1 devolve `NEEDS_DATA`). */
+      unitCostCents: NonNegativeCents.nullable(),
+    }),
+    subjects: ['discovery_batch'],
+    actors: ['operator'],
+    consumers: ['Jarvis'],
+    example: {
+      candidateId: ids.corr,
+      productId: ids.corr,
+      title: 'Collapsible Silicone Colander',
+      unitCostCents: 610,
+    },
+  }),
+
   // O dono manda cancelar ou repetir uma execução bloqueada (§11.2). O comando é um evento para ficar no Ledger e para o
   // orquestrador ser o único a mexer na execução e no estágio do produto (ADR-033).
   'run.control_requested': defineEvent({

@@ -344,6 +344,13 @@ describe('INV-013 · as plataformas falsas de rede (Evolution, Ultravox, provedo
       port: 4050,
       e2e: 4150,
     },
+    {
+      name: 'fake-winninghunter',
+      entry: 'main.fake-winninghunter',
+      env: 'fake-winninghunter.env',
+      port: 4060,
+      e2e: 4160,
+    },
   ] as const;
 
   it.each(FAKES)(
@@ -387,6 +394,10 @@ describe('INV-013 · as plataformas falsas de rede (Evolution, Ultravox, provedo
     });
     expect(services['alfred-api']?.depends_on).toEqual({
       'fake-ultravox': { condition: 'service_healthy' },
+    });
+    // A descoberta (M5a): quem busca no WinningHunter falso é o `alfred-agents`, o único com a credencial de leitura (G-158).
+    expect(services['alfred-agents']?.depends_on).toEqual({
+      'fake-winninghunter': { condition: 'service_healthy' },
     });
   });
 
@@ -536,7 +547,7 @@ describe('P3 · a licença da Kling só é confirmada numa CÓPIA dos recursos, 
         expect.stringMatching(/^\$\{E2E_RESOURCES_DIR:\?[^}]+\}:\/resources:ro$/),
       ]);
     }
-    for (const name of ['jarvis', 'postgres', 'fake-video', 'fake-r2']) {
+    for (const name of ['jarvis', 'postgres', 'fake-video', 'fake-r2', 'fake-winninghunter']) {
       expect(e2e[name]?.volumes, name).toBeUndefined();
     }
   });
@@ -671,6 +682,7 @@ describe('infra/scripts/init-secrets.mjs', () => {
       'fake-shopify.env',
       'fake-ultravox.env',
       'fake-video.env',
+      'fake-winninghunter.env',
       'jarvis.env',
       'migrate.env',
       'postgres.env',
@@ -925,6 +937,7 @@ describe.skipIf(!hasDocker())('docker compose config', () => {
       'fake-ultravox',
       'fake-video',
       'fake-r2',
+      'fake-winninghunter',
     ]) {
       expect(prod, fake).not.toContain(fake);
     }
@@ -937,6 +950,7 @@ describe.skipIf(!hasDocker())('docker compose config', () => {
         'fake-ultravox',
         'fake-video',
         'fake-r2',
+        'fake-winninghunter',
       ]),
     );
   });

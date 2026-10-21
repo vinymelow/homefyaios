@@ -70,6 +70,8 @@ Um limite novo em `knowledge/ops/limits.yaml` (`research.*`: crédito/custo de p
 
 Uma tela nova no Jarvis (`apps/jarvis/app/(hq)/descoberta/`, item novo em `lib/nav.ts`), no molde da Pipeline: o lote ordenado, com motivos, evidências, confiança e limitações. O cartão **"selecionar candidatos"** (porta 1) e o cartão dos concorrentes (porta nova) usam o **mesmo motor de cartões** do Jarvis, WhatsApp e voz (nada decide na tela; a API monta o cartão, §12). Textos ao dono curtos e objetivos (convenção, G-153).
 
+**Como foi construída a porta 1 (G-161):** a escolha dos candidatos é feita na própria tela (`POST /api/discovery/candidates/select`), não por um cartão de proposta, porque o orquestrador só roda playbooks de assunto `product`. O cartão multi-canal (WhatsApp e voz) para escolher candidatos fica para uma ADR própria, se o dono o quiser.
+
 ### 8. Precedência das fontes de verdade
 
 Onde D-05 e a minha descrição divergiam (quem tem as ferramentas do WinningHunter), vale o **G-154**: o conector é compartilhado; o A1 (modo descoberta) o usa para achar produtos, o A2 para achar anúncios de concorrentes; os dois só com `search` e `check_credits`, os dois de leitura. Não há conflito com a D-05.

@@ -28,6 +28,8 @@ import {
   FAKE_EVOLUTION_URL,
   FAKE_R2_PORT,
   FAKE_R2_URL,
+  FAKE_WINNINGHUNTER_PORT,
+  FAKE_WINNINGHUNTER_URL,
   FAKE_SHOPIFY_PORT,
   FAKE_SHOPIFY_URL,
   FAKE_ULTRAVOX_PORT,
@@ -163,13 +165,28 @@ export async function setupNative(): Promise<() => Promise<void>> {
     HOST: '127.0.0.1',
     PORT: String(FAKE_R2_PORT),
   });
-  const fakes = [fakeShopify, fakeEvolution, fakeUltravox, fakeVideo, fakeR2];
+  // O WinningHunter falso (ADR-044 §4): o `alfred-agents` busca por ele; o teste troca o catálogo e confere as buscas.
+  const fakeWinningHunter = start(
+    'fake-winninghunter',
+    NODE,
+    ['--import', 'tsx', 'apps/alfred/src/main.fake-winninghunter.ts'],
+    {
+      NODE_ENV: 'development',
+      ALFRED_ENV: 'local',
+      LOG_LEVEL: 'info',
+      CONNECTORS_MODE: 'fake',
+      HOST: '127.0.0.1',
+      PORT: String(FAKE_WINNINGHUNTER_PORT),
+    },
+  );
+  const fakes = [fakeShopify, fakeEvolution, fakeUltravox, fakeVideo, fakeR2, fakeWinningHunter];
   try {
     await waitForUrl('fake-shopify', `${FAKE_SHOPIFY_URL}/healthz`, fakeShopify);
     await waitForUrl('fake-evolution', `${FAKE_EVOLUTION_URL}/healthz`, fakeEvolution);
     await waitForUrl('fake-ultravox', `${FAKE_ULTRAVOX_URL}/healthz`, fakeUltravox);
     await waitForUrl('fake-video', `${FAKE_VIDEO_URL}/healthz`, fakeVideo);
     await waitForUrl('fake-r2', `${FAKE_R2_URL}/healthz`, fakeR2);
+    await waitForUrl('fake-winninghunter', `${FAKE_WINNINGHUNTER_URL}/healthz`, fakeWinningHunter);
   } catch (error) {
     await Promise.all(fakes.map((p) => stop(p)));
     throw error;
@@ -210,6 +227,7 @@ export async function setupNative(): Promise<() => Promise<void>> {
       CONNECTORS_MODE: 'fake',
       DATABASE_URL: roleUrl('agents_rw'),
       RESOURCES_DIR: RESOURCES_DIR(),
+      WINNINGHUNTER_FAKE_URL: FAKE_WINNINGHUNTER_URL,
     },
   );
 

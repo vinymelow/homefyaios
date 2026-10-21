@@ -99,6 +99,7 @@ export class FakeWinningHunter implements WinningHunterReader {
   #credits: number;
   readonly #cost: number;
   #faults: FakeFault[] = [];
+  #queries: { kind: string; terms: string; limit: number }[] = [];
 
   constructor(options: FakeWinningHunterOptions = {}) {
     this.#rows = [...(options.seed ?? FAKE_WH_SEED)];
@@ -111,10 +112,26 @@ export class FakeWinningHunter implements WinningHunterReader {
     this.#faults.push({ ...fault, times: fault.times ?? 1 });
   }
 
-  /** Repõe o crédito e esquece as faltas (as sementes continuam). */
+  /** Repõe o crédito e esquece as faltas e o registro das buscas (as linhas continuam). */
   reset(credits = 1000): void {
     this.#credits = credits;
     this.#faults = [];
+    this.#queries = [];
+  }
+
+  /** Troca as linhas de rede que as buscas devolvem (o teste de ponta a ponta monta o catálogo que quer). */
+  setRows(rows: readonly FakeRow[]): void {
+    this.#rows = [...rows];
+  }
+
+  /** Define o crédito que sobrou (o teste que prova o "lote menor com o motivo" o zera). */
+  setCredits(credits: number): void {
+    this.#credits = credits;
+  }
+
+  /** As buscas que chegaram (inclusive as que falharam), na ordem: a verdade independente do que o Alfred diz ter feito. */
+  get queries(): readonly { kind: string; terms: string; limit: number }[] {
+    return this.#queries;
   }
 
   get credits(): number {
@@ -138,6 +155,7 @@ export class FakeWinningHunter implements WinningHunterReader {
 
   /** Aplica falta e gasta crédito, e devolve as LINHAS DE REDE cruas (o serviço as serializa; o cliente as saneia). */
   searchWire(query: WinningHunterSearchQuery): FakeRow[] {
+    this.#queries.push({ kind: query.kind, terms: query.terms, limit: query.limit });
     this.#takeFault();
     this.#spend();
     return this.rowsFor(query);
