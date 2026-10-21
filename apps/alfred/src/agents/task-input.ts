@@ -13,7 +13,7 @@ import type {
   Intake,
   OutputAgentId,
 } from '@homefy/contracts/agents';
-import { HOOKS_PER_CONCEPT } from '@homefy/contracts/agents';
+import { HOOKS_PER_CONCEPT, type AdPlanRound } from '@homefy/contracts/agents';
 import { untrusted, type Untrusted } from './tools/base';
 
 export interface PreviousAudit {
@@ -63,6 +63,8 @@ export interface TaskInput {
   previousAudit: Untrusted<PreviousAudit> | null;
   /** A rodada de criativos; `null` nos fluxos de venda. */
   creativeRound: CreativeRoundInput | null;
+  /** O envelope do E2 (só o A7, M6; ADR-047 ponto 9): o plano o repete e o validador confere; `null` nas demais. */
+  adPlan: AdPlanRound | null;
   /** A auditoria de UM vídeo já gerado (só a tarefa do A5 sobre um vídeo, M5-g); `null` nas demais. */
   creativeAudit: { creativeId: string } | null;
   /** Os concorrentes que o dono marcou (só o A2 na extração, D-20): as ÚNICAS páginas que ele pode ler. `null` ao listar e nos demais. */
@@ -77,6 +79,7 @@ export const TASK_TEXT: Readonly<Record<OutputAgentId, string>> = {
   A3: 'Write the strategy, the product page copy and the ad blocks with your tools and return the CopyDoc. Cite fact ids.',
   A4: 'Assemble the product page from the approved copy and the approved components and return the HtmlFragment.',
   A5: 'Audit the product page and its copy independently and return the AuditVerdict.',
+  A7: 'Plan the paused Meta test for this product with your tools and return the AdTestPlan: copy the envelope from get_margin_envelope (never set a budget yourself), use only creatives from list_audited_creatives, one concept per ad set, every campaign and ad set PAUSED, assumptions[0] is the preflight verdict.',
   A6: 'Plan the creative round for this product with your tools and return the CreativeBrief: the number of distinct concepts in creativeRound.roundConcepts, three hooks of different types each, timed beats at a length every provider in creativeRound.providers accepts, every claim tied to fact ids.',
 };
 
@@ -110,6 +113,7 @@ export function buildTaskInput(
     retryNote: job.retryNote,
     previousAudit: previousAudit ? untrusted('previous_audit', previousAudit) : null,
     creativeAudit: null,
+    adPlan: job.adPlan,
     dossier: null,
     competitorSelection: job.competitorSelection
       ? untrusted('approved_competitors', job.competitorSelection)
@@ -145,6 +149,7 @@ export function buildCreativeAuditTaskInput(job: CreativeAuditJob, intake: Intak
     previousAudit: null,
     creativeRound: null,
     creativeAudit: { creativeId: job.creativeId },
+    adPlan: null,
     dossier: null,
     competitorSelection: null,
   };
@@ -173,6 +178,7 @@ export function buildDiscoveryTaskInput(
     previousAudit: null,
     creativeRound: null,
     creativeAudit: null,
+    adPlan: null,
     dossier: untrusted('discovery_dossier', dossier),
     competitorSelection: null,
   };

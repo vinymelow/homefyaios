@@ -443,7 +443,15 @@ export const EVENTS = {
   }),
   'artifact.created': defineEvent({
     payload: strict({
-      kind: z.enum(['intel_brief', 'evidence_pack', 'strategy', 'copy', 'html', 'creative_brief']),
+      kind: z.enum([
+        'intel_brief',
+        'evidence_pack',
+        'strategy',
+        'copy',
+        'html',
+        'creative_brief',
+        'ad_plan',
+      ]),
       version: z.number().int().positive(),
       artifactId: Uuid,
     }),

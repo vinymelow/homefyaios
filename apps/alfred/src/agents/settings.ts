@@ -6,7 +6,15 @@
  */
 import type { OutputAgentId } from '@homefy/contracts/agents';
 
-export const OUTPUT_AGENT_IDS: readonly OutputAgentId[] = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'];
+export const OUTPUT_AGENT_IDS: readonly OutputAgentId[] = [
+  'A1',
+  'A2',
+  'A3',
+  'A4',
+  'A5',
+  'A6',
+  'A7',
+];
 /** Os agentes do lançamento de uma página (PLB-SALES-001): a soma dos tetos deles é o pior caso comparado ao teto do playbook. */
 export const SALES_AGENT_IDS: readonly OutputAgentId[] = ['A1', 'A2', 'A3', 'A4', 'A5'];
 
@@ -53,6 +61,14 @@ export const DEFAULT_AGENT_SETTINGS: Readonly<Record<OutputAgentId, AgentSetting
     maxTurns: 20,
     maxBudgetMicros: 800_000,
     timeoutMs: 300_000,
+    maxFetches: 0,
+  },
+  // O Estrategista de Anúncios (M6): lê o envelope e os criativos e escreve o plano de teste, sempre PAUSADO.
+  A7: {
+    model: 'opus',
+    maxTurns: 12,
+    maxBudgetMicros: 600_000,
+    timeoutMs: 240_000,
     maxFetches: 0,
   },
 };

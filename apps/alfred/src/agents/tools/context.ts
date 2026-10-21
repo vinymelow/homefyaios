@@ -1,4 +1,4 @@
-import type { ArtifactRef, Intake } from '@homefy/contracts/agents';
+import type { AdPlanRound, ArtifactRef, Intake } from '@homefy/contracts/agents';
 import type { Queryable } from '@homefy/db';
 import type { Logger } from '../../lib/logger';
 import type { AgentId } from '../definitions';
@@ -39,6 +39,8 @@ export interface ToolContext {
   inputs: readonly ArtifactRef[];
   /** O vídeo sob auditoria (M5): só na tarefa do A5 sobre UM vídeo, que não tem passo de playbook nem artefato de entrada. */
   creativeId?: string | null;
+  /** O envelope do E2 que o orquestrador entregou ao A7 (M6): `agents_rw` não lê `limits`, então ele viaja no job (§5.6). */
+  adPlan?: AdPlanRound | null;
   fetcher: PageFetcher;
   apify: ApifyRunner | null;
   /** O WinningHunter, só de leitura (`search`/`check_credits`, D-05). `null`/ausente = conta não conectada (P-05). */

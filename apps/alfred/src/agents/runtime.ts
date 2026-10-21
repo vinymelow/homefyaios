@@ -19,6 +19,7 @@ import {
   gatePrecedence,
   HtmlFragment,
   pageClaims,
+  type AdTestPlan,
   type AgentJob,
   type ArtifactKind,
   type ArtifactRef,
@@ -34,6 +35,7 @@ import { withTransaction, type Pool, type PoolClient } from '@homefy/db';
 import { validateHtml } from '@homefy/html';
 import { z } from 'zod';
 import { checkClaims, type FactRef } from '../audit/claims';
+import { adPlanProblems } from '../ads/plan-check';
 import { lastIntake } from '../creatives/preflight';
 import {
   allowedSeconds,
@@ -67,6 +69,7 @@ import {
 } from './task-input';
 import { UnknownToolError } from './tools/base';
 import { readArtifact, readFacts } from './tools/artifacts';
+import { readPlanCreatives } from './tools/ads';
 import { runDeterministicAudit } from './tools/audit';
 import type { ApifyRunner, ToolContext } from './tools/context';
 import { AGENT_BUILTIN_TOOLS, buildToolbox } from './tools/registry';
@@ -388,6 +391,7 @@ export class AgentRuntime {
       intake: plan.intake,
       inputs: plan.inputs,
       creativeId: plan.creativeId,
+      adPlan: plan.input.adPlan,
       ...(plan.discovery ? { ephemeral: true } : {}),
       fetcher: this.#fetcher,
       apify: this.#apify,
@@ -724,6 +728,16 @@ export class AgentRuntime {
             proofType: c.proofType,
             made: c.made,
           })),
+        });
+        if (problems.length > 0) return fail('invalid_output', joinProblems(problems));
+        return { status: 'succeeded', message: null, output, extras: {} };
+      }
+      case 'A7': {
+        // O envelope é o que o orquestrador calculou ao abrir o passo (o E2 com os tetos do dono); os criativos são relidos AGORA, do banco.
+        const creatives = await readPlanCreatives(ctx.db, ctx.productId);
+        const problems = adPlanProblems(output as AdTestPlan, {
+          envelope: input.adPlan?.envelope ?? null,
+          creatives,
         });
         if (problems.length > 0) return fail('invalid_output', joinProblems(problems));
         return { status: 'succeeded', message: null, output, extras: {} };

@@ -163,3 +163,59 @@ export const metric = (over: Partial<Parameters<FakeMeta['setMetric']>[2]> = {})
   frequency: '1.42',
   ...over,
 });
+
+/**
+ * Um criativo APROVADO do produto (o que o A7 pode usar), semeado pelo administrador com os gatilhos de transição desligados na
+ * transação: o estado final é o que importa aqui, não o caminho que a máquina de estados do banco já prova nos seus testes.
+ */
+export async function seedApprovedCreative(
+  admin: Pool,
+  over: {
+    productId: string;
+    briefArtifactId: string;
+    conceptId: string;
+    hookId: string;
+    aiDisclosure?: boolean;
+  },
+): Promise<string> {
+  const id = uuidv7();
+  const proposalId = uuidv7();
+  const client = await admin.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(`SET LOCAL session_replication_role = 'replica'`);
+    await client.query(
+      `INSERT INTO proposals (id, proposed_by, action_type, target, payload, rationale, risk, money_at_risk_cents, expires_at)
+       VALUES ($1, 'system', 'video.generate', '{}', '{}', 'seed', 'low', 0, now() + interval '1 day')`,
+      [proposalId],
+    );
+    await client.query(
+      `INSERT INTO creatives (id, product_id, brief_artifact_id, sprint_id, concept_id, hook_id, name, angle, format, persona, setting,
+                              proof_type, production_mode, ai_generated, ai_disclosure, script, provider, estimate_usd_micros, client_ref,
+                              status, proposal_id, media_uri, media_sha256, media_bytes, media_type, media, cost_usd_micros, generated_at,
+                              checks, checks_passed, checked_at, audit_verdict, audited_at, review_decision, reviewed_at, reviewed_via)
+       VALUES ($1, $2, $3, 's-test', $4, $5, $6, 'a', 'f', 'p', 's', 'pt', 'PRODUCT_DEMO', true, $7, '{}'::jsonb, 'fake', 0, $8,
+               'approved', $9, 'r2:videos/x.mp4', $10, 1000, 'video/mp4', '{}'::jsonb, 0, now(),
+               '[]'::jsonb, true, now(), 'PASS', now(), 'approve', now(), 'owner')`,
+      [
+        id,
+        over.productId,
+        over.briefArtifactId,
+        over.conceptId,
+        over.hookId,
+        `seed_${id}`,
+        over.aiDisclosure ?? true,
+        `ref-${id}`,
+        proposalId,
+        'a'.repeat(64),
+      ],
+    );
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+  return id;
+}

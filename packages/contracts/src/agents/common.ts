@@ -21,6 +21,7 @@ export const ARTIFACT_KINDS = [
   'copy',
   'html',
   'creative_brief',
+  'ad_plan',
 ] as const;
 export const ArtifactKind = z.enum(ARTIFACT_KINDS);
 export type ArtifactKind = z.infer<typeof ArtifactKind>;

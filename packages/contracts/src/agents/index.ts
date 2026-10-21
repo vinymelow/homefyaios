@@ -6,6 +6,7 @@
 import type { z } from 'zod';
 import type { AgentId } from '../primitives';
 import type { ArtifactKind } from './common';
+import { AdTestPlan } from './ad-test-plan';
 import { AuditVerdict } from './audit-verdict';
 import { CopyDoc } from './copy-doc';
 import { CreativeBrief } from './creative-brief';
@@ -59,6 +60,8 @@ export const AGENT_OUTPUTS = {
   },
   /** O Diretor de Criativos (M5; ADR-041): o brief da rodada. Não ramifica: o Auditor (A5) é quem diz se segue. */
   A6: { schema: CreativeBrief, artifact: 'creative_brief', labels: [], labelField: null },
+  /** O Estrategista de Anúncios (M6; ADR-047 ponto 9): o plano de teste, sempre PAUSADO. Não ramifica: quem decide é a política e o dono. */
+  A7: { schema: AdTestPlan, artifact: 'ad_plan', labels: [], labelField: null },
 } as const satisfies Partial<
   Record<
     z.infer<typeof AgentId>,

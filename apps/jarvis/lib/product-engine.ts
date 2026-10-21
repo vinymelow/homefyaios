@@ -53,6 +53,7 @@ export const ARTIFACT_KIND_LABEL = {
   copy: 'Texto (copy)',
   html: 'Página (HTML)',
   creative_brief: 'Briefing de criativo',
+  ad_plan: 'Plano de teste de anúncios',
 } as const;
 
 export const ARTIFACT_STATUS_LABEL = {

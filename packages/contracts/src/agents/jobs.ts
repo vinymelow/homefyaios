@@ -52,6 +52,27 @@ export const CompetitorSelection = strict({
 });
 export type CompetitorSelection = z.infer<typeof CompetitorSelection>;
 
+/**
+ * O que o orquestrador entrega ao A7 (M6; ADR-047 ponto 9): o envelope de orçamento que o E2 calculou AGORA, com as taxas e os tetos do dono. O
+ * runtime de agentes NÃO lê `limits` (§5.6: `agents_rw` não toca nos tetos), então o envelope viaja no job, como dado pronto; a ferramenta do A7
+ * (`get_margin_envelope`) o devolve e o validador do plano confere que o plano o repete. Inteiros: dinheiro em centavos de dólar, ROAS e
+ * multiplicador em milésimos.
+ */
+export const AdPlanRound = strict({
+  envelope: strict({
+    breakevenCpaCents: z.number().int().min(0).safe(),
+    breakevenRoasMilli: z.number().int().min(0).safe(),
+    targetCpaCents: z.number().int().min(0).safe(),
+    maxTestBudgetPerConceptCents: z.number().int().min(0).safe(),
+    dailyPerConceptCents: z.number().int().min(0).safe(),
+    dailyAccountCapCents: z.number().int().min(0).safe(),
+    cpmMultiplierMilli: z.number().int().min(1).safe(),
+    expectedPeakCpaCents: z.number().int().min(0).safe(),
+    peakExceedsBreakeven: z.boolean(),
+  }),
+});
+export type AdPlanRound = z.infer<typeof AdPlanRound>;
+
 export const AgentJob = strict({
   runId: Uuid,
   stepId: Uuid,
@@ -72,7 +93,17 @@ export const AgentJob = strict({
   creativeRound: CreativeRound.nullable().default(null),
   /** Os concorrentes aprovados (só o A2 na fase de extração); `null` na fase de listar. */
   competitorSelection: CompetitorSelection.nullable().default(null),
+  /** O envelope do E2 para o plano de teste (só o A7, M6); `null` nos demais. */
+  adPlan: AdPlanRound.nullable().default(null),
 }).superRefine((job, ctx) => {
+  // Sem o envelope o A7 não pode planejar orçamento nenhum (e não pode defini-lo sozinho): o job nem deveria ser criado (INV-011).
+  if (job.agent === 'A7' && job.adPlan === null) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['adPlan'],
+      message: 'a tarefa do A7 precisa do envelope de orçamento do E2',
+    });
+  }
   // Sem a rodada o A6 não sabe quantos conceitos planejar nem que durações o provedor aceita: o job nem deveria ser criado.
   if (job.agent === 'A6' && job.creativeRound === null) {
     ctx.addIssue({

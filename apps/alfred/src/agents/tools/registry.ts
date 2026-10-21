@@ -16,6 +16,7 @@
 import type { OutputAgentId } from '@homefy/contracts/agents';
 import { makeToolbox } from './base';
 import type { Toolbox } from '../runner';
+import { adsTools } from './ads';
 import { artifactTools } from './artifacts';
 import { auditTools } from './audit';
 import type { ToolContext } from './context';
@@ -93,6 +94,14 @@ export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
     'get_calendar',
     'get_concept_history',
   ],
+  // O Estrategista de Anúncios (M6; ADR-047): lê o envelope do E2, os criativos aprovados e as contas; o plano sai como saída validada.
+  A7: [
+    'get_margin_envelope',
+    'list_audited_creatives',
+    'get_account_constraints',
+    'get_calendar',
+    'get_active_offers',
+  ],
 };
 
 /** Ferramentas NATIVAS do SDK liberadas (`[]` para quase todos: nada de arquivo, terminal ou internet aberta). */
@@ -103,6 +112,7 @@ export const AGENT_BUILTIN_TOOLS: Readonly<Record<OutputAgentId, readonly string
   A4: [],
   A5: [],
   A6: [],
+  A7: [],
 };
 
 export function buildToolbox(agent: OutputAgentId, ctx: ToolContext): Toolbox {
@@ -114,6 +124,7 @@ export function buildToolbox(agent: OutputAgentId, ctx: ToolContext): Toolbox {
     ...researchTools(ctx),
     ...auditTools(ctx),
     ...creativeTools(ctx),
+    ...adsTools(ctx),
   ];
   const byName = new Map(all.map((t) => [t.name, t]));
   const tools = AGENT_TOOLS[agent].map((name) => {
@@ -134,4 +145,5 @@ export const ALL_TOOL_NAMES = (ctx: ToolContext): string[] =>
     ...researchTools(ctx),
     ...auditTools(ctx),
     ...creativeTools(ctx),
+    ...adsTools(ctx),
   ].map((t) => t.name);
