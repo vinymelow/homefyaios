@@ -729,6 +729,53 @@ export const creativeReviews = pgTable('creative_reviews', {
   decidedAt: tstz('decided_at').notNull().defaultNow(),
 });
 
+// --- Descoberta de produtos (M5a; migração 0017; ADR-044 §9) --------------------------------------------------------
+export const DISCOVERY_BATCH_STATUSES = ['open', 'closed', 'failed'] as const;
+export type DiscoveryBatchStatusDb = (typeof DISCOVERY_BATCH_STATUSES)[number];
+export const DISCOVERY_CANDIDATE_STATUSES = ['recommended', 'needs_data', 'dismissed'] as const;
+export type DiscoveryCandidateStatusDb = (typeof DISCOVERY_CANDIDATE_STATUSES)[number];
+
+/** Um lote de descoberta: nasce `open`, fecha `closed`/`failed`. Só o processo dos agentes escreve (G-154). */
+export const discoveryBatches = pgTable(
+  'discovery_batches',
+  {
+    id: uuid('id').primaryKey(),
+    source: text('source').notNull().$type<'winninghunter'>(),
+    triggerKind: text('trigger_kind').notNull().$type<'weekly' | 'manual'>(),
+    status: text('status').notNull().default('open').$type<DiscoveryBatchStatusDb>(),
+    openedAt: tstz('opened_at').notNull().defaultNow(),
+    closedAt: tstz('closed_at'),
+    target: integer('target').notNull(),
+    found: integer('found').notNull().default(0),
+    recommended: integer('recommended').notNull().default(0),
+    shortReason: text('short_reason'),
+    correlationId: uuid('correlation_id').notNull(),
+  },
+  (t) => [index('discovery_batches_recent_idx').on(t.openedAt, t.id)],
+);
+
+/** Um candidato com o dossiê (DiscoveryEvidence). Só-acréscimo e imutável: o retrato do que a busca achou (INV-004, INV-006). */
+export const discoveryCandidates = pgTable(
+  'discovery_candidates',
+  {
+    id: uuid('id').primaryKey(),
+    batchId: uuid('batch_id')
+      .notNull()
+      .references(() => discoveryBatches.id),
+    source: text('source').notNull().$type<'winninghunter'>(),
+    sourceUrls: text('source_urls').array().notNull(),
+    retrievedAt: tstz('retrieved_at').notNull(),
+    title: text('title').notNull(),
+    evidence: jsonb('evidence').notNull().$type<Record<string, unknown>>(),
+    score: integer('score'),
+    status: text('status').notNull().$type<DiscoveryCandidateStatusDb>(),
+    reason: text('reason').notNull(),
+    briefArtifactId: uuid('brief_artifact_id').references(() => artifacts.id),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('discovery_candidates_batch_idx').on(t.batchId, t.createdAt, t.id)],
+);
+
 /** Todas as tabelas de domínio descritas aqui (o teste de deriva percorre esta lista). */
 export const allTables = {
   eventTypes,
@@ -768,4 +815,6 @@ export const allTables = {
   voiceConfirmations,
   creatives,
   creativeReviews,
+  discoveryBatches,
+  discoveryCandidates,
 };

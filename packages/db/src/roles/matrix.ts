@@ -203,6 +203,21 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     executor_rw: ['SELECT'],
     scheduler_rw: ['SELECT'],
   },
+  // --- Descoberta de produtos (M5a; ADR-044 §9, G-154) ------------------------------------------
+  // O trabalho do lote (busca no WinningHunter, análise do A1, dossiê e escrita dos candidatos) roda no PROCESSO DOS AGENTES,
+  // porque a credencial de leitura do WH só existe lá (G-154). Por isso `agents_rw` é quem abre e fecha o lote e grava os
+  // candidatos; o scheduler (domingo) e a API (lote manual) só DISPARAM, pela fila (PGBOSS_ROLES), e leem para a tela. O
+  // candidato é imutável (só-acréscimo), então `agents_rw` só o INSERE. Ninguém apaga (INV-006).
+  discovery_batches: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT', 'INSERT', 'UPDATE(status,closed_at,found,recommended,short_reason)'],
+    scheduler_rw: ['SELECT'],
+  },
+  discovery_candidates: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT', 'INSERT'],
+    scheduler_rw: ['SELECT'],
+  },
   // A voz é da API: a chave da Ultravox só existe nela (INV-026), então só ela guarda a chamada e a confirmação.
   voice_calls: {
     api_rw: ['SELECT', 'INSERT', 'UPDATE(ended_at,ended_by,seconds,cost_usd_micros)'],
@@ -263,6 +278,7 @@ export const FUNCTION_GRANTS: Record<string, readonly RoleName[]> = {
   creative_transition_ok: [],
   creatives_insert_guard: [],
   creatives_guard: [],
+  discovery_batches_guard: [],
 };
 
 /**

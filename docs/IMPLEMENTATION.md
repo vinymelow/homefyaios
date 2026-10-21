@@ -618,8 +618,11 @@ Chaves de idempotência seguem formatos fixos: `shopify:wh:<X-Shopify-Webhook-Id
 | `shopify.refund.created` | api (webhook) | `orderGid`, `amountCents` | E2, Analista de Insights |
 | `shopify.inventory.updated` | api (webhook) | `inventoryItemGid`, `available` | E2 |
 | `catalog.synced` | sincronizador (scheduler) | `productsTotal`, `diff {created, updated, removed}`; assunto `catalog` com id `shopify:full` (carga completa), `shopify:reconcile` (noturna) ou `shopify:product` (um produto, por webhook) | Jarvis |
-| `product.submitted` | api (Jarvis ou WhatsApp), por `POST /api/products` (produto novo) ou `POST /api/products/:id/rewrite` (produto que já está na loja, com ele como assunto, G-63) | `sourceUrl`, `supplier`, `market`, `notes` | orquestrador |
+| `product.submitted` | api (Jarvis ou WhatsApp), por `POST /api/products` (produto novo) ou `POST /api/products/:id/rewrite` (produto que já está na loja, com ele como assunto, G-63); ou o lote de descoberta, como `system` (M5a) | `sourceUrl`, `supplier`, `market`, `notes`, `unitCostCents`, `sourceMode` (`owner_submission` ou `proactive_discovery`), `discovery` (fonte, `sourceUrls`, `retrievedAt`; `null` no link) | orquestrador |
 | `product.stage.changed` | orquestrador; na importação do catálogo (M1), o sincronizador, com `from: null` | `from`, `to`, `reason` | Jarvis, SLA |
+| `discovery.batch.opened` | lote de descoberta (`agent:A1`, no processo dos agentes; assunto `discovery_batch`) | `source`, `trigger` (`weekly` ou `manual`), `target` | Jarvis |
+| `discovery.candidate.found` | lote de descoberta (`agent:A1`; assunto `discovery_batch`) | `candidateId`, `title`, `status` (`recommended`, `needs_data` ou `dismissed`), `score`, `reason` | Jarvis |
+| `discovery.batch.closed` | lote de descoberta (`agent:A1`; assunto `discovery_batch`) | `status` (`closed` ou `failed`), `found`, `recommended`, `shortReason` (`null` quando completou; senão o "lote menor") | Jarvis |
 | `run.control_requested` | api (você, no Jarvis) | `runId`, `command` (`cancel` ou `retry`), `note`; assunto `product` | orquestrador |
 | `run.control_resolved` | orquestrador | `runId`, `command`, `applied`, `reason` (`null` se cumpriu; senão `unknown_run`, `wrong_product`, `not_active`, `not_blocked`, `cost_cap` ou `nothing_to_retry`); assunto `product`. A resposta ao pedido acima, na mesma transação do que o orquestrador fez (G-62) | Jarvis |
 | `fact.verified` | api (você, no Jarvis) | `factId`, `replacedFactId`, `key`, `fromClass`; assunto `product` | Jarvis |

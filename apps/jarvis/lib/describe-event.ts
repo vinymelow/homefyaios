@@ -99,11 +99,32 @@ const DESCRIBERS: Describers = {
         : `${label}: ${p.productsTotal} produtos (${created} novos, ${updated} atualizados, ${removed} removidos)`,
     );
   },
-  'product.submitted': (p) => neutral(`Você enviou um produto: ${p.supplier} (${p.market})`),
+  'product.submitted': (p) =>
+    neutral(
+      p.sourceMode === 'proactive_discovery'
+        ? `Descoberta trouxe um produto: ${p.supplier} (${p.market})`
+        : `Você enviou um produto: ${p.supplier} (${p.market})`,
+    ),
   'product.stage.changed': (p, e) =>
     p.from === null
       ? neutral(`Produto novo no pipeline (${STAGE_LABEL[p.to]}): ${p.reason}`)
       : neutral(`Produto ${e.subject.id}: ${p.from} → ${p.to} (${p.reason})`),
+  'discovery.batch.opened': (p) =>
+    neutral(
+      `Descoberta: busca ${p.trigger === 'weekly' ? 'semanal' : 'manual'} aberta (alvo ${p.target})`,
+    ),
+  'discovery.candidate.found': (p) =>
+    p.status === 'recommended'
+      ? neutral(`Descoberta achou: ${p.title}${p.score === null ? '' : ` — nota ${p.score}`}`)
+      : p.status === 'needs_data'
+        ? warn(`Descoberta: ${p.title} precisa de um dado`)
+        : neutral(`Descoberta descartou: ${p.title}`),
+  'discovery.batch.closed': (p) =>
+    p.status === 'failed'
+      ? alert(`Descoberta falhou${p.shortReason ? `: ${p.shortReason}` : ''}`)
+      : p.shortReason
+        ? warn(`Descoberta fechou menor: ${p.recommended} de ${p.found} — ${p.shortReason}`)
+        : neutral(`Descoberta fechou: ${p.recommended} recomendados de ${p.found}`),
   'run.control_requested': (p) =>
     neutral(
       `Você mandou ${p.command === 'retry' ? 'repetir' : 'cancelar'} a execução ${p.runId.slice(0, 8)}${p.note ? `: ${p.note}` : ''}`,

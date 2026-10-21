@@ -135,6 +135,49 @@ describe('describeEvent', () => {
     );
   });
 
+  it('M5a: a descoberta fala curto — abriu, achou, fechou (e avisa quando vem menor)', () => {
+    expect(describeEvent(eventOf('discovery.batch.opened')).text).toBe(
+      'Descoberta: busca semanal aberta (alvo 10)',
+    );
+    const found = describeEvent(eventOf('discovery.candidate.found'));
+    expect(found.text).toBe('Descoberta achou: Collapsible Silicone Colander — nota 82');
+    expect(found.tone).toBe('neutral');
+    expect(
+      describeEvent(
+        eventOf('discovery.candidate.found', {
+          candidateId: '0197a5c0-0000-7000-8000-000000000004',
+          title: 'Mystery Gadget',
+          status: 'needs_data',
+          score: null,
+          reason: 'falta o custo',
+        }),
+      ).tone,
+    ).toBe('warn');
+    expect(describeEvent(eventOf('discovery.batch.closed')).text).toBe(
+      'Descoberta fechou: 10 recomendados de 12',
+    );
+    const short = describeEvent(
+      eventOf('discovery.batch.closed', {
+        status: 'closed',
+        found: 4,
+        recommended: 4,
+        shortReason: 'crédito do plano acabou',
+      }),
+    );
+    expect(short.tone).toBe('warn');
+    expect(short.text).toContain('crédito do plano acabou');
+    expect(
+      describeEvent(
+        eventOf('discovery.batch.closed', {
+          status: 'failed',
+          found: 0,
+          recommended: 0,
+          shortReason: 'a fonte caiu',
+        }),
+      ).tone,
+    ).toBe('alert');
+  });
+
   it('M2: o dono que confirma um fato aparece com a chave do fato', () => {
     const { text, tone } = describeEvent(eventOf('fact.verified'));
     expect(text).toMatch(/^Você confirmou o fato \S+$/);

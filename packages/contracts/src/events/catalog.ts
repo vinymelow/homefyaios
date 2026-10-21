@@ -53,6 +53,7 @@ export const SUBJECT_TYPES = [
   'component',
   'briefing',
   'voice_call',
+  'discovery_batch',
 ] as const;
 export const SubjectType = z.enum(SUBJECT_TYPES);
 export type SubjectType = z.infer<typeof SubjectType>;
@@ -238,6 +239,62 @@ export const EVENTS = {
     actors: ['system'],
     consumers: ['Jarvis', 'SLA'],
     example: { from: 'SUBMITTED', to: 'INTAKE', reason: 'playbook PLB-SALES-001 iniciado' },
+  }),
+
+  // --- Descoberta de produtos (M5a; ADR-044 §9; D-25, Q-19) ---------------------------------------
+  // O lote semanal (domingo) procura winners no WinningHunter e traz ~10 candidatos recomendados, cada um com o dossiê
+  // (api/discovery.ts). O trabalho roda no processo dos agentes (a credencial de leitura do WH só existe lá, G-154), então o
+  // ator é `agent:A1` — é o A1 em modo de descoberta (T-521). O assunto é o lote (`discovery_batch`); a busca é sob o teto
+  // `research.*` e o crédito do plano basic (INV-011: sem crédito, lote menor com motivo).
+  'discovery.batch.opened': defineEvent({
+    payload: strict({
+      source: z.enum(['winninghunter']),
+      trigger: z.enum(['weekly', 'manual']),
+      /** O alvo do lote (quantos produtos mirar; o semanal é 10). */
+      target: z.number().int().min(1).max(100),
+    }),
+    subjects: ['discovery_batch'],
+    actors: ['agent:A1'],
+    consumers: ['Jarvis'],
+    example: { source: 'winninghunter', trigger: 'weekly', target: 10 },
+  }),
+  'discovery.candidate.found': defineEvent({
+    payload: strict({
+      candidateId: Uuid,
+      title: z.string().min(1).max(200),
+      /** O que o A1 concluiu: entra na lista (`recommended`), espera um dado (`needs_data`) ou fica fora (`dismissed`). */
+      status: z.enum(['recommended', 'needs_data', 'dismissed']),
+      /** A nota 0-100 do A1, ou `null` se parou antes de pontuar (falta de dado). */
+      score: z.number().int().min(0).max(100).nullable(),
+      /** Em uma linha, pt-BR (G-153): por que recomendado, o que falta, ou por que fora. */
+      reason: z.string().min(1).max(300),
+    }),
+    subjects: ['discovery_batch'],
+    actors: ['agent:A1'],
+    consumers: ['Jarvis'],
+    example: {
+      candidateId: ids.corr,
+      title: 'Collapsible Silicone Colander',
+      status: 'recommended',
+      score: 82,
+      reason: 'Anúncio há 73 dias, página com prova social e garantia; nota 82.',
+    },
+  }),
+  'discovery.batch.closed': defineEvent({
+    payload: strict({
+      /** `closed` completou (ou entregou o lote menor); `failed` a fonte caiu antes de qualquer candidato. */
+      status: z.enum(['closed', 'failed']),
+      /** Quantos candidatos a busca achou (depois da deduplicação). */
+      found: z.number().int().min(0),
+      /** Quantos viraram recomendação. */
+      recommended: z.number().int().min(0),
+      /** "Lote menor com o motivo" quando o crédito/cota acabou ou a fonte falhou (§6.5); `null` quando completou. */
+      shortReason: z.string().min(1).max(300).nullable(),
+    }),
+    subjects: ['discovery_batch'],
+    actors: ['agent:A1'],
+    consumers: ['Jarvis'],
+    example: { status: 'closed', found: 12, recommended: 10, shortReason: null },
   }),
 
   // O dono manda cancelar ou repetir uma execução bloqueada (§11.2). O comando é um evento para ficar no Ledger e para o
