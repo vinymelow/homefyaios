@@ -22,6 +22,8 @@ export interface DailySchedule {
   /** `HH:MM` no relógio de `timeZone`. */
   at: string;
   timeZone: string;
+  /** Só neste dia da semana no relógio de `timeZone` (0 = domingo … 6 = sábado). Sem ele, todo dia. */
+  weekday?: number;
   queue: string;
   /** A carga do job; o instante em que a ocorrência venceu entra como `dueAt` (ISO, UTC). */
   data: Record<string, unknown>;
@@ -36,6 +38,32 @@ export interface DailySchedulerOptions {
   /** De quanto em quanto tempo olhar se algo venceu, em ms. Padrão: 30 s. */
   tickMs?: number;
   logger?: Logger;
+}
+
+const WEEKDAY_INDEX: Readonly<Record<string, number>> = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+};
+
+/** O dia da semana (0 = domingo) de um instante, no relógio de parede do fuso. */
+export function weekdayIn(at: Date, timeZone: string): number {
+  const name = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone }).format(at);
+  return WEEKDAY_INDEX[name] ?? -1;
+}
+
+/** A ocorrência mais recente (até `now`) de um agendamento; com `weekday`, a do último dia da semana pedido. */
+export function dueOf(schedule: DailySchedule, now: Date): Date {
+  let due = latestLocalTime(schedule.at, schedule.timeZone, now);
+  if (schedule.weekday === undefined) return due;
+  for (let i = 0; i < 7 && weekdayIn(due, schedule.timeZone) !== schedule.weekday; i += 1) {
+    due = latestLocalTime(schedule.at, schedule.timeZone, new Date(due.getTime() - 1));
+  }
+  return due;
 }
 
 export class DailyScheduler {
@@ -97,7 +125,7 @@ export class DailyScheduler {
   }
 
   async #claimAndEnqueue(schedule: DailySchedule, now: Date): Promise<boolean> {
-    const due = latestLocalTime(schedule.at, schedule.timeZone, now);
+    const due = dueOf(schedule, now);
     return withTransaction(this.#pool, async (tx) => {
       const { rows: known } = await tx.query(
         'SELECT 1 FROM scheduled_runs WHERE name = $1 LIMIT 1',

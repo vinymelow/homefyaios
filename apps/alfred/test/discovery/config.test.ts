@@ -18,6 +18,7 @@ const LIMITS = `research:
   min_credits_to_run: 1
 `;
 const DISCOVERY = `market: us
+batch_at: '07:00'
 kinds: [product]
 terms: [kitchen gadget]
 max_candidates_per_batch: 25
@@ -31,6 +32,7 @@ describe('o carregador dos parâmetros do lote', () => {
       weeklyTarget: 10,
       monthlyCap: 40,
       batchDay: 'sunday',
+      batchAt: '07:00',
       market: 'US',
     });
     expect(config.terms.length).toBeGreaterThan(0);

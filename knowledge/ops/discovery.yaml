@@ -2,6 +2,8 @@
 # o lote lê este arquivo, e o teto de buscas e de recomendações vem de `limits.yaml` (`research`). Mudar aqui muda o que se pesquisa,
 # não o quanto se gasta.
 market: US
+# A hora do lote semanal, no fuso da loja (o dia vem de `limits.yaml`, `research.batch_day`).
+batch_at: '07:00'
 # Só `product` por ora; os anúncios de concorrente são do A2, depois da escolha do dono (D-20).
 kinds:
   - product

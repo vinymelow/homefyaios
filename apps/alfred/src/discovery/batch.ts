@@ -330,6 +330,7 @@ async function recordCandidate(
   let analysis: CandidateAnalysis;
   try {
     analysis = await deps.analyzer.analyze({
+      correlationId: args.correlationId,
       title: result.title,
       sourceUrls,
       retrievedAt,

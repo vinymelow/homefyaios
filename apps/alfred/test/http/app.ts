@@ -67,6 +67,7 @@ export interface TestAppOptions {
     | 'media'
     | 'mediaWindowBytes'
     | 'limitReferences'
+    | 'jobs'
   >;
 }
 

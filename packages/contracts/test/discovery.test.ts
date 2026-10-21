@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DISCOVERY_CANDIDATE_STATUSES,
   DiscoveryBatch,
+  DiscoveryBatchAccepted,
   DiscoveryBatchRequest,
   DiscoveryBatchView,
   DiscoveryCandidate,
@@ -124,6 +125,14 @@ describe('DiscoveryBatch e as DTOs da rota', () => {
     expect(DiscoveryBatchRequest.parse({})).toEqual({});
     expect(DiscoveryBatchRequest.parse({ query: '  colander  ' }).query).toBe('colander');
     expect(DiscoveryBatchRequest.safeParse({ outro: 1 }).success).toBe(false);
+  });
+
+  it('a resposta 202 devolve o pedido (e o termo, ou null)', () => {
+    const id = '0197a5c0-0000-7000-8000-0000000000e1';
+    expect(DiscoveryBatchAccepted.parse({ requestId: id, query: null }).query).toBeNull();
+    expect(DiscoveryBatchAccepted.safeParse({ requestId: id, query: 'x', extra: 1 }).success).toBe(
+      false,
+    );
   });
 
   it('a visão da tela junta o lote e os candidatos', () => {

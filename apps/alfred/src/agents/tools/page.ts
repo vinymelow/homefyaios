@@ -67,14 +67,14 @@ export function pageTools(ctx: ToolContext): AgentTool[] {
       try {
         const page = await ctx.fetcher.fetch(url, ctx.signal ? { signal: ctx.signal } : {});
         const extracted = extractPage(page.html, page.url);
-        const kind = ctx.agent === 'A1' ? 'supplier_page' : 'competitor';
+        const kind = ctx.agent === 'A1' && !ctx.ephemeral ? 'supplier_page' : 'competitor';
         const evidenceId = uuidv7();
         await ctx.db.query(
           `INSERT INTO evidence (id, product_id, kind, url, fetched_at, content_hash, extracted)
            VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
           [
             evidenceId,
-            ctx.productId,
+            ctx.ephemeral ? null : ctx.productId,
             kind,
             page.url,
             page.fetchedAt,

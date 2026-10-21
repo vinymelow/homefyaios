@@ -33,6 +33,7 @@ const DiscoveryFile = z.strictObject({
   market: z.string().regex(/^[A-Za-z]{2}$/),
   kinds: z.array(z.enum(['product'])).min(1),
   terms: z.array(z.string().trim().min(1).max(200)).min(1).max(50),
+  batch_at: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   max_candidates_per_batch: z.number().int().min(1).max(200),
   page_timeout_ms: z.number().int().min(1_000).max(120_000),
 });
@@ -41,6 +42,8 @@ export interface DiscoveryConfig {
   weeklyTarget: number;
   monthlyCap: number;
   batchDay: (typeof WEEKDAYS)[number];
+  /** `HH:MM` no fuso da loja. */
+  batchAt: string;
   maxSearchesPerBatch: number;
   minCreditsToRun: number;
   market: string;
@@ -77,6 +80,7 @@ export function parseDiscoveryConfig(limitsText: string, discoveryText: string):
     weeklyTarget: research.weekly_target,
     monthlyCap: research.monthly_cap,
     batchDay: research.batch_day,
+    batchAt: where.batch_at,
     maxSearchesPerBatch: research.max_searches_per_batch,
     minCreditsToRun: research.min_credits_to_run,
     market: where.market.toUpperCase(),

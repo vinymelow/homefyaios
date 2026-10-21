@@ -19,6 +19,11 @@ export interface ToolContext {
   /** O papel `agents_rw`: lê o produto e insere evidência; não escreve em mais nada pelas ferramentas. */
   db: Queryable;
   productId: string;
+  /**
+   * Tarefa sem produto (a análise de um candidato da descoberta, M5a): o `productId` é só um id que não existe no catálogo, então
+   * as leituras por produto voltam vazias e a evidência é gravada SEM produto (a FK ficaria violada).
+   */
+  ephemeral?: boolean;
   taskId: string;
   agent: AgentId;
   /** O que o produto recebeu do dono no envio. */

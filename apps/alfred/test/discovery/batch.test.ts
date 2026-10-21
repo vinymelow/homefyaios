@@ -28,6 +28,7 @@ const CONFIG: DiscoveryConfig = {
   weeklyTarget: 5,
   monthlyCap: 40,
   batchDay: 'sunday',
+  batchAt: '07:00',
   maxSearchesPerBatch: 10,
   minCreditsToRun: 1,
   market: 'US',

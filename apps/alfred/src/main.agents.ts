@@ -18,7 +18,11 @@ import { registerCreativeAuditWorker } from './agents/audit-worker';
 import { registerAgentWorker } from './agents/worker';
 import { FixturePageFetcher } from './agents/web/fixture-fetcher';
 import { HttpPageFetcher, type PageFetcher } from './agents/web/fetch';
+import { createWinningHunterReaderFor } from './connectors/winninghunter';
 import { ConfigError, loadAgentsConfig } from './config';
+import { loadDiscoveryConfig } from './discovery/config';
+import { DISCOVERY_QUEUES } from './discovery/queues';
+import { registerDiscoveryWorker } from './discovery/worker';
 import { CREATIVE_QUEUES } from './creatives/queues';
 import { loadVideoProviders } from './creatives/video-providers';
 import { createLogger } from './lib/log';
@@ -53,6 +57,8 @@ async function main(): Promise<void> {
 
   // O prompt de cada agente é o texto montado (agente + skills + conhecimento) e o SHA-256 dele. Mudou sem o lock mudar?
   // Não sobe: a avaliação do agente (§15.3) é obrigatória antes de o prompt novo tocar um produto.
+  // O teto e o que pesquisar vêm de arquivo; sem o bloco `research` o boot recusa (sem o teto, nada roda, INV-011).
+  const discoveryConfig = loadDiscoveryConfig();
   const prompts = assembleAll();
   const drift = checkLock(prompts, readLock());
   if (drift.length > 0) {
@@ -63,7 +69,11 @@ async function main(): Promise<void> {
 
   const queue = new PgBossQueue({ pool, logger });
   await queue.start();
-  await queue.assertQueues([ORCHESTRATOR_QUEUES.agents, CREATIVE_QUEUES.audit]);
+  await queue.assertQueues([
+    ORCHESTRATOR_QUEUES.agents,
+    CREATIVE_QUEUES.audit,
+    DISCOVERY_QUEUES.batch,
+  ]);
 
   let runner: AgentRunner;
   let fetcher: PageFetcher;
@@ -92,6 +102,21 @@ async function main(): Promise<void> {
   await registerAgentWorker({ jobs: queue, db: pool, runtime, logger });
   // M5-g (ADR-041 ponto 8): a auditoria de cada vídeo gerado, uma tarefa do A5 por vídeo, sem passo de playbook.
   await registerCreativeAuditWorker({ jobs: queue, db: pool, runtime, logger });
+  // M5a (ADR-044, G-158): o lote semanal de descoberta roda AQUI, o único processo com a credencial de leitura do WinningHunter
+  // (INV-001). `null` = conta não conectada (P-05): o lote fecha falho dizendo isso.
+  await registerDiscoveryWorker({
+    jobs: queue,
+    db: pool,
+    logger,
+    deps: {
+      pool,
+      reader: createWinningHunterReaderFor(config.winningHunter),
+      fetcher,
+      analyzer: { analyze: (input) => runtime.analyzeDiscoveryCandidate(input) },
+      config: discoveryConfig,
+      timeZone: config.timeZones.store,
+    },
+  });
 
   logger.info(
     {

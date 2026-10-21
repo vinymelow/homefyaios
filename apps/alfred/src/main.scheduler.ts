@@ -11,6 +11,8 @@
  *    caixa de saída é o `alfred-api` (ADR-039, G-76). O scheduler não ganha privilégio nenhum sobre as mensagens.
  * Conecta como `scheduler_rw`, que escreve só as colunas de espelho do catálogo, as execuções e o estágio do produto.
  */
+import { loadDiscoveryConfig, WEEKDAYS } from './discovery/config';
+import { DISCOVERY_QUEUES } from './discovery/queues';
 import { createPool } from '@homefy/db';
 import { briefingSchedules } from './channels/briefing';
 import { loadChannelLimits } from './channels/limits';
@@ -89,6 +91,7 @@ async function main(): Promise<void> {
     secrets,
   });
   await registerCatalogWorkers({ jobs: queue, db: pool, sync: catalog, logger });
+  const discovery = loadDiscoveryConfig();
   const daily = new DailyScheduler({
     pool,
     jobs: queue,
@@ -104,6 +107,16 @@ async function main(): Promise<void> {
       // Os briefings do dono (M4): uma ocorrência por janela de `knowledge/ops/channels.yaml`, no relógio de parede do fuso dele.
       // Arquivo inválido, ou com fuso diferente do TZ_OPERATOR, impede o boot (como no alfred-api).
       ...briefingSchedules(loadChannelLimits(config.timeZones.operator)),
+      // Descoberta (M5a, G-158): o scheduler só ENFILEIRA o lote semanal; quem busca é o alfred-agents (a credencial do WinningHunter
+      // só existe lá). Dia e hora vêm de arquivo; sem o bloco `research` o boot recusa (sem o teto, nada roda, INV-011).
+      {
+        name: 'discovery.weekly',
+        at: discovery.batchAt,
+        weekday: WEEKDAYS.indexOf(discovery.batchDay),
+        timeZone: config.timeZones.store,
+        queue: DISCOVERY_QUEUES.batch,
+        data: { trigger: 'weekly' },
+      },
     ],
   });
   daily.start();

@@ -22,6 +22,7 @@ import { createLogger } from './lib/log';
 import { PgBossQueue } from './lib/queue';
 import { createScrubber } from './lib/redact';
 import { installShutdown } from './lib/shutdown';
+import { DISCOVERY_QUEUES } from './discovery/queues';
 import { ORCHESTRATOR_QUEUES } from './orchestrator/queues';
 import { PolicyEngine } from './policy/engine';
 import { loadCreativesConfig } from './creatives/config';
@@ -81,6 +82,7 @@ async function main(): Promise<void> {
     CHANNEL_QUEUES.outbound,
     CHANNEL_QUEUES.briefing,
     X3_QUEUE,
+    DISCOVERY_QUEUES.batch,
   ]);
   await registerPolicyWorker({ jobs: queue, db: pool, engine, logger });
 
@@ -133,6 +135,7 @@ async function main(): Promise<void> {
     config,
     pool,
     logger,
+    jobs: queue,
     engine,
     creatives,
     videoProviders,

@@ -34,6 +34,8 @@ import { registerKillswitchRoutes } from './routes/killswitch';
 import { registerLimitRoutes } from './routes/limits';
 import { registerMessageRoutes } from './routes/messages';
 import { registerOverviewRoutes } from './routes/overview';
+import type { JobQueue } from '../lib/queue';
+import { registerDiscoveryRoutes } from './routes/discovery';
 import { registerProductEngineRoutes } from './routes/product-engine';
 import { registerProductRoutes } from './routes/products';
 import { registerRunRoutes } from './routes/runs';
@@ -56,6 +58,8 @@ export interface ServerDeps {
   pool: Pool;
   /** O logger com redação (`createLogger`). */
   logger: FastifyBaseLogger;
+  /** A fila (pg-boss sobre `api_rw`): a rota do lote de descoberta só enfileira. Ausente = rota responde 503. */
+  jobs?: JobQueue;
   /** Por quanto tempo o `/readyz` reaproveita a conferência da matriz de privilégios (ms). */
   grantsCacheMs?: number;
   /** Limitador das rotas de autenticação sem sessão (padrão: 20 por minuto por IP). Os testes injetam o seu. */
@@ -248,6 +252,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       registerMessageRoutes(api, { pool: deps.pool });
       registerProductRoutes(api, { pool: deps.pool });
       registerProductEngineRoutes(api, { pool: deps.pool });
+      registerDiscoveryRoutes(api, { pool: deps.pool, jobs: deps.jobs });
       registerActionRoutes(api, {
         pool: deps.pool,
         hooks,

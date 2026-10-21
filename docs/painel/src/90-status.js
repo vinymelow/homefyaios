@@ -24,7 +24,7 @@ const M5A_STEPS = [
   ['519', 'Banco de dados', 'O estágio NEEDS_DATA no banco e no contrato (as tabelas de lote e candidato vão com o lote).', 'done'],
   ['520', 'WinningHunter falso', 'O conector só de leitura (buscas e créditos), falso de rede, com caso de injeção no teste.', 'done'],
   ['521', 'A1 em dois modos', 'O link como hoje; o novo modo recebe candidatos, deduplica e marca o que falta dado.', 'done'],
-  ['522', 'Lote semanal e comando', 'Fundação pronta: o teto de pesquisa, os contratos (o dossiê), as tabelas, os eventos e os privilégios. Falta a tarefa de domingo, a busca sob o teto e a análise por candidato.', 'wip'],
+  ['522', 'Lote semanal e comando', 'Todo domingo (e quando você pedir) o lote busca sob o teto, monta o dossiê de cada candidato e o A1 recomenda os 10 melhores. Sem crédito, entrega o lote menor com o motivo.', 'done'],
   ['523', 'Precedência dos portões', 'Conformidade primeiro, depois dado faltando, depois a nota: a nota alta nunca pula a trava.', 'done'],
   ['524', 'Porta dos concorrentes', 'O cartão com a lista; a extração só roda nos que você marcar; imagem de concorrente só como referência (D-20).', 'todo'],
   ['525', 'Tela Descoberta', 'O lote ordenado com motivos e evidências, e os cartões pelo mesmo motor do Jarvis, WhatsApp e voz.', 'todo'],

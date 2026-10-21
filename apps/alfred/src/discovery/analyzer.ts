@@ -7,6 +7,8 @@
 import type { DiscoveryCandidateStatus, DiscoveryEvidence } from '@homefy/contracts';
 
 export interface CandidateInput {
+  /** O fluxo do lote: a tarefa do A1 entra na mesma correlação (Ledger). */
+  correlationId: string;
   title: string;
   /** As URLs de origem (a do anúncio/produto e a da página do concorrente). Dado não confiável (INV-004). */
   sourceUrls: readonly string[];

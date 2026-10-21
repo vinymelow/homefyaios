@@ -24,6 +24,7 @@ import {
   type CreativeAuditJob,
   type CreativeBrief,
   type Intake,
+  IntelBrief as IntelBriefSchema,
   type IntelBrief,
   type OutputAgentId,
 } from '@homefy/contracts/agents';
@@ -56,6 +57,7 @@ import {
 import type { AgentSettings } from './settings';
 import {
   buildCreativeAuditTaskInput,
+  buildDiscoveryTaskInput,
   buildTaskInput,
   taskPrompt,
   type PreviousAudit,
@@ -67,6 +69,7 @@ import { readArtifact, readFacts } from './tools/artifacts';
 import { runDeterministicAudit } from './tools/audit';
 import type { ApifyRunner, ToolContext } from './tools/context';
 import { AGENT_BUILTIN_TOOLS, buildToolbox } from './tools/registry';
+import type { CandidateAnalysis, CandidateInput } from '../discovery/analyzer';
 import {
   creativeBriefProblems,
   evidencePackProblems,
@@ -170,6 +173,8 @@ interface TaskPlan {
   input: TaskInput;
   /** O que se grava em `agent_tasks.input.job`: a tarefa pode ser reproduzida depois (§7.5). */
   record: unknown;
+  /** A análise de um candidato da descoberta: não há produto (o `productId` é só um id sem linha), nem artefato, nem fatos. */
+  discovery?: boolean;
 }
 
 interface Judged {
@@ -276,6 +281,66 @@ export class AgentRuntime {
     });
   }
 
+  /**
+   * A análise de UM candidato que o lote semanal trouxe (M5a; ADR-044 §1, Q-19 opção B): o A1 em modo descoberta, sem produto, sem
+   * passo de playbook, sem artefato e sem fatos. Quem busca e deduplica é o lote; o A1 só ANALISA e RECOMENDA, e o `IntelBrief` fica
+   * na tarefa (`agent_tasks.output`). Se o dono aprovar o candidato na porta 1, o produto nasce e o A1 roda de novo, no playbook normal.
+   * Falha do trabalho (saída inválida, orçamento, erro do modelo) lança: o lote registra o candidato como "espera" (INV-011).
+   */
+  async analyzeDiscoveryCandidate(candidate: CandidateInput): Promise<CandidateAnalysis> {
+    const agent = 'A1' as const;
+    const prompt = this.#prompts.get(agent);
+    if (!prompt) throw new Error(`o agente ${agent} não tem prompt montado`);
+    const settings = this.#settings[agent];
+    const landing = candidate.sourceUrls[0] as string;
+    const intake: Intake = {
+      sourceUrl: landing,
+      supplier: new URL(landing).hostname.slice(0, 120),
+      market: candidate.market,
+      notes: '',
+      unitCostCents: null,
+      sourceMode: 'proactive_discovery',
+      discovery: {
+        source: 'winninghunter',
+        sourceUrls: [...candidate.sourceUrls],
+        retrievedAt: candidate.retrievedAt,
+      },
+    };
+    const productId = uuidv7(); // sem linha no catálogo: só identifica a tarefa para as ferramentas
+    const input = buildDiscoveryTaskInput(productId, intake, {
+      title: candidate.title,
+      evidence: candidate.evidence,
+    });
+    const result = await this.#execute({
+      agent,
+      prompt,
+      settings,
+      productId,
+      correlationId: candidate.correlationId,
+      stepId: null,
+      intake,
+      inputs: [],
+      creativeId: null,
+      input,
+      record: {
+        kind: 'discovery_candidate',
+        title: candidate.title,
+        sourceUrls: candidate.sourceUrls,
+      },
+      discovery: true,
+    });
+    if (result.kind !== 'finished')
+      throw new Error(`a análise do candidato não rodou (${result.reason})`);
+    if (result.status !== 'succeeded') {
+      throw new Error(`a análise do A1 terminou como ${result.status}`);
+    }
+    const { rows } = await this.#pool.query<{ output: unknown }>(
+      'SELECT output FROM agent_tasks WHERE id = $1',
+      [result.taskId],
+    );
+    return analysisOf(IntelBriefSchema.parse(rows[0]?.output), candidate);
+  }
+
   async #execute(plan: TaskPlan): Promise<RunResult> {
     const { agent, prompt, settings, input } = plan;
     const taskId = uuidv7();
@@ -288,7 +353,7 @@ export class AgentRuntime {
         [
           taskId,
           plan.stepId,
-          plan.productId,
+          plan.discovery ? null : plan.productId,
           agent,
           settings.model,
           prompt.hash,
@@ -316,6 +381,7 @@ export class AgentRuntime {
       intake: plan.intake,
       inputs: plan.inputs,
       creativeId: plan.creativeId,
+      ...(plan.discovery ? { ephemeral: true } : {}),
       fetcher: this.#fetcher,
       apify: this.#apify,
       maxFetches: settings.maxFetches,
@@ -696,7 +762,7 @@ export class AgentRuntime {
           uuidv7(),
           usage.inputTokens + usage.outputTokens,
           usage.costUsdMicros,
-          plan.productId,
+          plan.discovery ? null : plan.productId,
           taskId,
         ],
       );
@@ -704,7 +770,7 @@ export class AgentRuntime {
 
     let artifactId: string | null = null;
     if (judged.status === 'succeeded') {
-      const kind = AGENT_OUTPUTS[agent].artifact;
+      const kind = plan.discovery ? null : AGENT_OUTPUTS[agent].artifact;
       if (kind !== null) {
         artifactId = await this.#insertArtifact(tx, plan, taskId, kind, judged.output);
         await emit(tx, {
@@ -850,3 +916,54 @@ export function jsonSchemaOf(agent: OutputAgentId): Record<string, unknown> {
 }
 
 export type { TaskInput };
+
+const MISSING_LABEL: Readonly<Record<string, string>> = {
+  unit_cost: 'o custo unitário',
+  shipping_cost: 'o frete',
+  supplier: 'o fornecedor',
+};
+
+/** Traduz o `IntelBrief` do A1 para a linha da tela (G-153: curta, pt-BR): TEST recomenda; NEEDS_DATA espera; o resto fica de fora. */
+export function analysisOf(brief: IntelBrief, candidate: CandidateInput): CandidateAnalysis {
+  const days = candidate.evidence.ad.daysRunning;
+  const signals = days === null ? '' : ` Anúncio rodando há ${days} dias.`;
+  switch (brief.decision) {
+    case 'TEST':
+      return {
+        status: 'recommended',
+        score: brief.total,
+        reason: `Recomendado: nota ${brief.total}.${signals}`.slice(0, 300),
+        briefArtifactId: null,
+      };
+    case 'NEEDS_DATA': {
+      const what = brief.missing_data.map((m) => MISSING_LABEL[m.field] ?? m.field).join(', ');
+      return {
+        status: 'needs_data',
+        score: brief.total,
+        reason: `Falta ${what || 'um dado'} para decidir.`.slice(0, 300),
+        briefArtifactId: null,
+      };
+    }
+    case 'KIT_ONLY':
+      return {
+        status: 'dismissed',
+        score: brief.total,
+        reason: `Só serve em kit (nota ${brief.total}).`,
+        briefArtifactId: null,
+      };
+    case 'ASK_OWNER':
+      return {
+        status: 'dismissed',
+        score: brief.total,
+        reason: `Precisa da sua decisão antes (nota ${brief.total}).`,
+        briefArtifactId: null,
+      };
+    case 'REJECT':
+      return {
+        status: 'dismissed',
+        score: brief.total,
+        reason: `Descartado pelo A1 (nota ${brief.total}).`,
+        briefArtifactId: null,
+      };
+  }
+}

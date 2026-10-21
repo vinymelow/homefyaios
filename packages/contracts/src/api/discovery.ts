@@ -131,6 +131,14 @@ export const DiscoveryBatchRequest = strict({
 });
 export type DiscoveryBatchRequest = z.infer<typeof DiscoveryBatchRequest>;
 
+/** A resposta de `POST /api/discovery/batch` (202): o pedido entrou na fila; o lote abre no processo dos agentes (G-158). */
+export const DiscoveryBatchAccepted = strict({
+  requestId: Uuid,
+  /** O termo pedido, ou `null` se o lote usa os filtros padrão. */
+  query: z.string().nullable(),
+});
+export type DiscoveryBatchAccepted = z.infer<typeof DiscoveryBatchAccepted>;
+
 /** O lote e seus candidatos, para a tela Descoberta e o cartão da porta 1. */
 export const DiscoveryBatchView = strict({
   batch: DiscoveryBatch,
