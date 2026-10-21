@@ -1,7 +1,7 @@
 /* ============================================================================================================
  * Estado do projeto e Como usar.
  * ========================================================================================================== */
-const MILESTONES = [['M0', 'Fundação', 'done'], ['M1', 'Catálogo', 'done'], ['M2', 'Product Engine', 'done'], ['M3', 'Publicação', 'done'], ['M4', 'WhatsApp e voz', 'done'], ['M5', 'Criativos UGC', 'done'], ['M5a', 'Descoberta', 'now'], ['M5b', 'Ativos da página', 'todo'], ['M6', 'Anúncios', 'todo'], ['M7', 'Autonomia', 'todo'], ['M8', 'Operações', 'todo']];
+const MILESTONES = [['M0', 'Fundação', 'done'], ['M1', 'Catálogo', 'done'], ['M2', 'Product Engine', 'done'], ['M3', 'Publicação', 'done'], ['M4', 'WhatsApp e voz', 'done'], ['M5', 'Criativos UGC', 'done'], ['M5a', 'Descoberta', 'now'], ['M5b', 'Ativos da página', 'now'], ['M6', 'Anúncios', 'todo'], ['M7', 'Autonomia', 'todo'], ['M8', 'Operações', 'todo']];
 const M5_STEPS = [
   ['a', 'Conceito', 'ADR-041 e as reconciliações G-101 a G-139, com as perguntas para você em Q-13 a Q-17.', 'done'],
   ['b', 'Contratos', 'Brief do A6, proposta de vídeo, eventos e os três tetos (por vídeo, por dia e por produto).', 'done'],
@@ -37,7 +37,7 @@ const M5A_STEPS = [
 const SEVEN_STEPS = [
   ['1', 'Garimpar produtos', 'O A1 analisa o link que você manda (em falso). O modo que descobre produtos sozinho é o M5a, agora em obra: a base (ADR-044) está pronta e a construção começou.', 'M5a em obra', 's-warn'],
   ['2', 'Links dos concorrentes', 'O A2 lista quem anuncia, você marca quais seguir (porta 2) e só esses são lidos, em falso. Falta a Apify de verdade.', 'pronto em falso', 's-ok'],
-  ['3', 'Ativos e copy', 'A copy presa a fatos funciona em falso. Imagens e vídeos da página são o M5b (D-08 e D-09).', 'copy em falso · M5b', 's-warn'],
+  ['3', 'Ativos e copy', 'A copy presa a fatos funciona em falso. As imagens da página (M5b) já são geradas em falso, dentro dos seus tetos, de uma foto real do produto; você marca quais entram e vê todas, com download, na Biblioteca. Falta: o A4 embutir a imagem na página (pede a sua decisão sobre subir para a Shopify) e o provedor de verdade (licença P-09).', 'M5b em obra', 's-warn'],
   ['4', 'Página de venda e home', 'Publicação com cópia de segurança e reversão contra a loja falsa. Página por ângulo (D-21) e home (D-23) esperam você.', 'em falso', 's-ok'],
   ['5', 'Criativos UGC por ângulo', 'T-501 a T-513 e a porta 4 (T-515) aceitos em falso, nas duas pilhas. Vídeo de verdade só com provedor, licença e tetos (T-514, portão seu).', 'M5 em falso', 's-ok'],
   ['6', 'Campanhas de anúncio', 'O M6 ainda não existe em código. Tudo nascerá pausado.', 'a fazer', 's-wait'],

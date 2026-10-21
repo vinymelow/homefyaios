@@ -26,12 +26,25 @@ export const LIBRARY_EMPTY: Record<LibraryType, { title: string; detail: string 
   },
   image: {
     title: 'Ainda não há imagens.',
-    detail: 'Elas chegam quando o gerador de imagens entrar.',
+    detail: 'Elas aparecem aqui quando o gerador cria uma imagem da página.',
   },
   video: {
     title: 'Ainda não há vídeos.',
     detail: 'Eles aparecem aqui quando um criativo é gerado.',
   },
+};
+
+/** Os estados de uma imagem da página, em português (o que a Alfred grava em `page_assets.status`). */
+export const ASSET_STATUS_LABEL: Record<string, string> = {
+  generated: 'Gerada, esperando você',
+  approved: 'Aprovada: entra na página',
+  rejected: 'Rejeitada',
+};
+
+export const ASSET_KIND_LABEL: Record<LibraryImageItem['assetKind'], string> = {
+  image: 'Imagem',
+  infographic: 'Infográfico',
+  gif: 'GIF',
 };
 
 export const PROVENANCE_LABEL: Record<LibraryImageItem['provenance'], string> = {
@@ -43,7 +56,11 @@ export const PROVENANCE_LABEL: Record<LibraryImageItem['provenance'], string> = 
 /** O estado vem da Alfred como texto livre: o que a tela conhece vira rótulo, o resto aparece como veio (só texto). */
 export function statusLabel(kind: LibraryItem['kind'], status: string): string {
   const known: Record<string, string> =
-    kind === 'page' ? ARTIFACT_STATUS_LABEL : kind === 'video' ? CREATIVE_STATUS_LABEL : {};
+    kind === 'page'
+      ? ARTIFACT_STATUS_LABEL
+      : kind === 'video'
+        ? CREATIVE_STATUS_LABEL
+        : ASSET_STATUS_LABEL;
   return known[status] ?? status;
 }
 
@@ -68,6 +85,13 @@ export const pageDownloadUrl = (artifactId: string): string =>
 /** O download do vídeo: o mesmo proxy do player, com `?download=1` (anexo `.mp4`). */
 export const videoDownloadUrl = (creativeId: string): string =>
   `/api/creatives/${encodeURIComponent(creativeId)}/media?download=1`;
+
+/** A imagem pelo proxy da Alfred (a mesma origem, atrás do cookie): o navegador nunca vê o endereço do armazenamento. */
+export const assetUrl = (assetId: string): string =>
+  `/api/library/assets/${encodeURIComponent(assetId)}/media`;
+
+/** O download da imagem: o mesmo proxy, com `?download=1` (anexo). */
+export const assetDownloadUrl = (assetId: string): string => `${assetUrl(assetId)}?download=1`;
 
 /** O que dizer no lugar do vídeo que não tem arquivo, em uma linha. */
 export function videoWithoutFileText(status: string): string {

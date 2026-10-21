@@ -34,6 +34,7 @@ import { selectIsStale, useJarvisStore } from '@/lib/store';
 import { RiskBadge } from '../ui/badges';
 import { Button } from '../ui/button';
 import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
+import { AssetSummary } from './AssetSummary';
 import { CompetitorSummary } from './CompetitorSummary';
 import { Countdown } from './Countdown';
 import { PolicyPanel } from './PolicyPanel';
@@ -315,6 +316,32 @@ function ApprovalOnlyReleased({ card }: { card: ApprovalCard }) {
       </section>
     );
   }
+  if (card.actionType === 'page.approve_assets') {
+    return (
+      <section
+        aria-labelledby="imagens-liberadas"
+        data-testid="assets-released"
+        className="flex flex-col gap-2"
+      >
+        <h2 id="imagens-liberadas" className="text-base font-medium">
+          Imagens liberadas
+        </h2>
+        <p role="status" className="flex items-start gap-2 text-sm">
+          <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-ok" />
+          <span>
+            Só as imagens que você marcou entram na página. Todas ficam na Biblioteca, com download.
+          </span>
+        </p>
+        <Link
+          href="/biblioteca"
+          data-testid="assets-library-link"
+          className="inline-flex w-fit items-center text-sm underline-offset-2 hover:underline pointer-coarse:min-h-11"
+        >
+          Abrir a Biblioteca
+        </Link>
+      </section>
+    );
+  }
   return (
     <section
       aria-labelledby="rodada-liberada"
@@ -355,6 +382,13 @@ function Summary({ card, choice }: { card: ApprovalCard; choice: CompetitorChoic
       <CompetitorSummary summary={summary} checked={choice.checked ?? []} onChange={choice.set} />
     ) : (
       <CompetitorSummary summary={summary} />
+    );
+  }
+  if (summary.kind === 'asset_set') {
+    return isOpen(card) ? (
+      <AssetSummary summary={summary} checked={choice.checked ?? []} onChange={choice.set} />
+    ) : (
+      <AssetSummary summary={summary} />
     );
   }
   if (summary.kind !== 'publish_page') {
@@ -417,6 +451,7 @@ function Answered({ card }: { card: ApprovalCard }) {
           : `Sem resposta sua. ${proposalStatusLabel(card)}.`}
       </p>
       <ChosenCompetitors card={card} />
+      <ChosenAssets card={card} />
       {card.note ? (
         <p className="text-sm text-dim">
           Sua observação: <span className="text-text">{card.note}</span>
@@ -459,8 +494,38 @@ function ChosenCompetitors({ card }: { card: ApprovalCard }) {
   );
 }
 
+/** Quais imagens o dono marcou, depois de aprovar o cartão dos ativos (`null` é "todas as listadas"). Só texto, sem caixas. */
+function ChosenAssets({ card }: { card: ApprovalCard }) {
+  const { summary } = card;
+  if (summary.kind !== 'asset_set' || card.decision !== 'approve') return null;
+  const listed = summary.assets ?? [];
+  const names =
+    card.selection === null
+      ? null
+      : card.selection.flatMap((number) => {
+          const asset = listed[number - 1];
+          return asset ? [`${number}. ${asset.slot}`] : [`${number}`];
+        });
+  return (
+    <div data-testid="assets-chosen" className="text-sm">
+      <p className="text-dim">Imagens escolhidas:</p>
+      {names === null ? (
+        <p data-testid="assets-chosen-all">Todas as listadas</p>
+      ) : (
+        <ul className="flex flex-col gap-0.5">
+          {names.map((name) => (
+            <li key={name} data-testid="assets-chosen-item" className="break-words">
+              {name}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /**
- * A escolha do dono no cartão de concorrentes (D-20). Guarda os DESMARCADOS (tudo começa marcado, e uma lista nova relida não
+ * A escolha do dono no cartão de concorrentes (D-20) e no dos ativos da página (M5b). Guarda os DESMARCADOS (tudo começa marcado, e uma lista nova relida não
  * deixa número fora do cartão); `checked` são os marcados, de 1 em diante e em ordem, ou `null` se o cartão não tem escolha.
  * `approveHint` diz por que Aprovar não pode: nenhum marcado, lista vazia ou ilegível (INV-011: sem dados, a ação não acontece).
  */
@@ -473,6 +538,27 @@ interface CompetitorChoice {
 function useCompetitorChoice(card: ApprovalCard): CompetitorChoice {
   const [unchecked, setUnchecked] = useState<number[]>([]);
   const { summary } = card;
+  if (summary.kind === 'asset_set') {
+    if (summary.assets === null) {
+      return {
+        checked: null,
+        set: () => undefined,
+        approveHint: 'Sem as imagens não dá para aprovar. Rejeite ou adie.',
+      };
+    }
+    const all = summary.assets.map((_, index) => index + 1);
+    const checked = all.filter((number) => !unchecked.includes(number));
+    return {
+      checked,
+      set: (next) => setUnchecked(all.filter((number) => !next.includes(number))),
+      approveHint:
+        all.length === 0
+          ? 'Não há imagens. Rejeite ou adie.'
+          : checked.length === 0
+            ? 'Marque ao menos uma ou rejeite.'
+            : null,
+    };
+  }
   if (summary.kind !== 'competitor_set') {
     return { checked: null, set: () => undefined, approveHint: null };
   }

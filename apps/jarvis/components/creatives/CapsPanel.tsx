@@ -6,12 +6,14 @@ import { useId, useState } from 'react';
 import { errorMessage } from '@/lib/api';
 import {
   formatCap,
+  missingSiteCaps,
   missingVideoCaps,
   parseDollars,
+  SITE_CAPS,
   useLimits,
   useSetLimit,
   VIDEO_CAPS,
-  type VideoCap,
+  type Cap,
 } from '@/lib/limits';
 import { Button } from '../ui/button';
 import { ErrorState, Skeleton } from '../ui/states';
@@ -55,9 +57,48 @@ export function CapsPanel() {
               />
             ))}
           </div>
+          <SiteCaps items={limits.data.items} />
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * Os tetos das imagens da página (M5b): só apertam os três de cima, e sem eles nenhuma imagem é gerada (a página segue só com as fotos do
+ * produto). Mesmo molde dos de vídeo, na mesma tela, porque o dono os define juntos.
+ */
+function SiteCaps({ items }: { items: readonly LimitView[] }) {
+  const missing = missingSiteCaps(items);
+  return (
+    <div data-testid="site-caps" className="flex flex-col gap-3 border-t border-border pt-4">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-base font-medium">Tetos das imagens da página</h3>
+        <p className="text-sm text-dim">
+          Valem à parte dos tetos de anúncio e só apertam os três de cima. Sem os três definidos o
+          Alfred não gera nenhuma imagem da página: ela segue só com as fotos do produto.
+        </p>
+      </div>
+      {missing.length === 0 ? (
+        <p role="status" data-testid="site-caps-ok" className="flex items-center gap-2 text-sm">
+          <CheckCircle2 aria-hidden className="size-4 text-ok" />
+          Os três tetos das imagens estão definidos.
+        </p>
+      ) : (
+        <p role="status" data-testid="site-caps-missing" className="flex items-start gap-2 text-sm">
+          <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-working" />
+          <span>
+            Falta definir: {missing.map((cap) => cap.title.toLowerCase()).join(', ')}. Enquanto
+            faltar algum, nenhuma imagem é gerada.
+          </span>
+        </p>
+      )}
+      <div className="grid gap-4 md:grid-cols-3">
+        {SITE_CAPS.map((cap) => (
+          <CapForm key={cap.key} cap={cap} item={items.find((item) => item.key === cap.key)} />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -79,7 +120,7 @@ function Verdict({ items }: { items: readonly LimitView[] }) {
   );
 }
 
-function CapForm({ cap, item }: { cap: VideoCap; item: LimitView | undefined }) {
+function CapForm({ cap, item }: { cap: Cap; item: LimitView | undefined }) {
   const inputId = useId();
   const [raw, setRaw] = useState('');
   const set = useSetLimit();

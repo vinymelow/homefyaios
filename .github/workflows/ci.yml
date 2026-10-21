@@ -99,6 +99,18 @@ jobs:
           CI: 'true'
         run: pnpm e2e
 
+      # O que a Alfred (API, agendador, agentes, executor) disse de errado durante o teste que falhou, direto no log do job: o rastro completo
+      # fica no artefato, mas ler o motivo aqui poupa baixar o zip.
+      - name: Resumo dos avisos e erros dos serviços (só se falhou)
+        if: failure()
+        run: |
+          if [ -f e2e/.run/compose.log ]; then
+            echo "--- avisos e erros (últimos 150) ---"
+            grep -E 'alfred-(api|scheduler|agents|executor)' e2e/.run/compose.log | grep -E '"level":(40|50)|"level":"(warn|error)"|Error|ERRO' | tail -n 150 || true
+          else
+            echo "sem e2e/.run/compose.log"
+          fi
+
       - name: Guarda os rastros do teste que falhou
         if: failure()
         uses: actions/upload-artifact@v4

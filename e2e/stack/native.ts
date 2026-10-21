@@ -210,6 +210,8 @@ export async function setupNative(): Promise<() => Promise<void>> {
       CONNECTORS_MODE: 'fake',
       DATABASE_URL: roleUrl('scheduler_rw'),
       SHOPIFY_FAKE_URL: FAKE_SHOPIFY_URL,
+      // Os ativos da página (M5b): o motor só planeja imagem se há provedor (o falso, de processo); sem os tetos do dono ele termina na hora.
+      IMAGE_PROVIDER: 'fake',
       RESOURCES_DIR: RESOURCES_DIR(),
     },
   );

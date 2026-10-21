@@ -32,7 +32,8 @@ describe('statusLabel', () => {
   it('traduz o que conhece e devolve o resto como veio', () => {
     expect(statusLabel('page', 'audited')).toBe('Auditado');
     expect(statusLabel('video', 'in_review')).toBe('Na sua revisão');
-    expect(statusLabel('image', 'approved')).toBe('approved');
+    expect(statusLabel('image', 'approved')).toBe('Aprovada: entra na página');
+    expect(statusLabel('image', 'algo_novo')).toBe('algo_novo');
     expect(statusLabel('page', 'algo_novo')).toBe('algo_novo');
   });
 });

@@ -851,6 +851,38 @@ export const VIDEO_LIMIT_ITEMS: LimitView[] = [
     updatedAt: null,
     reference: null,
   },
+  ...(
+    [
+      [
+        'ai.site.image_max_cents',
+        'Teto por imagem da página',
+        'centavos de dólar por imagem',
+        10_000,
+      ],
+      [
+        'ai.site.daily_cap_cents',
+        'Teto de imagens da página por dia',
+        'centavos de dólar por dia',
+        1_000_000,
+      ],
+      [
+        'ai.site.per_product_cap_cents',
+        'Teto de imagens da página por produto',
+        'centavos de dólar por produto',
+        1_000_000,
+      ],
+    ] as const
+  ).map(([key, label, unit, max]): LimitView => ({
+    key,
+    label,
+    unit,
+    min: 0,
+    max,
+    integer: true,
+    value: null,
+    updatedAt: null,
+    reference: null,
+  })),
 ];
 
 /** Os tetos como a Alfred os devolve; `limits({ 'ai.video_max_cents': 600 })` define alguns. */
@@ -990,11 +1022,16 @@ export const libraryImage = (over: Partial<LibraryImageItem> = {}): LibraryImage
   createdAt: '2026-10-20T14:00:00.000Z',
   simulated: false,
   name: 'escova_hero_1',
+  slot: 'v1',
+  assetKind: 'image',
   provenance: 'authentic',
   status: 'approved',
   mime: 'image/png',
   bytes: 40_960,
+  width: 1200,
+  height: 800,
   alt: 'Escova elétrica na bancada do banheiro',
+  costUsdMicros: null,
   ...over,
 });
 

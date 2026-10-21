@@ -21,6 +21,8 @@ const ACTION_LABEL: Record<string, string> = {
   'video.generate': 'Gerar um vídeo de criativo',
   'creatives.approve_round': 'Aprovar a rodada de criativos',
   'research.approve_competitors': 'Escolher os concorrentes a seguir',
+  'page.approve_assets': 'Escolher as imagens da página',
+  'image.generate': 'Gerar uma imagem da página',
 };
 
 /** O que a ação faz, na voz do cartão. Ação que o Jarvis ainda não conhece aparece pelo nome técnico, nunca escondida. */
@@ -54,6 +56,7 @@ export const PROPOSAL_STATUS_LABEL: Record<ProposalStatus, string> = {
 const APPROVAL_ONLY: ReadonlySet<string> = new Set([
   'creatives.approve_round',
   'research.approve_competitors',
+  'page.approve_assets',
 ]);
 export const isApprovalOnly = (actionType: string): boolean => APPROVAL_ONLY.has(actionType);
 
@@ -62,7 +65,9 @@ export function proposalStatusLabel(card: Pick<ApprovalCard, 'status' | 'actionT
   if (card.status === 'approved' && isApprovalOnly(card.actionType))
     return card.actionType === 'research.approve_competitors'
       ? 'Aprovada: os concorrentes estão liberados'
-      : 'Aprovada: a rodada está liberada';
+      : card.actionType === 'page.approve_assets'
+        ? 'Aprovada: as imagens estão liberadas'
+        : 'Aprovada: a rodada está liberada';
   return PROPOSAL_STATUS_LABEL[card.status];
 }
 

@@ -53,6 +53,8 @@ export async function startExecutor(): Promise<void> {
       R2_ENDPOINT: FAKE_R2_URL,
       X5_POLL_SECONDS: '1',
       X5_SWEEP_SECONDS: '5',
+      // A imagem FALSA (M5b; ADR-046): o provedor de processo, sem rede nem chave; o arquivo vai para o mesmo `fake-r2`.
+      IMAGE_PROVIDER: 'fake',
       RESOURCES_DIR: RESOURCES_DIR(),
     },
     REPO,

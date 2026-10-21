@@ -224,3 +224,49 @@ describe('quando a leitura falha', () => {
     expect(await screen.findByTestId('caps-missing')).toBeInTheDocument();
   });
 });
+
+describe('os tetos das imagens da página (M5b, ADR-046; G-163)', () => {
+  const SITE = {
+    image: 'ai.site.image_max_cents',
+    daily: 'ai.site.daily_cap_cents',
+    product: 'ai.site.per_product_cap_cents',
+  } as const;
+
+  it('sem eles: diz que nenhuma imagem é gerada e que a página segue só com as fotos do produto; nada vem preenchido', async () => {
+    setup();
+    const missing = await screen.findByTestId('site-caps-missing');
+    expect(missing).toHaveTextContent('Falta definir: teto por imagem');
+    expect(missing).toHaveTextContent('nenhuma imagem é gerada');
+    expect(screen.getByTestId('site-caps')).toHaveTextContent('só com as fotos do produto');
+    for (const key of Object.values(SITE)) {
+      expect(screen.getByTestId(`cap-input-${key}`)).toHaveValue('');
+      expect(screen.getByTestId(`cap-current-${key}`)).toHaveTextContent('não definido');
+    }
+  });
+
+  it('com os três definidos: diz que estão definidos e mostra cada valor em dólares', async () => {
+    setup({ [SITE.image]: 10, [SITE.daily]: 500, [SITE.product]: 1_000 });
+    expect(await screen.findByTestId('site-caps-ok')).toBeInTheDocument();
+    expect(screen.getByTestId(`cap-current-${SITE.image}`)).toHaveTextContent('US$ 0,10');
+    expect(screen.getByTestId(`cap-current-${SITE.daily}`)).toHaveTextContent('US$ 5,00');
+    expect(screen.getByTestId(`cap-current-${SITE.product}`)).toHaveTextContent('US$ 10,00');
+  });
+
+  it('definir um teto da página manda centavos inteiros, com a passkey, como os de vídeo (INV-010)', async () => {
+    vi.mocked(startAuthentication).mockResolvedValue({} as never);
+    let body: unknown = null;
+    const { user } = setup(
+      {},
+      {
+        [`PUT /api/limits/${SITE.image}`]: (call) => {
+          body = call.body;
+          return json(200, saved(SITE.image, 8));
+        },
+      },
+    );
+    await user.type(await screen.findByTestId(`cap-input-${SITE.image}`), '0,08');
+    await user.click(screen.getByTestId(`cap-save-${SITE.image}`));
+    expect(await screen.findByTestId(`cap-saved-${SITE.image}`)).toHaveTextContent('US$ 0,08');
+    expect(body).toEqual({ value: 8 });
+  });
+});

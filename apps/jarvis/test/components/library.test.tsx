@@ -96,7 +96,9 @@ describe('estados', () => {
     await user.click(screen.getByTestId('tab-image'));
     const empty = await screen.findByTestId('library-empty-image');
     expect(empty).toHaveTextContent('Ainda não há imagens.');
-    expect(empty).toHaveTextContent('Elas chegam quando o gerador de imagens entrar.');
+    expect(empty).toHaveTextContent(
+      'Elas aparecem aqui quando o gerador cria uma imagem da página.',
+    );
   });
 
   it.each([
@@ -406,7 +408,7 @@ describe('Vídeos', () => {
 });
 
 describe('Imagens', () => {
-  it('grade de metadados: proveniência em texto, alt e tamanho; sem miniatura (a rota é do T-538)', async () => {
+  it('grade: miniatura pelo proxy da Alfred, proveniência em texto, alt, tamanho e download', async () => {
     const user = userEvent.setup();
     serve([
       libraryImage({ name: 'hero_1', provenance: 'authentic', alt: 'Escova na bancada' }),
@@ -428,7 +430,16 @@ describe('Imagens', () => {
     expect(cards[1]).toHaveTextContent('Texto alternativo: não tem');
     expect(cards[1]).toHaveTextContent('2 MB');
     expect(within(cards[2]!).getByTestId('library-simulated')).toBeInTheDocument();
-    expect(screen.getByTestId('library-image-grid').querySelector('img')).toBeNull();
+    // A miniatura vem do proxy da Alfred (a mesma origem): o navegador nunca vê o endereço do armazenamento.
+    const thumbs = screen.getAllByTestId('library-image-thumb');
+    expect(thumbs).toHaveLength(3);
+    expect(thumbs[0]).toHaveAttribute(
+      'src',
+      expect.stringMatching(/^\/api\/library\/assets\/[0-9a-f-]{36}\/media$/),
+    );
+    expect(thumbs[0]).toHaveAttribute('alt', 'Escova na bancada');
+    const downloads = screen.getAllByTestId('library-image-download');
+    expect(downloads[0]).toHaveAttribute('href', expect.stringMatching(/\/media\?download=1$/));
   });
 
   it('nome e texto alternativo são só texto (INV-004)', async () => {
@@ -439,6 +450,9 @@ describe('Imagens', () => {
     const card = await screen.findByTestId('library-image-card');
     expect(card).toHaveTextContent('<b>x</b>');
     expect(card).toHaveTextContent('<img src=x onerror=alert(1)>');
-    expect(card.querySelector('b, img')).toBeNull();
+    // O `alt` é atributo (texto), nunca marcação: nenhum `<b>` e uma só `<img>` (a miniatura), com o texto no atributo.
+    expect(card.querySelector('b')).toBeNull();
+    expect(card.querySelectorAll('img')).toHaveLength(1);
+    expect(card.querySelector('img')).toHaveAttribute('alt', '<img src=x onerror=alert(1)>');
   });
 });

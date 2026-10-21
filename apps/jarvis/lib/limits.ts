@@ -35,6 +35,33 @@ export const VIDEO_CAPS = [
 ] as const;
 export type VideoCap = (typeof VIDEO_CAPS)[number];
 
+/**
+ * Os três tetos das imagens da PÁGINA (M5b; ADR-046 ponto 3; G-163): só APERTAM os tetos gerais acima (a imagem também precisa caber neles) e
+ * valem à parte dos de anúncio. Sem eles definidos nenhuma imagem é gerada (INV-011). Todos em centavos.
+ */
+export const SITE_CAPS = [
+  {
+    key: 'ai.site.image_max_cents',
+    title: 'Teto por imagem',
+    help: 'O máximo que UMA imagem da página pode custar. Se a estimativa do provedor passar disso, a imagem não é pedida.',
+    unitsPerDollar: 100,
+  },
+  {
+    key: 'ai.site.daily_cap_cents',
+    title: 'Teto de imagens por dia',
+    help: 'Tudo que as imagens da página podem custar num dia. O que ainda está sendo gerado conta como gasto.',
+    unitsPerDollar: 100,
+  },
+  {
+    key: 'ai.site.per_product_cap_cents',
+    title: 'Teto de imagens por produto',
+    help: 'Tudo que as imagens da página de UM produto podem custar, desde o começo.',
+    unitsPerDollar: 100,
+  },
+] as const;
+export type SiteCap = (typeof SITE_CAPS)[number];
+export type Cap = VideoCap | SiteCap;
+
 /** Casas decimais que cabem na unidade: centavos têm 2; micro-dólares, 6. */
 const decimalsOf = (unitsPerDollar: number): number => String(unitsPerDollar).length - 1;
 
@@ -55,7 +82,7 @@ export function parseDollars(raw: string, unitsPerDollar: number): number | null
 }
 
 /** Um teto em dólares como o dono lê (`US$ 6,00`, ou `US$ 12,5000` nos micro-dólares). */
-export const formatCap = (cap: VideoCap, value: number): string =>
+export const formatCap = (cap: Cap, value: number): string =>
   cap.unitsPerDollar === 100 ? formatCents(value) : formatMicroUsd(value);
 
 export function useLimits() {
@@ -68,6 +95,10 @@ export function useLimits() {
 /** Os tetos de dinheiro do vídeo que o dono ainda não definiu. */
 export const missingVideoCaps = (items: readonly LimitView[]): VideoCap[] =>
   VIDEO_CAPS.filter((cap) => (items.find((item) => item.key === cap.key)?.value ?? null) === null);
+
+/** Os tetos das imagens da página que o dono ainda não definiu. */
+export const missingSiteCaps = (items: readonly LimitView[]): SiteCap[] =>
+  SITE_CAPS.filter((cap) => (items.find((item) => item.key === cap.key)?.value ?? null) === null);
 
 export function useSetLimit() {
   const queryClient = useQueryClient();

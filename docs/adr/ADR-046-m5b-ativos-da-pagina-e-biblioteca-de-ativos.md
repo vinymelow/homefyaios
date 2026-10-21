@@ -31,6 +31,14 @@ Proposta:
 - O fluxo de venda ganha dois passos (o roteiro visual e a porta dos ativos) e o teto do fluxo sobe só pelo que o A3 gasta a mais; o dinheiro das imagens é medido à parte, nos tetos da página.
 - Um provedor de imagem real e a licença são um portão do dono; até lá tudo roda em falso e a tela diz "simulado" onde for.
 
+## Notas de implementação (preenchidas ao construir)
+
+- **Imagem é reforço, não requisito (G-164).** Os motores decidem antes de gravar; sem provedor, licença, tetos do dono ou foto real, terminam na hora e a página segue. Rejeitar ou deixar vencer o cartão dos ativos não para a execução.
+- **O A4 não embute as imagens e o A5 não audita pixels (G-165).** O ponto 1 diz que o A4 "só usa ativos aprovados" e o ponto 12 já deixava o upload para a Shopify para uma ADR própria; esta nota registra que o M5b entrega o ativo gerado, conferido pelos bytes, aprovado pelo dono e disponível na biblioteca, e **não** a imagem dentro do `descriptionHtml`. O evento `page.asset.audited` (ponto 9) não foi criado.
+- **O provedor falso é em processo (G-166).** O ponto 11 previa o serviço de rede `fake-image`; o provedor de imagem é síncrono e o serviço só faria sentido junto com o conector real.
+- **A interface do provedor é `generate`, uma chamada (ponto 4).** `submit`/`poll`/`fetch`/`lookup` do vídeo não valem para imagem síncrona; a proteção contra pagar duas vezes (G-113) é gravar `submit_started_at` antes e NÃO reenviar numa retomada.
+- **Aceite do marco:** nas duas pilhas (T-539), ainda em aberto.
+
 ## Alternativas descartadas
 
 - **Um agente novo (A10) para ativos.** Contradiz a D-08 e a regra de não criar agentes às pressas (HANDOFF §6.1).

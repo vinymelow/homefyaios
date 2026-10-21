@@ -196,6 +196,14 @@ const DESCRIBERS: Describers = {
               : 'Criativo aprovado por você',
           ),
   'creative.failed': (p) => warn(`Criativo não foi gerado: ${p.message}`),
+  'page.asset.planned': (p) => neutral(`Imagem da página planejada: ${p.slot} (${p.kind})`),
+  'page.asset.generated': (p) =>
+    neutral(`Imagem da página pronta · custo ${formatCents(microsToCentsCeil(p.costUsdMicros))}`),
+  'page.asset.failed': (p) => warn(`Imagem da página não foi gerada: ${p.message}`),
+  'page.assets.approved': (p) =>
+    neutral(
+      `Imagens da página: ${p.approvedAssetIds.length} aprovadas e ${p.rejectedAssetIds.length} rejeitadas`,
+    ),
   'ad.created_paused': (p) => neutral(`Anúncio criado pausado (${p.platform}, ${p.level})`),
   'ad.activated': (p) => warn(`Anúncio ativado (${p.platform}, ${p.level})`),
   'ad.paused': (p) => neutral(`Anúncio pausado (${p.platform}, ${p.level})`),
