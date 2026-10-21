@@ -55,6 +55,10 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   'creative.audited': ['creatives', 'costs'],
   'creative.reviewed': ['creatives', 'product:*'],
   'creative.failed': ['creatives', 'product:*'],
+  // M5a: o lote da Descoberta abre, ganha um candidato e fecha; a tela relê o lote mais recente (as duas coisas vêm numa consulta só).
+  'discovery.batch.opened': ['discovery'],
+  'discovery.candidate.found': ['discovery'],
+  'discovery.batch.closed': ['discovery'],
   // O teto que o dono define muda a tela dos tetos e o que o Núcleo mostra do gasto.
   'limit.changed': ['limits', 'governance'],
   // M4: a conversa com o Alfred no WhatsApp (a gaveta) e os briefings. O bloco `channels` do Núcleo já vem de `overview`.

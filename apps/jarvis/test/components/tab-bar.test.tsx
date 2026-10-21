@@ -90,6 +90,11 @@ describe('TabBar', () => {
       'href',
       '/settings',
     );
+    // A Descoberta não é um dos quatro atalhos: mora na folha.
+    expect(within(sheet).getByRole('link', { name: 'Descoberta' })).toHaveAttribute(
+      'href',
+      '/descoberta',
+    );
     const soon = within(sheet)
       .getAllByRole('listitem')
       .map((li) => li.textContent);

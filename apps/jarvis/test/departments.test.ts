@@ -15,6 +15,7 @@ describe('departmentOf', () => {
     ['video.generate', 'criativos'],
     ['creatives.approve_round', 'criativos'],
     ['creatives.approve_round', 'criativos'],
+    ['research.approve_competitors', 'concorrentes'],
     ['ads.create_campaign', 'anuncios'],
     ['ads.pause', 'performance'],
     ['ads.budget_change', 'performance'],

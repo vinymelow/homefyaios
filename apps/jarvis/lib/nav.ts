@@ -11,10 +11,11 @@ import {
   PackageSearch,
   Settings,
   ShieldCheck,
+  Telescope,
   type LucideIcon,
 } from 'lucide-react';
 
-export type NavId = 'nucleo' | 'decisions' | 'pipeline' | 'creatives' | 'settings';
+export type NavId = 'nucleo' | 'decisions' | 'pipeline' | 'discovery' | 'creatives' | 'settings';
 
 export interface NavItem {
   id: NavId;
@@ -38,6 +39,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { id: 'nucleo', href: '/', label: 'Núcleo', icon: Gauge },
       { id: 'decisions', href: '/decisions', label: 'Decisões', icon: ListChecks },
       { id: 'pipeline', href: '/pipeline', label: 'Pipeline', icon: Columns3 },
+      { id: 'discovery', href: '/descoberta', label: 'Descoberta', icon: Telescope },
       { id: 'creatives', href: '/creatives', label: 'Criativos', icon: Clapperboard },
     ],
   },

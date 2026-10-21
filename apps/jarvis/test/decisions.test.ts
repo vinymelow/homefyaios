@@ -1,7 +1,13 @@
 import { APPROVAL_ONLY_ACTIONS } from '@homefy/contracts/proposals';
 import { describe, expect, it } from 'vitest';
+import { ApiError } from '../lib/api';
 import {
   actionLabel,
+  AD_FORMAT_LABEL,
+  competitorLink,
+  daysRunningText,
+  decisionErrorMessage,
+  SELECTION_ERROR_TEXT,
   describeCondition,
   factLabel,
   formatBytes,
@@ -17,7 +23,55 @@ describe('textos das decisões (§13.3)', () => {
     expect(actionLabel('shopify.publish_page')).toBe('Publicar a página do produto');
     expect(actionLabel('video.generate')).toBe('Gerar um vídeo de criativo');
     expect(actionLabel('creatives.approve_round')).toBe('Aprovar a rodada de criativos');
+    expect(actionLabel('research.approve_competitors')).toBe('Escolher os concorrentes a seguir');
     expect(actionLabel('ads.activate')).toBe('ads.activate');
+  });
+
+  it('a escolha de concorrentes é só de aprovação, e aprovada diz "os concorrentes estão liberados"', () => {
+    expect(isApprovalOnly('research.approve_competitors')).toBe(true);
+    const card = { actionType: 'research.approve_competitors' } as const;
+    expect(proposalStatusLabel({ ...card, status: 'approved' })).toBe(
+      'Aprovada: os concorrentes estão liberados',
+    );
+    expect(proposalStatusLabel({ ...card, status: 'rejected' })).toBe(
+      PROPOSAL_STATUS_LABEL.rejected,
+    );
+  });
+
+  it('o endereço do concorrente só vira link se for http(s) sem usuário e senha', () => {
+    expect(competitorLink('https://www.loja.example/p?x=1')).toEqual({
+      href: 'https://www.loja.example/p?x=1',
+      host: 'www.loja.example',
+    });
+    expect(competitorLink(' http://loja.example ')?.host).toBe('loja.example');
+    for (const url of [
+      'javascript:alert(1)',
+      'data:text/html,<b>x</b>',
+      'ftp://loja.example',
+      'https://u:p@loja.example',
+      '//loja.example',
+      'loja.example',
+      '',
+    ])
+      expect(competitorLink(url)).toBeNull();
+  });
+
+  it('formato e tempo de anúncio em português', () => {
+    expect(AD_FORMAT_LABEL).toEqual({ image: 'imagem', video: 'vídeo', unknown: 'não sei' });
+    expect(daysRunningText(1)).toBe('anuncia há 1 dia');
+    expect(daysRunningText(47)).toBe('anuncia há 47 dias');
+  });
+
+  it('os dois erros da escolha viram a frase curta; os outros seguem a mensagem da Alfred', () => {
+    for (const code of ['approval.selection_invalid', 'approval.selection_not_allowed'])
+      expect(decisionErrorMessage(new ApiError(400, code, 'interno'))).toBe(
+        'A escolha não bate com a lista do cartão. Atualize a página.',
+      );
+    expect(SELECTION_ERROR_TEXT).toContain('Atualize a página');
+    expect(
+      decisionErrorMessage(new ApiError(409, 'approval.already_decided', 'Já decidido.')),
+    ).toBe('Já decidido.');
+    expect(decisionErrorMessage(new Error('x'))).toBe('Algo deu errado.');
   });
 
   it('todo estado da proposta tem texto', () => {

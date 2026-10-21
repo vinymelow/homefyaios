@@ -34,7 +34,7 @@ const open = (n: number) =>
   });
 
 describe('Nav', () => {
-  it('lista Núcleo, Decisões, Pipeline, Criativos e Configurações, na ordem, com a tela atual marcada', () => {
+  it('lista Núcleo, Decisões, Pipeline, Descoberta, Criativos e Configurações, na ordem, com a tela atual marcada', () => {
     mockApi(withCreatives(0));
     pathname = '/pipeline/abc';
     renderWithQuery(<Nav />);
@@ -46,6 +46,7 @@ describe('Nav', () => {
       'Núcleo',
       'Decisões',
       'Pipeline',
+      'Descoberta',
       'Criativos',
       'Configurações',
     ]);
@@ -53,6 +54,7 @@ describe('Nav', () => {
       '/',
       '/decisions',
       '/pipeline',
+      '/descoberta',
       '/creatives',
       '/settings',
     ]);
@@ -69,7 +71,7 @@ describe('Nav', () => {
       within(operacao)
         .getAllByRole('link')
         .map((l) => l.getAttribute('href')),
-    ).toEqual(['/', '/decisions', '/pipeline', '/creatives']);
+    ).toEqual(['/', '/decisions', '/pipeline', '/descoberta', '/creatives']);
     expect(
       within(sistema)
         .getAllByRole('link')
@@ -108,6 +110,18 @@ describe('Nav', () => {
     pathname = '/';
     renderWithQuery(<Nav />);
     expect(screen.getByRole('link', { name: 'Núcleo' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('a Descoberta está em Operação, ao lado do Pipeline, e fica ativa no caminho dela', () => {
+    mockApi(withCreatives(0));
+    pathname = '/descoberta';
+    renderWithQuery(<Nav />);
+    const operacao = screen.getByRole('list', { name: 'Operação' });
+    expect(within(operacao).getByRole('link', { name: 'Descoberta' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('link', { name: 'Pipeline' })).not.toHaveAttribute('aria-current');
   });
 
   it('um caminho que só começa igual ("/pipelines") não marca o Pipeline', () => {

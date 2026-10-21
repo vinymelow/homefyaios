@@ -108,6 +108,7 @@ describe('a lista', () => {
     expect(items.map((i) => i.textContent)).toEqual([
       expect.stringContaining('Ir para Núcleo'),
       expect.stringContaining('Ir para Pipeline'),
+      expect.stringContaining('Ir para Descoberta'),
       expect.stringContaining('Ir para Decisões'),
       expect.stringContaining('Ir para Criativos'),
       expect.stringContaining('Ir para Configurações'),
@@ -140,9 +141,9 @@ describe('a lista', () => {
   it('o mouse também escolhe: passar destaca, clicar executa', async () => {
     const { user } = await open();
     const items = screen.getAllByTestId('palette-item');
-    await user.hover(items[2] as HTMLElement);
-    expect(items[2]).toHaveAttribute('aria-selected', 'true');
-    await user.click(items[2] as HTMLElement);
+    await user.hover(items[3] as HTMLElement);
+    expect(items[3]).toHaveAttribute('aria-selected', 'true');
+    await user.click(items[3] as HTMLElement);
     expect(push).toHaveBeenCalledExactlyOnceWith('/decisions');
   });
 

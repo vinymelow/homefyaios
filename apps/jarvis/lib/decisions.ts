@@ -10,6 +10,7 @@ import type {
   ProposalStatus,
   Risk,
 } from '@homefy/contracts';
+import { ApiError, errorMessage } from './api';
 import { formatCents, formatMicroUsd } from './format';
 import { labelOf } from './lookup';
 
@@ -19,6 +20,7 @@ const ACTION_LABEL: Record<string, string> = {
   'shopify.revert_page': 'Reverter a publicação da página',
   'video.generate': 'Gerar um vídeo de criativo',
   'creatives.approve_round': 'Aprovar a rodada de criativos',
+  'research.approve_competitors': 'Escolher os concorrentes a seguir',
 };
 
 /** O que a ação faz, na voz do cartão. Ação que o Jarvis ainda não conhece aparece pelo nome técnico, nunca escondida. */
@@ -49,14 +51,33 @@ export const PROPOSAL_STATUS_LABEL: Record<ProposalStatus, string> = {
  * Ações cujo efeito é a própria aprovação (ADR-043): aprovar já é o fim, não há executor a esperar. É o mesmo conjunto de
  * `APPROVAL_ONLY_ACTIONS` do contrato de propostas (um teste confere); fica aqui para o Jarvis não carregar os schemas dele.
  */
-const APPROVAL_ONLY: ReadonlySet<string> = new Set(['creatives.approve_round']);
+const APPROVAL_ONLY: ReadonlySet<string> = new Set([
+  'creatives.approve_round',
+  'research.approve_competitors',
+]);
 export const isApprovalOnly = (actionType: string): boolean => APPROVAL_ONLY.has(actionType);
 
-/** O estado do cartão para o dono: "aprovada" de uma rodada de criativos é "liberada", não "espera a execução". */
-export const proposalStatusLabel = (card: Pick<ApprovalCard, 'status' | 'actionType'>): string =>
-  card.status === 'approved' && isApprovalOnly(card.actionType)
-    ? 'Aprovada: a rodada está liberada'
-    : PROPOSAL_STATUS_LABEL[card.status];
+/** O estado do cartão para o dono: "aprovada" de uma ação só de aprovação é "liberada", não "espera a execução". */
+export function proposalStatusLabel(card: Pick<ApprovalCard, 'status' | 'actionType'>): string {
+  if (card.status === 'approved' && isApprovalOnly(card.actionType))
+    return card.actionType === 'research.approve_competitors'
+      ? 'Aprovada: os concorrentes estão liberados'
+      : 'Aprovada: a rodada está liberada';
+  return PROPOSAL_STATUS_LABEL[card.status];
+}
+
+/** Os erros da escolha de concorrentes (a Alfred recusa `selection` que não bate com o cartão): frase curta para o dono. */
+const SELECTION_ERROR_CODES: ReadonlySet<string> = new Set([
+  'approval.selection_invalid',
+  'approval.selection_not_allowed',
+]);
+export const SELECTION_ERROR_TEXT = 'A escolha não bate com a lista do cartão. Atualize a página.';
+
+/** A frase para o erro de uma resposta: a da escolha de concorrentes é nossa; o resto segue `errorMessage`. */
+export const decisionErrorMessage = (error: unknown): string =>
+  error instanceof ApiError && SELECTION_ERROR_CODES.has(error.code)
+    ? SELECTION_ERROR_TEXT
+    : errorMessage(error);
 
 /** Cartão que ainda espera o dono (o único que aceita resposta). */
 export const isOpen = (card: Pick<ApprovalCard, 'status'>): boolean =>
@@ -177,3 +198,30 @@ export const PRODUCTION_MODE_LABEL: Record<string, string> = {
   AI_PRESENTER_DEMO: 'Apresentador de IA, com a divulgação de IA',
   PRODUCT_DEMO: 'Demonstração do produto',
 };
+
+/** O formato do anúncio do concorrente (`adFormat` do cartão de concorrentes). */
+export const AD_FORMAT_LABEL: Record<string, string> = {
+  image: 'imagem',
+  video: 'vídeo',
+  unknown: 'não sei',
+};
+
+/**
+ * O endereço de um concorrente para a tela. O texto é o endereço como veio (dado de fora, INV-004); só vira link o que lê como
+ * http ou https e não leva usuário nem senha: o resto (`javascript:`, `data:`, texto solto) fica só texto. `host` é o que se mostra
+ * quando há link.
+ */
+export function competitorLink(url: string): { href: string; host: string } | null {
+  try {
+    const parsed = new URL(url.trim());
+    const web = parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    if (!web || parsed.host === '' || parsed.username !== '' || parsed.password !== '') return null;
+    return { href: parsed.href, host: parsed.host };
+  } catch {
+    return null;
+  }
+}
+
+/** `3` → "anuncia há 3 dias"; `1` → "anuncia há 1 dia". */
+export const daysRunningText = (days: number): string =>
+  `anuncia há ${days} ${days === 1 ? 'dia' : 'dias'}`;

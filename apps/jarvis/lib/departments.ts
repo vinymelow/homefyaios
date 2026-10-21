@@ -92,6 +92,7 @@ const BY_PREFIX: readonly (readonly [prefix: string, id: DepartmentId])[] = [
   ['shopify.', 'paginas'],
   ['video.', 'criativos'],
   ['creatives.', 'criativos'],
+  ['research.', 'concorrentes'],
   ['ads.', 'anuncios'],
 ];
 

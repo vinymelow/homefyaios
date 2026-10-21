@@ -13,12 +13,13 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
-import { ApiError, errorMessage } from '@/lib/api';
+import { ApiError } from '@/lib/api';
 import { SECTION_LABEL } from '@/lib/artifacts';
 import {
   actionLabel,
   AUDIT_VERDICT_LABEL,
   DECISION_LABEL,
+  decisionErrorMessage,
   formatBytes,
   formatRisk,
   isApprovalOnly,
@@ -33,6 +34,7 @@ import { selectIsStale, useJarvisStore } from '@/lib/store';
 import { RiskBadge } from '../ui/badges';
 import { Button } from '../ui/button';
 import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
+import { CompetitorSummary } from './CompetitorSummary';
 import { Countdown } from './Countdown';
 import { PolicyPanel } from './PolicyPanel';
 import { useApprovalCard, useDecideApproval, useProposalDetail } from './queries';
@@ -120,6 +122,7 @@ function Loaded({
   stale,
   ...handlers
 }: { card: ApprovalCard; stale: boolean } & AnswerHandlers) {
+  const choice = useCompetitorChoice(card);
   return (
     <>
       <header className="flex flex-col gap-2">
@@ -147,7 +150,7 @@ function Loaded({
         <h2 id="o-que" className="text-base font-medium">
           O que será feito
         </h2>
-        <Summary card={card} />
+        <Summary card={card} choice={choice} />
       </section>
 
       <section aria-labelledby="por-que" className="flex flex-col gap-2">
@@ -194,12 +197,12 @@ function Loaded({
       </section>
 
       {isOpen(card) ? (
-        <AnswerPanel card={card} disabled={stale} {...handlers} />
+        <AnswerPanel card={card} disabled={stale} choice={choice} {...handlers} />
       ) : (
         <>
           <Answered card={card} />
           {isApprovalOnly(card.actionType) ? (
-            <RoundReleased card={card} />
+            <ApprovalOnlyReleased card={card} />
           ) : (
             <ExecutionProgress card={card} />
           )}
@@ -280,11 +283,38 @@ function ExecutionProgress({ card }: { card: ApprovalCard }) {
 }
 
 /**
- * O que acontece depois de aprovar a rodada de criativos (ADR-043): a aprovação É o efeito, então não há executor a esperar. Os vídeos
- * começam na mesma execução e a revisão é na tela Criativos do produto.
+ * O que acontece depois de aprovar uma ação só de aprovação (ADR-043): a aprovação É o efeito, então não há executor a esperar.
+ * Rodada de criativos: os vídeos começam na mesma execução e a revisão é na tela Criativos do produto. Concorrentes: só as
+ * páginas marcadas serão lidas.
  */
-function RoundReleased({ card }: { card: ApprovalCard }) {
+function ApprovalOnlyReleased({ card }: { card: ApprovalCard }) {
   if (card.status !== 'approved') return null;
+  if (card.actionType === 'research.approve_competitors') {
+    return (
+      <section
+        aria-labelledby="concorrentes-liberados"
+        data-testid="competitors-released"
+        className="flex flex-col gap-2"
+      >
+        <h2 id="concorrentes-liberados" className="text-base font-medium">
+          Concorrentes liberados
+        </h2>
+        <p role="status" className="flex items-start gap-2 text-sm">
+          <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-ok" />
+          <span>Só as páginas que você marcou serão lidas.</span>
+        </p>
+        {card.product ? (
+          <Link
+            href={`/pipeline/${card.product.id}`}
+            data-testid="competitors-product-link"
+            className="inline-flex w-fit items-center text-sm underline-offset-2 hover:underline pointer-coarse:min-h-11"
+          >
+            Abrir o produto
+          </Link>
+        ) : null}
+      </section>
+    );
+  }
   return (
     <section
       aria-labelledby="rodada-liberada"
@@ -314,10 +344,18 @@ function RoundReleased({ card }: { card: ApprovalCard }) {
   );
 }
 
-function Summary({ card }: { card: ApprovalCard }) {
+function Summary({ card, choice }: { card: ApprovalCard; choice: CompetitorChoice }) {
   const { summary } = card;
   if (summary.kind === 'creative_round') {
     return <RoundSummary summary={summary} productId={card.product?.id ?? null} />;
+  }
+  if (summary.kind === 'competitor_set') {
+    // Aberto, o dono marca; decidido, é só a lista (a escolha que valeu aparece em "Resposta").
+    return isOpen(card) ? (
+      <CompetitorSummary summary={summary} checked={choice.checked ?? []} onChange={choice.set} />
+    ) : (
+      <CompetitorSummary summary={summary} />
+    );
   }
   if (summary.kind !== 'publish_page') {
     return (
@@ -378,6 +416,7 @@ function Answered({ card }: { card: ApprovalCard }) {
             }.`
           : `Sem resposta sua. ${proposalStatusLabel(card)}.`}
       </p>
+      <ChosenCompetitors card={card} />
       {card.note ? (
         <p className="text-sm text-dim">
           Sua observação: <span className="text-text">{card.note}</span>
@@ -385,6 +424,77 @@ function Answered({ card }: { card: ApprovalCard }) {
       ) : null}
     </section>
   );
+}
+
+/**
+ * Quais concorrentes o dono marcou, depois de aprovar o cartão (`selection` vem do cartão; `null` é "todos os listados").
+ * Só texto, sem caixas: a escolha já foi para o Ledger.
+ */
+function ChosenCompetitors({ card }: { card: ApprovalCard }) {
+  const { summary } = card;
+  if (summary.kind !== 'competitor_set' || card.decision !== 'approve') return null;
+  const listed = summary.competitors ?? [];
+  const names =
+    card.selection === null
+      ? null
+      : card.selection.flatMap((number) => {
+          const competitor = listed[number - 1];
+          return competitor ? [`${number}. ${competitor.name}`] : [`${number}`];
+        });
+  return (
+    <div data-testid="competitors-chosen" className="text-sm">
+      <p className="text-dim">Concorrentes escolhidos:</p>
+      {names === null ? (
+        <p data-testid="competitors-chosen-all">Todos os listados</p>
+      ) : (
+        <ul className="flex flex-col gap-0.5">
+          {names.map((name) => (
+            <li key={name} data-testid="competitors-chosen-item" className="break-words">
+              {name}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A escolha do dono no cartão de concorrentes (D-20). Guarda os DESMARCADOS (tudo começa marcado, e uma lista nova relida não
+ * deixa número fora do cartão); `checked` são os marcados, de 1 em diante e em ordem, ou `null` se o cartão não tem escolha.
+ * `approveHint` diz por que Aprovar não pode: nenhum marcado, lista vazia ou ilegível (INV-011: sem dados, a ação não acontece).
+ */
+interface CompetitorChoice {
+  checked: number[] | null;
+  set: (checked: number[]) => void;
+  approveHint: string | null;
+}
+
+function useCompetitorChoice(card: ApprovalCard): CompetitorChoice {
+  const [unchecked, setUnchecked] = useState<number[]>([]);
+  const { summary } = card;
+  if (summary.kind !== 'competitor_set') {
+    return { checked: null, set: () => undefined, approveHint: null };
+  }
+  if (summary.competitors === null) {
+    return {
+      checked: null,
+      set: () => undefined,
+      approveHint: 'Sem a lista não dá para aprovar. Rejeite ou adie.',
+    };
+  }
+  const all = summary.competitors.map((_, index) => index + 1);
+  const checked = all.filter((number) => !unchecked.includes(number));
+  return {
+    checked,
+    set: (next) => setUnchecked(all.filter((number) => !next.includes(number))),
+    approveHint:
+      all.length === 0
+        ? 'A lista está vazia. Rejeite ou adie.'
+        : checked.length === 0
+          ? 'Marque ao menos um ou rejeite.'
+          : null,
+  };
 }
 
 const ARMED_TEXT: Record<ApprovalDecision, string> = {
@@ -405,9 +515,11 @@ function armedBy(
   code: number,
   canDefer: boolean,
   disabled: boolean,
+  canApprove = true,
 ): ApprovalDecision | null {
   if (!request || request.code !== code || disabled) return null;
   if (request.decision === 'defer' && !canDefer) return null;
+  if (request.decision === 'approve' && !canApprove) return null;
   return request.decision;
 }
 
@@ -422,14 +534,19 @@ function AnswerPanel({
   onAttempt,
   onResult,
   onFailure,
-}: { card: ApprovalCard; disabled: boolean } & AnswerHandlers) {
+  choice,
+}: { card: ApprovalCard; disabled: boolean; choice: CompetitorChoice } & AnswerHandlers) {
   const decide = useDecideApproval(card.shortCode);
   const canDefer = card.defersLeft > 0;
+  const canApprove = choice.approveHint === null;
+  const hintId = useId();
   // Se a paleta pediu esta resposta ("aprovar 214"), a tela já abre com ela ARMADA, esperando a confirmação (G-98). Com os dados
   // possivelmente atrasados nada é armado (§12.2), e "adiar" sem adiamentos sobrando também não.
-  const [armed, setArmed] = useState<ApprovalDecision | null>(() =>
-    armedBy(useJarvisStore.getState().armRequest, card.shortCode, canDefer, disabled),
+  const [armedState, setArmed] = useState<ApprovalDecision | null>(() =>
+    armedBy(useJarvisStore.getState().armRequest, card.shortCode, canDefer, disabled, canApprove),
   );
+  // Aprovar sem nenhum concorrente marcado não arma: se o dono desmarcou tudo com a confirmação aberta, ela fecha.
+  const armed = armedState === 'approve' && !canApprove ? null : armedState;
   const [note, setNote] = useState('');
   const confirm = useRef<HTMLButtonElement>(null);
   const noteId = useId();
@@ -444,9 +561,9 @@ function AnswerPanel({
       const request = state.armRequest;
       if (!request || request === previous.armRequest || request.code !== card.shortCode) return;
       state.clearArmRequest();
-      setArmed(armedBy(request, card.shortCode, canDefer, disabled));
+      setArmed(armedBy(request, card.shortCode, canDefer, disabled, canApprove));
     });
-  }, [card.shortCode, canDefer, disabled]);
+  }, [card.shortCode, canDefer, disabled, canApprove]);
 
   useEffect(() => {
     if (locked) return;
@@ -461,12 +578,13 @@ function AnswerPanel({
       if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
       const decision = KEYS[event.key.toLowerCase()];
       if (!decision || (decision === 'defer' && !canDefer)) return;
+      if (decision === 'approve' && !canApprove) return;
       event.preventDefault();
       setArmed(decision);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [locked, canDefer]);
+  }, [locked, canDefer, canApprove]);
 
   useEffect(() => {
     if (armed) confirm.current?.focus();
@@ -476,14 +594,19 @@ function AnswerPanel({
     if (!armed) return;
     onAttempt();
     decide.mutate(
-      { decision: armed, note: note.trim() },
+      // Só a aprovação leva a escolha (os marcados, de 1 em diante, em ordem); rejeitar e adiar nunca.
+      {
+        decision: armed,
+        note: note.trim(),
+        ...(armed === 'approve' && choice.checked ? { selection: choice.checked } : {}),
+      },
       {
         onSuccess: (response) => {
           setArmed(null);
           setNote('');
           onResult(response);
         },
-        onError: (error) => onFailure(errorMessage(error)),
+        onError: (error) => onFailure(decisionErrorMessage(error)),
       },
     );
   }
@@ -516,7 +639,8 @@ function AnswerPanel({
           data-testid="decision-approve"
           aria-keyshortcuts="A"
           aria-pressed={armed === 'approve'}
-          disabled={locked}
+          disabled={locked || !canApprove}
+          aria-describedby={canApprove ? undefined : hintId}
           onClick={() => setArmed('approve')}
         >
           Aprovar <kbd className="num text-xs">A</kbd>
@@ -541,6 +665,12 @@ function AnswerPanel({
           Adiar <kbd className="num text-xs opacity-70">D</kbd>
         </Button>
       </div>
+
+      {canApprove ? null : (
+        <p id={hintId} data-testid="decision-approve-hint" className="text-sm text-attention">
+          {choice.approveHint}
+        </p>
+      )}
 
       {armed ? (
         <div

@@ -25,10 +25,11 @@ describe('normalize', () => {
 });
 
 describe('sem texto: as telas', () => {
-  it('oferece as seis telas, na ordem da navegação', () => {
+  it('oferece as sete telas, na ordem da navegação', () => {
     expect(actions('')).toEqual([
       { kind: 'navigate', href: '/' },
       { kind: 'navigate', href: '/pipeline' },
+      { kind: 'navigate', href: '/descoberta' },
       { kind: 'navigate', href: '/decisions' },
       { kind: 'navigate', href: '/creatives' },
       { kind: 'navigate', href: '/settings' },
@@ -37,6 +38,7 @@ describe('sem texto: as telas', () => {
     expect(paletteItems('').map((i) => i.label)).toEqual([
       'Ir para Núcleo',
       'Ir para Pipeline',
+      'Ir para Descoberta',
       'Ir para Decisões',
       'Ir para Criativos',
       'Ir para Configurações',
@@ -47,6 +49,8 @@ describe('sem texto: as telas', () => {
   it.each([
     ['pip', ['/pipeline']],
     ['dec', ['/decisions']],
+    ['desc', ['/descoberta']],
+    ['dossie', ['/descoberta']],
     ['decisões', ['/decisions']],
     ['DECISOES', ['/decisions']],
     ['config', ['/settings']],

@@ -12,6 +12,10 @@ import {
   type CreativesOptionsResponse,
   type CreativeStatus,
   type CreativeView,
+  type DiscoveryBatch,
+  type DiscoveryBatchView,
+  type DiscoveryCandidate,
+  type DiscoveryEvidence,
   type EventType,
   type FactView,
   type LimitView,
@@ -323,6 +327,7 @@ export function approvalCard(over: Partial<ApprovalCard> = {}): ApprovalCard {
     decidedAt: null,
     decidedVia: null,
     note: null,
+    selection: null,
     defersLeft: 2,
     strongRequired: false,
     product: { id: productId, title: 'Organizador de pia', stage: 'STAGED' },
@@ -853,3 +858,74 @@ export const limits = (defined: Record<string, number> = {}): { items: LimitView
       : item,
   ),
 });
+
+/** O dossiê de um candidato da Descoberta, completo e honesto; cada teste muda só o que quer provar. */
+export function discoveryEvidence(over: Partial<DiscoveryEvidence> = {}): DiscoveryEvidence {
+  return {
+    ad: {
+      platform: 'facebook',
+      profile: 'Casa & Cozinha Store',
+      creativeKind: 'video',
+      summary: 'Uma mão dobra o escorredor e guarda na gaveta.',
+      landingUrl: 'https://loja-concorrente.example/produtos/escorredor',
+      daysRunning: 73,
+    },
+    offer: { text: 'Leve 2 e pague 1,5', priceCents: 2990 },
+    page: {
+      hasVideo: true,
+      imageCount: 8,
+      structure: ['herói', 'benefícios', 'prova', 'FAQ'],
+      triggers: ['social_proof', 'guarantee', 'urgency_timer', 'novo_gatilho'],
+      hasReviews: true,
+      reviewCount: 128,
+      hasUpsell: true,
+      hasCrossSell: false,
+      copySnapshot: 'Guarde tudo em segundos. Cabe em qualquer gaveta.',
+    },
+    confidence: 'high',
+    limitations: ['Não deu para ver o custo do fornecedor.', 'A página de checkout não abriu.'],
+    ...over,
+  };
+}
+
+let candidateSeq = 0;
+export function discoveryCandidate(over: Partial<DiscoveryCandidate> = {}): DiscoveryCandidate {
+  candidateSeq += 1;
+  return {
+    id: uid(),
+    source: 'winninghunter',
+    sourceUrls: [
+      'https://www.facebook.com/ads/library/?id=1',
+      'https://loja-concorrente.example/produtos/escorredor?ref=ad',
+    ],
+    retrievedAt: '2026-10-18T10:00:00.000Z',
+    title: `Escorredor dobrável ${candidateSeq}`,
+    evidence: discoveryEvidence(),
+    score: 82,
+    status: 'recommended',
+    reason: 'Anúncio há 73 dias, página com prova social e garantia.',
+    briefArtifactId: null,
+    ...over,
+  };
+}
+
+export function discoveryBatch(over: Partial<DiscoveryBatch> = {}): DiscoveryBatch {
+  return {
+    id: uid(),
+    source: 'winninghunter',
+    trigger: 'weekly',
+    status: 'closed',
+    openedAt: '2026-10-18T10:00:00.000Z',
+    closedAt: '2026-10-18T10:20:00.000Z',
+    target: 10,
+    found: 12,
+    recommended: 7,
+    shortReason: null,
+    ...over,
+  };
+}
+
+export const discoveryView = (
+  candidates: DiscoveryCandidate[],
+  batch: Partial<DiscoveryBatch> = {},
+): DiscoveryBatchView => ({ batch: discoveryBatch(batch), candidates });

@@ -64,10 +64,17 @@ export function useProposalDetail(proposalId: string, enabled: boolean) {
 export function useDecideApproval(code: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { decision: ApprovalDecision; note: string }) => {
+    mutationFn: async (input: {
+      decision: ApprovalDecision;
+      note: string;
+      /** Os números marcados no cartão de concorrentes (1..8). Só a aprovação leva a escolha: rejeitar e adiar nunca. */
+      selection?: readonly number[];
+    }) => {
+      const { selection, ...rest } = input;
+      const body = input.decision === 'approve' && selection ? { ...rest, selection } : rest;
       const idempotencyKey = crypto.randomUUID(); // uma por resposta: repetir depois da passkey reusa a mesma
       const send = () =>
-        apiPost(`/api/approvals/${code}/decision`, input, ApprovalDecisionResponse, {
+        apiPost(`/api/approvals/${code}/decision`, body, ApprovalDecisionResponse, {
           idempotencyKey,
         });
       return input.decision === 'approve' ? withStrongConfirmation(send) : send();
