@@ -204,10 +204,11 @@ export const EVENTS = {
       notes: z.string().max(2000),
       unitCostCents: NonNegativeCents.nullable(),
       /**
-       * Como o candidato entrou (M5a, ADR-044): `owner_submission` é o link que o dono mandou (o modo de hoje; o padrão, para os
-       * eventos antigos continuarem válidos); `proactive_discovery` é a descoberta semanal. O ator `system` emite os de descoberta.
+       * Como o candidato entrou (M5a, ADR-044): `owner_submission` é o link que o dono mandou (o modo de hoje); `proactive_discovery`
+       * é a descoberta semanal. Obrigatório: todo emissor o informa (o link grava `owner_submission`; o lote, `proactive_discovery`).
+       * O ator `system` emite os de descoberta.
        */
-      sourceMode: SourceMode.default('owner_submission'),
+      sourceMode: SourceMode,
       /**
        * Os metadados da descoberta, quando `sourceMode = proactive_discovery`: a fonte, as URLs consultadas (dado não confiável,
        * INV-004) e quando. `null` no modo link. A busca paga é feita pelo lote, sob o teto `research.*` (Q-19, 21/10/2026).
@@ -216,9 +217,7 @@ export const EVENTS = {
         source: z.enum(['winninghunter']),
         sourceUrls: z.array(z.url()).min(1).max(20),
         retrievedAt: IsoDateTime,
-      })
-        .nullable()
-        .default(null),
+      }).nullable(),
     }),
     subjects: ['product'],
     actors: ['operator', 'system'],
@@ -229,6 +228,8 @@ export const EVENTS = {
       market: 'US',
       notes: 'herói do Q4',
       unitCostCents: 620,
+      sourceMode: 'owner_submission',
+      discovery: null,
     },
   }),
   'product.stage.changed': defineEvent({

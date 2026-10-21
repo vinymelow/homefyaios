@@ -155,16 +155,28 @@ describe('INV-005 — o catálogo de eventos é o contrato do Ledger', () => {
 describe('product.submitted em dois modos (M5a, ADR-044)', () => {
   const payload = EVENTS['product.submitted'].payload;
 
-  it('modo link (padrão): sem sourceMode, cai em owner_submission e discovery null (eventos antigos seguem válidos)', () => {
+  it('modo link: owner_submission com discovery null (o emissor informa o modo; obrigatório)', () => {
     const parsed = payload.parse({
       sourceUrl: 'https://supplier.example/item/1',
       supplier: 'cj',
       market: 'US',
       notes: '',
       unitCostCents: 620,
+      sourceMode: 'owner_submission',
+      discovery: null,
     });
     expect(parsed.sourceMode).toBe('owner_submission');
     expect(parsed.discovery).toBeNull();
+    // Obrigatório: o modo não é adivinhado. Um evento sem sourceMode é recusado (todo emissor o grava).
+    expect(
+      payload.safeParse({
+        sourceUrl: 'https://supplier.example/item/1',
+        supplier: 'cj',
+        market: 'US',
+        notes: '',
+        unitCostCents: 620,
+      }).success,
+    ).toBe(false);
   });
 
   it('modo descoberta: proactive_discovery com a fonte, as URLs e a data', () => {
