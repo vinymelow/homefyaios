@@ -19,6 +19,7 @@ import { parsePayload, type AGENT_IDS, type RunControlRefusal } from '@homefy/co
 import {
   AGENT_OUTPUTS,
   AgentJob,
+  type AdPlanRound,
   Intake,
   outputLabel,
   type ArtifactRef,
@@ -33,6 +34,8 @@ import {
 import type { ProductStage } from '@homefy/contracts';
 import { InvariantError, uuidv7 } from '@homefy/core';
 import { getKillswitch, withTransaction, type Pool, type Queryable } from '@homefy/db';
+import { storeToday, toAdPlanRound } from '../ads/envelope';
+import { ADS_PLAN_START_STAGES, adsPlanReadiness, hasActiveAdsRun } from '../ads/preflight';
 import type { CreativesConfig } from '../creatives/config';
 import {
   CREATIVE_START_STAGES,
@@ -145,6 +148,8 @@ export interface OrchestratorOptions {
    * playbook disparado por `creatives.requested`.
    */
   creatives?: CreativesConfig;
+  /** O fuso da loja (M6): escolhe o multiplicador sazonal do CPM do envelope. Obrigatório para quem carrega um playbook disparado por `ads.plan.requested`. */
+  storeTimeZone?: string;
 }
 
 /** Como o dono vê cada agente (no Pipeline e no feed). */
@@ -176,6 +181,7 @@ const ENGINE_LABELS: Record<EnginePlaybookStep['engine'], string> = {
   'creatives.approve_round': 'Esperando a sua aprovação da rodada de criativos',
   'creatives.produce': 'Gerando os vídeos dos criativos',
   'creatives.review': 'Esperando a sua revisão dos vídeos',
+  'ads.propose_test': 'Esperando a sua aprovação do rascunho dos anúncios (tudo pausado)',
 };
 const VERDICTS: readonly Verdict[] = ['PASS', 'REWORK', 'BLOCK'];
 
@@ -196,6 +202,7 @@ export class Orchestrator {
   readonly #proposalTtl: number;
   readonly #engines: EngineRegistry;
   readonly #creatives: CreativesConfig | undefined;
+  readonly #storeTimeZone: string | undefined;
 
   constructor(options: OrchestratorOptions) {
     this.#pool = options.pool;
@@ -206,12 +213,21 @@ export class Orchestrator {
     this.#proposalTtl = options.proposalTtlSeconds ?? DEFAULT_PROPOSAL_TTL_SECONDS;
     this.#engines = engineRegistry(options.engines ?? []);
     this.#creatives = options.creatives;
+    this.#storeTimeZone = options.storeTimeZone;
     if (
       !this.#creatives &&
       this.#playbooks.all().some((pb) => pb.definition.trigger.event === 'creatives.requested')
     ) {
       throw new Error(
         'playbook de criativos sem parâmetros: passe os de knowledge/ops/creatives.yaml ao orquestrador',
+      );
+    }
+    if (
+      !this.#storeTimeZone &&
+      this.#playbooks.all().some((pb) => pb.definition.trigger.event === 'ads.plan.requested')
+    ) {
+      throw new Error(
+        'playbook de anúncios sem o fuso da loja: passe `storeTimeZone` ao orquestrador',
       );
     }
     const missing = this.#playbooks
@@ -259,6 +275,15 @@ export class Orchestrator {
           this.#log.info(
             { eventId: event.id, reason: result.reason, detail: result.detail },
             'pedido de criativos não iniciou execução',
+          );
+        return;
+      }
+      case 'ads.plan.requested': {
+        const result = await this.startFromEvent(event);
+        if (!result.started)
+          this.#log.info(
+            { eventId: event.id, reason: result.reason, detail: result.detail },
+            'pedido de plano de anúncios não iniciou execução',
           );
         return;
       }
@@ -336,9 +361,9 @@ export class Orchestrator {
     const pb = this.#playbooks.forTrigger(event.type);
     if (!pb) return { started: false, reason: 'no_playbook' };
     if (!UUID_PATTERN.test(event.subject_id)) return { started: false, reason: 'bad_subject' };
-    return event.type === 'creatives.requested'
-      ? this.#startCreatives(event, pb)
-      : this.#startSales(event, pb);
+    if (event.type === 'creatives.requested') return this.#startCreatives(event, pb);
+    if (event.type === 'ads.plan.requested') return this.#startAds(event, pb);
+    return this.#startSales(event, pb);
   }
 
   async #startSales(event: StoredEvent, pb: LoadedPlaybook): Promise<StartResult> {
@@ -415,6 +440,61 @@ export class Orchestrator {
         },
       };
       // O estágio muda com o primeiro passo (CREATIVE_BRIEF): o produto não volta a INTAKE só porque uma rodada começou.
+      return this.#openRun(tx, event, pb, context, null);
+    });
+  }
+
+  /**
+   * Um pedido de plano só abre execução para um produto com criativos aprovados (`AD_TEST_READY`), com a margem e os tetos do dono fechados
+   * (o E2 devolve o envelope) e que veio de um envio (o job do agente leva o `intake`). Recusar aqui custa nada; a rota dá a mesma resposta
+   * ANTES de emitir o evento, então este é o segundo portão (as conferências são as de `ads/preflight.ts`).
+   */
+  async #startAds(event: StoredEvent, pb: LoadedPlaybook): Promise<StartResult> {
+    const request = parsePayload('ads.plan.requested', event.payload);
+    return withTransaction(this.#pool, async (tx) => {
+      const prior = await this.#priorRun(tx, event);
+      if (prior) return prior;
+      const product = await tx.query<{ stage: ProductStage }>(
+        'SELECT stage FROM products WHERE id = $1 FOR UPDATE',
+        [event.subject_id],
+      );
+      const stage = product.rows[0]?.stage;
+      if (!stage) {
+        throw new InvariantError(`o produto ${event.subject_id} do pedido ${event.id} não existe`);
+      }
+      if (await hasActiveAdsRun(tx, event.subject_id)) {
+        return { started: false, reason: 'active_run_exists' } as const;
+      }
+      if (!ADS_PLAN_START_STAGES.includes(stage)) {
+        return {
+          started: false,
+          reason: 'bad_stage',
+          detail: `O produto está em ${stage}: o plano de anúncios só vem depois de os criativos serem aprovados.`,
+        } as const;
+      }
+      const intake = await lastIntake(tx, event.subject_id);
+      if (!intake) {
+        return {
+          started: false,
+          reason: 'no_intake',
+          detail:
+            'Este produto não passou pelo envio do Alfred: não há o que o Estrategista de Anúncios leia.',
+        } as const;
+      }
+      const readiness = await adsPlanReadiness(
+        tx,
+        event.subject_id,
+        storeToday(this.#clock(), this.#storeTimeZone as string),
+      );
+      if (!readiness.ready) {
+        return { started: false, reason: 'not_ready', detail: readiness.message } as const;
+      }
+      const context: RunContext = {
+        intake,
+        startedByEvent: event.id,
+        ads: { note: request.note, stageBefore: stage },
+      };
+      // O estágio é o mesmo do primeiro passo (AD_TEST_READY): o produto não muda só porque um plano começou.
       return this.#openRun(tx, event, pb, context, null);
     });
   }
@@ -1061,6 +1141,7 @@ export class Orchestrator {
       retryNote: decision.retryNote,
       reworkOfTask,
       competitorSelection: await this.#competitorSelection(tx, run.id, step.agent),
+      adPlan: await this.#adPlanRound(tx, run, step.agent),
       creativeRound: run.context.creative
         ? {
             sprintId: run.context.creative.sprintId,
@@ -1075,6 +1156,22 @@ export class Orchestrator {
       singletonKey: stepId,
       ...(decision.delaySeconds > 0 ? { startAfterSeconds: decision.delaySeconds } : {}),
     });
+  }
+
+  /**
+   * O envelope do E2 que o A7 recebe (M6): `agents_rw` não lê `limits` (§5.6), então o orquestrador o calcula AGORA e o entrega no job.
+   * Faltou dado desde o início da execução (o dono apagou um teto, a margem acabou): o job não nasce e o passo falha com a frase, em vez
+   * de o A7 planejar com número velho (INV-011).
+   */
+  async #adPlanRound(tx: Tx, run: RunRow, agent: string): Promise<AdPlanRound | null> {
+    if (agent !== 'A7') return null;
+    const readiness = await adsPlanReadiness(
+      tx,
+      run.subjectId,
+      storeToday(this.#clock(), this.#storeTimeZone as string),
+    );
+    if (!readiness.ready) throw new InvariantError(readiness.message);
+    return toAdPlanRound(readiness.envelope);
   }
 
   /**
@@ -1333,11 +1430,11 @@ export class Orchestrator {
       blockReason: run.blockReason,
       context: { ...run.context, cancelled: { note, eventId } },
     });
-    // Uma rodada de criativos cancelada devolve o produto ao estágio de antes: a página continua no ar, nada de BLOCKED por isso (G-126).
+    // Uma rodada de criativos (ou um plano de anúncios) cancelada devolve o produto ao estágio de antes: a página continua no ar, nada de BLOCKED por isso (G-126).
     await this.#setStage(
       tx,
       run,
-      run.context.creative?.stageBefore ?? 'BLOCKED',
+      run.context.creative?.stageBefore ?? run.context.ads?.stageBefore ?? 'BLOCKED',
       `execução cancelada por você${note ? `: ${note}` : ''}`,
       eventId,
     );

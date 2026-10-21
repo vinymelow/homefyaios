@@ -11,6 +11,7 @@
  *    caixa de saída é o `alfred-api` (ADR-039, G-76). O scheduler não ganha privilégio nenhum sobre as mensagens.
  * Conecta como `scheduler_rw`, que escreve só as colunas de espelho do catálogo, as execuções e o estágio do produto.
  */
+import { createProposeTestEngine } from './ads/engines/propose-test';
 import { loadDiscoveryConfig, WEEKDAYS } from './discovery/config';
 import { DISCOVERY_QUEUES } from './discovery/queues';
 import { createPool } from '@homefy/db';
@@ -167,6 +168,7 @@ async function main(): Promise<void> {
     logger,
     proposalTtlSeconds: config.orchestrator.proposalTtlHours * 3600,
     creatives: creativesConfig,
+    storeTimeZone: config.timeZones.store,
     engines: [
       createApproveCompetitorsEngine({ proposalTtlHours: discovery.competitorsTtlHours }),
       // Ativos da página (M5b, ADR-046): o motor só PLANEJA e pergunta; quem gera é o X5, no executor. Sem `IMAGE_PROVIDER` nada é planejado.
@@ -176,6 +178,11 @@ async function main(): Promise<void> {
         config: loadPageAssetsConfig(),
       }),
       ...createCreativeEngines({ providers: loadVideoProviders(), config: creativesConfig }),
+      // Anúncios (M6, ADR-047): o plano do A7 vira UM cartão `ads.create_paused`; quem cria o rascunho (pausado) é o X2, no executor.
+      createProposeTestEngine({
+        proposalTtlHours: creativesConfig.round.proposal_ttl_hours,
+        storeTimeZone: config.timeZones.store,
+      }),
     ],
   });
   await orchestrator.register(); // grava a versão (hash) de cada playbook: execução antiga segue com o dela

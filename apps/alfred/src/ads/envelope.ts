@@ -4,6 +4,7 @@
  * conferência do pedido. Só lê. Faltou qualquer dado, o resultado é `missing` com os NOMES do que falta (chaves de `limits` ou campos do
  * produto) e nenhum teste nasce (Blueprint §9.1, INV-011).
  */
+import type { AdPlanRound } from '@homefy/contracts/agents';
 import { localDate } from '@homefy/core';
 import type { Queryable } from '@homefy/db';
 import { computeE2, computeEnvelope, type EnvelopeField, type EnvelopeResult } from './e2';
@@ -96,3 +97,9 @@ export async function readProductEnvelope(
 /** Hoje no fuso da loja, para o multiplicador sazonal. */
 export const storeToday = (now: Date, storeTimeZone: string): string =>
   localDate(now, storeTimeZone);
+
+/** O envelope como o job do A7 o leva (`AgentJob.adPlan`): os nove números do E2, sem o `status` (o contrato é estrito). */
+export function toAdPlanRound(envelope: EnvelopeOk): AdPlanRound {
+  const { status: _status, ...numbers } = envelope;
+  return { envelope: numbers };
+}

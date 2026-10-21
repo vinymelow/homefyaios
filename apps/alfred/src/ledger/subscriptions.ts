@@ -91,4 +91,6 @@ export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   'creative.audited': [orchestrator],
   'creative.reviewed': [orchestrator],
   'creative.failed': [orchestrator],
+  // M6: o pedido do plano de teste de anúncios abre `PLB-ADS-001` (ADR-047 ponto 9); nada é criado na Meta por ele.
+  'ads.plan.requested': [orchestrator],
 });

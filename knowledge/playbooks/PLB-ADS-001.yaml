@@ -1,0 +1,30 @@
+# Do criativo aprovado ao rascunho PAUSADO do teste de anúncios na Meta (ADR-047 pontos 2 e 9; IMPLEMENTATION.md §10.10).
+# É um playbook PRÓPRIO, iniciado por `ads.plan.requested` (o dono pede no Jarvis, com os criativos já aprovados). Não estende o
+# PLB-CREATIVE-001: ele termina em AD_TEST_READY, e planejar gasto não deve acontecer sozinho toda vez que um vídeo é aprovado.
+# Este arquivo é validado no boot, como os outros. O hash do conteúdo é gravado em cada execução.
+#
+# plan     o Estrategista de Anúncios (A7) escreve o plano dentro do envelope do E2; o plano é só PROPOSTA, nunca define orçamento
+# propose  motor: confere o plano de novo contra o E2 e os criativos de agora, e abre UM cartão `ads.create_paused`. Aprovar cria
+#          campanha, conjuntos e anúncios PAUSADOS (X2); ativar é outra ação, com outra política. Sem resposta no prazo, nada é criado
+id: PLB-ADS-001
+version: 1.0.0
+subject: product
+trigger: { event: ads.plan.requested }
+sla_minutes: 30 # o A7 leva minutos; a aprovação do dono e a criação na Meta não contam (o passo espera por ele)
+max_cost_usd: 1.50 # teto de IA do fluxo (uma passada do A7, com uma segunda se a saída vier inválida)
+steps:
+  - key: plan
+    kind: agent
+    agent: A7
+    stage: AD_TEST_READY
+    output: ad_plan
+    on: { invalid_output: retry_once, budget_exceeded: block, error: retry }
+  - key: propose
+    kind: engine
+    engine: ads.propose_test
+    stage: AD_TEST_READY
+    needs: [plan]
+  - key: block
+    kind: terminal
+    stage: BLOCKED
+    notify: operator

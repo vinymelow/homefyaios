@@ -178,8 +178,8 @@ describe('playbook inválido impede o boot, com a lista de problemas (T-201)', (
     ],
     [
       'agente sem definição neste marco',
-      mutate('agent: A2', 'agent: A7'),
-      'o agente A7 ainda não tem definição neste marco',
+      mutate('agent: A2', 'agent: A8'),
+      'o agente A8 ainda não tem definição neste marco',
     ],
     [
       'saída diferente da do contrato do agente',
@@ -405,7 +405,7 @@ describe('carregar a pasta', () => {
       loadPlaybooks()
         .all()
         .map((p) => p.definition.id),
-    ).toEqual(['PLB-CREATIVE-001', 'PLB-SALES-001']);
+    ).toEqual(['PLB-ADS-001', 'PLB-CREATIVE-001', 'PLB-SALES-001']);
   });
 
   it('pasta sem playbook é erro, e um arquivo ruim derruba o conjunto com o nome do arquivo', () => {

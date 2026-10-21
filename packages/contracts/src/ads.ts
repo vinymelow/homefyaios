@@ -158,3 +158,16 @@ export const InactiveRule = strict({
   missing: z.array(AdLimitKey).min(1),
 });
 export type InactiveRule = z.infer<typeof InactiveRule>;
+
+/** `POST /api/products/:id/ads/plan`: o dono pede o plano de teste. A nota é dado, nunca instrução (INV-004). */
+export const AdsPlanRequestBody = strict({
+  note: z.string().trim().min(1).max(500).optional(),
+});
+export type AdsPlanRequestBody = z.infer<typeof AdsPlanRequestBody>;
+
+export const AdsPlanRequestResponse = strict({
+  productId: Uuid,
+  /** O evento `ads.plan.requested` que abre a execução. */
+  eventId: Uuid,
+});
+export type AdsPlanRequestResponse = z.infer<typeof AdsPlanRequestResponse>;

@@ -6,7 +6,7 @@
 import { AdTestPlan, planVerdict, type AdPlanRound } from '@homefy/contracts/agents';
 import { uuidv7 } from '@homefy/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { readProductEnvelope } from '../../src/ads/envelope';
+import { readProductEnvelope, toAdPlanRound } from '../../src/ads/envelope';
 import { adPlanProblems } from '../../src/ads/plan-check';
 import { a7 } from '../../src/agents/fake/a7';
 import type { ScriptContext } from '../../src/agents/fake/common';
@@ -65,7 +65,7 @@ const CAPS = {
 /** O que o orquestrador entrega no job: o envelope do E2 lido com o papel dele (o `agents_rw` não lê `limits`, §5.6); `null` se o E2 não fechou. */
 async function jobEnvelope(): Promise<AdPlanRound | null> {
   const env = await readProductEnvelope(rig.admin, productId, { today: '2026-10-11' });
-  return env.status === 'ok' ? { envelope: env.envelope } : null;
+  return env.status === 'ok' ? toAdPlanRound(env.envelope) : null;
 }
 
 const context = async (): Promise<ScriptContext> => {

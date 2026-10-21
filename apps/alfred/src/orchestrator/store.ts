@@ -29,12 +29,22 @@ export interface CreativeRunContext {
   stageBefore: ProductStage;
 }
 
+/** O pedido de plano de anúncios (só nas execuções de `PLB-ADS-001`; M6, ADR-047). */
+export interface AdsRunContext {
+  /** A nota do dono no pedido: DADO, nunca instrução (INV-004). */
+  note: string | null;
+  /** O estágio do produto antes da execução: se o dono cancelar, os criativos continuam aprovados e o produto volta para ele. */
+  stageBefore: ProductStage;
+}
+
 /** O que a execução guarda em `workflow_runs.context`. */
 export interface RunContext {
   /** O que o dono informou no envio (o payload de `product.submitted`): é DADO, nunca instrução (INV-004). */
   intake: Intake;
   /** A rodada de criativos (só nas execuções de `PLB-CREATIVE-001`). */
   creative?: CreativeRunContext;
+  /** O plano de teste de anúncios (só nas execuções de `PLB-ADS-001`). */
+  ads?: AdsRunContext;
   /** O evento que iniciou a execução: é o que torna o início idempotente. */
   startedByEvent: string;
   /** Passos com `seq` até aqui são histórico de antes de o dono mandar repetir. */

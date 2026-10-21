@@ -840,6 +840,18 @@ export const EVENTS = {
   }),
 
   // --- Anúncios em modo sombra (M6; ADR-047 ponto 11) ---------------------------------------------
+  /** O dono pediu o plano de teste de um produto com criativos aprovados: abre `PLB-ADS-001` (nada é criado na Meta por este evento). */
+  'ads.plan.requested': defineEvent({
+    payload: strict({
+      source: z.literal('owner'),
+      /** A nota do dono no pedido: DADO, nunca instrução (INV-004). */
+      note: z.string().max(500).nullable(),
+    }),
+    subjects: ['product'],
+    actors: ['operator'],
+    consumers: ['orquestrador'],
+    example: { source: 'owner', note: null },
+  }),
   'ads.plan.proposed': defineEvent({
     payload: strict({
       /** O artefato `ad_plan` (saída validada do A7). */

@@ -23,7 +23,11 @@ import type { z } from 'zod';
 import { knowledgePath } from '../lib/resources';
 
 /** Eventos que o orquestrador sabe transformar em início de execução: o envio do produto (M2) e o pedido de criativos (M5). */
-export const SUPPORTED_TRIGGERS: readonly string[] = ['product.submitted', 'creatives.requested'];
+export const SUPPORTED_TRIGGERS: readonly string[] = [
+  'product.submitted',
+  'creatives.requested',
+  'ads.plan.requested',
+];
 
 export class PlaybookLoadError extends Error {
   readonly problems: string[];

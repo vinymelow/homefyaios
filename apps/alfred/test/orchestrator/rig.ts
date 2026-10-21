@@ -3,6 +3,8 @@
  * os "agentes" simulados pelo papel `agents_rw` (que escreve exatamente o que o runtime de agentes escreverá no M2-f).
  * Nada aqui chama modelo nenhum: o que se prova é a MÁQUINA (passos, retentativas, tetos, propostas), não a inteligência.
  */
+import type { StepEngine } from '../../src/orchestrator/engines';
+import { createProposeTestEngine } from '../../src/ads/engines/propose-test';
 import { readFileSync } from 'node:fs';
 import { EVENTS } from '@homefy/contracts';
 import { AGENT_OUTPUTS, AgentJob } from '@homefy/contracts/agents';
@@ -52,12 +54,17 @@ export interface Rig {
  * Os parâmetros de `creatives.yaml` e os motores do fluxo de criativos (M5): todo orquestrador que carrega `loadPlaybooks()` precisa
  * deles, senão o boot recusa (um fluxo de produção com defeito não pode sobrar para o meio de uma execução).
  */
+/** O fuso da loja nos testes do orquestrador (escolhe o multiplicador sazonal do CPM do envelope). */
+export const STORE_TIME_ZONE = 'America/Denver';
+
 export function creativeKit(config: CreativesConfig = loadCreativesConfig()): {
   creatives: CreativesConfig;
-  engines: ReturnType<typeof createCreativeEngines>;
+  storeTimeZone: string;
+  engines: StepEngine[];
 } {
   return {
     creatives: config,
+    storeTimeZone: STORE_TIME_ZONE,
     // O motor da porta dos concorrentes (D-20) é do fluxo de venda; o resto é do fluxo de criativos.
     engines: [
       createApproveCompetitorsEngine({ proposalTtlHours: 48 }),
@@ -68,6 +75,8 @@ export function creativeKit(config: CreativesConfig = loadCreativesConfig()): {
         config: loadPageAssetsConfig(),
       }),
       ...createCreativeEngines({ providers: loadVideoProviders(), config }),
+      // O rascunho de anúncios (M6): o plano do A7 vira um cartão `ads.create_paused`.
+      createProposeTestEngine({ proposalTtlHours: 48, storeTimeZone: STORE_TIME_ZONE }),
     ],
   };
 }
@@ -93,6 +102,7 @@ export async function createRig(
     jobs: queue,
     playbooks: options.playbooks ?? loadPlaybooks(),
     logger: log,
+    storeTimeZone: STORE_TIME_ZONE,
     ...(options.clock ? { clock: options.clock } : {}),
     ...(options.proposalTtlSeconds ? { proposalTtlSeconds: options.proposalTtlSeconds } : {}),
     ...kit,

@@ -501,7 +501,12 @@ describe('AgentJob: o que o orquestrador entrega ao runtime de agentes', () => {
 
   it('aceita o job completo e o intake é o payload de product.submitted', () => {
     // sem rodada de criativos o job fica com `creativeRound: null` (os fluxos de venda não a têm)
-    expect(AgentJob.parse(job)).toEqual({ ...job, creativeRound: null, competitorSelection: null });
+    expect(AgentJob.parse(job)).toEqual({
+      ...job,
+      creativeRound: null,
+      competitorSelection: null,
+      adPlan: null,
+    });
   });
 
   it('é estrito: campo extra (ex.: uma credencial) e campo faltando são recusados', () => {

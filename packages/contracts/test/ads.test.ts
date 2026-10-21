@@ -181,3 +181,13 @@ describe('AdTestPlan (a saída do A7)', () => {
     expect(planVerdict({ assumptions: ['sem veredito'] })).toBeNull();
   });
 });
+
+describe('o pedido do plano de teste (T-608)', () => {
+  it('a nota é opcional, aparada e limitada; chave estranha é recusada', async () => {
+    const { AdsPlanRequestBody } = await import('../src/ads');
+    expect(AdsPlanRequestBody.parse({})).toEqual({});
+    expect(AdsPlanRequestBody.parse({ note: '  só o c1  ' })).toEqual({ note: 'só o c1' });
+    expect(AdsPlanRequestBody.safeParse({ note: 'x'.repeat(501) }).success).toBe(false);
+    expect(AdsPlanRequestBody.safeParse({ account: 'act_1' }).success).toBe(false);
+  });
+});

@@ -29,6 +29,7 @@ import { createRateLimiter, type RateLimiter } from './rate-limit';
 import { registerActionRoutes } from './routes/actions';
 import { registerApprovalRoutes } from './routes/approvals';
 import { registerAuthRoutes } from './routes/auth';
+import { registerAdsPlanRoutes } from './routes/ads-plan';
 import { registerCreativeRoutes } from './routes/creatives';
 import { registerEvolutionWebhookRoutes } from './routes/evolution-webhooks';
 import { registerKillswitchRoutes } from './routes/killswitch';
@@ -274,6 +275,11 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
         fakeConnectors: deps.config.connectorsMode === 'fake',
         media,
         ...(deps.mediaWindowBytes === undefined ? {} : { mediaWindowBytes: deps.mediaWindowBytes }),
+      });
+      registerAdsPlanRoutes(api, {
+        pool: deps.pool,
+        storeTimeZone: deps.config.timeZones.store,
+        ...(deps.clock === undefined ? {} : { clock: deps.clock }),
       });
       streams = registerStreamRoutes(api, {
         pool: deps.pool,

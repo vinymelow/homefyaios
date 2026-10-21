@@ -1034,8 +1034,8 @@ describe('mudar o playbook nunca altera uma execução em andamento (G-25)', () 
       ...creativeKit(),
     });
     await restarted.register();
-    // a v1 do fluxo da página, a v1 do fluxo de criativos (o rig registra os dois) e a v2 da página
-    expect(await count('SELECT count(*) AS n FROM playbook_versions')).toBe(3);
+    // a v1 do fluxo da página, a v1 do fluxo de criativos e a v1 do de anúncios (o rig registra os três) e a v2 da página
+    expect(await count('SELECT count(*) AS n FROM playbook_versions')).toBe(4);
     expect(
       await count(
         `SELECT count(*) AS n FROM playbook_versions WHERE playbook_id = 'PLB-SALES-001'`,

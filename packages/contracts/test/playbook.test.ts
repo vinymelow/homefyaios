@@ -98,7 +98,7 @@ describe('playbook (§7.1)', () => {
     expect([...FUTURE_STEP_KINDS]).toEqual(['wait_event', 'fanout']);
   });
 
-  it('a lista fechada de motores traz a porta dos concorrentes, os ativos da página, o cartão da rodada, a produção e a revisão (ADR-041, ADR-043, ADR-044, ADR-046)', () => {
+  it('a lista fechada de motores traz a porta dos concorrentes, os ativos da página, o cartão da rodada, a produção, a revisão e a proposta do rascunho de anúncios (ADR-041, ADR-043, ADR-044, ADR-046, ADR-047)', () => {
     expect([...ENGINE_IDS]).toEqual([
       'research.approve_competitors',
       'page.produce_assets',
@@ -106,6 +106,7 @@ describe('playbook (§7.1)', () => {
       'creatives.approve_round',
       'creatives.produce',
       'creatives.review',
+      'ads.propose_test',
     ]);
   });
 

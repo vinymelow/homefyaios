@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs';
 import { CreativeAuditJob } from '@homefy/contracts/agents';
 import { uuidv7 } from '@homefy/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createProposeTestEngine } from '../../src/ads/engines/propose-test';
 import { a6 } from '../../src/agents/fake/a6';
 import { FakeAgentRunner } from '../../src/agents/runner.fake';
 import { loadCreativesConfig } from '../../src/creatives/config';
@@ -45,6 +46,7 @@ import {
   stepsOf,
   submit,
   type Rig,
+  STORE_TIME_ZONE,
 } from './rig';
 import {
   GENEROUS,
@@ -393,6 +395,7 @@ describe('creatives.produce · uma linha e uma proposta por vídeo', () => {
         createApproveCompetitorsEngine({ proposalTtlHours: 48 }),
         ...pageAssetEngines,
         ...createCreativeEngines({ providers: parseVideoProviders(text), config }),
+        createProposeTestEngine({ proposalTtlHours: 48, storeTimeZone: STORE_TIME_ZONE }),
       ],
     });
     const lp = pipelineFor(local);
@@ -706,6 +709,7 @@ describe('o início automático depois de publicar (G-107) e os eventos que acor
       jobs: rig.queue,
       playbooks: loadPlaybooks(),
       creatives: { ...config, autostart_after_publish: on },
+      storeTimeZone: STORE_TIME_ZONE,
       engines: [
         createApproveCompetitorsEngine({ proposalTtlHours: 48 }),
         ...pageAssetEngines,
@@ -713,6 +717,7 @@ describe('o início automático depois de publicar (G-107) e os eventos que acor
           providers: loadVideoProviders(),
           config: { ...config, autostart_after_publish: on },
         }),
+        createProposeTestEngine({ proposalTtlHours: 48, storeTimeZone: STORE_TIME_ZONE }),
       ],
     });
 
