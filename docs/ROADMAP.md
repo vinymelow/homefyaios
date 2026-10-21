@@ -186,7 +186,7 @@ Detalhado agora que o M5 foi aceito em falso (Especificação §18.5). Tudo cont
 
 ### M5b — Ativos da página e biblioteca (ADR-046; D-08, D-09; G-162, G-163)
 
-Tudo contra provedor de imagem **falso**; nenhuma conta nem licença de verdade. A biblioteca vem primeiro porque já há o que mostrar. **D-21 (páginas por ângulo) e D-23 (home) esperam a ADR-047, que o dono aprova antes.**
+Tudo contra provedor de imagem **falso**; nenhuma conta nem licença de verdade. A biblioteca vem primeiro porque já há o que mostrar. **D-21 (páginas por ângulo) e D-23 (home) esperam a ADR-048, que o dono aprova antes.**
 
 | ID | Ticket | Depende de | Aceito quando | Status |
 | --- | --- | --- | --- | --- |
@@ -202,13 +202,13 @@ Tudo contra provedor de imagem **falso**; nenhuma conta nem licença de verdade.
 | T-538 | Painel e Jarvis: a biblioteca mostra as imagens (proveniência, alt, custo, veredicto); a seção Regras e métricas ganha os tetos `ai.site.*` no Jarvis | T-535 | Download da imagem; a marca "gerado por IA" em toda tela | Feito: a biblioteca mostra as imagens com miniatura, proveniência, alt, custo e download, e a marca "Gerada por IA" em toda tela; falta o campo dos tetos `ai.site.*` na tela de limites do Jarvis |
 | T-539 | Aceite do M5b em falso (e2e nas duas pilhas) | T-529 a T-538 | O fluxo vai do roteiro visual aos ativos aprovados na página, dentro dos tetos, sem URL do R2 no navegador | Feito na pilha nativa (12 testes do `m5b.spec.ts`); Compose: CI run 73 |
 
-### M6 — Anúncios em modo sombra (ADR-048)
+### M6 — Anúncios em modo sombra (ADR-047)
 
 Detalhado agora que o M5b está aceito na pilha nativa (a Compose do M5a/M5b depende do CI). Nenhum número de corte ou de escala é fixado (D-18): cada limiar é parâmetro sem valor inicial e a regra sem parâmetro fica inativa.
 
 | ID | Ticket | Depende de | Aceito quando | Status |
 | --- | --- | --- | --- | --- |
-| T-601 | Conceito do M6: ADR-048, reconciliação, nomes de contrato (§10.10) | — | ADR escrita; o que o dono já decidiu e o que falta fica explícito | Feito |
+| T-601 | Conceito do M6: ADR-047, reconciliação, nomes de contrato (§10.10) | — | ADR escrita; o que o dono já decidiu e o que falta fica explícito | Feito |
 | T-602 | **E2**: margem, CPA e ROAS de equilíbrio e envelope de orçamento, função pura em inteiros | T-601 | Faltou dado, sem teste (`missing`); aritmética conferida contra a skill `budget-envelope` | A fazer |
 | T-603 | Contratos: estados do E1, `AdAccount`, `AdEntity`, `MetricsDay`, `AdTestPlan`, propostas `ads.create_test`, `ads.activate`, `ads.pause`, `ads.budget_change`, eventos | T-601 | Nova versão e teste de contrato | A fazer |
 | T-604 | Banco: `ad_accounts`, `ad_entities`, `metrics_daily`, `ad_shadow_proposals` (reversível; papéis; só-acréscimo no que importa) | T-603 | Sobe e desce; nada se apaga | A fazer |

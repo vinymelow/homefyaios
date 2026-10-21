@@ -1,7 +1,7 @@
-# ADR-048 — M6: anúncios em modo sombra (Meta, E2, E1 e X2 só criando rascunho pausado)
+# ADR-047 — M6: anúncios em modo sombra (Meta, E2, E1 e X2 só criando rascunho pausado)
 
 - **Status:** Proposta
-- **Origem:** Blueprint §9 (motor de regras de mídia), Especificação §10.3 e §14.2, `docs/ROADMAP.md` (M6), estudo D-18 (`docs/estudos/D-18-regras-de-corte-e-escala.md` §9: o dono NÃO fixou nenhum número de corte ou de escala; os números só saem dos 14 dias de modo sombra), D-13 (moeda e fuso da conta de anúncios confirmados quando a conta real ligar), D-22 (TikTok e Google só depois de a Meta provar o ciclo). O número 047 segue reservado à ADR de armazenamento das páginas por ângulo (D-21/D-23).
+- **Origem:** Blueprint §9 (motor de regras de mídia), Especificação §10.3 e §14.2, `docs/ROADMAP.md` (M6), estudo D-18 (`docs/estudos/D-18-regras-de-corte-e-escala.md` §9: o dono NÃO fixou nenhum número de corte ou de escala; os números só saem dos 14 dias de modo sombra), D-13 (moeda e fuso da conta de anúncios confirmados quando a conta real ligar), D-22 (TikTok e Google só depois de a Meta provar o ciclo). A ADR de armazenamento das páginas por ângulo (D-21/D-23), antes chamada 047, passa a ser a **048**.
 - **Data:** 2026-10-21
 
 ## Contexto

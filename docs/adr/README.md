@@ -52,3 +52,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [044](ADR-044-m5a-descoberta-a1-em-dois-modos-porta-dos-concorrentes.md) | M5a: descoberta de produtos (A1 em dois modos, WinningHunter falso, porta dos concorrentes) | Proposta |
 | [045](ADR-045-credenciais-pelo-painel-cofre-cifrado-so-de-escrita.md) | Credenciais pelo Painel: formulário só de escrita e cofre cifrado (M7) | Aceita |
 | [046](ADR-046-m5b-ativos-da-pagina-e-biblioteca-de-ativos.md) | M5b: ativos da página (imagens, infográficos, GIFs) e a biblioteca de ativos | Proposta |
+| [047](ADR-047-m6-anuncios-em-modo-sombra-meta-e1-e2-x2.md) | M6: anúncios em modo sombra (Meta, E2, E1 e X2 só criando rascunho pausado) | Proposta |
