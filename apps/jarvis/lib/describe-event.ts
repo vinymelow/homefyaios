@@ -72,6 +72,23 @@ const spoken = (seconds: number): string =>
   seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 
 const level = (n: number): string => LEVEL_LABEL[n as keyof typeof LEVEL_LABEL] ?? String(n);
+const SHADOW_ACTION_TEXT: Record<
+  'pause' | 'scale_up' | 'scale_hold' | 'request_creative' | 'promote' | 'check_tracking',
+  string
+> = {
+  pause: 'pausaria um conjunto',
+  scale_up: 'aumentaria a verba de um conjunto',
+  scale_hold: 'seguraria a verba de um conjunto',
+  request_creative: 'pediria criativo novo',
+  promote: 'marcaria um conjunto como candidato a escalar',
+  check_tracking: 'pediria para conferir o rastreio',
+};
+const SHADOW_ANSWER_TEXT: Record<'agree' | 'disagree' | 'defer', string> = {
+  agree: 'concordo',
+  disagree: 'não concordo',
+  defer: 'adiado',
+};
+
 const neutral = (text: string): EventDescription => ({ text, tone: 'neutral' });
 const warn = (text: string): EventDescription => ({ text, tone: 'warn' });
 const alert = (text: string): EventDescription => ({ text, tone: 'alert' });
@@ -207,6 +224,20 @@ const DESCRIBERS: Describers = {
   'ad.created_paused': (p) => neutral(`Anúncio criado pausado (${p.platform}, ${p.level})`),
   'ad.activated': (p) => warn(`Anúncio ativado (${p.platform}, ${p.level})`),
   'ad.paused': (p) => neutral(`Anúncio pausado (${p.platform}, ${p.level})`),
+  'ads.plan.proposed': (p) =>
+    neutral(
+      `Plano de teste de anúncios proposto (${p.verdict === 'firm' ? 'firme' : p.verdict === 'provisional' ? 'provisório' : 'falta dado'}): ${p.adSets} conjuntos, ${formatCents(p.dailyBudgetCents)} por dia`,
+    ),
+  'ads.shadow.proposed': (p) =>
+    warn(`Em sombra, o Alfred ${SHADOW_ACTION_TEXT[p.action]} (regra ${p.rule}); nada foi feito`),
+  'ads.shadow.answered': (p) =>
+    neutral(`Sua resposta ao que o Alfred faria: ${SHADOW_ANSWER_TEXT[p.answer]}`),
+  'ads.account.synced': (p) =>
+    p.ingestible
+      ? neutral(`Conta de anúncios ${p.accountExternalId} lida (${p.currency})`)
+      : warn(
+          `Conta de anúncios ${p.accountExternalId} em ${p.currency}: falta registrar a taxa para ler`,
+        ),
   'metrics.ingested': (p) => neutral(`Métricas de ${p.platform} em ${p.date}: ${p.rows} linhas`),
   'rule.fired': (p) => warn(`Regra ${p.rule} disparou em ${p.entity}`),
   'killswitch.changed': (p) => {

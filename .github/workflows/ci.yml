@@ -107,6 +107,10 @@ jobs:
           if [ -f e2e/.run/compose.log ]; then
             echo "--- avisos e erros (últimos 150) ---"
             grep -E 'alfred-(api|scheduler|agents|executor)' e2e/.run/compose.log | grep -E '"level":(40|50)|"level":"(warn|error)"|Error|ERRO' | tail -n 150 || true
+            echo "--- orquestrador e fila (últimos 80) ---"
+            grep -E 'alfred-(scheduler|agents)' e2e/.run/compose.log | grep -Ei 'orchestrator|orquestr|workflow|run\.|dispatch|despach' | tail -n 80 || true
+            echo "--- reinícios e mortes de contêiner ---"
+            grep -Ei 'exited|restart|SIGTERM|unhealthy|OOM' e2e/.run/compose.log | tail -n 30 || true
           else
             echo "sem e2e/.run/compose.log"
           fi

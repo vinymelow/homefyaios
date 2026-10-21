@@ -11,6 +11,7 @@ import {
   Loader2,
   Undo2,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ApiError } from '@/lib/api';
@@ -34,12 +35,18 @@ import { selectIsStale, useJarvisStore } from '@/lib/store';
 import { RiskBadge } from '../ui/badges';
 import { Button } from '../ui/button';
 import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
-import { AssetSummary } from './AssetSummary';
 import { CompetitorSummary } from './CompetitorSummary';
 import { Countdown } from './Countdown';
 import { PolicyPanel } from './PolicyPanel';
 import { useApprovalCard, useDecideApproval, useProposalDetail } from './queries';
 import { RoundSummary } from './RoundSummary';
+
+// O cartão dos ativos (M5b) traz a grade de imagens e só aparece quando há ativos a decidir: baixá-lo à parte mantém a primeira carga do
+// detalhe do produto e das Decisões dentro dos 250 KB (INV-023), em qualquer build.
+const AssetSummary = dynamic(() => import('./AssetSummary').then((m) => m.AssetSummary), {
+  ssr: false,
+  loading: () => <Skeleton className="h-40 w-full" />,
+});
 
 /** A tela de uma decisão (§13.3): o cartão inteiro e a resposta, com A, R e D no teclado. */
 export function DecisionCardView({ code }: { code: number }) {

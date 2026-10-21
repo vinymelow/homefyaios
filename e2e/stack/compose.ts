@@ -122,9 +122,16 @@ export function composeUp(): {
 
 export function composeDown(): void {
   try {
+    // O log de um e2e inteiro passa de 1 MB (o limite padrão do `execFileSync` derrubava a gravação e o rastro sumia sem aviso): sem teto.
     writeFileSync(
       join(RUN_DIR, 'compose.log'),
-      composeSync(['logs', '--no-color', '--timestamps']),
+      execFileSync('docker', args(['logs', '--no-color', '--timestamps']), {
+        env: composeEnv(),
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        timeout: 120_000,
+        maxBuffer: 1024 * 1024 * 1024,
+      }),
     );
   } catch {
     /* sem logs: o teste já falhou por outro motivo */
