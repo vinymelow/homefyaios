@@ -78,6 +78,169 @@ export const LIMIT_DEFINITIONS = {
     max: 1_000_000,
     integer: true,
   },
+  /**
+   * M6 (ADR-047; D-18): os tetos e os limiares dos anúncios em modo sombra. NENHUM tem valor inicial: o dono não fixou número de corte nem de
+   * escala (D-18), e os números saem dos 14 dias de sombra. Regra cujo parâmetro falta fica inativa e o relatório diz qual (INV-011); teto
+   * indefinido nega a ação que gasta (`when_undefined: deny`).
+   */
+  'ads.daily_spend_cap_cents': {
+    label: 'Teto diário de anúncios da conta',
+    unit: 'centavos de dólar por dia',
+    min: 0,
+    max: 10_000_000,
+    integer: true,
+  },
+  'ads.max_test_budget_per_concept_cents': {
+    label: 'Teto de teste por conceito',
+    unit: 'centavos de dólar por conceito',
+    min: 0,
+    max: 1_000_000,
+    integer: true,
+  },
+  'ads.min_daily_budget_per_adset_cents': {
+    label: 'Piso diário por conjunto',
+    unit: 'centavos de dólar por dia',
+    min: 0,
+    max: 100_000,
+    integer: true,
+  },
+  'ads.test_window_days': {
+    label: 'Janela de teste',
+    unit: 'dias',
+    min: 1,
+    max: 30,
+    integer: true,
+  },
+  'ads.test_budget_breakeven_multiple': {
+    label: 'Verba de teste em múltiplos do CPA de equilíbrio',
+    unit: 'vezes o CPA de equilíbrio',
+    min: 1,
+    max: 20,
+    integer: true,
+  },
+  'ads.target_cpa_ratio_bps': {
+    label: 'CPA alvo sobre o de equilíbrio',
+    unit: 'pontos-base (7000 = 70%)',
+    min: 1000,
+    max: 10_000,
+    integer: true,
+  },
+  'ads.economics.payment_fee_bps': {
+    label: 'Taxa do meio de pagamento',
+    unit: 'pontos-base do preço (290 = 2,9%)',
+    min: 0,
+    max: 2000,
+    integer: true,
+  },
+  'ads.economics.payment_fee_fixed_cents': {
+    label: 'Taxa fixa por pedido',
+    unit: 'centavos de dólar por pedido',
+    min: 0,
+    max: 500,
+    integer: true,
+  },
+  'ads.economics.returns_allowance_bps': {
+    label: 'Reembolsos esperados',
+    unit: 'pontos-base do preço',
+    min: 0,
+    max: 5000,
+    integer: true,
+  },
+  'ads.economics.taxes_bps': {
+    label: 'Impostos sobre a venda',
+    unit: 'pontos-base do preço',
+    min: 0,
+    max: 5000,
+    integer: true,
+  },
+  'ads.rule.kill_no_purchase_bps': {
+    label: 'Matar: gasto sem compra',
+    unit: 'pontos-base do CPA de equilíbrio (20000 = 2×)',
+    min: 5000,
+    max: 100_000,
+    integer: true,
+  },
+  'ads.rule.kill_cpa_over_bps': {
+    label: 'Matar: CPA acima do equilíbrio',
+    unit: 'pontos-base do CPA de equilíbrio (15000 = 1,5×)',
+    min: 10_000,
+    max: 50_000,
+    integer: true,
+  },
+  'ads.rule.kill_cpa_min_spend_bps': {
+    label: 'Matar por CPA: gasto mínimo antes de julgar',
+    unit: 'pontos-base do CPA de equilíbrio (30000 = 3×)',
+    min: 10_000,
+    max: 100_000,
+    integer: true,
+  },
+  'ads.rule.scale_candidate_cpa_bps': {
+    label: 'Candidato a escalar: CPA no máximo',
+    unit: 'pontos-base do CPA de equilíbrio (8000 = 0,8×)',
+    min: 1000,
+    max: 10_000,
+    integer: true,
+  },
+  'ads.rule.scale_candidate_min_purchases': {
+    label: 'Candidato a escalar: compras mínimas',
+    unit: 'compras',
+    min: 1,
+    max: 100,
+    integer: true,
+  },
+  'ads.rule.scale_candidate_min_days': {
+    label: 'Candidato a escalar: dias mínimos',
+    unit: 'dias',
+    min: 1,
+    max: 30,
+    integer: true,
+  },
+  'ads.rule.scale_step_bps': {
+    label: 'Passo de escala',
+    unit: 'pontos-base do orçamento (2000 = +20%)',
+    min: 100,
+    max: 5000,
+    integer: true,
+  },
+  'ads.rule.scale_min_hours_between_steps': {
+    label: 'Espera entre passos de escala',
+    unit: 'horas',
+    min: 1,
+    max: 336,
+    integer: true,
+  },
+  'ads.rule.fatigue_ctr_drop_bps': {
+    label: 'Fadiga: queda do CTR desde o pico',
+    unit: 'pontos-base (3000 = 30%)',
+    min: 500,
+    max: 9000,
+    integer: true,
+  },
+  'ads.rule.fatigue_min_impressions': {
+    label: 'Fadiga: impressões mínimas para julgar',
+    unit: 'impressões',
+    min: 100,
+    max: 10_000_000,
+    integer: true,
+  },
+  'ads.rule.tracking_divergence_max_bps': {
+    label: 'Divergência máxima Shopify × Meta',
+    unit: 'pontos-base das compras (2500 = 25%)',
+    min: 100,
+    max: 10_000,
+    integer: true,
+  },
+  /**
+   * A taxa do euro (ADR-047 ponto 5): o dono orça em euros (D-18) e o Alfred guarda centavos de dólar. Conta fora do dólar só é ingerida
+   * depois de ele registrar a taxa, uma vez, com a passkey. Dólares por euro, em milésimos (1,085 = 1085).
+   */
+  'ads.fx.eur_usd_milli': {
+    label: 'Taxa do euro',
+    unit: 'milésimos de dólar por euro (1085 = US$ 1,085)',
+    min: 100,
+    max: 10_000,
+    integer: true,
+  },
 } as const satisfies Record<string, LimitDefinition>;
 
 export type LimitKey = keyof typeof LIMIT_DEFINITIONS;

@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:contract": "vitest run --config vitest.contract.config.ts"
+    "test:contract": "vitest run --config vitest.contract.config.ts",
+    "meta:lock": "tsx src/connectors/meta/gen-lock.ts"
   },
   "dependencies": {
     "@fastify/cookie": "11.1.3",

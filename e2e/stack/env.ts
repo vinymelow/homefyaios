@@ -38,6 +38,15 @@ export const FAKE_R2_URL = `http://127.0.0.1:${FAKE_R2_PORT}`;
  */
 export const FAKE_WINNINGHUNTER_PORT = Number(process.env.E2E_FAKE_WINNINGHUNTER_PORT ?? 4160);
 export const FAKE_WINNINGHUNTER_URL = `http://127.0.0.1:${FAKE_WINNINGHUNTER_PORT}`;
+/**
+ * A Meta FALSA (ADR-047 ponto 3), que fala o MCP: o `alfred-scheduler` ingere por ela (token de leitura) e o `alfred-executor` cria rascunhos
+ * PAUSADOS (token de escrita). O teste semeia entidades e métricas (`POST /__fake/entities`, `/__fake/metrics`) e confere o que a plataforma
+ * viu (`GET /__fake/state`).
+ */
+export const FAKE_META_PORT = Number(process.env.E2E_FAKE_META_PORT ?? 4170);
+export const FAKE_META_URL = `http://127.0.0.1:${FAKE_META_PORT}`;
+/** A conta de fábrica da Meta falsa (em dólar), a única que a pilha de teste liga. */
+export const FAKE_META_ACCOUNT = 'act_1000000000001';
 /** O navegador usa `localhost` (e não 127.0.0.1): é o que a passkey (RP ID `localhost`) e o cookie `Secure` aceitam. */
 export const JARVIS_ORIGIN = `http://localhost:${JARVIS_PORT}`;
 export const ALFRED_URL = `http://127.0.0.1:${ALFRED_PORT}`;

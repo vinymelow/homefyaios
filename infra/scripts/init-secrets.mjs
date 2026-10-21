@@ -58,6 +58,13 @@ const FAKE_R2_URL = 'http://fake-r2:4050';
 /** O WinningHunter falso de rede (ADR-044 §4): o `alfred-agents` (o único com a credencial de leitura, G-158) busca produtos e anúncios por ele. */
 const FAKE_WINNINGHUNTER_URL = 'http://fake-winninghunter:4060';
 /**
+ * A Meta falsa de rede (ADR-047 ponto 3): fala o MCP de verdade. O `alfred-scheduler` ingere por ela (token de LEITURA, constante do código da
+ * falsa) e o `alfred-executor` cria rascunhos pausados (token de ESCRITA, também constante). Nenhum token de verdade nasce aqui (INV-008).
+ */
+const FAKE_META_URL = 'http://fake-meta:4070';
+/** A conta de anúncios da Meta falsa (a conta de fábrica dela, em dólar). */
+const FAKE_META_ACCOUNT = 'act_1000000000001';
+/**
  * O client secret com que o api confere a assinatura dos webhooks da Shopify. A loja falsa assina com ESTE mesmo valor o
  * webhook que entrega depois de uma escrita, como a Shopify faz: por isso ele entra no api.env e no fake-shopify.env.
  */
@@ -104,6 +111,9 @@ const files = {
     `SHOPIFY_FAKE_URL=${FAKE_SHOPIFY_URL}`,
     // Os ativos da página (M5b): o provedor de imagem FALSO, de processo; o motor só planeja imagem com ele e com os tetos do dono.
     'IMAGE_PROVIDER=fake',
+    // Os anúncios (M6): a ingestão lê a Meta FALSA com o token de leitura dela. Nenhum token de verdade aqui.
+    `META_MCP_FAKE_URL=${FAKE_META_URL}`,
+    `META_AD_ACCOUNT_ID=${FAKE_META_ACCOUNT}`,
   ],
   // O alfred-agents (M2) conecta como agents_rw. Local e nos testes roda em modo falso: não há chave da Anthropic aqui.
   // A descoberta (M5a) busca no WinningHunter FALSO, só de leitura: nenhuma chave de verdade nasce aqui.
@@ -125,6 +135,9 @@ const files = {
     `R2_ENDPOINT=${FAKE_R2_URL}`,
     // A imagem da página (M5b): o provedor FALSO de processo, no mesmo `fake-r2` do vídeo.
     'IMAGE_PROVIDER=fake',
+    // Os anúncios (M6): o X2 cria rascunhos PAUSADOS na Meta FALSA. Nenhuma variável de escrita de verdade nasce aqui (INV-001).
+    `META_MCP_FAKE_URL=${FAKE_META_URL}`,
+    `META_AD_ACCOUNT_ID=${FAKE_META_ACCOUNT}`,
   ],
   // A loja falsa (infra/compose.fake.yml): escuta na rede do Compose e entrega os webhooks ao alfred-api, assinados.
   'fake-shopify.env': [
@@ -184,6 +197,15 @@ const files = {
     'LOG_LEVEL=info',
     'HOST=0.0.0.0',
     'PORT=4060',
+  ],
+  // A Meta falsa (infra/compose.fake.yml): escuta na rede do Compose; não fala com o banco nem guarda token de verdade.
+  'fake-meta.env': [
+    'NODE_ENV=production',
+    'ALFRED_ENV=local',
+    'CONNECTORS_MODE=fake',
+    'LOG_LEVEL=info',
+    'HOST=0.0.0.0',
+    'PORT=4070',
   ],
   'jarvis.env': ['ALFRED_INTERNAL_URL=http://alfred-api:3001'],
 };

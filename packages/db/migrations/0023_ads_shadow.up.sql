@@ -125,8 +125,8 @@ CREATE TABLE metrics_daily (
 );
 CREATE INDEX metrics_daily_day_idx ON metrics_daily (day_start, entity_id);
 
--- A revisão é a seguinte à última daquela entidade naquele dia, e uma linha que repete os números da última não entra: a mesma
--- coleta duas vezes não duplica (T-606).
+-- A revisão é a seguinte à última daquela entidade naquele dia, e uma linha que repete os números E o estado `day_closed` da última não entra:
+-- a mesma coleta duas vezes não duplica (T-606), e o dia que fecha sem mudar de número ainda ganha a revisão que o marca como fechado.
 CREATE FUNCTION metrics_daily_insert_guard() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -142,10 +142,10 @@ BEGIN
   IF NEW.revision <> last.revision + 1 THEN
     RAISE EXCEPTION 'METRICS_BAD_REVISION: esperava a revisão %', last.revision + 1 USING ERRCODE = 'integrity_constraint_violation';
   END IF;
-  IF (NEW.spend_cents, NEW.impressions, NEW.clicks, NEW.add_to_carts, NEW.checkouts, NEW.purchases, NEW.revenue_cents, NEW.frequency_milli)
+  IF (NEW.spend_cents, NEW.impressions, NEW.clicks, NEW.add_to_carts, NEW.checkouts, NEW.purchases, NEW.revenue_cents, NEW.frequency_milli, NEW.day_closed)
      IS NOT DISTINCT FROM
-     (last.spend_cents, last.impressions, last.clicks, last.add_to_carts, last.checkouts, last.purchases, last.revenue_cents, last.frequency_milli) THEN
-    RAISE EXCEPTION 'METRICS_UNCHANGED: a revisão repete os números da anterior' USING ERRCODE = 'integrity_constraint_violation';
+     (last.spend_cents, last.impressions, last.clicks, last.add_to_carts, last.checkouts, last.purchases, last.revenue_cents, last.frequency_milli, last.day_closed) THEN
+    RAISE EXCEPTION 'METRICS_UNCHANGED: a revisão repete os números e o estado da anterior' USING ERRCODE = 'integrity_constraint_violation';
   END IF;
   RETURN NEW;
 END

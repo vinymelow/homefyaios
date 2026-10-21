@@ -124,6 +124,11 @@ export default tseslint.config(
           message:
             'INV-001: o escritor da mídia (credencial de escrita do R2) só existe no processo alfred-executor (executors/** e main.executor.ts).',
         },
+        {
+          group: ['**/connectors/meta/writer*'],
+          message:
+            'INV-001: o escritor da Meta (token de escrita dos anúncios) só existe no processo alfred-executor (executors/** e main.executor.ts).',
+        },
       ],
     ),
   },
@@ -165,6 +170,11 @@ export default tseslint.config(
           group: ['**/connectors/storage/writer*'],
           message:
             'INV-001: o escritor da mídia (credencial de escrita do R2) só existe no processo alfred-executor (executors/** e main.executor.ts).',
+        },
+        {
+          group: ['**/connectors/meta/writer*'],
+          message:
+            'INV-001: o escritor da Meta (token de escrita dos anúncios) só existe no processo alfred-executor (executors/** e main.executor.ts).',
         },
       ],
     ),

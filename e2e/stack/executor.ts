@@ -9,6 +9,8 @@ import { startExecutorContainer, stopExecutorContainer } from './compose';
 import {
   COMPOSE,
   FAKE_EVOLUTION_URL,
+  FAKE_META_ACCOUNT,
+  FAKE_META_URL,
   FAKE_R2_URL,
   FAKE_SHOPIFY_URL,
   FAKE_VIDEO_URL,
@@ -55,6 +57,9 @@ export async function startExecutor(): Promise<void> {
       X5_SWEEP_SECONDS: '5',
       // A imagem FALSA (M5b; ADR-046): o provedor de processo, sem rede nem chave; o arquivo vai para o mesmo `fake-r2`.
       IMAGE_PROVIDER: 'fake',
+      // Os anúncios (M6; ADR-047): o X2 cria rascunhos PAUSADOS na Meta FALSA, com o token de escrita dela.
+      META_MCP_FAKE_URL: FAKE_META_URL,
+      META_AD_ACCOUNT_ID: FAKE_META_ACCOUNT,
       RESOURCES_DIR: RESOURCES_DIR(),
     },
     REPO,

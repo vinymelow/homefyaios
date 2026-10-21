@@ -42,6 +42,8 @@ invariants:
       - { kind: test, path: apps/alfred/test/boot-fake-r2.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M5, status: present }
       - { kind: test, path: apps/alfred/test/connectors/winninghunter.config.test.ts, milestone: M5, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/meta.connector.test.ts, milestone: M6, status: present }
+      - { kind: test, path: apps/alfred/test/connectors/meta.config.test.ts, milestone: M6, status: present }
 
   - id: INV-002
     title: Executores só aceitam proposta liberada pela política ou aprovada por humano
@@ -168,7 +170,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/connectors/shopify.contract.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/connectors/shopify-webhooks.contract.test.ts, milestone: M1, status: present }
       - { kind: test, path: apps/alfred/test/connectors/shopify.reader.test.ts, milestone: M1, status: present }
-      - { kind: test, path: apps/alfred/test/connectors/meta-tools-lock.test.ts, milestone: M6, status: planned }
+      - { kind: test, path: apps/alfred/test/connectors/meta.contract.test.ts, milestone: M6, status: present }
       - { kind: test, path: apps/alfred/test/connectors/shopify.writer.contract.test.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/connectors/evolution.contract.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/connectors/evolution-webhook.contract.test.ts, milestone: M4, status: present }

@@ -60,3 +60,5 @@ services:
     ports: ['127.0.0.1:${E2E_FAKE_R2_PORT:-4150}:4050']
   fake-winninghunter:
     ports: ['127.0.0.1:${E2E_FAKE_WINNINGHUNTER_PORT:-4160}:4060']
+  fake-meta:
+    ports: ['127.0.0.1:${E2E_FAKE_META_PORT:-4170}:4070']

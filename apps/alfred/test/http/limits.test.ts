@@ -137,12 +137,7 @@ describe('o que a rota aceita', () => {
 
 describe('o que a rota recusa (400, nada gravado)', () => {
   it('chave fora da lista fechada', async () => {
-    const res = await apiPut(
-      t,
-      '/api/limits/ads.daily_spend_cap_cents',
-      { value: 100 },
-      { cookie },
-    );
+    const res = await apiPut(t, '/api/limits/ads.unknown_cap_cents', { value: 100 }, { cookie });
     expect(res.statusCode).toBe(400);
     expect(res.json()).toMatchObject({ code: 'limit.unknown_key' });
   });
@@ -213,6 +208,8 @@ describe('GET /api/limits: os tetos como a tela dos tetos os mostra (M5, ADR-041
       'ai.site.image_max_cents',
       'ai.site.daily_cap_cents',
       'ai.site.per_product_cap_cents',
+      // M6 (ADR-047): tetos, economia e limiares dos anúncios, todos sem valor inicial (D-18)
+      ...LIMIT_KEYS.filter((key) => key.startsWith('ads.')),
     ]);
     expect(items.find((item) => item.key === 'ai.video_max_cents')).toMatchObject({
       label: 'Teto por vídeo',

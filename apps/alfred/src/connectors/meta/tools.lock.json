@@ -1,0 +1,39 @@
+{
+  "verified": false,
+  "source": "docs",
+  "protocolVersion": "2025-06-18",
+  "tools": {
+    "create_ad": {
+      "access": "write",
+      "schemaSha256": "8a1a0bdcef8e72d91cb079ad0db3ec6d565db942a9fe6efe6e197632d48e1e90"
+    },
+    "create_ad_set": {
+      "access": "write",
+      "schemaSha256": "14100cf98f64303cc10c92d39968a00592e7575746c1a38a517e1b9882ad6334"
+    },
+    "create_campaign": {
+      "access": "write",
+      "schemaSha256": "bba7f5281e5a0328d6b483fec07528857cfc48776698e8a128b97970aafae6be"
+    },
+    "get_insights": {
+      "access": "read",
+      "schemaSha256": "125e3c6950245ee9f842dea958ae2c27c05b3be6fe2dc776f8f47b0a51024d0b"
+    },
+    "list_ad_accounts": {
+      "access": "read",
+      "schemaSha256": "99334726611ccf58a148b0814696bfa6fe08c1b2d027e946beccf5a74331c9aa"
+    },
+    "list_ad_entities": {
+      "access": "read",
+      "schemaSha256": "3301f5a69f43c9410d39b62a275a64c2f4562f1a6f609b5e0021efeab5ea52fa"
+    },
+    "update_daily_budget": {
+      "access": "write",
+      "schemaSha256": "9a5c3d393248c2d967aa243b2befb6b224c30c1b39f495f8a8d6e019aa92061e"
+    },
+    "update_status": {
+      "access": "write",
+      "schemaSha256": "eff37fd46f2b0bccb5e2579aace740eaa5ab0412416675e6377c1792a7a7b4f5"
+    }
+  }
+}

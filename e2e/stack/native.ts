@@ -28,6 +28,9 @@ import {
   FAKE_EVOLUTION_URL,
   FAKE_R2_PORT,
   FAKE_R2_URL,
+  FAKE_META_ACCOUNT,
+  FAKE_META_PORT,
+  FAKE_META_URL,
   FAKE_WINNINGHUNTER_PORT,
   FAKE_WINNINGHUNTER_URL,
   FAKE_SHOPIFY_PORT,
@@ -179,7 +182,29 @@ export async function setupNative(): Promise<() => Promise<void>> {
       PORT: String(FAKE_WINNINGHUNTER_PORT),
     },
   );
-  const fakes = [fakeShopify, fakeEvolution, fakeUltravox, fakeVideo, fakeR2, fakeWinningHunter];
+  // A Meta falsa (ADR-047 ponto 3): o scheduler ingere por ela e o executor cria rascunhos pausados; o teste semeia e confere.
+  const fakeMeta = start(
+    'fake-meta',
+    NODE,
+    ['--import', 'tsx', 'apps/alfred/src/main.fake-meta.ts'],
+    {
+      NODE_ENV: 'development',
+      ALFRED_ENV: 'local',
+      LOG_LEVEL: 'info',
+      CONNECTORS_MODE: 'fake',
+      HOST: '127.0.0.1',
+      PORT: String(FAKE_META_PORT),
+    },
+  );
+  const fakes = [
+    fakeShopify,
+    fakeEvolution,
+    fakeUltravox,
+    fakeVideo,
+    fakeR2,
+    fakeWinningHunter,
+    fakeMeta,
+  ];
   try {
     await waitForUrl('fake-shopify', `${FAKE_SHOPIFY_URL}/healthz`, fakeShopify);
     await waitForUrl('fake-evolution', `${FAKE_EVOLUTION_URL}/healthz`, fakeEvolution);
@@ -187,6 +212,7 @@ export async function setupNative(): Promise<() => Promise<void>> {
     await waitForUrl('fake-video', `${FAKE_VIDEO_URL}/healthz`, fakeVideo);
     await waitForUrl('fake-r2', `${FAKE_R2_URL}/healthz`, fakeR2);
     await waitForUrl('fake-winninghunter', `${FAKE_WINNINGHUNTER_URL}/healthz`, fakeWinningHunter);
+    await waitForUrl('fake-meta', `${FAKE_META_URL}/healthz`, fakeMeta);
   } catch (error) {
     await Promise.all(fakes.map((p) => stop(p)));
     throw error;
@@ -212,6 +238,9 @@ export async function setupNative(): Promise<() => Promise<void>> {
       SHOPIFY_FAKE_URL: FAKE_SHOPIFY_URL,
       // Os ativos da página (M5b): o motor só planeja imagem se há provedor (o falso, de processo); sem os tetos do dono ele termina na hora.
       IMAGE_PROVIDER: 'fake',
+      // Os anúncios (M6): a ingestão lê a Meta FALSA com o token de leitura dela.
+      META_MCP_FAKE_URL: FAKE_META_URL,
+      META_AD_ACCOUNT_ID: FAKE_META_ACCOUNT,
       RESOURCES_DIR: RESOURCES_DIR(),
     },
   );

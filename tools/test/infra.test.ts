@@ -289,7 +289,7 @@ describe('INV-013 · a Shopify falsa de rede só em desenvolvimento e testes (AD
 
   it('quem usa a loja só sobe depois que ela responde (o scheduler lê, o executor lê e escreve)', () => {
     const { services } = compose('compose.fake.yml');
-    expect(services['alfred-scheduler']?.depends_on).toEqual({
+    expect(services['alfred-scheduler']?.depends_on).toMatchObject({
       'fake-shopify': { condition: 'service_healthy' },
     });
     expect(services['alfred-executor']?.depends_on).toMatchObject({
@@ -351,6 +351,13 @@ describe('INV-013 · as plataformas falsas de rede (Evolution, Ultravox, provedo
       port: 4060,
       e2e: 4160,
     },
+    {
+      name: 'fake-meta',
+      entry: 'main.fake-meta',
+      env: 'fake-meta.env',
+      port: 4070,
+      e2e: 4170,
+    },
   ] as const;
 
   it.each(FAKES)(
@@ -391,6 +398,12 @@ describe('INV-013 · as plataformas falsas de rede (Evolution, Ultravox, provedo
       'fake-evolution': { condition: 'service_healthy' },
       'fake-video': { condition: 'service_healthy' },
       'fake-r2': { condition: 'service_healthy' },
+      'fake-meta': { condition: 'service_healthy' },
+    });
+    // A ingestão (M6) lê a Meta falsa: o scheduler só sobe depois dela, como depois da loja.
+    expect(services['alfred-scheduler']?.depends_on).toEqual({
+      'fake-shopify': { condition: 'service_healthy' },
+      'fake-meta': { condition: 'service_healthy' },
     });
     expect(services['alfred-api']?.depends_on).toEqual({
       'fake-ultravox': { condition: 'service_healthy' },
@@ -547,7 +560,14 @@ describe('P3 · a licença da Kling só é confirmada numa CÓPIA dos recursos, 
         expect.stringMatching(/^\$\{E2E_RESOURCES_DIR:\?[^}]+\}:\/resources:ro$/),
       ]);
     }
-    for (const name of ['jarvis', 'postgres', 'fake-video', 'fake-r2', 'fake-winninghunter']) {
+    for (const name of [
+      'jarvis',
+      'postgres',
+      'fake-video',
+      'fake-r2',
+      'fake-winninghunter',
+      'fake-meta',
+    ]) {
       expect(e2e[name]?.volumes, name).toBeUndefined();
     }
   });
@@ -678,6 +698,7 @@ describe('infra/scripts/init-secrets.mjs', () => {
       'api.env',
       'executor.env',
       'fake-evolution.env',
+      'fake-meta.env',
       'fake-r2.env',
       'fake-shopify.env',
       'fake-ultravox.env',
@@ -938,6 +959,7 @@ describe.skipIf(!hasDocker())('docker compose config', () => {
       'fake-video',
       'fake-r2',
       'fake-winninghunter',
+      'fake-meta',
     ]) {
       expect(prod, fake).not.toContain(fake);
     }
@@ -951,6 +973,7 @@ describe.skipIf(!hasDocker())('docker compose config', () => {
         'fake-video',
         'fake-r2',
         'fake-winninghunter',
+        'fake-meta',
       ]),
     );
   });

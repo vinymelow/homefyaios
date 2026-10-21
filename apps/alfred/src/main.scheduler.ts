@@ -14,9 +14,13 @@
 import { loadDiscoveryConfig, WEEKDAYS } from './discovery/config';
 import { DISCOVERY_QUEUES } from './discovery/queues';
 import { createPool } from '@homefy/db';
+import { loadAdsConfig } from './ads/config';
+import { AdsIngest } from './ads/ingest';
+import { adsSchedules, registerAdsWorkers } from './ads/workers';
 import { briefingSchedules } from './channels/briefing';
 import { loadChannelLimits } from './channels/limits';
 import { ConfigError, loadSchedulerConfig } from './config';
+import { createMetaReaderFor } from './connectors/meta';
 import { createShopifyReaderFor } from './connectors/shopify';
 import { loadCreativesConfig } from './creatives/config';
 import { createCreativeEngines } from './creatives/engines';
@@ -95,6 +99,24 @@ async function main(): Promise<void> {
     secrets,
   });
   await registerCatalogWorkers({ jobs: queue, db: pool, sync: catalog, logger });
+  // --- Anúncios em modo sombra (M6, ADR-047): a ingestão lê a Meta com o token SÓ de leitura (INV-001). Sem conta conectada (P1) não há leitor
+  // e nada é agendado: o resto do sistema segue (INV-011). A cada 3 horas, no relógio de parede do fuso da loja.
+  const adsConfig = loadAdsConfig(); // arquivo inválido impede o boot, com a lista dos problemas
+  const metaReader = createMetaReaderFor(config.meta);
+  if (metaReader !== null) {
+    await registerAdsWorkers({
+      jobs: queue,
+      db: pool,
+      ingest: new AdsIngest({
+        pool,
+        reader: metaReader,
+        accountIds: config.meta.mode === 'off' ? [] : config.meta.accountIds,
+        config: adsConfig.ingest,
+        logger,
+      }),
+      logger,
+    });
+  }
   const discovery = loadDiscoveryConfig();
   const daily = new DailyScheduler({
     pool,
@@ -111,6 +133,7 @@ async function main(): Promise<void> {
       // Os briefings do dono (M4): uma ocorrência por janela de `knowledge/ops/channels.yaml`, no relógio de parede do fuso dele.
       // Arquivo inválido, ou com fuso diferente do TZ_OPERATOR, impede o boot (como no alfred-api).
       ...briefingSchedules(loadChannelLimits(config.timeZones.operator)),
+      ...(metaReader === null ? [] : adsSchedules(adsConfig, config.timeZones.store)),
       // Descoberta (M5a, G-158): o scheduler só ENFILEIRA o lote semanal; quem busca é o alfred-agents (a credencial do WinningHunter
       // só existe lá). Dia e hora vêm de arquivo; sem o bloco `research` o boot recusa (sem o teto, nada roda, INV-011).
       {
@@ -191,6 +214,12 @@ async function main(): Promise<void> {
       nodeEnv: config.nodeEnv,
       timeZones: config.timeZones,
       conectores: config.connectorsMode,
+      meta:
+        config.meta.mode === 'off'
+          ? 'não conectada'
+          : config.meta.mode === 'fake'
+            ? 'falsa'
+            : 'conectada (leitura)',
       loja:
         config.shopify.mode === 'real'
           ? config.shopify.shopDomain

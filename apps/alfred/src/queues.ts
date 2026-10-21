@@ -3,6 +3,7 @@
  * ao subir, que elas existem. Fila nova = uma linha aqui; sem isso o worker não sobe (`assertQueues`).
  */
 import type { QueueSpec } from '@homefy/db';
+import { ADS_QUEUE_SPECS } from './ads/queues';
 import { CHANNEL_QUEUE_SPECS } from './channels/queues';
 import { CREATIVE_QUEUE_SPECS } from './creatives/queues';
 import { DISCOVERY_QUEUE_SPECS } from './discovery/queues';
@@ -13,6 +14,7 @@ import { ORCHESTRATOR_QUEUE_SPECS } from './orchestrator/queues';
 
 /** Filas com política própria de tentativas (as de cada módulo). */
 const SPECS: readonly QueueSpec[] = [
+  ...ADS_QUEUE_SPECS,
   ...CATALOG_QUEUE_SPECS,
   ...ORCHESTRATOR_QUEUE_SPECS,
   ...EXECUTOR_QUEUE_SPECS,

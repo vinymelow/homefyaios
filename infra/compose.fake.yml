@@ -9,6 +9,8 @@
 #    ferramentas de voz do `alfred-api` com o token da chamada. Sem áudio e sem chave de verdade.
 #  - `fake-video` (T-512, ADR-041 ponto 14): o provedor de vídeo, com os protocolos da Kling e do Veo. O `alfred-executor` (o X5) pede,
 #    consulta e baixa o vídeo por ela, e o teste confere o que foi cobrado, como faria com o provedor de verdade.
+#  - `fake-meta` (T-605, ADR-047 ponto 3): a Meta, que fala o MCP de verdade. O `alfred-scheduler` ingere por ela (token de leitura) e o `alfred-executor`
+#    cria rascunhos PAUSADOS (token de escrita); ela distingue os dois tokens. Só desenvolvimento e teste (INV-013).
 #  - `fake-winninghunter` (T-526, ADR-044 §4): o WinningHunter, só de leitura (`search` e `check_credits`). O `alfred-agents` busca por ele no lote
 #    semanal de descoberta e no A2; o teste troca o catálogo, zera o crédito e confere as buscas.
 #  - `fake-r2` (T-512, ADR-041 ponto 14): o armazenamento S3 dos vídeos. O `alfred-executor` escreve nela e o `alfred-api` lê (o proxy do
@@ -184,6 +186,33 @@ services:
       driver: json-file
       options: { max-size: 10m, max-file: '5' }
 
+  fake-meta:
+    image: ${ALFRED_IMAGE:-homefy/alfred:local}
+    build:
+      context: ..
+      dockerfile: apps/alfred/Dockerfile
+    command: ['node', 'dist/main.fake-meta.js']
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    stop_grace_period: 15s
+    env_file: [{ path: '${SECRETS_DIR:-secrets}/fake-meta.env' }]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4070/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 3s
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '5' }
+
   # Quem lê ou escreve na loja só sobe depois que ela responde, e a loja avisa o alfred-api dos webhooks: ela não depende
   # dele (entrega e segue), mas o api é quem confere a assinatura. O mesmo vale para o WhatsApp: o executor só sobe depois de a
   # Evolution responder, e o celular entrega o webhook ao api quando o teste manda, sem o api esperar por ela. O api só espera a
@@ -191,13 +220,16 @@ services:
   # executor (o X5) só sobe depois de o provedor e o armazenamento responderem, e o api NÃO espera o R2 falso (ele só lê quando o dono abre
   # um vídeo; sem o armazenamento o proxy responde 503 e o resto da API funciona, INV-011).
   alfred-scheduler:
-    depends_on: { fake-shopify: { condition: service_healthy } }
+    depends_on:
+      fake-shopify: { condition: service_healthy }
+      fake-meta: { condition: service_healthy }
   alfred-executor:
     depends_on:
       fake-shopify: { condition: service_healthy }
       fake-evolution: { condition: service_healthy }
       fake-video: { condition: service_healthy }
       fake-r2: { condition: service_healthy }
+      fake-meta: { condition: service_healthy }
   alfred-api:
     depends_on: { fake-ultravox: { condition: service_healthy } }
   # A descoberta (M5a): o `alfred-agents` busca no WinningHunter falso, e sem ele o lote semanal sai menor com o motivo (INV-011).

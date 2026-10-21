@@ -1,0 +1,12 @@
+# Parameters of the ads pipeline in shadow mode (M6; ADR-047 points 7 and 8; RECONCILIATION G-168).
+# Read at boot by alfred-scheduler (metrics ingestion and the E1 shadow engine). Invalid file = no boot, with the full list of problems.
+# Money and thresholds are NOT here: caps, FX and the E1 thresholds live in `limits`, set by the owner in the Painel with the passkey, and have
+# NO initial value (D-18): a rule whose parameter is missing stays inactive and the report says which one (INV-011).
+version: 1
+ingest:
+  # Eight passes a day = every 3 hours (wall clock of the store time zone, America/Denver). Minute 20 keeps clear of the hour, when everything runs.
+  at: ["00:20", "03:20", "06:20", "09:20", "12:20", "15:20", "18:20", "21:20"]
+  # Each pass re-reads the last N days (today included, still partial): late conversions correct the closed days as new revisions.
+  lookback_days: 7
+  # A collection older than this marks the data stale and the E1 proposes no scale (INV-011). 3 h cadence + 1 h of grace, so one slow pass does not flap it.
+  stale_after_minutes: 240

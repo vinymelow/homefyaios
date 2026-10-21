@@ -11,6 +11,8 @@ import {
   databaseUrlOf,
   readConnectorsMode,
   readEnvironment,
+  readFakeMetaUrl,
+  readMetaAccountIds,
   readOperatorWhatsapp,
   readShopifyRead,
   type AlfredEnv,
@@ -19,6 +21,7 @@ import {
   type ShopifyReadConfig,
 } from '../config';
 import { parseFakeEvolutionUrl } from '../connectors/evolution/fake/remote';
+import type { MetaWriteConfig } from '../connectors/meta/writer-access';
 import { parseEvolutionUrl } from '../connectors/evolution/transport';
 import { EVOLUTION_INSTANCE_PATTERN } from '../connectors/evolution/version';
 import type { EvolutionWriteConfig } from '../connectors/evolution/writer-access';
@@ -32,7 +35,13 @@ import type { LogLevel } from '../lib/log';
 type Env = Readonly<Record<string, string | undefined>>;
 type NodeEnv = 'development' | 'test' | 'production';
 
-export type { EvolutionWriteConfig, MediaWriteConfig, ShopifyWriteConfig, VideoWriteConfig };
+export type {
+  EvolutionWriteConfig,
+  MediaWriteConfig,
+  MetaWriteConfig,
+  ShopifyWriteConfig,
+  VideoWriteConfig,
+};
 
 /** Parâmetros do laço do executor (ADR-036): vivem em configuração, nunca fixos no código. */
 export interface ExecutorSettings {
@@ -131,6 +140,11 @@ export interface ExecutorConfig {
   /** O armazenamento do vídeo e da imagem (o mesmo bucket e as mesmas chaves de escrita); `null` sem vídeo nem imagem. */
   media: MediaWriteConfig | null;
   x5: X5Settings;
+  /**
+   * Os anúncios (M6; ADR-047): o servidor MCP da Meta com o token de ESCRITA e as contas que o X2 pode tocar. `off` sem conta conectada
+   * (P1, portão do dono): o X2 não escreve nada (INV-011).
+   */
+  meta: MetaWriteConfig;
   logLevel: LogLevel;
 }
 
@@ -293,6 +307,32 @@ function readVideoWrite(
     };
   }
   return { mode: 'real', provider: 'veo', apiKeyWrite: need('VEO_API_KEY_WRITE') };
+}
+
+const MIN_META_WRITE_TOKEN_LENGTH = 20;
+
+/** O token de ESCRITA da Meta (`META_MCP_TOKEN_WRITE`, ADR-047 ponto 3): só o executor o lê. Sem ele e sem conta, o X2 fica desligado. */
+function readMetaWrite(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  problems: string[],
+): MetaWriteConfig {
+  const accountIds = readMetaAccountIds(base, problems);
+  if (mode !== 'real' || base.isLocal || base.nodeEnv === 'test') {
+    const fakeUrl = readFakeMetaUrl(base, mode, problems);
+    return fakeUrl === undefined
+      ? { mode: 'fake', accountIds }
+      : { mode: 'fake', accountIds, fakeUrl };
+  }
+  readFakeMetaUrl(base, mode, problems); // recusa a variável em modo real
+  const tokenWrite = base.get('META_MCP_TOKEN_WRITE');
+  if (tokenWrite === undefined || accountIds.length === 0) return { mode: 'off' };
+  if (tokenWrite.length < MIN_META_WRITE_TOKEN_LENGTH) {
+    problems.push(
+      `META_MCP_TOKEN_WRITE parece incompleto (menos de ${MIN_META_WRITE_TOKEN_LENGTH} caracteres)`,
+    );
+  }
+  return { mode: 'real', accountIds, tokenWrite };
 }
 
 /** O armazenamento do vídeo (`R2_*`): só é lido quando há provedor. Com conectores falsos o endereço é do `fake-r2`, ou nenhum (memória). */
@@ -528,6 +568,7 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
   const image = readImageWrite(base, connectorsMode, problems);
   const media = readMediaWrite(base, connectorsMode, video !== null || image !== null, problems);
   const x5 = readX5Settings(base, problems);
+  const meta = readMetaWrite(base, connectorsMode, problems);
 
   if (problems.length > 0) throw new ConfigError(problems);
   return Object.freeze({
@@ -546,6 +587,7 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
     image: image === null ? null : Object.freeze(image),
     media: media === null ? null : Object.freeze(media),
     x5: Object.freeze(x5),
+    meta: Object.freeze(meta),
     logLevel: base.logLevel,
   });
 }

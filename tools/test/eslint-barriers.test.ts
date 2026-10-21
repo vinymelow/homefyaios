@@ -139,6 +139,8 @@ describe('INV-001 · só o executor importa os escritores de vídeo e de mídia 
     "import { createExecutorVideo } from '../connectors/video/writer-access';\nexport const a = createExecutorVideo;\n",
     "import { createMediaWriter } from '../connectors/storage/writer';\nexport const a = createMediaWriter;\n",
     "import { createExecutorMedia } from '../connectors/storage/writer-access';\nexport const a = createExecutorMedia;\n",
+    "import { MetaMcpWriter } from '../connectors/meta/writer';\nexport const a = MetaMcpWriter;\n",
+    "import { createMetaWriterFor } from '../connectors/meta/writer-access';\nexport const a = createMetaWriterFor;\n",
   ];
 
   it.each(importers.flatMap((file) => writers.map((code) => [file, code] as const)))(
@@ -154,6 +156,15 @@ describe('INV-001 · só o executor importa os escritores de vídeo e de mídia 
     await expectClean('apps/alfred/src/main.executor.ts', code);
     await expectClean('apps/alfred/src/connectors/video/fake/provider.ts', code);
     await expectClean('apps/alfred/test/connectors/fake-video.test.ts', code);
+    const meta = writers[5] as string;
+    await expectClean('apps/alfred/src/executors/x2.ts', meta);
+    await expectClean('apps/alfred/src/main.executor.ts', meta);
+    await expectClean('apps/alfred/test/connectors/meta.connector.test.ts', meta);
+    // o leitor da Meta (token de leitura) é livre para o scheduler e para quem ingere
+    await expectClean(
+      'apps/alfred/src/jobs/ads/ingest.ts',
+      "import { createMetaReaderFor } from '../../connectors/meta';\nexport const a = createMetaReaderFor;\n",
+    );
     await expectClean(
       'apps/alfred/src/http/routes/creatives.ts',
       "import { createMediaReader } from '../../connectors/storage/reader';\nimport { estimateVideoCost } from '../../connectors/video/pricing';\nimport { loadVideoProviders } from '../../creatives/video-providers';\nexport const a = [createMediaReader, estimateVideoCost, loadVideoProviders];\n",

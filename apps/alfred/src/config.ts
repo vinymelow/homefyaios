@@ -34,6 +34,8 @@ import type { MediaReadConfig } from './connectors/storage/reader-access';
 import { parseFakeUltravoxUrl } from './connectors/ultravox/fake/remote';
 import { ULTRAVOX_API_ORIGIN } from './connectors/ultravox/version';
 import { DEFECT_KINDS, type DefectKind } from './connectors/video/fake/defects';
+import { parseFakeMetaUrl } from './connectors/meta/fake/remote';
+import type { MetaReadConfig } from './connectors/meta';
 import { parseFakeWinningHunterUrl } from './connectors/winninghunter/fake/remote';
 import type { LogLevel } from './lib/log';
 import { findWriteCredentials } from './security/write-credentials';
@@ -869,6 +871,8 @@ export interface SchedulerConfig {
   /** INV-013: `fake` por padrão; `real` só em staging e produção. */
   connectorsMode: ConnectorsMode;
   shopify: ShopifyReadConfig;
+  /** A leitura da Meta (M6; ADR-047): contas, entidades e insights, com o token SÓ de leitura. `off` sem conta conectada (INV-011). */
+  meta: MetaReadConfig;
   catalog: CatalogConfig;
   /** O orquestrador do Product Engine (M2). */
   orchestrator: OrchestratorConfig;
@@ -1081,6 +1085,77 @@ export function readWinningHunter(
   return { mode: 'real', apiKey };
 }
 
+const META_ACCOUNT_ID = /^act_[0-9]{5,20}$/;
+const MIN_META_TOKEN_LENGTH = 20;
+
+/** `META_AD_ACCOUNT_ID`: as contas de anúncios que o Alfred pode tocar (lista separada por vírgula). Sem a lista, nenhuma conta é lida nem escrita. */
+export function readMetaAccountIds(base: EnvironmentBase, problems: string[]): string[] {
+  const raw = base.get('META_AD_ACCOUNT_ID');
+  if (raw === undefined) return [];
+  const ids = raw
+    .split(',')
+    .map((id) => id.trim())
+    .filter((id) => id !== '');
+  for (const id of ids) {
+    if (!META_ACCOUNT_ID.test(id)) {
+      problems.push(
+        'META_AD_ACCOUNT_ID deve listar contas no formato act_<número>, separadas por vírgula',
+      );
+      break;
+    }
+  }
+  return [...new Set(ids)];
+}
+
+/**
+ * `META_MCP_FAKE_URL`: onde está a Meta falsa de rede (ADR-037). Só vale com `CONNECTORS_MODE=fake` (INV-013): num ambiente com conectores
+ * reais a variável é um erro de montagem, e o processo não sobe em vez de falar com a falsa por engano.
+ */
+export function readFakeMetaUrl(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  problems: string[],
+): string | undefined {
+  const raw = base.get('META_MCP_FAKE_URL');
+  if (raw === undefined) return undefined;
+  if (mode !== 'fake') {
+    problems.push('META_MCP_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)');
+    return undefined;
+  }
+  try {
+    return parseFakeMetaUrl(raw).origin;
+  } catch {
+    problems.push(
+      'META_MCP_FAKE_URL deve ser http://host:porta, sem credencial, caminho ou parâmetros',
+    );
+    return undefined;
+  }
+}
+
+/** A leitura da Meta (M6): token SÓ de leitura; em modo real sem token a conta não está conectada e a ingestão fica desligada (P1). */
+export function readMetaRead(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  problems: string[],
+): MetaReadConfig {
+  const accountIds = readMetaAccountIds(base, problems);
+  if (mode !== 'real' || base.isLocal || base.nodeEnv === 'test') {
+    const fakeUrl = readFakeMetaUrl(base, mode, problems);
+    return fakeUrl === undefined
+      ? { mode: 'fake', accountIds }
+      : { mode: 'fake', accountIds, fakeUrl };
+  }
+  readFakeMetaUrl(base, mode, problems); // recusa a variável em modo real
+  const tokenRead = base.get('META_MCP_TOKEN_READ');
+  if (tokenRead === undefined || accountIds.length === 0) return { mode: 'off' };
+  if (tokenRead.length < MIN_META_TOKEN_LENGTH) {
+    problems.push(
+      `META_MCP_TOKEN_READ parece incompleto (menos de ${MIN_META_TOKEN_LENGTH} caracteres)`,
+    );
+  }
+  return { mode: 'real', accountIds, tokenRead };
+}
+
 function readCatalog(base: EnvironmentBase, problems: string[]): CatalogConfig {
   const pageSize = ((): number => {
     const raw = base.get('CATALOG_PAGE_SIZE');
@@ -1166,6 +1241,7 @@ export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
     );
   }
   const shopify = readShopifyRead(base, connectorsMode, problems);
+  const meta = readMetaRead(base, connectorsMode, problems);
   const catalog = readCatalog(base, problems);
   const orchestrator = readOrchestrator(base, problems);
 
@@ -1179,6 +1255,7 @@ export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
     heartbeatIntervalSeconds,
     connectorsMode,
     shopify: Object.freeze(shopify),
+    meta: Object.freeze(meta),
     catalog: Object.freeze(catalog),
     orchestrator: Object.freeze(orchestrator),
     logLevel: base.logLevel,
@@ -1779,6 +1856,57 @@ export function loadFakeWinningHunterConfig(env: Env = process.env): FakeWinning
     if (!Number.isInteger(n) || n < 1 || n > 65_535) {
       problems.push('PORT deve ser um inteiro entre 1 e 65535');
       return 4060;
+    }
+    return n;
+  })();
+
+  if (problems.length > 0) throw new ConfigError(problems);
+  return Object.freeze({
+    env: base.env,
+    nodeEnv: base.nodeEnv,
+    host: base.get('HOST') ?? '127.0.0.1',
+    port,
+    logLevel: base.logLevel,
+  });
+}
+
+/**
+ * A Meta FALSA de rede (ADR-047 ponto 3; mesmo desenho do `fake-winninghunter`, ADR-037): só em desenvolvimento e teste (INV-013). Não fala
+ * com o banco e recusa um token de verdade no ambiente: os tokens que confere são constantes e claramente falsos.
+ */
+export interface FakeMetaConfig {
+  env: AlfredEnv;
+  nodeEnv: NodeEnv;
+  host: string;
+  port: number;
+  logLevel: LogLevel;
+}
+
+export function loadFakeMetaConfig(env: Env = process.env): FakeMetaConfig {
+  const problems: string[] = [];
+  const base = readEnvironment(env, 'fake-meta', problems);
+
+  const mode = base.oneOf('CONNECTORS_MODE', CONNECTORS_MODES) ?? 'fake';
+  if (mode !== 'fake') problems.push('a Meta falsa só roda com CONNECTORS_MODE=fake (INV-013)');
+  if (!base.isLocal) {
+    problems.push(
+      'a Meta falsa só roda com ALFRED_ENV=local (INV-013): staging e produção usam a Meta de verdade',
+    );
+  }
+  // Uma variável `*_WRITE` já derruba o boot (INV-001); o token de leitura também é erro de montagem: os que a falsa confere são constantes.
+  if (base.get('META_MCP_TOKEN_READ') !== undefined) {
+    problems.push(
+      'META_MCP_TOKEN_READ no ambiente do fake-meta: os tokens que ele confere são constantes no código; um token de verdade aqui é erro de montagem',
+    );
+  }
+
+  const port = ((): number => {
+    const raw = base.get('PORT');
+    if (raw === undefined) return 4070;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 65_535) {
+      problems.push('PORT deve ser um inteiro entre 1 e 65535');
+      return 4070;
     }
     return n;
   })();

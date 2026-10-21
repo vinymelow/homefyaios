@@ -26,6 +26,32 @@ describe('LIMIT_DEFINITIONS', () => {
     }
   });
 
+  it('os tetos e os limiares dos anúncios existem (M6), todos inteiros e nenhum com valor embutido', () => {
+    const ads = LIMIT_KEYS.filter((key) => key.startsWith('ads.'));
+    expect(ads).toEqual(
+      expect.arrayContaining([
+        'ads.daily_spend_cap_cents',
+        'ads.max_test_budget_per_concept_cents',
+        'ads.min_daily_budget_per_adset_cents',
+        'ads.rule.kill_no_purchase_bps',
+        'ads.rule.scale_step_bps',
+        'ads.rule.tracking_divergence_max_bps',
+        'ads.fx.eur_usd_milli',
+      ]),
+    );
+    for (const key of ads) {
+      expect(LIMIT_DEFINITIONS[key].integer, key).toBe(true);
+      // Nada de valor padrão na definição: o dono não fixou número de corte nem de escala (D-18, INV-011).
+      expect(Object.keys(LIMIT_DEFINITIONS[key]).sort(), key).toEqual([
+        'integer',
+        'label',
+        'max',
+        'min',
+        'unit',
+      ]);
+    }
+  });
+
   it('o teto de minutos de voz existe, em minutos inteiros por dia', () => {
     expect(LIMIT_DEFINITIONS['voice.daily_minutes_cap']).toMatchObject({
       integer: true,
@@ -36,7 +62,7 @@ describe('LIMIT_DEFINITIONS', () => {
 
   it('isLimitKey só reconhece as chaves da lista (nada herdado do protótipo de Object)', () => {
     expect(isLimitKey('voice.daily_minutes_cap')).toBe(true);
-    for (const bad of ['ads.daily_spend_cap_cents', 'toString', '__proto__', 'constructor', '']) {
+    for (const bad of ['ads.unknown_cap', 'toString', '__proto__', 'constructor', '']) {
       expect(isLimitKey(bad), bad).toBe(false);
     }
   });
