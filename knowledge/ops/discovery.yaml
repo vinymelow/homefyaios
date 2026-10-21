@@ -1,0 +1,19 @@
+# O que o lote semanal de descoberta procura (ADR-044 §9; HANDOFF §5.5). Filtros são configuração, nunca um prompt informal:
+# o lote lê este arquivo, e o teto de buscas e de recomendações vem de `limits.yaml` (`research`). Mudar aqui muda o que se pesquisa,
+# não o quanto se gasta.
+market: US
+# Só `product` por ora; os anúncios de concorrente são do A2, depois da escolha do dono (D-20).
+kinds:
+  - product
+# Termos por categoria Homefy (a taxonomia ainda é do dono confirmar). Uma busca por termo, na ordem, até o alvo ou o teto de buscas.
+terms:
+  - storage organizer
+  - kitchen gadget
+  - smart home
+  - holiday decor
+  - personal care
+  - gift
+# Quantos candidatos o lote analisa, no máximo, por lote (cada análise é uma chamada de IA; o teto segura o custo, INV-011).
+max_candidates_per_batch: 25
+# Tempo, em ms, que o lote espera por cada página de concorrente.
+page_timeout_ms: 15000

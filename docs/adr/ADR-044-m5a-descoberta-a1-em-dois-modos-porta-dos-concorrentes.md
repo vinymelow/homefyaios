@@ -33,7 +33,7 @@ O **modo descoberta** (`proactive_discovery`) é novo: o A1 recebe candidatos de
 
 ### 2. O lote semanal e o comando manual (D-04, §6.2)
 
-- Uma **tarefa agendada semanal** (no `alfred-scheduler`) abre um lote de descoberta; um **comando manual** (`POST /api/discovery/batch`, papel `api_rw`) abre outro. Os dois gravam estado auditável no Ledger: `discovery.batch.opened`, `discovery.candidate.found`, `discovery.batch.closed` (ator `system` ou `operator`).
+- Uma **tarefa agendada semanal** (no `alfred-scheduler`) abre um lote de descoberta; um **comando manual** (`POST /api/discovery/batch`, papel `api_rw`) abre outro. Os dois só ENFILEIRAM (fila `discovery.batch`); o trabalho roda no `alfred-agents`, o único com a credencial do WinningHunter (INV-001, G-158). Estado auditável no Ledger: `discovery.batch.opened`, `discovery.candidate.found`, `discovery.batch.closed` (ator `agent:A1`; corrigido pelo G-158).
 - A deduplicação é **entre fontes e entre lotes** (§6.3): um candidato já visto (por URL canônica e por produto do catálogo) não vira candidato de novo; a razão fica na linha.
 - **Sem custo posto, o candidato vira `NEEDS_DATA`** e **não abre caminho para anúncios** (§6.4): não avança do estágio de descoberta até o dono dar o dado (ponto 3).
 
