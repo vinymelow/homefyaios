@@ -12,6 +12,7 @@ import { CopyDoc } from './copy-doc';
 import { CreativeBrief } from './creative-brief';
 import { EvidencePack } from './evidence-pack';
 import { HtmlFragment } from './html-fragment';
+import { InsightReport } from './insight-report';
 import { IntelBrief, PRODUCT_DECISIONS } from './intel-brief';
 
 export * from './ad-test-plan';
@@ -63,6 +64,11 @@ export const AGENT_OUTPUTS = {
   A6: { schema: CreativeBrief, artifact: 'creative_brief', labels: [], labelField: null },
   /** O Estrategista de Anúncios (M6; ADR-047 ponto 9): o plano de teste, sempre PAUSADO. Não ramifica: quem decide é a política e o dono. */
   A7: { schema: AdTestPlan, artifact: 'ad_plan', labels: [], labelField: null },
+  /**
+   * O Analista de Insights (M7; AGENTS-MANUAL §13): a retro semanal. Não vira artefato: artefato é de UM produto (`artifacts.product_id`) e a
+   * retro é da loja; o runtime a grava em `insight_reports` (G-176). Não ramifica: as lições passam pela política e pelo dono.
+   */
+  A8: { schema: InsightReport, artifact: null, labels: [], labelField: null },
 } as const satisfies Partial<
   Record<
     z.infer<typeof AgentId>,

@@ -17,6 +17,7 @@ import type { OutputAgentId } from '@homefy/contracts/agents';
 import { makeToolbox } from './base';
 import type { Toolbox } from '../runner';
 import { adsTools } from './ads';
+import { insightTools } from './insights';
 import { artifactTools } from './artifacts';
 import { auditTools } from './audit';
 import type { ToolContext } from './context';
@@ -102,6 +103,8 @@ export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
     'get_calendar',
     'get_active_offers',
   ],
+  // O Analista de Insights (M7): só a margem da semana, já calculada pelo motor. Sem produto, sem web, sem escrita (INV-001).
+  A8: ['query_metrics'],
 };
 
 /** Ferramentas NATIVAS do SDK liberadas (`[]` para quase todos: nada de arquivo, terminal ou internet aberta). */
@@ -113,6 +116,7 @@ export const AGENT_BUILTIN_TOOLS: Readonly<Record<OutputAgentId, readonly string
   A5: [],
   A6: [],
   A7: [],
+  A8: [],
 };
 
 export function buildToolbox(agent: OutputAgentId, ctx: ToolContext): Toolbox {
@@ -125,6 +129,7 @@ export function buildToolbox(agent: OutputAgentId, ctx: ToolContext): Toolbox {
     ...auditTools(ctx),
     ...creativeTools(ctx),
     ...adsTools(ctx),
+    ...insightTools(ctx),
   ];
   const byName = new Map(all.map((t) => [t.name, t]));
   const tools = AGENT_TOOLS[agent].map((name) => {
@@ -146,4 +151,5 @@ export const ALL_TOOL_NAMES = (ctx: ToolContext): string[] =>
     ...auditTools(ctx),
     ...creativeTools(ctx),
     ...adsTools(ctx),
+    ...insightTools(ctx),
   ].map((t) => t.name);

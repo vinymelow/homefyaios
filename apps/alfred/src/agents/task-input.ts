@@ -3,6 +3,7 @@
  * `agent_tasks.input` para reproduzir a tarefa depois (§7.5). Tudo que o dono digitou ou que veio de um agente anterior entra
  * como DADO, dentro de `untrusted` (INV-004): as anotações do envio e a auditoria anterior, por exemplo.
  */
+import type { InsightRound } from '../insights/round';
 import type { DiscoveryEvidence, VideoProviderId } from '@homefy/contracts';
 import type {
   AgentJob,
@@ -71,6 +72,8 @@ export interface TaskInput {
   competitorSelection: Untrusted<CompetitorSelection> | null;
   /** O dossiê do candidato da descoberta (só o A1 em modo descoberta, M5a): sinais observados, DADO não confiável; `null` nas demais. */
   dossier: Untrusted<{ title: string; evidence: DiscoveryEvidence }> | null;
+  /** A semana que o A8 explica (só a retro semanal, M7): os números já calculados pelo motor da margem; `null` nas demais. */
+  insight: InsightRound | null;
 }
 
 export const TASK_TEXT: Readonly<Record<OutputAgentId, string>> = {
@@ -80,6 +83,7 @@ export const TASK_TEXT: Readonly<Record<OutputAgentId, string>> = {
   A4: 'Assemble the product page from the approved copy and the approved components and return the HtmlFragment.',
   A5: 'Audit the product page and its copy independently and return the AuditVerdict.',
   A7: 'Plan the paused Meta test for this product with your tools and return the AdTestPlan: copy the envelope from get_margin_envelope (never set a budget yourself), use only creatives from list_audited_creatives, one concept per ad set, every campaign and ad set PAUSED, assumptions[0] is the preflight verdict.',
+  A8: 'Write the weekly retro for the week in query_metrics and return the InsightReport: copy margin_view from query_metrics (never compute or round a number yourself), explain in vs_baseline how the contribution moved against the baseline, leave funnel_findings, creative_findings, customer_findings and proposed_lessons EMPTY and the three audit fields null (you have no tool for that data yet) and list in data_gaps what you did not have, propose at most 3 experiments, and write owner_note as exactly three short lines in Portuguese: what happened, why, and what to do next.',
   A6: 'Plan the creative round for this product with your tools and return the CreativeBrief: the number of distinct concepts in creativeRound.roundConcepts, three hooks of different types each, timed beats at a length every provider in creativeRound.providers accepts, every claim tied to fact ids.',
 };
 
@@ -115,6 +119,7 @@ export function buildTaskInput(
     creativeAudit: null,
     adPlan: job.adPlan,
     dossier: null,
+    insight: null,
     competitorSelection: job.competitorSelection
       ? untrusted('approved_competitors', job.competitorSelection)
       : null,
@@ -151,6 +156,7 @@ export function buildCreativeAuditTaskInput(job: CreativeAuditJob, intake: Intak
     creativeAudit: { creativeId: job.creativeId },
     adPlan: null,
     dossier: null,
+    insight: null,
     competitorSelection: null,
   };
 }
@@ -180,6 +186,7 @@ export function buildDiscoveryTaskInput(
     creativeAudit: null,
     adPlan: null,
     dossier: untrusted('discovery_dossier', dossier),
+    insight: null,
     competitorSelection: null,
   };
 }
@@ -218,3 +225,32 @@ export const isScriptAudit = (task: { inputs: readonly ArtifactRef[] }): boolean
 
 /** As anotações do dono, de volta do envelope. */
 export const notesOf = (input: TaskInput): string => input.intake.untrusted.content.notes;
+
+/** O envio sem produto: a retro é da loja, e as ferramentas do A8 não leem produto nenhum. */
+const STORE_INTAKE: TaskInput['intake'] = {
+  sourceUrl: 'urn:homefy:store',
+  supplier: 'store',
+  market: 'US',
+  unitCostCents: null,
+  sourceMode: 'owner_submission',
+  discovery: null,
+  ...untrusted('owner_notes', { notes: '' }),
+};
+
+/** A entrada da tarefa do A8 na retro semanal: só a semana calculada pelo motor; nenhum produto, nenhum texto de fora. */
+export function buildInsightTaskInput(productId: string, round: InsightRound): TaskInput {
+  return {
+    product: { id: productId },
+    intake: STORE_INTAKE,
+    inputs: [],
+    attempt: 1,
+    retryNote: null,
+    previousAudit: null,
+    creativeRound: null,
+    creativeAudit: null,
+    adPlan: null,
+    dossier: null,
+    insight: round,
+    competitorSelection: null,
+  };
+}

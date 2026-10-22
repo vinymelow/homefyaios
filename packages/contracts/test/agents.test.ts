@@ -458,6 +458,7 @@ describe('JSON Schema para o modelo', () => {
       A5: null,
       A6: 'creative_brief',
       A7: 'ad_plan',
+      A8: null,
     });
   });
 });

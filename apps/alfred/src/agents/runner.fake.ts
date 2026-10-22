@@ -20,6 +20,7 @@ import { a4 } from './fake/a4';
 import { a5 } from './fake/a5';
 import { a6 } from './fake/a6';
 import { a7 } from './fake/a7';
+import { a8 } from './fake/a8';
 import { slug, type FakeScript } from './fake/common';
 import type { AgentRunner, AgentRunSpec, RunOutcome, Usage } from './runner';
 import { FIXTURE_COMPETITORS } from './web/fixtures';
@@ -33,6 +34,7 @@ export const FAKE_SCRIPTS: Readonly<Record<OutputAgentId, FakeScript>> = {
   A5: a5,
   A6: a6,
   A7: a7,
+  A8: a8,
 };
 
 /** Preço simulado por token, em micro-dólares: entrada e saída (haiku, sonnet e opus). */

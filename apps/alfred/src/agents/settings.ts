@@ -14,6 +14,7 @@ export const OUTPUT_AGENT_IDS: readonly OutputAgentId[] = [
   'A5',
   'A6',
   'A7',
+  'A8',
 ];
 /** Os agentes do lançamento de uma página (PLB-SALES-001): a soma dos tetos deles é o pior caso comparado ao teto do playbook. */
 export const SALES_AGENT_IDS: readonly OutputAgentId[] = ['A1', 'A2', 'A3', 'A4', 'A5'];
@@ -69,6 +70,14 @@ export const DEFAULT_AGENT_SETTINGS: Readonly<Record<OutputAgentId, AgentSetting
     maxTurns: 12,
     maxBudgetMicros: 600_000,
     timeoutMs: 240_000,
+    maxFetches: 0,
+  },
+  // O Analista de Insights (M7; ficha: sonnet, até 20 turnos, US$ 0,60): explica a semana que o motor da margem calculou. Não lê a web.
+  A8: {
+    model: 'sonnet',
+    maxTurns: 20,
+    maxBudgetMicros: 600_000,
+    timeoutMs: 300_000,
     maxFetches: 0,
   },
 };

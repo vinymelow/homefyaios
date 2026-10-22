@@ -1,3 +1,4 @@
+import type { InsightRound } from '../../insights/round';
 import type { AdPlanRound, ArtifactRef, Intake } from '@homefy/contracts/agents';
 import type { Queryable } from '@homefy/db';
 import type { Logger } from '../../lib/logger';
@@ -41,6 +42,8 @@ export interface ToolContext {
   creativeId?: string | null;
   /** O envelope do E2 que o orquestrador entregou ao A7 (M6): `agents_rw` não lê `limits`, então ele viaja no job (§5.6). */
   adPlan?: AdPlanRound | null;
+  /** A semana que o A8 explica (só a retro semanal); as ferramentas de insight só devolvem o que está aqui. */
+  insight?: InsightRound | null;
   fetcher: PageFetcher;
   apify: ApifyRunner | null;
   /** O WinningHunter, só de leitura (`search`/`check_credits`, D-05). `null`/ausente = conta não conectada (P-05). */

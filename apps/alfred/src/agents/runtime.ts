@@ -20,6 +20,7 @@ import {
   HtmlFragment,
   pageClaims,
   type AdTestPlan,
+  type InsightReport,
   type AgentJob,
   type ArtifactKind,
   type ArtifactRef,
@@ -61,12 +62,15 @@ import type { AgentSettings } from './settings';
 import {
   buildCreativeAuditTaskInput,
   buildDiscoveryTaskInput,
+  buildInsightTaskInput,
   buildTaskInput,
   taskPrompt,
   type PreviousAudit,
   type ProviderLimits,
   type TaskInput,
 } from './task-input';
+import type { InsightRound } from '../insights/round';
+import { insightReportProblems } from '../insights/report-check';
 import { UnknownToolError } from './tools/base';
 import { readArtifact, readFacts } from './tools/artifacts';
 import { readPlanCreatives } from './tools/ads';
@@ -183,6 +187,8 @@ interface TaskPlan {
   record: unknown;
   /** A análise de um candidato da descoberta: não há produto (o `productId` é só um id sem linha), nem artefato, nem fatos. */
   discovery?: boolean;
+  /** A retro semanal do A8: da loja, sem produto, sem passo de playbook e sem artefato; a saída vai para `insight_reports` (G-176). */
+  insight?: InsightRound;
 }
 
 interface Judged {
@@ -351,6 +357,49 @@ export class AgentRuntime {
     return analysisOf(IntelBriefSchema.parse(rows[0]?.output), candidate);
   }
 
+  /**
+   * A retro semanal do A8 (M7; AGENTS-MANUAL §13; G-176): sem produto, sem passo de playbook e sem artefato. O motor da margem já calculou a
+   * semana (`insights/week-margin.ts`); o A8 a explica e o relatório é gravado em `insight_reports`. Uma retro por janela: se já existe, não roda
+   * (nem gasta modelo). Falha do trabalho (saída inválida, orçamento) fica na tarefa e NÃO se repete sozinha: a retro é cara e o dono pede outra (INV-011).
+   */
+  async runInsightRetro(job: { correlationId: string; round: InsightRound }): Promise<RunResult> {
+    const agent = 'A8' as const;
+    const prompt = this.#prompts.get(agent);
+    if (!prompt) throw new Error(`o agente ${agent} não tem prompt montado`);
+    const settings = this.#settings[agent];
+
+    const done = await this.#pool.query(
+      `SELECT 1 FROM insight_reports WHERE kind = 'weekly_retro' AND window_key = $1`,
+      [job.round.windowKey],
+    );
+    if (done.rowCount) return { kind: 'skipped', reason: 'already_finished' };
+
+    const productId = uuidv7(); // sem linha no catálogo: só identifica a tarefa para as ferramentas
+    const intakeInput = buildInsightTaskInput(productId, job.round);
+    return this.#execute({
+      agent,
+      prompt,
+      settings,
+      productId,
+      correlationId: job.correlationId,
+      stepId: null,
+      intake: {
+        sourceUrl: 'urn:homefy:store',
+        supplier: 'store',
+        market: 'US',
+        notes: '',
+        unitCostCents: null,
+        sourceMode: 'owner_submission',
+        discovery: null,
+      },
+      inputs: [],
+      creativeId: null,
+      input: intakeInput,
+      record: { kind: 'insight_retro', windowKey: job.round.windowKey },
+      insight: job.round,
+    });
+  }
+
   async #execute(plan: TaskPlan): Promise<RunResult> {
     const { agent, prompt, settings, input } = plan;
     const taskId = uuidv7();
@@ -363,7 +412,7 @@ export class AgentRuntime {
         [
           taskId,
           plan.stepId,
-          plan.discovery ? null : plan.productId,
+          plan.discovery || plan.insight ? null : plan.productId,
           agent,
           settings.model,
           prompt.hash,
@@ -392,7 +441,8 @@ export class AgentRuntime {
       inputs: plan.inputs,
       creativeId: plan.creativeId,
       adPlan: plan.input.adPlan,
-      ...(plan.discovery ? { ephemeral: true } : {}),
+      insight: plan.input.insight,
+      ...(plan.discovery || plan.insight ? { ephemeral: true } : {}),
       fetcher: this.#fetcher,
       apify: this.#apify,
       winningHunter: this.#winningHunter,
@@ -732,6 +782,14 @@ export class AgentRuntime {
         if (problems.length > 0) return fail('invalid_output', joinProblems(problems));
         return { status: 'succeeded', message: null, output, extras: {} };
       }
+      case 'A8': {
+        // O relatório repete os números do motor da margem (nenhum vem do modelo) e não afirma o que não tem ferramenta para ver.
+        if (!input.insight)
+          return fail('error', 'a tarefa do A8 chegou sem a semana para explicar');
+        const problems = insightReportProblems(output as InsightReport, input.insight);
+        if (problems.length > 0) return fail('invalid_output', joinProblems(problems));
+        return { status: 'succeeded', message: null, output, extras: {} };
+      }
       case 'A7': {
         // O envelope é o que o orquestrador calculou ao abrir o passo (o E2 com os tetos do dono); os criativos são relidos AGORA, do banco.
         const creatives = await readPlanCreatives(ctx.db, ctx.productId);
@@ -800,7 +858,7 @@ export class AgentRuntime {
           uuidv7(),
           usage.inputTokens + usage.outputTokens,
           usage.costUsdMicros,
-          plan.discovery ? null : plan.productId,
+          plan.discovery || plan.insight ? null : plan.productId,
           taskId,
         ],
       );
@@ -826,6 +884,12 @@ export class AgentRuntime {
           const copy = judged.output as CopyDoc;
           if (copy.status === 'OK') await this.#insertClaims(tx, artifactId, copy);
         }
+      }
+      if (agent === 'A8' && plan.insight) {
+        await this.#insertInsightReport(tx, plan.insight, taskId, judged.output as InsightReport, {
+          actor,
+          ...common,
+        });
       }
       // O veredicto sobre UM vídeo não é sobre um artefato: o motor de criativos o lê na tarefa e emite `creative.audited`.
       if (agent === 'A5' && plan.creativeId === null) {
@@ -867,6 +931,51 @@ export class AgentRuntime {
       ...common,
     });
     return artifactId;
+  }
+
+  /** A retro da semana: da loja, só-acréscimo, única por tipo e janela (G-176). Repetir a tarefa não duplica: o conflito não grava nem emite. */
+  async #insertInsightReport(
+    tx: PoolClient,
+    round: InsightRound,
+    taskId: string,
+    report: InsightReport,
+    meta: { actor: string; correlationId: string; causationId: string },
+  ): Promise<void> {
+    const id = uuidv7();
+    const inserted = await tx.query(
+      `INSERT INTO insight_reports (id, kind, window_key, period_from, period_to, headline, contribution_cents, content, content_hash, produced_by_task)
+       VALUES ($1, 'weekly_retro', $2, $3, $4, $5, $6, $7::jsonb, $8, $9)
+       ON CONFLICT (kind, window_key) DO NOTHING`,
+      [
+        id,
+        round.windowKey,
+        round.periodFromUtc,
+        round.periodToUtc,
+        report.headline,
+        report.margin_view.contribution_cents,
+        JSON.stringify(report),
+        contentHashOf(report),
+        taskId,
+      ],
+    );
+    if (inserted.rowCount !== 1) return;
+    await emit(tx, {
+      type: 'insight.report.created',
+      subject: { type: 'insight_report', id },
+      actor: meta.actor,
+      payload: {
+        reportId: id,
+        kind: 'weekly_retro',
+        windowKey: round.windowKey,
+        periodFrom: round.periodFromUtc,
+        periodTo: round.periodToUtc,
+        headline: report.headline,
+        contributionCents: report.margin_view.contribution_cents,
+      },
+      idempotencyKey: `insight-report-created:${round.windowKey}`,
+      correlationId: meta.correlationId,
+      causationId: meta.causationId,
+    });
   }
 
   async #insertArtifact(
