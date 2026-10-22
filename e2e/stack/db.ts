@@ -1,4 +1,5 @@
 /** Acesso administrativo ao banco de teste, só para o que o produto não faz de propósito (ex.: envelhecer uma sessão). */
+import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { ADMIN_DB_URL } from './env';
 
@@ -1114,6 +1115,225 @@ export function pageAssetCosts(): Promise<
       assetId: r.ref_id as string,
       kind: r.kind as string,
       costUsdMicros: Number(r.cost),
+    }));
+  });
+}
+
+// --- M6: anúncios em modo sombra (ADR-047) ----------------------------------------------------------------------------------
+
+/**
+ * Um produto já com a página no ar e DOIS criativos aprovados (conceitos c1 e c2), no estágio `AD_TEST_READY`: o ponto em que o dono pede o
+ * plano de teste. Semeado pelo administrador, com o `product.submitted` no Ledger (o A7 lê o envio) e preço, custo e frete para a margem.
+ * O caminho até aqui (envio, página, 30 vídeos) já foi provado pelos marcos M2 a M5; repeti-lo custaria 20 minutos sem provar nada novo.
+ */
+export function seedAdReadyProduct(title: string): Promise<{ productId: string }> {
+  return withAdminDb(async (db) => {
+    const productId = randomUUID();
+    const client = await db.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        `INSERT INTO products (id, title, stage, price_cents, unit_cost_cents, shipping_cost_cents)
+         VALUES ($1, $2, 'AD_TEST_READY', 2990, 640, 300)`,
+        [productId, title],
+      );
+      const intake = {
+        sourceUrl: 'https://supplier.example/item/fridge-rack',
+        supplier: 'cj',
+        market: 'US',
+        notes: 'e2e',
+        unitCostCents: 640,
+        sourceMode: 'owner_submission',
+        discovery: null,
+      };
+      // O envio é um evento de verdade, e o orquestrador abriria o fluxo de VENDA para ele. Este produto já passou por esse fluxo: antes do
+      // evento, na mesma transação, entra a execução de venda já CONCLUÍDA que o cita, e o orquestrador responde "já iniciada" (G-31).
+      const submitted = randomUUID();
+      const version = await client.query<{ version: string; hash: string }>(
+        `SELECT version, hash FROM playbook_versions WHERE playbook_id = 'PLB-SALES-001' ORDER BY first_seen_at DESC LIMIT 1`,
+      );
+      const playbook = version.rows[0];
+      if (!playbook) throw new Error('o playbook de venda não está registrado');
+      await client.query(
+        `INSERT INTO workflow_runs (id, playbook_id, playbook_version, playbook_hash, subject_type, subject_id, state, context,
+                                    correlation_id, started_at, ended_at)
+         VALUES ($1, 'PLB-SALES-001', $2, $3, 'product', $4, 'done', $5::jsonb, $6, now(), now())`,
+        [
+          randomUUID(),
+          playbook.version,
+          playbook.hash,
+          productId,
+          JSON.stringify({ intake, startedByEvent: submitted }),
+          randomUUID(),
+        ],
+      );
+      await client.query(
+        `SELECT out_seq FROM append_event($1::uuid, 'product.submitted', 'product', $2, 'operator', $3::uuid, NULL, NULL, $4::jsonb)`,
+        [submitted, productId, randomUUID(), JSON.stringify(intake)],
+      );
+      const brief = randomUUID();
+      await client.query(
+        `INSERT INTO artifacts (id, product_id, kind, version, status, content, content_hash)
+         VALUES ($1, $2, 'copy', 1, 'audited', '{}'::jsonb, $3)`,
+        [brief, productId, 'b'.repeat(64)],
+      );
+      // As linhas dos criativos aprovados: a máquina de estados do banco já foi provada nos testes dele; aqui só importa o estado final.
+      await client.query(`SET LOCAL session_replication_role = 'replica'`);
+      for (const concept of ['c1', 'c2']) {
+        const proposalId = randomUUID();
+        const creativeId = randomUUID();
+        await client.query(
+          `INSERT INTO proposals (id, proposed_by, action_type, target, payload, rationale, risk, money_at_risk_cents, expires_at)
+           VALUES ($1, 'system', 'video.generate', '{}', '{}', 'e2e', 'low', 0, now() + interval '1 day')`,
+          [proposalId],
+        );
+        await client.query(
+          `INSERT INTO creatives (id, product_id, brief_artifact_id, sprint_id, concept_id, hook_id, name, angle, format, persona, setting,
+                                  proof_type, production_mode, ai_generated, ai_disclosure, script, provider, estimate_usd_micros, client_ref,
+                                  status, proposal_id, media_uri, media_sha256, media_bytes, media_type, media, cost_usd_micros, generated_at,
+                                  checks, checks_passed, checked_at, audit_verdict, audited_at, review_decision, reviewed_at, reviewed_via)
+           VALUES ($1, $2, $3, 's-e2e', $4, 'h1', $5, 'a', 'f', 'p', 's', 'pt', 'PRODUCT_DEMO', true, true, '{}'::jsonb, 'fake', 0, $6,
+                   'approved', $7, 'r2:videos/e2e.mp4', $8, 1000, 'video/mp4', '{}'::jsonb, 0, now(),
+                   '[]'::jsonb, true, now(), 'PASS', now(), 'approve', now(), 'owner')`,
+          [
+            creativeId,
+            productId,
+            brief,
+            concept,
+            `e2e_${concept}_h1`,
+            `ref-${creativeId}`,
+            proposalId,
+            'a'.repeat(64),
+          ],
+        );
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+    return { productId };
+  });
+}
+
+/** Define os parâmetros do dono em `limits` (o que a tela dos tetos faz com a passkey; aqui direto, para não repetir o fluxo do M4/M5). */
+export function setAdLimits(limits: Record<string, number>): Promise<void> {
+  return withAdminDb(async (db) => {
+    for (const [key, value] of Object.entries(limits)) {
+      await db.query(
+        `INSERT INTO limits (key, value, updated_by) VALUES ($1, $2, 'operator')
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+        [key, value],
+      );
+    }
+  });
+}
+
+/** Tira os parâmetros de anúncio do dono: volta ao padrão seguro (sem valor, a regra não roda e o gasto é negado). */
+export function clearAdLimits(): Promise<void> {
+  return withAdminDb(async (db) => {
+    await db.query(`DELETE FROM limits WHERE key LIKE 'ads.%'`);
+  });
+}
+
+/**
+ * Pede uma passada de ingestão AGORA (o agendador só enfileira oito por dia). O job entra na fila `ads.ingest` do pg-boss e o worker do
+ * `alfred-scheduler` o roda: lê a Meta falsa com o token de leitura, grava as métricas e acorda o E1 em sombra.
+ */
+export function enqueueAdsIngest(): Promise<void> {
+  return withAdminDb(async (db) => {
+    await db.query(
+      `INSERT INTO pgboss.job (name, data, policy) VALUES ('ads.ingest', '{"trigger":"manual"}'::jsonb, 'short')`,
+    );
+  });
+}
+
+export interface AdEntityRow {
+  level: string;
+  externalId: string;
+  status: string;
+  productId: string | null;
+  proposalId: string | null;
+  dailyBudgetCents: number | null;
+}
+
+/** As entidades de anúncio que o Alfred espelha, da mais antiga à mais nova. */
+export function adEntities(): Promise<AdEntityRow[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      level: string;
+      external_id: string;
+      status: string;
+      product_id: string | null;
+      proposal_id: string | null;
+      daily_budget_cents: string | null;
+    }>(
+      `SELECT level, external_id, status, product_id, proposal_id, daily_budget_cents::text
+         FROM ad_entities ORDER BY created_at, id`,
+    );
+    return rows.map((r) => ({
+      level: r.level,
+      externalId: r.external_id,
+      status: r.status,
+      productId: r.product_id,
+      proposalId: r.proposal_id,
+      dailyBudgetCents: r.daily_budget_cents === null ? null : Number(r.daily_budget_cents),
+    }));
+  });
+}
+
+export interface ShadowRow {
+  id: string;
+  rule: string;
+  action: string;
+  answer: string | null;
+  summary: string;
+}
+
+export function shadowProposals(): Promise<ShadowRow[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<ShadowRow>(
+      `SELECT id, rule, action, answer, summary FROM ad_shadow_proposals ORDER BY fired_at, id`,
+    );
+    return rows;
+  });
+}
+
+/** Quantas linhas de `metrics_daily` (última revisão) uma entidade tem e a soma do gasto, em centavos: a prova independente do que a tela mostra. */
+export function metricsOfEntity(
+  externalId: string,
+): Promise<{ days: number; spendCents: number; purchases: number }> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ days: string; spend: string; purchases: string }>(
+      `WITH latest AS (
+         SELECT DISTINCT ON (m.day_start) m.spend_cents, m.purchases
+           FROM metrics_daily m JOIN ad_entities e ON e.id = m.entity_id
+          WHERE e.external_id = $1 ORDER BY m.day_start, m.revision DESC)
+       SELECT count(*)::text AS days, COALESCE(sum(spend_cents), 0)::text AS spend, COALESCE(sum(purchases), 0)::text AS purchases FROM latest`,
+      [externalId],
+    );
+    return {
+      days: Number(rows[0]?.days ?? 0),
+      spendCents: Number(rows[0]?.spend ?? 0),
+      purchases: Number(rows[0]?.purchases ?? 0),
+    };
+  });
+}
+
+/** As contas de anúncios que o Alfred espelha (a primeira passada de ingestão as traz). */
+export function adAccounts(): Promise<
+  { externalId: string; currency: string; ingestible: boolean }[]
+> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ external_id: string; currency: string; ingestible: boolean }>(
+      `SELECT external_id, currency, ingestible FROM ad_accounts ORDER BY created_at, external_id`,
+    );
+    return rows.map((r) => ({
+      externalId: r.external_id,
+      currency: r.currency,
+      ingestible: r.ingestible,
     }));
   });
 }
