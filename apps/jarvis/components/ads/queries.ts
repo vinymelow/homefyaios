@@ -12,6 +12,7 @@ import {
   ShadowReport,
   type ShadowAnswer,
 } from '@homefy/contracts/ads';
+import { InsightRetroResponse } from '@homefy/contracts/insights';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { apiGet, apiPost } from '@/lib/api';
@@ -73,3 +74,10 @@ export function useRequestAdsPlan(productId: string) {
     },
   });
 }
+
+/** A retro semanal do A8 (M7, T-713): a mais recente, ou `null`. O SSE a renova com o evento `insight.report.created` (chave `insights`). */
+export const useRetro = () =>
+  useQuery({
+    queryKey: ['insights', 'retro'],
+    queryFn: () => apiGet('/api/insights/retro', InsightRetroResponse),
+  });

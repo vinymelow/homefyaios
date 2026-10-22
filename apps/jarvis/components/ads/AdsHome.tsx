@@ -16,6 +16,7 @@ import { PageHead } from '../ui/page-head';
 import { pillClass, type Tone } from '../ui/badges';
 import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
 import { ConcordanceReport } from './ConcordanceReport';
+import { RetroCard } from './RetroCard';
 import { useAdsOverview, useOpenShadow } from './queries';
 import { ShadowCard } from './ShadowCard';
 
@@ -55,6 +56,7 @@ export function AdsHome() {
         <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />
       ) : (
         <>
+          <RetroCard />
           <Accounts accounts={overview.data.accounts} />
           <ShadowOpen products={overview.data.products} />
           <ConcordanceReport />

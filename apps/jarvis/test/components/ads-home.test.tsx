@@ -18,6 +18,7 @@ afterEach(() => vi.unstubAllGlobals());
 const OVERVIEW = 'GET /api/ads/overview';
 const OPEN = 'GET /api/ads/shadow';
 const REPORT = 'GET /api/ads/shadow/report';
+const RETRO = 'GET /api/insights/retro';
 
 const totals = (over: Partial<AdsOverview['products'][number]['metrics']> = {}) => ({
   days: 2,
@@ -120,6 +121,7 @@ const serve = (
     [OVERVIEW]: () => json(200, data.overview ?? overview()),
     [OPEN]: () => json(200, { items: data.open ?? [record()] }),
     [REPORT]: () => json(200, data.report ?? report()),
+    [RETRO]: () => json(200, { retro: null }),
     ...extra,
   });
 
@@ -323,5 +325,68 @@ describe('o relatório de concordância', () => {
     expect(
       within(inactive).getByRole('link', { name: 'Definir em Configurações' }),
     ).toHaveAttribute('href', '/settings');
+  });
+});
+
+describe('a retro da semana (M7, T-713)', () => {
+  const retro = {
+    id: uid(),
+    windowKey: 'week-ending-2026-10-25',
+    createdAt: '2026-10-26T07:00:00.000Z',
+    period: { from: '2026-10-19', to: '2026-10-25', timezone: 'America/Denver' },
+    headline: 'A semana deixou US$ 78,00 de margem de contribuição (19,5%)',
+    margin: {
+      revenueCents: 40_000,
+      cogsCents: 12_000,
+      shippingCents: 4_500,
+      feesCents: 1_700,
+      adSpendCents: 14_000,
+      contributionCents: 7_800,
+      contributionPct: 19.5,
+      mer: 2.857,
+      vsBaseline: '+9,5 pontos contra a semana anterior (10,0%).',
+    },
+    ownerNote: [
+      'A semana deixou US$ 78,00.',
+      'Contra a anterior: +9,5 pontos.',
+      'Falta funil por produto.',
+    ],
+    dataGaps: ['Funil por produto: ainda não há ferramenta.'],
+    experiments: [
+      { hypothesis: 'Trocar o gancho do c1', metric: 'taxa de gancho', durationDays: 3 },
+    ],
+  };
+
+  it('sem retro, diz quando ela roda e não inventa número', async () => {
+    serve();
+    renderWithQuery(<AdsHome />);
+    expect(await screen.findByTestId('retro-empty')).toHaveTextContent('madrugada de segunda');
+    expect(screen.queryByTestId('retro-margin')).toBeNull();
+  });
+
+  it('com retro: a margem em dólares a partir dos centavos, as três frases, o que faltou ver e os experimentos (só proposta)', async () => {
+    serve({}, { [RETRO]: () => json(200, { retro }) });
+    renderWithQuery(<AdsHome />);
+    expect(await screen.findByTestId('retro-headline')).toHaveTextContent('US$ 78,00');
+    const margin = screen.getByTestId('retro-margin');
+    expect(within(margin).getByText('US$ 400,00')).toBeInTheDocument(); // receita
+    expect(within(margin).getByText('US$ 140,00')).toBeInTheDocument(); // anúncios
+    expect(screen.getByTestId('retro-contribution')).toHaveTextContent('US$ 78,00 · 19,5%');
+    expect(within(screen.getByTestId('retro-note')).getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getByTestId('retro-vs')).toHaveTextContent('2,86');
+    expect(screen.getByTestId('retro-gaps')).toHaveTextContent('Funil por produto');
+    expect(screen.getByTestId('retro-experiments')).toHaveTextContent('nada roda sozinho');
+    expect(screen.getByText('19/10 a 25/10')).toBeInTheDocument();
+  });
+
+  it('sem gasto de anúncio, não mostra "receita por dólar"', async () => {
+    serve(
+      {},
+      { [RETRO]: () => json(200, { retro: { ...retro, margin: { ...retro.margin, mer: null } } }) },
+    );
+    renderWithQuery(<AdsHome />);
+    expect(await screen.findByTestId('retro-vs')).toHaveTextContent(
+      'Sem gasto de anúncio na semana',
+    );
   });
 });
