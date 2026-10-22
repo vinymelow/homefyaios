@@ -13,7 +13,8 @@
  *  - o X3 (M4, ADR-039) envia ao WhatsApp do dono o que o `alfred-api` deixou na caixa de saída: o ÚNICO processo com a chave de
  *    escrita da Evolution, só para o número do dono (INV-001, INV-025), e que o kill switch no nível 3 não para (G-82).
  */
-import { createPool } from '@homefy/db';
+import { uuidv7 } from '@homefy/core';
+import { createPool, raiseKillswitch } from '@homefy/db';
 import { ConfigError, maskNumber } from './config';
 import { createExecutorEvolution } from './connectors/evolution/writer-access';
 import { createExecutorShopify } from './connectors/shopify/writer-access';
@@ -25,6 +26,8 @@ import { EXECUTOR_QUEUES } from './executors/queues';
 import { ExecutorSweeper } from './executors/sweeper';
 import { registerExecutorWorker } from './executors/worker';
 import { X1Executor } from './executors/x1';
+import { X2Executor } from './executors/x2';
+import { createMetaWriterFor } from './connectors/meta/writer-access';
 import { registerX3Worker, X3Sender, X3Sweeper } from './executors/x3';
 import { X5Executor } from './executors/x5';
 import { X5ImageExecutor } from './executors/x5-images';
@@ -51,6 +54,7 @@ async function main(): Promise<void> {
     ...(config.shopifyRead.mode === 'real' ? [config.shopifyRead.tokenRead] : []),
     ...(config.shopifyWrite.mode === 'real' ? [config.shopifyWrite.tokenWrite] : []),
     ...(config.evolution.mode === 'real' ? [config.evolution.apiKeyWrite] : []),
+    ...(config.meta.mode === 'real' ? [config.meta.tokenWrite] : []),
     ...(config.video?.mode === 'real'
       ? config.video.provider === 'kling'
         ? [config.video.accessKeyWrite, config.video.secretKeyWrite]
@@ -92,9 +96,47 @@ async function main(): Promise<void> {
     staleSeconds: config.executor.staleSeconds,
     maxResumes: config.executor.maxResumes,
   });
-  await registerExecutorWorker({ jobs: queue, db: pool, executor, videoEnabled: true, logger });
+  // O X2 (M6; ADR-047): a Meta de escrita. Sem conta conectada (P1) ele fica desligado e nada de anúncio é escrito (INV-011). Ferramenta da
+  // Meta que mudou (INV-007) desliga as escritas e sobe o kill switch ao nível 1 ("sem escala").
+  const meta = createMetaWriterFor(config.meta);
+  if (meta) {
+    meta.gate.onDrift = (problems) => {
+      logger.error(
+        { problemas: problems },
+        'a Meta mudou uma ferramenta de escrita: escritas desligadas',
+      );
+      raiseKillswitch(pool, {
+        level: 1,
+        reason: 'X2: ferramenta da Meta mudou (tools.lock.json); escritas de anúncio desligadas',
+        actor: 'executor:X2',
+        correlationId: uuidv7(),
+      }).catch((error: unknown) =>
+        logger.error({ err: error }, 'o kill switch não subiu após o drift da Meta'),
+      );
+    };
+  }
+  const x2 = meta
+    ? new X2Executor({
+        pool,
+        writer: meta.writer,
+        policy,
+        logger,
+        storeTimeZone: config.timeZones.store,
+        staleSeconds: config.executor.staleSeconds,
+        maxResumes: config.executor.maxResumes,
+      })
+    : null;
+  await registerExecutorWorker({
+    jobs: queue,
+    db: pool,
+    executor,
+    videoEnabled: true,
+    ...(x2 ? { ads: x2 } : {}),
+    logger,
+  });
   const sweeper = new ExecutorSweeper({
     executor,
+    ...(x2 ? { also: [x2] } : {}),
     jobs: queue,
     intervalMs: config.executor.sweepIntervalSeconds * 1000,
     logger,
@@ -199,6 +241,9 @@ async function main(): Promise<void> {
             armazenamento: config.media?.mode === 'real' ? 'R2' : 'falso',
           }
         : 'sem provedor configurado (IMAGE_PROVIDER): o X5 não gera imagens',
+      anuncios: x2
+        ? { x2: `escreve na Meta (${config.meta.mode}), tudo nasce pausado` }
+        : 'sem conta Meta conectada: o X2 não escreve nada',
       whatsapp: {
         dono: maskNumber(config.operatorDigits),
         evolution: evolution.writer.mode === 'real' ? connection : `falsa (${connection})`,

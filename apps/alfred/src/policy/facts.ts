@@ -21,6 +21,7 @@ import { loadAuditInput } from '../audit/input';
 import { mergeVerdicts } from '../audit/merge';
 import type { VideoProviderCatalog } from '../creatives/video-providers';
 import type { ImageProviderCatalog } from '../page-assets/image-providers';
+import { adsFacts } from './ads-facts';
 import { competitorsFacts } from './competitors-facts';
 import { assetsFacts, imageFacts } from './image-facts';
 import { roundFacts } from './round-facts';
@@ -53,6 +54,8 @@ export interface FactsDeps {
   imageProviders?: ImageProviderCatalog | undefined;
   /** O fuso do dono: "o dia" do teto diário de IA e vídeo (padrão Europe/Lisbon). */
   ownerTimeZone?: string | undefined;
+  /** O fuso da loja (M6): o dia do envelope sazonal do CPM e o de "mudanças de orçamento hoje" (padrão America/Denver). */
+  storeTimeZone?: string | undefined;
 }
 
 type ProposalFacts = (
@@ -71,6 +74,10 @@ const ACTION_FACTS: Readonly<Record<string, ProposalFacts>> = {
   'research.approve_competitors': competitorsFacts,
   'image.generate': imageFacts,
   'page.approve_assets': assetsFacts,
+  'ads.create_paused': adsFacts,
+  'ads.activate': adsFacts,
+  'ads.pause': adsFacts,
+  'ads.budget_change': adsFacts,
 };
 
 export async function loadSnapshot(

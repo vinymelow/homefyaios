@@ -43,6 +43,7 @@ describe('assinaturas', () => {
       'action.failed',
       'action.rolled_back',
       'action.succeeded',
+      'ads.plan.requested',
       'agent.task.finished',
       'approval.decided',
       'approval.expired',

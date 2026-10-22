@@ -62,6 +62,19 @@ export const FACT_CATALOG = {
   'asset.blueprint_ok': 'boolean',
   /** Os ativos que o dono vai ver existem, são deste produto e já foram gerados (POL-ASSETS-001). */
   'asset.set_ready': 'boolean',
+  // Anúncios (M6; ADR-047): o plano de teste e o estado da entidade-alvo
+  /** O plano do A7 existe, é deste produto, não é `needs_input` e continua valendo contra o E2 e os criativos de AGORA (POL-ADS-001). */
+  'plan.ok': 'boolean',
+  /** A soma dos orçamentos diários dos conjuntos do plano, em centavos de USD. */
+  'plan.daily_budget_cents': 'number',
+  /** O maior orçamento de teste de um conceito: o diário do maior conjunto vezes a janela do teste (`ads.test_window_days`), em centavos. */
+  'plan.max_adset_test_budget_cents': 'number',
+  /** A entidade existe, está pausada (o que `ads.activate` supõe). */
+  'entity.is_paused': 'boolean',
+  /** A entidade existe e está ativa (o que `ads.pause` e `ads.budget_change` supõem). */
+  'entity.is_active': 'boolean',
+  /** O orçamento diário que a proposta diz ser o de agora é o que o Alfred tem para a entidade. */
+  'entity.budget_matches': 'boolean',
   // Pesquisa (M5a)
   /** A lista de concorrentes que o dono vai ver existe, é deste produto e tem concorrentes (POL-COMPETITORS-001, D-20). */
   'research.candidates_ready': 'boolean',

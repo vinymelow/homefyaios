@@ -96,7 +96,18 @@ export async function createRig(
   await queue.start();
   const log = captureLogger();
   const defaults = creativeKit(options.creatives);
-  const kit = { creatives: defaults.creatives, engines: options.engines ?? defaults.engines };
+  // Quem passa a própria lista de motores não precisa lembrar do rascunho de anúncios (M6): ele entra sozinho, como o fluxo de venda.
+  const withAds = (engines: readonly StepEngine[]): StepEngine[] =>
+    engines.some((engine) => engine.id === 'ads.propose_test')
+      ? [...engines]
+      : [
+          ...engines,
+          createProposeTestEngine({ proposalTtlHours: 48, storeTimeZone: STORE_TIME_ZONE }),
+        ];
+  const kit = {
+    creatives: defaults.creatives,
+    engines: withAds(options.engines ?? defaults.engines),
+  };
   const orchestrator = new Orchestrator({
     pool,
     jobs: queue,

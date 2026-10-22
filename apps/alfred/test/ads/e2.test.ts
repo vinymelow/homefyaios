@@ -114,6 +114,16 @@ describe('computeEnvelope', () => {
     expect(r).toMatchObject({ maxTestBudgetPerConceptCents: 3000, dailyPerConceptCents: 1000 }); // 600 → piso de US$ 10
   });
 
+  it('o diário arredonda PARA BAIXO: diário × janela nunca passa do máximo do dono (US$ 50 em 3 dias = US$ 16, não 17)', () => {
+    const r = computeEnvelope({
+      ...base,
+      maxTestBudgetPerConceptCapCents: 5000,
+      testWindowDays: 3,
+    });
+    expect(r.status === 'ok' && r.dailyPerConceptCents).toBe(1600); // ⌊5000 ÷ 3⌋ = 1666 → US$ 16
+    expect(r.status === 'ok' && r.dailyPerConceptCents * 3).toBeLessThanOrEqual(5000);
+  });
+
   it('o orçamento diário nunca fica abaixo do piso do conjunto', () => {
     const r = computeEnvelope({ ...base, minDailyBudgetPerAdsetCents: 2000 });
     expect(r.status === 'ok' && r.dailyPerConceptCents).toBe(2000);

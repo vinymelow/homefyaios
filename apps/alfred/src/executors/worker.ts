@@ -14,6 +14,8 @@ import type { JobQueue } from '../lib/queue';
 import { defineWorker } from '../lib/worker';
 import { EXECUTOR_QUEUES } from './queues';
 import type { X1Executor } from './x1';
+import type { X2Executor } from './x2';
+import { X2_ACTIONS } from './x2-actions';
 import { ACTION_VIDEO } from './x5';
 import { ACTION_IMAGE } from './x5-images';
 import { enqueueX5 } from './x5-worker';
@@ -38,6 +40,8 @@ export interface ExecutorWorkerOptions {
    * fila `executor.x5`, onde cada passada do laço roda (e, no vídeo, agenda a seguinte). Sem isto, o X1 a ignora (`not_x1`).
    */
   videoEnabled?: boolean;
+  /** O X2 (anúncios, M6): sem ele (sem conta Meta conectada) a proposta de anúncio liberada espera, e a varredura a retoma quando houver (INV-011). */
+  ads?: X2Executor;
   logger?: Logger;
   /** De quanto em quanto tempo olhar a fila quando está vazia, em segundos. Os testes encurtam. */
   pollingIntervalSeconds?: number;
@@ -75,16 +79,27 @@ export async function registerExecutorWorker(options: ExecutorWorkerOptions): Pr
         }
         eventId = event.id;
       }
-      if (options.videoEnabled) {
-        const { rows } = await db.query<{ action_type: string }>(
-          'SELECT action_type FROM proposals WHERE id = $1',
-          [proposalId],
-        );
-        if (rows[0]?.action_type === ACTION_VIDEO || rows[0]?.action_type === ACTION_IMAGE) {
-          await enqueueX5(jobs, { proposalId, trigger: 'event' });
-          log.info({ proposalId }, 'proposta de vídeo ou imagem liberada passada à fila do X5');
+      const { rows } = await db.query<{ action_type: string }>(
+        'SELECT action_type FROM proposals WHERE id = $1',
+        [proposalId],
+      );
+      const actionType = rows[0]?.action_type ?? '';
+      if (options.videoEnabled && (actionType === ACTION_VIDEO || actionType === ACTION_IMAGE)) {
+        await enqueueX5(jobs, { proposalId, trigger: 'event' });
+        log.info({ proposalId }, 'proposta de vídeo ou imagem liberada passada à fila do X5');
+        return;
+      }
+      if (X2_ACTIONS.includes(actionType)) {
+        if (!options.ads) {
+          log.warn(
+            { proposalId },
+            'proposta de anúncio liberada, mas o X2 está desligado (sem conta Meta conectada)',
+          );
           return;
         }
+        const adsOutcome = await options.ads.run(proposalId, eventId);
+        log.info({ proposalId, ...adsOutcome }, 'proposta de anúncio liberada tratada pelo X2');
+        return;
       }
       const outcome = await executor.run(proposalId, eventId);
       log.info({ proposalId, ...outcome }, 'proposta liberada tratada pelo executor');

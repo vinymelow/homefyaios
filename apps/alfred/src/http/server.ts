@@ -172,6 +172,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       videoProviders,
       imageProviders: deps.imageProviders ?? loadImageProviders(),
       ownerTimeZone: deps.config.timeZones.operator,
+      storeTimeZone: deps.config.timeZones.store,
     });
 
   const sessions = new SessionStore(deps.pool, deps.config.sessionSecret);

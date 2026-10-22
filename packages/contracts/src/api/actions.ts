@@ -53,6 +53,14 @@ export const ACTION_FAILURE_CODES = [
   'not_revertible',
   'snapshot_missing',
   'stuck',
+  // X2, anúncios (M6; ADR-047): o que a Meta ou o plano disseram. Nada é criado ativo; o que falha deixa tudo como estava (INV-006).
+  'plan_invalid',
+  'account_missing',
+  'entity_missing',
+  'ai_label_missing',
+  'meta_refused',
+  'meta_error',
+  'not_paused',
 ] as const;
 export type ActionFailureCode = (typeof ACTION_FAILURE_CODES)[number];
 

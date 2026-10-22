@@ -1,12 +1,18 @@
 # Tetos da tabela `limits` (§9.1 etapa 3). O VALOR nunca vem daqui nem do código: é seu (P8) e mora no banco. Sem o teto
 # definido, a ação que gasta é NEGADA (INV-011): por isso nenhum anúncio ativa nem muda verba antes de você definir o teto.
 id: POL-LIMITS-001
-version: 1.2.0
+version: 1.3.0
 limits:
   - id: LIM-ADS-DAILY
     key: ads.daily_spend_cap_cents
     applies_to: [ads.activate, ads.budget_change, ads.create_paused]
     observed: account.spend_after_cents # o gasto do dia, já somada a mudança proposta
+    when_undefined: deny
+  # O orçamento de teste de UM conceito (M6; ADR-047 ponto 2): o conjunto mais caro do plano, na janela do teste, cabe no máximo do dono.
+  - id: LIM-ADS-CONCEPT
+    key: ads.max_test_budget_per_concept_cents
+    applies_to: [ads.create_paused]
+    observed: plan.max_adset_test_budget_cents
     when_undefined: deny
   # Vídeo e IA (M5; ADR-041, G-115): os três tetos são a autorização do gasto. Sem valor na tabela `limits` (P8), o vídeo é NEGADO.
   - id: LIM-AI-VIDEO

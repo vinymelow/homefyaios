@@ -32,13 +32,17 @@ const PERFECT_PAGE = {
 } as const;
 
 describe('knowledge/policies compila', () => {
-  it('as regras do M2, do M3, do M5 e do M5a estão carregadas e a versão é o hash do conteúdo', () => {
+  it('as regras do M2, do M3, do M5, do M5a e do M6 estão carregadas e a versão é o hash do conteúdo', () => {
     expect(config.rules.map((r) => r.id).sort()).toEqual([
+      'POL-ACTIVATE-001',
+      'POL-ADS-001',
       'POL-ASSETS-001',
+      'POL-BUDGET-001',
       'POL-COMPETITORS-001',
       'POL-IMAGE-001',
       'POL-PAGE-001',
       'POL-PAGE-002',
+      'POL-PAUSE-001',
       'POL-REVERT-001',
       'POL-ROUND-001',
       'POL-VIDEO-001',
@@ -46,6 +50,7 @@ describe('knowledge/policies compila', () => {
     expect(config.denyRules.map((r) => r.id)).toContain('DENY-DELETE');
     expect(config.limits.map((l) => l.id)).toEqual([
       'LIM-ADS-DAILY',
+      'LIM-ADS-CONCEPT',
       'LIM-AI-VIDEO',
       'LIM-AI-DAILY',
       'LIM-AI-PRODUCT',
@@ -55,7 +60,7 @@ describe('knowledge/policies compila', () => {
       'LIM-AI-DAILY-IMAGE',
       'LIM-AI-PRODUCT-IMAGE',
     ]);
-    expect(config.escalationActions).toEqual(['ads.activate']);
+    expect(config.escalationActions).toEqual(['ads.activate', 'ads.create_paused']);
     expect(config.version).toMatch(/^[0-9a-f]{64}$/);
     expect(loadPolicyConfig().version).toBe(config.version);
   });

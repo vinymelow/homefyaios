@@ -1,0 +1,18 @@
+# Criar o rascunho PAUSADO do teste de anúncios (ads.create_paused, executor X2). IMPLEMENTATION.md §10.10, ADR-047 pontos 2 e 9.
+# Nada nasce ativo (INV-006): aprovar cria campanha, conjuntos e anúncios PAUSADOS; ativar é outra ação (POL-ACTIVATE-001).
+# NUNCA é liberada sozinha no M6 (min_level_for_auto 4, acima do maior nível de autonomia): o modo sombra pede o dono em toda ação de
+# anúncio. Os tetos (POL-LIMITS-001: teto diário da conta e máximo de teste por conceito) NEGAM antes desta regra, e sem valor definido a
+# ação é negada (INV-011). As condições valem de novo no instante em que você aprova e no da execução (§9.4, INV-002).
+id: POL-ADS-001
+version: 1.0.0
+action: ads.create_paused
+min_level_for_auto: 4
+allow_if:
+  - { fact: plan.ok, op: eq, value: true } # o plano continua valendo contra o E2 e os criativos de agora
+  - { fact: creative.audit_passed, op: eq, value: true } # todo anúncio do plano usa um criativo aprovado pelo Auditor
+  - { fact: creative.ai_disclosure_ok, op: eq, value: true } # o rótulo de IA do plano bate com o de cada criativo
+  - { fact: product.margin_ok, op: eq, value: true }
+approval:
+  expires_in: 2d
+  max_defers: 2
+  push: whatsapp # entra na cota diária de cartões (ADR-039)

@@ -15,6 +15,8 @@ import type { X1Executor } from './x1';
 
 export interface ExecutorSweeperOptions {
   executor: X1Executor;
+  /** Outros executores que também têm propostas liberadas e ações paradas a retomar (o X2, M6). */
+  also?: readonly Pick<X1Executor, 'pending'>[];
   jobs: JobQueue;
   /** Padrão: 30 s. */
   intervalMs?: number;
@@ -25,6 +27,7 @@ export interface ExecutorSweeperOptions {
 
 export class ExecutorSweeper {
   readonly #executor: X1Executor;
+  readonly #also: readonly Pick<X1Executor, 'pending'>[];
   readonly #jobs: JobQueue;
   readonly #intervalMs: number;
   readonly #limit: number;
@@ -34,6 +37,7 @@ export class ExecutorSweeper {
 
   constructor(options: ExecutorSweeperOptions) {
     this.#executor = options.executor;
+    this.#also = options.also ?? [];
     this.#jobs = options.jobs;
     this.#intervalMs = options.intervalMs ?? 30_000;
     this.#limit = options.limit ?? 20;
@@ -69,7 +73,10 @@ export class ExecutorSweeper {
   }
 
   async #sweep(): Promise<number> {
-    const proposalIds = await this.#executor.pending(this.#limit);
+    const proposalIds = [
+      ...(await this.#executor.pending(this.#limit)),
+      ...(await Promise.all(this.#also.map((e) => e.pending(this.#limit)))).flat(),
+    ];
     for (const proposalId of proposalIds) {
       const job: SweepJob = { proposalId, trigger: 'sweep' };
       await this.#jobs.send(EXECUTOR_QUEUES.run, job, { singletonKey: proposalId });

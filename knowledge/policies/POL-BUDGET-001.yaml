@@ -1,0 +1,21 @@
+# Mudar o orçamento diário de uma entidade (ads.budget_change, executor X2). IMPLEMENTATION.md §9.2 e §10.10, ADR-047.
+# Aumento só é liberado sozinho a partir do nível 3 de autonomia e com cada condição valendo (a tabela de autonomia nasce vazia: no M6
+# TODO aumento passa por você). O teto diário da conta (POL-LIMITS-001) nega antes. Fato que não se prova fica ausente e a condição
+# não vale (INV-011): sem cobertura de estoque ou sem rastreio legível, nada é liberado sozinho.
+id: POL-BUDGET-001
+version: 1.0.0
+action: ads.budget_change
+min_level_for_auto: 3
+allow_if:
+  - { fact: entity.is_active, op: eq, value: true }
+  - { fact: entity.budget_matches, op: eq, value: true } # o orçamento "de agora" da proposta é o que o Alfred tem
+  - { fact: proposal.delta_pct, op: lte, value: 20 }
+  - { fact: proposal.delta_pct, op: gt, value: 0 } # reduzir orçamento tem regra própria, mais permissiva
+  - { fact: entity.budget_changes_today, op: lt, value: 1 }
+  - { fact: product.margin_ok, op: eq, value: true }
+  - { fact: product.stock_cover_days, op: gte, value: 14 }
+  - { fact: data.tracking_divergence_pct, op: lte, value: 20 }
+approval:
+  expires_in: 4h # dado de mídia envelhece rápido
+  max_defers: 2
+  push: whatsapp

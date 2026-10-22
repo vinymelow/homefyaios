@@ -20,7 +20,7 @@ import { readPlanCreatives } from '../../agents/tools/ads';
 import { emit } from '../../ledger/emit';
 import { EngineRefusal, type EngineSettled, type StepEngine } from '../../orchestrator/engines';
 import { insertSystemProposal } from '../../orchestrator/proposal-store';
-import { ACTION_CREATE_PAUSED } from '../../executors/x2-actions';
+import { ACTION_CREATE_PAUSED } from '../actions';
 import { readProductEnvelope, storeToday, toAdPlanRound } from '../envelope';
 import { adPlanProblems } from '../plan-check';
 

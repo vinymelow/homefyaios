@@ -114,7 +114,7 @@ describe('com margem e tetos', () => {
       breakevenRoasMilli: 1623,
       targetCpaCents: 1290, // ⌊1843 × 0,7⌋
       maxTestBudgetPerConceptCents: 5000, // min(teto 5000, 3 × 1843 = 5529)
-      dailyPerConceptCents: 1700, // ⌈5000 ÷ 3⌉ = 1667 → US$ 17 inteiros, acima do piso de 10
+      dailyPerConceptCents: 1600, // ⌊5000 ÷ 3⌋ = 1666 → US$ 16 inteiros (para baixo), acima do piso de 10
       dailyAccountCapCents: 4000,
       cpmMultiplierMilli: 1000,
     });
@@ -145,12 +145,12 @@ describe('com margem e tetos', () => {
     expect(planVerdict(plan)).toBe('provisional');
     expect(plan.campaign_structure.testing.status).toBe('PAUSED');
     expect(plan.campaign_structure.scaling.status).toBe('PAUSED');
-    // US$ 40,00 de teto diário e US$ 17,00 por conjunto: cabem 2 conjuntos (US$ 34,00), não 3
+    // US$ 40,00 de teto diário e US$ 16,00 por conjunto: cabem 2 conjuntos (US$ 32,00), não 3
     expect(plan.ad_sets.map((s) => s.concept_id)).toEqual(['c1', 'c2']);
-    expect(plan.ad_sets.every((s) => s.daily_budget_cents === 1700)).toBe(true);
+    expect(plan.ad_sets.every((s) => s.daily_budget_cents === 1600)).toBe(true);
     expect(plan.ad_sets[0]?.ads).toHaveLength(2);
     expect(plan.owner_note[0]).toBe(
-      'Gasto diário proposto: US$ 34,00 de US$ 40,00 do teto da conta.',
+      'Gasto diário proposto: US$ 32,00 de US$ 40,00 do teto da conta.',
     );
 
     const env = await readProductEnvelope(rig.admin, productId, { today: '2026-10-11' });
@@ -180,9 +180,9 @@ describe('o validador de domínio recusa o plano que foge do E2 ou dos criativos
   it('orçamento do conjunto acima do orçamento por conceito do envelope', async () => {
     const { plan, ctx } = await base();
     const forged = structuredClone(plan);
-    forged.ad_sets[0]!.daily_budget_cents = 1800;
+    forged.ad_sets[0]!.daily_budget_cents = 1700;
     expect(adPlanProblems(forged, ctx).join(' ')).toContain(
-      'passa do orçamento diário por conceito do envelope (1700)',
+      'passa do orçamento diário por conceito do envelope (1600)',
     );
   });
 

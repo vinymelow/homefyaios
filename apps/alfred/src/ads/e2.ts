@@ -123,7 +123,7 @@ export type EnvelopeResult =
       breakevenRoasMilli: number;
       targetCpaCents: number;
       maxTestBudgetPerConceptCents: number;
-      /** `max ÷ janela`, em dólares inteiros, nunca abaixo do piso do conjunto. */
+      /** `max ÷ janela`, em dólares inteiros PARA BAIXO (nunca passa do máximo do dono), mas nunca abaixo do piso do conjunto. */
       dailyPerConceptCents: number;
       dailyAccountCapCents: number;
       cpmMultiplierMilli: number;
@@ -132,8 +132,11 @@ export type EnvelopeResult =
       peakExceedsBreakeven: boolean;
     };
 
-/** Dólares inteiros mais próximos (meio para cima), em centavos. */
-const wholeDollars = (cents: number): number => Math.round(cents / 100) * 100;
+/**
+ * Dólares inteiros PARA BAIXO, em centavos. O máximo de teste por conceito é um TETO do dono: o orçamento diário vezes a janela do teste não pode
+ * passar dele (arredondar para cima gastaria mais do que o dono autorizou, e a política `LIM-ADS-CONCEPT` negaria o plano).
+ */
+const wholeDollarsDown = (cents: number): number => Math.floor(cents / 100) * 100;
 
 export function computeEnvelope(input: EnvelopeInputs): EnvelopeResult {
   const required: EnvelopeField[] = [
@@ -156,7 +159,7 @@ export function computeEnvelope(input: EnvelopeInputs): EnvelopeResult {
   );
   const daily = Math.max(
     input.minDailyBudgetPerAdsetCents as number,
-    wholeDollars(Math.ceil(maxTest / window)),
+    wholeDollarsDown(Math.floor(maxTest / window)),
   );
   const peak = Math.ceil((target * input.cpmMultiplierMilli) / 1_000);
   return {

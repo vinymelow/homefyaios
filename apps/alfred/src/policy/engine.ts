@@ -76,6 +76,8 @@ export interface PolicyEngineOptions {
   imageProviders?: ImageProviderCatalog;
   /** O fuso do dono (M5): o dia do teto diário de IA e vídeo. */
   ownerTimeZone?: string;
+  /** O fuso da loja (M6): o dia do multiplicador sazonal do CPM e o de "mudanças de orçamento hoje". */
+  storeTimeZone?: string;
 }
 
 export type EvaluateResult =
@@ -121,6 +123,7 @@ export class PolicyEngine {
   readonly #videoProviders: VideoProviderCatalog | undefined;
   readonly #imageProviders: ImageProviderCatalog | undefined;
   readonly #ownerTimeZone: string | undefined;
+  readonly #storeTimeZone: string | undefined;
 
   constructor(options: PolicyEngineOptions) {
     this.#pool = options.pool;
@@ -134,6 +137,7 @@ export class PolicyEngine {
     this.#videoProviders = options.videoProviders;
     this.#imageProviders = options.imageProviders;
     this.#ownerTimeZone = options.ownerTimeZone;
+    this.#storeTimeZone = options.storeTimeZone;
   }
 
   /** Os fatos de agora (o instante, a raiz de `knowledge/`, os provedores de vídeo e o fuso do dono). */
@@ -144,6 +148,7 @@ export class PolicyEngine {
       videoProviders: this.#videoProviders,
       imageProviders: this.#imageProviders,
       ownerTimeZone: this.#ownerTimeZone,
+      storeTimeZone: this.#storeTimeZone,
     };
   }
 

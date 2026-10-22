@@ -224,6 +224,7 @@ const DESCRIBERS: Describers = {
   'ad.created_paused': (p) => neutral(`Anúncio criado pausado (${p.platform}, ${p.level})`),
   'ad.activated': (p) => warn(`Anúncio ativado (${p.platform}, ${p.level})`),
   'ad.paused': (p) => neutral(`Anúncio pausado (${p.platform}, ${p.level})`),
+  'ads.plan.requested': () => neutral('Você pediu o plano de teste de anúncios'),
   'ads.plan.proposed': (p) =>
     neutral(
       `Plano de teste de anúncios proposto (${p.verdict === 'firm' ? 'firme' : p.verdict === 'provisional' ? 'provisório' : 'falta dado'}): ${p.adSets} conjuntos, ${formatCents(p.dailyBudgetCents)} por dia`,

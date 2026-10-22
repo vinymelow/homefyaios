@@ -37,6 +37,7 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   'action.rolled_back': ['approvals', 'ads', 'product:*'],
   // A página no ar muda o Pipeline (estágio), as abas Publicações e Página e o que o cartão mostra.
   'page.published': ['approvals', 'products', 'product:*'],
+  'ads.plan.requested': ['ads', 'products', 'product'],
   'ad.created_paused': ['ads', 'product:*'],
   'ad.activated': ['ads', 'product:*'],
   'ad.paused': ['ads', 'product:*'],

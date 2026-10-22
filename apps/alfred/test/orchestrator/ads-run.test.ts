@@ -3,26 +3,25 @@
  * recusa o pedido sem dado (a frase diz o que falta), calcula o envelope do E2 e o entrega ao A7 no job, e o motor `ads.propose_test` confere
  * o plano DE NOVO antes de abrir o cartão. Banco e fila de verdade; o A7 é simulado (o plano é escrito aqui, validado pelo contrato).
  */
-import { AdTestPlan, type AdPlanRound } from '@homefy/contracts/agents';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { emit } from '../../src/ledger/emit';
-import { loadEvent } from '../../src/ledger/event-job';
 import {
   AD_ACCOUNT,
   CAPS,
   ECONOMICS,
   clearAdLimits,
+  envelopeOfJob,
+  forceProposalStatus,
   readyForAds,
+  requestAdsPlan,
+  runAdsToPropose,
   seedAdAccount,
   setAdLimits,
 } from '../ads/plan-support';
 import {
   INTAKE,
-  agentJobs,
   createRig,
   eventsOf,
   lastStep,
-  runAgent,
   runOf,
   seedProduct,
   stageOf,
@@ -44,102 +43,15 @@ const setLimits = (limits: Record<string, number>) => setAdLimits(rig, limits);
 const clearLimits = () => clearAdLimits(rig);
 const readyProduct = (options: { creatives?: boolean } = {}) => readyForAds(rig, options);
 
-/** Força o estado de uma proposta (o executor e o dono fazem isso no sistema vivo; o gatilho de transição fica desligado só nesta transação). */
-async function forceProposal(runId: string, status: 'executed' | 'rejected'): Promise<void> {
-  const client = await rig.admin.connect();
-  try {
-    await client.query('BEGIN');
-    await client.query(`SET LOCAL session_replication_role = 'replica'`);
-    await client.query(`UPDATE proposals SET status = $2 WHERE run_id = $1`, [runId, status]);
-    await client.query('COMMIT');
-  } finally {
-    client.release();
-  }
-}
-
-/** Os criativos aprovados do produto, no formato que o plano usa. */
-async function approvedCreatives(productId: string): Promise<{ id: string; conceptId: string }[]> {
-  const { rows } = await rig.admin.query<{ id: string; concept_id: string }>(
-    `SELECT id, concept_id FROM creatives WHERE product_id = $1 ORDER BY concept_id`,
-    [productId],
-  );
-  return rows.map((r) => ({ id: r.id, conceptId: r.concept_id }));
-}
-
-/** O envelope que o orquestrador entregou ao A7 no job. */
-async function jobEnvelope(productId: string): Promise<AdPlanRound> {
-  const found = (await agentJobs(rig)).find((j) => j.data.productId === productId);
-  return (found!.data as { adPlan: AdPlanRound }).adPlan;
-}
-
-async function request(productId: string, note: string | null = null) {
-  const sent = await emit(rig.api, {
-    type: 'ads.plan.requested',
-    subject: { type: 'product', id: productId },
-    actor: 'operator',
-    payload: { source: 'owner', note },
-  });
-  return rig.orchestrator.startFromEvent(await loadEvent(rig.pool, sent.id));
-}
-
-/** O plano que o A7 escreveria dentro do envelope (a mesma conta do E2: equilíbrio 1843, alvo 1290, 1700 por conjunto). */
-function planFor(
-  round: AdPlanRound,
-  creatives: readonly { id: string; conceptId: string }[],
-  overrides: { verdict?: string; dailyBudgetCents?: number } = {},
-): unknown {
-  const e = round.envelope;
-  const daily = overrides.dailyBudgetCents ?? e.dailyPerConceptCents;
-  return AdTestPlan.parse({
-    envelope: {
-      breakeven_cpa_cents: e.breakevenCpaCents,
-      breakeven_roas_milli: e.breakevenRoasMilli,
-      target_cpa_cents: e.targetCpaCents,
-      max_test_budget_per_concept_cents: e.maxTestBudgetPerConceptCents,
-      daily_account_cap_cents: e.dailyAccountCapCents,
-      cpm_multiplier_milli: e.cpmMultiplierMilli,
-      source: 'E2 + limits',
-    },
-    campaign_structure: {
-      testing: { name: 'TEST', objective: 'OUTCOME_SALES', budget_mode: 'ABO', status: 'PAUSED' },
-      scaling: { name: 'SCALE', objective: 'OUTCOME_SALES', budget_mode: 'CBO', status: 'PAUSED' },
-    },
-    ad_sets: creatives.map((c) => ({
-      concept_id: c.conceptId,
-      name: `adset_${c.conceptId}`,
-      ads: [{ name: `ad_${c.conceptId}_h1`, creative_ref: c.id, ai_label: true }],
-      audience: 'broad_us_18plus',
-      optimization: 'PURCHASE',
-      daily_budget_cents: daily,
-      start: '2026-10-22T08:00:00-06:00',
-      end: '2026-10-25T08:00:00-06:00',
-      success_criteria: 'CPA abaixo do alvo com ao menos uma compra',
-      kill_criteria: 'Sem compra ao gastar o equilíbrio',
-      graduation_rule: 'Duas compras abaixo do alvo',
-    })),
-    warm_audience_plan: null,
-    season_notes: [],
-    risks: [],
-    assumptions: [`verdict: ${overrides.verdict ?? 'provisional'} (teste)`],
-    owner_note: ['Gasto proposto dentro do teto.', 'Aprove até amanhã.'],
-  });
-}
-
-/** Abre a execução, deixa o A7 escrever o plano e avança até o motor. */
-async function runToPropose(
+const request = (productId: string, note: string | null = null) =>
+  requestAdsPlan(rig, productId, note);
+const jobEnvelope = (productId: string) => envelopeOfJob(rig, productId);
+const forceProposal = (runId: string, status: 'executed' | 'rejected') =>
+  forceProposalStatus(rig, runId, status);
+const runToPropose = (
   over: { verdict?: string; dailyBudgetCents?: number } = {},
   between: () => Promise<void> = async () => undefined,
-): Promise<{ productId: string; runId: string }> {
-  const { productId } = await readyProduct();
-  const started = await request(productId);
-  if (!started.started) throw new Error(`não iniciou: ${started.reason} ${started.detail ?? ''}`);
-  await rig.orchestrator.advance(started.runId);
-  const plan = planFor(await jobEnvelope(productId), await approvedCreatives(productId), over);
-  await runAgent(rig, started.runId, { content: plan });
-  await between();
-  await rig.orchestrator.advance(started.runId);
-  return { productId, runId: started.runId };
-}
+) => runAdsToPropose(rig, over, between);
 
 beforeEach(async () => {
   await clearLimits();
@@ -192,7 +104,7 @@ describe('do plano do A7 ao cartão do rascunho pausado', () => {
     expect(envelope.envelope).toMatchObject({
       breakevenCpaCents: 1843,
       targetCpaCents: 1290,
-      dailyPerConceptCents: 1700,
+      dailyPerConceptCents: 1600,
       dailyAccountCapCents: 4000,
     });
 
@@ -213,7 +125,7 @@ describe('do plano do A7 ao cartão do rascunho pausado', () => {
       proposed_by: 'system',
       target: { type: 'product', productId },
     });
-    expect(Number(proposal.money_at_risk_cents)).toBe(3400); // dois conjuntos de US$ 17,00 por dia
+    expect(Number(proposal.money_at_risk_cents)).toBe(3200); // dois conjuntos de US$ 16,00 por dia
     expect(proposal.payload.accountExternalId).toBe(ACCOUNT);
 
     const proposed = await eventsOf(rig, 'ads.plan.proposed', productId);
@@ -222,7 +134,7 @@ describe('do plano do A7 ao cartão do rascunho pausado', () => {
       planArtifactId: proposal.payload.planArtifactId,
       verdict: 'provisional',
       adSets: 2,
-      dailyBudgetCents: 3400,
+      dailyBudgetCents: 3200,
     });
     // Avançar de novo (evento repetido, varredura) não abre outro cartão.
     await rig.orchestrator.advance(runId);
@@ -252,7 +164,7 @@ describe('do plano do A7 ao cartão do rascunho pausado', () => {
   });
 
   it('o plano é conferido DE NOVO: se o teto do dono caiu depois de o A7 escrever, nenhum cartão abre', async () => {
-    // O dono baixa o teto diário da conta ANTES de o motor abrir o cartão: os dois conjuntos (US$ 34,00) deixam de caber.
+    // O dono baixa o teto diário da conta ANTES de o motor abrir o cartão: os dois conjuntos (US$ 32,00) deixam de caber.
     const { productId, runId } = await runToPropose({}, () =>
       setLimits({ 'ads.daily_spend_cap_cents': 2000 }),
     );

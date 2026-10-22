@@ -16,15 +16,16 @@ import type { StoredProposal } from '../policy/facts';
 import { PROPOSAL_COLUMNS, toStored, type ProposalSql } from '../policy/stored';
 
 /**
- * Quem escreve a ação: o X1 (Shopify) ou o X5 (vídeo, ADR-041). O papel do banco é o mesmo (`executor_rw`); o que muda é o id em
+ * Quem escreve a ação: o X1 (Shopify), o X2 (anúncios, ADR-047) ou o X5 (vídeo, ADR-041). O papel do banco é o mesmo (`executor_rw`); o que muda é o id em
  * `actions.executor`, o ator dos eventos e o prefixo da chave de idempotência (uma proposta, uma ação, ADR-036 ponto 3).
  */
 export interface ExecutorIdentity {
-  id: 'X1' | 'X5';
+  id: 'X1' | 'X2' | 'X5';
   actor: string;
   keyPrefix: string;
 }
 export const X1_IDENTITY: ExecutorIdentity = { id: 'X1', actor: 'executor:X1', keyPrefix: 'x1' };
+export const X2_IDENTITY: ExecutorIdentity = { id: 'X2', actor: 'executor:X2', keyPrefix: 'x2' };
 export const X5_IDENTITY: ExecutorIdentity = { id: 'X5', actor: 'executor:X5', keyPrefix: 'x5' };
 
 export const EXECUTOR_ACTOR = X1_IDENTITY.actor;

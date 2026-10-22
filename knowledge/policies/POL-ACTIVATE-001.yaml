@@ -1,0 +1,17 @@
+# Ativar um anúncio, conjunto ou campanha (ads.activate, executor X2). IMPLEMENTATION.md §10.10, ADR-047 ponto 2. É a ação que gasta
+# dinheiro de verdade: NUNCA é automática no M6 (min_level_for_auto 4) e sempre passa pelo cartão do dono. O teto diário da conta
+# (POL-LIMITS-001) nega antes se o gasto comprometido, somado ao do que se ativa, passa dele; sem o teto definido, nega (INV-011).
+# O rótulo de IA do criativo precisa estar confirmado (P2): a condição aparece no cartão e o X2 RECUSA a ativação sem ele, mesmo aprovada.
+id: POL-ACTIVATE-001
+version: 1.0.0
+action: ads.activate
+min_level_for_auto: 4
+allow_if:
+  - { fact: entity.is_paused, op: eq, value: true }
+  - { fact: creative.audit_passed, op: eq, value: true }
+  - { fact: creative.ai_disclosure_ok, op: eq, value: true }
+  - { fact: product.margin_ok, op: eq, value: true }
+approval:
+  expires_in: 4h # dado de mídia envelhece rápido
+  max_defers: 2
+  push: whatsapp

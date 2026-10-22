@@ -46,6 +46,13 @@ const FAILURE_LABEL: Record<ActionFailureCode, string> = {
   not_revertible: 'Esta ação não pode ser revertida',
   snapshot_missing: 'O estado de antes não existe mais',
   stuck: 'A execução travou e foi encerrada',
+  plan_invalid: 'O plano não vale mais (margem, tetos ou criativos mudaram)',
+  account_missing: 'A conta de anúncios não está pronta',
+  entity_missing: 'O anúncio não existe mais no Alfred',
+  ai_label_missing: 'O rótulo de IA não está confirmado',
+  meta_refused: 'A Meta recusou o pedido',
+  meta_error: 'A Meta não respondeu direito; nada foi criado ativo',
+  not_paused: 'A Meta devolveu algo ativo: nada foi ligado',
 };
 export const failureText = (code: string): string => labelOf(FAILURE_LABEL, code);
 

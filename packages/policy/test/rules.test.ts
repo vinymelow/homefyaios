@@ -241,7 +241,7 @@ describe('catálogos', () => {
     expect(isLimitKey('constructor')).toBe(false);
     expect(
       Object.keys(FACT_CATALOG).every((k) =>
-        /^(proposal|entity|product|account|data|audit|creative|research|asset)\./.test(k),
+        /^(proposal|entity|product|account|data|audit|creative|research|asset|plan)\./.test(k),
       ),
     ).toBe(true);
     expect(Object.keys(LIMIT_CATALOG)).toContain('agents.concurrency');

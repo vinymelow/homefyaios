@@ -1,6 +1,7 @@
 # Kill switch nível 1 ("sem escala", §9.1 etapa 1): estas ações são escalada de gasto ou exposição e ficam negadas. O aumento
 # de verba (ads.budget_change com delta positivo) é tratado pelo motor: sem o dado do delta, vale como aumento.
 id: POL-KILL-001
-version: 1.0.0
+version: 1.1.0
 escalation_actions:
   - ads.activate
+  - ads.create_paused # "sem escala" inclui conjuntos novos (§9.1 etapa 1): nada novo nasce, nem pausado, até o dono baixar o nível
