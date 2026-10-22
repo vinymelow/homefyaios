@@ -9,6 +9,7 @@ import {
   Library,
   ListChecks,
   Megaphone,
+  Plug,
   PackageSearch,
   Settings,
   ShieldCheck,
@@ -17,7 +18,15 @@ import {
 } from 'lucide-react';
 
 export type NavId =
-  'nucleo' | 'decisions' | 'pipeline' | 'discovery' | 'creatives' | 'ads' | 'library' | 'settings';
+  | 'nucleo'
+  | 'decisions'
+  | 'pipeline'
+  | 'discovery'
+  | 'creatives'
+  | 'ads'
+  | 'library'
+  | 'connections'
+  | 'settings';
 
 export interface NavItem {
   id: NavId;
@@ -50,7 +59,10 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     id: 'sistema',
     label: 'Sistema',
-    items: [{ id: 'settings', href: '/settings', label: 'Configurações', icon: Settings }],
+    items: [
+      { id: 'connections', href: '/conexoes', label: 'Conexões', icon: Plug },
+      { id: 'settings', href: '/settings', label: 'Configurações', icon: Settings },
+    ],
   },
 ];
 

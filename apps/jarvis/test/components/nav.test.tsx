@@ -34,7 +34,7 @@ const open = (n: number) =>
   });
 
 describe('Nav', () => {
-  it('lista Núcleo, Decisões, Pipeline, Descoberta, Criativos, Anúncios, Biblioteca e Configurações, na ordem, com a tela atual marcada', () => {
+  it('lista Núcleo, Decisões, Pipeline, Descoberta, Criativos, Anúncios, Biblioteca, Conexões e Configurações, na ordem, com a tela atual marcada', () => {
     mockApi(withCreatives(0));
     pathname = '/pipeline/abc';
     renderWithQuery(<Nav />);
@@ -50,6 +50,7 @@ describe('Nav', () => {
       'Criativos',
       'Anúncios',
       'Biblioteca',
+      'Conexões',
       'Configurações',
     ]);
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
@@ -60,6 +61,7 @@ describe('Nav', () => {
       '/creatives',
       '/anuncios',
       '/biblioteca',
+      '/conexoes',
       '/settings',
     ]);
     expect(screen.getByRole('link', { name: 'Pipeline' })).toHaveAttribute('aria-current', 'page');
@@ -88,7 +90,7 @@ describe('Nav', () => {
       within(sistema)
         .getAllByRole('link')
         .map((l) => l.getAttribute('href')),
-    ).toEqual(['/settings']);
+    ).toEqual(['/conexoes', '/settings']);
   });
 
   it('o "Novo produto" é um link para /submit (abre como modal sobre qualquer tela), fora da lista de telas', () => {

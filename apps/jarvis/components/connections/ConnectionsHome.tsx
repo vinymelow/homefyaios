@@ -1,0 +1,229 @@
+'use client';
+
+import type { CredentialState } from '@homefy/contracts';
+import { CheckCircle2, Fingerprint, KeyRound, ShieldAlert, TriangleAlert } from 'lucide-react';
+import { useId, useState } from 'react';
+import { errorMessage } from '@/lib/api';
+import {
+  groupByService,
+  maskedTail,
+  serviceLabel,
+  useCredentials,
+  useRevokeCredential,
+  useSetCredential,
+} from '@/lib/credentials';
+import { formatDateTime } from '@/lib/format';
+import { selectIsStale, useJarvisStore } from '@/lib/store';
+import { pillClass } from '../ui/badges';
+import { Button } from '../ui/button';
+import { PageHead } from '../ui/page-head';
+import { ErrorState, Skeleton, StaleBanner } from '../ui/states';
+
+/**
+ * A tela Conexões (M7; ADR-045): o dono conecta, gira e revoga as credenciais das contas. É um formulário SÓ DE ESCRITA: o valor vai à
+ * Alfred e nunca volta; a tela mostra o estado (conectado, versão, os 4 últimos caracteres, quando, o último teste). Conectar uma conta não
+ * liga nada: cada integração continua atrás do portão dela, dos tetos e do modo dos conectores.
+ */
+export function ConnectionsHome() {
+  const credentials = useCredentials();
+  const stale = useJarvisStore(selectIsStale);
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 p-4">
+      <PageHead
+        eyebrow="Sistema"
+        title="Conexões"
+        description="Cole aqui as chaves das suas contas. Elas são guardadas cifradas, vão só para o processo que as usa e nunca voltam para esta tela."
+      />
+      {stale ? <StaleBanner /> : null}
+      {credentials.isPending ? (
+        <div className="flex flex-col gap-3" data-testid="connections-loading">
+          <Skeleton className="h-28 w-full" />
+          <Skeleton className="h-28 w-full" />
+        </div>
+      ) : credentials.isError ? (
+        <ErrorState error={credentials.error} onRetry={() => void credentials.refetch()} />
+      ) : (
+        <>
+          {credentials.data.vaultReady ? null : (
+            <p
+              role="status"
+              data-testid="vault-off"
+              className="flex items-start gap-2 rounded-(--radius-card) border border-border bg-surface p-4 text-sm"
+            >
+              <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-working" />
+              <span>
+                O cofre ainda não está ligado: a Alfred não tem a chave pública de nenhum processo.
+                Configure
+                <code className="mx-1">VAULT_PUBLIC_KEY_EXECUTOR</code>,{' '}
+                <code className="mx-1">VAULT_PUBLIC_KEY_AGENTS</code> e{' '}
+                <code className="mx-1">VAULT_PUBLIC_KEY_SCHEDULER</code> no ambiente da API para
+                poder gravar.
+              </span>
+            </p>
+          )}
+          {groupByService(credentials.data.items).map((group) => (
+            <section
+              key={group.service}
+              aria-labelledby={`svc-${group.service}`}
+              data-testid={`service-${group.service}`}
+              className="flex flex-col gap-3 rounded-(--radius-card) border border-border bg-surface p-4 shadow-card"
+            >
+              <h2
+                id={`svc-${group.service}`}
+                className="flex items-center gap-2 text-base font-medium"
+              >
+                <KeyRound aria-hidden className="size-4 text-dim" />
+                {serviceLabel(group.service)}
+              </h2>
+              <div className="flex flex-col divide-y divide-border">
+                {group.items.map((item) => (
+                  <FieldRow key={`${item.service}.${item.field}`} item={item} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
+function FieldRow({ item }: { item: CredentialState }) {
+  const inputId = useId();
+  const testId = `${item.service}.${item.field}`;
+  const [value, setValue] = useState('');
+  const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const set = useSetCredential();
+  const revoke = useRevokeCredential();
+  const tooShort = value !== '' && value.trim().length < 8;
+
+  return (
+    <div data-testid={`field-${testId}`} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor={inputId} className="text-sm font-medium">
+          {item.label}
+        </label>
+        {item.connected ? (
+          <span className={pillClass('ok')} data-testid={`status-${testId}`}>
+            <CheckCircle2 aria-hidden className="size-3.5" />
+            conectado · versão {item.version} ·{' '}
+            <span className="num">{maskedTail(item.last4)}</span>
+          </span>
+        ) : (
+          <span
+            className={pillClass(item.revokedAt === null ? 'neutral' : 'warn')}
+            data-testid={`status-${testId}`}
+          >
+            {item.revokedAt === null ? 'não conectado' : 'revogado'}
+          </span>
+        )}
+        {item.write ? (
+          <span
+            className={pillClass('warn')}
+            title="Esta chave pode alterar uma conta de verdade; só o executor a usa."
+          >
+            <TriangleAlert aria-hidden className="size-3.5" />
+            escrita
+          </span>
+        ) : null}
+      </div>
+      <p className="text-xs text-dim">{item.help}</p>
+      {item.connected && item.connectedAt ? (
+        <p className="text-xs text-dim">Conectada em {formatDateTime(item.connectedAt)}.</p>
+      ) : null}
+      {item.lastTest ? (
+        <p className="text-xs text-dim" data-testid={`test-${testId}`}>
+          Último teste: {item.lastTest.ok ? 'deu certo' : 'falhou'} — {item.lastTest.message}
+        </p>
+      ) : null}
+
+      <form
+        className="flex flex-wrap items-start gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (value.trim().length < 8) return;
+          const sent = value;
+          // O campo é apagado já: se a passkey falhar, o dono cola de novo. O valor não fica em nenhum outro lugar.
+          setValue('');
+          set.mutate({ item, secret: { value: sent } });
+        }}
+      >
+        <input
+          id={inputId}
+          data-testid={`input-${testId}`}
+          type="password"
+          autoComplete="new-password"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          disabled={!item.writable}
+          aria-invalid={tooShort}
+          placeholder={item.connected ? 'Colar a chave nova para girar' : 'Colar a chave'}
+          className="num h-10 min-w-0 flex-1 basis-64 rounded-(--radius-control) border border-border bg-bg px-3 text-sm disabled:opacity-50"
+        />
+        <Button
+          type="submit"
+          variant="primary"
+          data-testid={`save-${testId}`}
+          disabled={!item.writable || value.trim().length < 8 || set.isPending}
+        >
+          <Fingerprint aria-hidden className="size-4" />
+          {set.isPending ? 'Confirmando…' : item.connected ? 'Girar' : 'Conectar'}
+        </Button>
+        {item.connected ? (
+          confirmRevoke ? (
+            <span className="flex items-center gap-2" data-testid={`revoke-confirm-${testId}`}>
+              <span className="text-sm">Revogar derruba a integração agora.</span>
+              <Button
+                variant="danger"
+                data-testid={`revoke-yes-${testId}`}
+                disabled={revoke.isPending}
+                onClick={() => revoke.mutate(item, { onSettled: () => setConfirmRevoke(false) })}
+              >
+                <Fingerprint aria-hidden className="size-4" />
+                {revoke.isPending ? 'Confirmando…' : 'Revogar'}
+              </Button>
+              <Button variant="ghost" onClick={() => setConfirmRevoke(false)}>
+                Cancelar
+              </Button>
+            </span>
+          ) : (
+            <Button
+              variant="secondary"
+              data-testid={`revoke-${testId}`}
+              onClick={() => setConfirmRevoke(true)}
+            >
+              Revogar
+            </Button>
+          )
+        ) : null}
+      </form>
+      {!item.writable ? (
+        <p className="text-xs text-working" data-testid={`unwritable-${testId}`}>
+          Falta a chave pública do processo que usa esta credencial no ambiente da Alfred.
+        </p>
+      ) : null}
+      {tooShort ? (
+        <p className="text-xs text-attention">A chave tem pelo menos 8 caracteres.</p>
+      ) : null}
+      {set.isError ? (
+        <p role="alert" data-testid={`error-${testId}`} className="text-sm text-attention">
+          {errorMessage(set.error)}
+        </p>
+      ) : null}
+      {set.isSuccess ? (
+        <p role="status" data-testid={`saved-${testId}`} className="text-sm text-ok">
+          {set.data.rotated ? 'Chave girada' : 'Conectado'}: versão {set.data.version}.
+        </p>
+      ) : null}
+      {revoke.isError ? (
+        <p role="alert" className="text-sm text-attention">
+          {errorMessage(revoke.error)}
+        </p>
+      ) : null}
+    </div>
+  );
+}

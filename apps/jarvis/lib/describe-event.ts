@@ -252,6 +252,15 @@ const DESCRIBERS: Describers = {
         ? `Teto ${p.limitKey} definido: ${p.to}`
         : `Teto ${p.limitKey} alterado de ${p.from} para ${p.to}`,
     ),
+  'credential.connected': (p) =>
+    neutral(`Credencial conectada: ${p.service} · ${p.field} (versão ${p.version})`),
+  'credential.rotated': (p) =>
+    neutral(`Credencial girada: ${p.service} · ${p.field} (versão ${p.toVersion})`),
+  'credential.revoked': (p) => warn(`Credencial revogada: ${p.service} · ${p.field}`),
+  'credential.tested': (p) =>
+    p.ok
+      ? neutral(`Conexão testada: ${p.service} · ${p.field} respondeu`)
+      : warn(`Conexão testada: ${p.service} · ${p.field} falhou — ${p.message}`),
   'message.received': (p) => neutral(`Mensagem recebida (${p.channel})`),
   'message.sent': (p) => neutral(`Mensagem enviada (${p.channel})`),
   'health.degraded': (p) => warn(`${p.component} degradado: ${p.detail}`),

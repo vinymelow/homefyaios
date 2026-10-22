@@ -1,0 +1,101 @@
+'use client';
+
+/**
+ * As conexões do Painel (`/api/credentials`; ADR-045; M7): o dono conecta, gira e revoga as credenciais das contas. O segredo VAI da tela
+ * à Alfred e NUNCA volta: nenhuma resposta tem o valor, a tela só mostra o estado (conectado, versão, os 4 últimos caracteres, quando).
+ * O valor digitado vive só no estado do campo, é apagado assim que a gravação termina (certa ou errada) e nunca entra no cache de
+ * consultas, no armazenamento do navegador nem em log (INV-008). Gravar e revogar mexem numa conta de verdade, então pedem a passkey recente.
+ */
+import {
+  CredentialRevokeResponse,
+  CredentialSetResponse,
+  CredentialsResponse,
+  type CredentialState,
+} from '@homefy/contracts';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiGet, apiPost, apiPut } from './api';
+import { withStrongConfirmation } from './webauthn';
+
+export function useCredentials() {
+  return useQuery({
+    queryKey: ['credentials'],
+    queryFn: () => apiGet('/api/credentials', CredentialsResponse),
+  });
+}
+
+const path = (item: Pick<CredentialState, 'service' | 'field'>): string =>
+  `/api/credentials/${encodeURIComponent(item.service)}/${encodeURIComponent(item.field)}`;
+
+/** O valor digitado numa caixa que quem chama esvazia: o cache de mutações do React Query guarda os argumentos, e o segredo não pode ficar lá. */
+export interface SecretBox {
+  value: string;
+}
+
+/**
+ * Grava ou gira. O argumento da mutação leva a CAIXA do valor, não o texto: ao fim do pedido (certo, errado ou passkey recusada) a
+ * caixa é esvaziada, então o que o cache guarda de `variables` já não tem o segredo (INV-008). A resposta não tem o valor.
+ */
+export function useSetCredential() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    gcTime: 0,
+    mutationFn: async (input: {
+      item: Pick<CredentialState, 'service' | 'field'>;
+      secret: SecretBox;
+    }) => {
+      const value = input.secret.value;
+      input.secret.value = '';
+      try {
+        return await withStrongConfirmation(() =>
+          apiPut(path(input.item), { value }, CredentialSetResponse),
+        );
+      } finally {
+        input.secret.value = '';
+      }
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['credentials'] });
+      void queryClient.invalidateQueries({ queryKey: ['ledger'] });
+    },
+  });
+}
+
+export function useRevokeCredential() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    gcTime: 0,
+    mutationFn: async (item: Pick<CredentialState, 'service' | 'field'>) =>
+      withStrongConfirmation(() => apiPost(`${path(item)}/revoke`, {}, CredentialRevokeResponse)),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['credentials'] });
+      void queryClient.invalidateQueries({ queryKey: ['ledger'] });
+    },
+  });
+}
+
+/** Os campos agrupados por serviço, na ordem do catálogo. */
+export function groupByService(
+  items: readonly CredentialState[],
+): { service: string; items: CredentialState[] }[] {
+  const groups = new Map<string, CredentialState[]>();
+  for (const item of items) groups.set(item.service, [...(groups.get(item.service) ?? []), item]);
+  return [...groups].map(([service, fields]) => ({ service, items: fields }));
+}
+
+/** O nome que o dono lê para cada serviço. */
+export const SERVICE_LABEL: Record<string, string> = {
+  shopify: 'Shopify',
+  meta: 'Meta Ads',
+  evolution: 'WhatsApp (Evolution)',
+  kling: 'Kling (vídeo)',
+  veo: 'Veo (vídeo)',
+  r2: 'Armazenamento (R2)',
+  klaviyo: 'Klaviyo',
+  anthropic: 'Claude (agentes)',
+  winninghunter: 'WinningHunter',
+};
+
+export const serviceLabel = (service: string): string => SERVICE_LABEL[service] ?? service;
+
+/** "••••a1b2", ou só "••••" quando o segredo é curto demais para mostrar qualquer parte. */
+export const maskedTail = (last4: string | null): string => `••••${last4 ?? ''}`;

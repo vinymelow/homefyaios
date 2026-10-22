@@ -69,6 +69,11 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   'discovery.candidate.selected': ['discovery', 'products'],
   // O teto que o dono define muda a tela dos tetos e o que o Núcleo mostra do gasto.
   'limit.changed': ['limits', 'governance'],
+  // M7: conectar, girar, revogar ou testar uma credencial muda a tela Conexões (o valor nunca viaja no evento).
+  'credential.connected': ['credentials'],
+  'credential.rotated': ['credentials'],
+  'credential.revoked': ['credentials'],
+  'credential.tested': ['credentials'],
   // M4: a conversa com o Alfred no WhatsApp (a gaveta) e os briefings. O bloco `channels` do Núcleo já vem de `overview`.
   'message.received': ['messages'],
   'message.sent': ['messages'],
