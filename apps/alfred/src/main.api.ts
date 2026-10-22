@@ -77,6 +77,7 @@ async function main(): Promise<void> {
   });
   const queue = new PgBossQueue({ pool, logger });
   await queue.start();
+  queue.watchWorkers(logger);
   // A fila é criada pelo migrador: melhor recusar subir do que perder proposta.
   await queue.assertQueues([
     ORCHESTRATOR_QUEUES.policy,

@@ -85,6 +85,7 @@ async function main(): Promise<void> {
 
   const queue = new PgBossQueue({ pool, logger });
   await queue.start();
+  queue.watchWorkers(logger);
   await queue.assertQueues([EXECUTOR_QUEUES.run, EXECUTOR_QUEUES.x3, EXECUTOR_QUEUES.x5]);
 
   const executor = new X1Executor({

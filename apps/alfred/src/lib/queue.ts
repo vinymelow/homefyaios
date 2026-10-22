@@ -69,8 +69,22 @@ const asDb = (db: Queryable): Db => ({
     (await db.query(text, values as unknown[] | undefined)) as unknown as { rows: unknown[] },
 });
 
+/** O que o pg-boss sabe de um worker deste processo: base do vigia (`watchWorkers`) que avisa quando um deles para de buscar jobs. */
+export interface WorkerHealth {
+  queue: string;
+  state: string;
+  /** Jobs na mão do worker agora (o lote em andamento). */
+  holding: number;
+  lastFetchedAt: Date | null;
+  lastJobStartedAt: Date | null;
+  lastJobEndedAt: Date | null;
+  lastError: string | null;
+  lastErrorAt: Date | null;
+}
+
 export class PgBossQueue implements JobQueue {
   readonly #boss: PgBoss;
+  #watch: NodeJS.Timeout | null = null;
 
   constructor(options: PgBossQueueOptions) {
     const log = options.logger ?? noopLogger;
@@ -104,7 +118,57 @@ export class PgBossQueue implements JobQueue {
   }
 
   async stop(): Promise<void> {
+    if (this.#watch !== null) clearInterval(this.#watch);
+    this.#watch = null;
     await this.#boss.stop({ close: false, graceful: true });
+  }
+
+  /** O estado de cada worker deste processo, como o pg-boss o guarda. */
+  workerHealth(): WorkerHealth[] {
+    return this.#boss.getWipData().map((w) => ({
+      queue: w.name,
+      state: w.state,
+      holding: w.count,
+      lastFetchedAt: w.lastFetchedOn === null ? null : new Date(w.lastFetchedOn),
+      lastJobStartedAt: w.lastJobStartedOn === null ? null : new Date(w.lastJobStartedOn),
+      lastJobEndedAt: w.lastJobEndedOn === null ? null : new Date(w.lastJobEndedOn),
+      lastError:
+        w.lastError === null ? null : String((w.lastError as Error).message ?? w.lastError),
+      lastErrorAt: w.lastErrorOn === null ? null : new Date(w.lastErrorOn),
+    }));
+  }
+
+  /**
+   * Vigia dos workers: um worker que não busca há mais de `staleSeconds` (o padrão do pg-boss é buscar a cada 2 s) ou que segura o
+   * mesmo lote há mais que isso está parado, e uma fila que parece vazia por causa dele não dá erro nenhum. O aviso sai a cada
+   * passada em que continua parado, com o que o pg-boss sabe dele (INV-011: ver o que parou é o primeiro passo de recuperar).
+   */
+  watchWorkers(logger: Logger, staleSeconds = 30): void {
+    if (this.#watch !== null) return;
+    this.#watch = setInterval(() => {
+      const now = Date.now();
+      for (const w of this.workerHealth()) {
+        const idleFor = w.lastFetchedAt === null ? null : (now - w.lastFetchedAt.getTime()) / 1000;
+        const busyFor =
+          w.holding > 0 && w.lastJobStartedAt !== null
+            ? (now - w.lastJobStartedAt.getTime()) / 1000
+            : null;
+        if (
+          (idleFor !== null && idleFor > staleSeconds) ||
+          (busyFor !== null && busyFor > staleSeconds)
+        ) {
+          logger.warn(
+            {
+              ...w,
+              idleSeconds: idleFor === null ? null : Math.round(idleFor),
+              busySeconds: busyFor === null ? null : Math.round(busyFor),
+            },
+            'worker da fila parado: não busca job novo',
+          );
+        }
+      }
+    }, 10_000);
+    this.#watch.unref();
   }
 
   async assertQueues(names: readonly string[]): Promise<void> {

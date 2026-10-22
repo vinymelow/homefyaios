@@ -77,6 +77,7 @@ async function main(): Promise<void> {
 
   const queue = new PgBossQueue({ pool, supervise: true, logger });
   await queue.start();
+  queue.watchWorkers(logger);
   // Toda fila que este processo usa precisa existir (o migrador as cria): melhor recusar subir do que perder jobs.
   await queue.assertQueues(allQueueSpecs().map((q) => q.name));
   const dispatcher = new Dispatcher({

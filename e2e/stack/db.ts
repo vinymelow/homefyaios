@@ -793,6 +793,18 @@ export function pipelineDiagnostics(productId: string | null): Promise<string> {
     const events = await db.query<Record<string, unknown>>(
       `SELECT seq, ts, type, actor, subject_type || ':' || left(subject_id, 12) AS subject FROM events ORDER BY seq DESC LIMIT 25`,
     );
+    // O predicado exato do fetch do pg-boss (`state < 'active'`, `NOT blocked`, `start_after <= job_now()`) sobre o que ficou esperando.
+    const fetchable = await db.query<Record<string, unknown>>(
+      `SELECT name, state, blocked, policy, singleton_key IS NOT NULL AS has_key, group_id IS NOT NULL AS has_group,
+              start_after <= pgboss.job_now() AS due, count(*)::int AS n, min(created_on) AS oldest
+         FROM pgboss.job WHERE state < 'active' GROUP BY 1, 2, 3, 4, 5, 6, 7 ORDER BY name`,
+    );
+    const clocks = await db.query<Record<string, unknown>>(
+      'SELECT pgboss.job_now() AS job_now, now() AS now, clock_timestamp() AS clock',
+    );
+    const queues = await db.query<Record<string, unknown>>(
+      `SELECT name, policy, retry_limit, expire_seconds FROM pgboss.queue WHERE name IN ('executor.run', 'orchestrator.events') ORDER BY name`,
+    );
     const killswitch = await db.query<Record<string, unknown>>('SELECT * FROM killswitch LIMIT 3');
     // Quem está conectado e esperando o quê: um worker parado sem erro costuma ser uma conexão presa numa espera ou num bloqueio.
     const sessions = await db.query<Record<string, unknown>>(
@@ -803,6 +815,9 @@ export function pipelineDiagnostics(productId: string | null): Promise<string> {
         ORDER BY application_name, state, secs DESC`,
     );
     return [
+      `jobs à espera (predicado do fetch): ${JSON.stringify(fetchable.rows)}`,
+      `relógios: ${JSON.stringify(clocks.rows)}`,
+      `filas: ${JSON.stringify(queues.rows)}`,
       `kill switch: ${JSON.stringify(killswitch.rows)}`,
       `conexões: ${JSON.stringify(sessions.rows)}`,
       `filas por estado: ${JSON.stringify(byState.rows)}`,
