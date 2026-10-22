@@ -2,15 +2,22 @@
  * Os números da semana vindos do banco (T-711; G-177), com Postgres de verdade: pedidos e reembolsos do Ledger, custo do produto, taxas do
  * dono e gasto dos dias fechados (só o nível do conjunto, para não contar o anúncio duas vezes).
  */
-import { addDays, localDate, uuidv7 } from '@homefy/core';
+import { addDays, dayBoundsUtc, localDate, uuidv7 } from '@homefy/core';
 import { appendEvent } from '@homefy/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readWeekMargin, retroWindow } from '../../src/insights/week-data';
 import { createAdsBench, metric, type AdsBench } from '../ads/bench';
 
 const TZ = 'America/Denver';
-// "Amanhã": os eventos do teste nascem com o relógio do banco (agora), então a janela de sete dias fechados tem que terminar hoje.
-const NOW = new Date(Date.now() + 24 * 3_600_000);
+/**
+ * Os eventos do teste nascem com o relógio do banco (agora), então a janela precisa CONTER hoje: "agora" do motor é a segunda-feira ao meio-dia
+ * que vem depois da semana (de segunda a domingo) em que hoje cai.
+ */
+const today = localDate(new Date(), TZ);
+const daysToNextMonday = (8 - new Date(`${today}T12:00:00Z`).getUTCDay()) % 7 || 7;
+const NOW = new Date(
+  dayBoundsUtc(addDays(today, daysToNextMonday), TZ).start.getTime() + 12 * 3_600_000,
+);
 const window = retroWindow(NOW, TZ);
 
 let t: AdsBench;
@@ -80,15 +87,25 @@ async function spendDays(): Promise<void> {
 }
 
 describe('retroWindow', () => {
-  it('são os sete dias fechados que terminam ontem no fuso da loja; a semana anterior vem logo antes', () => {
-    const now = new Date('2026-10-25T15:00:00Z'); // domingo 09:00 em Denver
-    const w = retroWindow(now, TZ);
-    expect(w.from).toBe('2026-10-18');
-    expect(w.to).toBe('2026-10-24');
-    expect(w.windowKey).toBe('week-ending-2026-10-24');
-    expect(w.end.getTime() - w.start.getTime()).toBe(7 * 24 * 3_600_000); // 18 a 24/10 não tem mudança de horário
-    expect(retroWindow(now, TZ, 1).to).toBe('2026-10-17');
-    expect(localDate(w.start, TZ)).toBe('2026-10-18');
+  it('é a última semana de segunda a domingo que já terminou no fuso da loja; a anterior vem logo antes', () => {
+    const monday = retroWindow(new Date('2026-10-26T15:00:00Z'), TZ); // segunda 09:00 em Denver
+    expect(monday).toMatchObject({
+      from: '2026-10-19',
+      to: '2026-10-25',
+      windowKey: 'week-ending-2026-10-25',
+    });
+    expect(monday.end.getTime() - monday.start.getTime()).toBe(7 * 24 * 3_600_000); // 19 a 25/10 não tem mudança de horário
+    expect(localDate(monday.start, TZ)).toBe('2026-10-19');
+    expect(retroWindow(new Date('2026-10-26T15:00:00Z'), TZ, 1).to).toBe('2026-10-18');
+    // quarta-feira: ainda é a que terminou no domingo anterior; no domingo em curso (ainda não terminou), a anterior
+    expect(retroWindow(new Date('2026-10-28T15:00:00Z'), TZ).to).toBe('2026-10-25');
+    expect(retroWindow(new Date('2026-10-25T20:00:00Z'), TZ).to).toBe('2026-10-18');
+  });
+
+  it('a semana que atravessa a volta do horário de verão tem 7 dias de calendário (25 h num deles)', () => {
+    const w = retroWindow(new Date('2026-11-02T15:00:00Z'), TZ); // 26/10 a 1/11; o horário volta em 1/11
+    expect(w).toMatchObject({ from: '2026-10-26', to: '2026-11-01' });
+    expect(w.end.getTime() - w.start.getTime()).toBe(7 * 24 * 3_600_000 + 3_600_000);
   });
 });
 

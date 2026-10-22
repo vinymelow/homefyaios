@@ -36,7 +36,7 @@ export function insightTools(ctx: ToolContext): AgentTool[] {
     defineTool({
       name: 'query_metrics',
       description:
-        'A margem de contribuição da semana (os sete dias fechados que terminam ontem, no fuso da loja) e a da semana anterior (a linha de base), já calculadas pelo motor a partir dos pedidos pagos da Shopify (menos reembolsos), do custo do produto, do frete, das taxas do dono e do gasto de anúncio dos dias fechados. Dinheiro em centavos de dólar; `contribution_pct` em porcentagem; `mer` é receita sobre gasto de anúncio. Copie `margin_view` sem recalcular. `open_ad_days` diz quantos dias de anúncio ainda estavam abertos. `baseline` é `null` quando a semana anterior não fecha por falta de dado.',
+        'A margem de contribuição da semana (a última semana de segunda a domingo que já terminou, no fuso da loja) e a da semana anterior (a linha de base), já calculadas pelo motor a partir dos pedidos pagos da Shopify (menos reembolsos), do custo do produto, do frete, das taxas do dono e do gasto de anúncio dos dias fechados. Dinheiro em centavos de dólar; `contribution_pct` em porcentagem; `mer` é receita sobre gasto de anúncio. Copie `margin_view` sem recalcular. `open_ad_days` diz quantos dias de anúncio ainda estavam abertos. `baseline` é `null` quando a semana anterior não fecha por falta de dado.',
       shape: {},
       run: async () => {
         const round = ctx.insight;

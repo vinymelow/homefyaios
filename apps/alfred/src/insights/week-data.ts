@@ -3,8 +3,9 @@
  * `shopify.refund.created`), o custo de cada produto, as taxas do dono (`limits`) e o gasto dos dias FECHADOS da plataforma. Só leitura.
  * Quem roda é o agendador (tem `limits` e as métricas); o A8, que não lê `limits` (papel `agents_rw`), recebe o resultado no pedido da tarefa.
  *
- * A semana é a dos SETE DIAS FECHADOS que terminam ontem, no fuso da loja: a retro roda no domingo e o dia de anúncio só fecha depois da
- * meia-noite. Contar o domingo em curso poria a receita dele e deixaria o gasto de fora, e a margem sairia maior do que é.
+ * A semana é a da skill `weekly-retro`: de segunda 00:00 a domingo 23:59 no fuso da loja, a ÚLTIMA que já terminou por inteiro. Ela só vale depois
+ * da meia-noite de domingo (o dia de anúncio só fecha então): contar o domingo em curso poria a receita dele e deixaria o gasto de fora, e a margem
+ * sairia maior do que é. Por isso a retro roda na madrugada de segunda (`knowledge/ops/insights.yaml`), a tempo do briefing de segunda.
  */
 import { addDays, dayBoundsUtc, localDate } from '@homefy/core';
 import type { Queryable } from '@homefy/db';
@@ -17,6 +18,7 @@ import {
 } from './week-margin';
 
 export const RETRO_DAYS = 7;
+const SUNDAY = 0;
 
 export interface RetroWindow {
   /** O primeiro e o último dia civil da semana, no fuso da loja (`AAAA-MM-DD`). */
@@ -29,10 +31,17 @@ export interface RetroWindow {
   windowKey: string;
 }
 
-/** Os sete dias fechados que terminam ontem no fuso da loja. `weeksBack = 1` é a semana anterior (a linha de base). */
+/** O dia da semana (0 = domingo) de uma data civil `AAAA-MM-DD`: conta de calendário, sem fuso (meio-dia UTC não muda de dia). */
+const weekdayOf = (day: string): number => new Date(`${day}T12:00:00Z`).getUTCDay();
+
+/**
+ * A última semana de segunda a domingo que já terminou por inteiro no fuso da loja. `weeksBack = 1` é a semana anterior a ela (a linha de base).
+ * Numa segunda-feira é a que terminou ontem; em qualquer outro dia, a que terminou no último domingo.
+ */
 export function retroWindow(now: Date, timeZone: string, weeksBack = 0): RetroWindow {
   const today = localDate(now, timeZone);
-  const to = addDays(today, -1 - RETRO_DAYS * weeksBack);
+  const sinceSunday = (weekdayOf(today) - SUNDAY + 7) % 7 || 7; // hoje, se for domingo, ainda não terminou: vale o domingo anterior
+  const to = addDays(today, -sinceSunday - RETRO_DAYS * weeksBack);
   const from = addDays(to, -(RETRO_DAYS - 1));
   return {
     from,

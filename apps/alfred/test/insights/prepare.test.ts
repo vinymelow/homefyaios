@@ -2,7 +2,7 @@
  * O primeiro passo da retro semanal (T-712; G-177), com Postgres e fila reais: o agendador calcula a semana e a anterior e entrega ao A8. Faltou
  * dado, a retro não roda e o dono vê o motivo (nenhum número inventado, nenhum modelo chamado: INV-011). Repetir a janela não duplica.
  */
-import { uuidv7 } from '@homefy/core';
+import { addDays, dayBoundsUtc, localDate, uuidv7 } from '@homefy/core';
 import { appendEvent } from '@homefy/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadInsightsConfig, parseInsightsConfig } from '../../src/insights/config';
@@ -12,8 +12,12 @@ import { PgBossQueue } from '../../src/lib/queue';
 import { createAdsBench, type AdsBench } from '../ads/bench';
 
 const TZ = 'America/Denver';
-// Os eventos do teste nascem com o relógio do banco (agora): a janela precisa terminar hoje, então a ocorrência "vence" amanhã.
-const DUE = new Date(Date.now() + 24 * 3_600_000).toISOString();
+// Os eventos do teste nascem com o relógio do banco (agora): a janela (segunda a domingo) precisa conter hoje, então a ocorrência "vence" na segunda seguinte.
+const today = localDate(new Date(), TZ);
+const daysToNextMonday = (8 - new Date(`${today}T12:00:00Z`).getUTCDay()) % 7 || 7;
+const DUE = new Date(
+  dayBoundsUtc(addDays(today, daysToNextMonday), TZ).start.getTime() + 12 * 3_600_000,
+).toISOString();
 
 let t: AdsBench;
 let jobs: PgBossQueue;
@@ -115,8 +119,8 @@ describe('prepareWeeklyRetro', () => {
 });
 
 describe('insights.yaml', () => {
-  it('o arquivo do repositório carrega: domingo à noite no fuso da loja', () => {
-    expect(loadInsightsConfig()).toEqual({ retroDay: 'sunday', retroAt: '19:00' });
+  it('o arquivo do repositório carrega: segunda de madrugada no fuso da loja', () => {
+    expect(loadInsightsConfig()).toEqual({ retroDay: 'monday', retroAt: '01:00' });
   });
 
   it('dia, hora ou campo desconhecido impedem o boot, com a causa', () => {
