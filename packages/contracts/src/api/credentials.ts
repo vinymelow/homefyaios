@@ -1,0 +1,236 @@
+/**
+ * As credenciais que o dono conecta pelo Painel (`/api/credentials`; ADR-045; IMPLEMENTATION.md §11.2; INV-001, INV-008, INV-015).
+ * Esta é a lista FECHADA dos campos que o cofre guarda: cada um diz QUEM o lê (o processo que o decifra) e se é de ESCRITA.
+ *
+ * Duas regras moram aqui e têm teste:
+ *  - uma credencial de escrita só tem o `alfred-executor` como leitor (INV-001): o catálogo não consegue expressar outra coisa;
+ *  - o segredo VAI da tela ao servidor e NUNCA volta: nenhum esquema de resposta tem campo para o valor (INV-008). Só o estado
+ *    (conectado, versão, últimos 4 caracteres, quando).
+ *
+ * O `alfred-api` e o navegador não decifram nada: não são leitores de campo nenhum. Os segredos que a API precisa para VERIFICAR o que
+ * chega (assinatura de webhook da Shopify e da Evolution) e para a voz (Ultravox) ficam no ambiente do processo (RECONCILIATION G-173).
+ */
+import { z } from 'zod';
+import { IsoDateTime } from '../primitives';
+
+/** Os processos que decifram: o dono da credencial e mais ninguém (`api_rw` nunca está aqui). */
+export const CREDENTIAL_READERS = ['executor', 'agents', 'scheduler'] as const;
+export const CredentialReader = z.enum(CREDENTIAL_READERS);
+export type CredentialReader = z.infer<typeof CredentialReader>;
+
+export interface CredentialSlotDefinition {
+  service: string;
+  field: string;
+  /** O que o dono lê na tela. */
+  label: string;
+  /** Onde o dono encontra este valor na conta do serviço. */
+  help: string;
+  /** Quem decifra. Credencial de escrita: SÓ `executor` (INV-001). */
+  readers: readonly CredentialReader[];
+  write: boolean;
+  /** A variável de ambiente que vale enquanto não há valor no cofre (ADR-045 ponto 7: reserva e bootstrap). */
+  envVar: string;
+}
+
+const slot = (definition: CredentialSlotDefinition): CredentialSlotDefinition => definition;
+
+export const CREDENTIAL_SLOTS = [
+  slot({
+    service: 'shopify',
+    field: 'token_read',
+    label: 'Shopify — token de leitura',
+    help: 'Token da app personalizada da loja, só com os escopos de leitura.',
+    readers: ['scheduler', 'executor'],
+    write: false,
+    envVar: 'SHOPIFY_TOKEN_READ',
+  }),
+  slot({
+    service: 'shopify',
+    field: 'token_write',
+    label: 'Shopify — token de escrita',
+    help: 'Token da mesma app com o escopo de escrever produtos. Só o executor o usa.',
+    readers: ['executor'],
+    write: true,
+    envVar: 'SHOPIFY_TOKEN_WRITE',
+  }),
+  slot({
+    service: 'meta',
+    field: 'token_read',
+    label: 'Meta Ads — token de leitura',
+    help: 'Token do usuário de sistema com permissão só de leitura na conta de anúncios.',
+    readers: ['scheduler'],
+    write: false,
+    envVar: 'META_MCP_TOKEN_READ',
+  }),
+  slot({
+    service: 'meta',
+    field: 'token_write',
+    label: 'Meta Ads — token de escrita',
+    help: 'Token separado do de leitura (ADR-047). Cria tudo PAUSADO; só o executor o usa.',
+    readers: ['executor'],
+    write: true,
+    envVar: 'META_MCP_TOKEN_WRITE',
+  }),
+  slot({
+    service: 'evolution',
+    field: 'api_key',
+    label: 'WhatsApp (Evolution) — chave de envio',
+    help: 'Chave da instância da Evolution API que envia as mensagens ao dono.',
+    readers: ['executor'],
+    write: true,
+    envVar: 'EVOLUTION_API_KEY_WRITE',
+  }),
+  slot({
+    service: 'kling',
+    field: 'api_key',
+    label: 'Kling — chave de acesso',
+    help: 'Access key da conta de vídeo da Kling.',
+    readers: ['executor'],
+    write: true,
+    envVar: 'KLING_API_KEY_WRITE',
+  }),
+  slot({
+    service: 'kling',
+    field: 'api_secret',
+    label: 'Kling — chave secreta',
+    help: 'Secret key da conta de vídeo da Kling.',
+    readers: ['executor'],
+    write: true,
+    envVar: 'KLING_API_SECRET_WRITE',
+  }),
+  slot({
+    service: 'veo',
+    field: 'api_key',
+    label: 'Veo — chave de acesso',
+    help: 'Chave da API de vídeo do Google.',
+    readers: ['executor'],
+    write: true,
+    envVar: 'VEO_API_KEY_WRITE',
+  }),
+  slot({
+    service: 'r2',
+    field: 'access_key',
+    label: 'Armazenamento (R2) — chave de acesso de escrita',
+    help: 'Token do R2 com escrita no balde dos vídeos e das imagens.',
+    readers: ['executor'],
+    write: true,
+    envVar: 'R2_ACCESS_KEY_WRITE',
+  }),
+  slot({
+    service: 'r2',
+    field: 'secret_key',
+    label: 'Armazenamento (R2) — chave secreta de escrita',
+    help: 'Chave secreta do mesmo token do R2.',
+    readers: ['executor'],
+    write: true,
+    envVar: 'R2_SECRET_KEY_WRITE',
+  }),
+  slot({
+    service: 'klaviyo',
+    field: 'api_key',
+    label: 'Klaviyo — chave privada',
+    help: 'Chave privada da conta do Klaviyo. Só rascunhos até o portão do dono.',
+    readers: ['executor'],
+    write: true,
+    envVar: 'KLAVIYO_API_KEY_WRITE',
+  }),
+  slot({
+    service: 'anthropic',
+    field: 'api_key',
+    label: 'Claude (agentes) — chave da API',
+    help: 'Chave da API que os agentes usam para pensar. Não escreve em conta nenhuma.',
+    readers: ['agents'],
+    write: false,
+    envVar: 'ANTHROPIC_API_KEY',
+  }),
+  slot({
+    service: 'winninghunter',
+    field: 'api_key',
+    label: 'WinningHunter — chave de leitura',
+    help: 'Chave da conta do WinningHunter. Só pesquisa; não escreve em lugar nenhum.',
+    readers: ['agents'],
+    write: false,
+    envVar: 'WINNINGHUNTER_API_KEY',
+  }),
+] as const satisfies readonly CredentialSlotDefinition[];
+
+export type CredentialSlot = (typeof CREDENTIAL_SLOTS)[number];
+export type CredentialService = CredentialSlot['service'];
+
+export const CREDENTIAL_SERVICES = [...new Set(CREDENTIAL_SLOTS.map((s) => s.service))] as [
+  CredentialService,
+  ...CredentialService[],
+];
+
+/** O campo de um serviço, ou `null` se não está no catálogo (a rota responde 404 sem dizer o que existe a quem não tem a passkey). */
+export function findCredentialSlot(
+  service: string,
+  field: string,
+): CredentialSlotDefinition | null {
+  return CREDENTIAL_SLOTS.find((s) => s.service === service && s.field === field) ?? null;
+}
+
+/** Os identificadores válidos de serviço e campo (minúsculas, dígitos e `_`). */
+export const CredentialSlotParams = z.strictObject({
+  service: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+  field: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+});
+
+/** O estado de um campo na tela. NUNCA o valor (INV-008). */
+export const CredentialState = z.strictObject({
+  service: z.string(),
+  field: z.string(),
+  label: z.string(),
+  help: z.string(),
+  /** Credencial de escrita: a tela avisa que ela mexe numa conta de verdade. */
+  write: z.boolean(),
+  readers: z.array(CredentialReader).min(1),
+  connected: z.boolean(),
+  /** `false` sem a chave pública de algum leitor no ambiente da API: a tela mostra o motivo e não deixa gravar (INV-011). */
+  writable: z.boolean(),
+  /** A versão vigente; `null` sem credencial (nunca conectada ou revogada). */
+  version: z.number().int().min(1).nullable(),
+  /** Os 4 últimos caracteres, para o dono reconhecer qual chave é; `null` sem credencial. */
+  last4: z.string().max(4).nullable(),
+  connectedAt: IsoDateTime.nullable(),
+  /** Quando foi revogada, se a última ação foi uma revogação. */
+  revokedAt: IsoDateTime.nullable(),
+  /** O resultado do último teste de conexão (só leitura, feito pelo processo dono), sem o segredo. */
+  lastTest: z
+    .strictObject({ at: IsoDateTime, ok: z.boolean(), message: z.string().max(200) })
+    .nullable(),
+});
+export type CredentialState = z.infer<typeof CredentialState>;
+
+export const CredentialsResponse = z.strictObject({
+  items: z.array(CredentialState),
+  /** `false` quando a API não tem chave pública de leitor nenhum: o cofre inteiro está desligado e a tela diz o que falta. */
+  vaultReady: z.boolean(),
+});
+export type CredentialsResponse = z.infer<typeof CredentialsResponse>;
+
+/** O segredo entra aqui e em nenhum outro lugar. Mínimo de 8 caracteres só para recusar o óbvio (um espaço, um "x"). */
+export const CredentialSetRequest = z.strictObject({
+  value: z.string().min(8).max(4096),
+});
+export type CredentialSetRequest = z.infer<typeof CredentialSetRequest>;
+
+export const CredentialSetResponse = z.strictObject({
+  service: z.string(),
+  field: z.string(),
+  version: z.number().int().min(1),
+  last4: z.string().max(4),
+  connectedAt: IsoDateTime,
+  /** `true` quando já havia uma credencial vigente e esta a substituiu. */
+  rotated: z.boolean(),
+});
+export type CredentialSetResponse = z.infer<typeof CredentialSetResponse>;
+
+export const CredentialRevokeResponse = z.strictObject({
+  service: z.string(),
+  field: z.string(),
+  /** A versão que deixou de valer; `null` se não havia nenhuma. */
+  revokedVersion: z.number().int().min(1).nullable(),
+  revokedAt: IsoDateTime,
+});
+export type CredentialRevokeResponse = z.infer<typeof CredentialRevokeResponse>;

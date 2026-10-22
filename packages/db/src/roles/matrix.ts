@@ -249,6 +249,32 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     executor_rw: ['SELECT'],
     scheduler_rw: ['SELECT', 'INSERT'],
   },
+  // O cofre de credenciais (M7; ADR-045): a API grava versões e revogações e LÊ só as colunas que não são o texto cifrado; cada processo
+  // lê o texto cifrado das linhas endereçadas a ele (segurança por linha, migração 0026) e só ele tem a chave privada para decifrar. Os
+  // testes de conexão são gravados pelo processo dono da credencial (só leitura na conta). Ninguém apaga nem altera (INV-009).
+  credential_versions: {
+    api_rw: [
+      'INSERT',
+      'SELECT(id,service,field,reader,is_write,version,key_id,last4,created_at,created_by)',
+    ],
+    agents_rw: ['SELECT'],
+    executor_rw: ['SELECT'],
+    scheduler_rw: ['SELECT'],
+  },
+  // Os processos leitores precisam saber se a credencial foi revogada (a revogação não tem segredo): revogada, o cofre decide e a variável
+  // de ambiente de reserva NÃO volta a valer (ADR-045 pontos 5 e 7).
+  credential_revocations: {
+    api_rw: ['SELECT', 'INSERT'],
+    agents_rw: ['SELECT'],
+    executor_rw: ['SELECT'],
+    scheduler_rw: ['SELECT'],
+  },
+  credential_tests: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT', 'INSERT'],
+    executor_rw: ['SELECT', 'INSERT'],
+    scheduler_rw: ['SELECT', 'INSERT'],
+  },
   creative_reviews: {
     api_rw: ['SELECT', 'INSERT'],
     agents_rw: ['SELECT'],

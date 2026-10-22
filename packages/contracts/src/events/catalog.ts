@@ -56,6 +56,7 @@ export const SUBJECT_TYPES = [
   'voice_call',
   'discovery_batch',
   'page_asset',
+  'credential',
 ] as const;
 export const SubjectType = z.enum(SUBJECT_TYPES);
 export type SubjectType = z.infer<typeof SubjectType>;
@@ -837,6 +838,72 @@ export const EVENTS = {
     actors: ['operator', 'system'],
     consumers: ['Jarvis', 'custos'],
     example: { callId: ids.corr, seconds: 184, costUsdMicros: 153_333, endedBy: 'client' },
+  }),
+
+  // --- Credenciais pelo Painel (M7; ADR-045 ponto 5). NENHUM payload tem campo para o valor: o segredo não entra no Ledger (INV-008). ---
+  'credential.connected': defineEvent({
+    payload: strict({
+      service: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+      field: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+      version: z.number().int().min(1),
+      /** Os 4 últimos caracteres, para reconhecer qual chave é; nunca o valor. */
+      last4: z.string().max(4),
+    }),
+    subjects: ['credential'],
+    actors: ['operator'],
+    consumers: ['Jarvis'],
+    example: { service: 'shopify', field: 'token_read', version: 1, last4: 'a1b2' },
+  }),
+  'credential.rotated': defineEvent({
+    payload: strict({
+      service: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+      field: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+      fromVersion: z.number().int().min(1),
+      toVersion: z.number().int().min(2),
+      last4: z.string().max(4),
+    }),
+    subjects: ['credential'],
+    actors: ['operator'],
+    consumers: ['Jarvis'],
+    example: {
+      service: 'shopify',
+      field: 'token_read',
+      fromVersion: 1,
+      toVersion: 2,
+      last4: 'c3d4',
+    },
+  }),
+  'credential.revoked': defineEvent({
+    payload: strict({
+      service: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+      field: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+      /** A versão que deixou de valer. */
+      revokedVersion: z.number().int().min(1),
+    }),
+    subjects: ['credential'],
+    actors: ['operator'],
+    consumers: ['Jarvis'],
+    example: { service: 'shopify', field: 'token_write', revokedVersion: 1 },
+  }),
+  /** O resultado de "testar conexão": uma chamada SÓ de leitura feita pelo processo dono da credencial. A mensagem nunca repete o segredo. */
+  'credential.tested': defineEvent({
+    payload: strict({
+      service: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+      field: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+      version: z.number().int().min(1),
+      ok: z.boolean(),
+      message: z.string().min(1).max(200),
+    }),
+    subjects: ['credential'],
+    actors: ['system'],
+    consumers: ['Jarvis'],
+    example: {
+      service: 'shopify',
+      field: 'token_read',
+      version: 1,
+      ok: true,
+      message: 'A loja respondeu.',
+    },
   }),
 
   // --- Anúncios em modo sombra (M6; ADR-047 ponto 11) ---------------------------------------------

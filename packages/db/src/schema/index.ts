@@ -947,6 +947,47 @@ export const adShadowProposals = pgTable(
   ],
 );
 
+/** O cofre (M7; ADR-045): cada versão é só-acréscimo e cifrada para o processo que a usa (`reader`); a API nunca lê o texto cifrado. */
+export const credentialVersions = pgTable(
+  'credential_versions',
+  {
+    id: uuid('id').primaryKey(),
+    service: text('service').notNull(),
+    field: text('field').notNull(),
+    reader: text('reader').notNull().$type<'executor' | 'agents' | 'scheduler'>(),
+    isWrite: boolean('is_write').notNull(),
+    version: integer('version').notNull(),
+    keyId: text('key_id').notNull(),
+    ephemeralPub: bytea('ephemeral_pub').notNull(),
+    nonce: bytea('nonce').notNull(),
+    ciphertext: bytea('ciphertext').notNull(),
+    last4: text('last4').notNull(),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+    createdBy: text('created_by').notNull(),
+  },
+  (t) => [
+    unique('credential_versions_slot_version_key').on(t.service, t.field, t.reader, t.version),
+  ],
+);
+
+export const credentialRevocations = pgTable('credential_revocations', {
+  id: uuid('id').primaryKey(),
+  service: text('service').notNull(),
+  field: text('field').notNull(),
+  revokedAt: tstz('revoked_at').notNull().defaultNow(),
+  revokedBy: text('revoked_by').notNull(),
+});
+
+export const credentialTests = pgTable('credential_tests', {
+  id: uuid('id').primaryKey(),
+  service: text('service').notNull(),
+  field: text('field').notNull(),
+  version: integer('version').notNull(),
+  ok: boolean('ok').notNull(),
+  message: text('message').notNull(),
+  testedAt: tstz('tested_at').notNull().defaultNow(),
+});
+
 /** Todas as tabelas de domínio descritas aqui (o teste de deriva percorre esta lista). */
 export const allTables = {
   eventTypes,
@@ -994,4 +1035,7 @@ export const allTables = {
   adEntities,
   metricsDaily,
   adShadowProposals,
+  credentialVersions,
+  credentialRevocations,
+  credentialTests,
 };

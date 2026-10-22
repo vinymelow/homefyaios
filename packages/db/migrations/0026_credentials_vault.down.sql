@@ -1,0 +1,14 @@
+DELETE FROM event_types WHERE type IN ('credential.connected', 'credential.rotated', 'credential.revoked', 'credential.tested') AND added_in = '0026';
+DROP POLICY IF EXISTS credential_versions_scheduler ON credential_versions;
+DROP POLICY IF EXISTS credential_versions_agents ON credential_versions;
+DROP POLICY IF EXISTS credential_versions_executor ON credential_versions;
+DROP POLICY IF EXISTS credential_versions_api ON credential_versions;
+DROP TRIGGER IF EXISTS credential_tests_no_truncate ON credential_tests;
+DROP TRIGGER IF EXISTS credential_tests_append_only ON credential_tests;
+DROP TRIGGER IF EXISTS credential_revocations_no_truncate ON credential_revocations;
+DROP TRIGGER IF EXISTS credential_revocations_append_only ON credential_revocations;
+DROP TRIGGER IF EXISTS credential_versions_no_truncate ON credential_versions;
+DROP TRIGGER IF EXISTS credential_versions_append_only ON credential_versions;
+DROP TABLE IF EXISTS credential_tests;
+DROP TABLE IF EXISTS credential_revocations;
+DROP TABLE IF EXISTS credential_versions;
