@@ -74,6 +74,7 @@ export function composeUp(): {
   dbName: string;
   shopifyClientSecret: string;
   evolutionWebhookSecret: string;
+  vault: Record<string, string>;
 } {
   rmSync(SECRETS_DIR, { recursive: true, force: true });
   execFileSync(
@@ -112,11 +113,24 @@ export function composeUp(): {
   // O segredo do webhook do WhatsApp: a Evolution falsa assina com ele (o mesmo valor, no fake-evolution.env) e o teste prova a recusa de outro.
   const evolutionWebhookSecret = /^EVOLUTION_WEBHOOK_SECRET=(.+)$/m.exec(apiEnv)?.[1];
   if (!evolutionWebhookSecret) throw new Error('api.env sem EVOLUTION_WEBHOOK_SECRET');
+  // As chaves do cofre (M7): as PÚBLICAS estão no api.env; a privada de cada leitor, no .env do processo dele. O teste usa a privada para abrir o que o api cifrou.
+  const vault: Record<string, string> = {};
+  for (const reader of ['executor', 'agents', 'scheduler'] as const) {
+    const name = reader.toUpperCase();
+    const readerEnv = readFileSync(join(SECRETS_DIR, `${reader}.env`), 'utf8');
+    const privateKey = new RegExp(`^VAULT_PRIVATE_KEY_${name}=(.+)$`, 'm').exec(readerEnv)?.[1];
+    const publicKey = new RegExp(`^VAULT_PUBLIC_KEY_${name}=(.+)$`, 'm').exec(apiEnv)?.[1];
+    if (!privateKey || !publicKey)
+      throw new Error(`as chaves do cofre de ${reader} não foram geradas (pnpm infra:init)`);
+    vault[`E2E_VAULT_PRIVATE_KEY_${name}`] = privateKey;
+    vault[`E2E_VAULT_PUBLIC_KEY_${name}`] = publicKey;
+  }
   return {
     adminUrl: `postgres://postgres:${password}@127.0.0.1:${POSTGRES_PORT}/${dbName}`,
     dbName,
     shopifyClientSecret,
     evolutionWebhookSecret,
+    vault,
   };
 }
 

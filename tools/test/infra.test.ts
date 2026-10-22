@@ -689,6 +689,49 @@ describe('infra/scripts/init-secrets.mjs', () => {
         .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
     );
 
+  it('o cofre de credenciais (M7): as chaves públicas só no api, cada chave privada só no processo dono, e cada par bate', async () => {
+    const { createPublicKey, createPrivateKey } = await import('node:crypto');
+    const dir = fresh();
+    expect(run(dir).status).toBe(0);
+    const api = envOf(dir, 'api.env');
+    const owners = {
+      EXECUTOR: 'executor.env',
+      AGENTS: 'agents.env',
+      SCHEDULER: 'scheduler.env',
+    } as const;
+    const publicOf = (privateKey: string): string =>
+      createPublicKey(
+        createPrivateKey({
+          key: Buffer.concat([
+            Buffer.from('302e020100300506032b656e04220420', 'hex'),
+            Buffer.from(privateKey, 'base64url'),
+          ]),
+          format: 'der',
+          type: 'pkcs8',
+        }),
+      )
+        .export({ format: 'der', type: 'spki' })
+        .subarray(-32)
+        .toString('base64url');
+    for (const [reader, file] of Object.entries(owners)) {
+      const own = envOf(dir, file);
+      const privateKey = own[`VAULT_PRIVATE_KEY_${reader}`] ?? '';
+      expect(privateKey, file).toHaveLength(43);
+      expect(publicOf(privateKey), reader).toBe(api[`VAULT_PUBLIC_KEY_${reader}`]);
+      expect(own.VAULT_ON_CHANGE, file).toBe('log');
+      // nenhum outro processo (nem a API) recebe a chave privada de outro
+      for (const [other, otherFile] of Object.entries({ ...owners, API: 'api.env' })) {
+        if (otherFile === file) continue;
+        expect(
+          envOf(dir, otherFile)[`VAULT_PRIVATE_KEY_${reader}`],
+          `${otherFile} não vê a privada de ${reader}`,
+        ).toBeUndefined();
+        void other;
+      }
+    }
+    expect(Object.keys(api).filter((k) => k.startsWith('VAULT_PRIVATE_KEY'))).toEqual([]);
+  });
+
   it('cria um arquivo por processo, em modo 0600, sem imprimir nenhum valor', () => {
     const dir = fresh();
     const r = run(dir);

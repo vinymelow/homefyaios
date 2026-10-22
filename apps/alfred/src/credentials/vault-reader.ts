@@ -152,6 +152,16 @@ export async function mergeVaultEnv(options: {
   }
 }
 
+/** O que fazer quando o cofre muda: `exit` (padrão; o supervisor sobe o processo de novo) ou só `log` (local e testes, sem supervisor). */
+export type VaultOnChange = 'exit' | 'log';
+
+export function vaultOnChange(env: Readonly<Record<string, string | undefined>>): VaultOnChange {
+  const raw = env.VAULT_ON_CHANGE?.trim().toLowerCase();
+  if (raw === undefined || raw === '' || raw === 'exit') return 'exit';
+  if (raw === 'log') return 'log';
+  throw new Error('VAULT_ON_CHANGE deve ser "exit" ou "log"');
+}
+
 /**
  * Vigia do cofre: de tempos em tempos compara a impressão do que o cofre tem para este processo com a do boot. Se mudou (o dono girou,
  * conectou ou revogou), chama `onChange` UMA vez: o processo encerra com graça e o supervisor o sobe com a configuração nova.

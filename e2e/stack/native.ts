@@ -14,6 +14,7 @@ import { randomBytes } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { migrateAll, provisionRoles, ROLE_NAMES, type RoleName } from '@homefy/db';
+import { generateVaultKeyPair } from '../../apps/alfred/src/security/vault';
 import { IMAGE } from '../../packages/db/src/testing/constants';
 import { allQueueSpecs } from '../../apps/alfred/src/queues';
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
@@ -42,6 +43,7 @@ import {
   JARVIS_PORT,
   RESOURCES_DIR,
   SHOPIFY_CLIENT_SECRET,
+  VAULT_READERS,
 } from './env';
 import { startGate } from './gate';
 import { REPO, RUN_DIR, start, stop, waitForUrl, type Proc } from './processes';
@@ -56,6 +58,12 @@ export async function setupNative(): Promise<() => Promise<void>> {
   process.env.E2E_SHOPIFY_CLIENT_SECRET = randomBytes(24).toString('base64url');
   // O segredo do webhook do WhatsApp desta execução: a Alfred o confere e a Evolution falsa assina com ele.
   process.env.E2E_EVOLUTION_WEBHOOK_SECRET = randomBytes(24).toString('base64url');
+  // O cofre de credenciais desta execução (M7): um par de chaves por processo leitor; o api recebe só as públicas.
+  for (const reader of VAULT_READERS) {
+    const pair = generateVaultKeyPair();
+    process.env[`E2E_VAULT_PUBLIC_KEY_${reader.toUpperCase()}`] = pair.publicKey;
+    process.env[`E2E_VAULT_PRIVATE_KEY_${reader.toUpperCase()}`] = pair.privateKey;
+  }
   // Os recursos da Alfred com a licença da Kling confirmada (P3): sem ela o X5 recusa gerar (infra/scripts/licensed-resources.mjs).
   prepareLicensedResources();
 

@@ -11,7 +11,7 @@
  *   node infra/scripts/init-secrets.mjs --dir /tmp/x       # em outra pasta
  *   node infra/scripts/init-secrets.mjs --force            # recria tudo (troca as senhas: apague o volume do banco)
  */
-import { randomBytes } from 'node:crypto';
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -75,6 +75,26 @@ const shopifyClientSecret = secret(32);
  */
 const evolutionWebhookSecret = secret(32);
 
+/**
+ * O cofre de credenciais do Painel (M7; ADR-045): um par de chaves X25519 por processo que decifra. A PÚBLICA vai no api.env (só cifra); a
+ * PRIVADA vai só no .env do próprio processo (INV-001). Mesmo formato de `infra/scripts/vault-keygen.mjs` e de `apps/alfred/src/security/vault.ts`.
+ * Em local e testes o vigia do cofre só AVISA quando algo muda (`VAULT_ON_CHANGE=log`): encerrar o processo é do supervisor de produção.
+ */
+const vaultPair = () => {
+  const { publicKey, privateKey } = generateKeyPairSync('x25519');
+  return {
+    publicKey: publicKey
+      .export({ format: 'der', type: 'spki' })
+      .subarray(-32)
+      .toString('base64url'),
+    privateKey: privateKey
+      .export({ format: 'der', type: 'pkcs8' })
+      .subarray(-32)
+      .toString('base64url'),
+  };
+};
+const vault = { executor: vaultPair(), agents: vaultPair(), scheduler: vaultPair() };
+
 /** nome do arquivo → linhas. Cada processo recebe só o que usa. */
 const files = {
   'postgres.env': [
@@ -104,6 +124,10 @@ const files = {
     `ULTRAVOX_FAKE_URL=${FAKE_ULTRAVOX_URL}`,
     // O vídeo (M5): o api só LÊ o arquivo, pelo proxy `GET /api/creatives/:id/media`, no R2 falso. Sem chave de verdade aqui.
     `R2_ENDPOINT=${FAKE_R2_URL}`,
+    // O cofre (M7): só as chaves PÚBLICAS, para cifrar o que o dono digita na tela Conexões. A API não consegue decifrar.
+    `VAULT_PUBLIC_KEY_EXECUTOR=${vault.executor.publicKey}`,
+    `VAULT_PUBLIC_KEY_AGENTS=${vault.agents.publicKey}`,
+    `VAULT_PUBLIC_KEY_SCHEDULER=${vault.scheduler.publicKey}`,
   ],
   'scheduler.env': [
     ...common,
@@ -114,6 +138,9 @@ const files = {
     // Os anúncios (M6): a ingestão lê a Meta FALSA com o token de leitura dela. Nenhum token de verdade aqui.
     `META_MCP_FAKE_URL=${FAKE_META_URL}`,
     `META_AD_ACCOUNT_ID=${FAKE_META_ACCOUNT}`,
+    // O cofre (M7): a chave PRIVADA só deste processo (abre o que é do agendador) e o vigia que só avisa quando o cofre muda.
+    `VAULT_PRIVATE_KEY_SCHEDULER=${vault.scheduler.privateKey}`,
+    'VAULT_ON_CHANGE=log',
   ],
   // O alfred-agents (M2) conecta como agents_rw. Local e nos testes roda em modo falso: não há chave da Anthropic aqui.
   // A descoberta (M5a) busca no WinningHunter FALSO, só de leitura: nenhuma chave de verdade nasce aqui.
@@ -121,6 +148,9 @@ const files = {
     ...common,
     `DATABASE_URL=${url('agents_rw', password.agents_rw)}`,
     `WINNINGHUNTER_FAKE_URL=${FAKE_WINNINGHUNTER_URL}`,
+    // O cofre (M7): a chave PRIVADA só deste processo (abre o que é dos agentes) e o vigia que só avisa quando o cofre muda.
+    `VAULT_PRIVATE_KEY_AGENTS=${vault.agents.privateKey}`,
+    'VAULT_ON_CHANGE=log',
   ],
   // O executor (M3) conecta como executor_rw e escreve na loja FALSA, no WhatsApp FALSO e no vídeo FALSO: nenhuma variável de escrita nasce aqui
   // (INV-001). A Kling é o provedor padrão (`default_provider` em knowledge/ops/creatives.yaml); com ele o X5 só gera depois de o dono
@@ -138,6 +168,10 @@ const files = {
     // Os anúncios (M6): o X2 cria rascunhos PAUSADOS na Meta FALSA. Nenhuma variável de escrita de verdade nasce aqui (INV-001).
     `META_MCP_FAKE_URL=${FAKE_META_URL}`,
     `META_AD_ACCOUNT_ID=${FAKE_META_ACCOUNT}`,
+    // O cofre (M7): a chave PRIVADA só deste processo. Abre as credenciais de ESCRITA que o dono conectar, por isso é tratada como uma
+    // delas (INV-001); o vigia só avisa quando o cofre muda.
+    `VAULT_PRIVATE_KEY_EXECUTOR=${vault.executor.privateKey}`,
+    'VAULT_ON_CHANGE=log',
   ],
   // A loja falsa (infra/compose.fake.yml): escuta na rede do Compose e entrega os webhooks ao alfred-api, assinados.
   'fake-shopify.env': [

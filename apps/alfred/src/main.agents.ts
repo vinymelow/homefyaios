@@ -25,7 +25,7 @@ import { DISCOVERY_QUEUES } from './discovery/queues';
 import { registerDiscoveryWorker } from './discovery/worker';
 import { CREATIVE_QUEUES } from './creatives/queues';
 import { loadVideoProviders } from './creatives/video-providers';
-import { mergeVaultEnv, watchVault } from './credentials/vault-reader';
+import { mergeVaultEnv, vaultOnChange, watchVault } from './credentials/vault-reader';
 import { createLogger } from './lib/log';
 import { PgBossQueue } from './lib/queue';
 import { queuePollSeconds } from './lib/queue-poll';
@@ -56,12 +56,20 @@ async function main(): Promise<void> {
     'credenciais do cofre (só os nomes)',
   );
   // Girar, conectar ou revogar vale no próximo boot: o processo encerra com graça e o supervisor o sobe com a configuração nova.
+  const onVaultChange = vaultOnChange(process.env); // valida no boot: um valor inválido não pode estourar depois, no vigia
   const vaultWatch = vaultEnv.enabled
     ? watchVault({
         pool,
         reader: 'agents',
         baseline: vaultEnv.fingerprint,
         onChange: () => {
+          if (onVaultChange === 'log') {
+            logger.warn(
+              {},
+              'o cofre de credenciais mudou: reinicie o processo para carregar as credenciais novas',
+            );
+            return;
+          }
           logger.warn(
             {},
             'o cofre de credenciais mudou: encerrando para carregar as credenciais novas',

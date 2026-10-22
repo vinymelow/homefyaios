@@ -84,6 +84,23 @@ export const SHOPIFY_CLIENT_SECRET = (): string => required('E2E_SHOPIFY_CLIENT_
 export const EVOLUTION_WEBHOOK_SECRET = (): string => required('E2E_EVOLUTION_WEBHOOK_SECRET');
 
 /**
+ * As chaves do cofre de credenciais desta execução (ADR-045; `VAULT_PUBLIC_KEY_*` no api, `VAULT_PRIVATE_KEY_*` no processo leitor). Na pilha
+ * nativa o setup sorteia um par por leitor; no Compose são as que `init-secrets.mjs` gerou. O api só recebe a PÚBLICA; a privada fica aqui
+ * para o teste provar que o texto cifrado no banco abre só com ela (nunca no front-end nem na rede).
+ */
+export const VAULT_READERS = ['executor', 'agents', 'scheduler'] as const;
+export type VaultReader = (typeof VAULT_READERS)[number];
+export const VAULT_PRIVATE_KEY = (reader: VaultReader): string =>
+  required(`E2E_VAULT_PRIVATE_KEY_${reader.toUpperCase()}`);
+const vaultPublicEnv = (): Record<string, string> =>
+  Object.fromEntries(
+    VAULT_READERS.flatMap((reader) => {
+      const value = process.env[`E2E_VAULT_PUBLIC_KEY_${reader.toUpperCase()}`];
+      return value ? [[`VAULT_PUBLIC_KEY_${reader.toUpperCase()}`, value]] : [];
+    }),
+  );
+
+/**
  * Os recursos que os processos da Alfred leem (conhecimento, agentes e skills), numa cópia com a licença de uso comercial da Kling
  * confirmada (`infra/scripts/licensed-resources.mjs`): sem a licença o X5 recusa gerar, e o provedor falso de rede fala o protocolo da
  * Kling. Montada pelo setup de cada pilha (`e2e/stack/resources.ts`); o arquivo do repositório não é tocado.
@@ -121,4 +138,6 @@ export const apiEnv = (databaseUrl: string): Record<string, string> => ({
   // Os vídeos (M5): o api só LÊ o arquivo, pelo proxy do vídeo, no R2 falso (as chaves são as constantes da falsa).
   R2_ENDPOINT: FAKE_R2_URL,
   RESOURCES_DIR: RESOURCES_DIR(),
+  // O cofre de credenciais (M7): só as chaves PÚBLICAS dos leitores; a API cifra e não consegue mais abrir.
+  ...vaultPublicEnv(),
 });

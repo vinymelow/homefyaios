@@ -1400,3 +1400,55 @@ export function adAccounts(): Promise<
     }));
   });
 }
+
+export interface CredentialRow {
+  reader: string;
+  isWrite: boolean;
+  version: number;
+  keyId: string;
+  last4: string;
+  ephemeralPub: Buffer;
+  nonce: Buffer;
+  ciphertext: Buffer;
+}
+
+/** Todas as versões de um campo do cofre (o administrador do teste vê o texto cifrado; a API, nunca), da mais antiga à mais nova. */
+export function credentialRows(service: string, field: string): Promise<CredentialRow[]> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      reader: string;
+      is_write: boolean;
+      version: number;
+      key_id: string;
+      last4: string;
+      ephemeral_pub: Buffer;
+      nonce: Buffer;
+      ciphertext: Buffer;
+    }>(
+      `SELECT reader, is_write, version, key_id, last4, ephemeral_pub, nonce, ciphertext
+         FROM credential_versions WHERE service = $1 AND field = $2 ORDER BY version, reader`,
+      [service, field],
+    );
+    return rows.map((r) => ({
+      reader: r.reader,
+      isWrite: r.is_write,
+      version: r.version,
+      keyId: r.key_id,
+      last4: r.last4,
+      ephemeralPub: r.ephemeral_pub,
+      nonce: r.nonce,
+      ciphertext: r.ciphertext,
+    }));
+  });
+}
+
+/** Quantas revogações o campo tem (linhas só-acréscimo). */
+export function credentialRevocations(service: string, field: string): Promise<number> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ n: string }>(
+      'SELECT count(*)::text AS n FROM credential_revocations WHERE service = $1 AND field = $2',
+      [service, field],
+    );
+    return Number(rows[0]?.n ?? 0);
+  });
+}
