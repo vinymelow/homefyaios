@@ -30,6 +30,7 @@ import {
   agentTasksOf,
   expireStrongConfirmation,
   latestRun,
+  pipelineDiagnostics,
   ledgerHead,
   ledgerSince,
   mirrorCounts,
@@ -548,9 +549,19 @@ test('T-303: três reversões pelo Jarvis, com passkey, devolvem o estado EXATO 
     await dialog.getByTestId('revert-close').click();
 
     const kind = entry.product.status === 'DRAFT' ? 'update_description' : 'publish_page';
-    await expect
-      .poll(() => actionStates(entry.product.id), { timeout: 90_000, intervals: [1_000] })
-      .toEqual([`${kind}:rolled_back`, 'revert_page:succeeded']);
+    try {
+      await expect
+        .poll(() => actionStates(entry.product.id), { timeout: 90_000, intervals: [1_000] })
+        .toEqual([`${kind}:rolled_back`, 'revert_page:succeeded']);
+    } catch (error) {
+      // O que travou a reversão fica na mensagem do erro (o banco do teste some no fim da execução).
+      throw new Error(
+        `${(error as Error).message}\n${await pipelineDiagnostics(entry.product.id)}`,
+        {
+          cause: error,
+        },
+      );
+    }
 
     // O estado EXATO do snapshot, na LOJA: igual ao de antes de qualquer escrita (o que o teste anotou) e ao snapshot do banco.
     const now = await storeProduct(numericOf(entry));

@@ -765,6 +765,43 @@ export function outboxDiagnostics(): Promise<string> {
   });
 }
 
+/**
+ * Só para DIAGNÓSTICO quando um fluxo para sem motivo à vista: as filas do pg-boss (por nome e estado, e o que ainda não terminou),
+ * as propostas do produto com as decisões de política e os últimos eventos do Ledger. Vai na mensagem de erro do teste (o banco do
+ * teste some no fim da execução).
+ */
+export function pipelineDiagnostics(productId: string | null): Promise<string> {
+  return withAdminDb(async (db) => {
+    const byState = await db.query<Record<string, unknown>>(
+      `SELECT name, state, count(*)::int AS n, max(retry_count) AS retries
+         FROM pgboss.job GROUP BY name, state ORDER BY name, state`,
+    );
+    const open = await db.query<Record<string, unknown>>(
+      `SELECT name, state, retry_count, start_after, created_on, left(output::text, 160) AS output
+         FROM pgboss.job WHERE state <> 'completed' ORDER BY created_on DESC LIMIT 20`,
+    );
+    const proposals =
+      productId === null
+        ? { rows: [] }
+        : await db.query<Record<string, unknown>>(
+            `SELECT p.id, p.action_type, p.status::text AS status, p.proposed_by, p.created_at,
+                    (SELECT json_agg(json_build_object('moment', d.moment, 'decision', d.decision, 'rules', d.rule_ids) ORDER BY d.evaluated_at)
+                       FROM policy_decisions d WHERE d.proposal_id = p.id) AS decisions
+               FROM proposals p WHERE p.target ->> 'productId' = $1 ORDER BY p.created_at DESC LIMIT 10`,
+            [productId],
+          );
+    const events = await db.query<Record<string, unknown>>(
+      `SELECT seq, ts, type, actor, subject_type || ':' || left(subject_id, 12) AS subject FROM events ORDER BY seq DESC LIMIT 25`,
+    );
+    return [
+      `filas por estado: ${JSON.stringify(byState.rows)}`,
+      `jobs não concluídos: ${JSON.stringify(open.rows)}`,
+      `propostas do produto: ${JSON.stringify(proposals.rows)}`,
+      `últimos eventos: ${JSON.stringify(events.rows)}`,
+    ].join('\n');
+  });
+}
+
 // --- M5: os criativos vistos direto do banco ----------------------------------------------------------------------------
 
 /** Um vídeo da rodada como o banco o guarda: a verdade independente do que o Jarvis mostra. */

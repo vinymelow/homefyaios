@@ -147,6 +147,7 @@ test('a casca (ADR-042): barra lateral com os dois grupos, o que ainda vem sem s
     ['Decisões', '/decisions'],
     ['Pipeline', '/pipeline'],
     ['Criativos', '/creatives'],
+    ['Anúncios', '/anuncios'],
     ['Configurações', '/settings'],
   ] as const) {
     await expect(nav.getByRole('link', { name })).toHaveAttribute('href', href);
@@ -155,8 +156,10 @@ test('a casca (ADR-042): barra lateral com os dois grupos, o que ainda vem sem s
   await expect(page.getByTestId('nav-new-product')).toHaveAttribute('href', '/submit');
   // O que o roteiro nomeia e ainda não existe aparece com o marco, e não é link.
   const soon = page.getByTestId('nav-soon');
-  await expect(soon).toContainText('Anúncios');
-  await expect(soon).toContainText('M6');
+  await expect(soon).toContainText('Governança');
+  await expect(soon).toContainText('M7');
+  await expect(soon).toContainText('Operações');
+  await expect(soon).toContainText('M8');
   await expect(soon.getByRole('link')).toHaveCount(0);
   await expect(page.getByTestId('status-strip')).toContainText('Homefy/Núcleo');
   // No computador a barra inferior do celular não existe.

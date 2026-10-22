@@ -37,6 +37,7 @@ import {
   discoveryCandidatesOf,
   evidencePacksOf,
   latestRun,
+  pipelineDiagnostics,
   ledgerHead,
   ledgerSince,
   productStage,
@@ -379,13 +380,21 @@ test('a porta 1: o dono escolhe dois candidatos na tela; cada um vira um produto
 });
 
 test('sem custo posto o produto para (NEEDS_DATA no A1) e nada avança para anúncios (critério 4, INV-011)', async () => {
-  await expect
-    .poll(async () => (await latestRun(withoutCost.productId))?.state, {
-      timeout: PIPELINE_BUDGET_MS,
-      intervals: [1_000],
-      message: 'a execução do produto sem custo não parou',
-    })
-    .toBe('blocked');
+  try {
+    await expect
+      .poll(async () => (await latestRun(withoutCost.productId))?.state, {
+        timeout: PIPELINE_BUDGET_MS,
+        intervals: [1_000],
+        message: 'a execução do produto sem custo não parou',
+      })
+      .toBe('blocked');
+  } catch (error) {
+    // O que travou o fluxo fica na mensagem do erro (o banco do teste some no fim da execução).
+    throw new Error(
+      `${(error as Error).message}\n${await pipelineDiagnostics(withoutCost.productId)}`,
+      { cause: error },
+    );
+  }
   // O desfecho NEEDS_DATA do A1 é um ramo `block` do playbook: a execução para, com o motivo, e o produto fica em Bloqueado.
   expect(await productStage(withoutCost.productId)).toBe('BLOCKED');
   expect((await latestRun(withoutCost.productId))?.blockReason).toBeTruthy();

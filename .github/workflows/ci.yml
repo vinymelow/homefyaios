@@ -109,6 +109,8 @@ jobs:
             grep -E 'alfred-(api|scheduler|agents|executor)' e2e/.run/compose.log | grep -E '"level":(40|50)|"level":"(warn|error)"|Error|ERRO' | tail -n 150 || true
             echo "--- orquestrador e fila (últimos 80) ---"
             grep -E 'alfred-(scheduler|agents)' e2e/.run/compose.log | grep -Ei 'orchestrator|orquestr|workflow|run\.|dispatch|despach' | tail -n 80 || true
+            echo "--- informativos do agendador, dos agentes e da API (últimos 200, cortados) ---"
+            grep -E 'alfred-(api|scheduler|agents)' e2e/.run/compose.log | grep -E '"level":30' | tail -n 200 | cut -c1-260 || true
             echo "--- reinícios e mortes de contêiner ---"
             grep -Ei 'exited|restart|SIGTERM|unhealthy|OOM' e2e/.run/compose.log | tail -n 30 || true
           else
