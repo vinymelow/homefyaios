@@ -181,7 +181,7 @@ Detalhado agora que o M5 foi aceito em falso (Especificação §18.5). Tudo cont
 | T-524 | Porta dos concorrentes (D-20): engine `research.approve_competitors`, proposta `execution: approval`, `ApprovalSummary` `competitor_set`, `POL-COMPETITORS-001.yaml`, playbook; renumeração das portas 5→6 | T-520, T-523 | A extração só roda nos concorrentes marcados; imagens só como referência; o cartão sai pelo motor de cartões; nada é extraído antes do sim | Feito (G-159); portas 1 a 6 no Painel |
 | T-525 | Tela Descoberta no Jarvis: rota, nav, componentes; o lote ordenado; os cartões "selecionar candidatos" e concorrentes pelo motor de cartões | T-522, T-524 | axe AA nos dois temas e 250 KB na primeira carga; nada decide na tela; os cartões batem com os do Jarvis, WhatsApp e voz | Feito (rota, nav, lote e os dois cartões); axe AA e 250 KB conferidos no aceite, T-526 |
 | T-528 | A porta 1: escolher candidatos na tela Descoberta (G-161): migração `0019_discovery_selection`, evento `discovery.candidate.selected`, `POST /api/discovery/candidates/select`, a escolha com custo opcional no Jarvis | T-522, T-525 | Escolher cria o produto e abre o fluxo de venda; escolher duas vezes é 409; tudo-ou-nada; o mesmo link não abre dois fluxos; sem custo o A1 para em `NEEDS_DATA` | Feito (backend, Jarvis e e2e) |
-| T-526 | Aceite do M5a em falso (e2e nas duas pilhas) | T-517 a T-525 | Os sete critérios do handoff §6, todos contra o WinningHunter falso de rede | Feito em falso na pilha nativa (9 testes do `m5a.spec.ts`: critérios 2 a 7, a porta 1 e a porta dos concorrentes); a pilha Compose roda no CI (`E2E_STACK=compose`) |
+| T-526 | Aceite do M5a em falso (e2e nas duas pilhas) | T-517 a T-525 | Os sete critérios do handoff §6, todos contra o WinningHunter falso de rede | Feito em falso na pilha nativa (9 testes do `m5a.spec.ts`: critérios 2 a 7, a porta 1 e a porta dos concorrentes); e na Compose (CI run 85, 22/10) |
 | T-527 | Seção "Regras e métricas" (pedido do dono, 20/10): filtros do garimpo (WinningHunter), regras de anúncio (orçamento diário, teto, métricas) e tetos de imagem e vídeo, página × anúncios; tudo em branco até o dono definir | T-519 | No Painel: valida faixa e amarras, grava em centavos, limpa sem apagar, o leitor não define; passkey + Ledger quando for do Jarvis (M7) | Feito no Painel (G-160); Jarvis e tabela do Alfred no M7 |
 
 ### M5b — Ativos da página e biblioteca (ADR-046; D-08, D-09; G-162, G-163)
@@ -200,7 +200,7 @@ Tudo contra provedor de imagem **falso**; nenhuma conta nem licença de verdade.
 | T-536 | Porta dos ativos: engine `page.approve_assets`, proposta `execution: approval`, cartão e tela com a referência ao lado do gerado | T-535 | Só os marcados entram na página; imagem gerada marcada como IA | Feito (motor `page.approve_assets`, `POL-ASSETS-001`, cartão `asset_set` no Jarvis e no WhatsApp com a escolha por número) |
 | T-537 | O A4 monta a página com os ativos aprovados (alt text, FAQ) e o A5 audita a página inteira | T-536 | Nenhum ativo não aprovado aparece no HTML | Aberto: o A4 **não embute** as imagens (elas moram no R2 privado; subir para a Shopify é uma escrita nova e pede ADR própria, G-165). O ativo aprovado fica na biblioteca, com download |
 | T-538 | Painel e Jarvis: a biblioteca mostra as imagens (proveniência, alt, custo, veredicto); a seção Regras e métricas ganha os tetos `ai.site.*` no Jarvis | T-535 | Download da imagem; a marca "gerado por IA" em toda tela | Feito: a biblioteca mostra as imagens com miniatura, proveniência, alt, custo e download, e a marca "Gerada por IA" em toda tela; falta o campo dos tetos `ai.site.*` na tela de limites do Jarvis |
-| T-539 | Aceite do M5b em falso (e2e nas duas pilhas) | T-529 a T-538 | O fluxo vai do roteiro visual aos ativos aprovados na página, dentro dos tetos, sem URL do R2 no navegador | Feito na pilha nativa (12 testes do `m5b.spec.ts`); Compose: CI run 73 |
+| T-539 | Aceite do M5b em falso (e2e nas duas pilhas) | T-529 a T-538 | O fluxo vai do roteiro visual aos ativos aprovados na página, dentro dos tetos, sem URL do R2 no navegador | Feito na pilha nativa (12 testes do `m5b.spec.ts`); e na Compose (CI run 85, 22/10) |
 
 ### M6 — Anúncios em modo sombra (ADR-047)
 
@@ -218,11 +218,11 @@ Detalhado agora que o M5b está aceito na pilha nativa (a Compose do M5a/M5b dep
 | T-608 | A7 (ficha, contrato `AdTestPlan`, roteiro falso) e o playbook do teste | T-602, T-603 | Plano dentro do envelope; sem custo, sem teste | Feito |
 | T-609 | Políticas `POL-BUDGET-001` e `POL-ADS-001`, fatos `ads.*`; X2 criando tudo PAUSADO | T-604, T-605, T-608 | Nada nasce ativo; teto indefinido nega; kill switch 2 só deixa pausar | Feito |
 | T-610 | Tela Anúncios e cartão de concordância no Jarvis; relatório de concordância | T-607, T-609 | Números do dia batem com a plataforma falsa e mostram a defasagem | Feito |
-| T-611 | Aceite do M6 em falso (e2e nas duas pilhas) | T-601 a T-610 | Do plano ao rascunho pausado e ao registro de sombra, sem ativar nada | A fazer |
+| T-611 | Aceite do M6 em falso (e2e nas duas pilhas) | T-601 a T-610 | Do plano ao rascunho pausado e ao registro de sombra, sem ativar nada | Feito nas duas pilhas (CI run 85, 22/10); o dono ainda precisa dos portões P1 e do D-18 para tocar a conta real |
 
 ### M7 — Autonomia limitada e conexões (ADR-045)
 
-**Começou com o M6 ainda sem o aceite final na pilha Compose** (T-611): o e2e do M6 passa nas duas pilhas, mas o CI da Compose ainda falha em dois testes de marcos anteriores (M3 T-303 e M5a "sem custo"), em diagnóstico. O M7 começa pelo que não depende dessa investigação: o cofre de credenciais. Nada do M7 toca dado real antes do portão do dono.
+**Começou antes do aceite final do M6 na pilha Compose**, que veio depois (T-611, CI run 85: as duas falhas de vazão, G-174, e o orçamento de JS, G-175, foram corrigidas). O M7 começa pelo que não depende dessa investigação: o cofre de credenciais. Nada do M7 toca dado real antes do portão do dono.
 
 | ID | Ticket | Depende de | Aceito quando | Status |
 | --- | --- | --- | --- | --- |
@@ -233,7 +233,7 @@ Detalhado agora que o M5b está aceito na pilha nativa (a Compose do M5a/M5b dep
 | T-705 | Tela "Conexões" no Jarvis (formulário só de escrita; estado, versão, últimos 4, girar, revogar) | T-704 | O valor nunca volta à tela; acessível; 250 KB | Feito |
 | T-706 | Os processos leem do cofre (a chave privada só no processo dono), com a variável de ambiente como reserva | T-703 | Cofre vence o ambiente; sem os dois, o conector não liga (INV-011) | Feito |
 | T-707 | "Testar conexão": chamada só de leitura pelo processo dono, resultado no Ledger sem o segredo | T-706 | Serviço fora do ar mostra o motivo; nada é escrito na conta | Feito (Shopify e Meta, pelo agendador; os demais serviços ganham sonda quando o conector deles ganhar uma chamada de leitura) |
-| T-708 | Aceite do cofre em falso (e2e nas duas pilhas) | T-701 a T-707 | Conectar, girar e revogar pelo Jarvis; revogar derruba o conector; o segredo não aparece em lugar nenhum | Em andamento: `e2e/tests/m7.spec.ts` cobre conectar, girar, revogar, cifra por leitor, Ledger e ausência do segredo (aguarda o CI); falta "revogar derruba o conector" (depende de T-707) |
+| T-708 | Aceite do cofre em falso (e2e nas duas pilhas) | T-701 a T-707 | Conectar, girar e revogar pelo Jarvis; revogar derruba o conector; o segredo não aparece em lugar nenhum | Feito nas duas pilhas (CI run 85): `e2e/tests/m7.spec.ts` cobre conectar, girar, testar conexão, revogar, cifra por leitor, Ledger e ausência do segredo. **Não coberto:** "revogar derruba o conector" de ponta a ponta (o leitor só relê o cofre no próximo boot, com o vigia encerrando o processo; coberto em `vault-reader.test.ts`, mas não por e2e porque as pilhas rodam o vigia em modo `log`) |
 
 **A8 com retro semanal** (detalhado em 22/10; só leitura e proposta, não mexe em dinheiro, então entra sem portão novo do dono):
 

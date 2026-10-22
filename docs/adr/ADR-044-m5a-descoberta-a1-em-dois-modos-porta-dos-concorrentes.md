@@ -1,6 +1,7 @@
 # ADR-044 — M5a: descoberta de produtos (A1 em dois modos, WinningHunter falso, porta dos concorrentes)
 
-- **Status:** Proposta
+- **Status:** Aceita
+- **Aceite:** 22/10/2026, com o aceite em falso do M5a nas duas pilhas: CI run 85, 107 testes de ponta a ponta na Compose
 - **Origem:** Decisões do dono D-03 (ordem dos marcos), D-04 (A1 em dois modos), D-05 (WinningHunter MCP só de leitura), D-07 (`NEEDS_DATA` e `OWNER_DECISION_REQUIRED`), D-20 (porta dos concorrentes); `docs/HANDOFF-RECONCILIACAO.md` §6 (os sete critérios de aceite); RECONCILIATION G-145, G-146, G-152, G-154; INV-001, INV-004, INV-007, INV-011, INV-013.
 - **Data:** 2026-10-20
 

@@ -1,6 +1,7 @@
 # ADR-046 — M5b: ativos da página (imagens, infográficos, GIFs) e a biblioteca de ativos
 
-- **Status:** Proposta
+- **Status:** Aceita
+- **Aceite:** 22/10/2026, com o aceite em falso do M5b nas duas pilhas: CI run 85, 107 testes de ponta a ponta na Compose
 - **Origem:** Decisões do dono D-03 (ordem dos marcos), D-08 (ativos como capacidade do fluxo, sem agente novo), D-09 (provedor de imagem e divulgação de IA), D-21 e D-23 (aprovadas em 20/10, com ADR própria antes do que toca a Shopify); pedido do dono de 21/10/2026 (a **biblioteca**: ver o HTML das páginas com código e preview, ver imagens e vídeos gerados por IA e baixar os arquivos); `docs/HANDOFF-2026-10-19.md` §6.2 e §10; RECONCILIATION G-145, G-160, G-162, G-163; INV-001, INV-002, INV-003, INV-004, INV-005, INV-006, INV-010, INV-011, INV-013.
 - **Data:** 2026-10-21
 
