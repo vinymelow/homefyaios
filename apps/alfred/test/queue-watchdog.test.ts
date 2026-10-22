@@ -100,3 +100,20 @@ describe('probeOverdue', () => {
     expect(await queue.probeOverdue(QUEUE, 1)).toBeNull();
   }, 15_000);
 });
+
+describe('fila sem worker neste processo', () => {
+  it('avisa quando há job vencido e este processo não tem o worker da fila', async () => {
+    const log = captureLogger();
+    await queue.send(QUEUE, { n: 1 });
+    queue.watchWorkers(log, 2); // vencido há mais de 1 s
+    const warning = await waitFor(
+      'o aviso de fila sem worker',
+      async () =>
+        log.entries.find(
+          (r) => r.msg === 'vigia: fila com job vencido e SEM worker neste processo',
+        ),
+      { timeoutMs: 25_000 },
+    );
+    expect(warning).toMatchObject({ level: 'warn', obj: { queue: QUEUE, overdue: 1 } });
+  }, 40_000);
+});

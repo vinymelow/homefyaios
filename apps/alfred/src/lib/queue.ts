@@ -151,6 +151,20 @@ export class PgBossQueue implements JobQueue {
     }));
   }
 
+  /** As filas com job vencido (`start_after` já passou) há mais de `olderThanSeconds` e ainda em `created`/`retry`, para qualquer processo. */
+  async overdueQueues(
+    olderThanSeconds: number,
+  ): Promise<{ queue: string; overdue: number; oldestAgeSeconds: number }[]> {
+    const { rows } = await this.#pool.query<{ queue: string; overdue: number; age: number }>(
+      `SELECT name AS queue, count(*)::int AS overdue, round(extract(epoch FROM now() - min(created_on)))::int AS age
+         FROM pgboss.job
+        WHERE state < 'active' AND start_after <= now() AND created_on < now() - make_interval(secs => $1)
+        GROUP BY name ORDER BY name`,
+      [olderThanSeconds],
+    );
+    return rows.map((r) => ({ queue: r.queue, overdue: r.overdue, oldestAgeSeconds: r.age }));
+  }
+
   /**
    * Jobs prontos para buscar (`start_after` vencido) há mais de `olderThanSeconds` que continuam em `created`/`retry`. Com o worker
    * buscando em dia, isso só acontece se o fetch do pg-boss não os enxerga: a causa mais provável é a linha estar travada por outra
@@ -207,6 +221,7 @@ export class PgBossQueue implements JobQueue {
    */
   watchWorkers(logger: Logger, staleSeconds = 30): void {
     if (this.#watch !== null) return;
+    let ticks = 0;
     this.#watch = setInterval(() => {
       const now = Date.now();
       const queues = new Set<string>();
@@ -231,16 +246,31 @@ export class PgBossQueue implements JobQueue {
           );
         }
       }
-      for (const queue of queues) {
-        this.probeOverdue(queue, staleSeconds / 2).then(
-          (probe) => {
-            if (probe !== null) {
-              logger.warn(probe, 'fila com job vencido que o worker não pegou');
-            }
-          },
-          (error: unknown) => logger.debug({ err: error, queue }, 'sonda de jobs vencidos falhou'),
-        );
+      ticks += 1;
+      // Uma vez por minuto: quais workers ESTE processo tem. Um worker que some da lista não dá erro nenhum.
+      if (ticks % 6 === 1) {
+        logger.info({ queues: [...queues].sort() }, 'vigia: workers ativos neste processo');
       }
+      this.overdueQueues(staleSeconds / 2).then(
+        (overdue) => {
+          for (const q of overdue) {
+            if (!queues.has(q.queue)) {
+              logger.warn(q, 'vigia: fila com job vencido e SEM worker neste processo');
+              continue;
+            }
+            this.probeOverdue(q.queue, staleSeconds / 2).then(
+              (probe) => {
+                if (probe !== null)
+                  logger.warn(probe, 'fila com job vencido que o worker não pegou');
+              },
+              (error: unknown) =>
+                logger.warn({ err: error, queue: q.queue }, 'sonda de jobs vencidos falhou'),
+            );
+          }
+        },
+        (error: unknown) =>
+          logger.warn({ err: error }, 'vigia: consulta das filas vencidas falhou'),
+      );
     }, 10_000);
     this.#watch.unref();
   }
