@@ -13,6 +13,9 @@
  */
 import { createProposeTestEngine } from './ads/engines/propose-test';
 import { loadDiscoveryConfig, WEEKDAYS } from './discovery/config';
+import { loadInsightsConfig } from './insights/config';
+import { INSIGHT_QUEUES } from './insights/queues';
+import { registerInsightPrepareWorker } from './insights/workers';
 import { DISCOVERY_QUEUES } from './discovery/queues';
 import { createPool } from '@homefy/db';
 import { loadAdsConfig } from './ads/config';
@@ -166,6 +169,8 @@ async function main(): Promise<void> {
     });
   }
   const discovery = loadDiscoveryConfig();
+  // A retro semanal do A8 (M7, G-177): dia e hora de arquivo; arquivo inválido impede o boot (INV-011).
+  const insights = loadInsightsConfig();
   const daily = new DailyScheduler({
     pool,
     jobs: queue,
@@ -191,6 +196,15 @@ async function main(): Promise<void> {
         timeZone: config.timeZones.store,
         queue: DISCOVERY_QUEUES.batch,
         data: { trigger: 'weekly' },
+      },
+      // A retro do A8 (M7): o scheduler calcula a semana (ele lê `limits`, o Ledger e as métricas) e entrega ao processo dos agentes.
+      {
+        name: 'insights.weekly',
+        at: insights.retroAt,
+        weekday: WEEKDAYS.indexOf(insights.retroDay),
+        timeZone: config.timeZones.store,
+        queue: INSIGHT_QUEUES.weekly,
+        data: {},
       },
     ],
   });
@@ -228,6 +242,13 @@ async function main(): Promise<void> {
   });
   await orchestrator.register(); // grava a versão (hash) de cada playbook: execução antiga segue com o dela
   await registerOrchestratorWorkers({ jobs: queue, db: pool, orchestrator, logger });
+  await registerInsightPrepareWorker({
+    jobs: queue,
+    db: pool,
+    timeZone: config.timeZones.store,
+    logger,
+    pollingIntervalSeconds: queuePollSeconds(process.env),
+  });
   // O "testar conexão" do cofre (T-707): o agendador lê o cofre na hora do teste e faz só uma chamada de leitura (Shopify, Meta).
   await registerCredentialTestWorker({
     reader: 'scheduler',

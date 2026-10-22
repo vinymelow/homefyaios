@@ -22,6 +22,8 @@ import { createWinningHunterReaderFor } from './connectors/winninghunter';
 import { ConfigError, loadAgentsConfig } from './config';
 import { loadDiscoveryConfig } from './discovery/config';
 import { DISCOVERY_QUEUES } from './discovery/queues';
+import { INSIGHT_QUEUES } from './insights/queues';
+import { registerInsightRetroWorker } from './insights/workers';
 import { registerDiscoveryWorker } from './discovery/worker';
 import { CREATIVE_QUEUES } from './creatives/queues';
 import { loadVideoProviders } from './creatives/video-providers';
@@ -109,6 +111,7 @@ async function main(): Promise<void> {
     ORCHESTRATOR_QUEUES.agents,
     CREATIVE_QUEUES.audit,
     DISCOVERY_QUEUES.batch,
+    INSIGHT_QUEUES.retro,
   ]);
 
   let runner: AgentRunner;
@@ -153,6 +156,9 @@ async function main(): Promise<void> {
       timeZone: config.timeZones.store,
     },
   });
+
+  // M7 (G-176, G-177): a retro semanal do A8. O agendador calculou a semana; aqui o A8 a explica (a chave do modelo só existe neste processo).
+  await registerInsightRetroWorker({ jobs: queue, db: pool, runtime, logger });
 
   logger.info(
     {

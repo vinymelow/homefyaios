@@ -1,0 +1,6 @@
+# Quando roda a retro semanal do A8 (M7; AGENTS-MANUAL §13; G-177). O dia e a hora são do fuso da loja (America/Denver) e mudam sem mexer no código.
+# A retro explica os SETE DIAS FECHADOS que terminam ontem; rodando no domingo à noite no fuso da loja, ela já está pronta para o briefing de segunda
+# (08:30 em Portugal). Sem o arquivo, ou com ele inválido, o scheduler não sobe (o padrão seguro é parar, INV-011).
+retro:
+  day: sunday
+  at: '19:00'

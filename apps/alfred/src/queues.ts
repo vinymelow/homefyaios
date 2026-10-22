@@ -8,6 +8,7 @@ import { CHANNEL_QUEUE_SPECS } from './channels/queues';
 import { CREDENTIAL_QUEUE_SPECS } from './credentials/queues';
 import { CREATIVE_QUEUE_SPECS } from './creatives/queues';
 import { DISCOVERY_QUEUE_SPECS } from './discovery/queues';
+import { INSIGHT_QUEUE_SPECS } from './insights/queues';
 import { CATALOG_QUEUE_SPECS } from './jobs/catalog/queues';
 import { EXECUTOR_QUEUE_SPECS } from './executors/queues';
 import { queuesOf, SUBSCRIPTIONS } from './ledger/subscriptions';
@@ -23,6 +24,7 @@ const SPECS: readonly QueueSpec[] = [
   ...CREATIVE_QUEUE_SPECS,
   ...CREDENTIAL_QUEUE_SPECS,
   ...DISCOVERY_QUEUE_SPECS,
+  ...INSIGHT_QUEUE_SPECS,
 ];
 
 /**
