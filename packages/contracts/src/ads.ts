@@ -6,7 +6,7 @@
  * dólar não é ingerida até o dono registrar a taxa (ADR-047 ponto 5).
  */
 import { z } from 'zod';
-import { IsoDate, IsoDateTime, NonNegativeCents, Platform, Uuid } from './primitives';
+import { IsoDate, IsoDateTime, NonNegativeCents, Platform, ProductStage, Uuid } from './primitives';
 
 const strict = z.strictObject;
 
@@ -171,3 +171,149 @@ export const AdsPlanRequestResponse = strict({
   eventId: Uuid,
 });
 export type AdsPlanRequestResponse = z.infer<typeof AdsPlanRequestResponse>;
+
+// --- A tela Anúncios (M6, T-610; ADR-047 ponto 10) --------------------------------------------------------------------
+// Só leitura (mais a resposta ao registro de sombra). Tudo inteiro: dinheiro em centavos de USD, razões em milésimos ou pontos-base.
+
+const Count = z.number().int().min(0).safe();
+
+/** A conta de anúncios e a defasagem do dado: o dono vê quando a plataforma foi lida pela última vez e se o dado já está velho. */
+export const AdsAccountView = strict({
+  platform: Platform,
+  externalId: z.string().min(1).max(64),
+  name: z.string().min(1).max(200),
+  currency: CurrencyCode,
+  state: AdAccountState,
+  /** Falso: conta fora do dólar sem a taxa do dono (ADR-047 ponto 5); nada dela é lido. */
+  ingestible: z.boolean(),
+  lastMetricsAt: IsoDateTime.nullable(),
+  /** Minutos desde a última coleta, pelo relógio da API; `null` se nunca coletou. */
+  metricsAgeMinutes: Count.nullable(),
+  /** O dado passou do prazo de dado velho (`knowledge/ops/ads.yaml`): o E1 não propõe escala com ele (INV-011). */
+  stale: z.boolean(),
+});
+export type AdsAccountView = z.infer<typeof AdsAccountView>;
+
+/** Os números de uma entidade (ou de um produto) na janela: a soma dos dias FECHADOS e abertos mais recentes, na última revisão de cada dia. */
+export const AdsMetricsTotals = strict({
+  days: Count,
+  /** O dia mais novo com número (`AAAA-MM-DD`, no fuso da conta). */
+  lastDay: IsoDate.nullable(),
+  spendCents: NonNegativeCents,
+  impressions: Count,
+  clicks: Count,
+  addToCarts: Count,
+  purchases: Count,
+  revenueCents: NonNegativeCents,
+  /** Custo por compra em centavos (arredondado para cima); `null` sem compras. */
+  cpaCents: NonNegativeCents.nullable(),
+  /** Receita ÷ gasto em milésimos (2,8 = 2800); `null` sem gasto. */
+  roasMilli: Count.nullable(),
+  /** Cliques ÷ impressões em pontos-base; `null` sem impressões. */
+  ctrBps: Count.nullable(),
+  /** A frequência do dia mais novo, ×1000. */
+  frequencyMilli: Count.nullable(),
+});
+export type AdsMetricsTotals = z.infer<typeof AdsMetricsTotals>;
+
+export const AdsEntityView = strict({
+  id: Uuid,
+  platform: Platform,
+  level: AdLevel,
+  externalId: z.string().min(1).max(64),
+  parentExternalId: z.string().min(1).max(64).nullable(),
+  name: z.string().min(1).max(400),
+  status: AdEntityStatus,
+  dailyBudgetCents: NonNegativeCents.nullable(),
+  e1State: E1State.nullable(),
+  metrics: AdsMetricsTotals,
+});
+export type AdsEntityView = z.infer<typeof AdsEntityView>;
+
+export const AdsLastShadow = strict({
+  rule: E1Rule,
+  action: ShadowAction,
+  summary: z.string().min(1).max(300),
+  firedAt: IsoDateTime,
+  answer: ShadowAnswer.nullable(),
+});
+
+/** Uma linha da tabela por produto: o que o dono lê de relance (ADR-047 ponto 10). */
+export const AdsProductRow = strict({
+  productId: Uuid,
+  title: z.string(),
+  stage: ProductStage,
+  campaigns: Count,
+  adsets: Count,
+  ads: Count,
+  active: Count,
+  paused: Count,
+  /** O pior estado do E1 entre os conjuntos do produto (`null` até a primeira avaliação). */
+  e1State: E1State.nullable(),
+  metrics: AdsMetricsTotals,
+  /** O CPA de equilíbrio do E2; `null` se o E2 não fecha (a frase de "falta definir" vem no detalhe). */
+  breakevenCpaCents: NonNegativeCents.nullable(),
+  lastShadow: AdsLastShadow.nullable(),
+  /** Registros de sombra deste produto ainda sem resposta (ou adiados). */
+  openShadow: Count,
+});
+export type AdsProductRow = z.infer<typeof AdsProductRow>;
+
+export const AdsOverview = strict({
+  /** Agora, pelo relógio da API: a tela mostra a defasagem contra este instante. */
+  asOf: IsoDateTime,
+  /** Quantos dias entram em cada soma. */
+  windowDays: z.number().int().min(1).max(30),
+  accounts: z.array(AdsAccountView),
+  products: z.array(AdsProductRow),
+  shadow: strict({ open: Count, answered: Count }),
+});
+export type AdsOverview = z.infer<typeof AdsOverview>;
+
+export const AdsProductDetail = strict({
+  productId: Uuid,
+  title: z.string(),
+  stage: ProductStage,
+  asOf: IsoDateTime,
+  windowDays: z.number().int().min(1).max(30),
+  breakevenCpaCents: NonNegativeCents.nullable(),
+  /** Se o E2 não fecha, o que falta (chaves de `limits` ou campos do produto). */
+  missing: z.array(z.string().min(1).max(120)),
+  entities: z.array(AdsEntityView),
+  shadow: z.array(ShadowRecord),
+});
+export type AdsProductDetail = z.infer<typeof AdsProductDetail>;
+
+export const ShadowListResponse = strict({ items: z.array(ShadowRecord) });
+export type ShadowListResponse = z.infer<typeof ShadowListResponse>;
+
+/** `POST /api/ads/shadow/:id/answer`. `agree` e `disagree` são definitivas; `defer` ainda pode virar uma delas. */
+export const ShadowAnswerBody = strict({ answer: ShadowAnswer });
+export type ShadowAnswerBody = z.infer<typeof ShadowAnswerBody>;
+
+export const ShadowReportRow = strict({
+  rule: E1Rule,
+  fired: Count,
+  agree: Count,
+  disagree: Count,
+  /** Adiados e ainda sem resposta: contam como "sem resposta" no relatório. */
+  unanswered: Count,
+  /** Concordo ÷ (concordo + não concordo) em pontos-base; `null` sem nenhuma resposta definitiva. */
+  agreementBps: Count.nullable(),
+});
+export type ShadowReportRow = z.infer<typeof ShadowReportRow>;
+
+/**
+ * O relatório de concordância (ADR-047 pontos 1 e 12): o instrumento que dá ao dono os números de corte e de escala. Por regra, quantas
+ * vezes o E1 TERIA agido e quantas vezes o dono concordou; e as regras que ficaram inativas por falta de parâmetro (com a chave que as
+ * destrava). Nenhuma ação foi executada por nada daqui.
+ */
+export const ShadowReport = strict({
+  since: IsoDateTime.nullable(),
+  totalFired: Count,
+  answered: Count,
+  agreementBps: Count.nullable(),
+  rows: z.array(ShadowReportRow),
+  inactive: z.array(InactiveRule),
+});
+export type ShadowReport = z.infer<typeof ShadowReport>;

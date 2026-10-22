@@ -63,6 +63,7 @@ export interface TestAppOptions {
     | 'channelLimits'
     | 'voiceToolsLimiter'
     | 'creatives'
+    | 'ads'
     | 'videoProviders'
     | 'media'
     | 'mediaWindowBytes'

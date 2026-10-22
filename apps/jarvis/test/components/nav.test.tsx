@@ -34,7 +34,7 @@ const open = (n: number) =>
   });
 
 describe('Nav', () => {
-  it('lista Núcleo, Decisões, Pipeline, Descoberta, Criativos, Biblioteca e Configurações, na ordem, com a tela atual marcada', () => {
+  it('lista Núcleo, Decisões, Pipeline, Descoberta, Criativos, Anúncios, Biblioteca e Configurações, na ordem, com a tela atual marcada', () => {
     mockApi(withCreatives(0));
     pathname = '/pipeline/abc';
     renderWithQuery(<Nav />);
@@ -48,6 +48,7 @@ describe('Nav', () => {
       'Pipeline',
       'Descoberta',
       'Criativos',
+      'Anúncios',
       'Biblioteca',
       'Configurações',
     ]);
@@ -57,6 +58,7 @@ describe('Nav', () => {
       '/pipeline',
       '/descoberta',
       '/creatives',
+      '/anuncios',
       '/biblioteca',
       '/settings',
     ]);
@@ -73,7 +75,15 @@ describe('Nav', () => {
       within(operacao)
         .getAllByRole('link')
         .map((l) => l.getAttribute('href')),
-    ).toEqual(['/', '/decisions', '/pipeline', '/descoberta', '/creatives', '/biblioteca']);
+    ).toEqual([
+      '/',
+      '/decisions',
+      '/pipeline',
+      '/descoberta',
+      '/creatives',
+      '/anuncios',
+      '/biblioteca',
+    ]);
     expect(
       within(sistema)
         .getAllByRole('link')
@@ -94,16 +104,12 @@ describe('Nav', () => {
     ).toBeNull();
   });
 
-  it('o que ainda vem (Anúncios, Governança, Operações) aparece com o marco e NÃO é link', () => {
+  it('o que ainda vem (Governança, Operações) aparece com o marco e NÃO é link', () => {
     mockApi(withCreatives(0));
     renderWithQuery(<Nav />);
     const soon = screen.getByRole('list', { name: 'Em breve' });
     const items = within(soon).getAllByRole('listitem');
-    expect(items.map((li) => li.textContent)).toEqual([
-      'AnúnciosM6',
-      'GovernançaM7',
-      'OperaçõesM8',
-    ]);
+    expect(items.map((li) => li.textContent)).toEqual(['GovernançaM7', 'OperaçõesM8']);
     expect(within(soon).queryByRole('link')).toBeNull();
   });
 

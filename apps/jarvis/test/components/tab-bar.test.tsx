@@ -98,7 +98,7 @@ describe('TabBar', () => {
     const soon = within(sheet)
       .getAllByRole('listitem')
       .map((li) => li.textContent);
-    expect(soon).toEqual(['AnúnciosM6', 'GovernançaM7', 'OperaçõesM8']);
+    expect(soon).toEqual(['GovernançaM7', 'OperaçõesM8']);
     expect(within(sheet).getByRole('button', { name: 'Fechar' })).toBeInTheDocument();
   });
 

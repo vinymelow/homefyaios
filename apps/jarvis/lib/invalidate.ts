@@ -38,6 +38,10 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   // A página no ar muda o Pipeline (estágio), as abas Publicações e Página e o que o cartão mostra.
   'page.published': ['approvals', 'products', 'product:*'],
   'ads.plan.requested': ['ads', 'products', 'product'],
+  'ads.plan.proposed': ['ads', 'approvals', 'product:*'],
+  'ads.shadow.proposed': ['ads'],
+  'ads.shadow.answered': ['ads'],
+  'ads.account.synced': ['ads'],
   'ad.created_paused': ['ads', 'product:*'],
   'ad.activated': ['ads', 'product:*'],
   'ad.paused': ['ads', 'product:*'],

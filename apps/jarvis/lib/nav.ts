@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 export type NavId =
-  'nucleo' | 'decisions' | 'pipeline' | 'discovery' | 'creatives' | 'library' | 'settings';
+  'nucleo' | 'decisions' | 'pipeline' | 'discovery' | 'creatives' | 'ads' | 'library' | 'settings';
 
 export interface NavItem {
   id: NavId;
@@ -43,6 +43,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { id: 'pipeline', href: '/pipeline', label: 'Pipeline', icon: Columns3 },
       { id: 'discovery', href: '/descoberta', label: 'Descoberta', icon: Telescope },
       { id: 'creatives', href: '/creatives', label: 'Criativos', icon: Clapperboard },
+      { id: 'ads', href: '/anuncios', label: 'Anúncios', icon: Megaphone },
       { id: 'library', href: '/biblioteca', label: 'Biblioteca', icon: Library },
     ],
   },
@@ -69,7 +70,6 @@ export interface SoonItem {
   icon: LucideIcon;
 }
 export const SOON: readonly SoonItem[] = [
-  { label: 'Anúncios', milestone: 'M6', icon: Megaphone },
   { label: 'Governança', milestone: 'M7', icon: ShieldCheck },
   { label: 'Operações', milestone: 'M8', icon: PackageSearch },
 ];

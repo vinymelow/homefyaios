@@ -14,6 +14,7 @@ import type { ApiConfig } from '../config';
 import { createUltravoxFor, type UltravoxClient } from '../connectors/ultravox';
 import { createApiMedia } from '../connectors/storage/reader-access';
 import type { MediaReader } from '../connectors/storage/types';
+import { loadAdsConfig, type AdsConfig } from '../ads/config';
 import { loadCreativesConfig, type CreativesConfig } from '../creatives/config';
 import { loadVideoProviders, type VideoProviderCatalog } from '../creatives/video-providers';
 import { loadImageProviders, type ImageProviderCatalog } from '../page-assets/image-providers';
@@ -29,6 +30,7 @@ import { createRateLimiter, type RateLimiter } from './rate-limit';
 import { registerActionRoutes } from './routes/actions';
 import { registerApprovalRoutes } from './routes/approvals';
 import { registerAuthRoutes } from './routes/auth';
+import { registerAdsRoutes } from './routes/ads';
 import { registerAdsPlanRoutes } from './routes/ads-plan';
 import { registerCreativeRoutes } from './routes/creatives';
 import { registerEvolutionWebhookRoutes } from './routes/evolution-webhooks';
@@ -89,6 +91,8 @@ export interface ServerDeps {
   clock?: () => Date;
   /** `knowledge/ops/creatives.yaml` (M5): o provedor padrão do pedido de criativos. O processo passa o que carregou no boot. */
   creatives?: CreativesConfig;
+  /** `knowledge/ops/ads.yaml` (M6): a janela das somas e o prazo do dado velho da tela Anúncios. */
+  ads?: AdsConfig;
   /** `knowledge/ops/video-providers.yaml` (M5): a licença e as durações de cada provedor. O processo passa o que carregou no boot. */
   videoProviders?: VideoProviderCatalog;
   /** `knowledge/ops/image-providers.yaml` (M5b): a licença, o preço e o tamanho de cada provedor de imagem. */
@@ -154,6 +158,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   const videoProviders = deps.videoProviders ?? loadVideoProviders();
   const creatives = deps.creatives ?? loadCreativesConfig();
+  const ads = deps.ads ?? loadAdsConfig();
   const media =
     deps.media !== undefined
       ? deps.media
@@ -276,6 +281,12 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
         fakeConnectors: deps.config.connectorsMode === 'fake',
         media,
         ...(deps.mediaWindowBytes === undefined ? {} : { mediaWindowBytes: deps.mediaWindowBytes }),
+      });
+      registerAdsRoutes(api, {
+        pool: deps.pool,
+        windowDays: ads.ingest.lookback_days,
+        staleAfterMinutes: ads.ingest.stale_after_minutes,
+        ...(deps.clock === undefined ? {} : { clock: deps.clock }),
       });
       registerAdsPlanRoutes(api, {
         pool: deps.pool,
