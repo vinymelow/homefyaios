@@ -100,14 +100,18 @@ Return one JSON object (InsightReport):
   "customer_findings": [],
   "proposed_experiments": [{"hypothesis": "", "change": "", "metric": "", "min_sample": "", "duration_days": 0, "decision_rule": ""}],
   "proposed_lessons": [{"lesson": "", "scope": "product|category|store", "confidence": "", "evidence": ""}],
-  "data_gaps": []
+  "data_gaps": [],
+  "control_findings": null, "audit_coverage": null, "opportunities": null,
+  "owner_note": ["", "", ""]
 }
-Only when an audit was asked for (ads-meta-audit), three more optional fields:
+"owner_note" is exactly three short lines in Portuguese for the owner: what happened, why,
+and what to do next.
+Only when an audit was asked for (ads-meta-audit), the three audit fields stop being null
+(they come together; without an audit all three are null):
   "control_findings": [{"control_id": "", "result": "pass|fail|unknown|not_applicable",
                         "severity": "critical|high|medium|info", "confidence": "high|medium|low|none",
                         "observation": "", "evidence_refs": [], "recommendation": null}],
   "audit_coverage": {"pass": 0, "fail": 0, "unknown": 0, "not_applicable": 0,
                      "status": "graded|provisional|insufficient_evidence", "critical_unknowns": []},
   "opportunities": []
-Then three lines in Portuguese for the owner: what happened, why, and what to do next.
 </output>

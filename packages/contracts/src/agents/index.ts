@@ -22,6 +22,7 @@ export * from './creative-brief';
 export * from './evidence-pack';
 export * from './gates';
 export * from './html-fragment';
+export * from './insight-report';
 export * from './intel-brief';
 export * from './jobs';
 export * from './visual-blueprint';

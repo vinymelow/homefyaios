@@ -235,7 +235,23 @@ Detalhado agora que o M5b está aceito na pilha nativa (a Compose do M5a/M5b dep
 | T-707 | "Testar conexão": chamada só de leitura pelo processo dono, resultado no Ledger sem o segredo | T-706 | Serviço fora do ar mostra o motivo; nada é escrito na conta | Feito (Shopify e Meta, pelo agendador; os demais serviços ganham sonda quando o conector deles ganhar uma chamada de leitura) |
 | T-708 | Aceite do cofre em falso (e2e nas duas pilhas) | T-701 a T-707 | Conectar, girar e revogar pelo Jarvis; revogar derruba o conector; o segredo não aparece em lugar nenhum | Em andamento: `e2e/tests/m7.spec.ts` cobre conectar, girar, revogar, cifra por leitor, Ledger e ausência do segredo (aguarda o CI); falta "revogar derruba o conector" (depende de T-707) |
 
-O restante do M7 (nível 3 de autonomia para pausar e ajustar orçamento, fluxos do Klaviyo, A8 com retro semanal, A9 e o job de subida de nível com evidência) é detalhado quando o cofre estiver aceito e o M6, aceito em falso nas duas pilhas.
+**A8 com retro semanal** (detalhado em 22/10; só leitura e proposta, não mexe em dinheiro, então entra sem portão novo do dono):
+
+| ID | Ticket | Depende de | Aceito quando | Status |
+| --- | --- | --- | --- | --- |
+| T-709 | Contrato `InsightReport` (margem fecha em centavos inteiros, auditoria por contagem, sem nota, `owner_note` de três linhas) | — | Teste de contrato; JSON Schema fechado para o modelo | Feito |
+| T-710 | Banco: `insight_reports` (da loja, não de um produto; só-acréscimo; semana + tipo únicos) e evento `insight.report.created` (G-176) | T-709 | Sobe e desce; papéis; nada se apaga | A fazer |
+| T-711 | Runtime do A8: registro em `AGENT_OUTPUTS`, ficha, ferramentas de leitura (`query_metrics`, `list_experiments`), roteiro falso e entrada da tarefa | T-710 | A8 devolve `InsightReport` válido em modo falso; número que não veio de ferramenta é recusado | A fazer |
+| T-712 | Playbook `PLB-RETRO-001`: domingo (hora da loja) → A8 → relatório gravado → entra no briefing de segunda | T-711 | Roda uma vez por semana, idempotente; sem dado, diz "sem dados" e não inventa (INV-011) | A fazer |
+| T-713 | Jarvis: tela da retro (margem, funil, criativos, experimentos propostos) | T-712 | Números batem com o banco; acessível; 250 KB | A fazer |
+| T-714 | `propose_lesson` → proposta passa pela política e pelo dono antes de virar memória | T-711 | Nenhuma lição entra sem aprovação; lição de um dia só é recusada | A fazer |
+| T-715 | Aceite do A8 em falso (e2e nas duas pilhas) | T-709 a T-714 | Da semana de métricas ao relatório e ao briefing, sem tocar conta nenhuma | A fazer |
+
+**Ainda sem detalhe, e por quê:**
+
+- **Nível 3 de autonomia (pausar e ajustar orçamento dentro dos tetos):** decide quando o Alfred mexe em dinheiro sozinho. É decisão do dono (risco financeiro) e depende do aceite do M6 nas duas pilhas e do E1 com os limiares do D-18. Não será construído sem o "sim" explícito.
+- **Fluxos do Klaviyo e A9:** dependem da credencial do Klaviyo (o cofre já tem o campo) e de revisão de consentimento; entram depois do A8.
+- **Job de subida de nível com evidência:** depende do nível 3.
 
 ### M6 a M8 — tickets principais
 
