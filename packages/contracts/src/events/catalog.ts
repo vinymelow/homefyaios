@@ -57,6 +57,7 @@ export const SUBJECT_TYPES = [
   'discovery_batch',
   'page_asset',
   'credential',
+  'insight_report',
 ] as const;
 export const SubjectType = z.enum(SUBJECT_TYPES);
 export type SubjectType = z.infer<typeof SubjectType>;
@@ -903,6 +904,34 @@ export const EVENTS = {
       version: 1,
       ok: true,
       message: 'A loja respondeu.',
+    },
+  }),
+
+  // --- Insights (M7; AGENTS-MANUAL §13; G-176) ---------------------------------------------------
+  /** O A8 gravou um relatório da loja (a retro da semana, um diagnóstico ou uma auditoria). O conteúdo está em `insight_reports`. */
+  'insight.report.created': defineEvent({
+    payload: strict({
+      reportId: Uuid,
+      kind: z.enum(['weekly_retro', 'diagnosis', 'audit']),
+      windowKey: z.string().min(1).max(40),
+      /** Instantes UTC: o começo do primeiro dia e o fim do último, no fuso da loja. */
+      periodFrom: IsoDateTime,
+      periodTo: IsoDateTime,
+      headline: z.string().min(1).max(600),
+      /** A margem de contribuição do período, em centavos de USD (INV-010). */
+      contributionCents: z.number().int().safe(),
+    }),
+    subjects: ['insight_report'],
+    actors: ['agent:A8'],
+    consumers: ['Jarvis', 'Alfred'],
+    example: {
+      reportId: '0197a5c0-0000-7000-8000-0000000000a1',
+      kind: 'weekly_retro',
+      windowKey: '2026-W43',
+      periodFrom: '2026-10-19T06:00:00.000Z',
+      periodTo: '2026-10-26T05:59:59.999Z',
+      headline: 'Margem positiva; o gancho do c1 cansou',
+      contributionCents: 23_500,
     },
   }),
 

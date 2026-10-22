@@ -261,6 +261,7 @@ const DESCRIBERS: Describers = {
     p.ok
       ? neutral(`Conexão testada: ${p.service} · ${p.field} respondeu`)
       : warn(`Conexão testada: ${p.service} · ${p.field} falhou — ${p.message}`),
+  'insight.report.created': (p) => neutral(`Retro pronta: ${p.headline}`),
   'message.received': (p) => neutral(`Mensagem recebida (${p.channel})`),
   'message.sent': (p) => neutral(`Mensagem enviada (${p.channel})`),
   'health.degraded': (p) => warn(`${p.component} degradado: ${p.detail}`),

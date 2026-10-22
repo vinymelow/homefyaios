@@ -988,6 +988,28 @@ export const credentialTests = pgTable('credential_tests', {
   testedAt: tstz('tested_at').notNull().defaultNow(),
 });
 
+/** Os relatórios do A8 (M7; G-176): da loja, não de um produto; só-acréscimo; um por tipo e janela. */
+export const insightReports = pgTable(
+  'insight_reports',
+  {
+    id: uuid('id').primaryKey(),
+    kind: text('kind').notNull().$type<'weekly_retro' | 'diagnosis' | 'audit'>(),
+    windowKey: text('window_key').notNull(),
+    periodFrom: tstz('period_from').notNull(),
+    periodTo: tstz('period_to').notNull(),
+    headline: text('headline').notNull(),
+    contributionCents: bigint('contribution_cents', { mode: 'number' }).notNull(),
+    content: jsonb('content').notNull().$type<Record<string, unknown>>(),
+    contentHash: text('content_hash').notNull(),
+    producedByTask: uuid('produced_by_task').references(() => agentTasks.id),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    unique('insight_reports_kind_window_key_key').on(t.kind, t.windowKey),
+    index('insight_reports_recent_idx').on(t.kind, t.periodTo),
+  ],
+);
+
 /** Todas as tabelas de domínio descritas aqui (o teste de deriva percorre esta lista). */
 export const allTables = {
   eventTypes,
@@ -1038,4 +1060,5 @@ export const allTables = {
   credentialVersions,
   credentialRevocations,
   credentialTests,
+  insightReports,
 };

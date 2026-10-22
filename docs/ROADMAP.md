@@ -240,7 +240,7 @@ Detalhado agora que o M5b está aceito na pilha nativa (a Compose do M5a/M5b dep
 | ID | Ticket | Depende de | Aceito quando | Status |
 | --- | --- | --- | --- | --- |
 | T-709 | Contrato `InsightReport` (margem fecha em centavos inteiros, auditoria por contagem, sem nota, `owner_note` de três linhas) | — | Teste de contrato; JSON Schema fechado para o modelo | Feito |
-| T-710 | Banco: `insight_reports` (da loja, não de um produto; só-acréscimo; semana + tipo únicos) e evento `insight.report.created` (G-176) | T-709 | Sobe e desce; papéis; nada se apaga | A fazer |
+| T-710 | Banco: `insight_reports` (da loja, não de um produto; só-acréscimo; semana + tipo únicos) e evento `insight.report.created` (G-176) | T-709 | Sobe e desce; papéis; nada se apaga | Feito |
 | T-711 | Runtime do A8: registro em `AGENT_OUTPUTS`, ficha, ferramentas de leitura (`query_metrics`, `list_experiments`), roteiro falso e entrada da tarefa | T-710 | A8 devolve `InsightReport` válido em modo falso; número que não veio de ferramenta é recusado | A fazer |
 | T-712 | Playbook `PLB-RETRO-001`: domingo (hora da loja) → A8 → relatório gravado → entra no briefing de segunda | T-711 | Roda uma vez por semana, idempotente; sem dado, diz "sem dados" e não inventa (INV-011) | A fazer |
 | T-713 | Jarvis: tela da retro (margem, funil, criativos, experimentos propostos) | T-712 | Números batem com o banco; acessível; 250 KB | A fazer |

@@ -74,6 +74,7 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   'credential.rotated': ['credentials'],
   'credential.revoked': ['credentials'],
   'credential.tested': ['credentials'],
+  'insight.report.created': ['insights'],
   // M4: a conversa com o Alfred no WhatsApp (a gaveta) e os briefings. O bloco `channels` do Núcleo já vem de `overview`.
   'message.received': ['messages'],
   'message.sent': ['messages'],

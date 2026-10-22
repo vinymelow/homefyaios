@@ -275,6 +275,13 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     executor_rw: ['SELECT', 'INSERT'],
     scheduler_rw: ['SELECT', 'INSERT'],
   },
+  // Os relatórios do A8 (M7; G-176): o processo dos agentes os grava (só-acréscimo; ninguém altera nem apaga); a API os lê para o Jarvis e o
+  // agendador para o briefing de segunda. O A8 não tem ferramenta de escrita em conta nenhuma (INV-001).
+  insight_reports: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT', 'INSERT'],
+    scheduler_rw: ['SELECT'],
+  },
   creative_reviews: {
     api_rw: ['SELECT', 'INSERT'],
     agents_rw: ['SELECT'],
