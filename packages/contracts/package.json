@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "Contratos zod: eventos, propostas, políticas e DTOs. Uma fonte de verdade para validar e para gerar JSON Schema (ADR-009)",
   "exports": {
     ".": "./src/index.ts",
