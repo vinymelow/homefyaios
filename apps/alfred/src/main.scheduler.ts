@@ -42,7 +42,10 @@ import { DailyScheduler } from './jobs/daily';
 import { Heartbeat } from './jobs/heartbeat';
 import { Dispatcher } from './ledger/dispatcher';
 import { SUBSCRIPTIONS } from './ledger/subscriptions';
+import { SCHEDULER_PROBES } from './credentials/probes';
+import { CredentialTester } from './credentials/tester';
 import { mergeVaultEnv, vaultOnChange, watchVault } from './credentials/vault-reader';
+import { registerCredentialTestWorker } from './credentials/worker';
 import { createLogger } from './lib/log';
 import { PgBossQueue } from './lib/queue';
 import { queuePollSeconds } from './lib/queue-poll';
@@ -225,6 +228,20 @@ async function main(): Promise<void> {
   });
   await orchestrator.register(); // grava a versão (hash) de cada playbook: execução antiga segue com o dela
   await registerOrchestratorWorkers({ jobs: queue, db: pool, orchestrator, logger });
+  // O "testar conexão" do cofre (T-707): o agendador lê o cofre na hora do teste e faz só uma chamada de leitura (Shopify, Meta).
+  await registerCredentialTestWorker({
+    reader: 'scheduler',
+    jobs: queue,
+    db: pool,
+    tester: new CredentialTester({
+      reader: 'scheduler',
+      pool,
+      env: process.env,
+      probes: SCHEDULER_PROBES,
+      logger,
+    }),
+    logger,
+  });
   // O motor de criativos (M5-g): checa o vídeo que o X5 guardou, pede o Auditor e aplica o veredicto e a amostragem. Sem modelo e sem
   // credencial: o Auditor é uma tarefa do `alfred-agents`, que o motor só enfileira e cujo resultado só lê.
   const creativeJudge = new CreativeJudge({

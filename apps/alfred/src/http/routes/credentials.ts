@@ -1,5 +1,5 @@
 /**
- * `GET /api/credentials`, `PUT /api/credentials/:service/:field` e `POST /api/credentials/:service/:field/revoke` (IMPLEMENTATION.md §10.11 e
+ * `GET /api/credentials`, `PUT /api/credentials/:service/:field`, `POST …/revoke` e `POST …/test` (IMPLEMENTATION.md §10.11 e
  * §11.2; ADR-045; INV-001, INV-008, INV-015). O dono conecta, gira e revoga as credenciais pelo Painel.
  *
  *  - O segredo VAI da tela para esta rota e NUNCA volta: nenhuma resposta, evento ou linha de log o repete (INV-008). O corpo da
@@ -14,23 +14,29 @@ import {
   CredentialSetRequest,
   CredentialSetResponse,
   CredentialSlotParams,
+  CredentialTestResponse,
   CredentialsResponse,
   findCredentialSlot,
 } from '@homefy/contracts';
 import { ConflictError, NotFoundError, ValidationError } from '@homefy/core';
 import type { FastifyInstance } from 'fastify';
+import { CredentialTestJob, credentialTestQueue } from '../../credentials/queues';
+import type { JobQueue } from '../../lib/queue';
+import { uuidv7 } from '@homefy/core';
 import { VaultNotReadyError, type CredentialVault } from '../../credentials/vault-store';
 import type { AuthHooks } from '../auth-hooks';
 
 export interface CredentialRouteDeps {
   hooks: AuthHooks;
   vault: CredentialVault;
+  /** Sem fila (ambiente de teste sem pg-boss) o "testar conexão" responde que está indisponível. */
+  jobs?: JobQueue;
 }
 
 const NOT_FOUND = 'Este campo de credencial não existe.';
 
 export function registerCredentialRoutes(api: FastifyInstance, deps: CredentialRouteDeps): void {
-  const { hooks, vault } = deps;
+  const { hooks, vault, jobs } = deps;
 
   api.get('/credentials', async () =>
     CredentialsResponse.parse({ items: await vault.list(), vaultReady: vault.ready }),
@@ -86,5 +92,51 @@ export function registerCredentialRoutes(api: FastifyInstance, deps: CredentialR
       'credencial revogada pelo dono',
     );
     return CredentialRevokeResponse.parse(result);
+  });
+  // "Testar conexão": só LEITURA, feita pelo processo dono da credencial (T-707). Não pede a passkey (não muda nada), mas exige sessão.
+  // A rota só enfileira; o resultado chega em `lastTest` e no evento `credential.tested`.
+  api.post('/credentials/:service/:field/test', async (request, reply) => {
+    const params = CredentialSlotParams.safeParse(request.params);
+    const slot = params.success ? findCredentialSlot(params.data.service, params.data.field) : null;
+    if (slot === null) throw new NotFoundError('credential.unknown', NOT_FOUND);
+    if (slot.testReader === undefined) {
+      throw new ConflictError(
+        'credential.not_testable',
+        'Este campo ainda não tem teste de conexão.',
+      );
+    }
+    const state = (await vault.list()).find(
+      (item) => item.service === slot.service && item.field === slot.field,
+    );
+    if (state === undefined || !state.connected) {
+      throw new ConflictError('credential.not_connected', 'Conecte a credencial antes de testar.');
+    }
+    if (jobs === undefined) {
+      throw new ConflictError(
+        'credential.test_unavailable',
+        'O teste de conexão não está ligado neste ambiente.',
+      );
+    }
+    const job = CredentialTestJob.parse({
+      service: slot.service,
+      field: slot.field,
+      requestId: uuidv7(),
+    });
+    const id = await jobs.send(credentialTestQueue(slot.testReader), job, {
+      singletonKey: `${slot.service}.${slot.field}`,
+    });
+    if (id === null) {
+      throw new ConflictError(
+        'credential.test_pending',
+        'Já há um teste deste campo na fila. Espere o resultado.',
+      );
+    }
+    reply.code(202);
+    return CredentialTestResponse.parse({
+      service: slot.service,
+      field: slot.field,
+      reader: slot.testReader,
+      requestedAt: new Date().toISOString(),
+    });
   });
 }

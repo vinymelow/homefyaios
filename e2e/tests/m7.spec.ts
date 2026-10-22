@@ -6,6 +6,7 @@
  *   - a tela existe na navegação e mostra os campos do catálogo, ainda não conectados;
  *   - conectar grava UMA linha cifrada por processo leitor, e só a chave privada de cada um abre o texto (a API só consegue cifrar);
  *   - o segredo NÃO aparece em lugar nenhum fora da caixa: resposta da API, HTML, armazenamento do navegador, console, Ledger e logs;
+ *   - "Testar conexão": o agendador lê o cofre e faz uma chamada só de leitura; o resultado vai à tela, ao banco e ao Ledger (T-707);
  *   - girar cria a versão 2 sem apagar a 1; revogar derruba a credencial e deixa o rastro (só-acréscimo);
  *   - o Ledger registra cada passo (conectado, girado, revogado) sem o valor.
  *
@@ -23,7 +24,13 @@ import { CREDENTIAL_SLOTS, findCredentialSlot } from '@homefy/contracts';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { openSecret } from '../../apps/alfred/src/security/vault';
 import { bootstrapCode } from '../stack/cli';
-import { credentialRevocations, credentialRows, ledgerHead, ledgerSince } from '../stack/db';
+import {
+  credentialRevocations,
+  credentialRows,
+  ledgerHead,
+  ledgerSince,
+  withAdminDb,
+} from '../stack/db';
 import { VAULT_PRIVATE_KEY, type VaultReader } from '../stack/env';
 import { RUN_DIR } from '../stack/processes';
 import {
@@ -34,6 +41,8 @@ import {
 } from './support';
 
 const FIRST_LOAD_BUDGET_BYTES = 250 * 1024;
+/** Do pedido ao resultado: a fila do agendador e a chamada à Shopify falsa. */
+const TEST_BUDGET_MS = 30_000;
 
 const READ = { service: 'shopify', field: 'token_read' } as const;
 const WRITE = { service: 'meta', field: 'token_write' } as const;
@@ -149,6 +158,36 @@ test('uma credencial de escrita só tem o executor como leitor (INV-001), e a te
   expect(await sealedOpen('executor', WRITE)(rows[0] as (typeof rows)[number])).toBe(secretWrite);
 });
 
+test('"Testar conexão": só aparece onde há teste; o agendador lê o cofre, faz a chamada de leitura e o resultado vai à tela, ao banco e ao Ledger', async () => {
+  await page.goto('/conexoes');
+  // Sem teste no catálogo ou sem credencial conectada, não há botão.
+  await expect(page.getByTestId(`test-run-${idOf(WRITE)}`)).toHaveCount(0);
+  await expect(page.getByTestId('test-run-meta.token_read')).toHaveCount(0);
+  await expect(page.getByTestId('test-run-kling.api_key')).toHaveCount(0);
+
+  await page.getByTestId(`test-run-${idOf(READ)}`).click();
+  await expect(page.getByTestId(`test-requested-${idOf(READ)}`)).toBeVisible();
+  // O resultado chega pelo agendador (a fila é consumida a cada ~0,5 s) e a tela se renova pelo evento `credential.tested`.
+  await expect(page.getByTestId(`test-${idOf(READ)}`)).toContainText('deu certo', {
+    timeout: TEST_BUDGET_MS,
+  });
+  await expect(page.getByTestId(`test-${idOf(READ)}`)).toContainText(
+    'A loja respondeu à leitura, e o token não escreve.',
+  );
+  const stored = await withAdminDb(async (db) => {
+    const { rows } = await db.query<{ version: number; ok: boolean }>(
+      'SELECT version, ok FROM credential_tests WHERE service = $1 AND field = $2',
+      [READ.service, READ.field],
+    );
+    return rows;
+  });
+  expect(stored).toEqual([{ version: 1, ok: true }]);
+  const tested = await ledgerSince(ledgerBefore, 'credential.tested');
+  expect(tested).toHaveLength(1);
+  expect(tested[0]).toMatchObject({ actor: 'system', subjectId: idOf(READ) });
+  expect(tested[0]?.payload).toMatchObject({ version: 1, ok: true });
+});
+
 test('girar cria a versão 2 sem apagar a 1; revogar derruba a credencial e deixa o rastro', async () => {
   await page.goto('/conexoes');
   await page.getByTestId(`input-${idOf(READ)}`).fill(secretTwo);
@@ -186,11 +225,16 @@ test('o Ledger registra cada passo, como o dono, sem o valor (INV-009, INV-008)'
   expect(summary).toEqual([
     ['credential.connected', idOf(READ)],
     ['credential.connected', idOf(WRITE)],
+    ['credential.tested', idOf(READ)],
     ['credential.rotated', idOf(READ)],
     ['credential.revoked', idOf(READ)],
     ['credential.revoked', idOf(WRITE)],
   ]);
-  expect(new Set(credentialEvents.map((e) => e.actor))).toEqual(new Set(['operator']));
+  // O dono conecta, gira e revoga; o teste é do processo dono da credencial (`system`).
+  expect(
+    credentialEvents.filter((e) => e.type !== 'credential.tested').map((e) => e.actor),
+  ).toEqual(['operator', 'operator', 'operator', 'operator', 'operator']);
+  expect(credentialEvents.find((e) => e.type === 'credential.tested')?.actor).toBe('system');
   expect(credentialEvents.every((e) => e.subjectType === 'credential')).toBe(true);
   const ledgerText = JSON.stringify(events);
   for (const secret of ALL_SECRETS) expect(ledgerText).not.toContain(secret);

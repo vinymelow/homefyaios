@@ -43,6 +43,7 @@ import {
   JARVIS_PORT,
   RESOURCES_DIR,
   SHOPIFY_CLIENT_SECRET,
+  VAULT_PRIVATE_KEY,
   VAULT_READERS,
 } from './env';
 import { startGate } from './gate';
@@ -250,6 +251,9 @@ export async function setupNative(): Promise<() => Promise<void>> {
       META_MCP_FAKE_URL: FAKE_META_URL,
       META_AD_ACCOUNT_ID: FAKE_META_ACCOUNT,
       RESOURCES_DIR: RESOURCES_DIR(),
+      // O cofre (M7): o agendador tem a chave privada dele para o "testar conexão" ler a versão vigente; sem supervisor, só avisa quando o cofre muda.
+      VAULT_PRIVATE_KEY_SCHEDULER: VAULT_PRIVATE_KEY('scheduler'),
+      VAULT_ON_CHANGE: 'log',
     },
   );
 

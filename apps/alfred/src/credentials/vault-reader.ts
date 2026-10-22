@@ -20,6 +20,8 @@ export interface VaultLoadReport {
   revoked: string[];
   /** `serviço.campo` que existem no cofre mas este processo não conseguiu abrir (chave girada ou texto adulterado). */
   unreadable: string[];
+  /** A versão vigente de cada `serviço.campo` carregado (para o "testar conexão" dizer qual versão testou). */
+  versions: Record<string, number>;
 }
 
 export interface VaultEnvResult {
@@ -41,7 +43,7 @@ interface Row {
   ciphertext: Buffer;
 }
 
-const EMPTY: VaultLoadReport = { loaded: [], revoked: [], unreadable: [] };
+const EMPTY: VaultLoadReport = { loaded: [], revoked: [], unreadable: [], versions: {} };
 
 export const VAULT_PRIVATE_KEY_ENV = (reader: CredentialReader): string =>
   `VAULT_PRIVATE_KEY_${reader.toUpperCase()}`;
@@ -69,7 +71,7 @@ export async function mergeVaultEnv(options: {
   if (privateKey === undefined || privateKey === '') {
     return {
       env: { ...options.env },
-      report: { ...EMPTY, loaded: [], revoked: [], unreadable: [] },
+      report: { ...EMPTY, loaded: [], revoked: [], unreadable: [], versions: {} },
       fingerprint: '',
       enabled: false,
     };
@@ -79,7 +81,7 @@ export async function mergeVaultEnv(options: {
   if (options.pool === undefined && (databaseUrl === undefined || databaseUrl === '')) {
     return {
       env: { ...options.env },
-      report: { ...EMPTY, loaded: [], revoked: [], unreadable: [] },
+      report: { ...EMPTY, loaded: [], revoked: [], unreadable: [], versions: {} },
       fingerprint: '',
       enabled: false,
     }; // o carregador de configuração acusa a falta
@@ -107,7 +109,7 @@ export async function mergeVaultEnv(options: {
     ]);
 
     const env: Record<string, string | undefined> = { ...options.env };
-    const report: VaultLoadReport = { loaded: [], revoked: [], unreadable: [] };
+    const report: VaultLoadReport = { loaded: [], revoked: [], unreadable: [], versions: {} };
     const opened = new Set<string>();
     for (const row of active.rows) {
       const slot = findCredentialSlot(row.service, row.field);
@@ -129,6 +131,7 @@ export async function mergeVaultEnv(options: {
           },
         });
         report.loaded.push(name);
+        report.versions[name] = row.version;
         opened.add(name);
       } catch (error) {
         if (!(error instanceof VaultError)) throw error;

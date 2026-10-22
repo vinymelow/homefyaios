@@ -11,6 +11,7 @@ import {
   useCredentials,
   useRevokeCredential,
   useSetCredential,
+  useTestCredential,
 } from '@/lib/credentials';
 import { formatDateTime } from '@/lib/format';
 import { selectIsStale, useJarvisStore } from '@/lib/store';
@@ -96,6 +97,7 @@ function FieldRow({ item }: { item: CredentialState }) {
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const set = useSetCredential();
   const revoke = useRevokeCredential();
+  const test = useTestCredential();
   const tooShort = value !== '' && value.trim().length < 8;
 
   return (
@@ -173,6 +175,16 @@ function FieldRow({ item }: { item: CredentialState }) {
           <Fingerprint aria-hidden className="size-4" />
           {set.isPending ? 'Confirmando…' : item.connected ? 'Girar' : 'Conectar'}
         </Button>
+        {item.connected && item.testable ? (
+          <Button
+            variant="secondary"
+            data-testid={`test-run-${testId}`}
+            disabled={test.isPending}
+            onClick={() => test.mutate(item)}
+          >
+            {test.isPending ? 'Pedindo…' : 'Testar conexão'}
+          </Button>
+        ) : null}
         {item.connected ? (
           confirmRevoke ? (
             <span className="flex items-center gap-2" data-testid={`revoke-confirm-${testId}`}>
@@ -217,6 +229,16 @@ function FieldRow({ item }: { item: CredentialState }) {
       {set.isSuccess ? (
         <p role="status" data-testid={`saved-${testId}`} className="text-sm text-ok">
           {set.data.rotated ? 'Chave girada' : 'Conectado'}: versão {set.data.version}.
+        </p>
+      ) : null}
+      {test.isSuccess ? (
+        <p role="status" data-testid={`test-requested-${testId}`} className="text-sm text-dim">
+          Teste pedido. O resultado aparece aqui em instantes.
+        </p>
+      ) : null}
+      {test.isError ? (
+        <p role="alert" data-testid={`test-error-${testId}`} className="text-sm text-attention">
+          {errorMessage(test.error)}
         </p>
       ) : null}
       {revoke.isError ? (

@@ -36,6 +36,7 @@ const item = (
   write: false,
   readers: ['executor'],
   connected: false,
+  testable: false,
   writable: true,
   version: null,
   last4: null,
@@ -313,5 +314,59 @@ describe('revogar', () => {
     setup([item({ service: 'meta', field: 'token_read' })]);
     await screen.findByTestId('field-meta.token_read');
     expect(screen.queryByTestId('revoke-meta.token_read')).toBeNull();
+  });
+});
+
+describe('testar conexão (T-707)', () => {
+  const TESTABLE = item({
+    service: 'shopify',
+    field: 'token_read',
+    connected: true,
+    testable: true,
+    version: 1,
+    last4: 'a1b2',
+    connectedAt: '2026-10-21T12:00:00.000Z',
+  });
+
+  it('só aparece em campo conectado e testável', async () => {
+    setup([
+      TESTABLE,
+      item({ service: 'meta', field: 'token_read', testable: true }),
+      item({ service: 'kling', field: 'api_key', connected: true, version: 1, last4: 'zz' }),
+    ]);
+    expect(await screen.findByTestId('test-run-shopify.token_read')).toBeInTheDocument();
+    expect(screen.queryByTestId('test-run-meta.token_read')).toBeNull();
+    expect(screen.queryByTestId('test-run-kling.api_key')).toBeNull();
+  });
+
+  it('pede o teste sem a passkey e avisa que o resultado vem depois', async () => {
+    const { api, user } = setup([TESTABLE], {
+      'POST /api/credentials/shopify/token_read/test': () =>
+        json(202, {
+          service: 'shopify',
+          field: 'token_read',
+          reader: 'scheduler',
+          requestedAt: '2026-10-21T12:02:00.000Z',
+        }),
+    });
+    await user.click(await screen.findByTestId('test-run-shopify.token_read'));
+    expect(await screen.findByTestId('test-requested-shopify.token_read')).toBeInTheDocument();
+    expect(startAuthentication).not.toHaveBeenCalled();
+    expect(api.to('POST /api/credentials/shopify/token_read/test')).toHaveLength(1);
+  });
+
+  it('um teste já na fila mostra o motivo em português', async () => {
+    const { user } = setup([TESTABLE], {
+      'POST /api/credentials/shopify/token_read/test': () =>
+        problem(
+          409,
+          'credential.test_pending',
+          'Já há um teste deste campo na fila. Espere o resultado.',
+        ),
+    });
+    await user.click(await screen.findByTestId('test-run-shopify.token_read'));
+    expect(await screen.findByTestId('test-error-shopify.token_read')).toHaveTextContent(
+      'Já há um teste deste campo na fila',
+    );
   });
 });

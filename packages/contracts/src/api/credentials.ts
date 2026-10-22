@@ -30,6 +30,8 @@ export interface CredentialSlotDefinition {
   write: boolean;
   /** A variável de ambiente que vale enquanto não há valor no cofre (ADR-045 ponto 7: reserva e bootstrap). */
   envVar: string;
+  /** O processo que faz o "testar conexão" (uma chamada SÓ de leitura com a credencial). Ausente: o campo ainda não tem teste (T-707). */
+  testReader?: CredentialReader;
 }
 
 const slot = (definition: CredentialSlotDefinition): CredentialSlotDefinition => definition;
@@ -43,6 +45,7 @@ export const CREDENTIAL_SLOTS = [
     readers: ['scheduler', 'executor'],
     write: false,
     envVar: 'SHOPIFY_TOKEN_READ',
+    testReader: 'scheduler',
   }),
   slot({
     service: 'shopify',
@@ -61,6 +64,7 @@ export const CREDENTIAL_SLOTS = [
     readers: ['scheduler'],
     write: false,
     envVar: 'META_MCP_TOKEN_READ',
+    testReader: 'scheduler',
   }),
   slot({
     service: 'meta',
@@ -186,6 +190,8 @@ export const CredentialState = z.strictObject({
   write: z.boolean(),
   readers: z.array(CredentialReader).min(1),
   connected: z.boolean(),
+  /** `true` quando o campo tem "testar conexão" (só leitura, feito pelo processo dono). */
+  testable: z.boolean(),
   /** `false` sem a chave pública de algum leitor no ambiente da API: a tela mostra o motivo e não deixa gravar (INV-011). */
   writable: z.boolean(),
   /** A versão vigente; `null` sem credencial (nunca conectada ou revogada). */
@@ -225,6 +231,15 @@ export const CredentialSetResponse = z.strictObject({
   rotated: z.boolean(),
 });
 export type CredentialSetResponse = z.infer<typeof CredentialSetResponse>;
+
+/** O pedido de teste entrou na fila do processo dono; o resultado chega em `lastTest` (e no evento `credential.tested`). */
+export const CredentialTestResponse = z.strictObject({
+  service: z.string(),
+  field: z.string(),
+  reader: CredentialReader,
+  requestedAt: IsoDateTime,
+});
+export type CredentialTestResponse = z.infer<typeof CredentialTestResponse>;
 
 export const CredentialRevokeResponse = z.strictObject({
   service: z.string(),

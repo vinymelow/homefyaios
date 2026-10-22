@@ -100,6 +100,7 @@ export class CredentialVault {
         write: slot.write,
         readers: [...slot.readers],
         connected: active,
+        testable: slot.testReader !== undefined,
         writable: this.missingReaders(slot).length === 0,
         version: active ? version.version : null,
         last4: active ? version.last4 : null,

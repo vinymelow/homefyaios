@@ -9,6 +9,7 @@
 import {
   CredentialRevokeResponse,
   CredentialSetResponse,
+  CredentialTestResponse,
   CredentialsResponse,
   type CredentialState,
 } from '@homefy/contracts';
@@ -69,6 +70,22 @@ export function useRevokeCredential() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['credentials'] });
       void queryClient.invalidateQueries({ queryKey: ['ledger'] });
+    },
+  });
+}
+
+/**
+ * "Testar conexão": só LEITURA, feita pelo processo dono da credencial. Não pede a passkey (não muda nada). A resposta só confirma que o
+ * pedido entrou na fila; o resultado chega por `lastTest` e pelo evento `credential.tested`, que renova a lista.
+ */
+export function useTestCredential() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    gcTime: 0,
+    mutationFn: (item: Pick<CredentialState, 'service' | 'field'>) =>
+      apiPost(`${path(item)}/test`, {}, CredentialTestResponse),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['credentials'] });
     },
   });
 }

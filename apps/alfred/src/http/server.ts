@@ -259,7 +259,12 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       api.addHook('onRequest', hooks.requireSession);
       registerKillswitchRoutes(api, { pool: deps.pool, hooks });
       registerLimitRoutes(api, { pool: deps.pool, hooks, references: limitReferences });
-      if (deps.vault) registerCredentialRoutes(api, { hooks, vault: deps.vault });
+      if (deps.vault)
+        registerCredentialRoutes(api, {
+          hooks,
+          vault: deps.vault,
+          ...(deps.jobs === undefined ? {} : { jobs: deps.jobs }),
+        });
       registerOverviewRoutes(api, {
         pool: deps.pool,
         config: deps.config,

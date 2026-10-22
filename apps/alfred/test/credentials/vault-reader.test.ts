@@ -126,7 +126,7 @@ describe('quem decide: o cofre ou o ambiente', () => {
     const fromEnv = fake('ambiente');
     const result = await merge('scheduler', { SHOPIFY_TOKEN_READ: fromEnv });
     expect(result.env.SHOPIFY_TOKEN_READ).toBe(fromEnv);
-    expect(result.report).toEqual({ loaded: [], revoked: [], unreadable: [] });
+    expect(result.report).toEqual({ loaded: [], revoked: [], unreadable: [], versions: {} });
   });
 
   it('INV-011: revogada no cofre, a variável de ambiente NÃO volta a valer', async () => {

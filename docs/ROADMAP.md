@@ -232,7 +232,7 @@ Detalhado agora que o M5b está aceito na pilha nativa (a Compose do M5a/M5b dep
 | T-704 | Rotas `GET /api/credentials`, `PUT` e `POST …/revoke` em `/api/credentials/:service/:field` (passkey recente), eventos | T-702, T-703 | Nenhuma resposta, log ou evento contém o segredo (INV-008) | Feito |
 | T-705 | Tela "Conexões" no Jarvis (formulário só de escrita; estado, versão, últimos 4, girar, revogar) | T-704 | O valor nunca volta à tela; acessível; 250 KB | Feito |
 | T-706 | Os processos leem do cofre (a chave privada só no processo dono), com a variável de ambiente como reserva | T-703 | Cofre vence o ambiente; sem os dois, o conector não liga (INV-011) | Feito |
-| T-707 | "Testar conexão": chamada só de leitura pelo processo dono, resultado no Ledger sem o segredo | T-706 | Serviço fora do ar mostra o motivo; nada é escrito na conta | A fazer |
+| T-707 | "Testar conexão": chamada só de leitura pelo processo dono, resultado no Ledger sem o segredo | T-706 | Serviço fora do ar mostra o motivo; nada é escrito na conta | Feito (Shopify e Meta, pelo agendador; os demais serviços ganham sonda quando o conector deles ganhar uma chamada de leitura) |
 | T-708 | Aceite do cofre em falso (e2e nas duas pilhas) | T-701 a T-707 | Conectar, girar e revogar pelo Jarvis; revogar derruba o conector; o segredo não aparece em lugar nenhum | Em andamento: `e2e/tests/m7.spec.ts` cobre conectar, girar, revogar, cifra por leitor, Ledger e ausência do segredo (aguarda o CI); falta "revogar derruba o conector" (depende de T-707) |
 
 O restante do M7 (nível 3 de autonomia para pausar e ajustar orçamento, fluxos do Klaviyo, A8 com retro semanal, A9 e o job de subida de nível com evidência) é detalhado quando o cofre estiver aceito e o M6, aceito em falso nas duas pilhas.
