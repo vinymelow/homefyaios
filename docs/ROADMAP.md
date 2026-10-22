@@ -220,6 +220,23 @@ Detalhado agora que o M5b está aceito na pilha nativa (a Compose do M5a/M5b dep
 | T-610 | Tela Anúncios e cartão de concordância no Jarvis; relatório de concordância | T-607, T-609 | Números do dia batem com a plataforma falsa e mostram a defasagem | Feito |
 | T-611 | Aceite do M6 em falso (e2e nas duas pilhas) | T-601 a T-610 | Do plano ao rascunho pausado e ao registro de sombra, sem ativar nada | A fazer |
 
+### M7 — Autonomia limitada e conexões (ADR-045)
+
+**Começou com o M6 ainda sem o aceite final na pilha Compose** (T-611): o e2e do M6 passa nas duas pilhas, mas o CI da Compose ainda falha em dois testes de marcos anteriores (M3 T-303 e M5a "sem custo"), em diagnóstico. O M7 começa pelo que não depende dessa investigação: o cofre de credenciais. Nada do M7 toca dado real antes do portão do dono.
+
+| ID | Ticket | Depende de | Aceito quando | Status |
+| --- | --- | --- | --- | --- |
+| T-701 | Contratos do cofre: catálogo fechado de campos (serviço, campo, quem lê, se é de escrita), esquemas da API sem campo para o valor, eventos `credential.*` | ADR-045 | Credencial de escrita só tem o executor como leitor; nenhum esquema nem evento carrega o valor (INV-001, INV-008) | Feito |
+| T-702 | Banco: `credential_versions`, `credential_revocations`, `credential_tests` (só-acréscimo), privilégio por coluna e segurança por linha | T-701 | A API não lê o texto cifrado; cada processo lê só as linhas dele; escrita só para o executor | Feito |
+| T-703 | Cifra selada (X25519 + HKDF + AES-256-GCM): a API só cifra, só o processo dono decifra | T-701 | Ida e volta; slot, chave ou byte trocado falha; o texto cifrado não contém o valor | Feito |
+| T-704 | Rotas `GET /api/credentials`, `PUT` e `POST …/revoke` em `/api/credentials/:service/:field` (passkey recente), eventos | T-702, T-703 | Nenhuma resposta, log ou evento contém o segredo (INV-008) | Feito |
+| T-705 | Tela "Conexões" no Jarvis (formulário só de escrita; estado, versão, últimos 4, girar, revogar) | T-704 | O valor nunca volta à tela; acessível; 250 KB | Feito |
+| T-706 | Os processos leem do cofre (a chave privada só no processo dono), com a variável de ambiente como reserva | T-703 | Cofre vence o ambiente; sem os dois, o conector não liga (INV-011) | Feito |
+| T-707 | "Testar conexão": chamada só de leitura pelo processo dono, resultado no Ledger sem o segredo | T-706 | Serviço fora do ar mostra o motivo; nada é escrito na conta | A fazer |
+| T-708 | Aceite do cofre em falso (e2e nas duas pilhas) | T-701 a T-707 | Conectar, girar e revogar pelo Jarvis; revogar derruba o conector; o segredo não aparece em lugar nenhum | A fazer |
+
+O restante do M7 (nível 3 de autonomia para pausar e ajustar orçamento, fluxos do Klaviyo, A8 com retro semanal, A9 e o job de subida de nível com evidência) é detalhado quando o cofre estiver aceito e o M6, aceito em falso nas duas pilhas.
+
 ### M6 a M8 — tickets principais
 
 Detalhados quando o marco anterior estiver aceito em falso (Especificação §18.5). O M5 está detalhado logo acima; M6 a M8 seguem como resumo.

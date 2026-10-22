@@ -25,6 +25,7 @@ import { DISCOVERY_QUEUES } from './discovery/queues';
 import { registerDiscoveryWorker } from './discovery/worker';
 import { CREATIVE_QUEUES } from './creatives/queues';
 import { loadVideoProviders } from './creatives/video-providers';
+import { mergeVaultEnv, watchVault } from './credentials/vault-reader';
 import { createLogger } from './lib/log';
 import { PgBossQueue } from './lib/queue';
 import { createScrubber } from './lib/redact';
@@ -36,7 +37,9 @@ const SHUTDOWN_GRACE_MS = 30_000;
 
 async function main(): Promise<void> {
   const shutdown = installShutdown({ graceMs: SHUTDOWN_GRACE_MS });
-  const config = loadAgentsConfig(); // lança ConfigError com TODOS os problemas
+  // O cofre de credenciais (M7; ADR-045): com a chave privada deste processo no ambiente, o que o dono conectou no Painel vence a variável de ambiente.
+  const vaultEnv = await mergeVaultEnv({ reader: 'agents', env: process.env });
+  const config = loadAgentsConfig(vaultEnv.env); // lança ConfigError com TODOS os problemas
 
   const { password } = new URL(config.databaseUrl);
   // Tudo o que é segredo neste processo e não pode aparecer em nenhuma linha de log (INV-008).
@@ -47,6 +50,26 @@ async function main(): Promise<void> {
   const logger = createLogger({ level: config.logLevel, service: 'agents', secrets });
   shutdown.useLogger(logger);
   const pool = createPool(config.databaseUrl, { max: 6, applicationName: 'alfred-agents' });
+  logger.info(
+    { cofre: vaultEnv.report, ativo: vaultEnv.enabled },
+    'credenciais do cofre (só os nomes)',
+  );
+  // Girar, conectar ou revogar vale no próximo boot: o processo encerra com graça e o supervisor o sobe com a configuração nova.
+  const vaultWatch = vaultEnv.enabled
+    ? watchVault({
+        pool,
+        reader: 'agents',
+        baseline: vaultEnv.fingerprint,
+        onChange: () => {
+          logger.warn(
+            {},
+            'o cofre de credenciais mudou: encerrando para carregar as credenciais novas',
+          );
+          process.kill(process.pid, 'SIGTERM');
+        },
+        onError: (error) => logger.warn({ err: error }, 'o vigia do cofre falhou ao consultar'),
+      })
+    : null;
 
   const { rows } = await pool.query<{ role: string }>('SELECT session_user::text AS role');
   if (rows[0]?.role !== 'agents_rw') {
@@ -136,6 +159,7 @@ async function main(): Promise<void> {
   );
 
   shutdown.arm(async () => {
+    vaultWatch?.stop();
     await queue.stop();
     await pool.end();
   });

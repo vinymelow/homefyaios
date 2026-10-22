@@ -68,3 +68,11 @@ Esses valores só existem na sua máquina, com `ALFRED_ENV=local` e conectores f
    sessão) com outra chave. Por isso a cópia offline.
 
 Runbook completo do deploy: `docs/runbooks/deploy.md`.
+
+## Cofre de credenciais do Painel (M7)
+
+O dono conecta as contas pela tela **Conexões** do Jarvis (ADR-045). Para ligar o cofre, gere um par de chaves por processo com
+`node infra/scripts/vault-keygen.mjs`: as chaves **públicas** (`VAULT_PUBLIC_KEY_*`) vão no `api.env` (só cifram) e cada chave **privada**
+(`VAULT_PRIVATE_KEY_EXECUTOR`, `_AGENTS`, `_SCHEDULER`) vai só no `.env` do próprio processo. A privada do executor abre as credenciais
+de escrita: guarde-a como um token de escrita (sops/age). Com a credencial no cofre ela vence a variável de ambiente; revogada, a variável
+não volta a valer. Girar e revogar valem quando o processo reinicia (ele se encerra sozinho ao notar a mudança).
