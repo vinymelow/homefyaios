@@ -82,11 +82,24 @@ export interface WorkerHealth {
   lastErrorAt: Date | null;
 }
 
+/** Jobs vencidos (prontos para buscar) que ninguém pegou, e por quê: a linha presa por outra transação, ou nada à vista. */
+export interface OverdueProbe {
+  queue: string;
+  overdue: number;
+  oldestAgeSeconds: number;
+  /** A linha mais antiga está travada por outra transação (o fetch do pg-boss a PULA, `SKIP LOCKED`, sem erro). */
+  locked: boolean;
+  /** Sessões em andamento quando `locked` (o Postgres oculta estado e consulta das de OUTRO papel: aqui vale o que o papel enxerga). */
+  lockedBy: { pid: number; app: string | null; state: string | null; query: string | null }[];
+}
+
 export class PgBossQueue implements JobQueue {
   readonly #boss: PgBoss;
+  readonly #pool: Pool;
   #watch: NodeJS.Timeout | null = null;
 
   constructor(options: PgBossQueueOptions) {
+    this.#pool = options.pool;
     const log = options.logger ?? noopLogger;
     this.#boss = new PgBoss({
       db: asDb(options.pool),
@@ -139,15 +152,66 @@ export class PgBossQueue implements JobQueue {
   }
 
   /**
+   * Jobs prontos para buscar (`start_after` vencido) há mais de `olderThanSeconds` que continuam em `created`/`retry`. Com o worker
+   * buscando em dia, isso só acontece se o fetch do pg-boss não os enxerga: a causa mais provável é a linha estar travada por outra
+   * transação (ele usa `FOR UPDATE SKIP LOCKED` e pula a linha sem erro nenhum). Nesse caso diz quem a segura.
+   */
+  async probeOverdue(queue: string, olderThanSeconds: number): Promise<OverdueProbe | null> {
+    const { rows } = await this.#pool.query<{ id: string; n: number; age: number }>(
+      `SELECT (array_agg(id ORDER BY created_on))[1]::text AS id, count(*)::int AS n,
+              COALESCE(round(extract(epoch FROM now() - min(created_on))), 0)::int AS age
+         FROM pgboss.job
+        WHERE name = $1 AND state < 'active' AND start_after <= now() AND created_on < now() - make_interval(secs => $2)`,
+      [queue, olderThanSeconds],
+    );
+    const head = rows[0];
+    if (head === undefined || head.n === 0 || head.id === null) return null;
+    const client = await this.#pool.connect();
+    let locked = false;
+    try {
+      await client.query('BEGIN');
+      try {
+        await client.query('SELECT 1 FROM pgboss.job WHERE id = $1 FOR UPDATE NOWAIT', [head.id]);
+      } catch (error) {
+        if ((error as { code?: string }).code === '55P03') locked = true;
+        else throw error;
+      }
+    } finally {
+      await client.query('ROLLBACK').catch(() => undefined);
+      client.release();
+    }
+    let lockedBy: OverdueProbe['lockedBy'] = [];
+    if (locked) {
+      const holders = await this.#pool.query<{
+        pid: number;
+        app: string | null;
+        state: string | null;
+        query: string | null;
+      }>(
+        `SELECT pid, application_name AS app, state, left(regexp_replace(query, '\\s+', ' ', 'g'), 120) AS query
+           FROM pg_stat_activity
+          WHERE datname = current_database() AND pid <> pg_backend_pid() AND backend_type = 'client backend'
+            AND state IS DISTINCT FROM 'idle'
+          ORDER BY state_change LIMIT 8`,
+      );
+      lockedBy = holders.rows;
+    }
+    return { queue, overdue: head.n, oldestAgeSeconds: head.age, locked, lockedBy };
+  }
+
+  /**
    * Vigia dos workers: um worker que não busca há mais de `staleSeconds` (o padrão do pg-boss é buscar a cada 2 s) ou que segura o
-   * mesmo lote há mais que isso está parado, e uma fila que parece vazia por causa dele não dá erro nenhum. O aviso sai a cada
-   * passada em que continua parado, com o que o pg-boss sabe dele (INV-011: ver o que parou é o primeiro passo de recuperar).
+   * mesmo lote além disso está parado, e uma fila que parece vazia por causa dele não dá erro nenhum. Também avisa quando há job
+   * vencido que ninguém pegou com o worker buscando em dia (`probeOverdue`). O aviso sai a cada passada em que continua assim, com o
+   * que o pg-boss e o banco sabem (INV-011: ver o que parou é o primeiro passo de recuperar).
    */
   watchWorkers(logger: Logger, staleSeconds = 30): void {
     if (this.#watch !== null) return;
     this.#watch = setInterval(() => {
       const now = Date.now();
+      const queues = new Set<string>();
       for (const w of this.workerHealth()) {
+        queues.add(w.queue);
         const idleFor = w.lastFetchedAt === null ? null : (now - w.lastFetchedAt.getTime()) / 1000;
         const busyFor =
           w.holding > 0 && w.lastJobStartedAt !== null
@@ -166,6 +230,16 @@ export class PgBossQueue implements JobQueue {
             'worker da fila parado: não busca job novo',
           );
         }
+      }
+      for (const queue of queues) {
+        this.probeOverdue(queue, staleSeconds / 2).then(
+          (probe) => {
+            if (probe !== null) {
+              logger.warn(probe, 'fila com job vencido que o worker não pegou');
+            }
+          },
+          (error: unknown) => logger.debug({ err: error, queue }, 'sonda de jobs vencidos falhou'),
+        );
       }
     }, 10_000);
     this.#watch.unref();

@@ -69,3 +69,34 @@ describe('watchWorkers', () => {
     release();
   }, 40_000);
 });
+
+describe('probeOverdue', () => {
+  it('acha o job vencido que o worker não pega porque outra transação segura a linha (SKIP LOCKED)', async () => {
+    const id = await queue.send(QUEUE, { n: 1 });
+    const holder = await db.admin.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT 1 FROM pgboss.job WHERE id = $1 FOR UPDATE', [id]);
+      const seen: number[] = [];
+      await queue.work<{ n: number }>(QUEUE, async (job) => void seen.push(job.data.n), {
+        pollingIntervalSeconds: 0.5,
+      });
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+      expect(seen).toEqual([]); // o worker busca, mas o fetch pula a linha travada, sem erro
+      const probe = await queue.probeOverdue(QUEUE, 1);
+      expect(probe).toMatchObject({ queue: QUEUE, overdue: 1, locked: true });
+      // O papel da aplicação só vê o detalhe das sessões do próprio papel: aqui o dono da linha é o administrador, então o estado vem oculto.
+      expect(Array.isArray(probe?.lockedBy)).toBe(true);
+    } finally {
+      await holder.query('ROLLBACK');
+      holder.release();
+    }
+  }, 20_000);
+
+  it('não acusa nada quando o job é consumido em dia', async () => {
+    await queue.work(QUEUE, async () => undefined, { pollingIntervalSeconds: 0.5 });
+    await queue.send(QUEUE, { n: 1 });
+    await new Promise((resolve) => setTimeout(resolve, 2_500));
+    expect(await queue.probeOverdue(QUEUE, 1)).toBeNull();
+  }, 15_000);
+});
