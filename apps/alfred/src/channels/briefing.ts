@@ -89,7 +89,12 @@ export interface BriefingData {
   capCents: number | null;
   /** As janelas dos cartões (`HH:MM` no fuso do dono): o briefing da manhã diz a partir de quando os cartões chegam. */
   cardWindows: readonly string[];
+  /** A retro da semana que o A8 acabou de gravar (M7; só o briefing da manhã a usa); `null` sem retro recente. */
+  retro: { from: string; to: string; note: readonly string[] } | null;
 }
+
+/** A retro vale para o briefing por este tempo: ela é gravada na madrugada de segunda e o briefing sai às 08:30 em Portugal. */
+const RETRO_FRESH_MS = 36 * 3_600_000;
 
 /** Lê o banco (só leitura, em sequência: quem chama pode estar numa transação, que é uma conexão só). */
 export async function gatherBriefing(
@@ -172,6 +177,17 @@ export async function gatherBriefing(
       ORDER BY pr.title LIMIT 3`,
   );
 
+  // A retro da semana (M7, G-176): só a manhã a usa, e só se for recente. Os dias vêm do próprio relatório (calendário da loja).
+  const retro =
+    options.kind === 'morning'
+      ? await db.query<{ content: { period: { from: string; to: string }; owner_note: string[] } }>(
+          `SELECT content FROM insight_reports
+            WHERE kind = 'weekly_retro' AND created_at >= $1 ORDER BY created_at DESC LIMIT 1`,
+          [new Date(now.getTime() - RETRO_FRESH_MS)],
+        )
+      : null;
+  const retroRow = retro?.rows[0]?.content;
+
   const today = localDate(now, tz);
   const todayBounds = dayBoundsUtc(today, tz);
   const yesterdayBounds = dayBoundsUtc(addDays(today, -1), tz);
@@ -207,8 +223,14 @@ export async function gatherBriefing(
     costMicros: { today: costToday.total, yesterday: costYesterday.total },
     capCents: options.limits.aiDailyCapCents,
     cardWindows: options.limits.cardWindows,
+    retro: retroRow
+      ? { from: retroRow.period.from, to: retroRow.period.to, note: retroRow.owner_note }
+      : null,
   };
 }
+
+/** `2026-10-19` → `19/10`. */
+const dayMonth = (day: string): string => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
@@ -222,9 +244,13 @@ function listed(items: readonly string[], max = MAX_LISTED): string {
 export function renderBriefing(data: BriefingData): string {
   const tz = data.timeZone;
   const lines: string[] = [];
-  lines.push(
-    `${data.kind === 'morning' ? 'Bom dia' : 'Boa noite'}. Vendas e gasto de anúncios: sem dados ainda (chegam com a integração de anúncios).`,
-  );
+  // A primeira linha é o lugar das vendas e do gasto de anúncios. Na manhã que tem a retro do A8 ela traz a semana (três frases curtas); sem retro,
+  // diz que ainda não há dado (nada inventado).
+  const retro = data.kind === 'morning' ? data.retro : null;
+  const opening = retro
+    ? `Semana de ${dayMonth(retro.from)} a ${dayMonth(retro.to)}: ${oneLine(retro.note.join(' '), 260)}`
+    : 'Vendas e gasto de anúncios: sem dados ainda (chegam com a integração de anúncios).';
+  lines.push(`${data.kind === 'morning' ? 'Bom dia' : 'Boa noite'}. ${opening}`);
 
   // 1. O que precisa do dono — os cartões fora do WhatsApp entram como linha curta (código, o quê, prazo). De manhã o briefing só
   // INFORMA (D-12): lista o que espera e diz a partir de quando os cartões chegam, sem pedir decisão nem ensinar o comando.

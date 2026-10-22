@@ -69,6 +69,7 @@ function data(over: Partial<BriefingData> = {}): BriefingData {
     costMicros: { today: 1_234_567, yesterday: 800_000 },
     capCents: 4000,
     cardWindows: ['18:30', '20:00'],
+    retro: null,
     ...over,
   };
 }
@@ -83,6 +84,42 @@ describe('o texto (função pura dos dados, no formato do Manual §5.1)', () => 
         'Nenhum cartão aberto.',
       ].join('\n'),
     );
+  });
+
+  describe('a retro semanal do A8 (M7)', () => {
+    const retro = {
+      from: '2026-10-19',
+      to: '2026-10-25',
+      note: [
+        'A semana deixou US$ 78,00 (19,5%).',
+        'Contra a anterior: +9,5 pontos.',
+        'Falta funil por produto.',
+      ],
+    };
+
+    it('na manhã com retro, a primeira linha traz a semana no lugar do aviso de "sem dados"', () => {
+      const text = renderBriefing(data({ retro }));
+      const first = text.split('\n')[0] as string;
+      expect(first).toBe(
+        'Bom dia. Semana de 19/10 a 25/10: A semana deixou US$ 78,00 (19,5%). Contra a anterior: +9,5 pontos. Falta funil por produto.',
+      );
+      expect(text).not.toContain('sem dados ainda');
+      expect(text.split('\n').filter((l) => l.startsWith('•')).length).toBeLessThanOrEqual(5);
+    });
+
+    it('a noite não repete a retro, e a manhã sem retro mantém o aviso', () => {
+      expect(renderBriefing(data({ kind: 'evening', retro })).split('\n')[0]).toContain(
+        'sem dados ainda',
+      );
+      expect(renderBriefing(data()).split('\n')[0]).toContain('sem dados ainda');
+    });
+
+    it('o texto da retro entra cortado e em uma linha (INV-004: o conteúdo vem de um agente)', () => {
+      const long = renderBriefing(
+        data({ retro: { ...retro, note: ['a\nb'.repeat(200), 'x', 'y'] } }),
+      );
+      expect(long.split('\n')[0]?.length).toBeLessThan(330);
+    });
   });
 
   it('a noite abre com "Boa noite"', () => {
@@ -418,6 +455,41 @@ describe('a leitura do banco', () => {
     const gathered = await gatherBriefing(api, { kind: 'morning', now: NOW, limits: LIMITS });
     expect(gathered.failures.count).toBeGreaterThanOrEqual(1);
     expect(gathered.failures.examples.join(' ')).toContain('Shopify userErrors: título inválido');
+  });
+});
+
+describe('a retro semanal na leitura do banco (M7)', () => {
+  const insert = async (windowKey: string, createdAt: Date, note: string[]) =>
+    rig.admin.query(
+      `INSERT INTO insight_reports (id, kind, window_key, period_from, period_to, headline, contribution_cents, content, content_hash, created_at)
+       VALUES ($1, 'weekly_retro', $2, '2026-10-19T06:00:00Z', '2026-10-26T05:59:59Z', 'h', 7800, $3::jsonb, 'h', $4)`,
+      [
+        uuidv7(),
+        windowKey,
+        JSON.stringify({ period: { from: '2026-10-19', to: '2026-10-25' }, owner_note: note }),
+        createdAt,
+      ],
+    );
+
+  it('a manhã lê a retro recente; a noite não a lê; a retro velha (mais de 36 h) não entra', async () => {
+    await insert('w-velha', new Date(NOW.getTime() - 40 * 3_600_000), ['velha', 'velha', 'velha']);
+    expect(
+      (await gatherBriefing(api, { kind: 'morning', now: NOW, limits: LIMITS })).retro,
+    ).toBeNull();
+
+    await insert('w-nova', new Date(NOW.getTime() - 2 * 3_600_000), ['nova 1', 'nova 2', 'nova 3']);
+    const morning = await gatherBriefing(api, { kind: 'morning', now: NOW, limits: LIMITS });
+    expect(morning.retro).toEqual({
+      from: '2026-10-19',
+      to: '2026-10-25',
+      note: ['nova 1', 'nova 2', 'nova 3'],
+    });
+    expect(renderBriefing(morning).split('\n')[0]).toContain(
+      'Semana de 19/10 a 25/10: nova 1 nova 2 nova 3',
+    );
+    expect(
+      (await gatherBriefing(api, { kind: 'evening', now: NOW, limits: LIMITS })).retro,
+    ).toBeNull();
   });
 });
 
