@@ -17,11 +17,13 @@ import { registerPlannerWorker } from './channels/planner';
 import { CHANNEL_QUEUES, X3_QUEUE } from './channels/queues';
 import { VoiceSweeper } from './channels/voice/session';
 import { ConfigError, describeConfig, loadApiConfig } from './config';
+import { CredentialVault } from './credentials/vault-store';
 import { buildServer } from './http/server';
 import { createLogger } from './lib/log';
 import { PgBossQueue } from './lib/queue';
 import { createScrubber } from './lib/redact';
 import { installShutdown } from './lib/shutdown';
+import { loadVaultPublicKeys } from './security/vault-config';
 import { DISCOVERY_QUEUES } from './discovery/queues';
 import { ORCHESTRATOR_QUEUES } from './orchestrator/queues';
 import { PolicyEngine } from './policy/engine';
@@ -143,6 +145,8 @@ async function main(): Promise<void> {
     creatives,
     videoProviders,
     channelLimits: limits,
+    // O cofre (M7; ADR-045): a API só tem as chaves PÚBLICAS dos processos leitores (cifra selada); sem elas, os campos ficam não graváveis.
+    vault: new CredentialVault({ pool, publicKeys: loadVaultPublicKeys(process.env) }),
     // A rota de teste do briefing (G-90) existe só com ALLOW_TEST_INJECTION=1 (INV-017); o servidor a registra ou não.
     briefing: (kind: BriefingKind, day?: string) =>
       handleBriefing(

@@ -8,6 +8,7 @@ import type { Pool } from '@homefy/db';
 import cookie from '@fastify/cookie';
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify';
 import { SessionStore } from '../auth/sessions';
+import type { CredentialVault } from '../credentials/vault-store';
 import { loadChannelLimits, type ChannelLimits } from '../channels/limits';
 import type { VoiceSessionDeps } from '../channels/voice/session';
 import type { ApiConfig } from '../config';
@@ -31,6 +32,7 @@ import { registerActionRoutes } from './routes/actions';
 import { registerApprovalRoutes } from './routes/approvals';
 import { registerAuthRoutes } from './routes/auth';
 import { registerAdsRoutes } from './routes/ads';
+import { registerCredentialRoutes } from './routes/credentials';
 import { registerAdsPlanRoutes } from './routes/ads-plan';
 import { registerCreativeRoutes } from './routes/creatives';
 import { registerEvolutionWebhookRoutes } from './routes/evolution-webhooks';
@@ -93,6 +95,8 @@ export interface ServerDeps {
   creatives?: CreativesConfig;
   /** `knowledge/ops/ads.yaml` (M6): a janela das somas e o prazo do dado velho da tela Anúncios. */
   ads?: AdsConfig;
+  /** O cofre de credenciais (M7; ADR-045). Sem ele, as rotas `/api/credentials` não existem. */
+  vault?: CredentialVault;
   /** `knowledge/ops/video-providers.yaml` (M5): a licença e as durações de cada provedor. O processo passa o que carregou no boot. */
   videoProviders?: VideoProviderCatalog;
   /** `knowledge/ops/image-providers.yaml` (M5b): a licença, o preço e o tamanho de cada provedor de imagem. */
@@ -255,6 +259,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       api.addHook('onRequest', hooks.requireSession);
       registerKillswitchRoutes(api, { pool: deps.pool, hooks });
       registerLimitRoutes(api, { pool: deps.pool, hooks, references: limitReferences });
+      if (deps.vault) registerCredentialRoutes(api, { hooks, vault: deps.vault });
       registerOverviewRoutes(api, {
         pool: deps.pool,
         config: deps.config,

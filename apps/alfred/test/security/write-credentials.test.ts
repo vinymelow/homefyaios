@@ -26,6 +26,8 @@ describe('findWriteCredentials', () => {
       VEO_API_KEY_WRITE: 'g',
       R2_KEY_WRITE: 'h',
       shopify_token_write: 'minúsculas também',
+      VAULT_PRIVATE_KEY_EXECUTOR: 'abre as de escrita do cofre',
+      VAULT_PRIVATE_KEY_AGENTS: 'a dos agentes só abre leitura',
       SHOPIFY_TOKEN_READ: 'leitura é permitida',
       META_MCP_TOKEN_READ: 'idem',
       EMPTY_TOKEN_WRITE: '   ',
@@ -40,6 +42,7 @@ describe('findWriteCredentials', () => {
       'R2_KEY_WRITE',
       'SHOPIFY_TOKEN_WRITE',
       'TIKTOK_MCP_TOKEN_WRITE',
+      'VAULT_PRIVATE_KEY_EXECUTOR',
       'VEO_API_KEY_WRITE',
       'shopify_token_write',
     ]);
