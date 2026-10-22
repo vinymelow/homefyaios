@@ -793,7 +793,18 @@ export function pipelineDiagnostics(productId: string | null): Promise<string> {
     const events = await db.query<Record<string, unknown>>(
       `SELECT seq, ts, type, actor, subject_type || ':' || left(subject_id, 12) AS subject FROM events ORDER BY seq DESC LIMIT 25`,
     );
+    const killswitch = await db.query<Record<string, unknown>>('SELECT * FROM killswitch LIMIT 3');
+    // Quem está conectado e esperando o quê: um worker parado sem erro costuma ser uma conexão presa numa espera ou num bloqueio.
+    const sessions = await db.query<Record<string, unknown>>(
+      `SELECT pid, usename, application_name AS app, state, wait_event_type AS wtype, wait_event AS wevent,
+              round(extract(epoch FROM now() - state_change))::int AS secs, pg_blocking_pids(pid) AS blocked_by,
+              left(regexp_replace(query, '\\s+', ' ', 'g'), 110) AS query
+         FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() AND backend_type = 'client backend'
+        ORDER BY application_name, state, secs DESC`,
+    );
     return [
+      `kill switch: ${JSON.stringify(killswitch.rows)}`,
+      `conexões: ${JSON.stringify(sessions.rows)}`,
       `filas por estado: ${JSON.stringify(byState.rows)}`,
       `jobs não concluídos: ${JSON.stringify(open.rows)}`,
       `propostas do produto: ${JSON.stringify(proposals.rows)}`,
