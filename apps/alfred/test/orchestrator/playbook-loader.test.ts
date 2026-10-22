@@ -178,8 +178,8 @@ describe('playbook inválido impede o boot, com a lista de problemas (T-201)', (
     ],
     [
       'agente sem definição neste marco',
-      mutate('agent: A2', 'agent: A8'),
-      'o agente A8 ainda não tem definição neste marco',
+      mutate('agent: A2', 'agent: A9'),
+      'o agente A9 ainda não tem definição neste marco',
     ],
     [
       'saída diferente da do contrato do agente',
