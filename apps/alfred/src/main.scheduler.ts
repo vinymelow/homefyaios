@@ -45,6 +45,7 @@ import { SUBSCRIPTIONS } from './ledger/subscriptions';
 import { mergeVaultEnv, watchVault } from './credentials/vault-reader';
 import { createLogger } from './lib/log';
 import { PgBossQueue } from './lib/queue';
+import { queuePollSeconds } from './lib/queue-poll';
 import { createScrubber } from './lib/redact';
 import { installShutdown } from './lib/shutdown';
 import { Orchestrator } from './orchestrator/engine';
@@ -98,7 +99,12 @@ async function main(): Promise<void> {
     );
   }
 
-  const queue = new PgBossQueue({ pool, supervise: true, logger });
+  const queue = new PgBossQueue({
+    pool,
+    supervise: true,
+    logger,
+    pollingIntervalSeconds: queuePollSeconds(process.env),
+  });
   await queue.start();
   queue.watchWorkers(logger);
   // Toda fila que este processo usa precisa existir (o migrador as cria): melhor recusar subir do que perder jobs.

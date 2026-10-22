@@ -3,7 +3,7 @@
  * enfileira em `executor.run`: propostas liberadas (`allowed` ou `approved`) ainda sem ação e ações `started` paradas além de
  * `EXECUTOR_STALE_SECONDS`. Um aviso perdido nunca é uma publicação perdida; um aviso repetido nunca é uma publicação dupla,
  * porque o laço é idempotente (a chave `x1:<proposalId>` e o estado gravado antes de cada efeito). A fila `executor.run` é
- * `standard`, então um job repetido entra na fila e o laço o encerra sem fazer nada.
+ * `short`: enquanto um job da proposta espera, a varredura não empilha outro (a `singletonKey` é o id da proposta).
  *
  * É um temporizador, não um worker: só enfileira. Quem executa é o worker, sob o kill switch.
  */

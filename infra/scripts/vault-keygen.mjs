@@ -17,7 +17,10 @@ const env = { api: [], executor: [], agents: [], scheduler: [] };
 for (const reader of readers) {
   const { publicKey, privateKey } = generateKeyPairSync('x25519');
   const pub = publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('base64url');
-  const priv = privateKey.export({ format: 'der', type: 'pkcs8' }).subarray(-32).toString('base64url');
+  const priv = privateKey
+    .export({ format: 'der', type: 'pkcs8' })
+    .subarray(-32)
+    .toString('base64url');
   env.api.push(`VAULT_PUBLIC_KEY_${reader.toUpperCase()}=${pub}`);
   env[reader].push(`VAULT_PRIVATE_KEY_${reader.toUpperCase()}=${priv}`);
 }

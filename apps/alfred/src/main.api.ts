@@ -21,6 +21,7 @@ import { CredentialVault } from './credentials/vault-store';
 import { buildServer } from './http/server';
 import { createLogger } from './lib/log';
 import { PgBossQueue } from './lib/queue';
+import { queuePollSeconds } from './lib/queue-poll';
 import { createScrubber } from './lib/redact';
 import { installShutdown } from './lib/shutdown';
 import { loadVaultPublicKeys } from './security/vault-config';
@@ -77,7 +78,11 @@ async function main(): Promise<void> {
     imageProviders: loadImageProviders(),
     ownerTimeZone: config.timeZones.operator,
   });
-  const queue = new PgBossQueue({ pool, logger });
+  const queue = new PgBossQueue({
+    pool,
+    logger,
+    pollingIntervalSeconds: queuePollSeconds(process.env),
+  });
   await queue.start();
   queue.watchWorkers(logger);
   // A fila é criada pelo migrador: melhor recusar subir do que perder proposta.

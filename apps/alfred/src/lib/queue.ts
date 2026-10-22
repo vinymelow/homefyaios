@@ -58,6 +58,12 @@ export interface PgBossQueueOptions {
   logger?: Logger;
   /** Intervalos da supervisão, em segundos (padrão do pg-boss: 60). Os testes os encurtam. */
   superviseIntervalSeconds?: number;
+  /**
+   * De quanto em quanto tempo cada worker deste processo olha a fila quando um `work()` não diz o seu próprio intervalo (padrão do
+   * pg-boss: 2 s). Um worker pega UM job por olhada e espera o intervalo antes da próxima, então o intervalo é também a vazão máxima
+   * (2 s = meio job por segundo): um surto de eventos esperava minutos (visto no CI do Compose). `QUEUE_POLL_SECONDS`, 0,5 a 10.
+   */
+  pollingIntervalSeconds?: number;
 }
 
 /**
@@ -96,10 +102,12 @@ export interface OverdueProbe {
 export class PgBossQueue implements JobQueue {
   readonly #boss: PgBoss;
   readonly #pool: Pool;
+  readonly #pollingIntervalSeconds: number | undefined;
   #watch: NodeJS.Timeout | null = null;
 
   constructor(options: PgBossQueueOptions) {
     this.#pool = options.pool;
+    this.#pollingIntervalSeconds = options.pollingIntervalSeconds;
     const log = options.logger ?? noopLogger;
     this.#boss = new PgBoss({
       db: asDb(options.pool),
@@ -302,9 +310,12 @@ export class PgBossQueue implements JobQueue {
   ): Promise<void> {
     const workOptions = {
       batchSize: options.concurrency ?? 1,
-      ...(options.pollingIntervalSeconds === undefined
+      ...((options.pollingIntervalSeconds ?? this.#pollingIntervalSeconds) === undefined
         ? {}
-        : { pollingIntervalSeconds: options.pollingIntervalSeconds }),
+        : {
+            pollingIntervalSeconds: (options.pollingIntervalSeconds ??
+              this.#pollingIntervalSeconds) as number,
+          }),
     };
     await this.#boss.work<T>(queue, workOptions, async (jobs) => {
       for (const job of jobs) await handler({ id: job.id, queue, data: job.data });

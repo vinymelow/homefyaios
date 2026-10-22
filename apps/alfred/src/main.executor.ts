@@ -37,6 +37,7 @@ import { mergeVaultEnv, watchVault } from './credentials/vault-reader';
 import { createLogger } from './lib/log';
 import { loadImageProviders } from './page-assets/image-providers';
 import { PgBossQueue } from './lib/queue';
+import { queuePollSeconds } from './lib/queue-poll';
 import { createScrubber } from './lib/redact';
 import { installShutdown } from './lib/shutdown';
 import { loadPolicyConfig } from './policy/loader';
@@ -106,7 +107,11 @@ async function main(): Promise<void> {
   await shopify.reader.shop();
   const store = await shopify.writer.shop();
 
-  const queue = new PgBossQueue({ pool, logger });
+  const queue = new PgBossQueue({
+    pool,
+    logger,
+    pollingIntervalSeconds: queuePollSeconds(process.env),
+  });
   await queue.start();
   queue.watchWorkers(logger);
   await queue.assertQueues([EXECUTOR_QUEUES.run, EXECUTOR_QUEUES.x3, EXECUTOR_QUEUES.x5]);

@@ -21,8 +21,13 @@ export const EXECUTOR_QUEUES = {
 
 export const EXECUTOR_QUEUE_SPECS: readonly QueueSpec[] = [
   // O laço é idempotente (a chave `x1:<proposalId>` e o estado gravado antes de cada efeito): tentar de novo é sempre seguro.
+  // `short`: no máximo UM job esperando por proposta (a `singletonKey` é o id dela). A varredura reenfileira a mesma proposta a cada
+  // poucos segundos enquanto ela não anda, e numa fila `standard` cada passada empilhava um job novo: com várias propostas abertas o
+  // fluxo de jobs ficava maior do que o worker esvaziava, e o job de uma proposta nova esperava atrás das duplicatas (visto no CI do
+  // Compose: a reversão liberada pela política ficava minutos sem começar). Mesma correção do X3 e do X5 (G-100).
   {
     name: EXECUTOR_QUEUES.run,
+    policy: 'short',
     retryLimit: 5,
     retryDelaySeconds: 15,
     retryBackoff: true,

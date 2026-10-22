@@ -25,6 +25,8 @@ services:
       # O horário silencioso (23:00 a 08:00 no fuso do dono) protege o dono de verdade; no e2e ele não pode fazer o resultado
       # depender da hora em que o teste roda. Só vale em ALFRED_ENV=local (o boot recusa em outro ambiente).
       CHANNELS_QUIET_HOURS_OVERRIDE: 'off'
+      # Ritmo de teste dos workers: um worker pega um job por olhada, então o intervalo é a vazão (padrão: 1 s).
+      QUEUE_POLL_SECONDS: '0.5'
       RESOURCES_DIR: /resources
     volumes: *resources
   alfred-executor:
@@ -36,10 +38,12 @@ services:
       # Ritmo de teste do X5: consulta o provedor falso a cada segundo (o padrão é a cada 30 s, o da Especificação §10.6) e varre o que parou.
       X5_POLL_SECONDS: '1'
       X5_SWEEP_SECONDS: '5'
+      QUEUE_POLL_SECONDS: '0.5'
       RESOURCES_DIR: /resources
     volumes: *resources
   alfred-scheduler:
     environment:
+      QUEUE_POLL_SECONDS: '0.5'
       RESOURCES_DIR: /resources
     volumes: *resources
   alfred-agents:
