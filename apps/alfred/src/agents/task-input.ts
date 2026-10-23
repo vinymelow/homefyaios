@@ -4,6 +4,7 @@
  * como DADO, dentro de `untrusted` (INV-004): as anotações do envio e a auditoria anterior, por exemplo.
  */
 import type { InsightRound } from '../insights/round';
+import type { RetentionRound } from '../retention/round';
 import type { DiscoveryEvidence, VideoProviderId } from '@homefy/contracts';
 import type {
   AgentJob,
@@ -74,6 +75,8 @@ export interface TaskInput {
   dossier: Untrusted<{ title: string; evidence: DiscoveryEvidence }> | null;
   /** A semana que o A8 explica (só a retro semanal, M7): os números já calculados pelo motor da margem; `null` nas demais. */
   insight: InsightRound | null;
+  /** O fluxo de e-mail que o A9 escreve (só a tarefa de retenção, M7): a forma vem de `retention.yaml`; `null` nas demais. */
+  retention: RetentionRound | null;
 }
 
 export const TASK_TEXT: Readonly<Record<OutputAgentId, string>> = {
@@ -84,6 +87,7 @@ export const TASK_TEXT: Readonly<Record<OutputAgentId, string>> = {
   A5: 'Audit the product page and its copy independently and return the AuditVerdict.',
   A7: 'Plan the paused Meta test for this product with your tools and return the AdTestPlan: copy the envelope from get_margin_envelope (never set a budget yourself), use only creatives from list_audited_creatives, one concept per ad set, every campaign and ad set PAUSED, assumptions[0] is the preflight verdict.',
   A8: 'Write the weekly retro for the week in query_metrics and return the InsightReport: copy margin_view from query_metrics (never compute or round a number yourself), explain in vs_baseline how the contribution moved against the baseline, leave funnel_findings, creative_findings, customer_findings and proposed_lessons EMPTY and the three audit fields null (you have no tool for that data yet) and list in data_gaps what you did not have, propose at most 3 experiments, and write owner_note as exactly three short lines in Portuguese: what happened, why, and what to do next.',
+  A9: 'Write the email flow in get_flow_spec and return the RetentionDraft: channel "email", language "en", exactly the number of emails and the wait_hours in the spec, every email with a subject, a preview, body_blocks that end in ONE footer block holding every footer_required tag, a plain_text holding every plain_text_required tag, and a button whose url_placeholder is an allowed variable such as {{ shop_url }}. Use only the Klaviyo variables and tags the spec allows. Offers, codes, deadlines and urgency ONLY from get_active_offers (none active means offer_id null and no discount words); no delivery times (no supplier range is measured), no guarantee word unless get_returns_policy says it is active, no return window unless it is defined, no "free shipping" unless the shipping rates are defined. Write plain, warm US-neutral English that reads right in the US, Canada, the UK, New Zealand and Australia. owner_note is exactly three short lines in Portuguese: what this flow is, when it fires, and what the owner does in Klaviyo.',
   A6: 'Plan the creative round for this product with your tools and return the CreativeBrief: the number of distinct concepts in creativeRound.roundConcepts, three hooks of different types each, timed beats at a length every provider in creativeRound.providers accepts, every claim tied to fact ids.',
 };
 
@@ -120,6 +124,7 @@ export function buildTaskInput(
     adPlan: job.adPlan,
     dossier: null,
     insight: null,
+    retention: null,
     competitorSelection: job.competitorSelection
       ? untrusted('approved_competitors', job.competitorSelection)
       : null,
@@ -157,6 +162,7 @@ export function buildCreativeAuditTaskInput(job: CreativeAuditJob, intake: Intak
     adPlan: null,
     dossier: null,
     insight: null,
+    retention: null,
     competitorSelection: null,
   };
 }
@@ -187,6 +193,7 @@ export function buildDiscoveryTaskInput(
     adPlan: null,
     dossier: untrusted('discovery_dossier', dossier),
     insight: null,
+    retention: null,
     competitorSelection: null,
   };
 }
@@ -251,6 +258,26 @@ export function buildInsightTaskInput(productId: string, round: InsightRound): T
     adPlan: null,
     dossier: null,
     insight: round,
+    retention: null,
+    competitorSelection: null,
+  };
+}
+
+/** A entrada da tarefa do A9: só o fluxo pedido e a forma dele; nenhum produto, nenhum texto de cliente (INV-004). */
+export function buildRetentionTaskInput(productId: string, round: RetentionRound): TaskInput {
+  return {
+    product: { id: productId },
+    intake: STORE_INTAKE,
+    inputs: [],
+    attempt: 1,
+    retryNote: null,
+    previousAudit: null,
+    creativeRound: null,
+    creativeAudit: null,
+    adPlan: null,
+    dossier: null,
+    insight: null,
+    retention: round,
     competitorSelection: null,
   };
 }

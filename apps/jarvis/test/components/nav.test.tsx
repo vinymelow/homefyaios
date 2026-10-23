@@ -34,7 +34,7 @@ const open = (n: number) =>
   });
 
 describe('Nav', () => {
-  it('lista Núcleo, Decisões, Pipeline, Descoberta, Criativos, Anúncios, Biblioteca, Conexões e Configurações, na ordem, com a tela atual marcada', () => {
+  it('lista Núcleo, Decisões, Pipeline, Descoberta, Criativos, Anúncios, E-mail, Biblioteca, Conexões e Configurações, na ordem, com a tela atual marcada', () => {
     mockApi(withCreatives(0));
     pathname = '/pipeline/abc';
     renderWithQuery(<Nav />);
@@ -49,6 +49,7 @@ describe('Nav', () => {
       'Descoberta',
       'Criativos',
       'Anúncios',
+      'E-mail',
       'Biblioteca',
       'Conexões',
       'Configurações',
@@ -60,6 +61,7 @@ describe('Nav', () => {
       '/descoberta',
       '/creatives',
       '/anuncios',
+      '/email',
       '/biblioteca',
       '/conexoes',
       '/settings',
@@ -84,6 +86,7 @@ describe('Nav', () => {
       '/descoberta',
       '/creatives',
       '/anuncios',
+      '/email',
       '/biblioteca',
     ]);
     expect(

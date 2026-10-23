@@ -58,6 +58,7 @@ export const SUBJECT_TYPES = [
   'page_asset',
   'credential',
   'insight_report',
+  'retention_draft',
 ] as const;
 export const SubjectType = z.enum(SUBJECT_TYPES);
 export type SubjectType = z.infer<typeof SubjectType>;
@@ -932,6 +933,55 @@ export const EVENTS = {
       periodTo: '2026-10-26T05:59:59.999Z',
       headline: 'Margem positiva; o gancho do c1 cansou',
       contributionCents: 23_500,
+    },
+  }),
+
+  // --- Retenção por e-mail (M7; AGENTS-MANUAL §14; G-179) -----------------------------------------
+  /** O A9 gravou um rascunho de fluxo de e-mail do Klaviyo (uma versão nova do fluxo). O conteúdo está em `retention_drafts`; nada foi enviado. */
+  'retention.draft.created': defineEvent({
+    payload: strict({
+      draftId: Uuid,
+      flow: z.enum([
+        'welcome_early_access',
+        'abandoned_checkout',
+        'post_purchase_review',
+        'winback',
+      ]),
+      version: z.number().int().min(1).safe(),
+      emails: z.number().int().min(1).max(6),
+      /** A oferta de `offers/active.yaml` que o rascunho usa, ou `null`. */
+      offerId: z.string().min(1).max(80).nullable(),
+    }),
+    subjects: ['retention_draft'],
+    actors: ['agent:A9'],
+    consumers: ['Jarvis'],
+    example: {
+      draftId: '0197a5c0-0000-7000-8000-0000000000b1',
+      flow: 'abandoned_checkout',
+      version: 1,
+      emails: 3,
+      offerId: null,
+    },
+  }),
+  /** O dono disse que colou este rascunho no Klaviyo (modo manual; ainda sem conexão). Registro do que ele fez, não uma ação do Alfred. */
+  'retention.draft.pasted': defineEvent({
+    payload: strict({
+      draftId: Uuid,
+      flow: z.enum([
+        'welcome_early_access',
+        'abandoned_checkout',
+        'post_purchase_review',
+        'winback',
+      ]),
+      version: z.number().int().min(1).safe(),
+    }),
+    subjects: ['retention_draft'],
+    actors: ['operator'],
+    consumers: ['Jarvis'],
+    example: {
+      draftId: '0197a5c0-0000-7000-8000-0000000000b1',
+      flow: 'abandoned_checkout',
+      version: 1,
     },
   }),
 

@@ -8,6 +8,7 @@ import {
   Gauge,
   Library,
   ListChecks,
+  Mail,
   Megaphone,
   Plug,
   PackageSearch,
@@ -24,6 +25,7 @@ export type NavId =
   | 'discovery'
   | 'creatives'
   | 'ads'
+  | 'email'
   | 'library'
   | 'connections'
   | 'settings';
@@ -53,6 +55,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { id: 'discovery', href: '/descoberta', label: 'Descoberta', icon: Telescope },
       { id: 'creatives', href: '/creatives', label: 'Criativos', icon: Clapperboard },
       { id: 'ads', href: '/anuncios', label: 'Anúncios', icon: Megaphone },
+      { id: 'email', href: '/email', label: 'E-mail', icon: Mail },
       { id: 'library', href: '/biblioteca', label: 'Biblioteca', icon: Library },
     ],
   },

@@ -34,6 +34,7 @@ import { registerAuthRoutes } from './routes/auth';
 import { registerAdsRoutes } from './routes/ads';
 import { registerCredentialRoutes } from './routes/credentials';
 import { registerInsightRoutes } from './routes/insights';
+import { registerRetentionRoutes } from './routes/retention';
 import { registerAdsPlanRoutes } from './routes/ads-plan';
 import { registerCreativeRoutes } from './routes/creatives';
 import { registerEvolutionWebhookRoutes } from './routes/evolution-webhooks';
@@ -294,6 +295,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
         ...(deps.mediaWindowBytes === undefined ? {} : { mediaWindowBytes: deps.mediaWindowBytes }),
       });
       registerInsightRoutes(api, { pool: deps.pool });
+      registerRetentionRoutes(api, { pool: deps.pool, jobs: deps.jobs });
       registerAdsRoutes(api, {
         pool: deps.pool,
         windowDays: ads.ingest.lookback_days,

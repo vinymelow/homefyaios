@@ -1,0 +1,80 @@
+# Retention (Klaviyo e-mail) parameters — read by the app, never hard-coded (CLAUDE.md "Conceito antes de código").
+# Owner: you. Basis: docs/RECONCILIATION.md G-179 (owner decisions of 23/10/2026), AGENTS-MANUAL §14, ROADMAP T-720.
+#
+# Scope today: EMAIL ONLY, ENGLISH ONLY. SMS and the Black Friday / Cyber Monday campaign calendar are out of scope until
+# the owner reopens them. The owner pastes drafts into Klaviyo by hand (manual mode); no Klaviyo credential exists yet.
+#
+# Markets use ISO 3166-1 alpha-2 (UK = GB). One English version serves all five: no regional spellings that read as an error
+# in another market, no prices, no delivery times (shipping_policy.md has no measured supplier yet), no local holidays.
+
+channel: email
+language: en
+markets: [US, CA, GB, NZ, AU]
+
+# What the footer of EVERY email must contain (Klaviyo merge tags) and the merge variables a draft may use.
+# Anything else in {{ }} or {% %} is refused: no invented personalization (A9 rule), no variable Klaviyo may not have.
+footer_required:
+  - "{% unsubscribe %}"
+  - "{{ organization.full_address }}"
+plain_text_required:
+  - "{% unsubscribe %}"
+allowed_variables:
+  - "first_name"
+  - "organization.name"
+  - "organization.full_address"
+  - "event.extra.checkout_url"
+  - "event.extra.Items"
+  - "event.OrderId"
+  - "item.Name"
+  - "item.Quantity"
+  - "item.LineTotal"
+  - "item.URL"
+  - "item.Images.0.URL"
+  - "shop_url"
+  - "review_url"
+allowed_tags: ["unsubscribe", "if", "else", "endif", "for", "endfor", "currency_format"]
+
+limits:
+  subject_max_chars: 60
+  preview_max_chars: 110
+  # One CTA per email (voice: one idea each).
+  exclamation_max_per_email: 1
+
+# The four flows the owner chose on 23/10/2026. `wait_hours` is the delay since the trigger (first email) or since the previous
+# email; a list entry per email. `emails` is how many emails the flow has: the validator refuses a draft with a different count.
+flows:
+  welcome_early_access:
+    name_prefix: "Homefy | Welcome + Early Access"
+    trigger: "Subscribed to the newsletter / early-access list"
+    emails: 3
+    wait_hours: [0, 48, 96]
+    exclusions:
+      - "Placed an order in the last 3 days"
+    purpose: "Say hello, explain what Homefy is, invite to the Black Friday early-access list (no offer details until an ACTIVE offer exists)"
+  abandoned_checkout:
+    name_prefix: "Homefy | Abandoned Checkout"
+    trigger: "Started Checkout (Shopify) and did not place an order"
+    emails: 3
+    wait_hours: [1, 23, 48]
+    exclusions:
+      - "Placed an order since the trigger"
+      - "Already in this flow in the last 7 days"
+    purpose: "Remind, answer the likely worry (shipping and returns only as the policy files say), no invented discount or urgency"
+  post_purchase_review:
+    name_prefix: "Homefy | Post-Purchase + Review"
+    trigger: "Placed Order (Shopify)"
+    emails: 2
+    wait_hours: [24, 336]
+    exclusions:
+      - "Refunded or cancelled order"
+      - "Left a review in the last 90 days"
+    purpose: "Thank, say what happens next (no delivery dates), then ask for an honest review once the product has had time to arrive and be used"
+  winback:
+    name_prefix: "Homefy | Winback"
+    trigger: "No order for 90 days after a previous order"
+    emails: 2
+    wait_hours: [0, 168]
+    exclusions:
+      - "Placed an order in the last 90 days"
+      - "Unsubscribed or suppressed"
+    purpose: "Bring back past customers with something useful (new arrivals, a reminder of the returns policy as written), never a fake deadline"

@@ -709,7 +709,7 @@ describe('o job chega duas vezes, ou o processo caiu no meio', () => {
 
   it('o agente cujo contrato não existe neste marco falha alto (defeito de configuração, não do trabalho)', async () => {
     const { runId } = await submitRack();
-    const job = { ...(await jobOf(runId)), agent: 'A9' as const };
+    const job = { ...(await jobOf(runId)), agent: 'A0' as const };
     await expect(runtime.run(job)).rejects.toThrow(/não tem contrato de saída/);
   });
 });

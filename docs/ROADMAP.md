@@ -249,10 +249,24 @@ Detalhado agora que o M5b está aceito na pilha nativa (a Compose do M5a/M5b dep
 | T-714 | `propose_lesson`: a lição passa pela política e pelo dono antes de virar memória; lição de um dia só ou de um anúncio só é recusada | T-711b | Nenhuma lição entra sem aprovação | **Bloqueado**: lição nasce de experimento ENCERRADO com resultado, e ainda não há tabela de experimentos nem a ferramenta `list_experiments` (hoje o validador do A8 recusa `proposed_lessons` não vazio). Entra junto do primeiro experimento de anúncio que fechar (M6 em sombra → M7) |
 | T-715 | Aceite do A8 em falso (e2e nas duas pilhas) | T-709 a T-713 | Da semana de métricas ao relatório, ao Ledger e à tela, sem tocar conta nenhuma | Feito na Compose (CI run 89, 22/10: `e2e/tests/m7-insights.spec.ts`, com `m7.spec.ts` e os demais). A pilha nativa roda no desenvolvimento local com Docker (a máquina de build não tem). Sem T-714 (bloqueado) |
 
+**A9 e os e-mails do Klaviyo** (detalhado em 23/10 depois das respostas do dono, G-179; só rascunho, em falso, sem credencial do Klaviyo):
+
+| ID | Ticket | Depende de | Aceito quando | Status |
+| --- | --- | --- | --- | --- |
+| T-720 | Contrato `RetentionDraft` (só e-mail, inglês, 5 mercados), ficha do A9 reescrita e `knowledge/ops/retention.yaml` (mercados, rodapé, variáveis do Klaviyo, forma dos 4 fluxos) | G-179 | Teste de contrato: sem campo de SMS; `owner_note` de três linhas; `AGENT_OUTPUTS.A9` sem artefato | Feito |
+| T-721 | Banco: `retention_drafts` (da loja, só-acréscimo, versão por fluxo, um rascunho por pedido) e `retention_draft_pastes` ("colei no Klaviyo", só-acréscimo); eventos `retention.draft.created` e `retention.draft.pasted` | T-720 | Sobe e desce; só os agentes gravam rascunho; a API só registra o que o dono fez | Feito (migração 0028) |
+| T-722 | Runtime do A9 (`AgentRuntime.runRetentionDraft`, fila `retention.draft`), ferramenta `get_flow_spec`, roteiro falso e validador de domínio (`retention/draft-check.ts`: quantidade e intervalo dos e-mails, rodapé e texto simples, variáveis liberadas, oferta só ativa, sem prazo de entrega, sem garantia, devolução e frete grátis só se o dono definiu, léxico do Auditor) | T-721 | O A9 escreve os 4 fluxos em falso; cada promessa sem base é recusada com a razão; nada é gravado quando recusa; o mesmo pedido não escreve duas versões | Feito |
+| T-723 | Rotas `GET/POST /api/retention/drafts` e `POST …/:id/pasted` (idempotentes; um pedido na fila por vez) | T-722 | A API só enfileira e registra; sem sessão, 401; sem fila, 503 | Feito |
+| T-724 | Jarvis: tela **E-mail** (4 fluxos; pedir rascunho; copiar assunto, prévia, corpo, botão e texto simples de cada e-mail; marcar "colei no Klaviyo") | T-723 | Acessível; copiar com e sem área de transferência; 250 KB da primeira carga | Feito |
+| T-725 | Aceite do A9 em falso (e2e nas duas pilhas): pedir pela tela, o A9 escrever, copiar, marcar | T-724 | Do clique ao Ledger, sem tocar conta nenhuma | A fazer |
+| T-726 | X3 do Klaviyo contra um Klaviyo FALSO: o executor cria o rascunho do fluxo (nasce em rascunho; ativar exige proposta aprovada, INV-002/INV-006); `klaviyo.api_key` segue no cofre | T-725 | Idempotente, com `rollback_ref` e evento; nenhum agente tem a chave (INV-001) | A fazer (vale só depois da fase de conexão para o real) |
+| T-727 | Resultado dos e-mails (receita por fluxo) lido pelo A8 na retro, pela margem de contribuição | T-726 | Receita de e-mail entra na retro sem somar duas vezes o que a Shopify já contou | A fazer |
+| T-728 | Campanhas do Black Friday e do Cyber Monday e SMS | — | — | **Adiado pelo dono** (23/10): ele quer ver o sistema pronto e revisar cada agente antes |
+
 **Ainda sem detalhe, e por quê:**
 
 - **Nível 3 de autonomia (pausar, ajustar orçamento, criar campanha):** **adiado para o fim do projeto** (G-178, 23/10). O dono não quer decidir agora e disse que o ponto são as REGRAS que o Alfred precisa conhecer ao fazer cada ação; elas serão definidas na revisão de cada agente, depois de tudo construído. Também depende do E1 com os limiares do D-18 e de 14 dias em modo sombra.
-- **Fluxos do Klaviyo e A9:** dependem da credencial do Klaviyo (o cofre já tem o campo) e de revisão de consentimento; entram depois do A8.
+- **Klaviyo real:** a escrita no Klaviyo (T-726 em diante) depende da credencial (o cofre já tem o campo) e só liga na fase de conexão (G-178). Enquanto isso o dono cola os rascunhos à mão.
 - **Job de subida de nível com evidência:** depende do nível 3.
 
 ### M6 a M8 — tickets principais

@@ -21,6 +21,7 @@ import {
   pageClaims,
   type AdTestPlan,
   type InsightReport,
+  type RetentionDraft,
   type AgentJob,
   type ArtifactKind,
   type ArtifactRef,
@@ -63,6 +64,7 @@ import {
   buildCreativeAuditTaskInput,
   buildDiscoveryTaskInput,
   buildInsightTaskInput,
+  buildRetentionTaskInput,
   buildTaskInput,
   taskPrompt,
   type PreviousAudit,
@@ -71,6 +73,14 @@ import {
 } from './task-input';
 import type { InsightRound } from '../insights/round';
 import { insightReportProblems } from '../insights/report-check';
+import { loadRetentionConfig } from '../retention/config';
+import { retentionDraftProblems, shippingRatesDefinedIn } from '../retention/draft-check';
+import { roundOf, type RetentionRound } from '../retention/round';
+import type { RetentionDraftJob } from '../retention/queues';
+import { readPolicyFacts } from '../audit/knowledge-facts';
+import { buildBrandIndex } from '../audit/lexicon';
+import { resourceRoot } from '../lib/resources';
+import { readFileSync } from 'node:fs';
 import { UnknownToolError } from './tools/base';
 import { readArtifact, readFacts } from './tools/artifacts';
 import { readPlanCreatives } from './tools/ads';
@@ -189,6 +199,8 @@ interface TaskPlan {
   discovery?: boolean;
   /** A retro semanal do A8: da loja, sem produto, sem passo de playbook e sem artefato; a saída vai para `insight_reports` (G-176). */
   insight?: InsightRound;
+  /** O fluxo de e-mail do A9: da loja, sem produto, sem passo de playbook e sem artefato; a saída vai para `retention_drafts` (G-179). */
+  retention?: RetentionRound;
 }
 
 interface Judged {
@@ -400,6 +412,57 @@ export class AgentRuntime {
     });
   }
 
+  /**
+   * Um fluxo de e-mail do Klaviyo (A9; M7; G-179): da loja, sem produto, sem passo de playbook e sem artefato. O dono pediu pelo Jarvis; o A9 escreve
+   * a versão seguinte do fluxo e o rascunho vai para `retention_drafts`. NADA é enviado nem criado no Klaviyo (INV-001): o dono cola à mão. Um pedido
+   * escreve uma versão só: se `request_id` já existe, não roda (nem gasta modelo). Falha do trabalho fica na tarefa e NÃO se repete sozinha (INV-011).
+   */
+  async runRetentionDraft(job: RetentionDraftJob & { correlationId?: string }): Promise<RunResult> {
+    const agent = 'A9' as const;
+    const prompt = this.#prompts.get(agent);
+    if (!prompt) throw new Error(`o agente ${agent} não tem prompt montado`);
+    const settings = this.#settings[agent];
+
+    const done = await this.#pool.query(`SELECT 1 FROM retention_drafts WHERE request_id = $1`, [
+      job.requestId,
+    ]);
+    if (done.rowCount) return { kind: 'skipped', reason: 'already_finished' };
+
+    const last = await this.#pool.query<{ version: number }>(
+      `SELECT COALESCE(MAX(version), 0)::int AS version FROM retention_drafts WHERE flow = $1`,
+      [job.flow],
+    );
+    const round = roundOf(
+      loadRetentionConfig(this.#root ? `${this.#root}/knowledge/ops/retention.yaml` : undefined),
+      job.flow,
+      job.requestId,
+      (last.rows[0]?.version ?? 0) + 1,
+    );
+    const productId = uuidv7(); // sem linha no catálogo: só identifica a tarefa para as ferramentas
+    return this.#execute({
+      agent,
+      prompt,
+      settings,
+      productId,
+      correlationId: job.correlationId ?? uuidv7(),
+      stepId: null,
+      intake: {
+        sourceUrl: 'urn:homefy:store',
+        supplier: 'store',
+        market: 'US',
+        notes: '',
+        unitCostCents: null,
+        sourceMode: 'owner_submission',
+        discovery: null,
+      },
+      inputs: [],
+      creativeId: null,
+      input: buildRetentionTaskInput(productId, round),
+      record: { kind: 'retention_draft', flow: job.flow, requestId: job.requestId },
+      retention: round,
+    });
+  }
+
   async #execute(plan: TaskPlan): Promise<RunResult> {
     const { agent, prompt, settings, input } = plan;
     const taskId = uuidv7();
@@ -412,7 +475,7 @@ export class AgentRuntime {
         [
           taskId,
           plan.stepId,
-          plan.discovery || plan.insight ? null : plan.productId,
+          plan.discovery || plan.insight || plan.retention ? null : plan.productId,
           agent,
           settings.model,
           prompt.hash,
@@ -442,7 +505,8 @@ export class AgentRuntime {
       creativeId: plan.creativeId,
       adPlan: plan.input.adPlan,
       insight: plan.input.insight,
-      ...(plan.discovery || plan.insight ? { ephemeral: true } : {}),
+      retention: plan.input.retention,
+      ...(plan.discovery || plan.insight || plan.retention ? { ephemeral: true } : {}),
       fetcher: this.#fetcher,
       apify: this.#apify,
       winningHunter: this.#winningHunter,
@@ -790,6 +854,23 @@ export class AgentRuntime {
         if (problems.length > 0) return fail('invalid_output', joinProblems(problems));
         return { status: 'succeeded', message: null, output, extras: {} };
       }
+      case 'A9': {
+        // O rascunho tem a forma pedida e não promete o que a política do dono não sustenta (oferta, prazo, devolução, garantia, frete).
+        const round = input.retention;
+        if (!round) return fail('error', 'a tarefa do A9 chegou sem o fluxo para escrever');
+        const root = ctx.root ?? resourceRoot();
+        const now = this.#clock();
+        const problems = retentionDraftProblems(output as RetentionDraft, round, {
+          facts: readPolicyFacts(now, root),
+          shippingRatesDefined: shippingRatesDefinedIn(
+            readFileSync(`${root}/knowledge/ops/shipping_policy.md`, 'utf8'),
+          ),
+          brands: buildBrandIndex(readFileSync(`${root}/knowledge/compliance/ip-terms.md`, 'utf8')),
+          now,
+        });
+        if (problems.length > 0) return fail('invalid_output', joinProblems(problems));
+        return { status: 'succeeded', message: null, output, extras: {} };
+      }
       case 'A7': {
         // O envelope é o que o orquestrador calculou ao abrir o passo (o E2 com os tetos do dono); os criativos são relidos AGORA, do banco.
         const creatives = await readPlanCreatives(ctx.db, ctx.productId);
@@ -858,7 +939,7 @@ export class AgentRuntime {
           uuidv7(),
           usage.inputTokens + usage.outputTokens,
           usage.costUsdMicros,
-          plan.discovery || plan.insight ? null : plan.productId,
+          plan.discovery || plan.insight || plan.retention ? null : plan.productId,
           taskId,
         ],
       );
@@ -890,6 +971,18 @@ export class AgentRuntime {
           actor,
           ...common,
         });
+      }
+      if (agent === 'A9' && plan.retention) {
+        await this.#insertRetentionDraft(
+          tx,
+          plan.retention,
+          taskId,
+          judged.output as RetentionDraft,
+          {
+            actor,
+            ...common,
+          },
+        );
       }
       // O veredicto sobre UM vídeo não é sobre um artefato: o motor de criativos o lê na tarefa e emite `creative.audited`.
       if (agent === 'A5' && plan.creativeId === null) {
@@ -973,6 +1066,53 @@ export class AgentRuntime {
         contributionCents: report.margin_view.contribution_cents,
       },
       idempotencyKey: `insight-report-created:${round.windowKey}`,
+      correlationId: meta.correlationId,
+      causationId: meta.causationId,
+    });
+  }
+
+  /** O rascunho de e-mail: da loja, só-acréscimo, uma versão por pedido (G-179). A versão é a seguinte à última do fluxo, escolhida sob trava. */
+  async #insertRetentionDraft(
+    tx: PoolClient,
+    round: RetentionRound,
+    taskId: string,
+    draft: RetentionDraft,
+    meta: { actor: string; correlationId: string; causationId: string },
+  ): Promise<void> {
+    await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+      `retention:${round.flow}`,
+    ]);
+    const id = uuidv7();
+    const inserted = await tx.query<{ version: number }>(
+      `INSERT INTO retention_drafts (id, flow, version, request_id, flow_name, offer_id, content, content_hash, produced_by_task)
+       SELECT $1, $2, COALESCE(MAX(version), 0) + 1, $3, $4, $5, $6::jsonb, $7, $8 FROM retention_drafts WHERE flow = $2
+       ON CONFLICT (request_id) DO NOTHING
+       RETURNING version`,
+      [
+        id,
+        round.flow,
+        round.requestId,
+        draft.flow_name,
+        draft.offer_id,
+        JSON.stringify(draft),
+        contentHashOf(draft),
+        taskId,
+      ],
+    );
+    const version = inserted.rows[0]?.version;
+    if (inserted.rowCount !== 1 || version === undefined) return;
+    await emit(tx, {
+      type: 'retention.draft.created',
+      subject: { type: 'retention_draft', id },
+      actor: meta.actor,
+      payload: {
+        draftId: id,
+        flow: round.flow,
+        version,
+        emails: draft.emails.length,
+        offerId: draft.offer_id,
+      },
+      idempotencyKey: `retention-draft-created:${round.requestId}`,
       correlationId: meta.correlationId,
       causationId: meta.causationId,
     });

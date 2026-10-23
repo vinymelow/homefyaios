@@ -862,6 +862,8 @@ and opportunities[] (IMPLEMENTATION 8.6).
 
 ## 14. A9 — Redator de Retenção (e-mail e SMS)
 
+> **Escopo vigente (G-179, 23/10/2026).** Por orientação do dono, o A9 hoje escreve **só e-mail, só em inglês**, para EUA, Canadá, Reino Unido, Nova Zelândia e Austrália, em **quatro fluxos**: boas-vindas com convite de acesso antecipado, checkout/carrinho abandonado, pós-compra com pedido de avaliação e reconquista. **SMS e as campanhas de Black Friday e Cyber Monday ficam para depois.** O dono cola cada rascunho no Klaviyo à mão. O que está abaixo é o desenho completo; vale o que esta nota e a ficha (`.claude/agents/a9-retention-writer.md`) dizem. A forma de cada fluxo está em `knowledge/ops/retention.yaml`.
+
 **Missão.** Escrever os e-mails e SMS dos fluxos automáticos e das campanhas sazonais no Klaviyo, com ofertas e prazos reais, para que cada comprador e cada inscrito do Q4 volte a comprar.
 
 **Por que um agente novo.** O blueprint tratava o Klaviyo como um executor. Mas o Black Friday depende de uma lista que cresce em outubro e de dezenas de mensagens escritas, e isso é trabalho de redação com regras próprias (consentimento, horário silencioso, prazo de entrega), não de execução.

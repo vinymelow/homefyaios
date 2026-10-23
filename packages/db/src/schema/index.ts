@@ -1010,6 +1010,39 @@ export const insightReports = pgTable(
   ],
 );
 
+/** Os rascunhos de e-mail do A9 (M7; G-179): da loja, só-acréscimo; uma versão por fluxo a cada pedido. */
+export const retentionDrafts = pgTable(
+  'retention_drafts',
+  {
+    id: uuid('id').primaryKey(),
+    flow: text('flow')
+      .notNull()
+      .$type<'welcome_early_access' | 'abandoned_checkout' | 'post_purchase_review' | 'winback'>(),
+    version: integer('version').notNull(),
+    requestId: uuid('request_id').notNull().unique(),
+    flowName: text('flow_name').notNull(),
+    offerId: text('offer_id'),
+    content: jsonb('content').notNull().$type<Record<string, unknown>>(),
+    contentHash: text('content_hash').notNull(),
+    producedByTask: uuid('produced_by_task').references(() => agentTasks.id),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    unique('retention_drafts_flow_version_key').on(t.flow, t.version),
+    index('retention_drafts_recent_idx').on(t.flow, t.version),
+  ],
+);
+
+/** "Colei no Klaviyo": o registro do que o dono fez fora do Alfred (M7; G-179). Um por rascunho; só-acréscimo. */
+export const retentionDraftPastes = pgTable('retention_draft_pastes', {
+  id: uuid('id').primaryKey(),
+  draftId: uuid('draft_id')
+    .notNull()
+    .unique()
+    .references(() => retentionDrafts.id),
+  pastedAt: tstz('pasted_at').notNull().defaultNow(),
+});
+
 /** Todas as tabelas de domínio descritas aqui (o teste de deriva percorre esta lista). */
 export const allTables = {
   eventTypes,
@@ -1061,4 +1094,6 @@ export const allTables = {
   credentialRevocations,
   credentialTests,
   insightReports,
+  retentionDrafts,
+  retentionDraftPastes,
 };

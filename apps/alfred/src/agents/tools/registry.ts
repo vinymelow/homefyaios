@@ -26,6 +26,7 @@ import { pageTools } from './page';
 import { policyTools } from './policy';
 import { productTools } from './product';
 import { researchTools } from './research';
+import { retentionTools } from './retention';
 
 export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
   A1: [
@@ -105,6 +106,8 @@ export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
   ],
   // O Analista de Insights (M7): só a margem da semana, já calculada pelo motor. Sem produto, sem web, sem escrita (INV-001).
   A8: ['query_metrics'],
+  // O Redator de Retenção (M7; G-179): lê a forma do fluxo pedido, as ofertas ativas, o calendário e a devolução. Só e-mail; sem produto, sem web, sem escrita (INV-001).
+  A9: ['get_flow_spec', 'get_active_offers', 'get_calendar', 'get_returns_policy'],
 };
 
 /** Ferramentas NATIVAS do SDK liberadas (`[]` para quase todos: nada de arquivo, terminal ou internet aberta). */
@@ -117,6 +120,7 @@ export const AGENT_BUILTIN_TOOLS: Readonly<Record<OutputAgentId, readonly string
   A6: [],
   A7: [],
   A8: [],
+  A9: [],
 };
 
 export function buildToolbox(agent: OutputAgentId, ctx: ToolContext): Toolbox {
@@ -130,6 +134,7 @@ export function buildToolbox(agent: OutputAgentId, ctx: ToolContext): Toolbox {
     ...creativeTools(ctx),
     ...adsTools(ctx),
     ...insightTools(ctx),
+    ...retentionTools(ctx),
   ];
   const byName = new Map(all.map((t) => [t.name, t]));
   const tools = AGENT_TOOLS[agent].map((name) => {
@@ -152,4 +157,5 @@ export const ALL_TOOL_NAMES = (ctx: ToolContext): string[] =>
     ...creativeTools(ctx),
     ...adsTools(ctx),
     ...insightTools(ctx),
+    ...retentionTools(ctx),
   ].map((t) => t.name);

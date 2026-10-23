@@ -24,6 +24,7 @@ import { loadDiscoveryConfig } from './discovery/config';
 import { DISCOVERY_QUEUES } from './discovery/queues';
 import { INSIGHT_QUEUES } from './insights/queues';
 import { registerInsightRetroWorker } from './insights/workers';
+import { registerRetentionDraftWorker } from './retention/worker';
 import { registerDiscoveryWorker } from './discovery/worker';
 import { CREATIVE_QUEUES } from './creatives/queues';
 import { loadVideoProviders } from './creatives/video-providers';
@@ -159,6 +160,9 @@ async function main(): Promise<void> {
 
   // M7 (G-176, G-177): a retro semanal do A8. O agendador calculou a semana; aqui o A8 a explica (a chave do modelo só existe neste processo).
   await registerInsightRetroWorker({ jobs: queue, db: pool, runtime, logger });
+
+  // M7 (G-179): o A9 escreve UM fluxo de e-mail por pedido do dono. Só rascunho: o dono cola no Klaviyo (nenhuma credencial do Klaviyo existe aqui, INV-001).
+  await registerRetentionDraftWorker({ jobs: queue, db: pool, runtime, logger });
 
   logger.info(
     {

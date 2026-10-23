@@ -14,6 +14,7 @@ import { EvidencePack } from './evidence-pack';
 import { HtmlFragment } from './html-fragment';
 import { InsightReport } from './insight-report';
 import { IntelBrief, PRODUCT_DECISIONS } from './intel-brief';
+import { RetentionDraft } from './retention-draft';
 
 export * from './ad-test-plan';
 export * from './audit-verdict';
@@ -26,6 +27,7 @@ export * from './html-fragment';
 export * from './insight-report';
 export * from './intel-brief';
 export * from './jobs';
+export * from './retention-draft';
 export * from './visual-blueprint';
 
 /** Os rótulos de saída do A3: a copy sai pronta (`OK`) ou faltam fatos para escrever sem inventar (`THIN_FACTS`). */
@@ -69,6 +71,11 @@ export const AGENT_OUTPUTS = {
    * retro é da loja; o runtime a grava em `insight_reports` (G-176). Não ramifica: as lições passam pela política e pelo dono.
    */
   A8: { schema: InsightReport, artifact: null, labels: [], labelField: null },
+  /**
+   * O Redator de Retenção (M7; AGENTS-MANUAL §14; G-179): UM fluxo de e-mail do Klaviyo por tarefa. Também é da loja (sem produto, sem artefato):
+   * o runtime o grava em `retention_drafts`. Não ramifica: o dono confere e cola no Klaviyo; nada é enviado por este agente.
+   */
+  A9: { schema: RetentionDraft, artifact: null, labels: [], labelField: null },
 } as const satisfies Partial<
   Record<
     z.infer<typeof AgentId>,

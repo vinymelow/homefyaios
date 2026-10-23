@@ -262,6 +262,9 @@ const DESCRIBERS: Describers = {
       ? neutral(`Conexão testada: ${p.service} · ${p.field} respondeu`)
       : warn(`Conexão testada: ${p.service} · ${p.field} falhou — ${p.message}`),
   'insight.report.created': (p) => neutral(`Retro pronta: ${p.headline}`),
+  'retention.draft.created': (p) =>
+    neutral(`Rascunho de e-mail pronto: ${p.flow} v${p.version} (${p.emails} e-mails)`),
+  'retention.draft.pasted': (p) => neutral(`Você colou no Klaviyo: ${p.flow} v${p.version}`),
   'message.received': (p) => neutral(`Mensagem recebida (${p.channel})`),
   'message.sent': (p) => neutral(`Mensagem enviada (${p.channel})`),
   'health.degraded': (p) => warn(`${p.component} degradado: ${p.detail}`),

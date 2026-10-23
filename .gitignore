@@ -34,3 +34,6 @@ blob-report/
 e2e/.run/
 docs/painel/painel.html
 docs/painel/painel.script.js
+
+# A prévia do Jarvis (fotos geradas por `pnpm --filter @homefy/e2e preview`)
+docs/preview/

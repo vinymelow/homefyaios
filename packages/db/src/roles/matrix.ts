@@ -282,6 +282,18 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     agents_rw: ['SELECT', 'INSERT'],
     scheduler_rw: ['SELECT'],
   },
+  // Os rascunhos de e-mail do A9 (M7; G-179): o processo dos agentes os grava (só-acréscimo); a API os lê para o Jarvis. O A9 não tem ferramenta de
+  // escrita em conta nenhuma (INV-001): quem põe o rascunho no Klaviyo é o dono, à mão. "Colei no Klaviyo" é registro do DONO, gravado pela API.
+  retention_drafts: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT', 'INSERT'],
+    scheduler_rw: ['SELECT'],
+  },
+  retention_draft_pastes: {
+    api_rw: ['SELECT', 'INSERT'],
+    agents_rw: ['SELECT'],
+    scheduler_rw: ['SELECT'],
+  },
   creative_reviews: {
     api_rw: ['SELECT', 'INSERT'],
     agents_rw: ['SELECT'],

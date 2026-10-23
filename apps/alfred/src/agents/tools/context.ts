@@ -1,4 +1,5 @@
 import type { InsightRound } from '../../insights/round';
+import type { RetentionRound } from '../../retention/round';
 import type { AdPlanRound, ArtifactRef, Intake } from '@homefy/contracts/agents';
 import type { Queryable } from '@homefy/db';
 import type { Logger } from '../../lib/logger';
@@ -44,6 +45,8 @@ export interface ToolContext {
   adPlan?: AdPlanRound | null;
   /** A semana que o A8 explica (só a retro semanal); as ferramentas de insight só devolvem o que está aqui. */
   insight?: InsightRound | null;
+  /** O fluxo de e-mail que o A9 escreve (só a tarefa de retenção); `get_flow_spec` só devolve o que está aqui. */
+  retention?: RetentionRound | null;
   fetcher: PageFetcher;
   apify: ApifyRunner | null;
   /** O WinningHunter, só de leitura (`search`/`check_credits`, D-05). `null`/ausente = conta não conectada (P-05). */
