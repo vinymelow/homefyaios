@@ -244,7 +244,7 @@
           "text": "Mudou conteúdo, ativo ou oferta depois da aprovação: a aprovação é invalidada e o cartão volta."
         }
       ],
-      "code": "A4, A5 e X1 aceitos em falso no M2 e M3 (publicar e reverter com passkey). Ativos da página e o executor de imagens são o M5b (D-08 e D-09 aprovadas); a Porta 2 só existe com ele.",
+      "code": "A4, A5 e X1 aceitos em falso no M2 e M3 (publicar e reverter com passkey). Ativos da página e o executor de imagens (M5b) aceitos em falso nas duas pilhas (23/10).",
       "manual": "Playbook 1, passos 5 e 6. Publicar só quando você pedir essa mudança específica; o hook confirma; registrar em logs/decisions.csv."
     },
     {
@@ -416,7 +416,7 @@
           "text": "Medição desconhecida: plano provisório, sem passo de escala e sem graduação."
         }
       ],
-      "code": "O A7 existe só como agente do modo manual. E1, E2, X2 e a tela Anúncios são o M6 e ainda não existem no app. O painel simula as regras (aba Testes) até lá.",
+      "code": "O A7, o E1 (em modo sombra), o E2, o X2 (só cria rascunho pausado) e a tela Anúncios existem no app e foram aceitos em falso nas duas pilhas (23/10). Os números de corte e de escala seguem sem valor até o estudo D-18. A aba Testes continua simulando as regras para o modo manual.",
       "manual": "Playbook 1, passos 8 e 9 e Playbook 5: ads-strategist gera 09-adplan.json; o Alfred monta o cartão; você aplica o rascunho pausado no Gerenciador de Anúncios."
     },
     {
@@ -495,7 +495,7 @@
           "text": "De 20/11 a 01/12 só pausas e orçamento dentro da política; renovação criativa fica para 2/12."
         }
       ],
-      "code": "M6 (anúncios em modo sombra) e M7 (autonomia). Pausar por regra de corte é liberado pela política porque reduz risco; aumentar orçamento segue POL-BUDGET-001.",
+      "code": "M6 (anúncios em modo sombra, aceito em falso) existe; o nível 3 de autonomia do M7 foi adiado para o fim do projeto, depois da revisão de cada agente (G-178). Pausar por regra de corte é liberado pela política porque reduz risco; aumentar orçamento segue POL-BUDGET-001.",
       "manual": "Playbook 3 (domingo) e Playbook 5: insights-analyst gera a retro e os diagnósticos; você aplica pausas e orçamento."
     }
   ],
@@ -555,7 +555,7 @@
         "custo e tetos",
         "o que ficou sem referência"
       ],
-      "today": "Não existe. Chega com o M5b (D-08 e D-09 aprovadas).",
+      "today": "Existe em falso desde o M5b (23/10): as imagens da página são geradas dentro dos três tetos e aparecem na Biblioteca.",
       "rejectReasons": [
         "Não parece o produto",
         "Texto ou medida inventados",
@@ -618,7 +618,7 @@
         "veredito do preflight",
         "público, posicionamentos, local, dispositivos, datas e regras de parada"
       ],
-      "today": "Não existe. É o M6 (X2 cria tudo pausado; ativar é outra proposta).",
+      "today": "Existe em falso desde o M6 (23/10): o X2 cria campanha, conjunto e anúncio PAUSADOS na Meta falsa; ativar é outra proposta.",
       "rejectReasons": [
         "Orçamento alto demais",
         "Medição não confiável",

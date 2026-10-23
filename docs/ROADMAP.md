@@ -251,7 +251,7 @@ Detalhado agora que o M5b está aceito na pilha nativa (a Compose do M5a/M5b dep
 
 **Ainda sem detalhe, e por quê:**
 
-- **Nível 3 de autonomia (pausar e ajustar orçamento dentro dos tetos):** decide quando o Alfred mexe em dinheiro sozinho. É decisão do dono (risco financeiro) e depende do aceite do M6 nas duas pilhas e do E1 com os limiares do D-18. Não será construído sem o "sim" explícito.
+- **Nível 3 de autonomia (pausar, ajustar orçamento, criar campanha):** **adiado para o fim do projeto** (G-178, 23/10). O dono não quer decidir agora e disse que o ponto são as REGRAS que o Alfred precisa conhecer ao fazer cada ação; elas serão definidas na revisão de cada agente, depois de tudo construído. Também depende do E1 com os limiares do D-18 e de 14 dias em modo sombra.
 - **Fluxos do Klaviyo e A9:** dependem da credencial do Klaviyo (o cofre já tem o campo) e de revisão de consentimento; entram depois do A8.
 - **Job de subida de nível com evidência:** depende do nível 3.
 
