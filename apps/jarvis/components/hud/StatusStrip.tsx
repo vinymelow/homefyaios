@@ -49,7 +49,7 @@ export function StatusStrip() {
   return (
     <header
       data-testid="status-strip"
-      className="sticky top-0 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-surface px-4 pt-[calc(0.625rem+env(safe-area-inset-top,0px))] pb-2.5 sm:px-6"
+      className="sticky top-0 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border glass px-4 pt-[calc(0.625rem+env(safe-area-inset-top,0px))] pb-2.5 sm:px-6"
     >
       <BrandMark className="size-8 text-[15px] sm:hidden" />
       <p className="text-[13px] text-dim">

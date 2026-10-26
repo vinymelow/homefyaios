@@ -16,6 +16,7 @@ import {
   MOTION,
   RADIUS,
   SHADOW,
+  BAR,
   tokensCss,
   type ColorTheme,
 } from '../src/tokens';
@@ -101,7 +102,7 @@ describe.each([
 describe('escala e movimento', () => {
   it('a escala tipográfica e o espaçamento seguem a Especificação', () => {
     expect(FONT_SIZES).toEqual([12, 14, 16, 20, 28, 40]);
-    expect(RADIUS).toEqual({ chip: 7, control: 10, card: 16 });
+    expect(RADIUS).toEqual({ chip: 999, control: 10, card: 14 });
     expect(MOTION).toEqual({ ui: 150, ring: 600 });
   });
 
@@ -148,12 +149,12 @@ describe('tokens.css', () => {
     expect(media).toContain('color-scheme: dark;');
     expect(forced).toContain('color-scheme: dark;');
     expect(vars(media)).toEqual(vars(forced));
-    expect(vars(media)).toEqual([...COLOR_NAMES, 'shadow']);
+    expect(vars(media)).toEqual([...COLOR_NAMES, 'shadow', 'bar']);
   });
 });
 
 /**
- * ADR-042, decisão 7: o Jarvis e o Painel Homefy usam a mesma paleta. O Painel é um arquivo único, publicado fora do monorepo,
+ * ADR-042, decisão 7 (mantida pela ADR-048, que trocou a paleta pela da Apple): o Jarvis e o Painel Homefy usam a mesma paleta. O Painel é um arquivo único, publicado fora do monorepo,
  * então a paridade vem deste teste e não de código compartilhado. Quem muda uma cor num lado é obrigado a mudar o outro.
  * Este teste sai junto com o Painel.
  */
@@ -209,6 +210,8 @@ describe('paridade com o Painel Homefy (docs/painel/src/style.css)', () => {
     expect(painelLight['shadow']).toBe(SHADOW.light);
     expect(painelDark['shadow']).toBe(SHADOW.dark);
     expect(painelLight['radius']).toBe(`${RADIUS.card}px`);
+    expect(painelLight['bar']).toBe(BAR.light);
+    expect(painelDark['bar']).toBe(BAR.dark);
   });
 });
 

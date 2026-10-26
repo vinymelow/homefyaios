@@ -186,7 +186,7 @@ Detalhado agora que o M5 foi aceito em falso (Especificação §18.5). Tudo cont
 
 ### M5b — Ativos da página e biblioteca (ADR-046; D-08, D-09; G-162, G-163)
 
-Tudo contra provedor de imagem **falso**; nenhuma conta nem licença de verdade. A biblioteca vem primeiro porque já há o que mostrar. **D-21 (páginas por ângulo) e D-23 (home) esperam a ADR-048, que o dono aprova antes.**
+Tudo contra provedor de imagem **falso**; nenhuma conta nem licença de verdade. A biblioteca vem primeiro porque já há o que mostrar. **D-21 (páginas por ângulo) e D-23 (home) esperam a ADR-049, que o dono aprova antes.**
 
 | ID | Ticket | Depende de | Aceito quando | Status |
 | --- | --- | --- | --- | --- |

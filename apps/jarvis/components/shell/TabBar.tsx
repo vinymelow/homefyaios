@@ -41,7 +41,7 @@ export function TabBar() {
     <>
       <nav
         aria-label="Principal (celular)"
-        className="fixed inset-x-0 bottom-0 z-30 flex justify-around gap-0.5 border-t border-border bg-surface px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex justify-around gap-0.5 border-t border-border glass px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] sm:hidden"
       >
         {tabs.map(({ id, href, label, icon: Icon }) => {
           const active = isActive(href, pathname);
@@ -53,7 +53,7 @@ export function TabBar() {
               aria-current={active ? 'page' : undefined}
               className={cn(
                 'relative grid min-h-13 min-w-0 flex-1 justify-items-center content-center gap-0.5 rounded-(--radius-control) px-0.5 text-[11.5px] font-semibold',
-                active ? 'bg-accent-bg text-accent' : 'text-dim',
+                active ? 'text-accent' : 'text-dim',
               )}
             >
               <Icon aria-hidden className="size-5" strokeWidth={1.7} />
@@ -75,7 +75,7 @@ export function TabBar() {
           onClick={() => sheet.current?.showModal()}
           className={cn(
             'grid min-h-13 min-w-0 flex-1 justify-items-center content-center gap-0.5 rounded-(--radius-control) px-0.5 text-[11.5px] font-semibold',
-            inTabs ? 'text-dim' : 'bg-accent-bg text-accent',
+            inTabs ? 'text-dim' : 'text-accent',
           )}
         >
           <Ellipsis aria-hidden className="size-5" strokeWidth={1.7} />
@@ -87,7 +87,7 @@ export function TabBar() {
         ref={sheet}
         data-testid="tab-sheet"
         aria-labelledby={titleId}
-        className="m-0 mt-auto max-h-[80dvh] w-screen max-w-none rounded-t-[18px] border-0 bg-surface p-0 text-text backdrop:bg-black/50 sm:hidden"
+        className="sheet m-0 mt-auto max-h-[80dvh] w-screen max-w-none rounded-t-(--radius-card) border-0 bg-surface p-0 text-text backdrop:bg-black/50 sm:hidden"
       >
         <div className="grid gap-1 px-4 pt-3.5 pb-[calc(1.125rem+env(safe-area-inset-bottom,0px))]">
           <h2 id={titleId} className="sr-only">

@@ -44,7 +44,7 @@ export function Nav({ operatorName }: { operatorName?: string }) {
 
   return (
     <>
-      <div className="sticky top-0 hidden h-dvh w-17 shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-surface px-2 py-5 sm:flex lg:w-53 lg:px-3.5 xl:w-61">
+      <div className="sticky top-0 hidden h-dvh w-17 shrink-0 flex-col gap-5 overflow-y-auto border-r border-border glass px-2 py-5 sm:flex lg:w-53 lg:px-3.5 xl:w-61">
         <Brand />
         {/* O "Novo produto" abre como modal sobre qualquer tela (§12.1). */}
         <Link

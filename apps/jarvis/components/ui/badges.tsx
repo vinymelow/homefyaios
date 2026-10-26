@@ -29,7 +29,7 @@ const TONE: Record<Tone, string> = {
 
 export const pillClass = (tone: Tone = 'neutral'): string =>
   cn(
-    'inline-flex items-center gap-1 rounded-(--radius-chip) border px-2 py-1 text-xs leading-tight font-semibold',
+    'inline-flex items-center gap-1 rounded-(--radius-chip) border px-2.5 py-1 text-xs leading-tight font-semibold',
     TONE[tone],
   );
 

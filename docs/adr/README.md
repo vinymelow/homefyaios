@@ -53,3 +53,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [045](ADR-045-credenciais-pelo-painel-cofre-cifrado-so-de-escrita.md) | Credenciais pelo Painel: formulário só de escrita e cofre cifrado (M7) | Aceita |
 | [046](ADR-046-m5b-ativos-da-pagina-e-biblioteca-de-ativos.md) | M5b: ativos da página (imagens, infográficos, GIFs) e a biblioteca de ativos | Proposta |
 | [047](ADR-047-m6-anuncios-em-modo-sombra-meta-e1-e2-x2.md) | M6: anúncios em modo sombra (Meta, E2, E1 e X2 só criando rascunho pausado) | Proposta |
+| [048](ADR-048-visual-apple-no-jarvis-e-no-painel.md) | Visual Apple (iOS e macOS) no Jarvis e no Painel | Aceita |

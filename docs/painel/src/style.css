@@ -1,95 +1,98 @@
 /*
- * Painel Homefy. Layout: barra lateral fixa (Operação e Sistema) + coluna de trabalho. Os tokens, o Inter, as cores de
- * estado, o raio de 16 px e os cartões brancos vêm do protótipo do dono; o tema escuro, os textos acima de 12 px e o
+ * Painel Homefy. Layout: barra lateral fixa (Operação e Sistema) + coluna de trabalho. Visual Apple (ADR-048): a paleta do
+ * sistema da Apple em versão AA, a fonte SF do aparelho, barras de vidro, raio de 14 px e selos em cápsula; o tema escuro, os textos acima de 12 px e o
  * contraste são nossos. Cada cor é um token: nada literal fora da lista de baixo.
  */
 :root {
-  --bg: #f5f6f8;
+  --bg: #f2f2f7;
   --surface: #ffffff;
-  --surface-2: #f8fafc;
-  --ink: #111318;
-  --muted: #5d6676;
-  --subtle: #8a93a3;
-  --line: #e5e7ec;
-  --line-2: #f0f1f4;
-  --blue: #2563eb;
-  --blue-hover: #1d4ed8;
-  --blue-2: #edf3ff;
-  --blue-3: #bcd0ff;
+  --surface-2: #f7f7fa;
+  --ink: #1d1d1f;
+  --muted: #68686d;
+  --subtle: #8e8e93;
+  --line: #d8d8dd;
+  --line-2: #ebebf0;
+  --blue: #0066cc;
+  --blue-hover: #0055b0;
+  --blue-2: #e8f1fc;
+  --blue-3: #b9d6f5;
   --on-blue: #ffffff;
-  --green: #0d7550;
-  --green-bg: #e9f8f1;
-  --red: #c43b45;
-  --red-bg: #fff0f1;
-  --amber: #96590f;
-  --amber-bg: #fff6e6;
-  --demo: #6d44c9;
-  --demo-bg: #f3eefc;
-  --overlay: rgba(17, 19, 24, 0.4);
-  --toast-bg: #111827;
+  --green: #1a7f37;
+  --green-bg: #e9f7ee;
+  --red: #d70015;
+  --red-bg: #ffedef;
+  --amber: #b34700;
+  --amber-bg: #fff3e6;
+  --demo: #8944ab;
+  --demo-bg: #f6eefb;
+  --overlay: rgba(0, 0, 0, 0.32);
+  --toast-bg: #1d1d1f;
   --toast-ink: #ffffff;
-  --shadow: 0 10px 30px rgba(20, 28, 45, 0.045);
-  --radius: 16px;
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.04);
+  --bar: rgba(249, 249, 251, 0.82);
+  --radius: 14px;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, 'Geist Mono', Menlo, Consolas, monospace;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #0d1016;
-    --surface: #151922;
-    --surface-2: #1a1f2a;
-    --ink: #e9edf4;
-    --muted: #a3adbd;
-    --subtle: #6f7a8c;
-    --line: #262d3a;
-    --line-2: #1f2530;
-    --blue: #6b9cff;
-    --blue-hover: #8ab0ff;
-    --blue-2: #17233d;
-    --blue-3: #2c4a86;
-    --on-blue: #0b1020;
-    --green: #46d6a0;
-    --green-bg: #0f2b22;
-    --red: #ff8089;
-    --red-bg: #341b20;
-    --amber: #f2b95f;
-    --amber-bg: #33260f;
-    --demo: #b79bff;
-    --demo-bg: #251c3f;
-    --overlay: rgba(0, 0, 0, 0.62);
-    --toast-bg: #e9edf4;
-    --toast-ink: #0d1016;
-    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface-2: #2c2c2e;
+    --ink: #f5f5f7;
+    --muted: #a1a1a6;
+    --subtle: #7c7c82;
+    --line: #3a3a3c;
+    --line-2: #242426;
+    --blue: #4da3ff;
+    --blue-hover: #73b6ff;
+    --blue-2: #0b2440;
+    --blue-3: #1f4e85;
+    --on-blue: #001933;
+    --green: #30d158;
+    --green-bg: #0d2e18;
+    --red: #ff6961;
+    --red-bg: #3b1517;
+    --amber: #ff9f0a;
+    --amber-bg: #3a2a0c;
+    --demo: #da8fff;
+    --demo-bg: #2f1b3d;
+    --overlay: rgba(0, 0, 0, 0.6);
+    --toast-bg: #f5f5f7;
+    --toast-ink: #000000;
+    --shadow: 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --bar: rgba(28, 28, 30, 0.78);
     color-scheme: dark;
   }
 }
 :root[data-theme='dark'] {
-  --bg: #0d1016;
-  --surface: #151922;
-  --surface-2: #1a1f2a;
-  --ink: #e9edf4;
-  --muted: #a3adbd;
-  --subtle: #6f7a8c;
-  --line: #262d3a;
-  --line-2: #1f2530;
-  --blue: #6b9cff;
-  --blue-hover: #8ab0ff;
-  --blue-2: #17233d;
-  --blue-3: #2c4a86;
-  --on-blue: #0b1020;
-  --green: #46d6a0;
-  --green-bg: #0f2b22;
-  --red: #ff8089;
-  --red-bg: #341b20;
-  --amber: #f2b95f;
-  --amber-bg: #33260f;
-  --demo: #b79bff;
-  --demo-bg: #251c3f;
-  --overlay: rgba(0, 0, 0, 0.62);
-  --toast-bg: #e9edf4;
-  --toast-ink: #0d1016;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --ink: #f5f5f7;
+  --muted: #a1a1a6;
+  --subtle: #7c7c82;
+  --line: #3a3a3c;
+  --line-2: #242426;
+  --blue: #4da3ff;
+  --blue-hover: #73b6ff;
+  --blue-2: #0b2440;
+  --blue-3: #1f4e85;
+  --on-blue: #001933;
+  --green: #30d158;
+  --green-bg: #0d2e18;
+  --red: #ff6961;
+  --red-bg: #3b1517;
+  --amber: #ff9f0a;
+  --amber-bg: #3a2a0c;
+  --demo: #da8fff;
+  --demo-bg: #2f1b3d;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --toast-bg: #f5f5f7;
+  --toast-ink: #000000;
+  --shadow: 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --bar: rgba(28, 28, 30, 0.78);
   color-scheme: dark;
 }
 
@@ -573,3 +576,36 @@ button.chip { cursor: pointer; }
 .ruler li { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 940px) { .ruler { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 14px; } }
 @media (max-width: 640px) { .ruler { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ---------- Visual Apple (ADR-048): vidro nas barras, título grande, selos em cápsula, abas segmentadas, folhas no celular ---------- */
+body { font-size: 14.5px; letter-spacing: -0.008em; }
+body::before { background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.sidebar, .topbar, .tabbar { background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.topbar { border-bottom-color: var(--line-2); }
+.eyebrow { color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+.page-head h2 { font-size: 34px; letter-spacing: -0.025em; line-height: 1.12; }
+.btn { border-radius: 10px; border-color: transparent; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+.btn:hover { border-color: transparent; background: var(--line-2); }
+.btn-primary { box-shadow: none; }
+.btn-sm { border-radius: 8px; }
+.chip, .status { border-radius: 999px; padding: 4px 10px; }
+.metric, .panel, .dept { border-color: var(--line-2); }
+.tabs { display: inline-flex; gap: 2px; padding: 2px; border: 0; border-radius: 10px; background: var(--line-2); max-width: 100%; }
+.tab { border: 0; border-radius: 8px; padding: 6px 14px; min-height: 32px; margin: 0; color: var(--ink); font-weight: 500; }
+.tab[aria-selected='true'] { color: var(--ink); background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); font-weight: 600; }
+.filter { border-radius: 999px; }
+.modal-backdrop { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.modal { border-radius: 14px; border-color: var(--line-2); }
+@media (max-width: 640px) {
+  .page-head h2 { font-size: 30px; }
+  .tabbar { border-top-color: var(--line-2); }
+  .tabbar button[aria-current='page'] { background: transparent; }
+  .modal-backdrop { align-items: flex-end; padding: 0; }
+  .modal { width: 100%; max-height: 92vh; border-radius: 14px 14px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .modal::before, .sheet-card::before { content: ''; display: block; width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 8px auto 0; flex: 0 0 auto; }
+  .sheet-card { border-radius: 14px 14px 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 640px) {
+  .modal-backdrop.open .modal, .sheet.open .sheet-card { animation: sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+}

@@ -1,6 +1,6 @@
 /**
  * Tokens de design do Jarvis (IMPLEMENTATION.md §12.3, ADR-042). Esta é a ÚNICA fonte: `tokens.css` é gerado daqui
- * (`pnpm --filter @homefy/ui-tokens generate`) e um teste falha se os dois divergirem. Os valores são os do Painel Homefy
+ * (`pnpm --filter @homefy/ui-tokens generate`) e um teste falha se os dois divergirem. Os valores são a paleta do sistema da Apple em versão AA (ADR-048), os mesmos do Painel Homefy
  * (docs/painel/src/style.css); outro teste confere que os dois lados não se afastam sem ninguém ver.
  *
  * Regra de uso: cada cor tem um significado único e nenhuma é decorativa.
@@ -39,75 +39,85 @@ export type ColorName = (typeof COLOR_NAMES)[number];
 export type ColorTheme = Record<ColorName, string>;
 
 export const light: ColorTheme = {
-  bg: '#F5F6F8',
+  bg: '#F2F2F7',
   surface: '#FFFFFF',
-  'surface-2': '#F8FAFC',
-  border: '#E5E7EC',
-  text: '#111318',
-  'text-dim': '#5D6676',
-  accent: '#2563EB',
-  'accent-hover': '#1D4ED8',
-  'accent-bg': '#EDF3FF',
-  'accent-border': '#BCD0FF',
+  'surface-2': '#F7F7FA',
+  border: '#D8D8DD',
+  text: '#1D1D1F',
+  'text-dim': '#68686D',
+  accent: '#0066CC',
+  'accent-hover': '#0055B0',
+  'accent-bg': '#E8F1FC',
+  'accent-border': '#B9D6F5',
   'on-accent': '#FFFFFF',
-  idle: '#2563EB',
-  working: '#96590F',
-  'working-bg': '#FFF6E6',
-  speaking: '#111318',
-  ok: '#0D7550',
-  'ok-bg': '#E9F8F1',
-  attention: '#C43B45',
-  'attention-bg': '#FFF0F1',
-  demo: '#6D44C9',
-  'demo-bg': '#F3EEFC',
+  idle: '#0066CC',
+  working: '#B34700',
+  'working-bg': '#FFF3E6',
+  speaking: '#1D1D1F',
+  ok: '#1A7F37',
+  'ok-bg': '#E9F7EE',
+  attention: '#D70015',
+  'attention-bg': '#FFEDEF',
+  demo: '#8944AB',
+  'demo-bg': '#F6EEFB',
 };
 
 export const dark: ColorTheme = {
-  bg: '#0D1016',
-  surface: '#151922',
-  'surface-2': '#1A1F2A',
-  border: '#262D3A',
-  text: '#E9EDF4',
-  'text-dim': '#A3ADBD',
-  accent: '#6B9CFF',
-  'accent-hover': '#8AB0FF',
-  'accent-bg': '#17233D',
-  'accent-border': '#2C4A86',
-  'on-accent': '#0B1020',
-  idle: '#6B9CFF',
-  working: '#F2B95F',
-  'working-bg': '#33260F',
-  speaking: '#E9EDF4',
-  ok: '#46D6A0',
-  'ok-bg': '#0F2B22',
-  attention: '#FF8089',
-  'attention-bg': '#341B20',
-  demo: '#B79BFF',
-  'demo-bg': '#251C3F',
+  bg: '#000000',
+  surface: '#1C1C1E',
+  'surface-2': '#2C2C2E',
+  border: '#3A3A3C',
+  text: '#F5F5F7',
+  'text-dim': '#A1A1A6',
+  accent: '#4DA3FF',
+  'accent-hover': '#73B6FF',
+  'accent-bg': '#0B2440',
+  'accent-border': '#1F4E85',
+  'on-accent': '#001933',
+  idle: '#4DA3FF',
+  working: '#FF9F0A',
+  'working-bg': '#3A2A0C',
+  speaking: '#F5F5F7',
+  ok: '#30D158',
+  'ok-bg': '#0D2E18',
+  attention: '#FF6961',
+  'attention-bg': '#3B1517',
+  demo: '#DA8FFF',
+  'demo-bg': '#2F1B3D',
 };
 
 /** A sombra suave dos cartões: no escuro ela é mais densa, porque a superfície já é escura. */
 export const SHADOW = {
-  light: '0 10px 30px rgba(20, 28, 45, 0.045)',
-  dark: '0 10px 30px rgba(0, 0, 0, 0.35)',
+  light: '0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.04)',
+  dark: '0 0 0 1px rgba(255, 255, 255, 0.04)',
+} as const;
+
+/**
+ * O "vidro" das barras (ADR-048): a barra de cima, a lateral e a de abas ficam translúcidas sobre o conteúdo, com desfoque, como no iOS e
+ * no macOS. É fundo de barra, nunca de texto: o texto continua sobre a cor sólida que aparece através dele (o contraste é o da superfície).
+ */
+export const BAR = {
+  light: 'rgba(249, 249, 251, 0.82)',
+  dark: 'rgba(28, 28, 30, 0.78)',
 } as const;
 
 /** Escala tipográfica em px (12 · 14 · 16 · 20 · 28 · 40). */
 export const FONT_SIZES = [12, 14, 16, 20, 28, 40] as const;
-/** Raios em px: selos 7, controles 10, cartões 16 (os do Painel). */
-export const RADIUS = { chip: 7, control: 10, card: 16 } as const;
+/** Raios em px (ADR-048): selos em cápsula, controles 10, cartões 14 (os do iOS e do macOS). */
+export const RADIUS = { chip: 999, control: 10, card: 14 } as const;
 /** Movimento em ms: interface 150, anel 600. Com `prefers-reduced-motion` o anel só muda de cor. */
 export const MOTION = { ui: 150, ring: 600 } as const;
 /** Espaçamento: múltiplos de 4 px. */
 export const SPACE_UNIT = 4;
 
 /**
- * Inter (variável, empacotada com o app: nenhuma requisição a terceiros) na interface; Geist Mono só para códigos (`#214`,
- * `D-12`, chaves técnicas). Os números ficam em Inter com algarismos tabulares (`.num`), como no Painel.
+ * A fonte do sistema da Apple (SF Pro) primeiro, como pede a ADR-048: no iPhone, no iPad e no Mac ela é a do aparelho (nenhum download e
+ * nenhuma licença a embarcar). Nos outros aparelhos vale a Inter (variável, empacotada com o app). Códigos (`#214`, `D-12`) em SF Mono,
+ * com a Geist Mono como reserva. Números com algarismos tabulares (`.num`).
  */
 export const FONT_STACK = {
-  sans: "'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-  mono: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+  sans: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter Variable', system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+  mono: "ui-monospace, 'SF Mono', SFMono-Regular, var(--font-geist-mono), Menlo, Consolas, monospace",
 } as const;
 
 /** Os estados do HUD (IMPLEMENTATION.md §12.2) e a cor de cada um. */
@@ -135,10 +145,11 @@ function luminance(hex: string): number {
   return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
 }
 
-const declarations = (theme: ColorTheme, shadow: string, indent: string): string =>
+const declarations = (theme: ColorTheme, shadow: string, bar: string, indent: string): string =>
   [
     ...COLOR_NAMES.map((name) => `${indent}--${name}: ${theme[name]};`),
     `${indent}--shadow: ${shadow};`,
+    `${indent}--bar: ${bar};`,
   ].join('\n');
 
 /**
@@ -159,21 +170,21 @@ export function tokensCss(): string {
         `  --radius-card: ${RADIUS.card}px;`,
         `  --motion-ui: ${MOTION.ui}ms;`,
         `  --motion-ring: ${MOTION.ring}ms;`,
-        declarations(light, SHADOW.light, '  '),
+        declarations(light, SHADOW.light, BAR.light, '  '),
         '}',
       ].join('\n'),
       [
         '@media (prefers-color-scheme: dark) {',
         '  :root:not([data-theme="light"]) {',
         '    color-scheme: dark;',
-        declarations(dark, SHADOW.dark, '    '),
+        declarations(dark, SHADOW.dark, BAR.dark, '    '),
         '  }',
         '}',
       ].join('\n'),
       [
         ':root[data-theme="dark"] {',
         '  color-scheme: dark;',
-        declarations(dark, SHADOW.dark, '  '),
+        declarations(dark, SHADOW.dark, BAR.dark, '  '),
         '}',
       ].join('\n'),
       '@media (prefers-reduced-motion: reduce) {\n  :root {\n    --motion-ui: 0ms;\n    --motion-ring: 0ms;\n  }\n}',

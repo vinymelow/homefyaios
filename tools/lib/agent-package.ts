@@ -73,11 +73,25 @@ export function checkAgentPackage(root: string): CheckResult {
   }
 
   // ---- skills -------------------------------------------------------------------------------
+  // Skills do AGENTE DE CÓDIGO (instaladas de fora com `npx skills add`, registradas em `skills-lock.json` com origem e hash; ADR-049):
+  // ajudam a construir a app, não fazem parte do pacote de agentes da loja. Ficam fora das regras de skill de agente e nenhum agente pode usá-las.
+  const builderSkills = new Set<string>(
+    existsSync(join(root, 'skills-lock.json'))
+      ? Object.keys(
+          (JSON.parse(read(root, 'skills-lock.json')) as { skills?: Record<string, unknown> })
+            .skills ?? {},
+        )
+      : [],
+  );
   const skills = existsSync(skillsDir)
     ? readdirSync(skillsDir, { withFileTypes: true })
-        .filter((e) => e.isDirectory())
+        .filter((e) => e.isDirectory() && !builderSkills.has(e.name))
         .map((e) => e.name)
     : [];
+  if (builderSkills.size > 0)
+    result.notes.push(
+      `${builderSkills.size} skill(s) do agente de código fora do pacote: ${[...builderSkills].join(', ')}`,
+    );
   for (const skill of skills) {
     const rel = `${SKILLS_DIR}/${skill}/SKILL.md`;
     if (!existsSync(join(root, rel))) {
@@ -160,6 +174,14 @@ export function checkAgentPackage(root: string): CheckResult {
   for (const name of ROSTER) {
     if (!seen.has(name))
       add.push(error(`${AGENTS_DIR}: falta o agente "${name}" do elenco A0–A9 (ADR-023)`));
+  }
+  for (const s of builderSkills) {
+    if (referencedSkills.has(s))
+      add.push(
+        error(
+          `${SKILLS_DIR}/${s}: é skill do agente de código (skills-lock.json); nenhum agente da loja pode usá-la`,
+        ),
+      );
   }
   for (const s of skills) {
     if (!referencedSkills.has(s))

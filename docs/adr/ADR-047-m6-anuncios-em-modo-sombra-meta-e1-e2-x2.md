@@ -2,7 +2,7 @@
 
 - **Status:** Aceita
 - **Aceite:** 22/10/2026, com o aceite em falso do M6 nas duas pilhas: CI run 85, 107 testes de ponta a ponta na Compose
-- **Origem:** Blueprint §9 (motor de regras de mídia), Especificação §10.3 e §14.2, `docs/ROADMAP.md` (M6), estudo D-18 (`docs/estudos/D-18-regras-de-corte-e-escala.md` §9: o dono NÃO fixou nenhum número de corte ou de escala; os números só saem dos 14 dias de modo sombra), D-13 (moeda e fuso da conta de anúncios confirmados quando a conta real ligar), D-22 (TikTok e Google só depois de a Meta provar o ciclo). A ADR de armazenamento das páginas por ângulo (D-21/D-23), antes chamada 047, passa a ser a **048**.
+- **Origem:** Blueprint §9 (motor de regras de mídia), Especificação §10.3 e §14.2, `docs/ROADMAP.md` (M6), estudo D-18 (`docs/estudos/D-18-regras-de-corte-e-escala.md` §9: o dono NÃO fixou nenhum número de corte ou de escala; os números só saem dos 14 dias de modo sombra), D-13 (moeda e fuso da conta de anúncios confirmados quando a conta real ligar), D-22 (TikTok e Google só depois de a Meta provar o ciclo). A ADR de armazenamento das páginas por ângulo (D-21/D-23), antes chamada 047, passa a ser a **049** (a 048 virou o visual Apple, G-180).
 - **Data:** 2026-10-21
 
 ## Contexto
