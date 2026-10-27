@@ -1432,26 +1432,26 @@ Componentes de servidor do Next.js só montam a casca e conferem a sessão. Todo
 
 ### 12.3 Tokens de design
 
-**Visual Apple (ADR-048, 26/10/2026):** a paleta abaixo é a do sistema da Apple em versão AA; a fonte é a do sistema da Apple (SF Pro) com a Inter de reserva; raios de 14 (cartão), 10 (controle) e cápsula (selo); o token `--bar` (`rgba(249, 249, 251, 0.82)` / `rgba(28, 28, 30, 0.78)`) é o vidro das barras, com desfoque. Onde o texto abaixo cita a paleta, o Inter ou o raio de 16 px da ADR-042, vale a ADR-048.
+**Vidro (emenda de 27/10 à ADR-048):** fundo de luz quente em CSS (`--backdrop`), cartões translúcidos com desfoque (`--glass`, `--glass-2`, `--glass-line`; no Jarvis, `bg-surface` e `bg-surface-2` são o vidro), ação em cápsula preta (`--accent`) e destaque amarelo (`--accent-bg`), cartões de 24 px, campos de 14 px. As cores sólidas da tabela são a cor efetiva do vidro sobre o fundo, e é contra elas que o contraste é conferido. **Visual Apple (ADR-048, 26/10/2026):** a paleta abaixo é a do sistema da Apple em versão AA; a fonte é a do sistema da Apple (SF Pro) com a Inter de reserva; raios de 14 (cartão), 10 (controle) e cápsula (selo); o token `--bar` (`rgba(249, 249, 251, 0.82)` / `rgba(28, 28, 30, 0.78)`) é o vidro das barras, com desfoque. Onde o texto abaixo cita a paleta, o Inter ou o raio de 16 px da ADR-042, vale a ADR-048.
 
 Os tokens vivem em `packages/ui-tokens` como variáveis CSS, com a **mesma paleta do Painel Homefy** (T-516, ADR-042, G-147): o tema claro é a base; o escuro vale por `prefers-color-scheme: dark` ou por `data-theme="dark"`, e `data-theme="light"` força o claro (sem preferência declarada, vale o claro). Cada cor tem um significado único; nenhuma é decorativa. As cores de estado servem a elementos gráficos **e a texto**: têm 4,5:1 sobre as três superfícies e sobre o fundo suave do próprio estado, nos dois temas (o teste mede cada par). Estado nunca é só cor: vem com ícone e texto.
 
 | Token                             | Claro                                 | Escuro                            | Significado                                                                                                    |
 | --------------------------------- | ------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `--bg` | `#F2F2F7` | `#000000` | fundo                                                                                                          |
-| `--surface` / `--surface-2` | `#FFFFFF` / `#F7F7FA` | `#1C1C1E` / `#2C2C2E` | cartões, painéis                                                                                               |
-| `--border` | `#D8D8DD` | `#3A3A3C` | divisórias                                                                                                     |
-| `--text` / `--text-dim` | `#1D1D1F` / `#68686D` | `#F5F5F7` / `#A1A1A6` | texto                                                                                                          |
-| `--accent` / `--on-accent` | `#0066CC` / `#FFFFFF` | `#4DA3FF` / `#001933` | ação: botão principal, item selecionado, link, foco; e o texto sobre ela                                       |
-| `--accent-hover` | `#0055B0` | `#73B6FF` | a cor de ação com o ponteiro em cima (muda a cor, nunca a opacidade: a opacidade derruba o contraste do texto) |
-| `--accent-bg` / `--accent-border` | `#E8F1FC` / `#B9D6F5` | `#0B2440` / `#1F4E85` | fundo do item selecionado e do selo "em andamento"                                                             |
-| `--idle` | `#0066CC` | `#4DA3FF` | em repouso, normal                                                                                             |
-| `--working` / `--working-bg` | `#B34700` / `#FFF3E6` | `#FF9F0A` / `#3A2A0C` | agentes trabalhando; atenção moderada                                                                          |
-| `--speaking` | `#1D1D1F` | `#F5F5F7` | Jarvis falando                                                                                                 |
-| `--ok` / `--ok-bg` | `#1A7F37` / `#E9F7EE` | `#30D158` / `#0D2E18` | saudável, acima do equilíbrio                                                                                  |
-| `--attention` / `--attention-bg` | `#D70015` / `#FFEDEF` | `#FF6961` / `#3B1517` | exige você                                                                                                     |
-| `--demo` / `--demo-bg` | `#8944AB` / `#F6EEFB` | `#DA8FFF` / `#2F1B3D` | simulado: tudo o que não é dado real                                                                           |
-| `--shadow` | `0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.04)` | `0 0 0 1px rgba(255, 255, 255, 0.04)` | a sombra suave dos cartões                                                                                     |
+| `--bg` | `#E8E3DA` | `#15130F` | fundo                                                                                                          |
+| `--surface` / `--surface-2` | `#F6F3EE` / `#EFEBE4` | `#25221D` / `#2E2A24` | cartões, painéis                                                                                               |
+| `--border` | `#D3CCBF` | `#433D34` | divisórias                                                                                                     |
+| `--text` / `--text-dim` | `#1C1C1E` / `#5A564F` | `#F5F2EC` / `#B3ADA3` | texto                                                                                                          |
+| `--accent` / `--on-accent` | `#1C1C1E` / `#FFFFFF` | `#F5F2EC` / `#15130F` | ação: botão principal, item selecionado, link, foco; e o texto sobre ela                                       |
+| `--accent-hover` | `#000000` | `#FFFFFF` | a cor de ação com o ponteiro em cima (muda a cor, nunca a opacidade: a opacidade derruba o contraste do texto) |
+| `--accent-bg` / `--accent-border` | `#F6D45A` / `#E2BC2E` | `#4A3D0C` / `#8A7220` | fundo do item selecionado e do selo "em andamento"                                                             |
+| `--idle` | `#1C1C1E` | `#F5F2EC` | em repouso, normal                                                                                             |
+| `--working` / `--working-bg` | `#994700` / `#F8E6D2` | `#FFA94D` / `#3A2710` | agentes trabalhando; atenção moderada                                                                          |
+| `--speaking` | `#1C1C1E` | `#F5F2EC` | Jarvis falando                                                                                                 |
+| `--ok` / `--ok-bg` | `#1D6A33` / `#DDEFE2` | `#5BD68A` / `#14301F` | saudável, acima do equilíbrio                                                                                  |
+| `--attention` / `--attention-bg` | `#B0101D` / `#F8DEDF` | `#FF7A7A` / `#3D1A1A` | exige você                                                                                                     |
+| `--demo` / `--demo-bg` | `#783C9E` / `#EBDDF3` | `#D29BFF` / `#33203F` | simulado: tudo o que não é dado real                                                                           |
+| `--shadow` | `0 8px 32px rgba(60, 45, 20, 0.1)` | `0 8px 32px rgba(0, 0, 0, 0.45)` | a sombra suave dos cartões                                                                                     |
 
 Tipografia: **Inter** (variável, pacote `@fontsource-variable/inter` empacotado com o app: nenhuma requisição a terceiros, a CSP `font-src 'self'` não muda) para a interface; **Geist Mono** só para códigos (`#214`, `D-12`, chaves técnicas). Os números ficam em Inter com algarismos tabulares (`.num`), para as colunas de dinheiro não dançarem. Escala 12 · 14 · 16 · 20 · 28 · 40, com o corpo em 14. Espaçamento em múltiplos de 4. Raios de 7 (selos), 10 (controles) e 16 (cartões). Movimento: 150 ms para interface, 600 ms para o anel; com `prefers-reduced-motion`, o anel para de girar e muda só de cor. Um teste (`packages/ui-tokens/test/tokens.test.ts`) confere que cada cor, a sombra e o raio dos cartões são os do Painel (`docs/painel/src/style.css`); ele sai junto com o Painel.
 

@@ -59,7 +59,7 @@ export function Tabs<K extends string>({
       <div
         role="tablist"
         aria-label={label}
-        className="inline-flex max-w-full gap-0.5 self-start overflow-x-auto rounded-(--radius-control) bg-surface-2 p-0.5 ring-1 ring-border"
+        className="inline-flex max-w-full gap-0.5 self-start overflow-x-auto rounded-full bg-surface p-1 ring-1 ring-border"
       >
         {tabs.map((tab, index) => {
           const selected = tab.key === active;
@@ -80,9 +80,9 @@ export function Tabs<K extends string>({
               onClick={() => onChange(tab.key)}
               onKeyDown={(event) => onKeyDown(event, index)}
               className={cn(
-                'rounded-[8px] px-3.5 py-1.5 text-sm whitespace-nowrap transition-colors duration-(--motion-ui) pointer-coarse:min-h-11',
+                'rounded-full px-4 py-1.5 text-sm whitespace-nowrap transition-colors duration-(--motion-ui) pointer-coarse:min-h-11',
                 selected
-                  ? 'bg-surface font-semibold text-text shadow-card ring-1 ring-border'
+                  ? 'bg-accent font-semibold text-on-accent'
                   : 'font-medium text-dim hover:text-text',
               )}
             >

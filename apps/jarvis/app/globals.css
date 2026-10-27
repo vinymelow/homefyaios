@@ -4,8 +4,9 @@
 /* As cores do Tailwind são os tokens de design: `bg-surface`, `text-dim`, `border-border`, `text-attention`, `bg-accent`… */
 @theme inline {
   --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
+  /* Vidro (ADR-048, emenda de 27/10): o cartão é translúcido; `--surface` sólido segue como a cor efetiva para o contraste. */
+  --color-surface: var(--glass);
+  --color-surface-2: var(--glass-2);
   --color-border: var(--border);
   --color-text: var(--text);
   --color-dim: var(--text-dim);
@@ -38,7 +39,9 @@ html {
 
 body {
   min-height: 100dvh;
-  background: var(--bg);
+  /* O fundo de luz quente que o vidro desfoca (fixo: as manchas ficam paradas enquanto o conteúdo rola). */
+  background: var(--backdrop);
+  background-attachment: fixed;
   /* O tamanho e o espaçamento entre letras do Painel: Inter a 14 px, um pouco mais junto. */
   font-size: 14.5px;
   line-height: 1.5;
@@ -50,6 +53,11 @@ body {
   background: var(--bar);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
+}
+/* Todo cartão de vidro desfoca o que está atrás dele. */
+.bg-surface {
+  -webkit-backdrop-filter: saturate(160%) blur(24px);
+  backdrop-filter: saturate(160%) blur(24px);
 }
 dialog::backdrop {
   -webkit-backdrop-filter: blur(6px);

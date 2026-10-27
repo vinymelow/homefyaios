@@ -74,9 +74,9 @@ export function Nav({ operatorName }: { operatorName?: string }) {
                         href={item.href}
                         aria-current={active ? 'page' : undefined}
                         className={cn(
-                          'relative flex min-h-10.5 items-center gap-3 rounded-(--radius-control) px-3 py-2.5 text-sm font-medium text-dim transition-colors duration-(--motion-ui) hover:bg-surface-2 hover:text-text max-lg:justify-center max-lg:px-0 pointer-coarse:min-h-11',
+                          'relative flex min-h-10.5 items-center gap-3 rounded-full px-3 py-2.5 text-sm font-medium text-dim transition-colors duration-(--motion-ui) hover:bg-surface-2 hover:text-text max-lg:justify-center max-lg:px-0 pointer-coarse:min-h-11',
                           active &&
-                            'bg-accent-bg font-semibold text-accent hover:bg-accent-bg hover:text-accent',
+                            'bg-accent font-semibold text-on-accent hover:bg-accent hover:text-on-accent',
                         )}
                       >
                         <item.icon aria-hidden className="size-[17px] shrink-0" strokeWidth={1.7} />

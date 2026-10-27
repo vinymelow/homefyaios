@@ -17,6 +17,7 @@ import {
   RADIUS,
   SHADOW,
   BAR,
+  GLASS,
   tokensCss,
   type ColorTheme,
 } from '../src/tokens';
@@ -102,7 +103,7 @@ describe.each([
 describe('escala e movimento', () => {
   it('a escala tipográfica e o espaçamento seguem a Especificação', () => {
     expect(FONT_SIZES).toEqual([12, 14, 16, 20, 28, 40]);
-    expect(RADIUS).toEqual({ chip: 999, control: 10, card: 14 });
+    expect(RADIUS).toEqual({ chip: 999, control: 14, card: 24 });
     expect(MOTION).toEqual({ ui: 150, ring: 600 });
   });
 
@@ -149,7 +150,15 @@ describe('tokens.css', () => {
     expect(media).toContain('color-scheme: dark;');
     expect(forced).toContain('color-scheme: dark;');
     expect(vars(media)).toEqual(vars(forced));
-    expect(vars(media)).toEqual([...COLOR_NAMES, 'shadow', 'bar']);
+    expect(vars(media)).toEqual([
+      ...COLOR_NAMES,
+      'shadow',
+      'bar',
+      'glass',
+      'glass-2',
+      'glass-line',
+      'backdrop',
+    ]);
   });
 });
 
@@ -212,6 +221,8 @@ describe('paridade com o Painel Homefy (docs/painel/src/style.css)', () => {
     expect(painelLight['radius']).toBe(`${RADIUS.card}px`);
     expect(painelLight['bar']).toBe(BAR.light);
     expect(painelDark['bar']).toBe(BAR.dark);
+    expect(painelLight['glass']).toBe(GLASS.light.fill);
+    expect(painelDark['glass']).toBe(GLASS.dark.fill);
   });
 });
 

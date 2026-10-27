@@ -22,3 +22,15 @@ A ADR-042 fixou a paleta e a forma do Painel (azul `#2563EB`, Inter, raio 16 px)
 - Nada muda em comportamento, rota, contrato ou dado: só aparência. O orçamento de JavaScript não muda (só CSS).
 - O `--bar` é fundo de barra, nunca de texto: o contraste do texto é o da superfície sólida que aparece através dele.
 - **Reversão:** voltar `packages/ui-tokens/src/tokens.ts`, `docs/painel/src/style.css` e as poucas classes dos componentes (`Nav`, `StatusStrip`, `TabBar`, `PageHead`, `Tabs`, `Button`, `badges`) ao commit anterior.
+
+## Emenda de 27/10/2026: vidro ("glassy dashboard")
+
+O dono achou o resultado "perto, mas nada perto do efeito Apple de componentes em vidro" e mandou uma referência: cartões translúcidos sobre uma foto desfocada, borda clara, navegação em cápsula com o item ativo em preto e destaques em amarelo. Mudou:
+
+1. **Fundo:** manchas de luz quente geradas em CSS (`--backdrop`), sem baixar imagem. Se o dono mandar uma foto própria, ela pode entrar no lugar (com licença dele).
+2. **Vidro:** cartões, barras e janelas translúcidos com desfoque (`--glass`, `--glass-2`, `--glass-line`, `--bar`). No Jarvis, `bg-surface` e `bg-surface-2` passam a ser o vidro; as cores sólidas `surface`, `surface-2` e `border` seguem como a cor EFETIVA do vidro sobre o fundo, e o contraste AA é conferido contra elas.
+3. **Cores:** a ação vira a cápsula preta (`accent` `#1C1C1E`; no escuro, a cápsula clara `#F5F2EC`) e o destaque, amarelo (`accent-bg` `#F6D45A`). Estado (ok, atenção, trabalhando, simulado) continua com cor própria, ícone e texto.
+4. **Forma:** cartões 24 px, campos 14 px, botões, abas e selos em cápsula; item ativo da navegação e aba ativa em cápsula preta.
+
+Reversão: a mesma do texto acima (tokens, `style.css` do Painel e as classes dos componentes).
+

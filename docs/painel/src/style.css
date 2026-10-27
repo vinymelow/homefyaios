@@ -1,98 +1,110 @@
 /*
- * Painel Homefy. Layout: barra lateral fixa (Operação e Sistema) + coluna de trabalho. Visual Apple (ADR-048): a paleta do
- * sistema da Apple em versão AA, a fonte SF do aparelho, barras de vidro, raio de 14 px e selos em cápsula; o tema escuro, os textos acima de 12 px e o
+ * Painel Homefy. Layout: barra lateral fixa (Operação e Sistema) + coluna de trabalho. Visual de vidro (ADR-048 e emenda de 27/10): fundo de
+ * luz quente, cartões translúcidos com desfoque, cápsulas pretas e destaque amarelo, fonte SF do aparelho; o tema escuro, os textos acima de 12 px e o
  * contraste são nossos. Cada cor é um token: nada literal fora da lista de baixo.
  */
 :root {
-  --bg: #f2f2f7;
-  --surface: #ffffff;
-  --surface-2: #f7f7fa;
-  --ink: #1d1d1f;
-  --muted: #68686d;
-  --subtle: #8e8e93;
-  --line: #d8d8dd;
-  --line-2: #ebebf0;
-  --blue: #0066cc;
-  --blue-hover: #0055b0;
-  --blue-2: #e8f1fc;
-  --blue-3: #b9d6f5;
+  --bg: #e8e3da;
+  --surface: #f6f3ee;
+  --surface-2: #efebe4;
+  --ink: #1c1c1e;
+  --muted: #5a564f;
+  --subtle: #8a8378;
+  --line: #d3ccbf;
+  --line-2: #e2dcd2;
+  --blue: #1c1c1e;
+  --blue-hover: #000000;
+  --blue-2: #f6d45a;
+  --blue-3: #e2bc2e;
   --on-blue: #ffffff;
-  --green: #1a7f37;
-  --green-bg: #e9f7ee;
-  --red: #d70015;
-  --red-bg: #ffedef;
-  --amber: #b34700;
-  --amber-bg: #fff3e6;
-  --demo: #8944ab;
-  --demo-bg: #f6eefb;
+  --green: #1d6a33;
+  --green-bg: #ddefe2;
+  --red: #b0101d;
+  --red-bg: #f8dedf;
+  --amber: #994700;
+  --amber-bg: #f8e6d2;
+  --demo: #783c9e;
+  --demo-bg: #ebddf3;
   --overlay: rgba(0, 0, 0, 0.32);
-  --toast-bg: #1d1d1f;
+  --toast-bg: #1c1c1e;
   --toast-ink: #ffffff;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.04);
-  --bar: rgba(249, 249, 251, 0.82);
-  --radius: 14px;
+  --shadow: 0 8px 32px rgba(60, 45, 20, 0.1);
+  --bar: rgba(255, 255, 255, 0.46);
+  --glass: rgba(255, 255, 255, 0.56);
+  --glass-2: rgba(255, 255, 255, 0.4);
+  --glass-line: rgba(255, 255, 255, 0.75);
+  --backdrop: radial-gradient(1100px 760px at 10% 6%, #F6E7CC 0%, transparent 62%), radial-gradient(900px 700px at 92% 14%, #D8C7AC 0%, transparent 58%), radial-gradient(1000px 900px at 72% 100%, #C7B497 0%, transparent 62%), radial-gradient(760px 620px at 18% 92%, #EDE1CC 0%, transparent 60%), #E8E3DA;
+  --radius: 24px;
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, 'Geist Mono', Menlo, Consolas, monospace;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #000000;
-    --surface: #1c1c1e;
-    --surface-2: #2c2c2e;
-    --ink: #f5f5f7;
-    --muted: #a1a1a6;
-    --subtle: #7c7c82;
-    --line: #3a3a3c;
-    --line-2: #242426;
-    --blue: #4da3ff;
-    --blue-hover: #73b6ff;
-    --blue-2: #0b2440;
-    --blue-3: #1f4e85;
-    --on-blue: #001933;
-    --green: #30d158;
-    --green-bg: #0d2e18;
-    --red: #ff6961;
-    --red-bg: #3b1517;
-    --amber: #ff9f0a;
-    --amber-bg: #3a2a0c;
-    --demo: #da8fff;
-    --demo-bg: #2f1b3d;
+    --bg: #15130f;
+    --surface: #25221d;
+    --surface-2: #2e2a24;
+    --ink: #f5f2ec;
+    --muted: #b3ada3;
+    --subtle: #857e73;
+    --line: #433d34;
+    --line-2: #2c2822;
+    --blue: #f5f2ec;
+    --blue-hover: #ffffff;
+    --blue-2: #4a3d0c;
+    --blue-3: #8a7220;
+    --on-blue: #15130f;
+    --green: #5bd68a;
+    --green-bg: #14301f;
+    --red: #ff7a7a;
+    --red-bg: #3d1a1a;
+    --amber: #ffa94d;
+    --amber-bg: #3a2710;
+    --demo: #d29bff;
+    --demo-bg: #33203f;
     --overlay: rgba(0, 0, 0, 0.6);
-    --toast-bg: #f5f5f7;
-    --toast-ink: #000000;
-    --shadow: 0 0 0 1px rgba(255, 255, 255, 0.04);
-  --bar: rgba(28, 28, 30, 0.78);
+    --toast-bg: #f5f2ec;
+    --toast-ink: #15130f;
+    --shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  --bar: rgba(30, 27, 22, 0.58);
+    --glass: rgba(48, 43, 36, 0.55);
+    --glass-2: rgba(255, 255, 255, 0.06);
+    --glass-line: rgba(255, 255, 255, 0.12);
+    --backdrop: radial-gradient(1100px 760px at 10% 6%, #3A2E1C 0%, transparent 62%), radial-gradient(900px 700px at 92% 14%, #2A2219 0%, transparent 58%), radial-gradient(1000px 900px at 72% 100%, #33281A 0%, transparent 62%), #15130F;
     color-scheme: dark;
   }
 }
 :root[data-theme='dark'] {
-  --bg: #000000;
-  --surface: #1c1c1e;
-  --surface-2: #2c2c2e;
-  --ink: #f5f5f7;
-  --muted: #a1a1a6;
-  --subtle: #7c7c82;
-  --line: #3a3a3c;
-  --line-2: #242426;
-  --blue: #4da3ff;
-  --blue-hover: #73b6ff;
-  --blue-2: #0b2440;
-  --blue-3: #1f4e85;
-  --on-blue: #001933;
-  --green: #30d158;
-  --green-bg: #0d2e18;
-  --red: #ff6961;
-  --red-bg: #3b1517;
-  --amber: #ff9f0a;
-  --amber-bg: #3a2a0c;
-  --demo: #da8fff;
-  --demo-bg: #2f1b3d;
+  --bg: #15130f;
+  --surface: #25221d;
+  --surface-2: #2e2a24;
+  --ink: #f5f2ec;
+  --muted: #b3ada3;
+  --subtle: #857e73;
+  --line: #433d34;
+  --line-2: #2c2822;
+  --blue: #f5f2ec;
+  --blue-hover: #ffffff;
+  --blue-2: #4a3d0c;
+  --blue-3: #8a7220;
+  --on-blue: #15130f;
+  --green: #5bd68a;
+  --green-bg: #14301f;
+  --red: #ff7a7a;
+  --red-bg: #3d1a1a;
+  --amber: #ffa94d;
+  --amber-bg: #3a2710;
+  --demo: #d29bff;
+  --demo-bg: #33203f;
   --overlay: rgba(0, 0, 0, 0.6);
-  --toast-bg: #f5f5f7;
-  --toast-ink: #000000;
-  --shadow: 0 0 0 1px rgba(255, 255, 255, 0.04);
-  --bar: rgba(28, 28, 30, 0.78);
+  --toast-bg: #f5f2ec;
+  --toast-ink: #15130f;
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  --bar: rgba(30, 27, 22, 0.58);
+  --glass: rgba(48, 43, 36, 0.55);
+  --glass-2: rgba(255, 255, 255, 0.06);
+  --glass-line: rgba(255, 255, 255, 0.12);
+  --backdrop: radial-gradient(1100px 760px at 10% 6%, #3A2E1C 0%, transparent 62%), radial-gradient(900px 700px at 92% 14%, #2A2219 0%, transparent 58%), radial-gradient(1000px 900px at 72% 100%, #33281A 0%, transparent 62%), #15130F;
   color-scheme: dark;
 }
 
@@ -147,7 +159,7 @@ a { color: var(--blue); }
   border-radius: 10px; padding: 10px 12px; font-size: 14px; min-height: 42px; transition: background 0.15s, color 0.15s;
 }
 .nav button:hover { background: var(--surface-2); color: var(--ink); }
-.nav button[aria-current='page'] { background: var(--blue-2); color: var(--blue); font-weight: 600; }
+.nav button[aria-current='page'] { background: var(--blue); color: var(--on-blue); font-weight: 600; }
 .nav svg, .ico { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 17px; }
 .nav-count { margin-left: auto; border-radius: 7px; padding: 2px 7px; background: var(--blue); color: var(--on-blue); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .side-foot { margin-top: auto; display: grid; gap: 10px; }
@@ -577,35 +589,50 @@ button.chip { cursor: pointer; }
 @media (max-width: 940px) { .ruler { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 14px; } }
 @media (max-width: 640px) { .ruler { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
-/* ---------- Visual Apple (ADR-048): vidro nas barras, título grande, selos em cápsula, abas segmentadas, folhas no celular ---------- */
-body { font-size: 14.5px; letter-spacing: -0.008em; }
+/* ---------- Visual de vidro (ADR-048, emenda de 27/10): fundo de luz quente, cartões translúcidos com desfoque, cápsulas pretas ---------- */
+html { background: var(--bg); }
+body { font-size: 14.5px; letter-spacing: -0.008em; background: var(--backdrop); background-attachment: fixed; }
 body::before { background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
-.sidebar, .topbar, .tabbar { background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
-.topbar { border-bottom-color: var(--line-2); }
+.sidebar, .topbar, .tabbar {
+  background: var(--bar); border-color: var(--glass-line);
+  -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px);
+}
+.panel, .metric, .dept, .phase, .mini-card, .flow-node, .modal, .sheet-card, .notice, .search, .icon-btn, .switch {
+  background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow);
+  -webkit-backdrop-filter: saturate(160%) blur(24px); backdrop-filter: saturate(160%) blur(24px);
+}
+.panel, .dept, .modal { border-radius: 24px; }
+.metric, .phase, .flow-node, .mini-card { border-radius: 20px; }
+.notice.warn, .notice.demo, .notice.danger { border-color: var(--glass-line); }
 .eyebrow { color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
-.page-head h2 { font-size: 34px; letter-spacing: -0.025em; line-height: 1.12; }
-.btn { border-radius: 10px; border-color: transparent; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-2); }
-.btn:hover { border-color: transparent; background: var(--line-2); }
-.btn-primary { box-shadow: none; }
-.btn-sm { border-radius: 8px; }
-.chip, .status { border-radius: 999px; padding: 4px 10px; }
-.metric, .panel, .dept { border-color: var(--line-2); }
-.tabs { display: inline-flex; gap: 2px; padding: 2px; border: 0; border-radius: 10px; background: var(--line-2); max-width: 100%; }
-.tab { border: 0; border-radius: 8px; padding: 6px 14px; min-height: 32px; margin: 0; color: var(--ink); font-weight: 500; }
-.tab[aria-selected='true'] { color: var(--ink); background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); font-weight: 600; }
+.page-head h2 { font-size: 34px; letter-spacing: -0.03em; line-height: 1.12; font-weight: 600; }
+.metric-value { font-weight: 600; letter-spacing: -0.03em; }
+.btn { border-radius: 999px; border: 1px solid var(--glass-line); background: var(--glass); box-shadow: none; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.btn:hover { background: var(--surface); border-color: var(--glass-line); }
+.btn-primary { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+.btn-primary:hover { background: var(--blue-hover); border-color: var(--blue-hover); }
+.btn-sm { border-radius: 999px; }
+.chip, .status, .counter, .nav-count { border-radius: 999px; }
+.chip, .status { padding: 4px 10px; }
+
+.tabs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--glass-line); border-radius: 999px; background: var(--glass); max-width: 100%; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.tab { border: 0; border-radius: 999px; padding: 6px 16px; min-height: 32px; margin: 0; color: var(--ink); font-weight: 500; }
+.tab[aria-selected='true'] { color: var(--on-blue); background: var(--blue); font-weight: 600; }
 .filter { border-radius: 999px; }
-.modal-backdrop { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.modal { border-radius: 14px; border-color: var(--line-2); }
+.filter[aria-pressed='true'] { background: var(--blue); color: var(--on-blue); }
+.progress, .phase-track { background: var(--glass-2); }
+.progress span { background: var(--ink); }
+.modal-backdrop { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 @media (max-width: 640px) {
   .page-head h2 { font-size: 30px; }
-  .tabbar { border-top-color: var(--line-2); }
-  .tabbar button[aria-current='page'] { background: transparent; }
+  .tabbar button[aria-current='page'] { background: var(--blue); color: var(--on-blue); border-radius: 999px; }
   .modal-backdrop { align-items: flex-end; padding: 0; }
-  .modal { width: 100%; max-height: 92vh; border-radius: 14px 14px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .modal { width: 100%; max-height: 92vh; border-radius: 24px 24px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
   .modal::before, .sheet-card::before { content: ''; display: block; width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 8px auto 0; flex: 0 0 auto; }
-  .sheet-card { border-radius: 14px 14px 0 0; }
+  .sheet-card { border-radius: 24px 24px 0 0; }
 }
 @media (prefers-reduced-motion: no-preference) and (max-width: 640px) {
   .modal-backdrop.open .modal, .sheet.open .sheet-card { animation: sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
   @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
 }
+.nav button[aria-current='page'] .nav-count { background: var(--blue-2); color: var(--ink); }

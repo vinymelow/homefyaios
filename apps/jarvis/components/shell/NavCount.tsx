@@ -16,7 +16,7 @@ export function NavCount({
       data-testid={testId}
       aria-hidden
       className={cn(
-        'num rounded-(--radius-chip) bg-accent px-1.5 py-0.5 text-[11.5px] leading-none font-bold text-on-accent',
+        'num rounded-(--radius-chip) bg-accent-bg px-1.5 py-0.5 text-[11.5px] leading-none font-bold text-text',
         className,
       )}
     >
