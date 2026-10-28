@@ -77,6 +77,21 @@ describe('abrir e fechar', () => {
     expect(await input()).toBeInTheDocument();
   });
 
+  it('com o `close` atrasado, a paleta reaberta também começa limpa (o texto do comando anterior não fica no campo)', async () => {
+    const { user } = await open();
+    await user.type(await input(), 'parar');
+
+    // O comando fecha a paleta; o dono reabre antes de o `close` do fechamento chegar (o e2e do M4 pegou "pararproduto …").
+    dialog().removeAttribute('open');
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    act(() => {
+      dialog().dispatchEvent(new Event('close'));
+    });
+
+    expect(dialog()).toHaveAttribute('open');
+    expect(await input()).toHaveValue('');
+  });
+
   it('o atalho só vale com Ctrl ou Cmd e SEM Alt nem Shift (uma letra solta não abre nada)', () => {
     mockApi({});
     renderWithQuery(<CommandPalette />);

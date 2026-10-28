@@ -43,6 +43,7 @@ import {
   mirrorCounts,
   outboxDiagnostics,
   ownerMessages,
+  pipelineDiagnostics,
   releaseDeferredCards,
   voiceCalls,
 } from '../stack/db';
@@ -173,6 +174,23 @@ async function openCards(): Promise<ApprovalCard[]> {
 
 /** Espera o cartão aberto de CADA produto do lote; uma execução bloqueada falha logo, dizendo por quê. */
 async function waitForBatchCards(): Promise<void> {
+  try {
+    await pollBatchCards();
+  } catch (error) {
+    // Quem não chegou ao cartão, em que passo parou, e as filas e o Ledger dele (o banco do teste some no fim da execução).
+    const missing = batch.filter((entry) => entry.card === null);
+    const runs = await Promise.all(
+      missing.map(async (e) => [e.productId, await latestRun(e.productId)]),
+    );
+    const first = missing[0]?.productId ?? null;
+    throw new Error(
+      `${(error as Error).message}\nsem cartão: ${JSON.stringify(runs)}\n${await pipelineDiagnostics(first)}`,
+      { cause: error },
+    );
+  }
+}
+
+async function pollBatchCards(): Promise<void> {
   await expect
     .poll(
       async () => {

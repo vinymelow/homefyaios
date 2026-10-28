@@ -15,8 +15,11 @@ export function CommandPalette() {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [open, setOpen] = useState(false);
+  // Cada abertura é uma paleta nova: o corpo remonta vazio mesmo quando o `close` da anterior ainda não chegou (abaixo).
+  const [opening, setOpening] = useState(0);
 
   const show = useCallback(() => {
+    setOpening((n) => n + 1);
     setOpen(true);
     if (!dialog.current?.hasAttribute('open')) dialog.current?.showModal();
   }, []);
@@ -63,7 +66,7 @@ export function CommandPalette() {
         </h2>
         {open ? (
           <Suspense fallback={<p className="p-4 text-sm text-dim">Carregando…</p>}>
-            <PaletteBody onClose={() => dialog.current?.close()} />
+            <PaletteBody key={opening} onClose={() => dialog.current?.close()} />
           </Suspense>
         ) : null}
       </dialog>
