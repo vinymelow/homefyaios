@@ -19,6 +19,9 @@ impressions per type.
 | old way vs new way | kitchen | n/a | | | | | |
 | gift frame | seasonal | n/a | | | | | |
 | offer lead | any (warm) | n/a | | | | | |
+| misdirection | beauty-personal-care | n/a | | | | | |
+| sound first (ASMR) | any demonstrable | n/a | | | | | |
+| pattern interrupt | any | n/a | | | | | |
 
 ## Original Homefy examples (starting points)
 - Persona call-out: "If your fridge looks like a game of Tetris..."
@@ -30,6 +33,10 @@ impressions per type.
 - Old way vs new way: "Stop stacking. Slide."
 - Gift frame: "For the friend whose fridge is always chaos."
 - Offer lead (only with an active offer): "{offer} — ends {date}."
+- Misdirection (only when the resemblance is visible and true): presenter pulls a pink
+  pen from a makeup bag like a lipstick. "This isn't a lipstick."
+- Sound first: close mic on the product's real sound before any word. "Wait for the sound."
+- Pattern interrupt: unexpected motion in frame 1 (product sliding into frame in slow motion).
 
 ## Retired hooks
 TODO(A8): hooks that fatigued, with date and the metric that dropped.
