@@ -164,6 +164,7 @@ const AGENT_NAMES: Record<(typeof AGENT_IDS)[number], string> = {
   A7: 'Estrategista de Anúncios',
   A8: 'Analista de Insights',
   A9: 'Redator de Retenção',
+  A10: 'Instrutor',
 };
 
 const DEFAULT_PROPOSAL_TTL_SECONDS = 86_400;

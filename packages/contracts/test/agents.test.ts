@@ -460,6 +460,7 @@ describe('JSON Schema para o modelo', () => {
       A7: 'ad_plan',
       A8: null,
       A9: null,
+      A10: null,
     });
   });
 });

@@ -16,6 +16,7 @@ export const OUTPUT_AGENT_IDS: readonly OutputAgentId[] = [
   'A7',
   'A8',
   'A9',
+  'A10',
 ];
 /** Os agentes do lançamento de uma página (PLB-SALES-001): a soma dos tetos deles é o pior caso comparado ao teto do playbook. */
 export const SALES_AGENT_IDS: readonly OutputAgentId[] = ['A1', 'A2', 'A3', 'A4', 'A5'];
@@ -94,6 +95,14 @@ export const DEFAULT_AGENT_SETTINGS: Readonly<Record<OutputAgentId, AgentSetting
     maxTurns: 12,
     maxBudgetMicros: 500_000,
     timeoutMs: 300_000,
+    maxFetches: 0,
+  },
+  // O Instrutor (M11; ficha: sonnet, até 12 turnos): lê a queixa, as duas versões e os arquivos do agente e propõe UMA revisão de texto. Não lê a web.
+  A10: {
+    model: 'sonnet',
+    maxTurns: 12,
+    maxBudgetMicros: 400_000,
+    timeoutMs: 240_000,
     maxFetches: 0,
   },
 };

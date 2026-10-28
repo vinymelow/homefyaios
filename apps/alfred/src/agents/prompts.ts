@@ -127,7 +127,7 @@ const LockEntry = z.strictObject({
 });
 export const PromptsLock = z.strictObject({
   version: z.literal(1),
-  agents: z.record(z.string().regex(/^A[0-9]$/), LockEntry),
+  agents: z.record(z.string().regex(/^A(10|[0-9])$/), LockEntry),
 });
 export type PromptsLock = z.infer<typeof PromptsLock>;
 

@@ -1,4 +1,5 @@
 import type { InsightRound } from '../../insights/round';
+import type { LearningCase } from '../../learning/case';
 import type { RetentionRound } from '../../retention/round';
 import type { AdPlanRound, ArtifactRef, Intake } from '@homefy/contracts/agents';
 import type { Queryable } from '@homefy/db';
@@ -47,6 +48,8 @@ export interface ToolContext {
   insight?: InsightRound | null;
   /** O fluxo de e-mail que o A9 escreve (só a tarefa de retenção); `get_flow_spec` só devolve o que está aqui. */
   retention?: RetentionRound | null;
+  /** O caso do Instrutor (só o A10, M11): `get_learning_case` e `get_agent_files` só devolvem o que está aqui. */
+  learning?: LearningToolContext | null;
   fetcher: PageFetcher;
   apify: ApifyRunner | null;
   /** O WinningHunter, só de leitura (`search`/`check_credits`, D-05). `null`/ausente = conta não conectada (P-05). */
@@ -67,4 +70,19 @@ export interface ToolContext {
    * a ferramenta que lê um deles do disco usa este texto. Ausente = nenhum arquivo revisado fora do prompt.
    */
   overlayFiles?: ReadonlyMap<string, string>;
+}
+
+/** Um arquivo que o agente-alvo carrega, com o texto de HOJE (a base com a camada já aplicada): o `before` de uma revisão sai daqui. */
+export interface AgentFileText {
+  path: string;
+  kind: 'agent' | 'skill' | 'knowledge';
+  text: string;
+}
+
+/** O que o runtime prepara para as ferramentas do Instrutor: o caso lido do banco e os arquivos do agente-alvo. */
+export interface LearningToolContext {
+  case: LearningCase;
+  /** A categoria do produto resolvida para o arquivo de `knowledge/categories/` (o escopo `category` usa este nome). */
+  category: string | null;
+  files: readonly AgentFileText[];
 }

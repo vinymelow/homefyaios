@@ -11,6 +11,11 @@
       "evaluatedAt": null,
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
+    "A10": {
+      "hash": "645b1ff7e623272072fbf5b9993ff877874ae8bee9653a41e9ce7768c8a0d3f8",
+      "evaluatedAt": null,
+      "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
+    },
     "A2": {
       "hash": "b63d156f56206129baf141db65d93c8673a1c97b227bd2897140719a18443d25",
       "evaluatedAt": null,

@@ -62,9 +62,9 @@ export function knowledgeOf(body: string): string[] {
 }
 
 export function loadAgentFile(file: string): AgentDefinition {
-  const id = /^a([0-9])-/.exec(file)?.[1];
-  if (id === undefined)
-    throw new AgentDefinitionError(file, 'o nome do arquivo precisa começar por aN-');
+  const id = /^a(10|[0-9])-/.exec(file)?.[1];
+  if (id === undefined || !(AGENT_IDS as readonly string[]).includes(`A${id}`))
+    throw new AgentDefinitionError(file, 'o nome do arquivo precisa começar por aN- (A0 a A10)');
   const text = readFileSync(claudePath('agents', file), 'utf8');
   const parts = split(text);
   if (!parts) throw new AgentDefinitionError(file, 'sem frontmatter');
@@ -87,7 +87,7 @@ export function loadAgentFile(file: string): AgentDefinition {
   };
 }
 
-/** Todos os agentes do pacote, por id (A0 a A9). */
+/** Todos os agentes do pacote, por id (A0 a A10). */
 export function loadAgentDefinitions(): ReadonlyMap<AgentId, AgentDefinition> {
   const files = readdirSync(claudePath('agents'))
     .filter((f) => f.endsWith('.md'))

@@ -19,11 +19,13 @@ const strict = z.strictObject;
 
 /**
  * Agente criado pela tela (T-1109): `U01` a `U99` ("U" de usuário; o código escolhe o número ao gravar a proposta). Os agentes do pacote são
- * `A0` a `A9`. O Instrutor (`A10`) não é alvo de revisão (ADR-049 §8).
+ * `A0` a `A9`. O Instrutor (`A10`) está em `AGENT_IDS` desde o T-1104, mas não é alvo de revisão (ADR-049 §8).
  */
 export const CUSTOM_AGENT_ID = /^U(0[1-9]|[1-9][0-9])$/;
 export const CustomAgentId = z.string().regex(CUSTOM_AGENT_ID, 'agente criado: U01 a U99');
-export const RevisableAgentId = z.union([z.enum(AGENT_IDS), CustomAgentId]);
+/** Os agentes do pacote que a camada pode mudar: todos menos o Instrutor (`A10`, ADR-049 §8). */
+export const PackageRevisableAgentId = z.enum(AGENT_IDS).exclude(['A10']);
+export const RevisableAgentId = z.union([PackageRevisableAgentId, CustomAgentId]);
 export type RevisableAgentId = z.infer<typeof RevisableAgentId>;
 
 export const AGENT_REVISION_KINDS = ['lesson', 'edit', 'create', 'disable'] as const;

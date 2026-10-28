@@ -1,6 +1,6 @@
 /**
- * Ponto de entrada do processo `alfred-agents` (IMPLEMENTATION.md §4.1, §8; ADR-034). Roda os agentes com LLM (A1 a A6 neste
- * marco) e mais nada:
+ * Ponto de entrada do processo `alfred-agents` (IMPLEMENTATION.md §4.1, §8; ADR-034). Roda os agentes com LLM (A1 a A10) e mais
+ * nada:
  *  - conecta como `agents_rw`: lê o catálogo e insere o que os agentes produzem (artefatos, fatos, evidências, custos, eventos).
  *    Não toca política, aprovação, limite, execução nem kill switch (só lê o nível);
  *  - não recebe NENHUMA credencial de escrita (INV-001): o boot recusa uma variável terminada em `_WRITE`;
@@ -26,6 +26,8 @@ import { DISCOVERY_QUEUES } from './discovery/queues';
 import { INSIGHT_QUEUES } from './insights/queues';
 import { registerInsightRetroWorker } from './insights/workers';
 import { registerRetentionDraftWorker } from './retention/worker';
+import { registerInstructorWorker } from './learning/worker';
+import { LEARNING_QUEUES } from './learning/queues';
 import { registerDiscoveryWorker } from './discovery/worker';
 import { CREATIVE_QUEUES } from './creatives/queues';
 import { loadVideoProviders } from './creatives/video-providers';
@@ -114,6 +116,7 @@ async function main(): Promise<void> {
     CREATIVE_QUEUES.audit,
     DISCOVERY_QUEUES.batch,
     INSIGHT_QUEUES.retro,
+    LEARNING_QUEUES.instruct,
   ]);
 
   let runner: AgentRunner;
@@ -166,6 +169,9 @@ async function main(): Promise<void> {
 
   // M7 (G-179): o A9 escreve UM fluxo de e-mail por pedido do dono. Só rascunho: o dono cola no Klaviyo (nenhuma credencial do Klaviyo existe aqui, INV-001).
   await registerRetentionDraftWorker({ jobs: queue, db: pool, runtime, logger });
+
+  // M11 (ADR-049; T-1104): o Instrutor transforma a queixa aprovada numa lição (ou num pedido de construção). Só propõe: aplicar é do dono, pela API.
+  await registerInstructorWorker({ jobs: queue, db: pool, runtime, logger });
 
   logger.info(
     {

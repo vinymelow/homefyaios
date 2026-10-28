@@ -1,0 +1,80 @@
+/**
+ * O Instrutor (A10; M11; ADR-049 §2, §6 e §8; IMPLEMENTATION.md §8.8; ROADMAP T-1104): a entrada da tarefa dele (`InstructorJob`, a fila
+ * `learning.instruct`) e a saída (`InstructorOutput`).
+ *
+ * O Instrutor nunca aplica nada (INV-001): devolve UMA revisão de texto (`AgentRevision`, que o dono aprova no cartão "Aprender isto?") ou UM
+ * pedido de construção (`BuildRequest`, para o agente de código) quando o pedido toca o que não é texto de agente (política, teto, invariante,
+ * ferramenta, modelo, credencial). A saída é JSON validado pelo contrato (INV-005); o runtime ainda confere as regras de domínio.
+ */
+import { z } from 'zod';
+import { FeedbackTargetKind } from '../learning';
+import { Channel, Uuid } from '../primitives';
+import { AgentRevision, BuildRequest, RevisableAgentId } from './agent-revision';
+
+const strict = z.strictObject;
+
+/** O que o Instrutor fez: uma revisão para o dono aprovar, ou um pedido de construção (a tela não faz). */
+export const INSTRUCTOR_OUTCOMES = ['revision', 'build_request'] as const;
+
+/**
+ * Um objeto só na raiz (o SDK recebe o JSON Schema como `outputFormat`, que pede um objeto): `outcome` diz qual dos dois campos vem, e o outro
+ * é `null`. O tipo do TypeScript é a união, para quem lê não esquecer o `null`.
+ */
+export const InstructorOutput = strict({
+  outcome: z.enum(INSTRUCTOR_OUTCOMES),
+  revision: AgentRevision.nullable(),
+  build_request: BuildRequest.nullable(),
+}).superRefine((out, ctx) => {
+  if (out.outcome === 'revision' && (out.revision === null || out.build_request !== null)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['revision'],
+      message: 'outcome "revision": traga a revisão e build_request null',
+    });
+  }
+  if (out.outcome === 'build_request' && (out.build_request === null || out.revision !== null)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['build_request'],
+      message: 'outcome "build_request": traga o pedido e revision null',
+    });
+  }
+}) as unknown as z.ZodType<InstructorOutput>;
+export type InstructorOutput =
+  | { outcome: 'revision'; revision: AgentRevision; build_request: null }
+  | { outcome: 'build_request'; revision: null; build_request: BuildRequest };
+
+/** "3 Ajustar" no cartão da lição: a revisão que o dono não quis como estava e o que ele pediu para mudar (instrução do dono). */
+export const InstructorAdjust = strict({
+  revisionId: Uuid,
+  text: z.string().trim().min(3).max(2_000),
+});
+export type InstructorAdjust = z.infer<typeof InstructorAdjust>;
+
+/**
+ * O pedido ao Instrutor. Só ids e o texto do dono: o runtime lê o resto do banco (a queixa, a versão reprovada, a aprovada, os arquivos do
+ * agente). Quem enfileira: o agendador (`lesson`, quando uma versão posterior da entrega foi aprovada) e a API (`change_request`, e o "Ajustar").
+ */
+export const InstructorJob = z.discriminatedUnion('kind', [
+  strict({
+    kind: z.literal('lesson'),
+    /** A queixa (`owner_feedback.id`). */
+    feedbackId: Uuid,
+    /** A versão da mesma entrega que o dono aprovou depois da queixa. */
+    approved: strict({ kind: FeedbackTargetKind, id: Uuid }),
+    /** O "Ajustar" do cartão: a revisão anterior e o que mudar; `null` na primeira proposta. */
+    adjust: InstructorAdjust.nullable(),
+    correlationId: Uuid,
+  }),
+  strict({
+    kind: z.literal('change_request'),
+    /** Identifica o pedido: o mesmo pedido não roda duas vezes. */
+    requestId: Uuid,
+    agent: RevisableAgentId,
+    /** O pedido do dono (texto ou transcrição de voz): instrução do dono; o que ele citar de fora continua dado (INV-004). */
+    text: z.string().trim().min(3).max(2_000),
+    channel: Channel,
+    correlationId: Uuid,
+  }),
+]);
+export type InstructorJob = z.infer<typeof InstructorJob>;

@@ -144,14 +144,16 @@ describe('INV-001 · o código dos agentes', () => {
     expect(writes).toEqual(['agents/tools/page.ts: INSERT INTO evidence']);
   });
 
-  it('o runtime escreve só o que o papel agents_rw pode: tarefas, artefatos, fatos, frases, evidências, custo, relatórios de insight, rascunhos de e-mail e eventos', () => {
+  it('o runtime escreve só o que o papel agents_rw pode: tarefas, artefatos, fatos, frases, evidências, custo, relatórios de insight, rascunhos de e-mail, revisões e pedidos de construção propostos e eventos', () => {
     const text = readFileSync(join(AGENTS, 'runtime.ts'), 'utf8');
     const tables = new Set(
       [...text.matchAll(/\b(?:INSERT\s+INTO|UPDATE)\s+([a-z_]+)/g)].map((m) => m[1] as string),
     );
     expect([...tables].sort()).toEqual([
+      'agent_revisions',
       'agent_tasks',
       'artifacts',
+      'build_requests',
       'copy_claims',
       'cost_ledger',
       'insight_reports',
@@ -195,6 +197,13 @@ describe('INV-001 · o banco nega ao papel agents_rw o que decide, aprova, limit
     ['SELECT em passkeys', `SELECT * FROM passkeys`],
     ['SELECT em sessions', `SELECT * FROM sessions`],
     ['UPDATE em proposals', `UPDATE proposals SET status = 'allowed'`],
+    // M11 (ADR-049 §3): o Instrutor propõe; aplicar uma revisão e gravar o caso de regressão são atos do dono, pela API.
+    [
+      'INSERT em agent_revision_decisions (aplicar uma lição)',
+      `INSERT INTO agent_revision_decisions (id) VALUES (gen_random_uuid())`,
+    ],
+    ['INSERT em agent_eval_cases', `INSERT INTO agent_eval_cases (id) VALUES (gen_random_uuid())`],
+    ['INSERT em owner_feedback', `INSERT INTO owner_feedback (id) VALUES (gen_random_uuid())`],
   ] as const;
 
   it.each(DENIED)('%s é negado', async (_what, sql) => {

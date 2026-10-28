@@ -10,6 +10,7 @@
 import { z } from 'zod';
 import { AdLevel, E1Rule, E1State, ShadowAction, ShadowAnswer } from '../ads';
 import {
+  AGENT_IDS,
   AgentId,
   Cents,
   Channel,
@@ -85,9 +86,7 @@ const strict = <T extends z.ZodRawShape>(shape: T) => z.strictObject(shape);
 
 const Executor = z.enum(['X1', 'X2', 'X3', 'X4', 'X5']);
 /** Todo agente pode assinar os eventos do runtime (`agent.task.*`, `artifact.created`); o banco confere o papel que emite. */
-const AGENT_ACTORS = ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9'].map(
-  (id) => `agent:${id}`,
-);
+const AGENT_ACTORS = AGENT_IDS.map((id) => `agent:${id}`);
 /**
  * Um agente nos eventos do aprendizado (M11): os do pacote (`A0` a `A9`), o Instrutor (`A10`) e os criados pela tela (`U01` a `U99`). Mesma
  * forma de `RevisableAgentId` (`agents/agent-revision.ts`), repetida aqui para o índice principal não carregar os contratos de agente (INV-023).

@@ -18,6 +18,7 @@ import { makeToolbox } from './base';
 import type { Toolbox } from '../runner';
 import { adsTools } from './ads';
 import { insightTools } from './insights';
+import { learningTools } from './learning';
 import { artifactTools } from './artifacts';
 import { auditTools } from './audit';
 import type { ToolContext } from './context';
@@ -108,6 +109,8 @@ export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
   A8: ['query_metrics'],
   // O Redator de Retenção (M7; G-179): lê a forma do fluxo pedido, as ofertas ativas, o calendário e a devolução. Só e-mail; sem produto, sem web, sem escrita (INV-001).
   A9: ['get_flow_spec', 'get_active_offers', 'get_calendar', 'get_returns_policy'],
+  // O Instrutor (M11; ADR-049): só o caso preparado pelo runtime e o texto de hoje do agente-alvo. Sem produto, sem web, sem escrita (INV-001).
+  A10: ['get_learning_case', 'get_agent_files'],
 };
 
 /** Ferramentas NATIVAS do SDK liberadas (`[]` para quase todos: nada de arquivo, terminal ou internet aberta). */
@@ -121,6 +124,7 @@ export const AGENT_BUILTIN_TOOLS: Readonly<Record<OutputAgentId, readonly string
   A7: [],
   A8: [],
   A9: [],
+  A10: [],
 };
 
 export function buildToolbox(agent: OutputAgentId, ctx: ToolContext): Toolbox {
@@ -135,6 +139,7 @@ export function buildToolbox(agent: OutputAgentId, ctx: ToolContext): Toolbox {
     ...adsTools(ctx),
     ...insightTools(ctx),
     ...retentionTools(ctx),
+    ...learningTools(ctx),
   ];
   const byName = new Map(all.map((t) => [t.name, t]));
   const tools = AGENT_TOOLS[agent].map((name) => {
@@ -158,4 +163,5 @@ export const ALL_TOOL_NAMES = (ctx: ToolContext): string[] =>
     ...adsTools(ctx),
     ...insightTools(ctx),
     ...retentionTools(ctx),
+    ...learningTools(ctx),
   ].map((t) => t.name);

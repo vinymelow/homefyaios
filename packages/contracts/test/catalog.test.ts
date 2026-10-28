@@ -136,7 +136,7 @@ describe('INV-005 — o catálogo de eventos é o contrato do Ledger', () => {
     expect(
       EVENTS['agent.task.finished'].payload.safeParse({
         ...EVENTS['agent.task.finished'].example,
-        agent: 'A10',
+        agent: 'A11',
       }).success,
     ).toBe(false);
   });

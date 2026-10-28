@@ -10,9 +10,12 @@ import { z } from 'zod';
 import {
   AgentNote,
   AgentProposal,
+  AGENT_OUTPUTS,
   AgentRevision,
   BuildRequest,
   FORBIDDEN_REVISION_PREFIXES,
+  InstructorJob,
+  InstructorOutput,
   revisionPathProblem,
   revisionTextProblem,
 } from '../src/agents';
@@ -399,5 +402,82 @@ describe('Contratos genéricos de um agente criado pela tela (ADR-049 §7)', () 
       AgentProposal.safeParse({ ...proposal, action_type: 'shopify.publish_page' }).success,
     ).toBe(false);
     expect(AgentProposal.safeParse({ ...proposal, payload: {} }).success).toBe(false);
+  });
+});
+
+describe('O Instrutor (A10; T-1104): saída e pedido', () => {
+  const request = {
+    agent: 'A3',
+    origin: 'feedback',
+    title: 'Teto de gasto do A3',
+    missing: [{ kind: 'limit', description: 'O dono quer outro teto.' }],
+    owner_request: 'Suba o teto.',
+    feedback_id: PRODUCT,
+    owner_summary: 'Teto é configuração: pedi ao agente de código.',
+  };
+
+  it('devolve uma revisão OU um pedido de construção, nunca os dois', () => {
+    expect(
+      InstructorOutput.safeParse({ outcome: 'revision', revision: lesson, build_request: null })
+        .success,
+    ).toBe(true);
+    expect(
+      InstructorOutput.safeParse({
+        outcome: 'build_request',
+        revision: null,
+        build_request: request,
+      }).success,
+    ).toBe(true);
+    expect(
+      InstructorOutput.safeParse({ outcome: 'revision', revision: lesson, build_request: request })
+        .success,
+    ).toBe(false);
+    expect(
+      InstructorOutput.safeParse({ outcome: 'revision', revision: null, build_request: null })
+        .success,
+    ).toBe(false);
+  });
+
+  it('a revisão dentro da saída passa pelas mesmas recusas (caminho de política, frontmatter)', () => {
+    const touching = {
+      ...lesson,
+      changes: [{ path: 'knowledge/policies/POL-PAGE-001.yaml', before: '', after: 'x' }],
+    };
+    expect(
+      InstructorOutput.safeParse({ outcome: 'revision', revision: touching, build_request: null })
+        .success,
+    ).toBe(false);
+  });
+
+  it('está em AGENT_OUTPUTS e gera JSON Schema para o SDK', () => {
+    expect(AGENT_OUTPUTS.A10.schema).toBe(InstructorOutput);
+    expect(AGENT_OUTPUTS.A10.artifact).toBeNull();
+    expect(() => z.toJSONSchema(InstructorOutput)).not.toThrow();
+  });
+
+  it('o pedido: lição (queixa + versão aprovada, com ajuste opcional) ou pedido de mudança; nunca sobre o próprio A10', () => {
+    const lessonJob = {
+      kind: 'lesson',
+      feedbackId: PRODUCT,
+      approved: { kind: 'retention_draft', id: PRODUCT },
+      adjust: null,
+      correlationId: PRODUCT,
+    };
+    expect(InstructorJob.safeParse(lessonJob).success).toBe(true);
+    expect(
+      InstructorJob.safeParse({ ...lessonJob, adjust: { revisionId: PRODUCT, text: 'mais curto' } })
+        .success,
+    ).toBe(true);
+    const change = {
+      kind: 'change_request',
+      requestId: PRODUCT,
+      agent: 'A6',
+      text: 'Faça ganchos mais curtos.',
+      channel: 'voice',
+      correlationId: PRODUCT,
+    };
+    expect(InstructorJob.safeParse(change).success).toBe(true);
+    expect(InstructorJob.safeParse({ ...change, agent: 'A10' }).success).toBe(false);
+    expect(InstructorJob.safeParse({ ...change, agent: 'U07' }).success).toBe(true);
   });
 });

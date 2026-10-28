@@ -16,6 +16,7 @@ export const AGENT_LABEL: Record<AgentId, string> = {
   A7: 'Estrategista de Anúncios',
   A8: 'Analista de Insights',
   A9: 'Redator de Retenção',
+  A10: 'Instrutor',
 };
 
 export const RUN_STATE_LABEL = {

@@ -21,6 +21,8 @@ import {
   pageClaims,
   type AdTestPlan,
   type InsightReport,
+  type InstructorJob,
+  type InstructorOutput,
   type RetentionDraft,
   type AgentJob,
   type ArtifactKind,
@@ -48,7 +50,11 @@ import { emit } from '../ledger/emit';
 import { contentHashOf } from '../lib/canonical';
 import { noopLogger, type Logger } from '../lib/logger';
 import type { AssembledPrompt } from './prompts';
-import { baseOnly, type PromptOverlay } from './overlay';
+import { baseOnly, resolveCategory, type PromptOverlay } from './overlay';
+import { knowledgeText } from './prompts';
+import { loadLearningCase } from '../learning/case';
+import { judgeInstructorOutput } from '../learning/instructor-check';
+import { splitOwnerText } from '../learning/owner-text';
 import { mergeVerdicts } from '../audit/merge';
 import { readOwnConcepts } from './creative-history';
 import { planFacts, type EvidenceRef, type LiveFact } from './facts-plan';
@@ -65,6 +71,7 @@ import {
   buildCreativeAuditTaskInput,
   buildDiscoveryTaskInput,
   buildInsightTaskInput,
+  buildInstructorTaskInput,
   buildRetentionTaskInput,
   buildTaskInput,
   taskPrompt,
@@ -81,12 +88,13 @@ import type { RetentionDraftJob } from '../retention/queues';
 import { readPolicyFacts } from '../audit/knowledge-facts';
 import { buildBrandIndex } from '../audit/lexicon';
 import { resourceRoot } from '../lib/resources';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { UnknownToolError } from './tools/base';
 import { readArtifact, readFacts } from './tools/artifacts';
 import { readPlanCreatives } from './tools/ads';
 import { runDeterministicAudit } from './tools/audit';
-import type { ApifyRunner, ToolContext } from './tools/context';
+import type { AgentFileText, ApifyRunner, LearningToolContext, ToolContext } from './tools/context';
+import { untrusted } from './tools/base';
 import { AGENT_BUILTIN_TOOLS, buildToolbox } from './tools/registry';
 import type { CandidateAnalysis, CandidateInput } from '../discovery/analyzer';
 import type { WinningHunterReader } from '../connectors/winninghunter';
@@ -208,6 +216,8 @@ interface TaskPlan {
   insight?: InsightRound;
   /** O fluxo de e-mail do A9: da loja, sem produto, sem passo de playbook e sem artefato; a saída vai para `retention_drafts` (G-179). */
   retention?: RetentionRound;
+  /** O caso do Instrutor (A10; M11): sem produto, sem passo e sem artefato; a saída vai para `agent_revisions` ou `build_requests`. */
+  instructor?: { job: InstructorJob; learning: LearningToolContext };
 }
 
 interface Judged {
@@ -472,11 +482,112 @@ export class AgentRuntime {
     });
   }
 
+  /**
+   * O Instrutor (A10; M11; ADR-049 §2; T-1104): transforma a queixa do dono (com a versão reprovada e a aprovada) numa lição, ou o pedido de
+   * mudança numa edição, ou qualquer dos dois num pedido de construção. Da loja, sem produto nas ferramentas, sem passo e sem artefato. Um pedido
+   * roda uma vez: a chave (`lesson:<queixa>:<ajuste>` ou `change:<pedido>`) não repete a tarefa que já terminou. Falha do trabalho fica na tarefa e
+   * NÃO se repete sozinha (a fila não tenta de novo, INV-011).
+   */
+  async runInstructor(job: InstructorJob): Promise<RunResult> {
+    const agent = 'A10' as const;
+    const prompt = this.#prompts.get(agent);
+    if (!prompt) throw new Error(`o agente ${agent} não tem prompt montado`);
+    const settings = this.#settings[agent];
+    const key = instructorKey(job);
+
+    const existing = await this.#keyedTaskState(agent, key, settings);
+    if (existing) return { kind: 'skipped', reason: existing };
+
+    const learningCase = await loadLearningCase(this.#pool, job);
+    const target = this.#prompts.get(learningCase.agent);
+    if (!target) {
+      throw new Error(
+        `o agente ${learningCase.agent} não tem prompt montado (agente criado pela tela chega no T-1109)`,
+      );
+    }
+    const root = this.#root ?? resourceRoot();
+    const composed = this.#overlay
+      ? await this.#overlay.compose(this.#pool, target, { productId: learningCase.productId })
+      : baseOnly(target);
+    const category = learningCase.productId
+      ? await resolveCategory(this.#pool, learningCase.productId, root)
+      : null;
+    const files: AgentFileText[] = [
+      ...composed.sources.map((s) => ({ path: s.path, kind: s.kind, text: s.text })),
+      ...[...composed.files].map(([path, text]) => ({ path, kind: 'knowledge' as const, text })),
+    ];
+    const categoryFile = category ? `knowledge/categories/${category}.md` : null;
+    if (categoryFile && !files.some((f) => f.path === categoryFile)) {
+      const full = `${root}/${categoryFile}`;
+      if (existsSync(full)) {
+        files.push({
+          path: categoryFile,
+          kind: 'knowledge',
+          text: knowledgeText(readFileSync(full, 'utf8')),
+        });
+      }
+    }
+
+    const said = splitOwnerText(learningCase.feedback?.text ?? learningCase.request?.text ?? '');
+    const adjust = job.kind === 'lesson' && job.adjust ? splitOwnerText(job.adjust.text) : null;
+    const productId = uuidv7(); // sem linha no catálogo: só identifica a tarefa para as ferramentas
+    const input = buildInstructorTaskInput(productId, {
+      mode: learningCase.mode,
+      agent: learningCase.agent,
+      feedbackId: learningCase.feedback?.id ?? null,
+      requestId: learningCase.request?.id ?? null,
+      ownerInstruction: said.instruction,
+      adjust:
+        job.kind === 'lesson' && job.adjust && adjust
+          ? { revisionId: job.adjust.revisionId, ownerInstruction: adjust.instruction }
+          : null,
+      quotes: untrusted('owner_quotes', { quotes: [...said.quotes, ...(adjust?.quotes ?? [])] }),
+    });
+    return this.#execute({
+      agent,
+      prompt,
+      settings,
+      productId,
+      correlationId: job.correlationId,
+      stepId: null,
+      intake: STORE_INTAKE,
+      inputs: [],
+      creativeId: null,
+      input,
+      record: { ...job, key },
+      instructor: { job, learning: { case: learningCase, category, files } },
+    });
+  }
+
+  /** Uma tarefa sem passo identificada por chave (`agent_tasks.input.job.key`): já terminou, está viva, ou pode rodar. */
+  async #keyedTaskState(
+    agent: string,
+    key: string,
+    settings: AgentSettings,
+  ): Promise<'already_finished' | 'busy' | null> {
+    const { rows } = await this.#pool.query<{ id: string; status: string; age_ms: number }>(
+      `SELECT id, status, (extract(epoch FROM (now() - created_at)) * 1000)::bigint AS age_ms
+         FROM agent_tasks WHERE agent = $1 AND step_id IS NULL AND input #>> '{job,key}' = $2
+        ORDER BY created_at DESC, id DESC LIMIT 1`,
+      [agent, key],
+    );
+    const last = rows[0];
+    if (!last) return null;
+    if (last.status === 'succeeded') return 'already_finished';
+    if (last.status !== 'running') return null; // a anterior falhou: um pedido novo pode tentar de novo
+    if (last.age_ms < settings.timeoutMs + this.#staleGraceMs) return 'busy';
+    await this.#pool.query(
+      `UPDATE agent_tasks SET status = 'error', error = $2, finished_at = now() WHERE id = $1 AND status = 'running'`,
+      [last.id, 'a tarefa foi interrompida (o processo parou antes de terminar)'],
+    );
+    return null;
+  }
+
   async #execute(plan: TaskPlan): Promise<RunResult> {
     const { agent, settings, input } = plan;
     const taskId = uuidv7();
     const actor = `agent:${agent}`;
-    const storeTask = Boolean(plan.discovery || plan.insight || plan.retention);
+    const storeTask = Boolean(plan.discovery || plan.insight || plan.retention || plan.instructor);
     // A camada (M11): só texto. Tarefa da loja não tem produto, então só valem as revisões de escopo `agent` e `all`.
     const prompt = this.#overlay
       ? await this.#overlay.compose(this.#pool, plan.prompt, {
@@ -528,7 +639,8 @@ export class AgentRuntime {
       adPlan: plan.input.adPlan,
       insight: plan.input.insight,
       retention: plan.input.retention,
-      ...(plan.discovery || plan.insight || plan.retention ? { ephemeral: true } : {}),
+      learning: plan.instructor?.learning ?? null,
+      ...(storeTask ? { ephemeral: true } : {}),
       fetcher: this.#fetcher,
       apify: this.#apify,
       winningHunter: this.#winningHunter,
@@ -724,6 +836,9 @@ export class AgentRuntime {
       );
     }
 
+    // O Instrutor: o que o contrato recusa por tocar política, teto, invariante, ferramenta, modelo ou credencial vira pedido de construção.
+    if (agent === 'A10') return this.#judgeInstructor(outcome.output, ctx);
+
     const schema = AGENT_OUTPUTS[agent].schema;
     const parsed = schema.safeParse(outcome.output);
     if (!parsed.success) return fail('invalid_output', describeZod(parsed.error));
@@ -907,6 +1022,44 @@ export class AgentRuntime {
     }
   }
 
+  /** A saída do Instrutor no contexto da tarefa (`learning/instructor-check.ts`): válida, convertida em pedido de construção, ou inválida. */
+  #judgeInstructor(raw: unknown, ctx: ToolContext): Judged {
+    const learning = ctx.learning;
+    if (!learning) {
+      return {
+        status: 'error',
+        message: 'a tarefa do A10 chegou sem o caso',
+        output: null,
+        extras: {},
+      };
+    }
+    const c = learning.case;
+    const verdict = judgeInstructorOutput(raw, {
+      mode: c.mode,
+      agent: c.agent,
+      feedbackId: c.feedback?.id ?? null,
+      productId: c.productId,
+      category: learning.category,
+      files: new Map(learning.files.map((f) => [f.path, f.text])),
+      ownerText: c.ownerText,
+    });
+    if (verdict.kind === 'invalid') {
+      return {
+        status: 'invalid_output',
+        message: joinProblems(verdict.problems),
+        output: null,
+        extras: {},
+      };
+    }
+    if (verdict.kind === 'converted') {
+      this.#log.info(
+        { agent: c.agent, needs: verdict.needs.map((n) => n.kind) },
+        'a revisão do Instrutor tocava o que não é texto de agente: virou pedido de construção',
+      );
+    }
+    return { status: 'succeeded', message: null, output: verdict.output, extras: {} };
+  }
+
   async #evidenceOf(productId: string): Promise<EvidenceRef[]> {
     const { rows } = await this.#pool.query<EvidenceRef>(
       `SELECT id, kind, url FROM evidence WHERE product_id = $1 ORDER BY fetched_at DESC, id DESC`,
@@ -962,7 +1115,9 @@ export class AgentRuntime {
           uuidv7(),
           usage.inputTokens + usage.outputTokens,
           usage.costUsdMicros,
-          plan.discovery || plan.insight || plan.retention ? null : plan.productId,
+          plan.discovery || plan.insight || plan.retention || plan.instructor
+            ? null
+            : plan.productId,
           taskId,
         ],
       );
@@ -1006,6 +1161,12 @@ export class AgentRuntime {
             ...common,
           },
         );
+      }
+      if (agent === 'A10' && plan.instructor) {
+        await this.#insertInstructorOutput(tx, taskId, judged.output as InstructorOutput, {
+          actor,
+          ...common,
+        });
       }
       // O veredicto sobre UM vídeo não é sobre um artefato: o motor de criativos o lê na tarefa e emite `creative.audited`.
       if (agent === 'A5' && plan.creativeId === null) {
@@ -1141,6 +1302,100 @@ export class AgentRuntime {
     });
   }
 
+  /**
+   * O que o Instrutor propôs (M11; ADR-049): uma revisão (só-acréscimo, "proposta" enquanto não houver decisão do dono) ou um pedido de
+   * construção. Nada se aplica aqui: aplicar é do dono, pela API (INV-001). Uma tarefa grava uma coisa só.
+   */
+  async #insertInstructorOutput(
+    tx: PoolClient,
+    taskId: string,
+    output: InstructorOutput,
+    meta: { actor: string; correlationId: string; causationId: string },
+  ): Promise<void> {
+    const id = uuidv7();
+    const common = { correlationId: meta.correlationId, causationId: meta.causationId };
+    if (output.outcome === 'build_request') {
+      const request = output.build_request;
+      await tx.query(
+        `INSERT INTO build_requests (id, agent, origin, title, content, content_hash, feedback_id, produced_by_task)
+         VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8)`,
+        [
+          id,
+          request.agent,
+          request.origin,
+          request.title,
+          JSON.stringify(request),
+          contentHashOf(request),
+          request.feedback_id,
+          taskId,
+        ],
+      );
+      await emit(tx, {
+        type: 'build.requested',
+        subject: { type: 'build_request', id },
+        actor: meta.actor,
+        payload: {
+          buildRequestId: id,
+          agent: request.agent,
+          origin: request.origin,
+          title: request.title,
+        },
+        idempotencyKey: `build-requested:${taskId}`,
+        ...common,
+      });
+      return;
+    }
+    const revision = output.revision;
+    const agent = revision.agent as string; // o validador conferiu: é o agente-alvo (um `create` não chega aqui antes do T-1109)
+    await tx.query(
+      `INSERT INTO agent_revisions (id, agent, kind, scope, scope_ref, paths, content, content_hash, feedback_id, produced_by_task)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10)`,
+      [
+        id,
+        agent,
+        revision.kind,
+        revision.scope,
+        revision.scope_ref,
+        [...new Set(revision.changes.map((c) => c.path))],
+        JSON.stringify(revision),
+        contentHashOf(revision),
+        revision.feedback_id,
+        taskId,
+      ],
+    );
+    if (revision.kind === 'lesson') {
+      await emit(tx, {
+        type: 'lesson.proposed',
+        subject: { type: 'agent_revision', id },
+        actor: meta.actor,
+        payload: {
+          revisionId: id,
+          agent,
+          scope: revision.scope,
+          rule: revision.rule ?? revision.owner_summary.slice(0, 300),
+          feedbackId: revision.feedback_id,
+        },
+        idempotencyKey: `agent-revision-proposed:${taskId}`,
+        ...common,
+      });
+    } else {
+      await emit(tx, {
+        type: 'agent.revision.proposed',
+        subject: { type: 'agent_revision', id },
+        actor: meta.actor,
+        payload: {
+          revisionId: id,
+          agent,
+          kind: revision.kind,
+          scope: revision.scope,
+          files: revision.changes.length,
+        },
+        idempotencyKey: `agent-revision-proposed:${taskId}`,
+        ...common,
+      });
+    }
+  }
+
   async #insertArtifact(
     tx: PoolClient,
     plan: TaskPlan,
@@ -1236,6 +1491,23 @@ export class AgentRuntime {
     }
   }
 }
+
+/** O envio sintético das tarefas da loja (sem produto): as ferramentas não leem produto nenhum. */
+const STORE_INTAKE: Intake = {
+  sourceUrl: 'urn:homefy:store',
+  supplier: 'store',
+  market: 'US',
+  notes: '',
+  unitCostCents: null,
+  sourceMode: 'owner_submission',
+  discovery: null,
+};
+
+/** A chave de um pedido ao Instrutor: a mesma queixa (com o mesmo ajuste) ou o mesmo pedido de mudança não roda duas vezes. */
+export const instructorKey = (job: InstructorJob): string =>
+  job.kind === 'lesson'
+    ? `lesson:${job.feedbackId}:${job.adjust?.revisionId ?? 'first'}`
+    : `change:${job.requestId}`;
 
 /** A fase do A2 pela entrada da tarefa: com concorrentes marcados pelo dono, extrai só esses; sem eles, só lista (D-20). */
 function researchModeOf(input: TaskInput): NonNullable<ToolContext['research']> {

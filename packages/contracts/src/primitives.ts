@@ -18,7 +18,23 @@ export const MicroUsd = z.number().int().safe().min(0);
 export const ShopifyGid = (resource: string) =>
   z.string().regex(new RegExp(`^gid://shopify/${resource}/\\d+$`), `GID de ${resource} inválido`);
 
-export const AGENT_IDS = ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9'] as const;
+/**
+ * Os agentes do pacote (ADR-023): A0 a A9 e, desde o M11 (ADR-049; T-1104), o Instrutor (`A10`), que transforma a queixa do dono numa
+ * revisão de prompt ou num pedido de construção. Agentes criados pela tela são `U01`–`U99` (`agents/agent-revision.ts`), não estão aqui.
+ */
+export const AGENT_IDS = [
+  'A0',
+  'A1',
+  'A2',
+  'A3',
+  'A4',
+  'A5',
+  'A6',
+  'A7',
+  'A8',
+  'A9',
+  'A10',
+] as const;
 export const AgentId = z.enum(AGENT_IDS);
 export type AgentId = z.infer<typeof AgentId>;
 export const ModelAlias = z.enum(['haiku', 'sonnet', 'opus']);
@@ -76,7 +92,7 @@ export type KillswitchLevel = z.infer<typeof KillswitchLevel>;
 
 /**
  * Mesma expressão do CHECK de `events.actor` no banco; um teste confere que não divergem. `agent:A10` é o Instrutor (M11; ADR-049; migração
- * 0029): já pode assinar eventos do Ledger, mas ainda não está em `AGENT_IDS` (a ficha e o runtime dele são do T-1104).
+ * 0029; ficha e runtime no T-1104).
  */
 export const ACTOR_PATTERN =
   '^(agent:A(10|[0-9])|engine:E[1-3]|executor:X[1-5]|operator|shopify|meta|tiktok|system)$';

@@ -87,7 +87,7 @@ export function baseOnly(base: AssembledPrompt): ComposedPrompt {
 }
 
 /** Troca um trecho que aparece exatamente uma vez; `before` vazio acrescenta ao fim. `null` = não deu (o trecho sumiu ou se repete). */
-function applyChange(text: string, change: RevisionChange): string | null {
+export function applyChange(text: string, change: RevisionChange): string | null {
   if (change.before === '') {
     if (change.after === '') return text;
     return text === '' ? change.after.trim() : `${text}\n\n${change.after.trim()}`;
@@ -246,26 +246,30 @@ export class PromptOverlay {
     const applied = await readAppliedRevisions(db, base.agent);
     if (applied.length === 0) return baseOnly(base);
     const root = this.#root ?? resourceRoot();
-    const category = task.productId ? await this.#categoryOf(db, task.productId, root) : null;
+    const category = task.productId ? await resolveCategory(db, task.productId, root) : null;
     return composePrompt(base, applied, { productId: task.productId, category }, (path) => {
       const full = `${root}/${path}`;
       return existsSync(full) ? readFileSync(full, 'utf8') : null;
     });
   }
+}
 
-  /** A categoria do produto como o `get_category_rules` a resolve (o arquivo de `knowledge/categories` que mais combina). */
-  async #categoryOf(db: Queryable, productId: string, root: string): Promise<string | null> {
-    const { rows } = await db.query<{ category: string | null }>(
-      'SELECT category FROM products WHERE id = $1',
-      [productId],
-    );
-    const category = rows[0]?.category ?? null;
-    if (!category) return null;
-    const dir = `${root}/knowledge/categories`;
-    if (!existsSync(dir)) return null;
-    const available = readdirSync(dir)
-      .filter((f) => f.endsWith('.md'))
-      .map((f) => f.slice(0, -3));
-    return matchCategory(category, available)?.slug ?? null;
-  }
+/** A categoria do produto como o `get_category_rules` a resolve (o arquivo de `knowledge/categories` que mais combina), ou `null`. */
+export async function resolveCategory(
+  db: Queryable,
+  productId: string,
+  root: string = resourceRoot(),
+): Promise<string | null> {
+  const { rows } = await db.query<{ category: string | null }>(
+    'SELECT category FROM products WHERE id = $1',
+    [productId],
+  );
+  const category = rows[0]?.category ?? null;
+  if (!category) return null;
+  const dir = `${root}/knowledge/categories`;
+  if (!existsSync(dir)) return null;
+  const available = readdirSync(dir)
+    .filter((f) => f.endsWith('.md'))
+    .map((f) => f.slice(0, -3));
+  return matchCategory(category, available)?.slug ?? null;
 }

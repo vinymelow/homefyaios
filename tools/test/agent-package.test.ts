@@ -128,7 +128,7 @@ describe('INV-018 — pacote de agentes somente-leitura', () => {
     expect(out).toContain('knowledge/brand/nao-existe.md');
   });
 
-  it('exige o elenco A0–A9 (ADR-023): nem falta, nem sobra', () => {
+  it('exige o elenco A0–A10 (ADR-023, ADR-049): nem falta, nem sobra', () => {
     const root = build((f) => {
       delete f['.claude/agents/auditor.md'];
       f['.claude/agents/intruso.md'] = agentFile('intruso');

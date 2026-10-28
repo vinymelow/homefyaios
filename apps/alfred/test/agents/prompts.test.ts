@@ -45,10 +45,11 @@ function sandbox(): string {
 describe('as definições do pacote de agentes', () => {
   const defs = loadAgentDefinitions();
 
-  it('carrega os dez agentes (A0 a A9), cada um com nome, modelo e skills do arquivo', () => {
+  it('carrega os onze agentes (A0 a A10), cada um com nome, modelo e skills do arquivo', () => {
     expect([...defs.keys()].sort()).toEqual([
       'A0',
       'A1',
+      'A10',
       'A2',
       'A3',
       'A4',
@@ -126,13 +127,13 @@ describe('o prompt montado', () => {
     expect(a5?.text).toContain('You only read.');
   });
 
-  it('a versão é o SHA-256 do texto: igual quando nada muda, e as dez são diferentes entre si', () => {
+  it('a versão é o SHA-256 do texto: igual quando nada muda, e as onze são diferentes entre si', () => {
     const again = assembleAll();
     for (const [id, p] of prompts) {
       expect(p.hash).toMatch(/^[0-9a-f]{64}$/);
       expect(again.get(id)?.hash).toBe(p.hash);
     }
-    expect(new Set([...prompts.values()].map((p) => p.hash)).size).toBe(10);
+    expect(new Set([...prompts.values()].map((p) => p.hash)).size).toBe(11);
   });
 
   it('mudar uma skill, um arquivo de conhecimento ou o próprio agente muda a versão do prompt', () => {
@@ -176,6 +177,7 @@ describe('prompts.lock.json (G-31): mudou o prompt, o lock obriga a nova avalia�
     expect(Object.keys(lock.agents).sort()).toEqual([
       'A0',
       'A1',
+      'A10',
       'A2',
       'A3',
       'A4',

@@ -264,14 +264,14 @@ describe('o Instrutor no Ledger', () => {
     ).rejects.toThrow();
   });
 
-  it('o Instrutor não propõe ação externa nem tem tarefa ainda (T-1104)', async () => {
+  it('o Instrutor não propõe ação externa: só o cartão da lição (0030)', async () => {
     await expect(
       agents().query(
         `INSERT INTO proposals (id, proposed_by, action_type, target, payload, rationale, risk, money_at_risk_cents, expires_at)
          VALUES ($1, 'agent:A10', 'shopify.publish_page', '{}', '{}', 'x', 'low', 0, now() + interval '1 hour')`,
         [uuidv7()],
       ),
-    ).rejects.toThrow(/check constraint/);
+    ).rejects.toThrow(/proposals_instructor_only_learns/);
   });
 });
 
@@ -307,5 +307,36 @@ describe('só-acréscimo (INV-009)', () => {
       await expect(db.admin.query(`TRUNCATE ${table} CASCADE`)).rejects.toThrow();
       await expect(db.admin.query(`DELETE FROM ${table}`)).rejects.toThrow();
     }
+  });
+});
+
+describe('o Instrutor (A10) roda tarefa e propõe o cartão (0030; T-1104)', () => {
+  it('o processo dos agentes grava a tarefa do A10 e a proposta assinada por ele; A11 não existe', async () => {
+    const task = uuidv7();
+    await agents().query(
+      `INSERT INTO agent_tasks (id, agent, model, prompt_version, input, status)
+       VALUES ($1, 'A10', 'sonnet', 'h', '{}'::jsonb, 'running')`,
+      [task],
+    );
+    await agents().query(
+      `INSERT INTO proposals (id, agent_task_id, proposed_by, action_type, target, payload, rationale, risk, expires_at)
+       VALUES ($1, $2, 'agent:A10', 'agent.apply_revision', '{}'::jsonb, '{}'::jsonb, 'Aprender isto?', 'low', now() + interval '1 day')`,
+      [uuidv7(), task],
+    );
+    await expect(
+      agents().query(
+        `INSERT INTO agent_tasks (id, agent, model, prompt_version, input, status)
+         VALUES ($1, 'A11', 'sonnet', 'h', '{}'::jsonb, 'running')`,
+        [uuidv7()],
+      ),
+    ).rejects.toThrow(/check constraint/);
+    // A API não se passa pelo Instrutor numa proposta (o papel confere o ator, ADR-033).
+    await expect(
+      api().query(
+        `INSERT INTO proposals (id, proposed_by, action_type, target, payload, rationale, risk, expires_at)
+         VALUES ($1, 'agent:A10', 'agent.apply_revision', '{}'::jsonb, '{}'::jsonb, 'x', 'low', now() + interval '1 day')`,
+        [uuidv7()],
+      ),
+    ).rejects.toThrow(/PROPOSAL_FORGED_ORIGIN/);
   });
 });

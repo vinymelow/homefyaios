@@ -12,6 +12,7 @@ import { CopyDoc } from './copy-doc';
 import { CreativeBrief } from './creative-brief';
 import { EvidencePack } from './evidence-pack';
 import { HtmlFragment } from './html-fragment';
+import { InstructorOutput } from './instructor';
 import { InsightReport } from './insight-report';
 import { IntelBrief, PRODUCT_DECISIONS } from './intel-brief';
 import { RetentionDraft } from './retention-draft';
@@ -27,6 +28,7 @@ export * from './evidence-pack';
 export * from './gates';
 export * from './html-fragment';
 export * from './insight-report';
+export * from './instructor';
 export * from './intel-brief';
 export * from './jobs';
 export * from './retention-draft';
@@ -36,7 +38,7 @@ export * from './visual-blueprint';
 export const COPY_STATUSES = ['OK', 'THIN_FACTS'] as const;
 
 /**
- * O que cada agente devolve (A1 a A5 no M2, A6 no M5), e em que tipo de artefato isso é guardado (`null`: o veredicto não vira artefato).
+ * O que cada agente devolve (A1 a A5 no M2, A6 no M5, A7 no M6, A8 e A9 no M7, A10 no M11), e em que tipo de artefato isso é guardado (`null`: o veredicto não vira artefato).
  *
  * `labels` e `labelField` dizem qual campo da saída nomeia o DESFECHO do passo, e é por ele que o playbook ramifica
  * (`branches`): a decisão do A1, o status do A3 e o veredicto do A5. O A2 e o A4 não ramificam (`labels` vazio): sempre seguem
@@ -78,6 +80,11 @@ export const AGENT_OUTPUTS = {
    * o runtime o grava em `retention_drafts`. Não ramifica: o dono confere e cola no Klaviyo; nada é enviado por este agente.
    */
   A9: { schema: RetentionDraft, artifact: null, labels: [], labelField: null },
+  /**
+   * O Instrutor (M11; ADR-049; AGENTS-MANUAL §14A; T-1104): UMA revisão de texto de agente ou UM pedido de construção. Não vira artefato (é sobre
+   * um agente, não sobre um produto): o runtime grava em `agent_revisions` ou `build_requests`. Não ramifica: quem decide é o dono no cartão.
+   */
+  A10: { schema: InstructorOutput, artifact: null, labels: [], labelField: null },
 } as const satisfies Partial<
   Record<
     z.infer<typeof AgentId>,
