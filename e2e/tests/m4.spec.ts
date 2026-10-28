@@ -633,6 +633,7 @@ test('a paleta de comandos funciona só com o teclado e nunca decide: arma a res
     'produto https://www.loja-exemplo.example/p/pia-dupla pia dupla em inox',
   );
   await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/submit$/); // o modal sobre a tela atual (rota interceptada)
   await expect(page.getByTestId('submit-url')).toHaveValue(
     'https://www.loja-exemplo.example/p/pia-dupla',
   );
@@ -640,8 +641,10 @@ test('a paleta de comandos funciona só com o teclado e nunca decide: arma a res
   await expect(page.getByTestId('submit-notes')).toHaveValue('pia dupla em inox');
   await expect(page.getByTestId('submit-unit-cost')).toHaveValue('');
   await page.keyboard.press('Escape');
-  // Esc fecha o formulário voltando uma tela; o próximo comando só depois de a volta terminar (senão ela desfaz a navegação seguinte).
+  // Esc fecha o formulário na hora, mas a volta de tela (`router.back()`, no evento `close`) chega um quadro depois: o próximo comando
+  // só depois de a URL sair de /submit, senão a volta atrasada desfaz a navegação seguinte.
   await expect(page.getByTestId('submit-url')).toBeHidden();
+  await expect(page).not.toHaveURL(/\/submit$/);
 
   // Ir para uma tela pelo nome.
   await page.keyboard.press('Control+K');
