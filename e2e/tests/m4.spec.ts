@@ -44,6 +44,7 @@ import {
   outboxDiagnostics,
   ownerMessages,
   pipelineDiagnostics,
+  plannerIdle,
   releaseDeferredCards,
   voiceCalls,
 } from '../stack/db';
@@ -147,19 +148,6 @@ async function batchCardMessages(all: number[]) {
   return (await ownerMessages()).filter(
     (m) => m.kind === 'card' && all.includes(m.approvalCode ?? -1),
   );
-}
-
-/** Espera uma contagem parar de mudar (o planejador termina o lote sem avisar): igual em `rounds` leituras seguidas. */
-async function settled(read: () => Promise<number>, gapMs = 1_500, rounds = 3): Promise<number> {
-  let last = -1;
-  let same = 0;
-  while (same < rounds) {
-    const value = await read();
-    same = value === last ? same + 1 : 1;
-    last = value;
-    if (same < rounds) await new Promise((resolve) => setTimeout(resolve, gapMs));
-  }
-  return last;
 }
 
 async function openCards(): Promise<ApprovalCard[]> {
@@ -384,8 +372,15 @@ test('dez decisões só por mensagem: os cartões esperam a janela, saem na jane
   expect(new Set(all).size).toBe(BATCH);
 
   // O planejador programa cada cartão para uma janela dos cartões (18:30 ou 20:00 no fuso do dono, D-12), no máximo cinco por dia; o que
-  // não cabe na cota fica só no Jarvis. Ele termina o lote sem avisar: espera a contagem parar de mudar.
-  const planned = await settled(async () => (await batchCardMessages(all)).length);
+  // não cabe na cota fica só no Jarvis. Ele termina o lote sem avisar: espera a fila dele esvaziar (com as novas tentativas).
+  await expect
+    .poll(plannerIdle, {
+      timeout: 180_000,
+      intervals: [1_000],
+      message: 'o planejador dos avisos não terminou o lote',
+    })
+    .toBe(true);
+  const planned = (await batchCardMessages(all)).length;
   expect(planned, 'cartões do lote com mensagem na caixa de saída').toBeGreaterThanOrEqual(5);
   const queued = await batchCardMessages(all);
   for (const message of queued) {

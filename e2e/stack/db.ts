@@ -750,6 +750,23 @@ export function ledgerTimes(
  * Só para DIAGNÓSTICO quando uma mensagem esperada não sai: o que a caixa de saída ainda não enviou e como estão os jobs do X3.
  * Vai na mensagem de erro do teste (o banco do teste some no fim da execução).
  */
+/**
+ * O planejador dos avisos terminou? Todo `approval.requested` já foi despachado e a fila `channels.outbound` não tem nada esperando,
+ * rodando ou em nova tentativa (ela tenta de novo com espera crescente: um cronômetro curto fecha a conta no meio do caminho).
+ */
+export function plannerIdle(): Promise<boolean> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ undispatched: number; pending: number }>(
+      `SELECT (SELECT count(*)::int FROM events e
+                WHERE e.type = 'approval.requested'
+                  AND NOT EXISTS (SELECT 1 FROM event_dispatch d WHERE d.event_seq = e.seq)) AS undispatched,
+              (SELECT count(*)::int FROM pgboss.job
+                WHERE name = 'channels.outbound' AND state IN ('created', 'retry', 'active')) AS pending`,
+    );
+    return rows[0]?.undispatched === 0 && rows[0]?.pending === 0;
+  });
+}
+
 export function outboxDiagnostics(): Promise<string> {
   return withAdminDb(async (db) => {
     const pending = await db.query<Record<string, unknown>>(
