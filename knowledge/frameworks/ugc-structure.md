@@ -36,6 +36,10 @@ Meta reads most, for the cost of one body.
 Presenter rules (production_mode AI_PRESENTER_DEMO):
 - Recurring cast: each persona is saved once as a reference image (a generator "Element")
   and reused, so the same face appears across ads and products. Never a real person's likeness.
+- Realism: write the presenter portrait as an unedited amateur phone selfie (front camera,
+  real skin with pores and small blemishes, mixed home lighting, mild noise, a real cluttered
+  room, "not a model, not retouched, not a 3D render"). A "beautiful photo" prompt produces a
+  polished, CGI-looking face that does not read as UGC.
 - The presenter shows and explains; never says they own, use or got results. Allowed:
   "Here's why", "It comes with", "Watch this".
 - ai_disclosure = true and the platform AI label at upload.

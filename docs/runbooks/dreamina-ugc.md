@@ -40,11 +40,16 @@ Nenhum agente do produto (A0–A9) tem acesso a esta conta (INV-001).
 
 | Item | Modelo | Créditos |
 | --- | --- | --- |
-| Imagem 9:16 2K | Seedream 4.7 | 10 |
+| Imagem 9:16 2K | Seedream 4.7 | 10 (bom para produto; rosto sai liso, com cara de 3D) |
+| Retrato de avatar realista 9:16 2K | GPT Image 2.5 Flare | 52 (o mais "selfie de celular" no teste) |
+| Retrato de avatar realista 9:16 2K | Seedream 5.0 Pro | 60 |
+| Retrato de avatar realista 9:16 2K | Nano Banana Pro | 210 |
 | Vídeo 6 s 720p | Seedance 2.0 Mini | 168 |
 | Vídeo 6 s 720p | Seedance 2.0 Fast | 240 |
 | Vídeo 6 s 480p | Seedance 2.5 Draft | 408 |
 | Vídeo 6 s 720p | Seedance 2.5 | 1.110 |
+| Vídeo falando (m2v) 5 s 720p | Seedance 2.0 Fast / Mini / 2.5 | 200 / 140 / 925 |
+| Voz (TTS) por fala | Seed TTS | 1 |
 
 ## Erros conhecidos
 
