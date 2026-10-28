@@ -292,11 +292,11 @@ Fonte: Especificação §1.2, §1.3, §19 e a lista de pendências P1 a P9.
 | M5 | Provedor de vídeo e licença de uso comercial (**P3**: as duas APIs nascem com `commercial_use_ok` falso até você ler os termos); os tetos de IA e vídeo por vídeo, por dia e por produto (**P8**, definidos no Jarvis com a passkey; sem eles nada é gerado); conta do R2 com bucket e dois tokens (escrita para o executor, só leitura para a API). Os adaptadores do Kling e do Veo foram escritos a partir da documentação: a primeira chamada real e o bake-off de 10 vídeos por caminho são seus |
 | M6 | Token Meta de leitura; fuso e moeda da conta (**P1**); limite de gasto na conta e regras do MCP; planilha de custos |
 | M7 | Go-live §19.2 inteiro; Klaviyo; revisão jurídica de UGC com IA; divulgação de IA no MCP (**P2**) |
-| M8 | App de fulfillment (**P4**); contas TikTok e Google |
+| M8 | App de fulfillment (**P4**). Contas TikTok e Google: só depois de o ciclo do Meta ser validado com a conta real (G-181); o TikTok Ads é o próximo, e o Google Ads só se provar que vale |
 
 ## 5. O que não construir agora
 
-Lista do Blueprint §11: os 16 agentes como LLMs separados; várias lojas; ligações telefônicas; mudança de preço ou reembolso automáticos; edição autônoma de tema; escrita no Google Ads; um clone do Paperclip. **Pipeline de tema e de homepage** (a D-14 foi rejeitada em 19/10/2026): nada é feito no tema da loja.
+Lista do Blueprint §11: os 16 agentes como LLMs separados; várias lojas; ligações telefônicas; mudança de preço ou reembolso automáticos; edição autônoma de tema; escrita no Google Ads; um clone do Paperclip. **Pipeline de tema e de homepage** (a D-14 foi rejeitada em 19/10/2026): nada é feito no tema da loja. **Anúncios fora do Meta** (G-181, 28/10/2026): nenhum conector, ingestão ou ação de executor para o TikTok Ads ou o Google Ads antes de o Meta rodar com a conta real; cada um é um marco do tamanho do M6.
 
 ## 6. Pendências do dono
 
