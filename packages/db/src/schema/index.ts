@@ -1043,6 +1043,113 @@ export const retentionDraftPastes = pgTable('retention_draft_pastes', {
   pastedAt: tstz('pasted_at').notNull().defaultNow(),
 });
 
+// --- Aprendizado e estúdio de agentes (M11; ADR-049; migração 0029) ----------------------------------------------
+
+/** "Reportar falha": o que o dono disse sobre uma entrega. Só-acréscimo. */
+export const ownerFeedback = pgTable(
+  'owner_feedback',
+  {
+    id: uuid('id').primaryKey(),
+    targetKind: text('target_kind')
+      .notNull()
+      .$type<
+        'artifact' | 'creative' | 'page_asset' | 'insight_report' | 'retention_draft' | 'agent_task'
+      >(),
+    targetId: uuid('target_id').notNull(),
+    agent: text('agent'),
+    productId: uuid('product_id').references(() => products.id),
+    text: text('text').notNull(),
+    channel: text('channel').notNull().$type<'whatsapp' | 'jarvis' | 'voice'>(),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('owner_feedback_target_idx').on(t.targetKind, t.targetId, t.createdAt)],
+);
+
+/** Uma revisão de agente proposta (o `AgentRevision`); o estado está em `agent_revision_decisions`. Só-acréscimo. */
+export const agentRevisions = pgTable(
+  'agent_revisions',
+  {
+    id: uuid('id').primaryKey(),
+    agent: text('agent').notNull(),
+    kind: text('kind').notNull().$type<'lesson' | 'edit' | 'create' | 'disable'>(),
+    scope: text('scope').notNull().$type<'product' | 'category' | 'agent' | 'all'>(),
+    scopeRef: text('scope_ref'),
+    paths: text('paths')
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    content: jsonb('content').notNull().$type<Record<string, unknown>>(),
+    contentHash: text('content_hash').notNull(),
+    feedbackId: uuid('feedback_id').references(() => ownerFeedback.id),
+    revertsRevisionId: uuid('reverts_revision_id').references((): AnyPgColumn => agentRevisions.id),
+    producedByTask: uuid('produced_by_task').references(() => agentTasks.id),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('agent_revisions_agent_idx').on(t.agent, t.createdAt)],
+);
+
+/** Aplicada ou rejeitada: uma decisão por revisão. A camada do carregador são as `applied`, na ordem de `decided_at`. */
+export const agentRevisionDecisions = pgTable('agent_revision_decisions', {
+  id: uuid('id').primaryKey(),
+  revisionId: uuid('revision_id')
+    .notNull()
+    .unique()
+    .references(() => agentRevisions.id),
+  decision: text('decision').notNull().$type<'applied' | 'rejected'>(),
+  reason: text('reason').notNull().$type<'owner' | 'regression'>(),
+  channel: text('channel').$type<'whatsapp' | 'jarvis' | 'voice'>(),
+  decidedAt: tstz('decided_at').notNull().defaultNow(),
+});
+
+/** Os casos de regressão de cada lição aplicada (ADR-049 §5). Só-acréscimo. */
+export const agentEvalCases = pgTable(
+  'agent_eval_cases',
+  {
+    id: uuid('id').primaryKey(),
+    agent: text('agent').notNull(),
+    revisionId: uuid('revision_id')
+      .notNull()
+      .unique()
+      .references(() => agentRevisions.id),
+    input: text('input').notNull(),
+    mustNot: text('must_not').notNull(),
+    expected: text('expected').notNull(),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('agent_eval_cases_agent_idx').on(t.agent, t.createdAt)],
+);
+
+/** Agentes criados pela tela e desativados (o estado é a última linha do agente; sem linha, ativo). Só-acréscimo. */
+export const agentRegistry = pgTable('agent_registry', {
+  id: uuid('id').primaryKey(),
+  agent: text('agent').notNull(),
+  action: text('action').notNull().$type<'created' | 'disabled'>(),
+  slug: text('slug'),
+  outputContract: text('output_contract').$type<'AgentNote' | 'AgentProposal'>(),
+  revisionId: uuid('revision_id')
+    .notNull()
+    .unique()
+    .references(() => agentRevisions.id),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+});
+
+/** O que falta em código, para o agente de código (o `BuildRequest` do Instrutor). Só-acréscimo. */
+export const buildRequests = pgTable(
+  'build_requests',
+  {
+    id: uuid('id').primaryKey(),
+    agent: text('agent'),
+    origin: text('origin').notNull().$type<'change_request' | 'feedback' | 'refused_revision'>(),
+    title: text('title').notNull(),
+    content: jsonb('content').notNull().$type<Record<string, unknown>>(),
+    contentHash: text('content_hash').notNull(),
+    feedbackId: uuid('feedback_id').references(() => ownerFeedback.id),
+    producedByTask: uuid('produced_by_task').references(() => agentTasks.id),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('build_requests_recent_idx').on(t.createdAt)],
+);
+
 /** Todas as tabelas de domínio descritas aqui (o teste de deriva percorre esta lista). */
 export const allTables = {
   eventTypes,
@@ -1096,4 +1203,10 @@ export const allTables = {
   insightReports,
   retentionDrafts,
   retentionDraftPastes,
+  ownerFeedback,
+  agentRevisions,
+  agentRevisionDecisions,
+  agentEvalCases,
+  agentRegistry,
+  buildRequests,
 };

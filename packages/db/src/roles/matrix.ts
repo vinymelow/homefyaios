@@ -294,6 +294,37 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     agents_rw: ['SELECT'],
     scheduler_rw: ['SELECT'],
   },
+  // Aprendizado e estúdio de agentes (M11; ADR-049): tudo só-acréscimo. A queixa, a decisão sobre uma revisão, o caso de regressão e o registro de
+  // agentes são atos do DONO, gravados pela API. O Instrutor (processo dos agentes) só propõe: grava revisões e pedidos de construção, nunca as
+  // decisões (aplicar é do dono, ADR-049 §3). O carregador de prompts, no processo dos agentes, lê as revisões aplicadas. O executor não toca.
+  owner_feedback: {
+    api_rw: ['SELECT', 'INSERT'],
+    agents_rw: ['SELECT'],
+    scheduler_rw: ['SELECT'],
+  },
+  agent_revisions: {
+    api_rw: ['SELECT', 'INSERT'],
+    agents_rw: ['SELECT', 'INSERT'],
+    scheduler_rw: ['SELECT'],
+  },
+  agent_revision_decisions: {
+    api_rw: ['SELECT', 'INSERT'],
+    agents_rw: ['SELECT'],
+    scheduler_rw: ['SELECT'],
+  },
+  agent_eval_cases: {
+    api_rw: ['SELECT', 'INSERT'],
+    agents_rw: ['SELECT'],
+  },
+  agent_registry: {
+    api_rw: ['SELECT', 'INSERT'],
+    agents_rw: ['SELECT'],
+    scheduler_rw: ['SELECT'],
+  },
+  build_requests: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT', 'INSERT'],
+  },
   creative_reviews: {
     api_rw: ['SELECT', 'INSERT'],
     agents_rw: ['SELECT'],
