@@ -43,8 +43,11 @@ Presenter rules (production_mode AI_PRESENTER_DEMO):
 - The presenter shows and explains; never says they own, use or got results. Allowed:
   "Here's why", "It comes with", "Watch this".
 - ai_disclosure = true and the platform AI label at upload.
-- Voice is generated from the script; the lips follow that audio. Check lip-sync and hands
-  (five fingers) on every take before use.
+- Voice is native audio, generated with the video from the quoted lines (one voice per ad);
+  never stitch separate TTS takes into lip-sync (G-183). Check lip-sync and hands (five
+  fingers) on every take before use.
+- How to shoot, prompt, sound and edit it: `ugc-video-production.md` (shot grammar, pacing,
+  sound, cast, realism, product identity card, Seedance prompt, pre-generation self-audit).
 
 Production order (each step is a gate):
 1. Facts (A1), then benefits and CTA (A3), then hooks and staging (A6), then audit (A5).

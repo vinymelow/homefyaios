@@ -45,6 +45,7 @@ Your skills are preloaded. Apply them in this order:
 
 <knowledge>
 - knowledge/frameworks/ugc-structure.md
+- knowledge/frameworks/ugc-video-production.md
 - knowledge/frameworks/hook-library.md
 - knowledge/frameworks/awareness-levels.md
 - knowledge/frameworks/fatigue-signals.md

@@ -8,7 +8,9 @@ description: Audit a Homefy video or image ad, UGC script or video generation ou
 ## Inputs
 The script (CreativeBrief concept), the rendered video or image (frames or a
 description of frames from the generator log), product media list, facts, active
-offers, the production mode and ai_disclosure flag.
+offers, the production mode and ai_disclosure flag, and the product identity card
+(the `[fidelity]` lines in assets_needed). Production craft and the identity card:
+knowledge/frameworks/ugc-video-production.md (G-183).
 
 ## Checks
 | # | Check | Pass when | Fail = |
@@ -27,12 +29,26 @@ offers, the production mode and ai_disclosure flag.
 | V12 | Beauty/wellness (C5) | Appearance, comfort, routine only | BLOCK |
 | V13 | Craft | Product or effect visible by 2s; captions on (most watch muted); text inside 9:16 safe zones (avoid top ~14% and bottom ~20%); ≤ 25s for UGC; one CTA | REWORK |
 | V14 | Message match | CTA promise matches the PDP headline | REWORK |
+| V15 | Product fidelity (C10) | Script: an identity card from real photos exists (`[fidelity]` lines) and every detail the video shows has a real reference photo. Render: every frame matches every card line (position of lights and buttons, color bands and finish, moving parts moving the right way, scale in the hand, only what ships) | Script: REWORK. Render mismatch: BLOCK |
+| V16 | Product working | The product touches its target and works (moving parts move, light on when it should be) with its real sound by 4-6s; the hook moves in frame 1, not a still talking head holding the product | REWORK |
+| V17 | Cast and continuity | One presenter, one voice, one room, one wardrobe per ad; hands look the same in every shot; five fingers; no identity drift | REWORK |
+| V18 | Shot grammar and story | One benefit per shot, shown before it is said; shots about 3-5s; cuts on action, never mid-word; a story (moment, friction, action, result, CTA), not a spec list; talking head ≤ ~40% of runtime; prompt has no edit wording | REWORK |
+| V19 | Pacing | Words per take within the table in ugc-video-production.md section 5; no rushed or stretched lines | REWORK |
+| V20 | Sound | Native audio generated with the video (no stitched TTS takes); constant room tone across cuts; real product sound when it is on; music licensed (V11) and under the voice; no spoken disclaimer or stray words at the end of a file | REWORK |
+| V21 | Captions and AI label on video | Captions added in the editor, 1-3 words, never over the product or the demo hands; "AI-generated video" on screen for the whole ad when ai_disclosure=true | Label missing: BLOCK (C8). Placement: REWORK |
+| V22 | Ending | Payoff held ≥ 1.5s, then an end card with the real product, one CTA and an offer only if active; no flat catalog photo pasted mid-ad | REWORK |
 
 ## Steps
-1. Read the brief and the facts; list what may be said.
-2. Go frame by frame (or beat by beat): what is shown, said and written.
-3. Run V1-V14; record issues with timestamp ("0:04"), quote and fix.
-4. Verdict per agent rules (BLOCK > REWORK > PASS).
+1. Read the brief and the facts; list what may be said and the identity card lines.
+2. Script stage (before any video is paid for): run every check the script can answer,
+   including V15 (card and references exist), V16-V19 and V22 as planned in the beats
+   and shots.
+3. Render stage (only with frames or a frame description): go frame by frame against
+   the real product photos and each card line; listen for voice, room and product sound
+   at every cut. Without frames, a visual check is "unknown", not a finding: list it for
+   the owner's review.
+4. Record issues with timestamp ("0:04"), quote and fix.
+5. Verdict per agent rules (BLOCK > REWORK > PASS).
 
 ## Output
 AuditVerdict with location as timestamp or frame, e.g.
@@ -46,3 +62,7 @@ AuditVerdict with location as timestamp or frame, e.g.
 - [ ] AI and creator disclosures set
 - [ ] Before/after honest; no personal-attribute call-outs
 - [ ] Craft checks done with timestamps
+- [ ] Identity card exists; every rendered frame matches it (or marked unknown without frames)
+- [ ] Product shown working with its sound by 4-6s; hook moves in frame 1
+- [ ] One presenter, one voice, one room; native audio; no cut mid-word
+- [ ] Captions off the product; "AI-generated video" on screen; end card with one CTA

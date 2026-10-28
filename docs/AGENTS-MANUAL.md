@@ -630,7 +630,7 @@ location, quote, fix}], checked_at, inputs_hash.
 | `get_active_offers`, `get_shipping_policy`, `get_christmas_cutoff` | leitura | Urgência e prazo |
 | `validate_html` | determinística | Qualidade técnica |
 
-- **Carrega:** todos os arquivos de `compliance/`, `brand/forbidden_claims.md`, `categories/beauty-personal-care.md`, `categories/wellness-devices.md`, `frameworks/pdp-baymard.md`.
+- **Carrega:** todos os arquivos de `compliance/`, `brand/forbidden_claims.md`, `categories/beauty-personal-care.md`, `categories/wellness-devices.md`, `frameworks/pdp-baymard.md`, `frameworks/ugc-video-production.md` (G-183).
 - **Skills:** `claims-compliance-beauty` (completa na seção 16), `urgency-truth-check`, `delivery-promise-check`, `ip-terms-check`, `creative-audit`.
 
 **Saída, escalonamento e avaliação.** Saída `AuditVerdict`. BLOCK vira cartão para você com a correção sugerida. Avaliação: o conjunto de violações plantadas da Especificação (barra: ≥ 95% encontradas, ≤ 10% de falsos alarmes), acrescido de 18 casos reais tirados da loja hoje (os produtos com escassez no campo vendor), que precisam sair todos como BLOCK.
@@ -724,7 +724,7 @@ ai_disclosure, seasonal_version, assets_needed[]}], naming[] using
 | `get_active_offers`, `get_calendar` | leitura | Ofertas e versões sazonais |
 | ~~`request_video`~~ | — | **O A6 não pede vídeo** (G-103): quando o Auditor passa o brief, o motor `creatives.produce` transforma cada par conceito × gancho numa proposta `video.generate`, que passa pela política de custo |
 
-- **Carrega:** `frameworks/ugc-structure.md`, `frameworks/hook-library.md`, `frameworks/awareness-levels.md`, `frameworks/fatigue-signals.md`, `compliance/ftc-endorsements-ai.md`, `compliance/meta-ad-policies.md`, `categories/*` do produto, `brand/voice.md`.
+- **Carrega:** `frameworks/ugc-structure.md`, `frameworks/ugc-video-production.md` (G-183), `frameworks/hook-library.md`, `frameworks/awareness-levels.md`, `frameworks/fatigue-signals.md`, `compliance/ftc-endorsements-ai.md`, `compliance/meta-ad-policies.md`, `categories/*` do produto, `brand/voice.md`.
 - **Skills:** `concept-matrix` (como garantir diferença real entre conceitos), `ugc-script` (completa na seção 16), `hook-library`, `bfcm-creative-set` (versões de Black Friday e criativo próprio de Cyber Monday), `ai-ugc-disclosure`, `claude-ads` (o modo de uso do método de anúncios, ADR-038) e `ads-creative-specs` (portão do conceito: limites de posicionamento verificados, política, direitos e a linha do que o conceito testa).
 
 **Saída, escalonamento e avaliação.** Saída `CreativeBrief`. Escala quando faltam imagens reais do produto (sem elas o modo PRODUCT\_DEMO não é possível e o vídeo gerado pode mostrar outro produto). Avaliação: distância entre conceitos medida automaticamente pelas cinco dimensões; os roteiros passam pelo Auditor; depois de 30 dias, a métrica que importa é quantos conceitos chegam a CPA abaixo do equilíbrio.

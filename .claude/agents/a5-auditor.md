@@ -51,6 +51,7 @@ C1, C2, C6 and C9 are below in <checks>; run them yourself.
 - knowledge/categories/beauty-personal-care.md
 - knowledge/categories/wellness-devices.md
 - knowledge/frameworks/pdp-baymard.md
+- knowledge/frameworks/ugc-video-production.md
 </knowledge>
 
 <checks>
