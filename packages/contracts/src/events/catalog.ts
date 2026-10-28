@@ -59,6 +59,10 @@ export const SUBJECT_TYPES = [
   'credential',
   'insight_report',
   'retention_draft',
+  'owner_feedback',
+  'agent_revision',
+  'agent',
+  'build_request',
 ] as const;
 export const SubjectType = z.enum(SUBJECT_TYPES);
 export type SubjectType = z.infer<typeof SubjectType>;
@@ -84,6 +88,13 @@ const Executor = z.enum(['X1', 'X2', 'X3', 'X4', 'X5']);
 const AGENT_ACTORS = ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9'].map(
   (id) => `agent:${id}`,
 );
+/**
+ * Um agente nos eventos do aprendizado (M11): os do pacote (`A0` a `A9`), o Instrutor (`A10`) e os criados pela tela (`U01` a `U99`). Mesma
+ * forma de `RevisableAgentId` (`agents/agent-revision.ts`), repetida aqui para o índice principal não carregar os contratos de agente (INV-023).
+ */
+const LearningAgent = z.string().regex(/^(A([0-9]|10)|U(0[1-9]|[1-9][0-9]))$/);
+const RevisionKind = z.enum(['lesson', 'edit', 'create', 'disable']);
+const RevisionScope = z.enum(['product', 'category', 'agent', 'all']);
 const ProposalAction = z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/);
 const Component = z.string().min(1).max(60);
 
@@ -982,6 +993,160 @@ export const EVENTS = {
       draftId: '0197a5c0-0000-7000-8000-0000000000b1',
       flow: 'abandoned_checkout',
       version: 1,
+    },
+  }),
+
+  // --- Aprendizado e estúdio de agentes (M11; ADR-049; IMPLEMENTATION §8.8) -----------------------
+  /** O dono reportou uma falha numa entrega ("Reportar falha"). O texto está em `owner_feedback`; a entrega volta ao agente dono com a queixa. */
+  'feedback.reported': defineEvent({
+    payload: strict({
+      feedbackId: Uuid,
+      targetKind: z.enum([
+        'artifact',
+        'creative',
+        'page_asset',
+        'insight_report',
+        'retention_draft',
+        'agent_task',
+      ]),
+      targetId: Uuid,
+      /** O agente que fez a entrega, ou `null` se a API não o identificou. */
+      agent: LearningAgent.nullable(),
+      channel: Channel,
+    }),
+    subjects: ['owner_feedback'],
+    actors: ['operator'],
+    consumers: ['orquestrador', 'Instrutor', 'Jarvis'],
+    example: {
+      feedbackId: '0197a5c0-0000-7000-8000-0000000000c1',
+      targetKind: 'artifact',
+      targetId: '0197a5c0-0000-7000-8000-0000000000c2',
+      agent: 'A3',
+      channel: 'jarvis',
+    },
+  }),
+  /** Uma lição proposta: o cartão "Aprender isto?". A revisão (`kind: lesson`) está em `agent_revisions`; nada se aplica sem o dono. */
+  'lesson.proposed': defineEvent({
+    payload: strict({
+      revisionId: Uuid,
+      agent: LearningAgent,
+      scope: RevisionScope,
+      /** A regra em uma frase. */
+      rule: z.string().min(1).max(300),
+      /** A queixa que originou a lição, ou `null` (lição de experimento encerrado, do A8). */
+      feedbackId: Uuid.nullable(),
+    }),
+    subjects: ['agent_revision'],
+    actors: ['agent:A10', 'agent:A8'],
+    consumers: ['Jarvis', 'WhatsApp'],
+    example: {
+      revisionId: '0197a5c0-0000-7000-8000-0000000000c3',
+      agent: 'A3',
+      scope: 'category',
+      rule: 'Em beleza, nunca prometer resultado na pele.',
+      feedbackId: '0197a5c0-0000-7000-8000-0000000000c1',
+    },
+  }),
+  /** Uma revisão pedida pelo dono no estúdio (editar, criar ou desativar um agente). A lição tem evento próprio (`lesson.proposed`). */
+  'agent.revision.proposed': defineEvent({
+    payload: strict({
+      revisionId: Uuid,
+      agent: LearningAgent,
+      kind: z.enum(['edit', 'create', 'disable']),
+      scope: RevisionScope,
+      /** Quantos arquivos a revisão muda (0 num `disable`). */
+      files: z.number().int().min(0).max(10),
+    }),
+    subjects: ['agent_revision'],
+    actors: ['agent:A10'],
+    consumers: ['Jarvis'],
+    example: {
+      revisionId: '0197a5c0-0000-7000-8000-0000000000c4',
+      agent: 'A6',
+      kind: 'edit',
+      scope: 'agent',
+      files: 1,
+    },
+  }),
+  /** O dono aplicou uma revisão (aprovação registrada; no Jarvis, passkey recente). Desfazer é aplicar a revisão inversa (`revertsRevisionId`). */
+  'agent.revision.applied': defineEvent({
+    payload: strict({
+      revisionId: Uuid,
+      agent: LearningAgent,
+      kind: RevisionKind,
+      /** A revisão que esta desfaz, ou `null`. */
+      revertsRevisionId: Uuid.nullable(),
+    }),
+    subjects: ['agent_revision'],
+    actors: ['operator'],
+    consumers: ['carregador de agentes', 'Jarvis'],
+    example: {
+      revisionId: '0197a5c0-0000-7000-8000-0000000000c3',
+      agent: 'A3',
+      kind: 'lesson',
+      revertsRevisionId: null,
+    },
+  }),
+  /** A revisão não será aplicada: o dono disse não, ou o avaliador achou um caso antigo que voltou a falhar (o padrão é não aplicar, INV-011). */
+  'agent.revision.rejected': defineEvent({
+    payload: strict({
+      revisionId: Uuid,
+      agent: LearningAgent,
+      kind: RevisionKind,
+      reason: z.enum(['owner', 'regression']),
+    }),
+    subjects: ['agent_revision'],
+    actors: ['operator', 'system'],
+    consumers: ['Instrutor', 'Jarvis'],
+    example: {
+      revisionId: '0197a5c0-0000-7000-8000-0000000000c4',
+      agent: 'A6',
+      kind: 'edit',
+      reason: 'owner',
+    },
+  }),
+  /** Um agente criado pela tela passou a existir (a revisão `create` foi aplicada). Só contratos genéricos e ferramentas de leitura (ADR-049 §7). */
+  'agent.created': defineEvent({
+    payload: strict({
+      agentId: z.string().regex(/^U(0[1-9]|[1-9][0-9])$/),
+      revisionId: Uuid,
+      slug: z.string().regex(/^[a-z][a-z0-9-]{2,40}$/),
+      outputContract: z.enum(['AgentNote', 'AgentProposal']),
+    }),
+    subjects: ['agent'],
+    actors: ['operator'],
+    consumers: ['Jarvis'],
+    example: {
+      agentId: 'U01',
+      revisionId: '0197a5c0-0000-7000-8000-0000000000c5',
+      slug: 'price-watcher',
+      outputContract: 'AgentNote',
+    },
+  }),
+  /** Um agente foi desativado: não recebe tarefa nova; a ficha, as tarefas e o Ledger ficam (nada se apaga, INV-006, INV-009). */
+  'agent.disabled': defineEvent({
+    payload: strict({ agentId: LearningAgent, revisionId: Uuid }),
+    subjects: ['agent'],
+    actors: ['operator'],
+    consumers: ['orquestrador', 'Jarvis'],
+    example: { agentId: 'U01', revisionId: '0197a5c0-0000-7000-8000-0000000000c6' },
+  }),
+  /** O pedido precisa de código (ferramenta, integração, passo de playbook, política, teto ou invariante): vai para o agente de código. */
+  'build.requested': defineEvent({
+    payload: strict({
+      buildRequestId: Uuid,
+      agent: LearningAgent.nullable(),
+      origin: z.enum(['change_request', 'feedback', 'refused_revision']),
+      title: z.string().min(1).max(120),
+    }),
+    subjects: ['build_request'],
+    actors: ['agent:A10'],
+    consumers: ['Jarvis', 'agente de código'],
+    example: {
+      buildRequestId: '0197a5c0-0000-7000-8000-0000000000c7',
+      agent: null,
+      origin: 'change_request',
+      title: 'Ferramenta de leitura do Google Analytics',
     },
   }),
 

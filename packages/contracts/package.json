@@ -10,6 +10,7 @@
     "./ads": "./src/ads.ts",
     "./insights": "./src/insights.ts",
     "./retention": "./src/retention.ts",
+    "./learning": "./src/learning.ts",
     "./agents": "./src/agents/index.ts",
     "./playbook": "./src/playbook.ts",
     "./proposals": "./src/proposals.ts"

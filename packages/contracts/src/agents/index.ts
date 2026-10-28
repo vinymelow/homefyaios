@@ -17,6 +17,8 @@ import { IntelBrief, PRODUCT_DECISIONS } from './intel-brief';
 import { RetentionDraft } from './retention-draft';
 
 export * from './ad-test-plan';
+export * from './agent-generic';
+export * from './agent-revision';
 export * from './audit-verdict';
 export * from './common';
 export * from './copy-doc';

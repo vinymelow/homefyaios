@@ -74,8 +74,11 @@ export type SourceMode = z.infer<typeof SourceMode>;
 export const KillswitchLevel = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
 export type KillswitchLevel = z.infer<typeof KillswitchLevel>;
 
-/** Mesma expressão do CHECK de `events.actor` no banco; um teste confere que não divergem. */
+/**
+ * Mesma expressão do CHECK de `events.actor` no banco; um teste confere que não divergem. `agent:A10` é o Instrutor (M11; ADR-049; migração
+ * 0029): já pode assinar eventos do Ledger, mas ainda não está em `AGENT_IDS` (a ficha e o runtime dele são do T-1104).
+ */
 export const ACTOR_PATTERN =
-  '^(agent:A[0-9]|engine:E[1-3]|executor:X[1-5]|operator|shopify|meta|tiktok|system)$';
+  '^(agent:A(10|[0-9])|engine:E[1-3]|executor:X[1-5]|operator|shopify|meta|tiktok|system)$';
 export const Actor = z.string().regex(new RegExp(ACTOR_PATTERN), 'ator inválido');
 export type Actor = z.infer<typeof Actor>;

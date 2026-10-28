@@ -51,6 +51,12 @@ const ARTIFACT: Record<string, string> = {
   html: 'página (HTML)',
   creative_brief: 'briefing de criativo',
 };
+const REVISION_KIND: Record<string, string> = {
+  lesson: 'lição',
+  edit: 'edição',
+  create: 'criação',
+  disable: 'desativação',
+};
 const POLICY: Record<string, string> = {
   ALLOW: 'liberada',
   REQUIRE_APPROVAL: 'pede a sua aprovação',
@@ -265,6 +271,25 @@ const DESCRIBERS: Describers = {
   'retention.draft.created': (p) =>
     neutral(`Rascunho de e-mail pronto: ${p.flow} v${p.version} (${p.emails} e-mails)`),
   'retention.draft.pasted': (p) => neutral(`Você colou no Klaviyo: ${p.flow} v${p.version}`),
+  // M11 (ADR-049): o aprendizado e o estúdio de agentes.
+  'feedback.reported': (p) =>
+    warn(`Você reportou uma falha${p.agent === null ? '' : ` do ${p.agent}`}: volta para refazer`),
+  'lesson.proposed': (p) => neutral(`Lição proposta para o ${p.agent}: ${p.rule}`),
+  'agent.revision.proposed': (p) =>
+    neutral(`Mudança proposta no ${p.agent} (${REVISION_KIND[p.kind]}): espera a sua aprovação`),
+  'agent.revision.applied': (p) =>
+    neutral(
+      p.revertsRevisionId === null
+        ? `Mudança aplicada no ${p.agent} (${REVISION_KIND[p.kind]})`
+        : `Mudança desfeita no ${p.agent}`,
+    ),
+  'agent.revision.rejected': (p) =>
+    p.reason === 'regression'
+      ? warn(`Mudança no ${p.agent} não aplicada: um caso antigo voltou a falhar`)
+      : neutral(`Você recusou a mudança no ${p.agent} (${REVISION_KIND[p.kind]})`),
+  'agent.created': (p) => neutral(`Agente criado: ${p.agentId} (${p.slug})`),
+  'agent.disabled': (p) => warn(`Agente desativado: ${p.agentId} (nada foi apagado)`),
+  'build.requested': (p) => neutral(`Pedido ao agente de código: ${p.title}`),
   'message.received': (p) => neutral(`Mensagem recebida (${p.channel})`),
   'message.sent': (p) => neutral(`Mensagem enviada (${p.channel})`),
   'health.degraded': (p) => warn(`${p.component} degradado: ${p.detail}`),
