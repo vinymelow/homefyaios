@@ -49,10 +49,23 @@ Nenhum agente do produto (A0–A9) tem acesso a esta conta (INV-001).
 | Vídeo 6 s 480p | Seedance 2.5 Draft | 408 |
 | Vídeo 6 s 720p | Seedance 2.5 | 1.110 |
 | Vídeo falando (m2v) 5 s 720p | Seedance 2.0 Fast / Mini / 2.5 | 200 / 140 / 925 |
-| Voz (TTS) por fala | Seed TTS | 1 |
+| Voz (TTS) por fala, voz única | Seed TTS | 1 |
+| Voz (TTS) com voz escolhida, por geração (qualquer tamanho) | SeedAudio 1.0 | 89 |
+| Vídeo falando (m2v) por segundo | Seedance 2.0 Fast | 40 |
+
+## Vídeo com várias apresentadoras (feito em 28/10/2026, Pedify)
+
+- Uma voz SeedAudio por mulher. Os 3 ganchos da mulher A vão num áudio e num vídeo só, cortados na montagem.
+- O áudio do SeedAudio termina com uma frase falada de aviso de IA. O vídeo m2v regenera a fala a partir da
+  referência e não a carrega, mas confira sempre o áudio final.
+- Em selfie, uma mão segura o celular: o roteiro nunca pede gesto com as duas mãos.
+- Conferir quadro a quadro o produto (faixa, rolo, LED) contra as fotos da loja. Cobrir trechos com
+  defeito com a foto real do produto.
+- Montagem local com ffmpeg: legendas ASS, "AI-generated presenter" fixo no topo, -14 LUFS, 9:16 720p.
 
 ## Erros conhecidos
 
 - `node quote` com vários nós às vezes devolve `cli.invalid_service_response`: orçar um nó por vez.
 - `cli.upload_state_unknown`: não repetir em laço; usar o caminho do navegador acima.
+- Título de nó com `+` é recusado (`service.2`).
 - `cli.download_transport_failed`: falta liberar o domínio da CDN (veja a lista de rede).
