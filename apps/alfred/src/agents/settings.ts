@@ -20,6 +20,13 @@ export const OUTPUT_AGENT_IDS: readonly OutputAgentId[] = [
 /** Os agentes do lançamento de uma página (PLB-SALES-001): a soma dos tetos deles é o pior caso comparado ao teto do playbook. */
 export const SALES_AGENT_IDS: readonly OutputAgentId[] = ['A1', 'A2', 'A3', 'A4', 'A5'];
 
+/**
+ * `AGENT_OVERLAY` (M11; ADR-049 §4): `on` aplica a camada de revisões aprovadas sobre o prompt; `off` volta só aos arquivos do repositório.
+ * Fica aqui, com os outros parâmetros dos agentes, para a configuração não carregar o carregador (`overlay.ts`).
+ */
+export const AGENT_OVERLAY_MODES = ['on', 'off'] as const;
+export type AgentOverlayMode = (typeof AGENT_OVERLAY_MODES)[number];
+
 export const MODEL_ALIASES = ['haiku', 'sonnet', 'opus'] as const;
 export type ModelAlias = (typeof MODEL_ALIASES)[number];
 

@@ -78,10 +78,12 @@ export function policyTools(ctx: ToolContext): AgentTool[] {
           .sort();
         const match = matchCategory(category, available);
         if (!match) return { matched: false, available };
+        // A camada de revisões (M11) pode ter mudado o texto da categoria: vale o texto revisado, coberto pela versão do prompt.
+        const revised = ctx.overlayFiles?.get(`knowledge/categories/${match.slug}.md`);
         return {
           matched: true,
           category: match.slug,
-          text: readFileSync(`${dir}/${match.slug}.md`, 'utf8').replace(/\r\n/g, '\n'),
+          text: revised ?? readFileSync(`${dir}/${match.slug}.md`, 'utf8').replace(/\r\n/g, '\n'),
         };
       },
     }),

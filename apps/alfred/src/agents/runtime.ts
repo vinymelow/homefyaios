@@ -48,6 +48,7 @@ import { emit } from '../ledger/emit';
 import { contentHashOf } from '../lib/canonical';
 import { noopLogger, type Logger } from '../lib/logger';
 import type { AssembledPrompt } from './prompts';
+import { baseOnly, type PromptOverlay } from './overlay';
 import { mergeVerdicts } from '../audit/merge';
 import { readOwnConcepts } from './creative-history';
 import { planFacts, type EvidenceRef, type LiveFact } from './facts-plan';
@@ -114,6 +115,12 @@ export interface AgentRuntimeOptions {
   /** O WinningHunter só de leitura para o A2 listar quem anuncia (D-05). `null`/ausente = conta não conectada (P-05). */
   winningHunter?: WinningHunterReader | null;
   prompts: ReadonlyMap<string, AssembledPrompt>;
+  /**
+   * A camada de revisões aprovadas pelo dono (M11; ADR-049 §4): o prompt de cada tarefa = a base (`prompts`) + a camada, e a versão gravada é
+   * o hash composto. Ausente ou `AGENT_OVERLAY=off`: só a base. A camada só troca TEXTO: modelo, turnos, teto, prazo e ferramentas continuam
+   * vindo de `settings` e do registro de ferramentas.
+   */
+  overlay?: PromptOverlay | null;
   settings: Readonly<Record<OutputAgentId, AgentSettings>>;
   timeZone?: string;
   root?: string;
@@ -219,6 +226,7 @@ export class AgentRuntime {
   readonly #apify: ApifyRunner | null;
   readonly #winningHunter: WinningHunterReader | null;
   readonly #prompts: ReadonlyMap<string, AssembledPrompt>;
+  readonly #overlay: PromptOverlay | null;
   readonly #settings: Readonly<Record<OutputAgentId, AgentSettings>>;
   readonly #timeZone: string;
   readonly #root: string | undefined;
@@ -234,6 +242,7 @@ export class AgentRuntime {
     this.#apify = options.apify ?? null;
     this.#winningHunter = options.winningHunter ?? null;
     this.#prompts = options.prompts;
+    this.#overlay = options.overlay ?? null;
     this.#settings = options.settings;
     this.#timeZone = options.timeZone ?? 'America/Denver';
     this.#root = options.root;
@@ -464,9 +473,22 @@ export class AgentRuntime {
   }
 
   async #execute(plan: TaskPlan): Promise<RunResult> {
-    const { agent, prompt, settings, input } = plan;
+    const { agent, settings, input } = plan;
     const taskId = uuidv7();
     const actor = `agent:${agent}`;
+    const storeTask = Boolean(plan.discovery || plan.insight || plan.retention);
+    // A camada (M11): só texto. Tarefa da loja não tem produto, então só valem as revisões de escopo `agent` e `all`.
+    const prompt = this.#overlay
+      ? await this.#overlay.compose(this.#pool, plan.prompt, {
+          productId: storeTask ? null : plan.productId,
+        })
+      : baseOnly(plan.prompt);
+    if (prompt.skipped.length > 0) {
+      this.#log.warn({ agent, skipped: prompt.skipped }, 'revisões da camada que ficaram de fora');
+    }
+    const promptRecord = prompt.layerHash
+      ? { prompt: { base: prompt.baseHash, layer: prompt.layerHash, revisions: prompt.revisions } }
+      : {};
 
     const startedEvent = await withTransaction(this.#pool, async (tx) => {
       await tx.query(
@@ -475,11 +497,11 @@ export class AgentRuntime {
         [
           taskId,
           plan.stepId,
-          plan.discovery || plan.insight || plan.retention ? null : plan.productId,
+          storeTask ? null : plan.productId,
           agent,
           settings.model,
           prompt.hash,
-          JSON.stringify({ job: plan.record, taskInput: input }),
+          JSON.stringify({ job: plan.record, taskInput: input, ...promptRecord }),
         ],
       );
       return emit(tx, {
@@ -517,6 +539,7 @@ export class AgentRuntime {
       log: this.#log,
       signal: controller.signal,
       ...(this.#root ? { root: this.#root } : {}),
+      ...(prompt.files.size > 0 ? { overlayFiles: prompt.files } : {}),
     };
     const spec: AgentRunSpec = {
       agent,

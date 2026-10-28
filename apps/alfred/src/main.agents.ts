@@ -10,6 +10,7 @@
  */
 import { createPool } from '@homefy/db';
 import { assembleAll, checkLock, readLock } from './agents/prompts';
+import { PromptOverlay } from './agents/overlay';
 import { FakeAgentRunner } from './agents/runner.fake';
 import type { AgentRunner } from './agents/runner';
 import { loadSdk, SdkAgentRunner } from './agents/runner.sdk';
@@ -133,6 +134,8 @@ async function main(): Promise<void> {
     runner,
     fetcher,
     prompts,
+    // M11 (ADR-049 §4): a camada de revisões aprovadas pelo dono sobre a base; `AGENT_OVERLAY=off` volta só aos arquivos.
+    overlay: new PromptOverlay({ mode: config.agentOverlay }),
     settings: config.agents,
     timeZone: config.timeZones.store,
     logger,
@@ -177,6 +180,10 @@ async function main(): Promise<void> {
         ]),
       ),
       prompts: Object.fromEntries([...prompts].map(([id, p]) => [id, p.hash.slice(0, 12)])),
+      camada:
+        config.agentOverlay === 'on'
+          ? 'revisões aprovadas sobre a base'
+          : 'desligada (AGENT_OVERLAY=off)',
     },
     'alfred-agents no ar',
   );

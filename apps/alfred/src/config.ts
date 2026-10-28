@@ -19,10 +19,12 @@ import {
 import type { OutputAgentId } from '@homefy/contracts/agents';
 import { ROLE_NAMES, type RoleName } from '@homefy/db';
 import {
+  AGENT_OVERLAY_MODES,
   DEFAULT_AGENT_SETTINGS,
   MODEL_ALIASES,
   OUTPUT_AGENT_IDS,
   dollarsToMicros,
+  type AgentOverlayMode,
   type AgentSettings,
 } from './agents/settings';
 import { FAKE_OPERATOR_DIGITS } from './connectors/evolution/fake/server';
@@ -1279,6 +1281,11 @@ export interface AgentsConfig {
   winningHunter: WinningHunterReadConfig;
   /** Modelo, turnos, teto em dólares, prazo e páginas por tarefa de cada agente (§8.2). */
   agents: Readonly<Record<OutputAgentId, AgentSettings>>;
+  /**
+   * `AGENT_OVERLAY` (M11; ADR-049 §4): `on` (padrão) aplica sobre cada prompt as revisões que o dono aprovou; `off` volta aos arquivos do
+   * repositório (a reversão da ADR). A camada só muda texto; nada aqui mexe em modelo, turnos, teto ou ferramentas.
+   */
+  agentOverlay: AgentOverlayMode;
   logLevel: LogLevel;
 }
 
@@ -1365,6 +1372,7 @@ export function loadAgentsConfig(env: Env = process.env): AgentsConfig {
   }
   const winningHunter = readWinningHunter(base, connectorsMode, problems);
   const agents = readAgentSettings(base, problems);
+  const agentOverlay = base.oneOf('AGENT_OVERLAY', AGENT_OVERLAY_MODES) ?? 'on';
 
   if (problems.length > 0) throw new ConfigError(problems);
   return Object.freeze({
@@ -1376,6 +1384,7 @@ export function loadAgentsConfig(env: Env = process.env): AgentsConfig {
     anthropicApiKey,
     winningHunter: Object.freeze(winningHunter),
     agents: Object.freeze(agents),
+    agentOverlay,
     logLevel: base.logLevel,
   });
 }

@@ -62,4 +62,9 @@ export interface ToolContext {
   signal?: AbortSignal;
   /** Raiz de `knowledge/` (os testes apontam para um sandbox). */
   root?: string;
+  /**
+   * Arquivos de conhecimento com a camada de revisões aplicada (M11; ADR-049 §4), por caminho a partir da raiz (`knowledge/categories/kitchen.md`):
+   * a ferramenta que lê um deles do disco usa este texto. Ausente = nenhum arquivo revisado fora do prompt.
+   */
+  overlayFiles?: ReadonlyMap<string, string>;
 }

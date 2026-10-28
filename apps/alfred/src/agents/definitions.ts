@@ -23,6 +23,8 @@ export interface AgentDefinition {
   id: AgentId;
   /** `product-analyst`: o nome do arquivo de agente do modo manual. */
   name: string;
+  /** O caminho do arquivo a partir da raiz do repositório (`.claude/agents/a1-product-analyst.md`): é o endereço dele na camada (ADR-049). */
+  file: string;
   description: string;
   /** O modelo que o arquivo recomenda; a configuração do processo pode trocá-lo. */
   fileModel: 'opus' | 'sonnet' | 'haiku';
@@ -76,6 +78,7 @@ export function loadAgentFile(file: string): AgentDefinition {
   return {
     id: `A${id}` as AgentId,
     name: front.data.name,
+    file: `.claude/agents/${file}`,
     description: front.data.description,
     fileModel: front.data.model,
     skills: front.data.skills,
