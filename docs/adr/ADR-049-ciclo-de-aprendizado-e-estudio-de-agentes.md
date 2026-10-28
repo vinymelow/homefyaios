@@ -1,0 +1,35 @@
+# ADR-049 — Ciclo de aprendizado ("Reportar falha") e estúdio de agentes pelo Jarvis (M11)
+
+- **Status:** Aceita
+- **Origem:** Pedido e aprovação do dono em 28/10/2026 (G-184): "quando eu disser que está mal e você corrigir, o sistema tem que aprender e não errar de novo, para todos os agentes"; "uma tela de agentes para ver o que cada um faz, a que tem acesso, e pedir mudança por texto ou voz, inclusive criar e remover agentes". INV-001, INV-004, INV-005, INV-009, INV-011; ADR-024 (local canônico e hash), ADR-034 (runtime de agentes).
+- **Data:** 2026-10-28
+
+## Contexto
+
+Hoje cada agente é um arquivo em `.claude/agents/`, com skills em `.claude/skills/` e conhecimento em `knowledge/`; a versão é o hash do arquivo (`prompts.lock.json`, ADR-024) e só o agente de código muda esses arquivos, por commit. A tabela `lessons` existe, mas `propose_lesson` só aceita lição nascida de experimento encerrado (T-714, bloqueado). Não há caminho para o dono dizer "isto está errado porque X" e o sistema guardar o que aprendeu; nem para ver, editar, criar ou remover um agente pelo Jarvis.
+
+## Decisão
+
+1. **"Reportar falha" em toda entrega.** Toda entrega de agente mostrada no Jarvis (produto pontuado, página, brief e vídeo, plano de anúncio, retro, rascunho de e-mail) ganha o botão **Reportar falha**: o dono descreve por texto ou voz o que está errado. Grava `owner_feedback` (só-acréscimo) e o evento `feedback.reported`; a entrega volta ao agente dono com a queixa no INPUT da tarefa (o texto do dono é instrução do dono, não dado externo; o que ele citar de fora continua dado, INV-004).
+2. **Aprender só do que o dono aprovou.** Quando uma versão posterior da mesma entrega é aprovada, o **Instrutor** (papel novo, agente com LLM, sem ferramenta de escrita) compara a versão reprovada, a queixa e a versão aprovada e propõe uma **lição**: a regra em uma frase, o escopo (este produto, a categoria, o agente, todos), o arquivo e o trecho de conhecimento a mudar e um caso de teste (a entrada e o erro que não pode voltar). A proposta é um `AgentRevision` validado por esquema (INV-005), nunca texto solto.
+3. **O dono aprova com um toque.** A lição chega como cartão ("Aprender isto? 1 Sim / 2 Não / 3 Ajustar"), no Jarvis e no WhatsApp. Aplicar exige aprovação humana registrada; no Jarvis, passkey recente. Nada se aplica sozinho na V1. Mais tarde, a política pode liberar sozinha só lições de estilo de escopo estreito; regra de dinheiro, de conformidade ou de política de anúncio continua exigindo o dono.
+4. **Conhecimento versionado em camadas.** Os arquivos do repositório são a **base**; as mudanças aprovadas pelo Jarvis são uma **camada** no banco (`agent_revisions`, só-acréscimo, INV-009), aplicada pelo carregador sobre a base na hora de montar o prompt. A versão do prompt de uma tarefa passa a ser o hash da base **mais** o da camada ativa (ADR-024 continua: base por hash; a camada também tem hash). Desfazer é aplicar a revisão anterior; nada é apagado. Um "exportar para o repositório" gera o patch para o agente de código levar a mudança aos arquivos (o modo manual continua lendo `.claude/`).
+5. **Regressão.** Cada lição aprovada grava o seu caso de teste em `agent_eval_cases`. Antes de aplicar uma revisão, o avaliador roda os casos do agente com o prompt novo (modo falso nos testes; modelo real só na avaliação). Se um caso antigo voltar a falhar, o cartão diz qual, e o padrão é não aplicar (INV-011).
+6. **Estúdio de agentes (tela "Agentes").** Uma ficha visual por agente: o que faz, quem o aciona, a que tem acesso (as ferramentas que a ficha declara, lidas do código, nunca escritas pela tela), o que não tem, o conhecimento que carrega, as lições aprendidas, o histórico de revisões, as últimas entregas e o custo. Campo **Pedir mudança** (texto ou voz) para **editar, criar ou desativar** um agente: o Instrutor transforma o pedido numa `AgentRevision` e mostra a mudança em português simples, com o diff; o dono aprova.
+7. **Limites de criar e remover.** **Criar:** um agente novo nasce com prompt, skills e conhecimento escritos pelo Instrutor, mas só pode usar **ferramentas que já existem no catálogo e são de leitura**, e só devolve um dos **contratos genéricos** já versionados (`AgentNote`: análise e recomendação; `AgentProposal`: proposta que passa pela política e vira cartão). Ele não ganha credencial (INV-001), não executa nada e não entra num playbook sem código. Se o pedido precisa de ferramenta, integração ou passo de playbook novo, o Instrutor responde com um **pedido de construção** (`build_request`) para o agente de código, com o que falta, e diz isso ao dono. **Remover:** desativar, nunca apagar; a ficha, as tarefas e o Ledger ficam (INV-006, INV-009). Os agentes A0 a A9 e o Auditor não podem ser desativados pela tela enquanto um playbook depender deles; a tela diz qual.
+8. **O Instrutor não muda o próprio papel** nem a política, os tetos, os invariantes ou o motor de políticas: pedidos sobre isso viram `build_request`.
+
+## Consequências
+
+- Novo no M11: tabelas `owner_feedback`, `agent_revisions`, `agent_eval_cases`, `agent_registry` (agentes criados pela tela e o estado ativo/desativado de todos) e `build_requests`, todas só-acréscimo com reversão; eventos `feedback.reported`, `lesson.proposed`, `agent.revision.proposed`, `agent.revision.applied`, `agent.revision.rejected`, `agent.created`, `agent.disabled`, `build.requested`; contratos `OwnerFeedback`, `AgentRevision`, `AgentNote`, `AgentProposal`, `BuildRequest`; rotas `/api/feedback`, `/api/agents`, `/api/agents/:id/requests`, `/api/agents/revisions/:id/{approve,reject}`; a tela "Agentes" e o botão "Reportar falha"; o Instrutor como agente com LLM e a sua ficha.
+- `propose_lesson` (T-714) passa a ter duas origens: experimento encerrado (A8) e feedback aprovado (Instrutor). As duas passam pelo dono.
+- O carregador de agentes (`definitions.ts`, `prompts.ts`) passa a montar base + camada; `check:rules` continua validando a base; um teste prova que a camada só muda texto de prompt e conhecimento, nunca ferramentas, modelo, teto ou credencial.
+- **Risco aceito e mitigado:** o sistema passa a mudar o próprio comportamento. Mitigado por aprovação do dono, escopo explícito, casos de regressão, versões só-acréscimo e desfazer com um toque.
+- **Não está provado até o M11:** a qualidade do Instrutor em transformar queixa em regra (medida por quantas lições o dono aprova sem ajustar) e o custo do avaliador por revisão.
+- **Reversão:** desligar a camada (`AGENT_OVERLAY=off`) volta aos arquivos do repositório; as tabelas ficam.
+
+## Alternativas descartadas
+
+- **Aprender sozinho, sem o dono.** Uma correção pontual viraria regra geral, e texto de fora poderia ensinar o agente (INV-004).
+- **A tela escrever direto em `.claude/` no servidor.** O servidor não tem o repositório nem deve ter credencial de escrita nele; o modo manual e o repositório divergiriam sem histórico.
+- **Agente criado pela tela com ferramenta ou contrato livre.** Fere INV-001 e INV-005: ferramenta e contrato novos são código, com teste.

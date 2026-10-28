@@ -54,3 +54,6 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [046](ADR-046-m5b-ativos-da-pagina-e-biblioteca-de-ativos.md) | M5b: ativos da página (imagens, infográficos, GIFs) e a biblioteca de ativos | Proposta |
 | [047](ADR-047-m6-anuncios-em-modo-sombra-meta-e1-e2-x2.md) | M6: anúncios em modo sombra (Meta, E2, E1 e X2 só criando rascunho pausado) | Proposta |
 | [048](ADR-048-visual-apple-no-jarvis-e-no-painel.md) | Visual Apple (iOS e macOS) no Jarvis e no Painel | Aceita |
+| [049](ADR-049-ciclo-de-aprendizado-e-estudio-de-agentes.md) | Ciclo de aprendizado ("Reportar falha") e estúdio de agentes pelo Jarvis | Aceita |
+| [050](ADR-050-dreamina-seedance-como-provedor-de-video-com-login-pelo-jarvis.md) | Dreamina (Seedance) como provedor de vídeo e imagem, com login e troca de conta pelo Jarvis | Aceita |
+| [051](ADR-051-operacao-pela-interface-e-instalacao-na-vps.md) | Operação só pela interface e instalação na VPS do dono | Aceita |

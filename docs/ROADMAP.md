@@ -28,6 +28,7 @@ Ordem de leitura do estado atual: seção 2 (marcos), seção 3 (tickets), seç�
 | **M6** Anúncios (sombra) | X2 (Meta, tudo pausado), métricas, E1 e E2 propondo sem executar | 14 dias com ≥ 80% de concordância e zero violação de limite | A fazer | A fazer |
 | **M7** Autonomia limitada | L3 para pausar e ajustar orçamento dentro dos tetos; Klaviyo; retro semanal | 30 dias sem incidente de gasto; kill switch testado toda semana | A fazer | A fazer |
 | **M8** Operações e canais | Exceções de pedido e estoque, TikTok, Google (leitura) | Exceções chegam como cartões e o tempo de resolução é medido | A fazer | A fazer |
+| **M11** Aprendizado e operação pela interface (ADR-049 a 051) | "Reportar falha" e lições aprovadas pelo dono, tela Agentes (ver, editar, criar e desativar por texto ou voz), Dreamina como provedor com login pelo Jarvis, instalação na VPS e atualização pela interface | Uma queixa do dono vira lição aprovada e o erro não volta no caso de teste; um agente é criado e outro desativado pela tela; login e troca de conta da Dreamina pelo Jarvis; atualizar pela tela volta sozinho se a saúde falhar | A fazer | A fazer |
 
 Alguns critérios dependem de tempo (14 dias de modo sombra, 30 dias sem incidente) ou de dados reais. **Nenhum código os antecipa**, e este roteiro não os marca como aceitos até acontecerem.
 
@@ -268,6 +269,30 @@ Detalhado agora que o M5b está aceito na pilha nativa (a Compose do M5a/M5b dep
 - **Nível 3 de autonomia (pausar, ajustar orçamento, criar campanha):** **adiado para o fim do projeto** (G-178, 23/10). O dono não quer decidir agora e disse que o ponto são as REGRAS que o Alfred precisa conhecer ao fazer cada ação; elas serão definidas na revisão de cada agente, depois de tudo construído. Também depende do E1 com os limiares do D-18 e de 14 dias em modo sombra.
 - **Klaviyo real:** a escrita no Klaviyo (T-726 em diante) depende da credencial (o cofre já tem o campo) e só liga na fase de conexão (G-178). Enquanto isso o dono cola os rascunhos à mão.
 - **Job de subida de nível com evidência:** depende do nível 3.
+
+### M11 — Aprendizado e operação pela interface (ADR-049, ADR-050, ADR-051; G-184)
+
+Pedido e aprovação do dono em 28/10/2026. Roda antes do M9 e do M10 (TikTok e Google Ads), que esperam a Meta provar o ciclo com a conta real (G-181). Ordem do dono: aprendizado e tela Agentes primeiro, depois a Dreamina, depois a VPS.
+
+| Ticket | Entrega | Depende de | Aceite | Estado |
+| --- | --- | --- | --- | --- |
+| T-1101 | Contratos `OwnerFeedback`, `AgentRevision`, `AgentNote`, `AgentProposal`, `BuildRequest` e os eventos `feedback.reported`, `lesson.proposed`, `agent.revision.{proposed,applied,rejected}`, `agent.created`, `agent.disabled`, `build.requested` | — | Testes de contrato | A fazer |
+| T-1102 | Banco: `owner_feedback`, `agent_revisions`, `agent_eval_cases`, `agent_registry`, `build_requests` (só-acréscimo, migração reversível) | T-1101 | Sobe e desce; nada se apaga | A fazer |
+| T-1103 | Carregador base + camada: o prompt de uma tarefa = arquivos do repositório + revisões aprovadas; hash composto em `agent_tasks.prompt_version`; `AGENT_OVERLAY=off` desliga | T-1102 | Teste: a camada nunca muda ferramenta, modelo, teto nem credencial | A fazer |
+| T-1104 | O Instrutor (A10): ficha, skills e runtime; queixa + versão reprovada + versão aprovada → `AgentRevision` com escopo e caso de teste; pedido de mudança → `AgentRevision` ou `BuildRequest` | T-1103 | Roteiro falso; validador recusa revisão que toque política, teto ou invariante | A fazer |
+| T-1105 | "Reportar falha": `POST /api/feedback`, botão em toda entrega do Jarvis, comando de voz e de WhatsApp (`report_failure` no `command-parser`); a entrega volta ao agente com a queixa | T-1101, T-1102 | Do botão ao Ledger e à nova tarefa | A fazer |
+| T-1106 | Cartão "Aprender isto? 1 Sim / 2 Não / 3 Ajustar"; aplicar com passkey recente; desfazer aplica a revisão anterior | T-1104, T-1105 | e2e: queixa → refeito → aprovado → lição → aplicada | A fazer |
+| T-1107 | Regressão: casos em `agent_eval_cases`; o avaliador roda os casos do agente antes de aplicar; caso antigo que volta a falhar bloqueia | T-1106 | O erro aprendido não volta no caso de teste | A fazer |
+| T-1108 | Tela **Agentes**: ficha visual (o que faz, quem aciona, ferramentas lidas do código, o que não tem, conhecimento, lições, histórico, últimas entregas, custo) e campo **Pedir mudança** (texto e voz) | T-1103, T-1104 | Acessível; cada agente com ficha completa | A fazer |
+| T-1109 | Criar e desativar agentes pela tela: contratos genéricos, só ferramentas de leitura do catálogo, sem credencial; desativar sem apagar e recusado quando um playbook depende do agente; `BuildRequest` quando falta código | T-1108 | e2e: criar um agente, rodá-lo, desativá-lo | A fazer |
+| T-1110 | Provedor `dreamina` no X5: adaptador da CLI fixada e CLI falsa; orçar, confirmar com teto, rodar com `submitId` estável, esperar, baixar; créditos em micro-dólares | — | Testes de contrato contra a CLI falsa | A fazer |
+| T-1111 | Dreamina na tela Conexões: conectar por código de dispositivo, conta, créditos e vencimento, testar, trocar de conta, desconectar | T-1110 | e2e em falso; nada gerado ao conectar | A fazer |
+| T-1112 | Montador de prompt do X5 no método de `ugc-video-production.md` para a Dreamina (voz nativa, referências nomeadas, sem legenda queimada) | T-1110 | Teste do prompt montado | A fazer |
+| T-1113 | CI publica as imagens no GHCR; `infra/install.sh` idempotente (Docker, imagens, chave-mestra, segredos locais, HTTPS no domínio, link do primeiro acesso) | — | Instala do zero numa máquina limpa | A fazer |
+| T-1114 | `alfred-updater` e tela Ajustes → Atualizar (backup, versão nova, volta sozinho se a saúde falhar) e saúde da VPS (CPU, memória, disco, backup, processos) | T-1113 | e2e: atualização que falha volta à anterior | A fazer |
+| T-1115 | Convite de primeiro acesso (link único para criar a passkey no celular e no notebook) | T-1113 | Convite usado uma vez só | A fazer |
+| T-1116 | Campos que faltam no cofre: Ultravox e Apify | — | Testar conexão de cada um em falso | A fazer |
+| T-1117 | Aceite do M11 em falso (e2e nas duas pilhas) | T-1101 a T-1116 | Critério da tabela de marcos | A fazer |
 
 ### M6 a M8 — tickets principais
 

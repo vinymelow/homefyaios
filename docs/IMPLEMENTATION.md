@@ -977,6 +977,16 @@ O A9 escreve **UM fluxo de e-mail do Klaviyo por tarefa**, só em inglês, para 
 - **API** (T-723; §11.2): `GET /api/retention/drafts`, `POST /api/retention/drafts`, `POST /api/retention/drafts/:id/pasted`. A API só enfileira e registra o que o dono fez (INV-001).
 - **Jarvis** (T-724): a tela **E-mail** (`/email`, grupo Operação) mostra os quatro fluxos, deixa pedir o rascunho, copiar cada parte de cada e-mail e marcar "colei no Klaviyo".
 
+### 8.8 Adendo: aprendizado e estúdio de agentes (M11; ADR-049, ADR-050)
+
+- **Contratos** (`packages/contracts`): `OwnerFeedback` (alvo: tipo e id da entrega; texto do dono; canal), `AgentRevision` (agente; tipo `lesson` | `edit` | `create` | `disable`; escopo `product` | `category` | `agent` | `all`; mudanças de texto por arquivo, com antes e depois; caso de teste; resumo em português para o dono), `AgentNote`, `AgentProposal` (os contratos genéricos de um agente criado pela tela) e `BuildRequest` (o que falta em código, para o agente de código).
+- **Tabelas** (só-acréscimo): `owner_feedback`, `agent_revisions` (estado por evento: proposta, aplicada, rejeitada, desfeita), `agent_eval_cases`, `agent_registry` (agentes criados pela tela e o estado ativo/desativado de todos), `build_requests`.
+- **Eventos:** `feedback.reported`, `lesson.proposed`, `agent.revision.proposed`, `agent.revision.applied`, `agent.revision.rejected`, `agent.created`, `agent.disabled`, `build.requested`.
+- **Rotas:** `POST /api/feedback`; `GET /api/agents` e `GET /api/agents/:id` (a ficha); `POST /api/agents/:id/requests` (pedir mudança, texto ou transcrição de voz); `POST /api/agents/requests` (criar agente); `POST /api/agents/revisions/:id/approve` (passkey recente) e `…/reject`.
+- **Carregador:** o prompt = arquivos de `.claude/` (base) + revisões aplicadas (camada); `agent_tasks.prompt_version` = hash da base + hash da camada; `AGENT_OVERLAY=off` desliga a camada. A camada nunca muda ferramentas, modelo, turnos, teto em dólares nem credenciais (teste).
+- **Instrutor (A10):** agente com LLM, sem ferramenta de escrita, que transforma queixa + versões ou pedido do dono em `AgentRevision` ou `BuildRequest`.
+- **Dreamina (ADR-050):** provedor `dreamina` em `video-providers.yaml`; a CLI fixada e a sessão só no `alfred-executor` (volume privado); rotas `POST /api/credentials/dreamina/login`, `GET /api/credentials/dreamina/login/:id` e `POST /api/credentials/dreamina/logout`.
+
 ## 9. Motor de políticas e aprovações
 
 Toda proposta passa por uma função pura, `evaluate()`, que recebe a proposta, um retrato dos fatos do momento e as regras, e devolve `ALLOW`, `REQUIRE_APPROVAL` ou `DENY` com os identificadores das regras que decidiram. A função não faz I/O: quem busca os fatos é um adaptador, e é por isso que ela pode ser testada exaustivamente.
@@ -1716,6 +1726,10 @@ Cada linha abaixo tem um arquivo em `docs/runbooks/` com os passos completos.
 | Banco corrompido             | `/readyz` falha no banco                                 | Executores param                           | Restaura a última cópia (runbook de restauração)                                                     |
 
 Configuração obrigatória antes do M6: um **limite de gasto da conta** definido no Ads Manager da Meta e, depois, no TikTok. É a única proteção que continua valendo se o Alfred inteiro estiver fora do ar.
+
+### 17.6 Instalação e atualização pela interface (M11; ADR-051)
+
+`infra/install.sh` (uma vez, idempotente): Docker, imagens do GHCR, chave-mestra do cofre e segredos locais aleatórios, Caddy com HTTPS no domínio do dono e o link de convite do primeiro acesso. Depois, pela tela Ajustes: **Atualizar** (o `alfred-updater` faz backup, sobe a versão nova e volta à anterior se a checagem de saúde falhar; passkey recente; evento `system.updated` ou `system.update_rolled_back`) e **Saúde** (CPU, memória, disco, último backup, processos; alerta acima de 80% por mais de uma hora). Plano mínimo: KVM 2 (2 vCPU, 8 GB, 100 GB), com limites de memória por processo.
 
 ## 18. Backlog executável
 
