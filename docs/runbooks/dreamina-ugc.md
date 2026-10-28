@@ -13,6 +13,8 @@ Nenhum agente do produto (A0–A9) tem acesso a esta conta (INV-001).
 - **Rede da sessão na nuvem** (Allowed domains, nível Custom com os padrões incluídos):
   `dreamina.capcut.com`, `*.capcut.com`, `*.capcutcdn-us.com`, `*.capcutcdn.com` (instalar e entrar),
   `*.ibyteimg.com` (baixar imagens), `*.tiktokcdn.com` (baixar vídeos), `homefyshop.online` (fatos do produto).
+- **Subir imagem por link funciona:** `resource upload --source-url <URL pública> --type image --name <nome>`
+  (o servidor da Dreamina baixa a imagem). Use as fotos da loja (cdn.shopify.com) como referência real.
 - **Subir imagem pela CLI não funciona na nuvem:** o envio resolve DNS direto
   (`imagex-ap-singapore-1.bytevcloudapi.com`) e ignora o proxy. O dono arrasta a imagem para a tela no
   navegador; a CLI a encontra com `node find`.
@@ -53,15 +55,16 @@ Nenhum agente do produto (A0–A9) tem acesso a esta conta (INV-001).
 | Voz (TTS) com voz escolhida, por geração (qualquer tamanho) | SeedAudio 1.0 | 89 |
 | Vídeo falando (m2v) por segundo | Seedance 2.0 Fast | 40 |
 
-## Vídeo com várias apresentadoras (feito em 28/10/2026, Pedify)
+## Lições de 28/10/2026 (Pedify)
 
-- Uma voz SeedAudio por mulher. Os 3 ganchos da mulher A vão num áudio e num vídeo só, cortados na montagem.
-- O áudio do SeedAudio termina com uma frase falada de aviso de IA. O vídeo m2v regenera a fala a partir da
-  referência e não a carrega, mas confira sempre o áudio final.
-- Em selfie, uma mão segura o celular: o roteiro nunca pede gesto com as duas mãos.
-- Conferir quadro a quadro o produto (faixa, rolo, LED) contra as fotos da loja. Cobrir trechos com
-  defeito com a foto real do produto.
-- Montagem local com ffmpeg: legendas ASS, "AI-generated presenter" fixo no topo, -14 LUFS, 9:16 720p.
+- O método de produção vale em `knowledge/frameworks/ugc-video-production.md` (G-183): uma apresentadora,
+  voz nativa do Seedance (sem TTS separado), produto funcionando nos primeiros 4–6 s, rascunho 480p antes do 720p.
+- Seedance 2.5 m2v: 24 s em 480p = 2.040 créditos (85/s); gancho de 4 s = 340. Uma geração de 24 s com 6 cenas
+  mantém mulher, voz e quarto iguais.
+- O close de produto gerado como cena isolada ficou mais fiel (faixa e LED certos) do que o close dentro do vídeo
+  longo. Conferir cada cena contra a foto real e trocar a que errar.
+- SeedAudio termina o áudio com uma frase falada de aviso de IA; não usar para voz de anúncio.
+- Montagem local com ffmpeg: legendas ASS, "AI-generated video" fixo, tela final com a foto real, -14 LUFS.
 
 ## Erros conhecidos
 
