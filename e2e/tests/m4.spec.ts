@@ -645,6 +645,8 @@ test('a paleta de comandos funciona só com o teclado e nunca decide: arma a res
   await expect(page.getByTestId('submit-notes')).toHaveValue('pia dupla em inox');
   await expect(page.getByTestId('submit-unit-cost')).toHaveValue('');
   await page.keyboard.press('Escape');
+  // Esc fecha o formulário voltando uma tela; o próximo comando só depois de a volta terminar (senão ela desfaz a navegação seguinte).
+  await expect(page.getByTestId('submit-url')).toBeHidden();
 
   // Ir para uma tela pelo nome.
   await page.keyboard.press('Control+K');
