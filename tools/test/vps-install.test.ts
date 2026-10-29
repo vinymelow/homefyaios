@@ -284,6 +284,25 @@ describe('infra/install.sh', () => {
     expect(other.status).toBe(1);
     expect(other.out).toContain('Configurações → Atualizar');
   });
+
+  it('reaproveita o docker login do comando do runbook: não pede o token de novo', () => {
+    const dir = join(temp('homefy-reuse-'), 'homefy');
+    const home = temp('homefy-home-');
+    mkdirSync(join(home, '.docker'), { recursive: true });
+    writeFileSync(
+      join(home, '.docker', 'config.json'),
+      JSON.stringify({ auths: { 'ghcr.io': {} } }),
+    );
+    const r = sh(
+      INSTALL,
+      base(dir).filter((a) => a !== '--token-stdin'),
+      { bin: fakeBin(), env: { HOME: home } },
+    );
+    expect(r.status, r.out).toBe(0);
+    expect(r.out).toContain('o mesmo login do comando de instalação');
+    expect(r.log).not.toContain('docker login');
+    expect(existsSync(join(dir, 'docker', 'config.json'))).toBe(true);
+  });
 });
 
 describe('infra/update.sh', () => {

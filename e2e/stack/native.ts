@@ -11,7 +11,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { rmSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { migrateAll, provisionRoles, ROLE_NAMES, type RoleName } from '@homefy/db';
 import { generateVaultKeyPair } from '../../apps/alfred/src/security/vault';
@@ -40,9 +40,12 @@ import {
   FAKE_ULTRAVOX_URL,
   FAKE_VIDEO_PORT,
   FAKE_VIDEO_URL,
+  FAKE_UPDATER_CURRENT,
   JARVIS_PORT,
   RESOURCES_DIR,
   SHOPIFY_CLIENT_SECRET,
+  UPDATER_CONTROL,
+  UPDATER_DIR,
   VAULT_PRIVATE_KEY,
   VAULT_READERS,
 } from './env';
@@ -271,6 +274,33 @@ export async function setupNative(): Promise<() => Promise<void>> {
       DATABASE_URL: roleUrl('agents_rw'),
       RESOURCES_DIR: RESOURCES_DIR(),
       WINNINGHUNTER_FAKE_URL: FAKE_WINNINGHUNTER_URL,
+      // O cofre (M11, T-1116): os agentes abrem o token de leitura da Apify para o "testar conexão"; sem supervisor, o vigia só avisa.
+      VAULT_PRIVATE_KEY_AGENTS: VAULT_PRIVATE_KEY('agents'),
+      VAULT_ON_CHANGE: 'log',
+    },
+  );
+
+  // O atualizador FALSO (M11; ADR-051): sem Docker; o teste diz pelo arquivo de controle qual versão está publicada e quais não ficam
+  // saudáveis. Conecta como `updater_rw`, como o de verdade, e lê a máquina a cada 2 s.
+  mkdirSync(UPDATER_DIR, { recursive: true });
+  writeFileSync(UPDATER_CONTROL, '{}\n');
+  const updater = start(
+    'alfred-updater',
+    NODE,
+    ['--import', 'tsx', 'apps/alfred/src/main.updater.ts'],
+    {
+      NODE_ENV: 'development',
+      ALFRED_ENV: 'local',
+      LOG_LEVEL: 'info',
+      DATABASE_URL: roleUrl('updater_rw'),
+      UPDATER_MODE: 'fake',
+      FAKE_UPDATER_CONFIG: UPDATER_CONTROL,
+      FAKE_UPDATER_CURRENT,
+      FAKE_UPDATER_STEP_MS: '400',
+      UPDATER_SAMPLE_SECONDS: '2',
+      UPDATER_POLL_SECONDS: '1',
+      UPDATER_HEALTH_TIMEOUT_SECONDS: '5',
+      UPDATER_BACKUP_EVERY_HOURS: '0',
     },
   );
 
@@ -291,7 +321,7 @@ export async function setupNative(): Promise<() => Promise<void>> {
     join(REPO, 'apps', 'jarvis'),
   );
 
-  const procs: Proc[] = [...fakes, api, scheduler, agents, jarvis];
+  const procs: Proc[] = [...fakes, api, scheduler, agents, updater, jarvis];
   try {
     await waitForUrl('alfred-api', `${ALFRED_URL}/readyz`, api);
     await waitForUrl('jarvis', `http://127.0.0.1:${JARVIS_PORT}/login`, jarvis);

@@ -18,8 +18,9 @@
 #        --shop homefy.myshopify.com --ghcr-user vinymelow [--version 2026.10.29.57] [--healthchecks-url https://hc-ping.com/…]
 #        [--tailscale-authkey tskey-…] [--dir /opt/homefy] [--registry ghcr.io/vinymelow] [--dry-run]
 #
-# O token do GHCR: pela entrada (`--token-stdin`), pela variável HOMEFY_GHCR_TOKEN ou digitado quando o script pede (sem eco). Nunca por
-# argumento (ficaria no histórico do terminal). Se o Docker já está logado no GHCR em $DIR/docker, não pede de novo.
+# O token do GHCR (classic, só `read:packages`): reaproveita o `docker login ghcr.io` do comando do runbook; senão pela entrada
+# (`--token-stdin`), pela variável HOMEFY_GHCR_TOKEN ou digitado quando o script pede (sem eco). Nunca por argumento (ficaria no
+# histórico do terminal). Se já está logado em $DIR/docker, não pede de novo.
 #
 # --dry-run mostra o que faria, sem mudar nada. --skip-checks pula a conferência da máquina (só para testes).
 set -Eeuo pipefail
@@ -249,6 +250,15 @@ ghcr_login() {
   step "Registro de imagens (GHCR, só leitura)"
   if [[ -f $DIR/docker/config.json ]] && grep -q '"ghcr.io"' "$DIR/docker/config.json" 2>/dev/null; then
     say "  já logado"
+    return 0
+  fi
+  # O comando do runbook já fez `docker login ghcr.io` (para baixar este instalador): reaproveita, sem pedir o token de novo.
+  local own="${HOME:-/root}/.docker/config.json"
+  if [[ -f $own ]] && grep -q '"ghcr.io"' "$own" 2>/dev/null; then
+    run cp "$own" "$DIR/docker/config.json"
+    run chgrp "$DOCKER_GID" "$DIR/docker/config.json"
+    run chmod 0640 "$DIR/docker/config.json"
+    say "  logado (o mesmo login do comando de instalação)"
     return 0
   fi
   [[ -n $GHCR_USER ]] || die "falta --ghcr-user (o usuário do GitHub dono do token)"

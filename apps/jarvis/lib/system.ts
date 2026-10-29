@@ -43,10 +43,13 @@ export function useInviteDevice() {
 }
 
 const GB = 1024 ** 3;
+const MB = 1024 ** 2;
 export const formatBytes = (bytes: number): string =>
   bytes >= GB
     ? `${(bytes / GB).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB`
-    : `${Math.max(1, Math.round(bytes / 1024 ** 2)).toLocaleString('pt-BR')} MB`;
+    : bytes >= MB
+      ? `${Math.round(bytes / MB).toLocaleString('pt-BR')} MB`
+      : `${Math.max(1, Math.round(bytes / 1024)).toLocaleString('pt-BR')} KB`;
 
 export const percent = (used: number, total: number): number =>
   total <= 0 ? 0 : Math.round((used / total) * 100);

@@ -4,7 +4,7 @@
  * o liga, e os marcos anteriores provam o que o sistema faz sem ele.
  */
 import { execFile, execFileSync } from 'node:child_process';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import {
@@ -20,6 +20,8 @@ import {
   FAKE_VIDEO_PORT,
   JARVIS_PORT,
   POSTGRES_PORT,
+  UPDATER_CONTROL,
+  UPDATER_DIR,
 } from './env';
 import { REPO, RUN_DIR, waitUntil } from './processes';
 import { prepareLicensedResources } from './resources';
@@ -50,6 +52,8 @@ const composeEnv = (): NodeJS.ProcessEnv => ({
   E2E_FAKE_R2_PORT: String(FAKE_R2_PORT),
   E2E_FAKE_WINNINGHUNTER_PORT: String(FAKE_WINNINGHUNTER_PORT),
   E2E_FAKE_META_PORT: String(FAKE_META_PORT),
+  // O arquivo de controle do atualizador FALSO (M11), montado só de leitura no contêiner dele (compose.e2e.yml).
+  E2E_UPDATER_DIR: UPDATER_DIR,
 });
 
 const args = (rest: string[]): string[] => ['compose', '-p', COMPOSE_PROJECT, ...FILES, ...rest];
@@ -87,6 +91,8 @@ export function composeUp(): {
   // Os recursos da Alfred com a licença da Kling confirmada (P3), montados em /resources nos quatro processos que os leem: sem ela o X5
   // recusa gerar (infra/scripts/licensed-resources.mjs). Define E2E_RESOURCES_DIR, que o `composeEnv` repassa ao Compose.
   prepareLicensedResources();
+  mkdirSync(UPDATER_DIR, { recursive: true });
+  writeFileSync(UPDATER_CONTROL, '{}\n');
   // Um projeto anterior que sobrou (execução interrompida) tem segredos e volume que não combinam com os novos.
   composeSync(['down', '--volumes', '--remove-orphans']);
   // E2E_NO_BUILD=1 usa as imagens que já existem (o CI as constrói antes, uma vez, com a tag do commit).
@@ -115,7 +121,7 @@ export function composeUp(): {
   if (!evolutionWebhookSecret) throw new Error('api.env sem EVOLUTION_WEBHOOK_SECRET');
   // As chaves do cofre (M7): as PÚBLICAS estão no api.env; a privada de cada leitor, no .env do processo dele. O teste usa a privada para abrir o que o api cifrou.
   const vault: Record<string, string> = {};
-  for (const reader of ['executor', 'agents', 'scheduler'] as const) {
+  for (const reader of ['executor', 'agents', 'scheduler', 'api'] as const) {
     const name = reader.toUpperCase();
     const readerEnv = readFileSync(join(SECRETS_DIR, `${reader}.env`), 'utf8');
     const privateKey = new RegExp(`^VAULT_PRIVATE_KEY_${name}=(.+)$`, 'm').exec(readerEnv)?.[1];
@@ -151,6 +157,11 @@ export function composeDown(): void {
     /* sem logs: o teste já falhou por outro motivo */
   }
   composeSync(['down', '--volumes', '--remove-orphans']);
+}
+
+/** `alfred invite` dentro do contêiner da API (M11, T-1115), como o install.sh faz no fim. */
+export async function inviteInContainer(extra: string[] = []): Promise<string> {
+  return composeAsync(['exec', '-T', 'alfred-api', 'node', 'dist/cli.js', 'invite', ...extra]);
 }
 
 /** `alfred bootstrap` dentro do contêiner da API, como o operador faria no servidor. */

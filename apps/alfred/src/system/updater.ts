@@ -59,6 +59,10 @@ const PHASE_LABEL: Record<FailedPhase, string> = {
   health: 'na checagem de saúde',
 };
 
+/** O prazo da saúde na frase do dono: segundos até 2 min, minutos depois. */
+const waitLabel = (seconds: number): string =>
+  seconds < 120 ? `${seconds} s` : `${Math.round(seconds / 60)} min`;
+
 export class Updater {
   readonly #pool: Pool;
   readonly #ops: UpdaterOps;
@@ -213,7 +217,7 @@ export class Updater {
       );
       if (!health.healthy) {
         throw new UpdaterStepError(
-          `A versão nova não ficou saudável em ${Math.round(this.#settings.healthTimeoutSeconds / 60)} min.`,
+          `A versão nova não ficou saudável em ${waitLabel(this.#settings.healthTimeoutSeconds)}.`,
           `sem saúde: ${health.failing.join(', ')}`,
         );
       }

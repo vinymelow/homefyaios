@@ -1,4 +1,5 @@
 /** Portas e variáveis da pilha de teste. Os padrões servem à máquina de quem desenvolve e ao CI. */
+import { join } from 'node:path';
 /**
  * `native` (padrão): processos Node + Postgres de Testcontainers. `compose`: as IMAGENS de produção em Docker Compose
  * (infra/compose.yml + compose.e2e.yml), a pilha que o CI promove (IMPLEMENTATION.md §15.4, passo 6).
@@ -88,7 +89,7 @@ export const EVOLUTION_WEBHOOK_SECRET = (): string => required('E2E_EVOLUTION_WE
  * nativa o setup sorteia um par por leitor; no Compose são as que `init-secrets.mjs` gerou. O api só recebe a PÚBLICA; a privada fica aqui
  * para o teste provar que o texto cifrado no banco abre só com ela (nunca no front-end nem na rede).
  */
-export const VAULT_READERS = ['executor', 'agents', 'scheduler'] as const;
+export const VAULT_READERS = ['executor', 'agents', 'scheduler', 'api'] as const;
 export type VaultReader = (typeof VAULT_READERS)[number];
 export const VAULT_PRIVATE_KEY = (reader: VaultReader): string =>
   required(`E2E_VAULT_PRIVATE_KEY_${reader.toUpperCase()}`);
@@ -138,6 +139,18 @@ export const apiEnv = (databaseUrl: string): Record<string, string> => ({
   // Os vídeos (M5): o api só LÊ o arquivo, pelo proxy do vídeo, no R2 falso (as chaves são as constantes da falsa).
   R2_ENDPOINT: FAKE_R2_URL,
   RESOURCES_DIR: RESOURCES_DIR(),
-  // O cofre de credenciais (M7): só as chaves PÚBLICAS dos leitores; a API cifra e não consegue mais abrir.
+  // O cofre de credenciais (M7): só as chaves PÚBLICAS dos leitores; a API cifra e não consegue mais abrir. A exceção (M11; ADR-052): o par
+  // da própria API, que só abre a chave da Ultravox; sem supervisor no teste, o vigia só avisa quando o cofre muda.
   ...vaultPublicEnv(),
+  ...(process.env.E2E_VAULT_PRIVATE_KEY_API
+    ? { VAULT_PRIVATE_KEY_API: process.env.E2E_VAULT_PRIVATE_KEY_API, VAULT_ON_CHANGE: 'log' }
+    : {}),
 });
+
+/**
+ * O atualizador FALSO (M11; ADR-051): a versão de partida e o arquivo de controle que o teste escreve (`{ available, unhealthy, failPhase }`)
+ * para dizer qual versão está "publicada" e quais não ficam saudáveis. Nas duas pilhas o arquivo mora em `e2e/.run/updater/control.json`.
+ */
+export const FAKE_UPDATER_CURRENT = '2026.10.28.1';
+export const UPDATER_DIR = join(import.meta.dirname, '..', '.run', 'updater');
+export const UPDATER_CONTROL = join(UPDATER_DIR, 'control.json');

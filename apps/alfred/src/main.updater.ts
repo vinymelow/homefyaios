@@ -56,7 +56,8 @@ async function main(): Promise<void> {
     settings: {
       requestTtlMinutes: config.requestTtlMinutes,
       healthTimeoutSeconds: config.healthTimeoutSeconds,
-      channelCheckMinutes: config.channelCheckMinutes,
+      // O falso relê o arquivo de controle a cada leitura (é de graça); o de verdade baixa a imagem do canal só no prazo.
+      channelCheckMinutes: config.mode === 'fake' ? 0 : config.channelCheckMinutes,
       backupEveryHours: config.backupEveryHours,
       diskPath: config.mode === 'fake' ? '/' : config.homefyDir,
     },
