@@ -54,6 +54,8 @@ export const ALFRED_URL = `http://127.0.0.1:${ALFRED_PORT}`;
 /** O Jarvis enxerga a Alfred através da "porta" (stack/gate.ts), que o teste corta e religa. */
 export const GATE_PORT = Number(process.env.E2E_GATE_PORT ?? 3102);
 export const GATE_CONTROL_PORT = Number(process.env.E2E_GATE_CONTROL_PORT ?? 3103);
+/** A Alfred da pilha NOVA sem credencial (T-1118, `mz-m11-ui-only`): outra porta, outro banco, o mesmo Jarvis (pela porta do e2e). */
+export const FRESH_ALFRED_PORT = Number(process.env.E2E_FRESH_ALFRED_PORT ?? 3104);
 export const ALFRED_VIA_GATE = `http://127.0.0.1:${GATE_PORT}`;
 /**
  * A loja que a Shopify FALSA apresenta (CONNECTORS_MODE=fake): é o `X-Shopify-Shop-Domain` que a Alfred aceita nos

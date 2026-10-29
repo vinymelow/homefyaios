@@ -15,7 +15,14 @@ class Gate {
   #server: net.Server | null = null;
   readonly #sockets = new Set<net.Socket>();
 
-  constructor(private readonly targetPort: number) {}
+  constructor(private targetPort: number) {}
+
+  /** Passa a levar as conexões NOVAS para outra Alfred (a pilha nova do T-1118); as abertas caem, como numa troca de servidor. */
+  retarget(port: number): void {
+    this.targetPort = port;
+    for (const socket of this.#sockets) socket.destroy();
+    this.#sockets.clear();
+  }
 
   async open(): Promise<void> {
     if (this.#server) return;
@@ -60,8 +67,17 @@ export async function startGate(alfredPort: number): Promise<RunningGate> {
   await gate.open();
   const control: HttpServer = createHttpServer((request, response) => {
     const action = request.method === 'POST' ? request.url : undefined;
+    const target = /^\/target\/(\d{2,5})$/.exec(action ?? '');
     const work =
-      action === '/sever' ? gate.close() : action === '/restore' ? gate.open() : undefined;
+      action === '/sever'
+        ? gate.close()
+        : action === '/restore'
+          ? gate.open()
+          : action === '/target/default'
+            ? Promise.resolve(gate.retarget(alfredPort))
+            : target
+              ? Promise.resolve(gate.retarget(Number(target[1])))
+              : undefined;
     if (!work) {
       response.writeHead(404).end();
       return;
@@ -80,7 +96,7 @@ export async function startGate(alfredPort: number): Promise<RunningGate> {
   };
 }
 
-async function command(action: 'sever' | 'restore'): Promise<void> {
+async function command(action: 'sever' | 'restore' | `target/${string}`): Promise<void> {
   const response = await fetch(`http://${LOOPBACK}:${GATE_CONTROL_PORT}/${action}`, {
     method: 'POST',
   });
@@ -94,3 +110,10 @@ async function command(action: 'sever' | 'restore'): Promise<void> {
 export const partition = (): Promise<void> => (COMPOSE ? stopApi() : command('sever'));
 /** A Alfred volta. */
 export const heal = (): Promise<void> => (COMPOSE ? startApi() : command('restore'));
+
+/**
+ * O Jarvis passa a enxergar OUTRA Alfred (a pilha nova sem credencial do T-1118, num banco novo) pela mesma porta: assim a pilha nova usa o MESMO
+ * build do Jarvis. Só na pilha nativa. `null` volta para a Alfred da pilha principal.
+ */
+export const pointJarvisAt = (port: number | null): Promise<void> =>
+  command(port === null ? 'target/default' : `target/${port}`);
