@@ -14,6 +14,7 @@ import {
   CredentialState,
   EVENTS,
   findCredentialSlot,
+  validateCredentialValue,
 } from '../src';
 
 describe('catálogo de credenciais', () => {
@@ -37,17 +38,28 @@ describe('catálogo de credenciais', () => {
     }
   });
 
-  it('ADR-052: a API só decifra os campos da lista fechada, nenhum de escrita; o navegador nenhum', () => {
+  it('ADR-052 e ADR-053: a API só decifra os campos da lista fechada, nenhum de escrita; o navegador nenhum', () => {
     const apiReads = CREDENTIAL_SLOTS.filter((s) =>
       (s.readers as readonly string[]).includes('api'),
-    ).map((s) => `${s.service}.${s.field}`);
-    expect(apiReads).toEqual([...API_READABLE_SLOTS]);
-    expect(apiReads).toEqual(['ultravox.api_key']);
+    )
+      .map((s) => `${s.service}.${s.field}`)
+      .sort();
+    expect(apiReads).toEqual([...API_READABLE_SLOTS].sort());
+    expect(apiReads).toEqual([
+      'evolution.owner_number',
+      'r2.access_key_read',
+      'r2.bucket',
+      'r2.endpoint',
+      'r2.secret_key_read',
+      'shopify.client_secret',
+      'shopify.shop_domain',
+      'ultravox.api_key',
+    ]);
     for (const name of API_READABLE_SLOTS) {
       const [service, field] = name.split('.') as [string, string];
       const slot = findCredentialSlot(service, field);
-      expect(slot?.write).toBe(false);
-      expect(slot?.readers).toEqual(['api']);
+      expect(slot?.write, name).toBe(false);
+      expect(slot?.envVar, name).not.toMatch(/_WRITE$/);
     }
     expect(CREDENTIAL_READERS).not.toContain('browser');
     for (const slot of CREDENTIAL_SLOTS) {
@@ -69,6 +81,58 @@ describe('catálogo de credenciais', () => {
       testReader: 'agents',
       envVar: 'APIFY_TOKEN_READ',
     });
+  });
+
+  it('ADR-053: o que o terminal pedia agora está no catálogo, com formato conferido na gravação', () => {
+    for (const [name, envVar] of [
+      ['shopify.shop_domain', 'SHOPIFY_SHOP_DOMAIN'],
+      ['shopify.client_secret', 'SHOPIFY_CLIENT_SECRET'],
+      ['evolution.url', 'EVOLUTION_URL'],
+      ['evolution.instance', 'EVOLUTION_INSTANCE'],
+      ['evolution.owner_number', 'OPERATOR_WHATSAPP'],
+      ['r2.endpoint', 'R2_ENDPOINT'],
+      ['r2.bucket', 'R2_BUCKET'],
+      ['r2.access_key_read', 'R2_ACCESS_KEY_READ'],
+      ['r2.secret_key_read', 'R2_SECRET_KEY_READ'],
+      ['meta.ad_account_id', 'META_AD_ACCOUNT_ID'],
+      ['healthchecks.ping_url', 'HEALTHCHECKS_PING_URL'],
+    ] as const) {
+      const [service, field] = name.split('.') as [string, string];
+      expect(findCredentialSlot(service, field)?.envVar, name).toBe(envVar);
+    }
+    // O R2 tem dois pares: escrita só no executor, leitura só na API (INV-001).
+    expect(findCredentialSlot('r2', 'access_key')?.readers).toEqual(['executor']);
+    expect(findCredentialSlot('r2', 'access_key_read')?.readers).toEqual(['api']);
+    // Configuração não é segredo: a tela mostra texto e exemplo, e o exemplo passa no próprio formato.
+    for (const slot of CREDENTIAL_SLOTS.filter((s) => s.secret === false)) {
+      expect(slot.example, `${slot.service}.${slot.field}`).toBeDefined();
+      expect(validateCredentialValue(slot, slot.example as string), slot.field).toBeNull();
+    }
+  });
+
+  it('validateCredentialValue: tamanho, espaços e formato; a frase nunca repete o valor (INV-008)', () => {
+    const domain = findCredentialSlot('shopify', 'shop_domain');
+    const number = findCredentialSlot('evolution', 'owner_number');
+    const secret = findCredentialSlot('shopify', 'client_secret');
+    if (!domain || !number || !secret) throw new Error('catálogo incompleto');
+    expect(validateCredentialValue(domain, 'homefy.myshopify.com')).toBeNull();
+    expect(validateCredentialValue(domain, 'minha-loja-de-verdade.com.br')).toBe(
+      'O formato não confere (exemplo: homefy.myshopify.com).',
+    );
+    expect(validateCredentialValue(domain, ' homefy.myshopify.com')).toBe(
+      'Tire os espaços do começo e do fim.',
+    );
+    expect(validateCredentialValue(number, '+351912345678')).toBeNull();
+    expect(validateCredentialValue(number, '00351912345678')).toMatch(/formato/);
+    expect(validateCredentialValue(secret, 'curto')).toBe('Precisa de pelo menos 16 caracteres.');
+    const problem = validateCredentialValue(domain, 'segredo-que-nao-volta.example');
+    expect(problem).not.toContain('segredo-que-nao-volta');
+    expect(
+      validateCredentialValue(findCredentialSlot('r2', 'endpoint') as never, 'f'.repeat(32)),
+    ).toBeNull();
+    expect(
+      validateCredentialValue(findCredentialSlot('evolution', 'instance') as never, 'homefy'),
+    ).toBeNull();
   });
 
   it('acha um campo do catálogo e recusa o que não é dele', () => {
@@ -120,7 +184,9 @@ describe('INV-008: o valor do segredo nunca volta', () => {
 
   it('o pedido de gravação aceita só o valor, com tamanho razoável', () => {
     expect(CredentialSetRequest.safeParse({ value: 'shpat_0123456789' }).success).toBe(true);
-    expect(CredentialSetRequest.safeParse({ value: 'curto' }).success).toBe(false);
+    // O tamanho mínimo é do campo (validateCredentialValue, ADR-053): uma instância "homefy" tem 6 caracteres.
+    expect(CredentialSetRequest.safeParse({ value: 'homefy' }).success).toBe(true);
+    expect(CredentialSetRequest.safeParse({ value: '' }).success).toBe(false);
     expect(CredentialSetRequest.safeParse({ value: 'x'.repeat(4097) }).success).toBe(false);
     expect(CredentialSetRequest.safeParse({ value: 'shpat_0123456789', extra: 1 }).success).toBe(
       false,

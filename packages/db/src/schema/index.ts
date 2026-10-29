@@ -1222,6 +1222,26 @@ export const systemHealthSamples = pgTable(
   (t) => [index('system_health_samples_recent_idx').on(t.sampledAt)],
 );
 
+/** O estado de cada integração em cada processo (M11; ADR-053; migração 0036). Escrita só pela função `report_process_integrations()`. */
+export const processIntegrations = pgTable(
+  'process_integrations',
+  {
+    process: text('process').notNull(),
+    integration: text('integration').notNull(),
+    state: text('state').notNull(),
+    simulated: boolean('simulated').notNull(),
+    missing: text('missing')
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    detail: text('detail'),
+    startedAt: tstz('started_at').notNull(),
+    loadedAt: tstz('loaded_at').notNull().defaultNow(),
+    reloads: integer('reloads').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.process, t.integration] })],
+);
+
 /** Todas as tabelas de domínio descritas aqui (o teste de deriva percorre esta lista). */
 export const allTables = {
   eventTypes,
@@ -1284,4 +1304,5 @@ export const allTables = {
   dreaminaRequests,
   systemUpdateRequests,
   systemHealthSamples,
+  processIntegrations,
 };

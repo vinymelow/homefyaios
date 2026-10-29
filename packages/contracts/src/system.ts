@@ -142,6 +142,74 @@ export const SystemWarning = strict({
 });
 export type SystemWarning = z.infer<typeof SystemWarning>;
 
+/**
+ * O estado de cada integração em cada processo da Alfred (M11; ADR-053; T-1118). Sem a credencial ou a configuração de uma plataforma, o processo
+ * SOBE e a integração fica desligada (INV-011); a tela Saúde mostra o que falta e onde conectar. Ao salvar em Conexões, o processo recarrega
+ * sozinho, sem reiniciar o contêiner (`reloads`, `loadedAt`).
+ */
+export const ALFRED_PROCESSES = [
+  'alfred-api',
+  'alfred-scheduler',
+  'alfred-agents',
+  'alfred-executor',
+] as const;
+export const AlfredProcess = z.enum(ALFRED_PROCESSES);
+export type AlfredProcess = z.infer<typeof AlfredProcess>;
+
+/** O que o dono lê para cada integração (a mesma chave pode existir em dois processos: leitura no agendador, escrita no executor). */
+export const INTEGRATION_LABELS = {
+  shopify: 'Loja (Shopify)',
+  shopify_webhooks: 'Webhooks da Shopify',
+  whatsapp: 'WhatsApp (envio)',
+  whatsapp_inbound: 'WhatsApp (ordens do dono)',
+  voice: 'Voz (Ultravox)',
+  media_read: 'Vídeos na tela (R2, leitura)',
+  storage: 'Armazenamento (R2)',
+  meta: 'Meta Ads',
+  healthchecks: 'Alerta de VPS fora do ar',
+  anthropic: 'Agentes (Claude)',
+  winninghunter: 'WinningHunter',
+  apify: 'Apify',
+  video: 'Vídeo (Kling ou Veo)',
+  dreamina: 'Dreamina',
+  images: 'Imagens da página',
+  klaviyo: 'Klaviyo',
+} as const;
+export type IntegrationId = keyof typeof INTEGRATION_LABELS;
+export const INTEGRATION_IDS = Object.keys(INTEGRATION_LABELS) as [
+  IntegrationId,
+  ...IntegrationId[],
+];
+export const IntegrationIdSchema = z.enum(INTEGRATION_IDS);
+
+/** `serviço.campo` do catálogo do cofre (o que falta conectar). */
+export const CredentialSlotId = z.string().regex(/^[a-z][a-z0-9_]{1,30}\.[a-z][a-z0-9_]{1,30}$/);
+
+export const IntegrationStatus = strict({
+  integration: IntegrationIdSchema,
+  /** `on`: ligada; `off`: desligada (falta credencial, ou a plataforma recusou no boot). */
+  state: z.enum(['on', 'off']),
+  /** Ligada contra um serviço falso (desenvolvimento e testes, INV-013). */
+  simulated: z.boolean(),
+  /** Os campos de Conexões que faltam. */
+  missing: z.array(CredentialSlotId).max(12),
+  /** Uma frase curta do Alfred (nunca o que a plataforma respondeu, INV-004). */
+  detail: z.string().max(200).nullable(),
+});
+export type IntegrationStatus = z.infer<typeof IntegrationStatus>;
+
+export const ProcessIntegrations = strict({
+  process: AlfredProcess,
+  /** Quando o processo subiu (o mesmo PID: recarregar não muda). */
+  startedAt: IsoDateTime,
+  /** Quando carregou a configuração atual (boot ou recarga do cofre). */
+  loadedAt: IsoDateTime,
+  /** Quantas vezes recarregou sem reiniciar. */
+  reloads: z.number().int().min(0),
+  integrations: z.array(IntegrationStatus),
+});
+export type ProcessIntegrations = z.infer<typeof ProcessIntegrations>;
+
 export const SystemStatus = strict({
   current: RunningVersion.nullable(),
   /** A versão publicada mais nova que o updater viu; `null` sem leitura ainda. */
@@ -155,6 +223,8 @@ export const SystemStatus = strict({
   update: SystemUpdateView.nullable(),
   health: SystemHealth.nullable(),
   warnings: z.array(SystemWarning),
+  /** Cada processo da Alfred e as integrações dele (ADR-053), na ordem de `ALFRED_PROCESSES`; o processo que nunca relatou não aparece. */
+  integrations: z.array(ProcessIntegrations),
   /** Os limites em vigor (configuração do `alfred-api`), para a tela dizer quando avisa. */
   thresholds: strict({
     cpuPct: Percent,

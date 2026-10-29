@@ -673,6 +673,19 @@ export const EVENTS = {
     actors: ['system'],
     consumers: ['Jarvis', 'WhatsApp'],
   }),
+  /**
+   * O executor registrou o webhook da Evolution na instância do dono (M11; ADR-053 ponto 5): só quando ela não tinha webhook ou já apontava para
+   * a Alfred (nunca troca um webhook de outro destino). O segredo do cabeçalho nunca entra aqui (INV-008).
+   */
+  'channel.webhook_registered': defineEvent({
+    payload: strict({
+      instance: z.string().regex(/^[A-Za-z0-9._-]{1,64}$/),
+      url: z.url().max(300),
+    }),
+    subjects: ['component'],
+    actors: ['executor:X3'],
+    consumers: ['Jarvis'],
+  }),
   'briefing.sent': defineEvent({
     payload: strict({ kind: z.enum(['morning', 'evening']), period: z.string().min(1) }),
     subjects: ['briefing'],
@@ -765,7 +778,7 @@ export const EVENTS = {
     }).superRefine((p, ctx) => credentialShape(p, ctx, ['version'])),
     subjects: ['credential'],
     // M11 (T-1116): o processo dos agentes testa o token da Apify como o A2, o único que a usa (o banco só deixa `agents_rw` assinar `agent:*`).
-    actors: ['system', 'executor:X5', 'agent:A2'],
+    actors: ['system', 'executor:X1', 'executor:X5', 'agent:A2'],
     consumers: ['Jarvis'],
   }),
 

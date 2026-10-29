@@ -299,6 +299,11 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     api_rw: ['SELECT'],
     updater_rw: ['SELECT', 'INSERT'],
   },
+  // O estado de cada integração em cada processo (M11; ADR-053): cada processo grava só as linhas dele pela função
+  // `report_process_integrations()` (o processo sai do papel da conexão); a API lê para a tela Saúde e o `/readyz`.
+  process_integrations: {
+    api_rw: ['SELECT'],
+  },
   // A Dreamina pelo Jarvis (M11; ADR-050): a API grava só o PEDIDO do dono (`id` e `action`) e o lê; o executor, dono da sessão da CLI, anda
   // com o estado (o código de login enquanto espera, o resultado, a conta). Ninguém apaga; um pedido terminado não muda (gatilho).
   dreamina_requests: {
@@ -461,6 +466,8 @@ export const FUNCTION_GRANTS: Record<string, readonly RoleName[]> = {
   system_update_order_recorded: ['updater_rw'],
   // A API abre só as linhas do cofre endereçadas a ela, a chave da Ultravox (ADR-052), sem privilégio no texto cifrado da tabela.
   vault_sealed_for_api: ['api_rw'],
+  // Cada processo da Alfred relata as integrações dele (ADR-053); a função tira o processo do papel, ninguém escreve pelo outro.
+  report_process_integrations: ['api_rw', 'scheduler_rw', 'agents_rw', 'executor_rw'],
 };
 
 /**

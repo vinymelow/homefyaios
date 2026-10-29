@@ -3,7 +3,9 @@
  *   - o `updater_rw` só anda com o pedido de atualização e grava a saúde; não lê o Ledger, o cofre nem a loja; assina só como `system`;
  *   - a API grava só o PEDIDO do dono (id, versões), nunca o estado; um pedido aberto por vez; terminado não muda; ninguém apaga;
  *   - a ordem do dono é conferida no Ledger por função (só `operator`, a mesma versão);
- *   - a API lê do cofre só as linhas dela (a chave da Ultravox), e o banco recusa a API como leitora de qualquer outro campo;
+ *   - a API lê do cofre só as linhas dela (a lista fechada da ADR-053: Ultravox, conferência dos webhooks, leitura do R2), e o banco recusa a
+ *     API como leitora de qualquer outro campo ou de credencial de escrita;
+ *   - cada processo grava só o estado das integrações DELE (0036, ADR-053); a API só lê;
  *   - `bootstrap_codes.kind` diz se é código ou convite.
  */
 import { uuidv7 } from '@homefy/core';
@@ -212,7 +214,7 @@ describe('saúde da VPS', () => {
   });
 });
 
-describe('cofre: a API lê só a chave da Ultravox (ADR-052)', () => {
+describe('cofre: a API lê só a lista fechada (ADR-052, ADR-053)', () => {
   const insert = (reader: string, service: string, field: string, isWrite = false) =>
     api().query(
       `INSERT INTO credential_versions (id, service, field, reader, is_write, version, key_id, ephemeral_pub, nonce, ciphertext, last4, created_by)
@@ -231,8 +233,23 @@ describe('cofre: a API lê só a chave da Ultravox (ADR-052)', () => {
 
   it('o banco recusa a API como leitora de outro campo ou de credencial de escrita', async () => {
     expect((await dbError(insert('api', 'shopify', 'token_read'))).sqlstate).toBe('23514');
+    expect((await dbError(insert('api', 'shopify', 'token_write', true))).sqlstate).toBe('23514');
+    expect((await dbError(insert('api', 'r2', 'access_key', true))).sqlstate).toBe('23514');
     expect((await dbError(insert('api', 'ultravox', 'api_key', true))).sqlstate).toBe('23514');
+    expect((await dbError(insert('api', 'r2', 'access_key_read', true))).sqlstate).toBe('23514');
     await insert('api', 'ultravox', 'api_key');
+    // ADR-053: o que a API usa para conferir o que chega e para ler o vídeo.
+    for (const [service, field] of [
+      ['shopify', 'shop_domain'],
+      ['shopify', 'client_secret'],
+      ['evolution', 'owner_number'],
+      ['r2', 'endpoint'],
+      ['r2', 'bucket'],
+      ['r2', 'access_key_read'],
+      ['r2', 'secret_key_read'],
+    ] as const) {
+      await insert('api', service, field);
+    }
   });
 
   it('a API não lê o texto cifrado da tabela, só as linhas dela pela função', async () => {
@@ -242,10 +259,113 @@ describe('cofre: a API lê só a chave da Ultravox (ADR-052)', () => {
       'SELECT service, field FROM vault_sealed_for_api()',
     );
     expect(rows.length).toBeGreaterThan(0);
-    for (const row of rows) expect(`${row.service}.${row.field}`).toBe('ultravox.api_key');
+    for (const row of rows) expect(`${row.service}.${row.field}`).not.toBe('meta.token_read');
     for (const role of ['agents_rw', 'executor_rw', 'scheduler_rw', 'updater_rw'] as const) {
       await expectDenied(db.pool(role).query('SELECT * FROM vault_sealed_for_api()'));
     }
+  });
+});
+
+describe('estado das integrações (ADR-053)', () => {
+  const report = (
+    role: 'api_rw' | 'scheduler_rw' | 'agents_rw' | 'executor_rw' | 'updater_rw',
+    rows: unknown[],
+    reloads = 0,
+  ) =>
+    db
+      .pool(role)
+      .query('SELECT report_process_integrations($1, $2, $3)', [
+        new Date('2026-10-29T10:00:00Z'),
+        reloads,
+        JSON.stringify(rows),
+      ]);
+
+  it('cada processo grava só as linhas dele, o processo vem do papel da conexão', async () => {
+    await report('executor_rw', [
+      {
+        integration: 'shopify',
+        state: 'off',
+        simulated: false,
+        missing: ['shopify.token_write'],
+        detail: 'Falta o token.',
+      },
+      { integration: 'evolution', state: 'on', simulated: true, missing: [] },
+    ]);
+    await report('scheduler_rw', [
+      { integration: 'shopify', state: 'on', simulated: false, missing: [] },
+    ]);
+    const { rows } = await api().query<{
+      process: string;
+      integration: string;
+      state: string;
+      missing: string[];
+    }>(
+      'SELECT process, integration, state, missing FROM process_integrations ORDER BY process, integration',
+    );
+    expect(rows).toEqual([
+      { process: 'alfred-executor', integration: 'evolution', state: 'on', missing: [] },
+      {
+        process: 'alfred-executor',
+        integration: 'shopify',
+        state: 'off',
+        missing: ['shopify.token_write'],
+      },
+      { process: 'alfred-scheduler', integration: 'shopify', state: 'on', missing: [] },
+    ]);
+    // A recarga troca o estado e tira o que o processo não relata mais; as linhas do outro processo ficam.
+    await report(
+      'executor_rw',
+      [{ integration: 'shopify', state: 'on', simulated: false, missing: [] }],
+      1,
+    );
+    const after = await api().query<{
+      process: string;
+      integration: string;
+      state: string;
+      reloads: number;
+    }>(
+      'SELECT process, integration, state, reloads FROM process_integrations ORDER BY process, integration',
+    );
+    expect(after.rows).toEqual([
+      { process: 'alfred-executor', integration: 'shopify', state: 'on', reloads: 1 },
+      { process: 'alfred-scheduler', integration: 'shopify', state: 'on', reloads: 0 },
+    ]);
+  });
+
+  it('ninguém escreve direto na tabela; o updater nem relata; o formato é conferido', async () => {
+    for (const role of [
+      'api_rw',
+      'scheduler_rw',
+      'agents_rw',
+      'executor_rw',
+      'updater_rw',
+    ] as const) {
+      await expectDenied(
+        db
+          .pool(role)
+          .query(
+            `INSERT INTO process_integrations (process, integration, state, simulated, started_at) VALUES ('alfred-api', 'x_y', 'on', false, now())`,
+          ),
+      );
+    }
+    await expectDenied(api().query('DELETE FROM process_integrations'));
+    expect((await dbError(report('updater_rw', []))).sqlstate).toBe('42501');
+    expect(
+      (
+        await dbError(
+          report('agents_rw', [{ integration: 'anthropic', state: 'talvez', simulated: false }]),
+        )
+      ).sqlstate,
+    ).toBe('23514');
+    expect(
+      (
+        await dbError(
+          report('agents_rw', [
+            { integration: 'anthropic', state: 'off', simulated: false, missing: ['ANTHROPIC'] },
+          ]),
+        )
+      ).sqlstate,
+    ).toBe('23514');
   });
 });
 

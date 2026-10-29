@@ -168,6 +168,10 @@ export const EVENT_EXAMPLES: { [T in EventType]: z.input<(typeof EVENTS)[T]['pay
   'message.sent': { channel: 'whatsapp', externalId: 'wamid.DEF' },
   'health.degraded': { component: 'meta', detail: 'último sucesso há 7 h' },
   'health.recovered': { component: 'meta', detail: 'coleta normalizada' },
+  'channel.webhook_registered': {
+    instance: 'homefy',
+    url: 'https://alfred.homefyshop.online/webhooks/evolution',
+  },
   'briefing.sent': { kind: 'morning', period: '2026-10-10' },
   'voice.session.started': {
     callId: ids.corr,

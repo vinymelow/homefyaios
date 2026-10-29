@@ -7,9 +7,12 @@
  *  - o segredo VAI da tela ao servidor e NUNCA volta: nenhum esquema de resposta tem campo para o valor (INV-008). Só o estado
  *    (conectado, versão, últimos 4 caracteres, quando).
  *
- * O navegador não decifra nada. O `alfred-api` decifra UM campo só, a chave da Ultravox (a voz é criada por ele): a exceção estreita da
- * ADR-052 (M11, T-1116; G-173), com o par de chaves próprio dele e uma lista fechada (`API_READABLE_SLOTS`) que um teste confere. Os segredos
- * com que a API VERIFICA o que chega (assinatura de webhook da Shopify e da Evolution) seguem no ambiente do processo.
+ * O navegador não decifra nada. O `alfred-api` decifra uma lista FECHADA (`API_READABLE_SLOTS`, ADR-052 ampliada pela ADR-053): a chave da
+ * Ultravox, o que ele usa para CONFERIR o que chega (client secret e domínio da Shopify, o número do dono) e a LEITURA do R2. Nunca escrita.
+ *
+ * Desde a ADR-053 (M11, T-1118) o catálogo também guarda CONFIGURAÇÃO que não é segredo (`secret: false`: domínio da loja, endereço da
+ * Evolution, bucket…), para nada depender do terminal. O formato é conferido na gravação (`validateCredentialValue`), então o processo
+ * nunca recebe do cofre um valor que a configuração dele recusaria.
  */
 import { z } from 'zod';
 import { IsoDateTime } from '../primitives';
@@ -33,6 +36,14 @@ export interface CredentialSlotDefinition {
   envVar: string;
   /** O processo que faz o "testar conexão" (uma chamada SÓ de leitura com a credencial). Ausente: o campo ainda não tem teste (T-707). */
   testReader?: CredentialReader;
+  /** `false`: configuração, não segredo (a tela mostra um campo de texto). Ausente: segredo (ADR-053). */
+  secret?: false;
+  /** O formato aceito (expressão regular, sem barras), conferido na gravação. */
+  pattern?: string;
+  /** O menor tamanho aceito. Padrão: 8. */
+  minLength?: number;
+  /** Um exemplo do formato, para a tela. Nunca um valor de verdade. */
+  example?: string;
 }
 
 const slot = (definition: CredentialSlotDefinition): CredentialSlotDefinition => definition;
@@ -56,6 +67,7 @@ export const CREDENTIAL_SLOTS = [
     readers: ['executor'],
     write: true,
     envVar: 'SHOPIFY_TOKEN_WRITE',
+    testReader: 'executor',
   }),
   slot({
     service: 'meta',
@@ -75,6 +87,7 @@ export const CREDENTIAL_SLOTS = [
     readers: ['executor'],
     write: true,
     envVar: 'META_MCP_TOKEN_WRITE',
+    testReader: 'executor',
   }),
   slot({
     service: 'evolution',
@@ -84,6 +97,7 @@ export const CREDENTIAL_SLOTS = [
     readers: ['executor'],
     write: true,
     envVar: 'EVOLUTION_API_KEY_WRITE',
+    testReader: 'executor',
   }),
   slot({
     service: 'kling',
@@ -93,6 +107,7 @@ export const CREDENTIAL_SLOTS = [
     readers: ['executor'],
     write: true,
     envVar: 'KLING_API_KEY_WRITE',
+    testReader: 'executor',
   }),
   slot({
     service: 'kling',
@@ -111,6 +126,7 @@ export const CREDENTIAL_SLOTS = [
     readers: ['executor'],
     write: true,
     envVar: 'VEO_API_KEY_WRITE',
+    testReader: 'executor',
   }),
   slot({
     service: 'r2',
@@ -120,6 +136,7 @@ export const CREDENTIAL_SLOTS = [
     readers: ['executor'],
     write: true,
     envVar: 'R2_ACCESS_KEY_WRITE',
+    testReader: 'executor',
   }),
   slot({
     service: 'r2',
@@ -138,6 +155,7 @@ export const CREDENTIAL_SLOTS = [
     readers: ['executor'],
     write: true,
     envVar: 'KLAVIYO_API_KEY_WRITE',
+    testReader: 'executor',
   }),
   slot({
     service: 'anthropic',
@@ -147,6 +165,7 @@ export const CREDENTIAL_SLOTS = [
     readers: ['agents'],
     write: false,
     envVar: 'ANTHROPIC_API_KEY',
+    testReader: 'agents',
   }),
   slot({
     service: 'winninghunter',
@@ -156,6 +175,7 @@ export const CREDENTIAL_SLOTS = [
     readers: ['agents'],
     write: false,
     envVar: 'WINNINGHUNTER_API_KEY',
+    testReader: 'agents',
   }),
   // M11 (T-1116; ADR-051 ponto 2): os dois campos que faltavam para nada ficar no terminal.
   slot({
@@ -178,13 +198,158 @@ export const CREDENTIAL_SLOTS = [
     envVar: 'APIFY_TOKEN_READ',
     testReader: 'agents',
   }),
+  // M11 (T-1118; ADR-053): o que o instalador escrevia no ambiente e o que só o terminal mudava. Configuração (`secret: false`) e os segredos
+  // que a API usa para CONFERIR o que chega. Nenhum é de escrita (INV-001).
+  slot({
+    service: 'shopify',
+    field: 'shop_domain',
+    label: 'Shopify — endereço da loja',
+    help: 'O endereço .myshopify.com da loja (Shopify → Configurações → Domínios).',
+    readers: ['api', 'scheduler', 'executor'],
+    write: false,
+    envVar: 'SHOPIFY_SHOP_DOMAIN',
+    testReader: 'scheduler',
+    secret: false,
+    pattern: '^[a-z0-9][a-z0-9-]*\\.myshopify\\.com$',
+    minLength: 14,
+    example: 'homefy.myshopify.com',
+  }),
+  slot({
+    service: 'shopify',
+    field: 'client_secret',
+    label: 'Shopify — client secret do app',
+    help: 'Do app da loja (Dev Dashboard → o app → Configurações → Client secret). Confere a assinatura dos webhooks; sem ele, todo webhook é recusado.',
+    readers: ['api'],
+    write: false,
+    envVar: 'SHOPIFY_CLIENT_SECRET',
+    minLength: 16,
+  }),
+  slot({
+    service: 'evolution',
+    field: 'url',
+    label: 'WhatsApp (Evolution) — endereço',
+    help: 'O endereço https da sua Evolution API, sem caminho.',
+    readers: ['executor'],
+    write: false,
+    envVar: 'EVOLUTION_URL',
+    testReader: 'executor',
+    secret: false,
+    pattern: '^https://[a-z0-9.-]+(:[0-9]{2,5})?/?$',
+    example: 'https://evolution.seudominio.com',
+  }),
+  slot({
+    service: 'evolution',
+    field: 'instance',
+    label: 'WhatsApp (Evolution) — instância',
+    help: 'O nome da instância pareada com o número do Alfred.',
+    readers: ['executor'],
+    write: false,
+    envVar: 'EVOLUTION_INSTANCE',
+    secret: false,
+    pattern: '^[A-Za-z0-9._-]{1,64}$',
+    minLength: 1,
+    example: 'homefy',
+  }),
+  slot({
+    service: 'evolution',
+    field: 'owner_number',
+    label: 'WhatsApp — o seu número',
+    help: 'O seu WhatsApp pessoal, com + e o código do país. É o único que dá ordens e o único que recebe mensagens do Alfred.',
+    readers: ['api', 'executor'],
+    write: false,
+    envVar: 'OPERATOR_WHATSAPP',
+    secret: false,
+    pattern: '^\\+[1-9][0-9]{7,14}$',
+    minLength: 9,
+    example: '+351912345678',
+  }),
+  slot({
+    service: 'r2',
+    field: 'endpoint',
+    label: 'Armazenamento (R2) — conta',
+    help: 'O ID da conta da Cloudflare (32 letras e números) ou o endereço S3 do R2 (R2 → Visão geral).',
+    readers: ['api', 'executor'],
+    write: false,
+    envVar: 'R2_ENDPOINT',
+    testReader: 'executor',
+    secret: false,
+    pattern:
+      '^([a-f0-9]{32}|https://[a-f0-9]{32}(\\.(eu|fedramp))?\\.r2\\.cloudflarestorage\\.com/?)$',
+    minLength: 32,
+    example: '0123456789abcdef0123456789abcdef',
+  }),
+  slot({
+    service: 'r2',
+    field: 'bucket',
+    label: 'Armazenamento (R2) — bucket',
+    help: 'O nome do bucket dos vídeos e das imagens.',
+    readers: ['api', 'executor'],
+    write: false,
+    envVar: 'R2_BUCKET',
+    secret: false,
+    pattern: '^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$',
+    minLength: 3,
+    example: 'homefy-media',
+  }),
+  slot({
+    service: 'r2',
+    field: 'access_key_read',
+    label: 'Armazenamento (R2) — chave de acesso de leitura',
+    help: 'Um token do R2 SÓ de leitura no mesmo bucket (outro, não o de escrita). A tela usa para mostrar os vídeos.',
+    readers: ['api'],
+    write: false,
+    envVar: 'R2_ACCESS_KEY_READ',
+    testReader: 'api',
+  }),
+  slot({
+    service: 'r2',
+    field: 'secret_key_read',
+    label: 'Armazenamento (R2) — chave secreta de leitura',
+    help: 'A chave secreta do token de leitura do R2.',
+    readers: ['api'],
+    write: false,
+    envVar: 'R2_SECRET_KEY_READ',
+  }),
+  slot({
+    service: 'meta',
+    field: 'ad_account_id',
+    label: 'Meta Ads — conta de anúncios',
+    help: 'O ID da conta, com act_ na frente (Gerenciador de Negócios → Contas de anúncios). Mais de uma: separe por vírgula.',
+    readers: ['scheduler', 'executor'],
+    write: false,
+    envVar: 'META_AD_ACCOUNT_ID',
+    testReader: 'scheduler',
+    secret: false,
+    pattern: '^act_[0-9]{5,20}(,act_[0-9]{5,20})*$',
+    example: 'act_1234567890',
+  }),
+  slot({
+    service: 'healthchecks',
+    field: 'ping_url',
+    label: 'Alerta de VPS fora do ar — endereço',
+    help: 'O endereço de ping de um check do healthchecks.io. Se o sistema parar de dar sinal, o healthchecks.io avisa você.',
+    readers: ['scheduler'],
+    write: false,
+    envVar: 'HEALTHCHECKS_PING_URL',
+    pattern: '^https://[^\\s]+$',
+  }),
 ] as const satisfies readonly CredentialSlotDefinition[];
 
 /**
- * Os ÚNICOS campos que o `alfred-api` decifra (ADR-052): a chave da Ultravox, que ele usa para criar a conversa por voz. Nunca credencial de
- * escrita (INV-001); o banco repete a regra (`credential_versions`, migração 0035).
+ * Os ÚNICOS campos que o `alfred-api` decifra (ADR-052, ampliada pela ADR-053): a chave da Ultravox (a voz), o que ele usa para CONFERIR o que
+ * chega (client secret e domínio da Shopify, o número do dono) e a LEITURA do R2 (o proxy do vídeo). Nunca credencial de escrita (INV-001); o
+ * banco repete a lista (`credential_api_reads_only_listed`, migração 0036).
  */
-export const API_READABLE_SLOTS = ['ultravox.api_key'] as const;
+export const API_READABLE_SLOTS = [
+  'shopify.shop_domain',
+  'shopify.client_secret',
+  'evolution.owner_number',
+  'r2.endpoint',
+  'r2.bucket',
+  'r2.access_key_read',
+  'r2.secret_key_read',
+  'ultravox.api_key',
+] as const;
 
 export type CredentialSlot = (typeof CREDENTIAL_SLOTS)[number];
 export type CredentialService = CredentialSlot['service'];
@@ -202,6 +367,29 @@ export function findCredentialSlot(
   return CREDENTIAL_SLOTS.find((s) => s.service === service && s.field === field) ?? null;
 }
 
+/** O menor tamanho de um valor quando o campo não diz outro. */
+export const DEFAULT_CREDENTIAL_MIN_LENGTH = 8;
+
+/**
+ * Confere o valor contra o formato do campo, ANTES de cifrar (ADR-053): a mesma regra na tela e na API. Devolve a frase para o dono, ou `null`
+ * quando vale. A frase nunca repete o valor (INV-008).
+ */
+export function validateCredentialValue(
+  slot: CredentialSlotDefinition,
+  value: string,
+): string | null {
+  const trimmed = value.trim();
+  const min = slot.minLength ?? DEFAULT_CREDENTIAL_MIN_LENGTH;
+  if (trimmed.length < min) return `Precisa de pelo menos ${min} caracteres.`;
+  if (trimmed !== value) return 'Tire os espaços do começo e do fim.';
+  if (slot.pattern !== undefined && !new RegExp(slot.pattern).test(value)) {
+    return slot.example === undefined
+      ? 'O formato não confere.'
+      : `O formato não confere (exemplo: ${slot.example}).`;
+  }
+  return null;
+}
+
 /** Os identificadores válidos de serviço e campo (minúsculas, dígitos e `_`). */
 export const CredentialSlotParams = z.strictObject({
   service: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
@@ -216,6 +404,12 @@ export const CredentialState = z.strictObject({
   help: z.string(),
   /** Credencial de escrita: a tela avisa que ela mexe numa conta de verdade. */
   write: z.boolean(),
+  /** `setting`: configuração, não segredo (ADR-053). A tela usa um campo de texto e mostra o exemplo. */
+  kind: z.enum(['secret', 'setting']),
+  /** O formato aceito (a mesma regra da API), para a tela avisar antes de pedir a passkey. */
+  pattern: z.string().max(200).nullable(),
+  minLength: z.number().int().min(1),
+  example: z.string().max(80).nullable(),
   readers: z.array(CredentialReader).min(1),
   connected: z.boolean(),
   /** `true` quando o campo tem "testar conexão" (só leitura, feito pelo processo dono). */
@@ -243,9 +437,9 @@ export const CredentialsResponse = z.strictObject({
 });
 export type CredentialsResponse = z.infer<typeof CredentialsResponse>;
 
-/** O segredo entra aqui e em nenhum outro lugar. Mínimo de 8 caracteres só para recusar o óbvio (um espaço, um "x"). */
+/** O segredo entra aqui e em nenhum outro lugar. O tamanho mínimo e o formato são do campo (`validateCredentialValue`, ADR-053). */
 export const CredentialSetRequest = z.strictObject({
-  value: z.string().min(8).max(4096),
+  value: z.string().min(1).max(4096),
 });
 export type CredentialSetRequest = z.infer<typeof CredentialSetRequest>;
 

@@ -58,3 +58,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [050](ADR-050-dreamina-seedance-como-provedor-de-video-com-login-pelo-jarvis.md) | Dreamina (Seedance) como provedor de vídeo e imagem, com login e troca de conta pelo Jarvis | Aceita |
 | [051](ADR-051-operacao-pela-interface-e-instalacao-na-vps.md) | Operação só pela interface e instalação na VPS do dono | Aceita |
 | [052](ADR-052-api-le-do-cofre-so-a-chave-da-ultravox.md) | A API lê do cofre só a chave da Ultravox | Proposta |
+| [053](ADR-053-tudo-pelo-conexoes-boot-degradado-e-recarga-sem-reiniciar.md) | Tudo pelo Conexões: configurações no cofre, boot degradado e recarga sem reiniciar | Aceita |
