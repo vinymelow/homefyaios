@@ -31,6 +31,8 @@ export interface CredentialTesterOptions {
   probes: Readonly<Record<string, Probe>>;
   logger: Logger;
   timeoutMs?: number;
+  /** Quem assina `credential.tested`: `system` (agendador, API) ou, no processo dos agentes, o agente que usa a credencial (`agent:A2`). */
+  actor?: 'system' | 'agent:A2';
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -94,7 +96,7 @@ export class CredentialTester {
       await emit(tx, {
         type: 'credential.tested',
         subject: { type: 'credential', id: name },
-        actor: 'system',
+        actor: this.#options.actor ?? 'system',
         payload: {
           service: target.service,
           field: target.field,

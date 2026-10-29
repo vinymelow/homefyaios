@@ -110,6 +110,8 @@ export const SERVICE_LABEL: Record<string, string> = {
   klaviyo: 'Klaviyo',
   anthropic: 'Claude (agentes)',
   winninghunter: 'WinningHunter',
+  ultravox: 'Ultravox (voz)',
+  apify: 'Apify (pesquisa)',
 };
 
 export const serviceLabel = (service: string): string => SERVICE_LABEL[service] ?? service;

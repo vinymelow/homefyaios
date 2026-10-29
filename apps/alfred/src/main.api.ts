@@ -18,6 +18,11 @@ import { CHANNEL_QUEUES, X3_QUEUE } from './channels/queues';
 import { VoiceSweeper } from './channels/voice/session';
 import { ConfigError, describeConfig, loadApiConfig } from './config';
 import { CredentialVault } from './credentials/vault-store';
+import { API_PROBES } from './credentials/probes-api';
+import { credentialTestQueue } from './credentials/queues';
+import { CredentialTester } from './credentials/tester';
+import { mergeVaultEnv, vaultOnChange, watchVault } from './credentials/vault-reader';
+import { registerCredentialTestWorker } from './credentials/worker';
 import { buildServer, loadStudioDeps } from './http/server';
 import { createLogger } from './lib/log';
 import { PgBossQueue } from './lib/queue';
@@ -41,7 +46,9 @@ const SHUTDOWN_GRACE_MS = 15_000;
 
 async function main(): Promise<void> {
   const shutdown = installShutdown({ graceMs: SHUTDOWN_GRACE_MS }); // antes de tudo: um sinal no boot não mata sem limpeza
-  const config = loadApiConfig(); // lança ConfigError com TODOS os problemas
+  // O cofre (M11; ADR-052): a API abre só a chave da Ultravox, que o dono conecta pela tela Conexões; o resto do cofre ela só cifra.
+  const vaultEnv = await mergeVaultEnv({ reader: 'api', env: process.env });
+  const config = loadApiConfig(vaultEnv.env); // lança ConfigError com TODOS os problemas
 
   const logger = createLogger({
     level: config.logLevel,
@@ -57,6 +64,28 @@ async function main(): Promise<void> {
   });
   shutdown.useLogger(logger);
   const pool = createPool(config.databaseUrl, { max: 10, applicationName: 'alfred-api' });
+  logger.info(
+    { cofre: vaultEnv.report, ativo: vaultEnv.enabled },
+    'credenciais do cofre (só os nomes)',
+  );
+  // Conectar, girar ou revogar a chave da Ultravox vale no próximo boot: a API encerra com graça e o supervisor a sobe de novo.
+  const onVaultChange = vaultOnChange(process.env);
+  const vaultWatch = vaultEnv.enabled
+    ? watchVault({
+        pool,
+        reader: 'api',
+        baseline: vaultEnv.fingerprint,
+        onChange: () => {
+          if (onVaultChange === 'log') {
+            logger.warn({}, 'o cofre mudou: reinicie a API para carregar a chave nova');
+            return;
+          }
+          logger.warn({}, 'o cofre mudou: encerrando para carregar a chave nova');
+          process.kill(process.pid, 'SIGTERM');
+        },
+        onError: (error) => logger.warn({ err: error }, 'o vigia do cofre falhou ao consultar'),
+      })
+    : null;
 
   const { rows } = await pool.query<{ role: string }>('SELECT session_user::text AS role');
   if (rows[0]?.role !== 'api_rw') {
@@ -100,8 +129,23 @@ async function main(): Promise<void> {
     CHANNEL_QUEUES.briefing,
     X3_QUEUE,
     DISCOVERY_QUEUES.batch,
+    credentialTestQueue('api'),
   ]);
   await registerPolicyWorker({ jobs: queue, db: pool, engine, logger });
+  // M11 (T-1116; ADR-052): o "testar conexão" da chave da Ultravox, o único campo do cofre que a API abre (chamada só de leitura).
+  await registerCredentialTestWorker({
+    reader: 'api',
+    jobs: queue,
+    db: pool,
+    tester: new CredentialTester({
+      reader: 'api',
+      pool,
+      env: process.env,
+      probes: API_PROBES,
+      logger,
+    }),
+    logger,
+  });
 
   // --- Canais com o dono (M4; ADR-039): a mensagem que o webhook gravou vira comando aqui -----------------
   const limits = loadChannelLimits(config.timeZones.operator); // cota, silêncio e horários: arquivo inválido impede o boot
@@ -180,6 +224,7 @@ async function main(): Promise<void> {
   logger.info(describeConfig(config), 'alfred-api no ar');
 
   shutdown.arm(async () => {
+    vaultWatch?.stop();
     await app.close(); // primeiro a porta: ninguém novo entra
     await sweeper.stop();
     await voiceSweeper.stop();

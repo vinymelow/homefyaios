@@ -34,6 +34,10 @@ import { registerDiscoveryWorker } from './discovery/worker';
 import { CREATIVE_QUEUES } from './creatives/queues';
 import { loadVideoProviders } from './creatives/video-providers';
 import { mergeVaultEnv, vaultOnChange, watchVault } from './credentials/vault-reader';
+import { AGENTS_PROBES } from './credentials/probes-agents';
+import { credentialTestQueue } from './credentials/queues';
+import { CredentialTester } from './credentials/tester';
+import { registerCredentialTestWorker } from './credentials/worker';
 import { createLogger } from './lib/log';
 import { PgBossQueue } from './lib/queue';
 import { queuePollSeconds } from './lib/queue-poll';
@@ -120,6 +124,7 @@ async function main(): Promise<void> {
     INSIGHT_QUEUES.retro,
     LEARNING_QUEUES.instruct,
     LEARNING_QUEUES.run,
+    credentialTestQueue('agents'),
   ]);
 
   let runner: AgentRunner;
@@ -168,6 +173,22 @@ async function main(): Promise<void> {
       config: discoveryConfig,
       timeZone: config.timeZones.store,
     },
+  });
+
+  // M11 (T-1116): o "testar conexão" do que só este processo abre do cofre (o token de leitura da Apify). Chamada só de leitura.
+  await registerCredentialTestWorker({
+    reader: 'agents',
+    jobs: queue,
+    db: pool,
+    tester: new CredentialTester({
+      reader: 'agents',
+      pool,
+      env: process.env,
+      probes: AGENTS_PROBES,
+      logger,
+      actor: 'agent:A2',
+    }),
+    logger,
   });
 
   // M7 (G-176, G-177): a retro semanal do A8. O agendador calculou a semana; aqui o A8 a explica (a chave do modelo só existe neste processo).

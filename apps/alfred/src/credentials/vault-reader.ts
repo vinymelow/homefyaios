@@ -1,6 +1,6 @@
 /**
  * O cofre visto pelo processo que USA a credencial (ADR-045 pontos 3, 5 e 7; IMPLEMENTATION.md §10.11; INV-001): o executor, os agentes
- * e o agendador leem as linhas endereçadas a eles (o banco já impõe: segurança por linha), decifram com a chave PRIVADA que só eles têm
+ * e o agendador (e a API, só para a chave da Ultravox, ADR-052) leem as linhas endereçadas a eles (o banco já impõe: segurança por linha), decifram com a chave PRIVADA que só eles têm
  * (`VAULT_PRIVATE_KEY_<PROCESSO>`) e entregam os valores ao carregador de configuração como se fossem variáveis de ambiente.
  *
  * Quem decide é o cofre: com a credencial no cofre, ela vence a variável de ambiente (que fica como reserva e bootstrap); revogada, a
@@ -92,15 +92,24 @@ export async function mergeVaultEnv(options: {
   try {
     const myKeyId = keyIdOf(publicKeyOf(privateKey));
     const [active, everything, fingerprint] = await Promise.all([
-      pool.query<Row>(
-        `SELECT DISTINCT ON (v.service, v.field) v.service, v.field, v.version, v.key_id, v.ephemeral_pub, v.nonce, v.ciphertext
-           FROM credential_versions v
-          WHERE v.reader = $1
-            AND NOT EXISTS (SELECT 1 FROM credential_revocations r
-                             WHERE r.service = v.service AND r.field = v.field AND r.revoked_at >= v.created_at)
-          ORDER BY v.service, v.field, v.version DESC`,
-        [options.reader],
-      ),
+      // A API não tem privilégio no texto cifrado da tabela: ela lê só as linhas dela por função (ADR-052, migração 0035).
+      options.reader === 'api'
+        ? pool.query<Row>(
+            `SELECT DISTINCT ON (v.service, v.field) v.service, v.field, v.version, v.key_id, v.ephemeral_pub, v.nonce, v.ciphertext
+               FROM vault_sealed_for_api() v
+              WHERE NOT EXISTS (SELECT 1 FROM credential_revocations r
+                                 WHERE r.service = v.service AND r.field = v.field AND r.revoked_at >= v.created_at)
+              ORDER BY v.service, v.field, v.version DESC`,
+          )
+        : pool.query<Row>(
+            `SELECT DISTINCT ON (v.service, v.field) v.service, v.field, v.version, v.key_id, v.ephemeral_pub, v.nonce, v.ciphertext
+               FROM credential_versions v
+              WHERE v.reader = $1
+                AND NOT EXISTS (SELECT 1 FROM credential_revocations r
+                                 WHERE r.service = v.service AND r.field = v.field AND r.revoked_at >= v.created_at)
+              ORDER BY v.service, v.field, v.version DESC`,
+            [options.reader],
+          ),
       pool.query<{ service: string; field: string }>(
         'SELECT DISTINCT service, field FROM credential_versions WHERE reader = $1',
         [options.reader],

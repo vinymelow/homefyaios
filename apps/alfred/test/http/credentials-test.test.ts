@@ -110,6 +110,11 @@ describe('POST /api/credentials/:service/:field/test', () => {
       .filter((i) => i.testable)
       .map((i) => `${i.service}.${i.field}`)
       .sort();
-    expect(testable).toEqual(['meta.token_read', 'shopify.token_read']);
+    expect(testable).toEqual([
+      'apify.token_read',
+      'meta.token_read',
+      'shopify.token_read',
+      'ultravox.api_key',
+    ]);
   });
 });

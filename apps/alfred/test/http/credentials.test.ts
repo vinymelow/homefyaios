@@ -20,11 +20,13 @@ const KEYS = {
   executor: generateVaultKeyPair(),
   agents: generateVaultKeyPair(),
   scheduler: generateVaultKeyPair(),
+  api: generateVaultKeyPair(),
 };
 const publicKeys = {
   executor: KEYS.executor.publicKey,
   agents: KEYS.agents.publicKey,
   scheduler: KEYS.scheduler.publicKey,
+  api: KEYS.api.publicKey,
 };
 
 // Valores sorteados a cada execução: nenhum segredo de verdade, nada fixo no arquivo (INV-008), e o teste não depende de um texto conhecido.

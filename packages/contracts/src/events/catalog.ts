@@ -764,7 +764,8 @@ export const EVENTS = {
       message: z.string().min(1).max(200),
     }).superRefine((p, ctx) => credentialShape(p, ctx, ['version'])),
     subjects: ['credential'],
-    actors: ['system', 'executor:X5'],
+    // M11 (T-1116): o processo dos agentes testa o token da Apify como o A2, o único que a usa (o banco só deixa `agents_rw` assinar `agent:*`).
+    actors: ['system', 'executor:X5', 'agent:A2'],
     consumers: ['Jarvis'],
   }),
 

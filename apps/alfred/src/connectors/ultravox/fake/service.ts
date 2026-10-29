@@ -6,6 +6,8 @@
  * Só existe em desenvolvimento e teste (INV-013): nunca roda com `CONNECTORS_MODE=real`, não está em `compose.prod.yml`, só atende
  * conexões da rede interna e só confere uma chave constante e claramente falsa. Rotas:
  *  - `POST /api/calls`                  o mesmo protocolo da Ultravox (chave em `X-API-Key`); devolve `callId` e `joinUrl` (`fake:…`);
+ *  - `GET  /api/accounts/me`            o "testar conexão" do cofre (M11, T-1116): aceita qualquer chave de 8+ caracteres que não comece
+ *                                       com `invalid` (a chave guardada no cofre é de teste) e devolve uma conta de mentira;
  *  - `GET  /__fake/calls`               as chamadas criadas, sem os tokens (id, duração, ferramentas), da mais antiga à mais nova;
  *  - `POST /__fake/calls/:id/invoke`    faz o papel do MODELO: chama a ferramenta pelo endereço, pelo método e com o cabeçalho que a
  *                                       DEFINIÇÃO manda, com o token que a chamada entregou. `omitAuth` tira o cabeçalho; `token`
@@ -21,6 +23,7 @@ import { noopLogger, type Logger } from '../../../lib/logger';
 import { isInternalAddress } from '../../shopify/fake/service';
 import { UltravoxError } from '../errors';
 import type { FetchApi } from '../transport';
+import { ULTRAVOX_ACCOUNT_PATH } from '../account';
 import { ULTRAVOX_CALLS_PATH, FAKE_ULTRAVOX_API_KEY } from '../version';
 import { FakeUltravox } from './server';
 
@@ -122,6 +125,16 @@ export async function startFakeUltravoxService(
 
     if (method === 'GET' && url.pathname === '/healthz') {
       send(response, 200, { status: 'ok' });
+      return;
+    }
+
+    if (method === 'GET' && url.pathname === ULTRAVOX_ACCOUNT_PATH) {
+      const key = request.headers['x-api-key'];
+      if (typeof key !== 'string' || key.length < 8 || key.startsWith('invalid')) {
+        send(response, 401, { detail: 'chave de API inválida' });
+        return;
+      }
+      send(response, 200, { accountId: 'fake-account-0001', name: 'Conta falsa' });
       return;
     }
 
