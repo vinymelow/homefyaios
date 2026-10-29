@@ -151,9 +151,20 @@ function FieldRow({ item }: { item: CredentialState }) {
           set.mutate({ item, secret: { value: sent } });
         }}
       >
+        {/* O campo de senha pede um "usuário" ao lado (Chromium e gerenciadores de senha): é o nome da credencial, escondido e só leitura.
+            Assim o gerenciador sabe a que conta a chave pertence e não a confunde com a de outro campo. */}
+        <input
+          type="text"
+          name="username"
+          autoComplete="username"
+          value={`homefy:${testId}`}
+          readOnly
+          hidden
+        />
         <input
           id={inputId}
           data-testid={`input-${testId}`}
+          name="credential"
           type="password"
           autoComplete="new-password"
           autoCapitalize="off"
