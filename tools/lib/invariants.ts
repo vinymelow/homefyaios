@@ -5,7 +5,21 @@ import { z } from 'zod';
 import { read, repoFiles } from './fs';
 import { error, type CheckResult, type Problem } from './problems';
 
-export const MILESTONES = ['M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8'] as const;
+export const MILESTONES = [
+  'M0',
+  'M1',
+  'M2',
+  'M3',
+  'M4',
+  'M5',
+  'M6',
+  'M7',
+  'M8',
+  'M9',
+  'M10',
+  'M11',
+  'M12',
+] as const;
 const Milestone = z.enum(MILESTONES);
 type Milestone = z.infer<typeof Milestone>;
 

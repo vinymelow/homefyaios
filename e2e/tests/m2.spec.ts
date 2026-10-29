@@ -263,7 +263,7 @@ test('o pipeline anda sozinho até "Pronto para publicar" e o cartão de decisã
   const block = page.getByTestId('department-block').filter({
     has: page.locator(`[data-testid="decision-row"][data-code="${card.shortCode}"]`),
   });
-  await expect(block).toHaveAttribute('data-department', 'paginas');
+  await expect(block).toHaveAttribute('data-department', 'page_builder');
   await expect(block.getByRole('heading', { level: 2 })).toContainText('Páginas e loja');
 
   // O estágio exato e a coluna: STAGED é "Pronto para publicar".

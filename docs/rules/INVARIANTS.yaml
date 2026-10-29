@@ -58,6 +58,7 @@ invariants:
       - { kind: test, path: apps/alfred/test/policy/engine.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/executors/loop.test.ts, milestone: M3, status: present }
       - { kind: test, path: apps/alfred/test/agents/batch.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/orchestrator/outcome-card.test.ts, milestone: M12, status: present }
       - { kind: test, path: e2e/tests/m2.spec.ts, milestone: M2, status: present }
       - { kind: test, path: packages/policy/test/execution.test.ts, milestone: M3, status: present }
       - { kind: test, path: e2e/tests/m3.spec.ts, milestone: M3, status: present }
@@ -97,6 +98,7 @@ invariants:
       - { kind: test, path: packages/html/test/sanitize.test.ts, milestone: M2, status: present }
       - { kind: eval, path: evals/a2-market-researcher/injection.yaml, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/agents/injection-eval.test.ts, milestone: M2, status: present }
+      - { kind: test, path: apps/alfred/test/channels/voice-tools.test.ts, milestone: M12, status: present }
       - { kind: test, path: apps/alfred/test/agents/web-fetch.test.ts, milestone: M2, status: present }
       - { kind: test, path: apps/alfred/test/agents/tools.test.ts, milestone: M2, status: present }
       - { kind: test, path: packages/html/test/extract.test.ts, milestone: M2, status: present }
@@ -248,6 +250,8 @@ invariants:
       nenhum teto financeiro é semeado com valor inventado (sem teto, ação que gasta é negada).
     source: ["BLUEPRINT.md §3.2 princípio 6", "IMPLEMENTATION.md §9.1 e §9.4", "RECONCILIATION.md P-08"]
     mechanisms:
+      - { kind: test, path: apps/alfred/test/http/departments.test.ts, milestone: M12, status: present }
+      - { kind: test, path: e2e/tests/mz-m12-system-control.spec.ts, milestone: M12, status: present }
       - { kind: db, path: packages/db/test/killswitch.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/alfred/test/http/killswitch.test.ts, milestone: M0, status: present }
       - { kind: test, path: apps/jarvis/test/components/killswitch-control.test.tsx, milestone: M0, status: present }
@@ -525,6 +529,9 @@ invariants:
       - { kind: test, path: apps/alfred/test/config.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/config-executor.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/voice-phrase.test.ts, milestone: M4, status: present }
+      - { kind: test, path: apps/alfred/test/channels/voice-tools.test.ts, milestone: M12, status: present }
+      - { kind: test, path: apps/jarvis/test/wake-controller.test.ts, milestone: M12, status: present }
+      - { kind: test, path: e2e/tests/mz-m12-voice.spec.ts, milestone: M12, status: present }
       - { kind: test, path: apps/alfred/test/channels/voice-prompt.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/voice-session.test.ts, milestone: M4, status: present }
       - { kind: test, path: apps/alfred/test/channels/voice-tools.test.ts, milestone: M4, status: present }

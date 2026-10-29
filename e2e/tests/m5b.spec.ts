@@ -224,7 +224,7 @@ test('o dono define os tetos das imagens com a passkey (e os gerais, se ainda fa
   expect(changed.every((e) => e.actor === 'operator')).toBe(true);
 });
 
-test('o roteiro visual vira imagens: o X5 gera dentro dos tetos, com o custo no livro, e a execução PARA no cartão dos ativos', async () => {
+test('o roteiro visual vira imagens: o X5 gera dentro dos tetos, com o custo no livro, e elas entram na página sem cartão próprio (M12: a porta 3 unida à porta 4)', async () => {
   test.setTimeout(PIPELINE_BUDGET_MS + 60_000);
   // A pilha sobe SEM o executor (INV-002); só ele gera imagem. Ligar de novo é seguro (idempotente), e o que já estava liberado espera por ele.
   await startExecutor();
@@ -240,6 +240,7 @@ test('o roteiro visual vira imagens: o X5 gera dentro dos tetos, com o custo no 
   expect(response.status(), await response.text()).toBe(201);
   secondProductId = ((await response.json()) as { productId: string }).productId;
 
+  // M12 (ADR-054 ponto 6): nenhum cartão `page.approve_assets` abre; o fluxo segue até o cartão de PUBLICAR, que mostra as imagens.
   let found: ApprovalCard | undefined;
   await expect
     .poll(
@@ -250,8 +251,9 @@ test('o roteiro visual vira imagens: o X5 gera dentro dos tetos, com o custo no 
           ApprovalPage.parse(await open.json()).items,
           JARVIS_ORIGIN,
         );
+        expect(rest.some((c) => c.actionType === 'page.approve_assets')).toBe(false);
         found = rest.find(
-          (c) => c.product?.id === secondProductId && c.actionType === 'page.approve_assets',
+          (c) => c.product?.id === secondProductId && c.summary.kind === 'publish_page',
         );
         if (found) return true;
         const run = await latestRun(secondProductId);
@@ -262,17 +264,21 @@ test('o roteiro visual vira imagens: o X5 gera dentro dos tetos, com o custo no 
         }
         return false;
       },
-      { timeout: PIPELINE_BUDGET_MS, intervals: [1_500], message: 'o cartão dos ativos não abriu' },
+      {
+        timeout: PIPELINE_BUDGET_MS,
+        intervals: [1_500],
+        message: 'o cartão de publicar não abriu',
+      },
     )
     .toBe(true);
   gate = found as ApprovalCard;
 
-  // Os ativos que o X5 gerou: PNG de verdade, do tamanho do roteiro, marcados como IA, e cada um custou UMA vez (INV-010).
+  // Os ativos que o X5 gerou: PNG de verdade, do tamanho do roteiro, marcados como IA, cada um custou UMA vez (INV-010) e já entraram na página.
   const assets = await pageAssetsOf(secondProductId);
   expect(assets.length).toBeGreaterThanOrEqual(1);
   for (const a of assets) {
     expect(a, a.slot).toMatchObject({
-      status: 'generated',
+      status: 'approved',
       provenance: 'ai_generated',
       provider: 'fake',
       mediaType: 'image/png',
@@ -290,23 +296,33 @@ test('o roteiro visual vira imagens: o X5 gera dentro dos tetos, com o custo no 
   // O custo cabe nos tetos que o dono definiu (US$ 0,10 por imagem).
   expect(costs.every((c) => c.costUsdMicros <= 100_000)).toBe(true);
 
-  // A execução espera o DONO no cartão dos ativos (nunca é liberado sozinho) e o A4 ainda não rodou.
+  // O Ledger conta o efeito do motor (INV-009): todas entraram, nenhuma rejeitada, pelo sistema.
+  const events = (await ledgerSince(0, 'page.assets.approved')).filter(
+    (e) => e.subjectId === secondProductId,
+  );
+  expect(events).toHaveLength(1);
+  expect(events[0]?.actor).toBe('system');
+  expect((events[0]?.payload as { approvedAssetIds: string[] }).approvedAssetIds.sort()).toEqual(
+    assets.map((a) => a.id).sort(),
+  );
+
+  // A execução espera o DONO no cartão de publicar (a porta 4), que lista as imagens; o A4 e o Auditor já rodaram.
   expect(gate.status).toBe('awaiting_approval');
-  expect(gate.summary.kind).toBe('asset_set');
-  if (gate.summary.kind === 'asset_set') {
-    expect(gate.summary.assets?.map((a) => a.id)).toEqual(assets.map((a) => a.id));
+  expect(gate.summary.kind).toBe('publish_page');
+  if (gate.summary.kind === 'publish_page') {
+    expect(gate.summary.assets?.map((a) => a.id).sort()).toEqual(assets.map((a) => a.id).sort());
   }
   expect((await latestRun(secondProductId))?.state).toBe('waiting');
-  expect(await productStage(secondProductId)).not.toBe('STAGED');
+  expect(await productStage(secondProductId)).toBe('STAGED');
 });
 
-test('o dono vê as imagens no cartão e marca UMA: só ela entra na página, e o fluxo segue até o A4 e o Auditor', async () => {
-  test.setTimeout(PIPELINE_BUDGET_MS + 60_000);
+test('o dono vê as imagens no cartão de publicar, com a miniatura pelo proxy e a proveniência em texto; nada se marca (entram com a página)', async () => {
   const assets = await pageAssetsOf(secondProductId);
   await page.goto(`/decisions/${gate.shortCode}`);
-  const checklist = page.getByTestId('assets-checklist');
-  await expect(checklist).toBeVisible();
-  const thumbs = checklist.getByTestId('asset-thumb');
+  const section = page.getByTestId('publish-assets');
+  await expect(section).toBeVisible();
+  await expect(section).toContainText(`Imagens que entram com a página (${assets.length})`);
+  const thumbs = section.getByTestId('asset-thumb');
   await expect(thumbs).toHaveCount(assets.length);
   // As miniaturas saem do proxy da Alfred (a mesma origem) e CARREGAM de verdade; nenhuma passa pelo endereço do armazenamento.
   for (let i = 0; i < assets.length; i += 1) {
@@ -318,39 +334,12 @@ test('o dono vê as imagens no cartão e marca UMA: só ela entra na página, e 
       .poll(() => thumb.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
       .toBe(true);
   }
-  await expect(page.getByTestId('asset-provenance').first()).toHaveText('Gerada por IA');
-  await expectAccessible(page, 'o cartão dos ativos', ['[data-testid="asset-thumb"]']);
-
-  // Tira todas menos a primeira (se há uma só, aprova a única) e aprova.
-  for (let n = 2; n <= assets.length; n += 1) await page.getByTestId(`asset-check-${n}`).uncheck();
-  await page.getByTestId('decision-approve').click();
-  await expect(page.getByTestId('decision-confirm')).toBeFocused();
-  await page.getByTestId('decision-confirm').click();
-  await expect(page.getByTestId('assets-released')).toBeVisible();
-
-  await expect
-    .poll(async () => (await pageAssetsOf(secondProductId)).map((a) => a.status), {
-      timeout: 60_000,
-      intervals: [1_000],
-    })
-    .toEqual(assets.map((_, i) => (i === 0 ? 'approved' : 'rejected')));
-
-  // O Ledger conta a escolha do dono (a seleção) e o efeito do motor (INV-009).
-  const events = await ledgerSince(0, 'page.assets.approved');
-  const mine = events.filter((e) => e.subjectId === secondProductId);
-  expect(mine).toHaveLength(1);
-  expect(mine[0]?.actor).toBe('system');
-  expect((mine[0]?.payload as { approvedAssetIds: string[] }).approvedAssetIds).toEqual([
-    assets[0]?.id,
+  await expect(section.getByTestId('asset-provenance').first()).toHaveText('Gerada por IA');
+  expect(await section.getByRole('checkbox').count()).toBe(0); // só leitura: a decisão é a da página
+  await expect(page.getByTestId('decision-approve')).toBeVisible();
+  await expectAccessible(page, 'o cartão de publicar com as imagens', [
+    '[data-testid="asset-thumb"]',
   ]);
-
-  // O fluxo segue: A4 e Auditor, até o cartão de publicar.
-  await expect
-    .poll(async () => productStage(secondProductId), {
-      timeout: PIPELINE_BUDGET_MS,
-      intervals: [1_500],
-    })
-    .toBe('STAGED');
 });
 
 test('a biblioteca mostra as imagens com a miniatura e a proveniência SEMPRE em texto; o download entrega o PNG como anexo, pelo proxy', async () => {

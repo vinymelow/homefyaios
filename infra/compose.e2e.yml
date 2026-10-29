@@ -63,6 +63,9 @@ services:
       - '${E2E_UPDATER_DIR:?o e2e monta a pasta de controle do atualizador falso}:/updater:ro'
   jarvis:
     ports: ['127.0.0.1:${E2E_JARVIS_PORT:-3100}:3000']
+    # M12 (ADR-054): os specs do M0 ao M11 provam as telas de hoje na barra antiga; o `mz-m12-system-control` liga o modo voz pelo cookie.
+    environment:
+      JARVIS_LAYOUT: classic
   fake-shopify:
     ports: ['127.0.0.1:${E2E_FAKE_SHOPIFY_PORT:-4110}:4010']
   fake-evolution:

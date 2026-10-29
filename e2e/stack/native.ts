@@ -306,7 +306,13 @@ export async function setupNative(): Promise<() => Promise<void>> {
 
   // --- Jarvis (build de produção) -------------------------------------------------------------------
   const gate = await startGate(ALFRED_PORT);
-  const jarvisEnv = { NEXT_TELEMETRY_DISABLED: '1', ALFRED_INTERNAL_URL: ALFRED_VIA_GATE };
+  // M12 (ADR-054): a pilha sobe com a barra ANTIGA (`JARVIS_LAYOUT=classic`): os specs do M0 ao M11 provam as telas de hoje como vistas; o
+  // `mz-m12-system-control` liga o modo voz (o padrão da app) pelo cookie `jarvis.layout` e prova a reserva voltando ao classic.
+  const jarvisEnv = {
+    NEXT_TELEMETRY_DISABLED: '1',
+    ALFRED_INTERNAL_URL: ALFRED_VIA_GATE,
+    JARVIS_LAYOUT: 'classic',
+  };
   execFileSync('pnpm', ['--filter', '@homefy/jarvis', 'build'], {
     cwd: REPO,
     env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', ...jarvisEnv },

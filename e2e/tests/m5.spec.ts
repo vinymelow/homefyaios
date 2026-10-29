@@ -388,7 +388,7 @@ test('a porta 4: o cartão da rodada mostra os conceitos, o custo no pior caso e
 
   // Em Decisões, o cartão cai no bloco do departamento Criativos.
   await page.goto('/decisions');
-  const block = page.locator('[data-testid="department-block"][data-department="criativos"]');
+  const block = page.locator('[data-testid="department-block"][data-department="generate_2"]');
   await expect(block).toBeVisible();
   for (const entry of batch) {
     await expect(
