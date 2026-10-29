@@ -1,13 +1,15 @@
-# Criar o rascunho PAUSADO do teste de anúncios (ads.create_paused, executor X2). IMPLEMENTATION.md §10.10, ADR-047 pontos 2 e 9.
+# Criar o rascunho PAUSADO do teste de anúncios (ads.create_paused, executor X2). IMPLEMENTATION.md §10.10, ADR-047 pontos 2 e 9, ADR-054 ponto 6.
 # Nada nasce ativo (INV-006): aprovar cria campanha, conjuntos e anúncios PAUSADOS; ativar é outra ação (POL-ACTIVATE-001).
-# NUNCA é liberada sozinha no M6 (min_level_for_auto 4, acima do maior nível de autonomia): o modo sombra pede o dono em toda ação de
-# anúncio. Os tetos (POL-LIMITS-001: teto diário da conta e máximo de teste por conceito) NEGAM antes desta regra, e sem valor definido a
-# ação é negada (INV-011). As condições valem de novo no instante em que você aprova e no da execução (§9.4, INV-002).
+# Em modo sombra pede o dono em toda ação: a condição `gate.ads_shadow_passed` só vale depois de VOCÊ declarar passado o portão dos 14 dias
+# (`limits.ads.shadow_gate_passed = 1`, com a passkey; a chave nem existe até lá, e sem dado a condição não vale, INV-011). Passado o portão, a ação
+# vira "avisa e desfaz" (`auto_notice`): liberada sozinha, o planejador avisa e a reversão fica na aba Publicações/Anúncios. Os tetos (POL-LIMITS-001)
+# NEGAM antes desta regra, e sem valor definido a ação é negada. As condições valem de novo no instante em que você aprova e no da execução (§9.4, INV-002).
 id: POL-ADS-001
-version: 1.0.0
+version: 2.0.0
 action: ads.create_paused
-min_level_for_auto: 4
+min_level_for_auto: 0
 allow_if:
+  - { fact: gate.ads_shadow_passed, op: eq, value: true } # ADR-047: 14 dias de sombra, declarados passados por você
   - { fact: plan.ok, op: eq, value: true } # o plano continua valendo contra o E2 e os criativos de agora
   - { fact: creative.audit_passed, op: eq, value: true } # todo anúncio do plano usa um criativo aprovado pelo Auditor
   - { fact: creative.ai_disclosure_ok, op: eq, value: true } # o rótulo de IA do plano bate com o de cada criativo
@@ -16,3 +18,4 @@ approval:
   expires_in: 2d
   max_defers: 2
   push: whatsapp # entra na cota diária de cartões (ADR-039)
+auto_notice: true

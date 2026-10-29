@@ -84,6 +84,12 @@ export const FACT_CATALOG = {
   /** Gravados quando a regressão anula a aprovação (T-1107): o caso que voltaria a falhar e se é o da própria revisão. */
   'regression.case_id': 'string',
   'regression.own': 'boolean',
+  // Portões (M12; ADR-054 ponto 6)
+  /** O dono declarou passado o portão dos 14 dias de sombra (`limits.ads.shadow_gate_passed = 1`, ADR-047). Antes dele, nenhuma ação de anúncio é automática. */
+  'gate.ads_shadow_passed': 'boolean',
+  // Resultados terminais do fluxo (M12; ADR-054 ponto 6)
+  /** A execução que o cartão do resultado cita ainda está parada (BLOCKED) neste resultado: há o que resolver (POL-OUTCOME-001). */
+  'outcome.open': 'boolean',
 } as const satisfies Record<string, FactType>;
 
 export type FactPath = keyof typeof FACT_CATALOG;

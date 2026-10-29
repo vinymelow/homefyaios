@@ -33,6 +33,11 @@ export interface PolicyRule {
   minLevelForAuto: number;
   allowIf: Condition[];
   approval: ApprovalTerms;
+  /**
+   * Liberada sozinha (ALLOW), a ação AVISA o dono (M12; ADR-054 ponto 6: "automático com aviso", "avisa e desfaz"). O aviso é do planejador
+   * dos canais, que lê esta marca pela regra que decidiu; a decisão em si não muda. Ausente = não avisa.
+   */
+  autoNotice?: boolean;
 }
 
 /** Proibição absoluta: nega sem exceção, antes de olhar limites ou níveis. */

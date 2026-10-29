@@ -47,6 +47,8 @@ export const RuleFile = z.strictObject({
     max_defers: z.number().int().min(0).max(5),
     push: z.enum(['whatsapp', 'jarvis']),
   }),
+  /** Liberada sozinha, avisa o dono (M12; ADR-054 ponto 6). Padrão: não avisa (as liberações de IA dentro dos tetos seguem em silêncio). */
+  auto_notice: z.boolean().optional(),
 });
 
 export const DenyFile = z.strictObject({
@@ -207,6 +209,7 @@ export function compilePolicy(files: readonly unknown[], version: string): Compi
         minLevelForAuto: file.min_level_for_auto,
         allowIf: conditions,
         approval,
+        autoNotice: file.auto_notice ?? false,
       });
     }
   });

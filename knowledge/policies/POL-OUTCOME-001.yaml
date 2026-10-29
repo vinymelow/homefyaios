@@ -1,0 +1,15 @@
+# Um resultado terminal do fluxo de venda vira cartão (product.resolve_outcome; M12, ADR-054 ponto 6, T-1207): a decisão do A1 (ASK_OWNER,
+# NEEDS_DATA, KIT_ONLY) ou o status do A3 (THIN_FACTS) parava a execução em silêncio; agora abre um cartão com a pergunta e o que falta.
+# NUNCA é liberado sozinho (min_level_for_auto 4): quem responde é você. Aprovar = "já resolvi, rode de novo" (a API pede a repetição da execução,
+# o mesmo que o botão Repetir); rejeitar deixa parado; sem resposta no prazo, nada acontece (INV-011). Nada é publicado nem gasto fora do teto
+# de IA do fluxo. A condição confere que a execução ainda está parada neste resultado (resolvida por fora, o cartão é anulado).
+id: POL-OUTCOME-001
+version: 1.0.0
+action: product.resolve_outcome
+min_level_for_auto: 4
+allow_if:
+  - { fact: outcome.open, op: eq, value: true }
+approval:
+  expires_in: 7d
+  max_defers: 2
+  push: jarvis

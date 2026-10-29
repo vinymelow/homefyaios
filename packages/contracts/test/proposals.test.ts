@@ -128,12 +128,13 @@ describe('registro de ações', () => {
     for (const contract of Object.values(PROPOSAL_CONTRACTS)) {
       expect(PROPOSAL_EXECUTIONS).toContain(contract.execution);
     }
-    // só a rodada de criativos e a lista de concorrentes são cumpridas pela aprovação; toda ação que escreve na loja ou gasta vídeo tem executor
+    // as portas e os cartões de decisão são cumpridos pela aprovação (M12: também o do resultado terminal); toda ação que escreve na loja ou gasta vídeo tem executor
     expect([...APPROVAL_ONLY_ACTIONS].sort()).toEqual([
       'agent.apply_revision',
       'agent.owner_decision',
       'creatives.approve_round',
       'page.approve_assets',
+      'product.resolve_outcome',
       'research.approve_competitors',
     ]);
     expect(isApprovalOnlyAction('page.approve_assets')).toBe(true);
@@ -291,5 +292,38 @@ describe('anúncios (M6; ADR-047)', () => {
     for (const a of ['ads.create_paused', 'ads.activate', 'ads.pause', 'ads.budget_change']) {
       expect(isApprovalOnlyAction(a), a).toBe(false);
     }
+  });
+});
+
+describe('product.resolve_outcome (M12; ADR-054 ponto 6)', () => {
+  const RUN = '0197a5c0-0000-7000-8000-0000000000b9';
+  const ok = {
+    target: { type: 'product', productId: PRODUCT, runId: RUN },
+    payload: {
+      outcome: 'NEEDS_DATA',
+      agent: 'A1',
+      message: 'Falta: unit_cost (só você informa).',
+      missing: ['unit_cost: só você informa'],
+      department: 'research',
+    },
+  };
+
+  it('aceita alvo e payload válidos e é só de aprovação (ninguém executa)', () => {
+    expect(parseProposalParts('product.resolve_outcome', ok)).toEqual(ok);
+    expect(isApprovalOnlyAction('product.resolve_outcome')).toBe(true);
+    expect(PROPOSAL_CONTRACTS['product.resolve_outcome'].risk).toBe('low');
+  });
+
+  it('é estrito: resultado fora dos quatro, agente que não é A0-A9, departamento desconhecido e campo extra são recusados', () => {
+    const bad = (payload: Record<string, unknown>) => () =>
+      parseProposalParts('product.resolve_outcome', {
+        ...ok,
+        payload: { ...ok.payload, ...payload },
+      });
+    expect(bad({ outcome: 'REJECT' })).toThrow();
+    expect(bad({ agent: 'U01' })).toThrow();
+    expect(bad({ department: 'paginas' })).toThrow();
+    expect(bad({ extra: 1 })).toThrow();
+    expect(bad({ message: '' })).toThrow();
   });
 });

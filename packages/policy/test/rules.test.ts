@@ -44,6 +44,15 @@ const kill = { id: 'POL-KILL-001', version: '1.0.0', escalation_actions: ['ads.a
 const problems = (...files: unknown[]) => compilePolicy(files, 'v').problems;
 
 describe('compilePolicy: arquivos válidos', () => {
+  it('M12 (ADR-054 ponto 6) · `auto_notice: true` marca a regra que avisa o dono ao liberar sozinha; o padrão é não avisar', () => {
+    const { config } = compilePolicy([rule({ auto_notice: true })], 'v');
+    expect(config?.rules[0]?.autoNotice).toBe(true);
+    expect(compilePolicy([rule()], 'v').config?.rules[0]?.autoNotice).toBe(false);
+    expect(problems(rule({ auto_notice: 'sim' }))).toEqual([
+      expect.stringContaining('auto_notice'),
+    ]);
+  });
+
   it('junta regras, proibições, tetos e escaladas num PolicyConfig', () => {
     const { config, problems: p } = compilePolicy([rule(), deny, limits, kill], 'abc123');
     expect(p).toEqual([]);
@@ -57,6 +66,7 @@ describe('compilePolicy: arquivos válidos', () => {
           minLevelForAuto: 3,
           allowIf: [{ fact: 'audit.verdict', op: 'eq', value: 'PASS' }],
           approval: { expiresInMs: 4 * 3_600_000, maxDefers: 2, push: 'whatsapp' },
+          autoNotice: false,
         },
       ],
       denyRules: [{ id: 'DENY-DATA', action: 'data.delete', reason: 'Nunca.' }],
@@ -241,7 +251,7 @@ describe('catálogos', () => {
     expect(isLimitKey('constructor')).toBe(false);
     expect(
       Object.keys(FACT_CATALOG).every((k) =>
-        /^(proposal|entity|product|account|data|audit|creative|research|asset|plan|revision|regression)\./.test(
+        /^(proposal|entity|product|account|data|audit|creative|research|asset|plan|revision|regression|gate|outcome)\./.test(
           k,
         ),
       ),

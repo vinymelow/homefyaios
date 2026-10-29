@@ -4,6 +4,7 @@ export * from './artifacts';
 export * from './auth';
 export * from './creatives';
 export * from './credentials';
+export * from './departments';
 export * from './discovery';
 export * from './facts';
 export * from './killswitch';

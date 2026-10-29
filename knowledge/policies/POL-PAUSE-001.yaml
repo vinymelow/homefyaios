@@ -1,13 +1,15 @@
 # Pausar uma entidade (ads.pause, executor X2). Pausar só REDUZ gasto: é a única ação de anúncio que o kill switch nível 2 deixa passar
-# (§9.1). No M6 ainda passa por você (a tabela de autonomia nasce vazia, INV-011); a partir do nível 3 as regras de corte do E1, já
-# provadas em modo sombra, poderão pausar sozinhas.
+# (§9.1). Desde o M12 (ADR-054 ponto 6; Blueprint §10.1) é AUTOMÁTICA COM AVISO: liberada sozinha quando a entidade está ativa, e o planejador
+# dos canais avisa o dono (`auto_notice`). Reativar continua sendo só do dono (POL-ACTIVATE-001, nunca automática), então pausar nunca custa dinheiro.
+# A condição vale de novo no instante da execução (INV-002); com o kill switch no nível 3 nada acontece.
 id: POL-PAUSE-001
-version: 1.0.0
+version: 2.0.0
 action: ads.pause
-min_level_for_auto: 3
+min_level_for_auto: 0
 allow_if:
   - { fact: entity.is_active, op: eq, value: true }
 approval:
   expires_in: 4h
   max_defers: 2
   push: whatsapp
+auto_notice: true

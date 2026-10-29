@@ -1,10 +1,14 @@
 # Escrever a descrição de um produto em RASCUNHO na Shopify (shopify.update_description, X1): o produto ainda não está à
-# venda, então o risco é menor e a ação começa no nível 2 (§10.2). As mesmas condições da publicação valem.
+# venda, então o risco é menor (§10.2). As mesmas condições da publicação valem. Desde o M12 (ADR-054 ponto 6) a ação vira "avisa e desfaz"
+# DEPOIS do portão dos 14 dias de sombra (ADR-047): a condição `gate.ads_shadow_passed` só vale quando você declara o portão passado
+# (`limits.ads.shadow_gate_passed = 1`); antes disso a chave nem existe, a condição não vale e toda descrição passa por você (INV-011).
+# Liberada sozinha, o planejador avisa (`auto_notice`) e o Reverter da aba Publicações desfaz (INV-003).
 id: POL-PAGE-002
-version: 1.1.0
+version: 2.0.0
 action: shopify.update_description
-min_level_for_auto: 2
+min_level_for_auto: 0
 allow_if:
+  - { fact: gate.ads_shadow_passed, op: eq, value: true } # ADR-047: 14 dias de sombra, declarados passados por você
   - { fact: audit.verdict, op: eq, value: PASS }
   - { fact: audit.issue_count, op: eq, value: 0 }
   - { fact: audit.claims_ok, op: eq, value: true }
@@ -16,3 +20,4 @@ approval:
   expires_in: 2d
   max_defers: 2
   push: whatsapp # G-84: vai na janela do briefing, dentro da cota de 5 cartões por dia
+auto_notice: true

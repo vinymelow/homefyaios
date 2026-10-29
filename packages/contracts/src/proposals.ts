@@ -199,6 +199,41 @@ export const OwnerDecisionPayload = strict({
 });
 
 /**
+ * Um resultado terminal do fluxo de venda que vira CARTÃO em vez de travar em silêncio (M12; ADR-054 ponto 6; T-1207): a decisão do A1
+ * (`ASK_OWNER`, `KIT_ONLY`, `NEEDS_DATA`) ou o status do A3 (`THIN_FACTS`). O orquestrador (origem `system`) grava a proposta ao parar a
+ * execução; o payload traz a pergunta e o que falta, em texto (dado de agente, INV-004). O efeito é a própria aprovação: aprovar diz "já resolvi,
+ * rode de novo" (a API emite `run.control_requested` com `retry`, o mesmo pedido do botão Repetir); rejeitar deixa a execução parada. Nada é
+ * publicado nem gasto fora do teto do fluxo (INV-001, INV-011).
+ */
+export const TERMINAL_OUTCOMES = ['ASK_OWNER', 'NEEDS_DATA', 'KIT_ONLY', 'THIN_FACTS'] as const;
+export const TerminalOutcome = z.enum(TERMINAL_OUTCOMES);
+export type TerminalOutcome = z.infer<typeof TerminalOutcome>;
+export const ResolveOutcomeTarget = strict({
+  type: z.literal('product'),
+  productId: Uuid,
+  runId: Uuid,
+});
+export const ResolveOutcomePayload = strict({
+  outcome: TerminalOutcome,
+  /** O agente que parou o fluxo (`A1`, `A3`). */
+  agent: z.string().regex(/^A[0-9]$/),
+  /** A pergunta ou o motivo, como o orquestrador o escreveu para o dono (`describeOutcome`). */
+  message: z.string().min(1).max(1_000),
+  /** O que falta para seguir (perguntas abertas, dados que só o dono dá, fatos que faltam). Texto de agente: só texto. */
+  missing: z.array(z.string().min(1).max(300)).max(20),
+  /** O departamento do System Control em que o cartão aparece (o A3 é do Generate 1; o A1, do Research). */
+  department: z.enum([
+    'research',
+    'generate_1',
+    'page_builder',
+    'generate_2',
+    'ads_test',
+    'ads_scale',
+    'retention',
+  ]),
+});
+
+/**
  * Como cada tipo de ação se cumpre. `executor`: um executor (X1 a X5) escreve no mundo e grava o `rollback_ref` (INV-003). `approval`:
  * a própria aprovação é o efeito e ninguém executa nada (ADR-043); a proposta fica em `approved` e o varredor de prazos não a vence,
  * porque vencer uma proposta cujo efeito já aconteceu faria o cartão decidido mudar para "venceu sem resposta".
@@ -273,6 +308,13 @@ export const PROPOSAL_CONTRACTS = {
   'agent.owner_decision': {
     target: OwnerDecisionTarget,
     payload: OwnerDecisionPayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'approval' satisfies ProposalExecution,
+  },
+  /** Um resultado terminal do fluxo vira cartão (M12; ADR-054 ponto 6): aprovar pede a repetição da execução; nada é publicado nem gasto (POL-OUTCOME-001). */
+  'product.resolve_outcome': {
+    target: ResolveOutcomeTarget,
+    payload: ResolveOutcomePayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
     execution: 'approval' satisfies ProposalExecution,
   },

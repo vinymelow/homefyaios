@@ -83,6 +83,18 @@ export const LIMIT_DEFINITIONS = {
    * escala (D-18), e os números saem dos 14 dias de sombra. Regra cujo parâmetro falta fica inativa e o relatório diz qual (INV-011); teto
    * indefinido nega a ação que gasta (`when_undefined: deny`).
    */
+  /**
+   * M12 (ADR-054 ponto 6; ADR-047): o portão dos 14 dias de modo sombra. `0` (padrão: a chave nem existe) = ainda em sombra: `ads.create_paused`
+   * e a descrição em rascunho continuam pedindo o seu cartão. `1` = você declarou o portão passado: as duas ações passam a "avisa e desfaz"
+   * (POL-ADS-001 e POL-PAGE-002, condição `gate.ads_shadow_passed`). Só você o define, com a passkey; nenhum job o liga sozinho.
+   */
+  'ads.shadow_gate_passed': {
+    label: 'Portão dos 14 dias de sombra (anúncios)',
+    unit: '0 = em sombra, 1 = passou',
+    min: 0,
+    max: 1,
+    integer: true,
+  },
   'ads.daily_spend_cap_cents': {
     label: 'Teto diário de anúncios da conta',
     unit: 'centavos de dólar por dia',

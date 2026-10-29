@@ -93,6 +93,23 @@ export const RoundConceptSummary = z.strictObject({
 });
 export type RoundConceptSummary = z.infer<typeof RoundConceptSummary>;
 
+/** Uma imagem da página como o dono a lê no cartão (a dos ativos, M5b, e a de publicar, M12). */
+export const PageAssetSummary = z.strictObject({
+  id: Uuid,
+  slot: z.string(),
+  kind: z.enum(['image', 'infographic', 'gif']),
+  section: z.string(),
+  purpose: z.string(),
+  alt: z.string(),
+  width: z.number().int().min(1),
+  height: z.number().int().min(1),
+  provenance: z.enum(['authentic', 'edited', 'ai_generated']),
+  /** A foto REAL do produto de que o ativo partiu (o dono a vê ao lado). */
+  referenceUrl: z.string(),
+  costUsdMicros: MicroUsd.nullable(),
+});
+export type PageAssetSummary = z.infer<typeof PageAssetSummary>;
+
 /** O que está sendo decidido, resumido por tipo de ação (cresce com os marcos). */
 export const ApprovalSummary = z.discriminatedUnion('kind', [
   z.strictObject({
@@ -104,6 +121,11 @@ export const ApprovalSummary = z.discriminatedUnion('kind', [
     /** O veredicto do Auditor sobre ESTE HTML (`NONE`: não há veredicto para ele). */
     verdict: z.enum(['PASS', 'REWORK', 'BLOCK', 'NONE']),
     issueCount: z.number().int().min(0),
+    /**
+     * As imagens da página que entram com ela (M12; ADR-054 ponto 6: a porta 3 foi unida à porta 4). O dono as vê AQUI, ao aprovar a página;
+     * `null` se não puderam ser lidas, `[]` se a página segue só com as fotos do produto.
+     */
+    assets: z.array(PageAssetSummary).nullable(),
   }),
   z.strictObject({
     kind: z.literal('creative_round'),
@@ -149,24 +171,20 @@ export const ApprovalSummary = z.discriminatedUnion('kind', [
     kind: z.literal('asset_set'),
     copyArtifactId: Uuid,
     /** Os ativos gerados, na ordem do cartão: o número `i+1` é o que o dono marca. `null` se não puderam ser lidos. */
-    assets: z
-      .array(
-        z.strictObject({
-          id: Uuid,
-          slot: z.string(),
-          kind: z.enum(['image', 'infographic', 'gif']),
-          section: z.string(),
-          purpose: z.string(),
-          alt: z.string(),
-          width: z.number().int().min(1),
-          height: z.number().int().min(1),
-          provenance: z.enum(['authentic', 'edited', 'ai_generated']),
-          /** A foto REAL do produto de que o ativo partiu (o dono a vê ao lado). */
-          referenceUrl: z.string(),
-          costUsdMicros: MicroUsd.nullable(),
-        }),
-      )
-      .nullable(),
+    assets: z.array(PageAssetSummary).nullable(),
+  }),
+  /**
+   * Um resultado terminal do fluxo que virou cartão (M12; ADR-054 ponto 6): qual agente parou, a pergunta e o que falta, em texto (dado de
+   * agente, INV-004). Aprovar pede a repetição da execução ("já resolvi"); rejeitar deixa parado. `department` é onde o System Control o mostra.
+   */
+  z.strictObject({
+    kind: z.literal('outcome'),
+    outcome: z.enum(['ASK_OWNER', 'NEEDS_DATA', 'KIT_ONLY', 'THIN_FACTS']),
+    agent: z.string(),
+    message: z.string(),
+    missing: z.array(z.string()),
+    department: z.string(),
+    runId: Uuid,
   }),
   /**
    * "Aprender isto?" (M11; ADR-049 §3): a revisão que o Instrutor propôs, em português curto e com o diff. `decision` diz o que aconteceu com

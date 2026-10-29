@@ -80,9 +80,49 @@ describe('ApprovalSummary · creative_round (ADR-043)', () => {
         sections: ['promise'],
         verdict: 'PASS',
         issueCount: 0,
+        assets: [],
       }).success,
     ).toBe(true);
     expect(ApprovalSummary.safeParse({ kind: 'sem_resumo' }).success).toBe(false);
+  });
+
+  it('M12 (ADR-054 ponto 6): o cartão de publicar traz as imagens que entram com a página (ou null se não puderam ser lidas); o resumo do resultado terminal é estrito', () => {
+    const asset = {
+      id: BRIEF,
+      slot: 'v1',
+      kind: 'image',
+      section: 'benefits',
+      purpose: 'O produto em uso.',
+      alt: 'Escorredor na pia',
+      width: 1024,
+      height: 1024,
+      provenance: 'ai_generated',
+      referenceUrl: 'https://supplier.example/img/rack-1.jpg',
+      costUsdMicros: 80_000,
+    };
+    const page = {
+      kind: 'publish_page',
+      htmlArtifactId: BRIEF,
+      bytes: 1800,
+      sections: ['promise'],
+      verdict: 'PASS',
+      issueCount: 0,
+    };
+    expect(ApprovalSummary.safeParse({ ...page, assets: [asset] }).success).toBe(true);
+    expect(ApprovalSummary.safeParse({ ...page, assets: null }).success).toBe(true);
+    expect(ApprovalSummary.safeParse(page).success).toBe(false); // sem o campo, o cartão não diz o que entra
+    const outcome = {
+      kind: 'outcome',
+      outcome: 'THIN_FACTS',
+      agent: 'A3',
+      message: 'Fatos que faltam: dimensões.',
+      missing: ['dimensões'],
+      department: 'generate_1',
+      runId: BRIEF,
+    };
+    expect(ApprovalSummary.safeParse(outcome).success).toBe(true);
+    expect(ApprovalSummary.safeParse({ ...outcome, outcome: 'REJECT' }).success).toBe(false);
+    expect(ApprovalSummary.safeParse({ ...outcome, extra: true }).success).toBe(false);
   });
 });
 

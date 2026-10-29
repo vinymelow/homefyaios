@@ -6,5 +6,8 @@ produce:
   # How long an image request waits for the policy and the executor before it expires (nothing is generated, INV-011).
   proposal_ttl_hours: 24
 approve:
-  # How long the asset card waits for the owner. Expired: no asset enters the page (INV-011).
+  # How long the asset card waits for the owner (only with gate: separate_card). Expired: no asset enters the page (INV-011).
   proposal_ttl_hours: 48
+  # M12 (ADR-054 point 6): where the owner approves the images. `with_page` (default) merges gate 3 into gate 4: generated images enter the page and
+  # the owner sees them on the PUBLISH card, which approves or rejects the page with them. `separate_card` restores the M5b asset card.
+  gate: with_page
