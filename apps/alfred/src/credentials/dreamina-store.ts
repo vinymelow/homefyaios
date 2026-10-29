@@ -123,9 +123,10 @@ export async function insertDreaminaRequest(
  * teste e o login em andamento.
  */
 export async function dreaminaState(db: Queryable, now: Date = new Date()): Promise<DreaminaState> {
+  // A troca de conta que falhou pode ter saído da conta antiga: na dúvida, a ficha diz "não conectada" (INV-011) e o dono entra de novo.
   const last = await db.query<RequestSql>(
     `SELECT ${COLUMNS} FROM dreamina_requests
-      WHERE status IN ('connected', 'disconnected')
+      WHERE status IN ('connected', 'disconnected') OR (action = 'switch' AND status = 'failed')
       ORDER BY finished_at DESC, id DESC LIMIT 1`,
   );
   const lastSession = last.rows[0];

@@ -345,3 +345,45 @@ describe('o padrão seguro é parar (INV-011)', () => {
     expect((await state()).connected).toBe(false);
   });
 });
+
+describe('a troca de conta que falha no meio', () => {
+  it('saiu da conta antiga e não entrou na nova: a ficha diz "não conectada" (na dúvida, o dono entra de novo)', async () => {
+    await regainStrong();
+    const login = DreaminaAccepted.parse(
+      (await apiPost(t, '/api/credentials/dreamina/login', {}, { cookie })).json(),
+    );
+    await runJob({ requestId: login.request.id, action: 'login' });
+    expect((await state()).connected).toBe(true);
+
+    await regainStrong();
+    const swap = DreaminaAccepted.parse(
+      (await apiPost(t, '/api/credentials/dreamina/login', { switch: true }, { cookie })).json(),
+    );
+    expect(swap.request.action).toBe('switch');
+    // Ninguém autoriza o código novo: a espera curta vence.
+    const impatient = new DreaminaSessionWorker({
+      pool: db.pool('executor_rw'),
+      session: new DreaminaSession(
+        new DreaminaCli(
+          {
+            mode: 'fake',
+            command: '/fake/main.fake-dreamina.js',
+            home: stateDir,
+            stateDir,
+            timeoutMs: 10_000,
+          },
+          {
+            transport: fakeTransport({
+              DREAMINA_CANVAS_STATE_DIR: stateDir,
+              DREAMINA_FAKE_APPROVE_MS: '-1',
+            }),
+          },
+        ),
+      ),
+      loginWaitSeconds: 1,
+    });
+    await impatient.handle({ requestId: swap.request.id, action: 'switch' });
+    expect(await view(swap.request.id)).toMatchObject({ status: 'failed' });
+    expect(await state()).toMatchObject({ connected: false, account: null });
+  });
+});
