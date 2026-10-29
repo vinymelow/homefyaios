@@ -354,12 +354,10 @@ test('orçamento: o JavaScript da primeira carga da home Jarvis e do System Cont
   };
   for (const [route, bytes] of Object.entries(sizes)) {
     console.log(`JS da primeira carga de ${route}: ${(bytes / 1024).toFixed(1)} KB (gzip)`);
-    test
-      .info()
-      .annotations.push({
-        type: `JS ${route}`,
-        description: `${Math.round(bytes / 1024)} KB gzip`,
-      });
+    test.info().annotations.push({
+      type: `JS ${route}`,
+      description: `${Math.round(bytes / 1024)} KB gzip`,
+    });
     expect(bytes, `JavaScript de ${route}`).toBeLessThanOrEqual(FIRST_LOAD_BUDGET_BYTES);
   }
 });
