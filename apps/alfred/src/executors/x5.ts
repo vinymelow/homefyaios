@@ -32,6 +32,7 @@ import {
   GENERATED_PRODUCTION_MODES,
   microsToCentsCeil,
   type CreativeFailureCode,
+  type VideoProviderId,
 } from '@homefy/contracts';
 import { CreativeScript } from '@homefy/contracts/agents';
 import { VideoGeneratePayload } from '@homefy/contracts/proposals';
@@ -48,6 +49,7 @@ import { formatMicros } from '../channels/format';
 import type { VideoProviderCatalog } from '../creatives/video-providers';
 import { isVideoProviderError, type VideoProviderError } from '../connectors/video/errors';
 import { secondsFit } from '../connectors/video/pricing';
+import { buildDreaminaPrompt } from '../connectors/video/dreamina/prompt';
 import { buildVideoPrompt } from '../connectors/video/prompt';
 import type { VideoJob, VideoProvider } from '../connectors/video/types';
 import { isMediaKey, mediaKey, mediaUriOf, sha256Hex } from '../connectors/storage/key';
@@ -91,6 +93,7 @@ import {
   markGenerated,
   markSubmitted,
   mergeResponse,
+  productReferenceImages,
   recordProviderSuccess,
   withBudgetLock,
   type CreativeRow,
@@ -125,6 +128,11 @@ export interface X5Options {
   pool: Pool;
   /** O provedor que gera (`VIDEO_PROVIDER`); `null`: sem provedor configurado, o X5 não gera nada (INV-011). */
   provider: VideoProvider | null;
+  /**
+   * Os OUTROS provedores ligados no mesmo executor (`VIDEO_PROVIDER=kling,dreamina`; ADR-050). Cada vídeo vai ao provedor que a proposta
+   * pediu; um provedor que não está aqui recusa o vídeo sem gastar.
+   */
+  providers?: readonly VideoProvider[];
   /** Os provedores configurados (licença, preço, durações): a política e o X5 leem o mesmo arquivo. */
   catalog: VideoProviderCatalog;
   /** O armazenamento do vídeo, com a credencial de ESCRITA (só este processo a tem, INV-001); `null` quando não há provedor. */
@@ -188,6 +196,7 @@ const IGNORED_BY_TAG: Record<string, X5IgnoredReason> = {
 const PROVIDER_NAME: Record<string, string> = {
   kling: 'Kling',
   veo: 'Veo',
+  dreamina: 'Dreamina',
   fake: 'o provedor falso',
 };
 const nameOf = (provider: string): string => PROVIDER_NAME[provider] ?? provider;
@@ -201,7 +210,7 @@ const MP4_PROBLEM: Record<string, string> = {
 
 export class X5Executor {
   readonly #pool: Pool;
-  readonly #provider: VideoProvider | null;
+  readonly #providers: ReadonlyMap<VideoProviderId, VideoProvider>;
   readonly #catalog: VideoProviderCatalog;
   readonly #media: MediaWriter | null;
   readonly #inspector: FrameInspector;
@@ -215,7 +224,8 @@ export class X5Executor {
 
   constructor(options: X5Options) {
     this.#pool = options.pool;
-    this.#provider = options.provider;
+    const all = [...(options.provider ? [options.provider] : []), ...(options.providers ?? [])];
+    this.#providers = new Map(all.map((p) => [p.id, p]));
     this.#catalog = options.catalog;
     this.#media = options.media;
     this.#inspector = options.inspector ?? new UnavailableFrameInspector();
@@ -459,8 +469,7 @@ export class X5Executor {
       );
     }
     const { provider: wanted, lengthSeconds, estimateUsdMicros } = payload.data;
-    const provider = this.#provider;
-    if (!provider) {
+    if (this.#providers.size === 0) {
       throw new Refusal(
         'provider_unavailable',
         'O executor não tem um provedor de vídeo configurado (VIDEO_PROVIDER); nada foi enviado nem cobrado.',
@@ -472,10 +481,11 @@ export class X5Executor {
         'Este vídeo pede um criador de verdade, que o Alfred não gera; nada foi enviado nem cobrado.',
       );
     }
-    if (wanted !== provider.id || creative.provider !== provider.id) {
+    const provider = wanted === creative.provider ? this.#providers.get(wanted) : undefined;
+    if (provider === undefined) {
       throw new Refusal(
         'provider_unavailable',
-        `O vídeo pede ${nameOf(creative.provider)}, mas o executor está configurado para ${nameOf(provider.id)}; nada foi enviado nem cobrado.`,
+        `O vídeo pede ${nameOf(creative.provider)}, mas o executor está configurado para ${[...this.#providers.keys()].map(nameOf).join(' e ')}; nada foi enviado nem cobrado.`,
       );
     }
     const config = this.#catalog.get(provider.id);
@@ -585,14 +595,65 @@ export class X5Executor {
     }
   }
 
-  /** O pedido de UM vídeo: o texto do roteiro que o Auditor já leu e a referência única que o provedor guarda (G-113). */
-  #jobFor(creative: CreativeRow, lengthSeconds: number): VideoJob {
+  /** O provedor deste vídeo (o que a proposta pediu e o `#begin` conferiu). */
+  #providerFor(creative: CreativeRow): VideoProvider {
+    const provider = this.#providers.get(creative.provider);
+    if (!provider) {
+      throw new Refusal(
+        'provider_unavailable',
+        `O executor não tem mais ${nameOf(creative.provider)} configurado; nada mais foi enviado.`,
+      );
+    }
+    return provider;
+  }
+
+  /**
+   * O pedido de UM vídeo: o texto do roteiro que o Auditor já leu, a referência única que o provedor guarda (G-113) e o MÁXIMO aprovado
+   * (a estimativa que a política conferiu). A Dreamina recebe o pedido no método novo (`ugc-video-production.md`, T-1112) com as fotos
+   * reais do produto como referência nomeada; a Kling e o Veo continuam com o montador antigo.
+   */
+  async #jobFor(ctx: Ctx, creative: CreativeRow, lengthSeconds: number): Promise<VideoJob> {
     const script = CreativeScript.safeParse(creative.script);
     if (!script.success) {
       throw new Refusal(
         'submit_refused',
         'O roteiro guardado não bate com o contrato; nada foi enviado ao provedor.',
       );
+    }
+    const payload = VideoGeneratePayload.safeParse(ctx.proposal.payload);
+    const maxUsdMicros = Math.min(
+      creative.estimateUsdMicros,
+      payload.success ? payload.data.estimateUsdMicros : creative.estimateUsdMicros,
+    );
+    const base = {
+      clientRef: creative.clientRef,
+      seconds: lengthSeconds,
+      aspect: '9:16' as const,
+      maxUsdMicros,
+      title: creative.name,
+    };
+    if (creative.provider === 'dreamina') {
+      const config = this.#catalog.get('dreamina');
+      const wanted =
+        config.options.image_to_video === true ? Number(config.options.reference_images ?? 0) : 0;
+      const images = await productReferenceImages(
+        this.#pool,
+        creative.productId,
+        Number.isInteger(wanted) ? Math.max(0, Math.min(wanted, 9)) : 0,
+      );
+      try {
+        const built = buildDreaminaPrompt(script.data, {
+          seconds: lengthSeconds,
+          references: images.length,
+          maxChars: Number(config.options.prompt_max_chars ?? 4000),
+        });
+        return { ...base, prompt: built.prompt, negativePrompt: null, images };
+      } catch {
+        throw new Refusal(
+          'submit_refused',
+          'O roteiro não cabe no pedido à Dreamina mesmo encurtado; nada foi enviado.',
+        );
+      }
     }
     let built;
     try {
@@ -604,14 +665,7 @@ export class X5Executor {
       );
     }
     // M5: só texto para vídeo. A foto do produto ainda não está no espelho do catálogo (G-119).
-    return {
-      clientRef: creative.clientRef,
-      prompt: built.prompt,
-      negativePrompt: built.negativePrompt,
-      seconds: lengthSeconds,
-      aspect: '9:16',
-      images: [],
-    };
+    return { ...base, prompt: built.prompt, negativePrompt: built.negativePrompt, images: [] };
   }
 
   async #lengthOf(ctx: Ctx): Promise<number> {
@@ -631,13 +685,13 @@ export class X5Executor {
    * Alfred não reenvia (G-113).
    */
   async #submit(ctx: Ctx, creative: CreativeRow): Promise<void> {
-    const provider = this.#provider as VideoProvider;
-    const job = this.#jobFor(creative, await this.#lengthOf(ctx));
+    const provider = this.#providerFor(creative);
+    const job = await this.#jobFor(ctx, creative, await this.#lengthOf(ctx));
 
     if (!ctx.fresh) {
       // Uma tentativa anterior PODE ter chegado ao provedor (o processo caiu, ou a fila tentou de novo depois de um erro).
       if (!provider.canLookup) throw this.#unknown(creative);
-      const found = await this.#lookup(provider, job);
+      const found = await this.#lookup(provider, job, creative);
       if (found) {
         await markSubmitted(this.#pool, creative.id, found);
         ctx.notes.submit = { adopted: true };
@@ -655,11 +709,23 @@ export class X5Executor {
     }
   }
 
-  async #lookup(provider: VideoProvider, job: VideoJob): Promise<string | null> {
-    return (
-      (await provider.lookup({ clientRef: job.clientRef, images: job.images }))?.providerJobId ??
-      null
-    );
+  async #lookup(
+    provider: VideoProvider,
+    job: VideoJob,
+    creative: CreativeRow,
+  ): Promise<string | null> {
+    try {
+      return (
+        (await provider.lookup({ clientRef: job.clientRef, images: job.images }))?.providerJobId ??
+        null
+      );
+    } catch (error) {
+      // O provedor não consegue dizer se o envio chegou (a Dreamina sem o registro do envio): não reenviar (INV-011).
+      if (isVideoProviderError(error) && error.reason === 'submission_unknown') {
+        throw this.#unknown(creative);
+      }
+      throw error;
+    }
   }
 
   #unknown(creative: CreativeRow): Refusal {
@@ -676,6 +742,18 @@ export class X5Executor {
     job: VideoJob,
     error: VideoProviderError,
   ): Promise<void> {
+    // O orçamento passou do máximo aprovado (ADR-050): nada foi gerado nem cobrado, e o dono decide se pede de novo com outro teto.
+    if (error.reason === 'over_ceiling') {
+      const quoted = Number(error.details?.quotedUsdMicros);
+      const max = Number(error.details?.maxUsdMicros);
+      ctx.notes.quote = { quotedUsdMicros: quoted, maxUsdMicros: max };
+      throw new Refusal(
+        'policy_changed',
+        Number.isSafeInteger(quoted) && Number.isSafeInteger(max)
+          ? `${nameOf(creative.provider)} orçou ${formatMicros(quoted)}, acima do aprovado (${formatMicros(max)}); nada foi gerado nem cobrado.`
+          : `${nameOf(creative.provider)} orçou acima do aprovado; nada foi gerado nem cobrado.`,
+      );
+    }
     // O provedor DISSE não: nada foi aceito, nada foi cobrado.
     if (
       error.reason === 'rejected' ||
@@ -685,7 +763,7 @@ export class X5Executor {
     ) {
       const found =
         provider.canLookup && error.reason === 'rejected'
-          ? await this.#lookup(provider, job)
+          ? await this.#lookup(provider, job, creative)
           : null;
       if (found) {
         // Recusou por "referência repetida": o primeiro envio tinha chegado. Adota o job em vez de dar o pedido por perdido.
@@ -696,13 +774,15 @@ export class X5Executor {
       throw new Refusal(
         'submit_refused',
         error.reason === 'unauthorized'
-          ? `${nameOf(creative.provider)} recusou a chave de acesso do Alfred; nada foi enviado nem cobrado. Confira a chave no executor.`
+          ? creative.provider === 'dreamina'
+            ? 'A Dreamina não está conectada no executor; nada foi enviado nem cobrado. Conecte a conta em Conexões.'
+            : `${nameOf(creative.provider)} recusou a chave de acesso do Alfred; nada foi enviado nem cobrado. Confira a chave no executor.`
           : `${nameOf(creative.provider)} recusou o pedido; nada foi cobrado.`,
       );
     }
     // Desfecho DESCONHECIDO (indisponível, prazo, rede, resposta fora do contrato): o pedido pode ter sido aceito (e cobrado).
     if (!provider.canLookup) throw this.#unknown(creative);
-    const found = await this.#lookup(provider, job);
+    const found = await this.#lookup(provider, job, creative);
     if (found) {
       await markSubmitted(this.#pool, creative.id, found);
       ctx.notes.submit = { adopted: true };
@@ -713,7 +793,7 @@ export class X5Executor {
 
   /** Uma consulta: ainda não → volta a olhar; falhou → termina; pronto → registra o custo e segue para baixar. */
   async #poll(ctx: Ctx, creative: CreativeRow): Promise<X5Outcome> {
-    const provider = this.#provider as VideoProvider;
+    const provider = this.#providerFor(creative);
     const maxWaitSeconds = this.#settings.maxWaitMinutes * 60;
     if (creative.submittedAgeSeconds !== null && creative.submittedAgeSeconds > maxWaitSeconds) {
       throw new Refusal(
@@ -754,9 +834,10 @@ export class X5Executor {
           { providerFailed: true },
         );
       case 'succeeded': {
-        // O que se cobra é o preço de hoje do provedor vezes os segundos que o Alfred pediu (não há API de fatura para conferir).
+        // O que se cobra é o orçamento do provedor para este job (a Dreamina: créditos × preço do crédito do dono, INV-010); sem ele, o preço
+        // de hoje vezes os segundos que o Alfred pediu (não há API de fatura para conferir).
         const seconds = await this.#lengthOf(ctx);
-        const costUsdMicros = provider.estimate(seconds).usdMicros;
+        const costUsdMicros = polled.costUsdMicros ?? provider.estimate(seconds).usdMicros;
         const recorded = await recordProviderSuccess(this.#pool, {
           creativeId: creative.id,
           productId: creative.productId,
@@ -789,7 +870,7 @@ export class X5Executor {
 
   /** Baixa, confere, guarda e conclui. O custo já está no livro; um erro aqui não o apaga. */
   async #collect(ctx: Ctx, creative: CreativeRow): Promise<X5Outcome> {
-    const provider = this.#provider as VideoProvider;
+    const provider = this.#providerFor(creative);
     let asset;
     try {
       asset = await provider.fetch(creative.providerJobId as string, {

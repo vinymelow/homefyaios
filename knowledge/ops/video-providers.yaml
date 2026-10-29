@@ -47,6 +47,38 @@ providers:
       resolution: 720p
       image_to_video: false
 
+  # Dreamina (Seedance) through the official CLI `dreamina-canvas` (ADR-050; G-184). No API key: the credential is the CLI session, which lives
+  # only in the alfred-executor's private volume (INV-001). The CLI version is pinned (DREAMINA_CLI_VERSION, INV-007) and every command the
+  # executor uses has a contract test against the fake CLI.
+  # credits: the owner's price per credit (plan price / plan credits, in micro-dollars) and what one second of the configured model costs in
+  #   credits. The executor QUOTES every video for free (`node quote`) and refuses, without spending, a quote above the approved estimate
+  #   (credits_per_second x seconds x usd_micros_per_credit); the ceiling it confirms is that estimate in credits (INV-010, INV-011).
+  # Models and limits read from `dreamina-canvas model list --type video` on 2026-10-29 (CLI 1.2.0):
+  #   seedance_2.5         4-30 s, 480p/720p/1080p, m2v refs 30 images / 10 videos / 10 audios, prompt 15,000 chars; 720p m2v ~185 credits/s
+  #                        (measured 28/10: 6 s 720p = 1,110; 5 s 720p = 925)
+  #   seedance_2.5_draft   4-30 s, 480p only, same refs and prompt; ~85 credits/s (24 s 480p = 2,040 on 28/10)
+  #   seedance_2.0_fast    4-15 s, 720p only, m2v refs 9 / 3 / 3, prompt 4,000 chars; ~40 credits/s (m2v)
+  #   To use another model: change options.model, options.resolution, options.prompt_max_chars, min/max_seconds and credits_per_second together.
+  # options.image_to_video: the product photos go in as m2v references (`resource upload --source-url`); the ratio (9:16) is set explicitly, so the
+  #   G-119 concern (the photo's proportion leaking into the video) does not apply. Without a photo the executor uses t2v (text only).
+  # options.reference_images: at most this many real product photos per video.
+  dreamina:
+    commercial_use_ok: false # TODO(owner) P3: read the Dreamina terms for commercial/paid-ad use, then change this
+    verified: false
+    credits:
+      usd_micros_per_credit: 2500 # TODO(owner): your plan price divided by its credits (US$ 0.0025 per credit is a conservative placeholder)
+      credits_per_second: 185
+    min_seconds: 4
+    max_seconds: 30
+    base_url: null
+    download_hosts: []
+    options:
+      model: seedance_2.5
+      resolution: 720p
+      prompt_max_chars: 15000
+      image_to_video: true
+      reference_images: 3
+
   # Only with CONNECTORS_MODE=fake (INV-013): the in-process provider of the unit tests. The network fake (fake-video) speaks the
   # Kling and Veo protocols and is reached through the two entries above, with their base_url replaced by VIDEO_FAKE_URL.
   fake:

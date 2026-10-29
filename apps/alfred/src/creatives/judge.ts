@@ -14,7 +14,7 @@
  * vídeo espera em `checked` e o dono é avisado, sem gastar em laço (INV-011). Só as tentativas da janela contam, então um problema
  * longo do modelo não prende o vídeo para sempre: no dia seguinte o Alfred tenta de novo.
  */
-import { CreativeCheck } from '@homefy/contracts';
+import { CreativeCheck, type VideoProviderId } from '@homefy/contracts';
 import {
   AuditVerdict,
   CreativeAuditJob,
@@ -71,7 +71,7 @@ interface Row {
   name: string;
   production_mode: string;
   ai_disclosure: boolean;
-  provider: 'kling' | 'veo' | 'fake';
+  provider: VideoProviderId;
   script: unknown;
   media: unknown;
   media_bytes: string | null;

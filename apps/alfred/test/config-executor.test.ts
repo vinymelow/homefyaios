@@ -575,3 +575,100 @@ describe('a imagem da página no executor (M5b, ADR-046 ponto 4)', () => {
     expect(problemsOf({ DATABASE_URL: DB, IMAGE_PROVIDER: 'dalle' })[0]).toMatch(/IMAGE_PROVIDER/);
   });
 });
+
+describe('a Dreamina no executor (M11, ADR-050): a CLI fixada, o volume privado da sessão e a lista de provedores', () => {
+  const FAKE_CLI = '/app/dist/main.fake-dreamina.js';
+
+  it('desligada por padrão: sem dreamina em VIDEO_PROVIDER não há CLI nem sessão (e DREAMINA_CLI sozinha é erro)', () => {
+    expect(loadExecutorConfig({ DATABASE_URL: DB }).dreamina).toBeNull();
+    expect(problemsOf({ DATABASE_URL: DB, DREAMINA_CLI: FAKE_CLI })).toEqual([
+      'DREAMINA_CLI só vale com dreamina em VIDEO_PROVIDER',
+    ]);
+  });
+
+  it('com conectores falsos: só a CLI FALSA (a de verdade gastaria créditos, INV-013), o HOME privado e os botões da falsa', () => {
+    const config = loadExecutorConfig({
+      DATABASE_URL: DB,
+      VIDEO_PROVIDER: 'fake,dreamina',
+      DREAMINA_CLI: FAKE_CLI,
+      DREAMINA_HOME: '/tmp/dreamina',
+      DREAMINA_FAKE_APPROVE_MS: '0',
+      DREAMINA_LOGIN_WAIT_SECONDS: '30',
+    });
+    expect(config.video).toEqual({ mode: 'fake', provider: 'fake' });
+    expect(config.dreamina).toEqual({
+      mode: 'fake',
+      cli: FAKE_CLI,
+      home: '/tmp/dreamina',
+      stateDir: '/tmp/dreamina/state',
+      timeoutMs: 120_000,
+      loginWaitSeconds: 30,
+      fakeEnv: { DREAMINA_FAKE: '1', DREAMINA_FAKE_APPROVE_MS: '0' },
+    });
+    expect(
+      problemsOf({
+        DATABASE_URL: DB,
+        VIDEO_PROVIDER: 'dreamina',
+        DREAMINA_CLI: '/usr/local/bin/dreamina-canvas',
+        DREAMINA_HOME: '/tmp/d',
+      }),
+    ).toEqual([
+      'com conectores falsos, DREAMINA_CLI deve apontar para a CLI falsa (dist/main.fake-dreamina.js): a de verdade gastaria créditos (INV-013)',
+    ]);
+    expect(
+      problemsOf({ DATABASE_URL: DB, VIDEO_PROVIDER: 'dreamina', DREAMINA_CLI: FAKE_CLI }),
+    ).toEqual([
+      'DREAMINA_HOME é obrigatória (a pasta privada do executor onde a sessão da Dreamina mora)',
+    ]);
+  });
+
+  it('a lista: no máximo um provedor de HTTP mais a Dreamina; repetido ou desconhecido não sobe', () => {
+    const only = loadExecutorConfig({
+      DATABASE_URL: DB,
+      VIDEO_PROVIDER: 'dreamina',
+      DREAMINA_CLI: FAKE_CLI,
+      DREAMINA_HOME: '/tmp/d',
+    });
+    expect(only.video).toBeNull();
+    expect(only.dreamina?.mode).toBe('fake');
+    expect(problemsOf({ DATABASE_URL: DB, VIDEO_PROVIDER: 'kling,veo' })).toContain(
+      'VIDEO_PROVIDER aceita só um entre kling, veo e fake (a Dreamina pode ir junto)',
+    );
+    expect(
+      problemsOf({
+        DATABASE_URL: DB,
+        VIDEO_PROVIDER: 'dreamina,dreamina',
+        DREAMINA_CLI: FAKE_CLI,
+        DREAMINA_HOME: '/d',
+      }),
+    ).toContain('VIDEO_PROVIDER repete um provedor');
+    expect(problemsOf({ DATABASE_URL: DB, VIDEO_PROVIDER: 'dreamina,sora' })[0]).toMatch(
+      /VIDEO_PROVIDER deve ser uma lista/,
+    );
+  });
+
+  it('em produção: a CLI fixada e o volume privado por padrão; a falsa é recusada; o R2 é exigido (o vídeo é guardado)', () => {
+    const ACCOUNT = '0123456789abcdef0123456789abcdef';
+    const r2 = {
+      R2_ENDPOINT: `https://${ACCOUNT}.r2.cloudflarestorage.com`,
+      R2_BUCKET: 'homefy-criativos',
+      R2_ACCESS_KEY_WRITE: ['r2', 'acesso', '0123456789'].join('-'),
+      R2_SECRET_KEY_WRITE: ['r2', 'segredo', '0123456789'].join('-'),
+    };
+    const config = loadExecutorConfig({ ...REAL, ...r2, VIDEO_PROVIDER: 'dreamina' });
+    expect(config.dreamina).toMatchObject({
+      mode: 'real',
+      cli: '/usr/local/bin/dreamina-canvas',
+      home: '/var/lib/dreamina',
+      stateDir: '/var/lib/dreamina/state',
+      fakeEnv: {},
+    });
+    expect(config.media?.mode).toBe('real');
+    expect(
+      problemsOf({ ...REAL, ...r2, VIDEO_PROVIDER: 'dreamina', DREAMINA_CLI: FAKE_CLI }),
+    ).toEqual(['DREAMINA_CLI aponta para a CLI falsa com conectores reais (INV-013)']);
+    expect(problemsOf({ ...REAL, VIDEO_PROVIDER: 'dreamina' })).toContain(
+      'R2_BUCKET é obrigatória com CONNECTORS_MODE=real',
+    );
+  });
+});

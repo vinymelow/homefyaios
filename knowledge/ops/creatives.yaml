@@ -21,7 +21,7 @@ round:
 autostart_after_publish: false
 
 # The provider used when a request names none (video-providers.yaml has the price, the limits and the license of each one).
-default_provider: kling # kling or veo; the fake provider only exists with fake connectors and is never the default
+default_provider: kling # kling, veo or dreamina; the fake provider only exists with fake connectors and is never the default
 
 # A round ends in AD_TEST_READY only with at least this many approved videos; with fewer the product stays in CREATIVE_REVIEW and the
 # run finishes saying how many are missing (G-108). Nothing is approved by omission (INV-011).

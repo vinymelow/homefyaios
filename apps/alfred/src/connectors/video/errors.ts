@@ -18,7 +18,9 @@ export type VideoProviderErrorReason =
   | 'bad_response' // 2xx num formato que o contrato não prevê
   | 'too_large' // o arquivo passa do limite de tamanho
   | 'not_a_video' // o tipo de conteúdo do download não é de vídeo
-  | 'unsupported'; // o provedor não faz o que foi pedido (ex.: imagem de produto)
+  | 'unsupported' // o provedor não faz o que foi pedido (ex.: imagem de produto)
+  | 'over_ceiling' // o orçamento do provedor passou do máximo aprovado: nada foi gerado nem cobrado (ADR-050)
+  | 'submission_unknown'; // a retomada não consegue saber se o pedido chegou: não reenviar (INV-011)
 
 export class VideoProviderError extends ExternalServiceError {
   readonly reason: VideoProviderErrorReason;

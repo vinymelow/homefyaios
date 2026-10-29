@@ -18,6 +18,13 @@ export interface VideoJob {
   aspect: '9:16';
   /** As fotos reais do produto (https), para quem faz imagem para vídeo (`PRODUCT_DEMO`). Vazio: só texto. */
   images: readonly string[];
+  /**
+   * O MÁXIMO aprovado para este vídeo, em micro-dólares: a estimativa que a política conferiu contra os tetos do dono no pedido e de novo
+   * agora (INV-002). Quem orça antes de gastar (a Dreamina, ADR-050) recusa, sem gastar, um orçamento acima dele e confirma só até ele.
+   */
+  maxUsdMicros?: number;
+  /** Um nome legível para o painel do provedor (o nome do criativo); só letras, dígitos, espaço, ponto, hífen e sublinhado. */
+  title?: string;
 }
 
 export type PollResult =
@@ -30,6 +37,8 @@ export type PollResult =
       seconds: number | null;
       /** O resto do que o provedor devolveu, reduzido a chaves simples (vai a `creatives.provider_meta`, nunca ao dono). */
       meta: Record<string, unknown>;
+      /** O custo que o provedor orçou para ESTE job (a Dreamina: créditos × preço do crédito); sem ele vale a estimativa por segundo. */
+      costUsdMicros?: number;
     }
   | { state: 'failed'; reason: string };
 

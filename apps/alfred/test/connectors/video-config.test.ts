@@ -39,10 +39,30 @@ describe('o arquivo do repositório', () => {
   const catalog = loadVideoProviders(FILE);
 
   it('os provedores de verdade nascem SEM licença comercial confirmada e SEM verificação (P3)', () => {
-    for (const id of ['kling', 'veo'] as const) {
+    for (const id of ['kling', 'veo', 'dreamina'] as const) {
       expect(catalog.get(id).commercial_use_ok).toBe(false);
       expect(catalog.get(id).verified).toBe(false);
     }
+  });
+
+  it('a Dreamina cobra em créditos: o preço por segundo é créditos por segundo × preço do crédito do dono (INV-010; ADR-050)', () => {
+    const dreamina = catalog.get('dreamina');
+    expect(dreamina.credits).toEqual({ usd_micros_per_credit: 2500, credits_per_second: 185 });
+    expect(dreamina.price_per_second_usd_micros).toBe(185 * 2500);
+    expect(estimateVideoCost(dreamina, 10).usdMicros).toBe(4_625_000);
+    // Os limites lidos de `model list` (CLI 1.2.0): Seedance 2.5 de 4 a 30 s, 720p no final; nenhum endereço (fala pela CLI do executor).
+    expect(dreamina).toMatchObject({
+      min_seconds: 4,
+      max_seconds: 30,
+      base_url: null,
+      download_hosts: [],
+    });
+    expect(dreamina.options).toMatchObject({
+      model: 'seedance_2.5',
+      resolution: '720p',
+      prompt_max_chars: 15000,
+    });
+    expect(allowedSeconds(dreamina)).toHaveLength(27);
   });
 
   it('só a falsa de processo nasce liberada, sem endereço e sem hosts de download (INV-013)', () => {
@@ -112,8 +132,33 @@ describe('arquivo inválido derruba o boot com todos os problemas de uma vez', (
   });
 
   it('a falsa de processo não tem endereço', () => {
-    const broken = text.replace('base_url: null', 'base_url: https://fake.example.com');
+    const broken = text.replace(
+      /(\n {2}fake:[\s\S]*?)base_url: null/,
+      '$1base_url: https://fake.example.com',
+    );
     expect(problemsOf(broken).join('\n')).toMatch(/providers\.fake\.base_url deve ser null/);
+  });
+
+  it('a Dreamina: preço em créditos OU por segundo, nunca os dois; sem endereço; modelo e resolução obrigatórios', () => {
+    const both = text.replace(
+      '    credits:\n      usd_micros_per_credit: 2500',
+      '    price_per_second_usd_micros: 1000\n    credits:\n      usd_micros_per_credit: 2500',
+    );
+    expect(problemsOf(both).join('\n')).toMatch(/price_per_second_usd_micros OU credits/);
+    const noCredits = text.replace(
+      / {4}credits:\n {6}usd_micros_per_credit: 2500[^\n]*\n {6}credits_per_second: 185\n/,
+      '    price_per_second_usd_micros: 1000\n',
+    );
+    expect(problemsOf(noCredits).join('\n')).toMatch(/providers\.dreamina cobra em créditos/);
+    const withUrl = text.replace(
+      /(\n {2}dreamina:[\s\S]*?)base_url: null/,
+      '$1base_url: https://dreamina.capcut.com',
+    );
+    expect(problemsOf(withUrl).join('\n')).toMatch(/providers\.dreamina fala pela CLI do executor/);
+    const noModel = text.replace('      model: seedance_2.5\n', '');
+    expect(problemsOf(noModel).join('\n')).toMatch(
+      /providers\.dreamina\.options\.model é obrigatório/,
+    );
   });
 
   it('`allowed_seconds` precisa ser crescente e começar e terminar em min e max', () => {

@@ -47,7 +47,7 @@ export const CreativesConfig = strict({
   autostart_after_publish: z.boolean(),
   /** O provedor quando o pedido não diz qual (o falso nunca é o padrão do arquivo: ele só existe com conectores falsos). */
   default_provider: VideoProviderId.refine((id) => id !== 'fake', {
-    message: 'o provedor falso só existe com conectores falsos: o padrão é kling ou veo',
+    message: 'o provedor falso só existe com conectores falsos: o padrão é kling, veo ou dreamina',
   }),
   /** Menos aprovados do que isto e o produto fica em CREATIVE_REVIEW (G-108). */
   min_approved_for_test: z

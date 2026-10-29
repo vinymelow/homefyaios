@@ -1,0 +1,614 @@
+{
+  "schemaVersion": "1",
+  "ok": true,
+  "data": {
+    "items": [
+      {
+        "type": "video",
+        "model": "seedance_2.0_fast",
+        "displayName": "Dreamina Seedance 2.0 Fast",
+        "aliases": ["seedance2.0fast"],
+        "modes": [
+          {
+            "name": "first_last_frame",
+            "flags": [
+              {
+                "flag": "--prompt",
+                "required": false,
+                "minLength": 0,
+                "maxLength": 4000
+              },
+              {
+                "flag": "--ratio",
+                "required": true,
+                "values": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+              },
+              {
+                "flag": "--resolution",
+                "required": true,
+                "values": ["720p"]
+              },
+              {
+                "flag": "--duration",
+                "required": true,
+                "min": 4,
+                "max": 15,
+                "step": 1
+              },
+              {
+                "flag": "--count",
+                "required": false,
+                "min": 1,
+                "max": 4
+              }
+            ],
+            "references": {
+              "min": 2,
+              "max": 2,
+              "types": [
+                {
+                  "mediaType": "image",
+                  "min": 2,
+                  "max": 2
+                }
+              ]
+            },
+            "vipRequired": false,
+            "vipResolutions": ["720p"]
+          },
+          {
+            "name": "first_last_frame",
+            "flags": [
+              {
+                "flag": "--prompt",
+                "required": false,
+                "minLength": 0,
+                "maxLength": 4000
+              },
+              {
+                "flag": "--ratio",
+                "required": true,
+                "values": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+              },
+              {
+                "flag": "--resolution",
+                "required": true,
+                "values": ["720p"]
+              },
+              {
+                "flag": "--duration",
+                "required": true,
+                "min": 4,
+                "max": 15,
+                "step": 1
+              },
+              {
+                "flag": "--count",
+                "required": false,
+                "min": 1,
+                "max": 4
+              }
+            ],
+            "references": {
+              "min": 1,
+              "max": 1,
+              "types": [
+                {
+                  "mediaType": "image",
+                  "min": 1,
+                  "max": 1
+                }
+              ]
+            },
+            "vipRequired": false,
+            "vipResolutions": ["720p"]
+          },
+          {
+            "name": "m2v",
+            "flags": [
+              {
+                "flag": "--prompt",
+                "required": false,
+                "minLength": 0,
+                "maxLength": 4000
+              },
+              {
+                "flag": "--ratio",
+                "required": true,
+                "values": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+              },
+              {
+                "flag": "--resolution",
+                "required": true,
+                "values": ["720p"]
+              },
+              {
+                "flag": "--duration",
+                "required": true,
+                "min": 4,
+                "max": 15,
+                "step": 1
+              },
+              {
+                "flag": "--count",
+                "required": false,
+                "min": 1,
+                "max": 4
+              }
+            ],
+            "references": {
+              "min": 1,
+              "max": 12,
+              "types": [
+                {
+                  "mediaType": "image",
+                  "min": 0,
+                  "max": 9
+                },
+                {
+                  "mediaType": "video",
+                  "min": 0,
+                  "max": 3
+                },
+                {
+                  "mediaType": "audio",
+                  "min": 0,
+                  "max": 3
+                }
+              ],
+              "requireAnyOfTypes": ["image", "video"]
+            },
+            "vipRequired": false,
+            "vipResolutions": ["720p"]
+          },
+          {
+            "name": "t2v",
+            "flags": [
+              {
+                "flag": "--prompt",
+                "required": true,
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              {
+                "flag": "--ratio",
+                "required": true,
+                "values": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+              },
+              {
+                "flag": "--resolution",
+                "required": true,
+                "values": ["720p"]
+              },
+              {
+                "flag": "--duration",
+                "required": true,
+                "min": 4,
+                "max": 15,
+                "step": 1
+              },
+              {
+                "flag": "--count",
+                "required": false,
+                "min": 1,
+                "max": 4
+              }
+            ],
+            "references": {
+              "min": 0,
+              "max": 0,
+              "types": []
+            },
+            "vipRequired": false,
+            "vipResolutions": ["720p"]
+          }
+        ]
+      },
+      {
+        "type": "video",
+        "model": "seedance_2.5",
+        "displayName": "Dreamina Seedance 2.5",
+        "aliases": ["seedance2.5"],
+        "modes": [
+          {
+            "name": "first_last_frame",
+            "flags": [
+              {
+                "flag": "--prompt",
+                "required": false,
+                "minLength": 0,
+                "maxLength": 15000
+              },
+              {
+                "flag": "--ratio",
+                "required": true,
+                "values": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+              },
+              {
+                "flag": "--resolution",
+                "required": true,
+                "values": ["480p", "720p", "1080p"]
+              },
+              {
+                "flag": "--duration",
+                "required": true,
+                "min": 4,
+                "max": 30,
+                "step": 1
+              },
+              {
+                "flag": "--count",
+                "required": false,
+                "min": 1,
+                "max": 4
+              }
+            ],
+            "references": {
+              "min": 2,
+              "max": 2,
+              "types": [
+                {
+                  "mediaType": "image",
+                  "min": 2,
+                  "max": 2
+                }
+              ]
+            },
+            "vipRequired": false,
+            "vipResolutions": ["480p", "720p", "1080p", "4k"]
+          },
+          {
+            "name": "first_last_frame",
+            "flags": [
+              {
+                "flag": "--prompt",
+                "required": false,
+                "minLength": 0,
+                "maxLength": 15000
+              },
+              {
+                "flag": "--ratio",
+                "required": true,
+                "values": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+              },
+              {
+                "flag": "--resolution",
+                "required": true,
+                "values": ["480p", "720p", "1080p"]
+              },
+              {
+                "flag": "--duration",
+                "required": true,
+                "min": 4,
+                "max": 30,
+                "step": 1
+              },
+              {
+                "flag": "--count",
+                "required": false,
+                "min": 1,
+                "max": 4
+              }
+            ],
+            "references": {
+              "min": 1,
+              "max": 1,
+              "types": [
+                {
+                  "mediaType": "image",
+                  "min": 1,
+                  "max": 1
+                }
+              ]
+            },
+            "vipRequired": false,
+            "vipResolutions": ["480p", "720p", "1080p", "4k"]
+          },
+          {
+            "name": "m2v",
+            "flags": [
+              {
+                "flag": "--prompt",
+                "required": false,
+                "minLength": 0,
+                "maxLength": 15000
+              },
+              {
+                "flag": "--ratio",
+                "required": true,
+                "values": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+              },
+              {
+                "flag": "--resolution",
+                "required": true,
+                "values": ["480p", "720p", "1080p"]
+              },
+              {
+                "flag": "--duration",
+                "required": true,
+                "min": 4,
+                "max": 30,
+                "step": 1
+              },
+              {
+                "flag": "--count",
+                "required": false,
+                "min": 1,
+                "max": 4
+              }
+            ],
+            "references": {
+              "min": 1,
+              "max": 50,
+              "types": [
+                {
+                  "mediaType": "image",
+                  "min": 0,
+                  "max": 30
+                },
+                {
+                  "mediaType": "video",
+                  "min": 0,
+                  "max": 10
+                },
+                {
+                  "mediaType": "audio",
+                  "min": 0,
+                  "max": 10
+                }
+              ],
+              "requireAnyOfTypes": ["image", "video", "audio"]
+            },
+            "vipRequired": false,
+            "vipResolutions": ["480p", "720p", "1080p", "4k"]
+          },
+          {
+            "name": "t2v",
+            "flags": [
+              {
+                "flag": "--prompt",
+                "required": true,
+                "minLength": 1,
+                "maxLength": 15000
+              },
+              {
+                "flag": "--ratio",
+                "required": true,
+                "values": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+              },
+              {
+                "flag": "--resolution",
+                "required": true,
+                "values": ["480p", "720p", "1080p"]
+              },
+              {
+                "flag": "--duration",
+                "required": true,
+                "min": 4,
+                "max": 30,
+                "step": 1
+              },
+              {
+                "flag": "--count",
+                "required": false,
+                "min": 1,
+                "max": 4
+              }
+            ],
+            "references": {
+              "min": 0,
+              "max": 0,
+              "types": []
+            },
+            "vipRequired": false,
+            "vipResolutions": ["480p", "720p", "1080p", "4k"]
+          }
+        ]
+      },
+      {
+        "type": "video",
+        "model": "seedance_2.5_draft",
+        "displayName": "Dreamina Seedance 2.5 Draft",
+        "aliases": ["seedance2.5draft"],
+        "modes": [
+          {
+            "name": "first_last_frame",
+            "flags": [
+              {
+                "flag": "--prompt",
+                "required": false,
+                "minLength": 0,
+                "maxLength": 15000
+              },
+              {
+                "flag": "--ratio",
+                "required": true,
+                "values": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+              },
+              {
+                "flag": "--resolution",
+                "required": true,
+                "values": ["480p"]
+              },
+              {
+                "flag": "--duration",
+                "required": true,
+                "min": 4,
+                "max": 30,
+                "step": 1
+              },
+              {
+                "flag": "--count",
+                "required": false,
+                "min": 1,
+                "max": 4
+              }
+            ],
+            "references": {
+              "min": 2,
+              "max": 2,
+              "types": [
+                {
+                  "mediaType": "image",
+                  "min": 2,
+                  "max": 2
+                }
+              ]
+            },
+            "vipRequired": false,
+            "vipResolutions": ["480p", "1080p"]
+          },
+          {
+            "name": "first_last_frame",
+            "flags": [
+              {
+                "flag": "--prompt",
+                "required": false,
+                "minLength": 0,
+                "maxLength": 15000
+              },
+              {
+                "flag": "--ratio",
+                "required": true,
+                "values": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+              },
+              {
+                "flag": "--resolution",
+                "required": true,
+                "values": ["480p"]
+              },
+              {
+                "flag": "--duration",
+                "required": true,
+                "min": 4,
+                "max": 30,
+                "step": 1
+              },
+              {
+                "flag": "--count",
+                "required": false,
+                "min": 1,
+                "max": 4
+              }
+            ],
+            "references": {
+              "min": 1,
+              "max": 1,
+              "types": [
+                {
+                  "mediaType": "image",
+                  "min": 1,
+                  "max": 1
+                }
+              ]
+            },
+            "vipRequired": false,
+            "vipResolutions": ["480p", "1080p"]
+          },
+          {
+            "name": "m2v",
+            "flags": [
+              {
+                "flag": "--prompt",
+                "required": false,
+                "minLength": 0,
+                "maxLength": 15000
+              },
+              {
+                "flag": "--ratio",
+                "required": true,
+                "values": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+              },
+              {
+                "flag": "--resolution",
+                "required": true,
+                "values": ["480p"]
+              },
+              {
+                "flag": "--duration",
+                "required": true,
+                "min": 4,
+                "max": 30,
+                "step": 1
+              },
+              {
+                "flag": "--count",
+                "required": false,
+                "min": 1,
+                "max": 4
+              }
+            ],
+            "references": {
+              "min": 1,
+              "max": 50,
+              "types": [
+                {
+                  "mediaType": "image",
+                  "min": 0,
+                  "max": 30
+                },
+                {
+                  "mediaType": "video",
+                  "min": 0,
+                  "max": 10
+                },
+                {
+                  "mediaType": "audio",
+                  "min": 0,
+                  "max": 10
+                }
+              ],
+              "requireAnyOfTypes": ["image", "video", "audio"]
+            },
+            "vipRequired": false,
+            "vipResolutions": ["480p", "1080p"]
+          },
+          {
+            "name": "t2v",
+            "flags": [
+              {
+                "flag": "--prompt",
+                "required": true,
+                "minLength": 1,
+                "maxLength": 15000
+              },
+              {
+                "flag": "--ratio",
+                "required": true,
+                "values": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+              },
+              {
+                "flag": "--resolution",
+                "required": true,
+                "values": ["480p"]
+              },
+              {
+                "flag": "--duration",
+                "required": true,
+                "min": 4,
+                "max": 30,
+                "step": 1
+              },
+              {
+                "flag": "--count",
+                "required": false,
+                "min": 1,
+                "max": 4
+              }
+            ],
+            "references": {
+              "min": 0,
+              "max": 0,
+              "types": []
+            },
+            "vipRequired": false,
+            "vipResolutions": ["480p", "1080p"]
+          }
+        ]
+      }
+    ]
+  },
+  "meta": {
+    "requestId": "202610291042248AEDC2A5A00B08BCA5E0"
+  }
+}

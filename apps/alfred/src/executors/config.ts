@@ -133,6 +133,11 @@ export interface ExecutorConfig {
    */
   video: VideoWriteConfig | null;
   /**
+   * A Dreamina (M11; ADR-050): ligada por `dreamina` em `VIDEO_PROVIDER`. A CLI fixada e a sessão do dono vivem só neste processo, num volume
+   * privado (INV-001). `null`: a Dreamina não gera e o login pela tela Conexões não tem quem o atenda.
+   */
+  dreamina: DreaminaExecutorConfig | null;
+  /**
    * A imagem da página (M5b; ADR-046 ponto 4): o provedor que gera (`IMAGE_PROVIDER`). `null`: sem `IMAGE_PROVIDER` o X5 não gera nenhuma
    * imagem (INV-011). Só o provedor falso existe até o dono confirmar a licença de um de verdade (P-09).
    */
@@ -237,7 +242,134 @@ function readImageWrite(
   return { mode: 'fake', provider: 'fake' };
 }
 
-const VIDEO_PROVIDERS = ['kling', 'veo', 'fake'] as const;
+type PrimaryVideoProvider = 'kling' | 'veo' | 'fake';
+const VIDEO_PROVIDER_CHOICES = ['kling', 'veo', 'dreamina', 'fake'] as const;
+
+/**
+ * `VIDEO_PROVIDER` aceita uma lista (`kling,dreamina`; ADR-050): no máximo UM provedor de HTTP (Kling, Veo ou o falso de processo) e, além
+ * dele, a Dreamina (CLI). Cada vídeo vai ao provedor que a proposta pediu.
+ */
+function readVideoProviderList(
+  base: EnvironmentBase,
+  problems: string[],
+): { primary: PrimaryVideoProvider | undefined; dreamina: boolean } {
+  const raw = base.get('VIDEO_PROVIDER');
+  if (raw === undefined) return { primary: undefined, dreamina: false };
+  const items = raw
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item !== '');
+  const unknown = items.filter(
+    (item) => !(VIDEO_PROVIDER_CHOICES as readonly string[]).includes(item),
+  );
+  if (unknown.length > 0 || items.length === 0) {
+    problems.push(`VIDEO_PROVIDER deve ser uma lista de: ${VIDEO_PROVIDER_CHOICES.join(', ')}`);
+    return { primary: undefined, dreamina: false };
+  }
+  if (new Set(items).size !== items.length) problems.push('VIDEO_PROVIDER repete um provedor');
+  const primaries = items.filter((item) => item !== 'dreamina') as PrimaryVideoProvider[];
+  if (primaries.length > 1) {
+    problems.push('VIDEO_PROVIDER aceita só um entre kling, veo e fake (a Dreamina pode ir junto)');
+  }
+  return { primary: primaries[0], dreamina: items.includes('dreamina') };
+}
+
+/** A Dreamina no executor (ADR-050): a CLI fixada, o `HOME` privado onde a sessão mora e os prazos. */
+export interface DreaminaExecutorConfig {
+  mode: 'real' | 'fake';
+  /** O binário fixado (real) ou o script da CLI falsa (`main.fake-dreamina`, só com conectores falsos). */
+  cli: string;
+  /** O volume privado do executor: o `HOME` da CLI (a sessão) e os downloads. */
+  home: string;
+  /** `DREAMINA_CANVAS_STATE_DIR`: os registros de recuperação da CLI. */
+  stateDir: string;
+  timeoutMs: number;
+  /** Quanto o executor espera o dono autorizar o login no site (o código vale ~10 min). */
+  loginWaitSeconds: number;
+  /** Só a CLI falsa: os botões dela (`DREAMINA_FAKE_*`). */
+  fakeEnv: Readonly<Record<string, string>>;
+}
+
+export const DREAMINA_REAL_CLI = '/usr/local/bin/dreamina-canvas';
+export const DREAMINA_REAL_HOME = '/var/lib/dreamina';
+
+function readDreamina(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  enabled: boolean,
+  problems: string[],
+): DreaminaExecutorConfig | null {
+  const integer = (name: string, fallback: number, min: number, max: number): number => {
+    const raw = base.get(name);
+    if (raw === undefined) return fallback;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < min || n > max) {
+      problems.push(`${name} deve ser um inteiro entre ${min} e ${max}`);
+      return fallback;
+    }
+    return n;
+  };
+  const cliRaw = base.get('DREAMINA_CLI');
+  if (!enabled) {
+    if (cliRaw !== undefined) problems.push('DREAMINA_CLI só vale com dreamina em VIDEO_PROVIDER');
+    return null;
+  }
+  const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
+  const fakeCli = cliRaw !== undefined && /fake-dreamina/.test(cliRaw);
+  let cli: string;
+  if (real) {
+    cli = cliRaw ?? DREAMINA_REAL_CLI;
+    if (fakeCli)
+      problems.push('DREAMINA_CLI aponta para a CLI falsa com conectores reais (INV-013)');
+  } else if (mode === 'fake') {
+    if (cliRaw === undefined || !fakeCli) {
+      problems.push(
+        'com conectores falsos, DREAMINA_CLI deve apontar para a CLI falsa (dist/main.fake-dreamina.js): a de verdade gastaria créditos (INV-013)',
+      );
+    }
+    cli = cliRaw ?? '';
+  } else {
+    cli = cliRaw ?? DREAMINA_REAL_CLI;
+    if (fakeCli)
+      problems.push('a CLI falsa da Dreamina só vale com CONNECTORS_MODE=fake (INV-013)');
+  }
+  if (cli !== '' && !cli.startsWith('/'))
+    problems.push('DREAMINA_CLI deve ser um caminho absoluto');
+  const home = base.get('DREAMINA_HOME') ?? (real ? DREAMINA_REAL_HOME : undefined);
+  if (home === undefined) {
+    problems.push(
+      'DREAMINA_HOME é obrigatória (a pasta privada do executor onde a sessão da Dreamina mora)',
+    );
+  } else if (!home.startsWith('/')) {
+    problems.push('DREAMINA_HOME deve ser um caminho absoluto');
+  }
+  const stateDir = base.get('DREAMINA_CANVAS_STATE_DIR') ?? `${home ?? ''}/state`;
+  if (!stateDir.startsWith('/'))
+    problems.push('DREAMINA_CANVAS_STATE_DIR deve ser um caminho absoluto');
+  const fakeEnv: Record<string, string> = {};
+  if (mode === 'fake') {
+    fakeEnv.DREAMINA_FAKE = '1';
+    for (const name of [
+      'DREAMINA_FAKE_APPROVE_MS',
+      'DREAMINA_FAKE_CREDITS',
+      'DREAMINA_FAKE_RUN_POLLS',
+      'DREAMINA_FAKE_QUOTE_PCT',
+      'DREAMINA_FAKE_FAIL',
+    ]) {
+      const value = base.get(name);
+      if (value !== undefined) fakeEnv[name] = value;
+    }
+  }
+  return {
+    mode: mode === 'fake' ? 'fake' : 'real',
+    cli,
+    home: home ?? '',
+    stateDir,
+    timeoutMs: integer('DREAMINA_CLI_TIMEOUT_SECONDS', 120, 10, 900) * 1000,
+    loginWaitSeconds: integer('DREAMINA_LOGIN_WAIT_SECONDS', 600, 10, 900),
+    fakeEnv: Object.freeze(fakeEnv),
+  };
+}
 
 /**
  * `VIDEO_PROVIDER` e as credenciais do provedor escolhido (ADR-041, ponto 12; G-117). Sem `VIDEO_PROVIDER` o X5 não gera nada
@@ -248,7 +380,7 @@ function readVideoWrite(
   mode: ConnectorsMode,
   problems: string[],
 ): VideoWriteConfig | null {
-  const provider = base.oneOf('VIDEO_PROVIDER', VIDEO_PROVIDERS);
+  const provider = readVideoProviderList(base, []).primary;
   const fakeRaw = base.get('VIDEO_FAKE_URL');
   const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
   if (provider === undefined) return null;
@@ -564,9 +696,16 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
   const evolution = readEvolutionWrite(base, connectorsMode, problems);
   const operatorDigits = readOperatorWhatsapp(base, problems);
   const x3 = readX3Settings(base, problems);
+  const videoList = readVideoProviderList(base, problems);
   const video = readVideoWrite(base, connectorsMode, problems);
+  const dreamina = readDreamina(base, connectorsMode, videoList.dreamina, problems);
   const image = readImageWrite(base, connectorsMode, problems);
-  const media = readMediaWrite(base, connectorsMode, video !== null || image !== null, problems);
+  const media = readMediaWrite(
+    base,
+    connectorsMode,
+    video !== null || dreamina !== null || image !== null,
+    problems,
+  );
   const x5 = readX5Settings(base, problems);
   const meta = readMetaWrite(base, connectorsMode, problems);
 
@@ -584,6 +723,7 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
     operatorDigits,
     x3: Object.freeze(x3),
     video: video === null ? null : Object.freeze(video),
+    dreamina: dreamina === null ? null : Object.freeze(dreamina),
     image: image === null ? null : Object.freeze(image),
     media: media === null ? null : Object.freeze(media),
     x5: Object.freeze(x5),

@@ -246,11 +246,12 @@ export function wrapProvider(
 /** O catálogo com a licença de uso comercial de um provedor confirmada (o dono a confirma em P3; os de verdade nascem sem). */
 export function licensed(
   catalog: VideoProviderCatalog,
-  id: 'kling' | 'veo' | 'fake',
+  id: 'kling' | 'veo' | 'dreamina' | 'fake',
 ): VideoProviderCatalog {
   return new VideoProviderCatalog({
     kling: catalog.get('kling'),
     veo: catalog.get('veo'),
+    dreamina: catalog.get('dreamina'),
     fake: catalog.get('fake'),
     [id]: { ...catalog.get(id), commercial_use_ok: true },
   });

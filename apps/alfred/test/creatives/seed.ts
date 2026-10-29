@@ -25,7 +25,7 @@ export const ESTIMATE_10S = 840_000;
 /** Os três tetos em dinheiro (P8) folgados: o vídeo passa sem cartão. */
 export const GENEROUS = { video: 600, daily: 4_000, product: 50_000_000 };
 
-export type VideoProviderName = 'kling' | 'veo' | 'fake';
+export type VideoProviderName = 'kling' | 'veo' | 'dreamina' | 'fake';
 
 export interface VideoSeed {
   productId?: string;

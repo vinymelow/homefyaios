@@ -293,3 +293,29 @@ export async function markFailed(
   );
   return done.rowCount === 1;
 }
+
+/**
+ * As fotos REAIS do produto que podem ir como referência a quem gera a partir delas (a Dreamina, ADR-050 ponto 6): as referências que o A3 já
+ * escolheu para os ativos da página (`page_assets.reference_url`, sempre a foto real, nunca um ativo gerado). Só https; a capa (`packshot`)
+ * primeiro; ordem estável (a mais antiga primeiro), para a mesma retomada mandar as mesmas fotos. O endereço é dado não confiável (INV-004): o
+ * provedor o baixa, o Alfred não.
+ */
+export async function productReferenceImages(
+  db: Queryable,
+  productId: string,
+  limit: number,
+): Promise<string[]> {
+  if (limit <= 0) return [];
+  const { rows } = await db.query<{ url: string }>(
+    `SELECT url FROM (
+       SELECT DISTINCT ON (reference_url) reference_url AS url, reference_role AS role, created_at, id
+         FROM page_assets
+        WHERE product_id = $1 AND reference_url LIKE 'https://%' AND char_length(reference_url) <= 2000
+        ORDER BY reference_url, created_at, id
+     ) refs
+     ORDER BY (role = 'packshot') DESC, created_at, id
+     LIMIT $2`,
+    [productId, limit],
+  );
+  return rows.map((r) => r.url);
+}

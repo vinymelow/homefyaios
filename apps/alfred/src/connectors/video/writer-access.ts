@@ -19,6 +19,10 @@ import type { FakeVideoServer } from './fake/server';
 import { KlingProvider } from './kling/writer';
 import type { VideoProvider } from './types';
 import { VeoProvider } from './veo/writer';
+import { DreaminaProvider } from './dreamina/writer';
+import { DreaminaCli, type DreaminaCliConfig, type CliTransport } from './dreamina/writer-cli';
+import { DreaminaSession } from './dreamina/writer-session';
+import type { Logger } from '../../lib/logger';
 
 export type VideoWriteConfig =
   | {
@@ -90,10 +94,34 @@ export function createExecutorVideo(
 }
 
 /**
+ * A Dreamina do executor (M11; ADR-050): a CLI fixada (ou a falsa, só com conectores falsos), o provedor de vídeo e a sessão (login pela
+ * tela Conexões). Os três falam pela MESMA CLI, com o `HOME` privado do executor: a sessão nunca sai deste processo (INV-001, INV-008).
+ */
+export function createExecutorDreamina(
+  config: DreaminaCliConfig & { fakeEnv?: Readonly<Record<string, string>> },
+  options: { catalog: VideoProviderCatalog; logger?: Logger; transport?: CliTransport },
+): { cli: DreaminaCli; provider: DreaminaProvider; session: DreaminaSession } {
+  const cli = new DreaminaCli(config, {
+    ...(options.logger === undefined ? {} : { logger: options.logger }),
+    ...(options.transport === undefined ? {} : { transport: options.transport }),
+  });
+  return {
+    cli,
+    provider: new DreaminaProvider({ config: options.catalog.get('dreamina'), cli }),
+    session: new DreaminaSession(cli),
+  };
+}
+
+/**
  * Quem olha o que o vídeo mostra (ADR-041 ponto 7). No modo falso o inspetor lê o manifesto que o provedor falso embute (INV-013, e
  * toda tela o declara simulação); fora dele ninguém olha os quadros (o extrator e o modelo de visão são portões do dono), então tudo é
  * `unknown` e o vídeo vai ao dono.
  */
-export function createExecutorInspector(config: VideoWriteConfig | null): FrameInspector {
-  return config?.mode === 'fake' ? new FakeFrameInspector() : new UnavailableFrameInspector();
+export function createExecutorInspector(
+  config: VideoWriteConfig | null,
+  options: { fakeDreamina?: boolean } = {},
+): FrameInspector {
+  return config?.mode === 'fake' || options.fakeDreamina === true
+    ? new FakeFrameInspector()
+    : new UnavailableFrameInspector();
 }

@@ -1,0 +1,132 @@
+{
+  "_source": "dreamina-canvas 1.2.0, --format json --non-interactive, captured 2026-10-29 with an empty profile and --dry-run (no login, no credits)",
+  "authentication_required": {
+    "exitCode": 11,
+    "body": {
+      "schemaVersion": "1",
+      "ok": false,
+      "error": {
+        "code": "cli.authentication_required",
+        "class": "auth_required",
+        "message": "Authentication is required. Run auth login and retry.",
+        "retryable": false,
+        "requiredAction": "login"
+      }
+    }
+  },
+  "invalid_reference": {
+    "exitCode": 2,
+    "body": {
+      "schemaVersion": "1",
+      "ok": false,
+      "error": {
+        "code": "cli.invalid_generation_reference",
+        "class": "invalid_input",
+        "message": "Invalid generation reference. Use node:node_xxx, res:<canonical lowercase UUID>, uri:<value>, or vid:<value>.",
+        "retryable": false,
+        "requiredAction": "none",
+        "validation": {
+          "reasonCode": "CLI_TYPED_REFERENCE_INVALID",
+          "fieldPath": "ref[0]",
+          "detail": "Use node:<nodeId> or res:<resourceId>, with a Canvas Node ID or a Resource ID (a lowercase canonical UUID). Do not use URLs or short links."
+        }
+      }
+    }
+  },
+  "invalid_node_id": {
+    "exitCode": 2,
+    "body": {
+      "schemaVersion": "1",
+      "ok": false,
+      "error": {
+        "code": "cli.invalid_command",
+        "class": "invalid_input",
+        "message": "Invalid command input. Check the command syntax, flags, and values.",
+        "retryable": false,
+        "requiredAction": "none",
+        "validation": {
+          "reasonCode": "CLI_NODE_ID_INVALID",
+          "fieldPath": "node-id",
+          "detail": "Use node_ followed by 10 lowercase Crockford Base32 characters."
+        }
+      }
+    }
+  },
+  "auth_status_logged_out": {
+    "exitCode": 0,
+    "body": {
+      "schemaVersion": "1",
+      "ok": true,
+      "data": {
+        "loggedIn": false,
+        "profile": "homefy-probe",
+        "region": "auto",
+        "environment": "prod",
+        "authMode": "oauth",
+        "distribution": "global",
+        "version": "1.2.0",
+        "edition": "public"
+      }
+    }
+  },
+  "version": {
+    "exitCode": 0,
+    "body": {
+      "schemaVersion": "1",
+      "ok": true,
+      "data": {
+        "version": "1.2.0",
+        "commit": "9b713f2c",
+        "buildTime": "2026-10-28T07:05:41Z",
+        "edition": "public",
+        "distribution": "global",
+        "releaseDate": "2026-10-28"
+      }
+    }
+  },
+  "dry_run_m2v": {
+    "exitCode": 0,
+    "body": {
+      "schemaVersion": "1",
+      "ok": true,
+      "data": {
+        "dryRun": true,
+        "validationScope": "local",
+        "sideEffects": [],
+        "plan": {
+          "action": "create",
+          "nodeType": "video",
+          "project": { "value": "11111111-2222-4333-8444-555555555555", "source": "explicit" },
+          "node": { "source": "generated_at_execution" },
+          "update": { "source": "generated_at_execution" },
+          "steps": ["save"],
+          "fields": { "title": "hook a" },
+          "generation": {
+            "mode": "m2v",
+            "prompt": "A woman holds {{res:aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee}} and says hi.",
+            "model": "seedance_2.5",
+            "ratio": "9:16",
+            "resolution": "480p",
+            "durationSeconds": 6,
+            "outputCount": 1
+          },
+          "references": [
+            {
+              "index": 0,
+              "type": "res",
+              "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+              "resolvedFrom": "prompt_placeholder"
+            }
+          ]
+        },
+        "unverified": [
+          "authentication",
+          "project_access",
+          "authoritative_draft_state",
+          "model_specification",
+          "reference_access_and_resource_state"
+        ]
+      }
+    }
+  }
+}

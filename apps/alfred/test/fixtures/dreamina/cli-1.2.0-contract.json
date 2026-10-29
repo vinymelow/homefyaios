@@ -1,0 +1,650 @@
+{
+  "cli": "dreamina-canvas",
+  "version": "1.2.0",
+  "source": "dreamina-canvas schema --format json (2026-10-29)",
+  "globalFlags": ["format", "non-interactive", "yes", "profile"],
+  "commands": {
+    "model list": {
+      "exitCodes": [0, 2, 11, 12, 21, 1, 13],
+      "arguments": [],
+      "flags": {
+        "type": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "data": [
+        "items",
+        "items.type",
+        "items.model",
+        "items.displayName?",
+        "items.aliases?",
+        "items.modes",
+        "items.modes.scenario?",
+        "items.modes.name",
+        "items.modes.flags?",
+        "items.modes.references?",
+        "items.modes.vipRequired?",
+        "items.modes.vipResolutions?"
+      ]
+    },
+    "node create video": {
+      "exitCodes": [0, 2, 11, 12, 13, 21, 22, 1, 10, 20],
+      "arguments": [],
+      "flags": {
+        "x": {
+          "type": "number",
+          "required": false
+        },
+        "y": {
+          "type": "number",
+          "required": false
+        },
+        "project-id": {
+          "type": "string",
+          "required": false
+        },
+        "node-id": {
+          "type": "string",
+          "required": false
+        },
+        "update-id": {
+          "type": "string",
+          "required": false
+        },
+        "dry-run": {
+          "type": "boolean",
+          "required": false
+        },
+        "resource-source": {
+          "type": "string[]",
+          "required": false
+        },
+        "title": {
+          "type": "string",
+          "required": false
+        },
+        "tag": {
+          "type": "string[]",
+          "required": false
+        },
+        "clear-tags": {
+          "type": "boolean",
+          "required": false
+        },
+        "mode": {
+          "type": "string",
+          "required": false
+        },
+        "prompt": {
+          "type": "string",
+          "required": false
+        },
+        "model": {
+          "type": "string",
+          "required": false
+        },
+        "ratio": {
+          "type": "string",
+          "required": false
+        },
+        "resolution": {
+          "type": "string",
+          "required": false
+        },
+        "duration": {
+          "type": "number",
+          "required": false
+        },
+        "count": {
+          "type": "integer",
+          "required": false
+        },
+        "ref": {
+          "type": "string[]",
+          "required": false
+        },
+        "resource-id": {
+          "type": "string[]",
+          "required": false
+        },
+        "import-kind": {
+          "type": "string",
+          "required": false
+        },
+        "run": {
+          "type": "boolean",
+          "required": false
+        },
+        "submit-id": {
+          "type": "string",
+          "required": false
+        },
+        "credit-token": {
+          "type": "string",
+          "required": false
+        },
+        "credit-ceiling": {
+          "type": "integer",
+          "required": false
+        },
+        "wait": {
+          "type": "boolean",
+          "required": false
+        },
+        "timeout": {
+          "type": "duration",
+          "required": false
+        },
+        "interval": {
+          "type": "duration",
+          "required": false
+        }
+      },
+      "data": [
+        "consumptionSubject?",
+        "consumptionSubject.kind",
+        "consumptionSubject.userId",
+        "node?",
+        "node.parentNodeId?",
+        "node.nodeId",
+        "node.type",
+        "node.title?",
+        "node.description?",
+        "node.tags",
+        "node.text?",
+        "node.status?",
+        "node.upstreamNodeIds",
+        "node.downstreamNodeIds",
+        "node.executionDependencyNodeIds",
+        "node.resources",
+        "node.resources.image?",
+        "node.resources.video?",
+        "node.resources.resourceId",
+        "node.resources.type",
+        "node.resources.status",
+        "node.resources.name?",
+        "node.resources.errorCode?",
+        "node.resources.submitId?",
+        "node.resources.createdAt?",
+        "node.resources.canRegenerate?",
+        "node.resources.source?",
+        "node.resources.creditsAmount?",
+        "node.generation?",
+        "node.generation.mode",
+        "node.generation.prompt?",
+        "node.generation.model?",
+        "node.generation.ratio?",
+        "node.generation.resolution?",
+        "node.generation.outputCount",
+        "node.generation.durationSeconds?",
+        "node.generation.scenario?",
+        "node.generation.voiceName?",
+        "node.generation.voiceId?",
+        "node.generation.references",
+        "node.generation.promptParts",
+        "node.generation.writebackSupported",
+        "node.generation.writebackBlockers",
+        "node.subjectBindings?",
+        "node.subjectBindings.main?",
+        "node.subjectBindings.voice?",
+        "node.subjectBindings.auxiliaries",
+        "node.timelineTracks?",
+        "node.timelineTracks.tracks",
+        "node.timelineTracks.clipsTruncated?",
+        "node.layout?",
+        "node.layout.x",
+        "node.layout.y",
+        "node.layout.width",
+        "node.layout.height",
+        "node.layout.zIndex?",
+        "node.resourceObservedAtMs",
+        "mutation",
+        "mutation.action",
+        "mutation.savedDraftVersion",
+        "mutation.effectiveGeneration?",
+        "mutation.effectiveGeneration.mode",
+        "mutation.effectiveGeneration.model?",
+        "mutation.effectiveGeneration.ratio?",
+        "mutation.effectiveGeneration.resolution?",
+        "mutation.effectiveGeneration.durationSeconds?",
+        "mutation.effectiveGeneration.outputCount?",
+        "mutation.effectiveGeneration.scenario?",
+        "mutation.effectiveGeneration.voiceName?",
+        "mutation.effectiveGeneration.voiceId?",
+        "mutation.generationDiff?",
+        "mutation.generationDiff.fieldPath",
+        "mutation.generationDiff.from?",
+        "mutation.generationDiff.to",
+        "quote?",
+        "quote.maxCredits?",
+        "quote.draftVersion",
+        "quote.confirmable?",
+        "quote.confirmationRequired?",
+        "approval?",
+        "approval.creditCeiling",
+        "submission?",
+        "submission.localStorageWarning?",
+        "submission.localStorageWarning.store",
+        "submission.localStorageWarning.stage",
+        "submission.localStorageWarning.reason",
+        "submission.localStorageWarning.directory?",
+        "submission.localStorageWarning.systemCode?",
+        "submission.localStorageWarning.projectId?",
+        "submission.localStorageWarning.submissionPhase?",
+        "submission.submitId",
+        "submission.state",
+        "submission.resources",
+        "submission.resources.resourceId",
+        "submission.resources.state?",
+        "submission.error?",
+        "submission.error.serviceCode",
+        "submission.error.message?"
+      ]
+    },
+    "node quote": {
+      "exitCodes": [0, 2, 11, 12, 21, 22, 1],
+      "arguments": [],
+      "flags": {
+        "project-id": {
+          "type": "string",
+          "required": false
+        },
+        "node-id": {
+          "type": "string[]",
+          "required": true
+        }
+      },
+      "data": [
+        "consumptionSubject?",
+        "consumptionSubject.kind",
+        "consumptionSubject.userId",
+        "items",
+        "items.nodeId",
+        "items.maxCredits?",
+        "items.error?",
+        "items.error.serviceCode",
+        "items.error.message?",
+        "items.generationDiff?",
+        "items.generationDiff.fieldPath",
+        "items.generationDiff.from?",
+        "items.generationDiff.to",
+        "totalMaxCredits",
+        "draftVersion",
+        "confirmable?",
+        "confirmationRequired?"
+      ]
+    },
+    "node confirm": {
+      "exitCodes": [0, 2, 10, 11, 12, 13, 21, 22, 1],
+      "arguments": [],
+      "flags": {
+        "project-id": {
+          "type": "string",
+          "required": false
+        },
+        "node-id": {
+          "type": "string[]",
+          "required": true
+        },
+        "credit-ceiling": {
+          "type": "integer",
+          "required": true
+        }
+      },
+      "data": [
+        "consumptionSubject?",
+        "consumptionSubject.kind",
+        "consumptionSubject.userId",
+        "creditConfirmationToken",
+        "creditCeiling",
+        "expiresAt"
+      ]
+    },
+    "node run": {
+      "exitCodes": [0, 2, 10, 11, 12, 13, 20, 21, 22, 1],
+      "arguments": [],
+      "flags": {
+        "project-id": {
+          "type": "string",
+          "required": false
+        },
+        "node-id": {
+          "type": "string[]",
+          "required": true
+        },
+        "submit-id": {
+          "type": "string[]",
+          "required": false
+        },
+        "credit-token": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "data": [
+        "consumptionSubject?",
+        "consumptionSubject.kind",
+        "consumptionSubject.userId",
+        "items",
+        "items.nodeId",
+        "items.submitId",
+        "items.state",
+        "items.resources",
+        "items.resources.resourceId",
+        "items.resources.state?",
+        "items.error?",
+        "items.error.serviceCode",
+        "items.error.message?",
+        "items.generationDiff?",
+        "items.generationDiff.fieldPath",
+        "items.generationDiff.from?",
+        "items.generationDiff.to"
+      ]
+    },
+    "operation status": {
+      "exitCodes": [0, 2, 11, 12, 20, 21, 22, 1],
+      "arguments": ["operation-ref"],
+      "flags": {
+        "project-id": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "data": [
+        "localStorageWarning?",
+        "localStorageWarning.store",
+        "localStorageWarning.stage",
+        "localStorageWarning.reason",
+        "localStorageWarning.directory?",
+        "localStorageWarning.systemCode?",
+        "localStorageWarning.projectId?",
+        "localStorageWarning.submissionPhase?",
+        "operationRef",
+        "state",
+        "resources",
+        "resources.resourceId",
+        "resources.state",
+        "resources.serviceCode?",
+        "resources.retryable?",
+        "resources.requiredAction?",
+        "resources.width?",
+        "resources.height?",
+        "resources.format?",
+        "submission?",
+        "submission.state",
+        "submission.resubmittable",
+        "submission.adviceCode",
+        "submission.advice",
+        "submissionError?",
+        "submissionError.serviceCode",
+        "submissionError.message",
+        "submissionError.reason?",
+        "submissionError.retryable",
+        "submissionError.requiredAction",
+        "awaitingConfirmation?",
+        "awaitingConfirmation.nodeId",
+        "awaitingConfirmation.totalMaxCredits",
+        "awaitingConfirmation.quotedAtMs"
+      ]
+    },
+    "operation wait": {
+      "exitCodes": [0, 2, 11, 12, 20, 21, 22, 1],
+      "arguments": ["operation-ref"],
+      "flags": {
+        "project-id": {
+          "type": "string",
+          "required": false
+        },
+        "timeout": {
+          "type": "duration",
+          "required": false
+        },
+        "interval": {
+          "type": "duration",
+          "required": false
+        }
+      },
+      "data": [
+        "localStorageWarning?",
+        "localStorageWarning.store",
+        "localStorageWarning.stage",
+        "localStorageWarning.reason",
+        "localStorageWarning.directory?",
+        "localStorageWarning.systemCode?",
+        "localStorageWarning.projectId?",
+        "localStorageWarning.submissionPhase?",
+        "operationRef",
+        "state",
+        "resources",
+        "resources.resourceId",
+        "resources.state",
+        "resources.serviceCode?",
+        "resources.retryable?",
+        "resources.requiredAction?",
+        "resources.width?",
+        "resources.height?",
+        "resources.format?",
+        "submission?",
+        "submission.state",
+        "submission.resubmittable",
+        "submission.adviceCode",
+        "submission.advice",
+        "submissionError?",
+        "submissionError.serviceCode",
+        "submissionError.message",
+        "submissionError.reason?",
+        "submissionError.retryable",
+        "submissionError.requiredAction",
+        "awaitingConfirmation?",
+        "awaitingConfirmation.nodeId",
+        "awaitingConfirmation.totalMaxCredits",
+        "awaitingConfirmation.quotedAtMs"
+      ]
+    },
+    "resource download": {
+      "exitCodes": [0, 2, 11, 12, 21, 22, 1],
+      "arguments": ["resource-id"],
+      "flags": {
+        "project-id": {
+          "type": "string",
+          "required": false
+        },
+        "output": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "data": ["resourceId", "path", "size", "sha256"]
+    },
+    "resource upload": {
+      "exitCodes": [0, 2, 11, 12, 13, 21, 22, 1],
+      "arguments": [],
+      "flags": {
+        "file": {
+          "type": "string",
+          "required": false
+        },
+        "type": {
+          "type": "string",
+          "required": false
+        },
+        "source-url": {
+          "type": "string",
+          "required": false
+        },
+        "project-id": {
+          "type": "string",
+          "required": true
+        },
+        "resource-id": {
+          "type": "string",
+          "required": false
+        },
+        "name": {
+          "type": "string",
+          "required": false
+        },
+        "import-kind": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "data": ["resourceId", "mediaType"]
+    },
+    "canvas create": {
+      "exitCodes": [0, 2, 11, 12, 13, 20, 21, 22, 1],
+      "arguments": ["name"],
+      "flags": {
+        "project-id": {
+          "type": "string",
+          "required": false
+        },
+        "use": {
+          "type": "boolean",
+          "required": false
+        }
+      },
+      "data": [
+        "localStorageWarning?",
+        "localStorageWarning.store",
+        "localStorageWarning.stage",
+        "localStorageWarning.reason",
+        "localStorageWarning.directory?",
+        "localStorageWarning.systemCode?",
+        "localStorageWarning.projectId?",
+        "localStorageWarning.submissionPhase?",
+        "project",
+        "project.projectId",
+        "project.name",
+        "project.createdAt",
+        "project.updatedAt",
+        "project.webUrl",
+        "draftVersion",
+        "current"
+      ]
+    },
+    "auth account": {
+      "exitCodes": [0, 2, 11, 12, 21, 22, 1],
+      "arguments": [],
+      "flags": {},
+      "data": [
+        "displayName?",
+        "availableCredits?",
+        "credits?",
+        "credits.available",
+        "credits.details?",
+        "credits.details.available",
+        "credits.details.expiresAt",
+        "userId",
+        "isVip?",
+        "vipLevelStartsAt?",
+        "vipLevelExpiresAt?",
+        "vipLevel?"
+      ]
+    },
+    "auth login": {
+      "exitCodes": [0, 2, 12, 11, 20, 21, 22, 1],
+      "arguments": [],
+      "flags": {
+        "force": {
+          "type": "boolean",
+          "required": false
+        }
+      },
+      "data": [
+        "status",
+        "state?",
+        "state.loggedIn",
+        "state.expiresAt?",
+        "state.credentialStorage?",
+        "challenge?",
+        "challenge.deviceCode",
+        "challenge.userCode",
+        "challenge.verificationUri",
+        "challenge.verificationUriComplete?",
+        "challenge.pollSeconds",
+        "challenge.expiresAt?",
+        "profile",
+        "region",
+        "environment",
+        "authMode",
+        "distribution",
+        "version",
+        "edition"
+      ]
+    },
+    "auth logout": {
+      "exitCodes": [0, 21, 22, 1],
+      "arguments": [],
+      "flags": {},
+      "data": ["loggedOut"]
+    },
+    "auth status": {
+      "exitCodes": [0, 21, 22, 1],
+      "arguments": [],
+      "flags": {},
+      "data": [
+        "loggedIn",
+        "expiresAt?",
+        "credentialStorage?",
+        "profile",
+        "region",
+        "environment",
+        "authMode",
+        "distribution",
+        "version",
+        "edition"
+      ]
+    },
+    "auth wait": {
+      "exitCodes": [0, 2, 12, 11, 20, 21, 22, 1],
+      "arguments": [],
+      "flags": {
+        "device-code": {
+          "type": "string",
+          "required": true
+        },
+        "timeout": {
+          "type": "duration",
+          "required": false
+        }
+      },
+      "data": [
+        "status",
+        "state?",
+        "state.loggedIn",
+        "state.expiresAt?",
+        "state.credentialStorage?",
+        "challenge?",
+        "challenge.deviceCode",
+        "challenge.userCode",
+        "challenge.verificationUri",
+        "challenge.verificationUriComplete?",
+        "challenge.pollSeconds",
+        "challenge.expiresAt?",
+        "profile",
+        "region",
+        "environment",
+        "authMode",
+        "distribution",
+        "version",
+        "edition"
+      ]
+    },
+    "version": {
+      "exitCodes": [0, 2, 1],
+      "arguments": [],
+      "flags": {},
+      "data": [
+        "version",
+        "commit",
+        "buildTime",
+        "edition",
+        "distribution",
+        "releaseDate?",
+        "releaseNotes?"
+      ]
+    }
+  }
+}

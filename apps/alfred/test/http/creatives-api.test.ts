@@ -398,7 +398,12 @@ describe('GET /api/creatives/options: o que o diálogo "Pedir criativos" mostra 
       minApprovedForTest: config.min_approved_for_test,
       simulated: true,
     });
-    expect(options.providers.map((provider) => provider.id)).toEqual(['kling', 'veo', 'fake']);
+    expect(options.providers.map((provider) => provider.id)).toEqual([
+      'kling',
+      'veo',
+      'dreamina',
+      'fake',
+    ]);
     for (const provider of options.providers) {
       const file = catalog.get(provider.id);
       expect(provider).toMatchObject({
@@ -421,7 +426,11 @@ describe('GET /api/creatives/options: o que o diálogo "Pedir criativos" mostra 
       const res = await get(real, '/api/creatives/options', cookie);
       const options = CreativesOptionsResponse.parse(res.json());
       expect(options.simulated).toBe(false);
-      expect(options.providers.map((provider) => provider.id)).toEqual(['kling', 'veo']);
+      expect(options.providers.map((provider) => provider.id)).toEqual([
+        'kling',
+        'veo',
+        'dreamina',
+      ]);
     } finally {
       await real.close();
     }
