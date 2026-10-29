@@ -43,6 +43,9 @@ const problems: string[] = [];
 let kitProductId = '';
 let outcomeCode = 0;
 
+/** O nome do link sem o contador de cartões abertos que a barra põe ao lado. */
+const names = (text: string): string => text.replace(/\d+$/, '').trim();
+
 const sameApi = (): { headers: Record<string, string> } => ({
   headers: { origin: JARVIS_ORIGIN, 'x-jarvis': '1', 'idempotency-key': randomUUID() },
 });
@@ -94,8 +97,8 @@ test('a home Jarvis: o anel diz o estado em texto, só as exceções aparecem, e
   await expect(page.getByTestId('jarvis-transcript')).toContainText('Nada dito ainda');
   await expect(page.getByRole('heading', { name: 'O que os agentes estão fazendo' })).toBeVisible();
   // A voz é a de sempre (ADR-040): o painel está na home, com o estado que a Alfred informa.
-  // (O botão de voz da faixa de status monta outro painel no seu diálogo: aqui conta o da home, o primeiro na página.)
-  await expect(page.getByTestId('voice-fake-badge').first()).toBeVisible();
+  // (O botão de voz da faixa de status monta outro painel, fechado, no seu diálogo: conta o da home, dentro do conteúdo.)
+  await expect(page.locator('#conteudo').getByTestId('voice-fake-badge')).toBeVisible();
   await shot('jarvis-home.png');
   await expectAccessible(page, '/ (Jarvis)');
 });
@@ -105,7 +108,11 @@ test('a barra nova: Jarvis, System Control e Ajustes; o menu Ajustes leva às te
   await expect(nav).toHaveAttribute('data-layout', 'voice');
   const links = nav.getByRole('link');
   await expect(links).toHaveCount(3);
-  expect(await links.allTextContents()).toEqual(['Jarvis', 'System Control', 'Ajustes']);
+  expect((await links.allTextContents()).map(names)).toEqual([
+    'Jarvis',
+    'System Control',
+    'Ajustes',
+  ]);
   await expect(page.getByTestId('nav-soon')).toBeHidden();
 
   await nav.getByRole('link', { name: 'Ajustes' }).click();
@@ -123,7 +130,9 @@ test('a barra nova: Jarvis, System Control e Ajustes; o menu Ajustes leva às te
   ] as const) {
     await expect(menu.getByTestId(`ajustes-${id}`)).toHaveAttribute('href', href);
   }
-  await expect(page.getByTestId('status-strip').locator('strong')).toHaveText('Ajustes');
+  await expect(page.getByTestId('status-strip').locator('p > strong').first()).toHaveText(
+    'Ajustes',
+  );
   await shot('ajustes-menu.png');
   await expectAccessible(page, '/ajustes');
 
@@ -131,7 +140,7 @@ test('a barra nova: Jarvis, System Control e Ajustes; o menu Ajustes leva às te
   await menu.getByTestId('ajustes-nucleo').click();
   await expect(page).toHaveURL(`${JARVIS_ORIGIN}/nucleo`);
   await expect(page.getByTestId('nucleo-blocks')).toBeVisible();
-  await expect(page.getByTestId('status-strip').locator('strong')).toHaveText('Núcleo');
+  await expect(page.getByTestId('status-strip').locator('p > strong').first()).toHaveText('Núcleo');
 });
 
 test('o System Control: sete blocos na ordem, cada número com valor ou "sem dados" (INV-011), e cada bloco abre a sua vista', async () => {
@@ -278,7 +287,7 @@ test('celular: três abas (Jarvis, System Control, Ajustes), sem rolagem lateral
   await tab.goto('/system-control');
   const bar = tab.getByRole('navigation', { name: 'Principal (celular)' });
   await expect(bar).toBeVisible();
-  expect(await bar.getByRole('link').allTextContents()).toEqual([
+  expect((await bar.getByRole('link').allTextContents()).map(names)).toEqual([
     'Jarvis',
     'System Control',
     'Ajustes',
@@ -305,7 +314,7 @@ test('JARVIS_LAYOUT=classic (a reserva do M12): a barra antiga volta, com o Núc
   await expect(page.getByTestId('nucleo-blocks')).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Principal' });
   await expect(nav).toHaveAttribute('data-layout', 'classic');
-  expect(await nav.getByRole('link').allTextContents()).toEqual([
+  expect((await nav.getByRole('link').allTextContents()).map(names)).toEqual([
     'Núcleo',
     'Decisões',
     'Pipeline',
@@ -330,7 +339,7 @@ test('JARVIS_LAYOUT=classic (a reserva do M12): a barra antiga volta, com o Núc
   await registerNewDevice(mobile, tab, bootstrapCode);
   await tab.goto('/');
   const bar = tab.getByRole('navigation', { name: 'Principal (celular)' });
-  expect(await bar.getByRole('link').allTextContents()).toEqual([
+  expect((await bar.getByRole('link').allTextContents()).map(names)).toEqual([
     'Núcleo',
     'Decisões',
     'Pipeline',
