@@ -165,6 +165,7 @@ const files = {
     `VIDEO_FAKE_URL=${FAKE_VIDEO_URL}`,
     'DREAMINA_CLI=/app/dist/main.fake-dreamina.js',
     'DREAMINA_HOME=/var/lib/dreamina',
+    'DREAMINA_FAKE_CREDITS=100000',
     `R2_ENDPOINT=${FAKE_R2_URL}`,
     // A imagem da página (M5b): o provedor FALSO de processo, no mesmo `fake-r2` do vídeo.
     'IMAGE_PROVIDER=fake',

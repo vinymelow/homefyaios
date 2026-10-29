@@ -19,6 +19,11 @@ import {
 } from './env';
 import { REPO, RUN_DIR, start, stop, waitUntil, type Proc } from './processes';
 
+/** A CLI falsa da Dreamina, rodada pelo executor nativo com o tsx (a pilha de imagens usa a empacotada, `dist/main.fake-dreamina.js`). */
+export const DREAMINA_FAKE_CLI = join(REPO, 'apps', 'alfred', 'src', 'main.fake-dreamina.ts');
+/** O "volume privado" do executor nativo: a sessão da CLI falsa, os registros e o diário de chamadas. */
+export const DREAMINA_HOME = join(RUN_DIR, 'dreamina');
+
 let native: Proc | null = null;
 
 /** A linha que o processo escreve quando terminou de subir e está trabalhando (a fila registrada, a varredura armada). */
@@ -50,8 +55,15 @@ export async function startExecutor(): Promise<void> {
       X3_SWEEP_SECONDS: '5',
       // O vídeo FALSO (M5; ADR-041 ponto 14): a Kling pelo adaptador de verdade contra o `fake-video`, e o arquivo no `fake-r2`. O X5 só gera
       // com a licença da Kling confirmada, que está na cópia dos recursos (P3). Ritmo de teste: consulta a cada segundo (no padrão, a cada 30 s).
-      VIDEO_PROVIDER: 'kling',
+      VIDEO_PROVIDER: 'kling,dreamina',
       VIDEO_FAKE_URL: FAKE_VIDEO_URL,
+      // A Dreamina (M11; ADR-050) pela CLI FALSA (a de verdade gastaria créditos, INV-013), com a sessão numa pasta só do executor. O "dono"
+      // autoriza o login sozinho 8 s depois de o código aparecer (dá tempo de a tela mostrá-lo).
+      DREAMINA_CLI: DREAMINA_FAKE_CLI,
+      DREAMINA_HOME: DREAMINA_HOME,
+      DREAMINA_FAKE_APPROVE_MS: '8000',
+      // Uma rodada inteira (15 vídeos de 10 s a 185 créditos/s) cabe nos créditos da conta falsa.
+      DREAMINA_FAKE_CREDITS: '100000',
       R2_ENDPOINT: FAKE_R2_URL,
       X5_POLL_SECONDS: '1',
       X5_SWEEP_SECONDS: '5',
