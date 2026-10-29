@@ -1,6 +1,7 @@
 # ADR-054 — Jarvis "voz primeiro" (escuta sempre ligada) e System Control por departamento (M12)
 
-- **Status:** Aceita (P1 a P3 da proposta de 29/10); **P4 a P6 ficam como Proposta** até o dono responder
+- **Status:** Aceita
+- **Alcance:** os pontos P1 a P3 da proposta de 29/10. Os pontos P4 a P6 (decisão 7) não fazem parte desta ADR: esperam o dono em RECONCILIATION Q-23 e entram por ADR própria.
 - **Origem:** Pedido do dono em 29/10/2026 (G-189): "o Jarvis é um sistema de voz com o microfone sempre ativo, conectado a tudo da loja; na interface, por departamento, o que precisamos ver de métricas e de aprovações; menos trabalho manual". Proposta publicada em 29/10 (artefato "Jarvis e System Control"). Estudo dos repositórios `jarvis-ai` do GitHub e inventário do código (G-189). Substitui em parte a ADR-040 §7 (push-to-talk) e o Blueprint §4.3 ("palavra de ativação acrescenta falsos positivos"). INV-001, INV-002, INV-004, INV-011, INV-015, INV-026.
 - **Data:** 2026-10-29
 
