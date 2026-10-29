@@ -26,7 +26,9 @@ import { DISCOVERY_QUEUES } from './discovery/queues';
 import { INSIGHT_QUEUES } from './insights/queues';
 import { registerInsightRetroWorker } from './insights/workers';
 import { registerRetentionDraftWorker } from './retention/worker';
-import { registerInstructorWorker } from './learning/worker';
+import { registerCustomAgentWorker, registerInstructorWorker } from './learning/worker';
+import { agentsOfPlaybooks, playbookDependents } from './agents/dependencies';
+import { loadPlaybooks } from './orchestrator/playbook-loader';
 import { LEARNING_QUEUES } from './learning/queues';
 import { registerDiscoveryWorker } from './discovery/worker';
 import { CREATIVE_QUEUES } from './creatives/queues';
@@ -117,6 +119,7 @@ async function main(): Promise<void> {
     DISCOVERY_QUEUES.batch,
     INSIGHT_QUEUES.retro,
     LEARNING_QUEUES.instruct,
+    LEARNING_QUEUES.run,
   ]);
 
   let runner: AgentRunner;
@@ -140,6 +143,9 @@ async function main(): Promise<void> {
     // M11 (ADR-049 §4): a camada de revisões aprovadas pelo dono sobre a base; `AGENT_OVERLAY=off` volta só aos arquivos.
     overlay: new PromptOverlay({ mode: config.agentOverlay }),
     settings: config.agents,
+    // M11 (T-1109): os agentes criados pela tela, com os mesmos parâmetros para todos; e quem depende de quem (desativar um do playbook é código).
+    customSettings: config.customAgents,
+    dependents: playbookDependents(agentsOfPlaybooks(loadPlaybooks().all())),
     timeZone: config.timeZones.store,
     logger,
     // As durações que cada provedor de vídeo aceita entram no input do A6 (G-112); arquivo inválido impede o boot.
@@ -172,6 +178,8 @@ async function main(): Promise<void> {
 
   // M11 (ADR-049; T-1104): o Instrutor transforma a queixa aprovada numa lição (ou num pedido de construção). Só propõe: aplicar é do dono, pela API.
   await registerInstructorWorker({ jobs: queue, db: pool, runtime, logger });
+  // M11 (T-1109): o "Rodar" de um agente criado pela tela. Só ferramentas de leitura e um contrato genérico; a proposta vira cartão do dono.
+  await registerCustomAgentWorker({ jobs: queue, db: pool, runtime, logger });
 
   logger.info(
     {

@@ -35,7 +35,8 @@ export interface ToolContext {
    */
   ephemeral?: boolean;
   taskId: string;
-  agent: AgentId;
+  /** O agente da tarefa: do pacote (`A1`…) ou criado pela tela (`U01`…). */
+  agent: AgentId | `U${string}`;
   /** O que o produto recebeu do dono no envio. */
   intake: Intake;
   /** Os artefatos que o orquestrador entregou: a versão EXATA que o passo deve ler. */
@@ -85,4 +86,13 @@ export interface LearningToolContext {
   /** A categoria do produto resolvida para o arquivo de `knowledge/categories/` (o escopo `category` usa este nome). */
   category: string | null;
   files: readonly AgentFileText[];
+  /**
+   * Só ao criar um agente (T-1109): o que o agente novo vai receber por código (as ferramentas de leitura, os contratos genéricos) e os nomes de
+   * arquivo que já têm dono. O Instrutor escreve o texto; isto ele não escolhe.
+   */
+  newAgent?: {
+    tools: readonly { name: string; label: string }[];
+    contracts: readonly string[];
+    takenSlugs: readonly string[];
+  } | null;
 }

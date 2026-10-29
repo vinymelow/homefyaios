@@ -40,6 +40,11 @@ import { registerCreativeRoutes } from './routes/creatives';
 import { registerEvolutionWebhookRoutes } from './routes/evolution-webhooks';
 import { registerKillswitchRoutes } from './routes/killswitch';
 import { registerLearningRoutes } from './routes/learning';
+import { registerAgentRoutes } from './routes/agents';
+import { loadAgentDefinitions } from '../agents/definitions';
+import { agentsOfPlaybooks, playbookDependents } from '../agents/dependencies';
+import { loadPlaybooks } from '../orchestrator/playbook-loader';
+import type { StudioDeps } from '../learning/studio';
 import { assembleAll } from '../agents/prompts';
 import { RevisionApplier } from '../learning/apply';
 import { registerLimitRoutes } from './routes/limits';
@@ -74,6 +79,8 @@ export interface ServerDeps {
   jobs?: JobQueue;
   /** Quem aplica as revisões de agente (M11). Quem passa `engine` passa este, o mesmo registrado como efeito dele. */
   applier?: RevisionApplier;
+  /** A tela Agentes (M11; T-1108): os agentes do pacote e quem depende de quem. Padrão: os arquivos de `.claude/agents` e os playbooks. */
+  studio?: StudioDeps;
   /** Por quanto tempo o `/readyz` reaproveita a conferência da matriz de privilégios (ms). */
   grantsCacheMs?: number;
   /** Limitador das rotas de autenticação sem sessão (padrão: 20 por minuto por IP). Os testes injetam o seu. */
@@ -178,7 +185,9 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
         : createApiMedia(deps.config.media);
   const limitReferences = deps.limitReferences ?? loadLimitReferences();
   // M11 (ADR-049 §3): quem aplica uma revisão de agente aprovada (a regressão e a decisão). O mesmo objeto é o efeito do motor e o "desfazer".
-  const applier = deps.applier ?? new RevisionApplier({ prompts: assembleAll() });
+  const studio = deps.studio ?? loadStudioDeps();
+  const applier =
+    deps.applier ?? new RevisionApplier({ prompts: assembleAll(), dependents: studio.dependents });
   const engine =
     deps.engine ??
     new PolicyEngine({
@@ -317,6 +326,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
         storeTimeZone: deps.config.timeZones.store,
         ...(deps.clock === undefined ? {} : { clock: deps.clock }),
       });
+      // M11 (ADR-049 §6 e §7; T-1108, T-1109): a tela Agentes (a ficha, pedir mudança, criar, rodar, desativar e reativar).
+      registerAgentRoutes(api, { pool: deps.pool, hooks, applier, studio, jobs: deps.jobs });
       registerAdsRoutes(api, {
         pool: deps.pool,
         windowDays: ads.ingest.lookback_days,
@@ -368,4 +379,12 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   await deps.configure?.(app);
 
   return app;
+}
+
+/** A tela Agentes lida dos arquivos: as fichas do pacote e os playbooks que dependem de cada agente (o boot falha se um arquivo for inválido). */
+export function loadStudioDeps(): StudioDeps {
+  return {
+    definitions: loadAgentDefinitions(),
+    dependents: playbookDependents(agentsOfPlaybooks(loadPlaybooks().all())),
+  };
 }

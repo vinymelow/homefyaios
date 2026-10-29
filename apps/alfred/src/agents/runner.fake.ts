@@ -23,6 +23,7 @@ import { a7 } from './fake/a7';
 import { a8 } from './fake/a8';
 import { a9 } from './fake/a9';
 import { a10 } from './fake/a10';
+import { custom } from './fake/custom';
 import { slug, type FakeScript } from './fake/common';
 import type { AgentRunner, AgentRunSpec, RunOutcome, Usage } from './runner';
 import { FIXTURE_COMPETITORS } from './web/fixtures';
@@ -161,7 +162,9 @@ export class FakeAgentRunner implements AgentRunner {
       },
     };
     try {
-      const output = await this.#scripts[agent]({
+      // Um agente criado pela tela (`U01`…, T-1109) tem um roteiro só: o do contrato genérico dele.
+      const script = /^U\d{2}$/.test(spec.agent) ? custom : this.#scripts[agent];
+      const output = await script({
         agent,
         input,
         toolbox: counted,

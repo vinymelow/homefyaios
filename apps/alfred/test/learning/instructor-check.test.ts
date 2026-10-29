@@ -179,3 +179,109 @@ describe('forbiddenTopics', () => {
     expect(forbiddenTopics('- Never promise a delivery date.')).toEqual([]);
   });
 });
+
+describe('judgeInstructorOutput: criar um agente (T-1109)', () => {
+  const createCtx: InstructorCheckContext = {
+    mode: 'create_request',
+    agent: null,
+    feedbackId: null,
+    productId: null,
+    category: null,
+    files: new Map(),
+    ownerText: 'Um agente que resume as ofertas ativas.',
+    create: {
+      takenSlugs: new Set(['product-analyst', 'resumo-ofertas']),
+      exists: (path) => path === '.claude/agents/existente.md',
+    },
+  };
+  const create = (slug: string, changes: { path: string; after: string }[]): InstructorOutput => ({
+    outcome: 'revision',
+    revision: {
+      agent: null,
+      kind: 'create',
+      scope: 'agent',
+      scope_ref: null,
+      rule: null,
+      changes: changes.map((c) => ({ ...c, before: '' })),
+      test_case: null,
+      new_agent: { slug, name: 'Resumo', output_contract: 'AgentNote' },
+      feedback_id: null,
+      owner_summary: 'Criar o agente Resumo.',
+    },
+    build_request: null,
+  });
+
+  it('aceita o arquivo do agente, uma skill e conhecimento com o nome dele', () => {
+    const out = create('ofertas-hoje', [
+      { path: '.claude/agents/ofertas-hoje.md', after: 'You summarize the active offers.' },
+      { path: '.claude/skills/ofertas-hoje/SKILL.md', after: 'Read the offers, then summarize.' },
+      { path: 'knowledge/agents/ofertas-hoje/tone.md', after: '# Tone\nShort lines.' },
+    ]);
+    expect(judgeInstructorOutput(out, createCtx).kind).toBe('ok');
+  });
+
+  it('recusa nome já usado, arquivo de outro agente ou que já existe, e um tipo que não é create', () => {
+    const taken = judgeInstructorOutput(
+      create('resumo-ofertas', [{ path: '.claude/agents/resumo-ofertas.md', after: 'x' }]),
+      createCtx,
+    );
+    expect(taken).toMatchObject({ kind: 'invalid' });
+    const other = judgeInstructorOutput(
+      create('ofertas-hoje', [
+        { path: '.claude/agents/ofertas-hoje.md', after: 'x' },
+        { path: '.claude/skills/pdp-copy/SKILL.md', after: 'y' },
+      ]),
+      createCtx,
+    );
+    expect(other).toMatchObject({ kind: 'invalid' });
+    const exists = judgeInstructorOutput(
+      create('existente', [{ path: '.claude/agents/existente.md', after: 'x' }]),
+      createCtx,
+    );
+    expect(exists).toMatchObject({ kind: 'invalid' });
+    const edit = judgeInstructorOutput(lesson(), createCtx);
+    expect(edit).toMatchObject({ kind: 'invalid' });
+  });
+
+  it('o que o agente só faria escrevendo ou rodando sozinho vira pedido de construção, sem agente', () => {
+    const out = create('postador', [
+      { path: '.claude/agents/postador.md', after: 'You prepare the post text.' },
+    ]);
+    const verdict = judgeInstructorOutput(out, {
+      ...createCtx,
+      ownerText: 'Um agente que publique no Instagram toda semana',
+    });
+    expect(verdict.kind).toBe('converted');
+    if (verdict.kind !== 'converted') return;
+    expect(verdict.output.build_request).toMatchObject({ agent: null, origin: 'refused_revision' });
+    expect(verdict.needs.map((n) => n.kind).sort()).toEqual(['integration', 'playbook_step']);
+  });
+
+  it('desativar um agente de que um playbook depende vira pedido de construção', () => {
+    const verdict = judgeInstructorOutput(
+      {
+        outcome: 'revision',
+        revision: {
+          agent: 'A3',
+          kind: 'disable',
+          scope: 'agent',
+          scope_ref: null,
+          rule: null,
+          changes: [],
+          test_case: null,
+          new_agent: null,
+          feedback_id: null,
+          owner_summary: 'Desativar o A3.',
+        },
+        build_request: null,
+      },
+      {
+        ...ctx,
+        mode: 'change_request',
+        feedbackId: null,
+        disableRefusal: 'O PLB-SALES-001 depende do A3.',
+      },
+    );
+    expect(verdict).toMatchObject({ kind: 'converted' });
+  });
+});

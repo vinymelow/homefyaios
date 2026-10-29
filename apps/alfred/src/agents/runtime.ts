@@ -21,6 +21,10 @@ import {
   pageClaims,
   type AdTestPlan,
   type InsightReport,
+  AgentNote as AgentNoteSchema,
+  AgentProposal as AgentProposalSchema,
+  type AgentProposal,
+  type CustomAgentJob,
   type InstructorJob,
   type InstructorOutput,
   type RetentionDraft,
@@ -66,14 +70,16 @@ import {
   type Toolbox,
   type Usage,
 } from './runner';
-import type { AgentSettings } from './settings';
+import { DEFAULT_CUSTOM_AGENT_SETTINGS, type AgentSettings } from './settings';
 import {
   buildCreativeAuditTaskInput,
   buildDiscoveryTaskInput,
   buildInsightTaskInput,
   buildInstructorTaskInput,
   buildRetentionTaskInput,
+  buildCustomTaskInput,
   buildTaskInput,
+  customTaskPrompt,
   taskPrompt,
   type OwnerFeedbackInput,
   type PreviousAudit,
@@ -96,7 +102,10 @@ import { readPlanCreatives } from './tools/ads';
 import { runDeterministicAudit } from './tools/audit';
 import type { AgentFileText, ApifyRunner, LearningToolContext, ToolContext } from './tools/context';
 import { untrusted } from './tools/base';
-import { AGENT_BUILTIN_TOOLS, buildToolbox } from './tools/registry';
+import { AGENT_BUILTIN_TOOLS, buildToolbox, buildToolboxOf } from './tools/registry';
+import { CUSTOM_AGENT_TOOLS, toolLabel } from './tools/catalog';
+import { agentState, GENERIC_CONTRACTS, readCustomAgent, type GenericContract } from './custom';
+import { disableProblem } from './dependencies';
 import type { CandidateAnalysis, CandidateInput } from '../discovery/analyzer';
 import type { WinningHunterReader } from '../connectors/winninghunter';
 import {
@@ -113,7 +122,7 @@ export type TaskStatus = 'succeeded' | 'invalid_output' | 'budget_exceeded' | 'e
 
 export type RunResult =
   | { kind: 'finished'; taskId: string; status: TaskStatus; artifactId: string | null }
-  | { kind: 'skipped'; reason: 'already_finished' | 'busy' | 'superseded' };
+  | { kind: 'skipped'; reason: 'already_finished' | 'busy' | 'superseded' | 'disabled' };
 
 export interface AgentRuntimeOptions {
   /** O papel `agents_rw`. */
@@ -131,6 +140,10 @@ export interface AgentRuntimeOptions {
    */
   overlay?: PromptOverlay | null;
   settings: Readonly<Record<OutputAgentId, AgentSettings>>;
+  /** Os parâmetros dos agentes criados pela tela (`AGENT_*_CUSTOM`, T-1109). Ausente: os iniciais (`DEFAULT_CUSTOM_AGENT_SETTINGS`). */
+  customSettings?: AgentSettings;
+  /** Os playbooks que dependem de cada agente: o Instrutor não propõe desativar um deles (vira pedido de construção). */
+  dependents?: ReadonlyMap<string, readonly string[]>;
   timeZone?: string;
   root?: string;
   logger?: Logger;
@@ -196,8 +209,11 @@ export function describeZod(error: z.ZodError): string {
  * Tudo o que uma tarefa precisa para rodar, seja ela de um passo de playbook (`AgentJob`) ou a auditoria de UM vídeo
  * (`CreativeAuditJob`, sem passo, sem artefato de entrada): é o que `#execute` consome.
  */
+/** Quem roda uma tarefa: um agente do pacote com contrato próprio, ou um criado pela tela (`U01`…, T-1109). */
+type TaskAgent = OutputAgentId | `U${string}`;
+
 interface TaskPlan {
-  agent: OutputAgentId;
+  agent: TaskAgent;
   prompt: AssembledPrompt;
   settings: AgentSettings;
   productId: string;
@@ -219,6 +235,8 @@ interface TaskPlan {
   retention?: RetentionRound;
   /** O caso do Instrutor (A10; M11): sem produto, sem passo e sem artefato; a saída vai para `agent_revisions` ou `build_requests`. */
   instructor?: { job: InstructorJob; learning: LearningToolContext };
+  /** Um agente criado pela tela (T-1109): só ferramentas de leitura do catálogo e um contrato genérico; a saída fica na tarefa. */
+  custom?: { contract: GenericContract };
 }
 
 interface Judged {
@@ -239,6 +257,8 @@ export class AgentRuntime {
   readonly #prompts: ReadonlyMap<string, AssembledPrompt>;
   readonly #overlay: PromptOverlay | null;
   readonly #settings: Readonly<Record<OutputAgentId, AgentSettings>>;
+  readonly #customSettings: AgentSettings;
+  readonly #dependents: ReadonlyMap<string, readonly string[]>;
   readonly #timeZone: string;
   readonly #root: string | undefined;
   readonly #log: Logger;
@@ -255,6 +275,8 @@ export class AgentRuntime {
     this.#prompts = options.prompts;
     this.#overlay = options.overlay ?? null;
     this.#settings = options.settings;
+    this.#customSettings = options.customSettings ?? DEFAULT_CUSTOM_AGENT_SETTINGS;
+    this.#dependents = options.dependents ?? new Map();
     this.#timeZone = options.timeZone ?? 'America/Denver';
     this.#root = options.root;
     this.#log = options.logger ?? noopLogger;
@@ -500,23 +522,42 @@ export class AgentRuntime {
     if (existing) return { kind: 'skipped', reason: existing };
 
     const learningCase = await loadLearningCase(this.#pool, job);
-    const target = this.#prompts.get(learningCase.agent);
-    if (!target) {
-      throw new Error(
-        `o agente ${learningCase.agent} não tem prompt montado (agente criado pela tela chega no T-1109)`,
-      );
+    // O agente-alvo: um do pacote, ou um criado pela tela (a base dele vem da revisão `create`). Ao criar um agente não há alvo (T-1109).
+    let target: AssembledPrompt | null = null;
+    if (learningCase.agent !== null) {
+      target =
+        this.#prompts.get(learningCase.agent) ??
+        (await readCustomAgent(this.#pool, learningCase.agent))?.prompt ??
+        null;
+      if (!target) throw new Error(`o agente ${learningCase.agent} não tem prompt montado`);
     }
     const root = this.#root ?? resourceRoot();
-    const composed = this.#overlay
-      ? await this.#overlay.compose(this.#pool, target, { productId: learningCase.productId })
-      : baseOnly(target);
+    const composed = !target
+      ? null
+      : this.#overlay
+        ? await this.#overlay.compose(this.#pool, target, { productId: learningCase.productId })
+        : baseOnly(target);
     const category = learningCase.productId
       ? await resolveCategory(this.#pool, learningCase.productId, root)
       : null;
-    const files: AgentFileText[] = [
-      ...composed.sources.map((s) => ({ path: s.path, kind: s.kind, text: s.text })),
-      ...[...composed.files].map(([path, text]) => ({ path, kind: 'knowledge' as const, text })),
-    ];
+    const files: AgentFileText[] = composed
+      ? [
+          ...composed.sources.map((s) => ({ path: s.path, kind: s.kind, text: s.text })),
+          ...[...composed.files].map(([path, text]) => ({
+            path,
+            kind: 'knowledge' as const,
+            text,
+          })),
+        ]
+      : [];
+    const newAgent =
+      learningCase.mode === 'create_request'
+        ? {
+            tools: CUSTOM_AGENT_TOOLS.map((name) => ({ name, label: toolLabel(name) })),
+            contracts: [...GENERIC_CONTRACTS],
+            takenSlugs: await this.#takenSlugs(),
+          }
+        : null;
     const categoryFile = category ? `knowledge/categories/${category}.md` : null;
     if (categoryFile && !files.some((f) => f.path === categoryFile)) {
       const full = `${root}/${categoryFile}`;
@@ -556,7 +597,59 @@ export class AgentRuntime {
       creativeId: null,
       input,
       record: { ...job, key },
-      instructor: { job, learning: { case: learningCase, category, files } },
+      instructor: { job, learning: { case: learningCase, category, files, newAgent } },
+    });
+  }
+
+  /** Os nomes de arquivo que um agente novo não pode usar: os do pacote, os criados e os de criações que ainda esperam o dono. */
+  async #takenSlugs(): Promise<string[]> {
+    const { rows } = await this.#pool.query<{ slug: string }>(
+      `SELECT slug FROM agent_registry WHERE action = 'created'
+       UNION
+       SELECT r.content #>> '{new_agent,slug}' FROM agent_revisions r
+        WHERE r.kind = 'create'
+          AND NOT EXISTS (SELECT 1 FROM agent_revision_decisions d WHERE d.revision_id = r.id AND d.decision = 'rejected')`,
+    );
+    const pkg = [...this.#prompts.values()].map((p) => p.name);
+    return [...new Set([...pkg, ...rows.map((r) => r.slug).filter(Boolean)])].sort();
+  }
+
+  /**
+   * "Rodar" um agente criado pela tela (M11; ADR-049 §7; T-1109): a pergunta do dono vira UMA tarefa do agente, só com as ferramentas de leitura
+   * do catálogo e o contrato genérico dele. A nota fica na tarefa; a proposta vira o cartão `agent.owner_decision` (só registra a decisão do
+   * dono). Agente desativado não roda (INV-011). Um pedido roda uma vez (`run:<pedido>`); falha não se repete sozinha.
+   */
+  async runCustomAgent(job: CustomAgentJob): Promise<RunResult> {
+    const custom = await readCustomAgent(this.#pool, job.agent);
+    if (!custom) throw new Error(`o agente ${job.agent} não existe (ou ainda não foi aplicado)`);
+    if ((await agentState(this.#pool, job.agent)).status === 'disabled') {
+      return { kind: 'skipped', reason: 'disabled' };
+    }
+    const settings = this.#customSettings;
+    const key = `run:${job.requestId}`;
+    const existing = await this.#keyedTaskState(job.agent, key, settings);
+    if (existing) return { kind: 'skipped', reason: existing };
+
+    const said = splitOwnerText(job.question);
+    const productId = uuidv7(); // sem linha no catálogo: só identifica a tarefa para as ferramentas
+    return this.#execute({
+      agent: job.agent as TaskAgent,
+      prompt: custom.prompt,
+      settings,
+      productId,
+      correlationId: job.correlationId,
+      stepId: null,
+      intake: STORE_INTAKE,
+      inputs: [],
+      creativeId: null,
+      input: buildCustomTaskInput(productId, {
+        contract: custom.outputContract,
+        requestId: job.requestId,
+        ownerQuestion: said.instruction,
+        quotes: untrusted('owner_quotes', { quotes: said.quotes }),
+      }),
+      record: { ...job, contract: custom.outputContract, key },
+      custom: { contract: custom.outputContract },
     });
   }
 
@@ -586,11 +679,18 @@ export class AgentRuntime {
 
   async #execute(plan: TaskPlan): Promise<RunResult> {
     const { agent, settings } = plan;
+    // Um agente desativado pela tela não recebe tarefa nova (INV-011): nada roda, nada se gasta; a ficha e o histórico ficam (ADR-049 §7).
+    if ((await agentState(this.#pool, agent)).status === 'disabled') {
+      this.#log.warn({ agent }, 'agente desativado: a tarefa não rodou');
+      return { kind: 'skipped', reason: 'disabled' };
+    }
     // "Reportar falha" (M11): as queixas do dono ainda não atendidas sobre esta entrega entram na tarefa como instrução dele.
     const input: TaskInput = { ...plan.input, ownerFeedback: await this.#pendingFeedback(plan) };
     const taskId = uuidv7();
     const actor = `agent:${agent}`;
-    const storeTask = Boolean(plan.discovery || plan.insight || plan.retention || plan.instructor);
+    const storeTask = Boolean(
+      plan.discovery || plan.insight || plan.retention || plan.instructor || plan.custom,
+    );
     // A camada (M11): só texto. Tarefa da loja não tem produto, então só valem as revisões de escopo `agent` e `all`.
     const prompt = this.#overlay
       ? await this.#overlay.compose(this.#pool, plan.prompt, {
@@ -661,14 +761,22 @@ export class AgentRuntime {
       model: settings.model,
       systemPrompt: prompt.text,
       promptVersion: prompt.hash,
-      taskPrompt: taskPrompt(agent, input),
+      taskPrompt: plan.custom ? customTaskPrompt(input) : taskPrompt(agent as OutputAgentId, input),
       input,
-      outputSchema: jsonSchemaOf(agent),
+      outputSchema: plan.custom
+        ? genericSchemaOf(plan.custom.contract)
+        : jsonSchemaOf(agent as OutputAgentId),
       maxTurns: settings.maxTurns,
       maxBudgetMicros: settings.maxBudgetMicros,
       timeoutMs: settings.timeoutMs,
-      builtinTools: AGENT_BUILTIN_TOOLS[agent],
-      toolbox: traced(buildToolbox(agent, ctx), trace),
+      // Um agente criado pela tela: só as ferramentas de leitura do catálogo, nenhuma nativa (ADR-049 §7, INV-001).
+      builtinTools: plan.custom ? [] : AGENT_BUILTIN_TOOLS[agent as OutputAgentId],
+      toolbox: traced(
+        plan.custom
+          ? buildToolboxOf(CUSTOM_AGENT_TOOLS, ctx, agent)
+          : buildToolbox(agent as OutputAgentId, ctx),
+        trace,
+      ),
       signal: controller.signal,
     };
 
@@ -690,7 +798,9 @@ export class AgentRuntime {
       durationMs: outcome.usage.durationMs || Date.now() - started,
     };
 
-    const judged = await this.#judge(agent, settings, outcome, usage, ctx, trace, input);
+    const judged = plan.custom
+      ? judgeGeneric(plan.custom.contract, settings, outcome, usage)
+      : await this.#judge(agent as OutputAgentId, settings, outcome, usage, ctx, trace, input);
     this.#log.info(
       {
         taskId,
@@ -727,7 +837,7 @@ export class AgentRuntime {
    * as citações dele ficam em `untrusted` (INV-004). O Instrutor e a análise da descoberta não refazem entrega nenhuma.
    */
   async #pendingFeedback(plan: TaskPlan): Promise<OwnerFeedbackInput[]> {
-    if (plan.discovery || plan.instructor) return [];
+    if (plan.discovery || plan.instructor || plan.custom) return [];
     let rows: { id: string; target_kind: string; target_id: string; text: string }[];
     if (plan.retention) {
       ({ rows } = await this.#pool.query(
@@ -1084,6 +1194,7 @@ export class AgentRuntime {
       };
     }
     const c = learning.case;
+    const root = ctx.root ?? resourceRoot();
     const verdict = judgeInstructorOutput(raw, {
       mode: c.mode,
       agent: c.agent,
@@ -1092,6 +1203,15 @@ export class AgentRuntime {
       category: learning.category,
       files: new Map(learning.files.map((f) => [f.path, f.text])),
       ownerText: c.ownerText,
+      disableRefusal: c.agent ? disableProblem(c.agent, this.#dependents.get(c.agent) ?? []) : null,
+      ...(learning.newAgent
+        ? {
+            create: {
+              takenSlugs: new Set(learning.newAgent.takenSlugs),
+              exists: (path: string) => existsSync(`${root}/${path}`),
+            },
+          }
+        : {}),
     });
     if (verdict.kind === 'invalid') {
       return {
@@ -1125,7 +1245,7 @@ export class AgentRuntime {
     args: {
       plan: TaskPlan;
       taskId: string;
-      agent: OutputAgentId;
+      agent: TaskAgent;
       settings: AgentSettings;
       usage: Usage;
       judged: Judged;
@@ -1165,7 +1285,7 @@ export class AgentRuntime {
           uuidv7(),
           usage.inputTokens + usage.outputTokens,
           usage.costUsdMicros,
-          plan.discovery || plan.insight || plan.retention || plan.instructor
+          plan.discovery || plan.insight || plan.retention || plan.instructor || plan.custom
             ? null
             : plan.productId,
           taskId,
@@ -1175,7 +1295,8 @@ export class AgentRuntime {
 
     let artifactId: string | null = null;
     if (judged.status === 'succeeded') {
-      const kind = plan.discovery ? null : AGENT_OUTPUTS[agent].artifact;
+      const kind =
+        plan.discovery || plan.custom ? null : AGENT_OUTPUTS[agent as OutputAgentId].artifact;
       if (kind !== null) {
         artifactId = await this.#insertArtifact(tx, plan, taskId, kind, judged.output);
         await emit(tx, {
@@ -1211,6 +1332,13 @@ export class AgentRuntime {
             ...common,
           },
         );
+      }
+      // A proposta de um agente criado pela tela vira o cartão da decisão do dono (POL-AGENT-001): nada é executado (INV-001).
+      if (plan.custom?.contract === 'AgentProposal') {
+        await this.#insertOwnerDecision(tx, taskId, agent, judged.output as AgentProposal, {
+          actor,
+          ...common,
+        });
       }
       if (agent === 'A10' && plan.instructor) {
         await this.#insertInstructorOutput(tx, taskId, judged.output as InstructorOutput, {
@@ -1396,7 +1524,9 @@ export class AgentRuntime {
       return;
     }
     const revision = output.revision;
-    const agent = revision.agent as string; // o validador conferiu: é o agente-alvo (um `create` não chega aqui antes do T-1109)
+    // O validador conferiu: é o agente-alvo. Num `create` o código escolhe o número do agente novo (`U01`…, T-1109).
+    const agent =
+      revision.kind === 'create' ? await nextCustomAgentId(tx) : (revision.agent as string);
     await tx.query(
       `INSERT INTO agent_revisions (id, agent, kind, scope, scope_ref, paths, content, content_hash, feedback_id, produced_by_task)
        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10)`,
@@ -1457,6 +1587,8 @@ export class AgentRuntime {
         ...common,
       });
     } else {
+      // O Instrutor nunca propõe `enable` (só o "Reativar" da tela o grava, T-1109; o validador recusa).
+      if (revision.kind === 'enable') throw new Error('o Instrutor não propõe reativar');
       await emit(tx, {
         type: 'agent.revision.proposed',
         subject: { type: 'agent_revision', id },
@@ -1472,6 +1604,48 @@ export class AgentRuntime {
         ...common,
       });
     }
+  }
+
+  /** A decisão que um agente criado pela tela pede ao dono: a proposta `agent.owner_decision`, que a política transforma em cartão. */
+  async #insertOwnerDecision(
+    tx: PoolClient,
+    taskId: string,
+    agent: string,
+    proposal: AgentProposal,
+    meta: { actor: string; correlationId: string; causationId: string },
+  ): Promise<void> {
+    const proposalId = uuidv7();
+    await tx.query(
+      `INSERT INTO proposals (id, agent_task_id, proposed_by, action_type, target, payload, rationale, risk, money_at_risk_cents, expires_at)
+       VALUES ($1, $2, $3, 'agent.owner_decision', $4::jsonb, $5::jsonb, $6, $7, $8, now() + interval '1 hour')`,
+      [
+        proposalId,
+        taskId,
+        `agent:${agent}`,
+        JSON.stringify({ type: 'agent', agent }),
+        JSON.stringify({
+          agent,
+          title: proposal.title,
+          proposal: proposal.proposal,
+          rationale: proposal.rationale,
+          ownerNote: proposal.owner_note,
+          evidence: proposal.evidence,
+          assumptions: proposal.assumptions,
+        }),
+        proposal.proposal,
+        proposal.risk,
+        proposal.money_at_risk_cents,
+      ],
+    );
+    await emit(tx, {
+      type: 'proposal.created',
+      subject: { type: 'proposal', id: proposalId },
+      actor: meta.actor,
+      payload: { proposalId, actionType: 'agent.owner_decision', risk: proposal.risk },
+      idempotencyKey: `proposal-created:${proposalId}`,
+      correlationId: meta.correlationId,
+      causationId: meta.causationId,
+    });
   }
 
   async #insertArtifact(
@@ -1591,6 +1765,51 @@ export const instructorKey = (job: InstructorJob): string =>
 function researchModeOf(input: TaskInput): NonNullable<ToolContext['research']> {
   const selected = input.competitorSelection?.untrusted.content.urls;
   return selected ? { mode: 'extract', approvedUrls: selected } : { mode: 'list' };
+}
+
+/** O próximo número de agente criado (`U01`…`U99`): um `create` por número, mesmo se rejeitado (nada se apaga). */
+async function nextCustomAgentId(tx: PoolClient): Promise<string> {
+  await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['agent-create']);
+  const { rows } = await tx.query<{ n: number | null }>(
+    `SELECT max(substring(agent FROM 2)::int) AS n FROM agent_revisions WHERE kind = 'create'`,
+  );
+  const next = (rows[0]?.n ?? 0) + 1;
+  if (next > 99) throw new Error('não há mais número de agente criado (U01 a U99)');
+  return `U${String(next).padStart(2, '0')}`;
+}
+
+/** A saída de um agente criado pela tela: o contrato genérico dele, e só (sem regra de domínio além do esquema, INV-005). */
+function judgeGeneric(
+  contract: GenericContract,
+  settings: AgentSettings,
+  outcome: RunOutcome,
+  usage: Usage,
+): Judged {
+  const fail = (status: TaskStatus, message: string): Judged => ({
+    status,
+    message,
+    output: null,
+    extras: {},
+  });
+  if (outcome.status !== 'success') return fail(outcome.status, outcome.message);
+  if (usage.costUsdMicros > settings.maxBudgetMicros) {
+    return fail(
+      'budget_exceeded',
+      `o custo da tarefa (${usage.costUsdMicros} micro-dólares) passou do teto de ${settings.maxBudgetMicros}`,
+    );
+  }
+  const schema = contract === 'AgentNote' ? AgentNoteSchema : AgentProposalSchema;
+  const parsed = schema.safeParse(outcome.output);
+  if (!parsed.success) return fail('invalid_output', describeZod(parsed.error));
+  return { status: 'succeeded', message: null, output: parsed.data, extras: {} };
+}
+
+/** O JSON Schema do contrato genérico de um agente criado pela tela. */
+export function genericSchemaOf(contract: GenericContract): Record<string, unknown> {
+  const { $schema: _ignored, ...schema } = z.toJSONSchema(
+    contract === 'AgentNote' ? AgentNoteSchema : AgentProposalSchema,
+  ) as Record<string, unknown>;
+  return schema;
 }
 
 /** O JSON Schema que o SDK recebe: gerado do mesmo zod que valida depois. */

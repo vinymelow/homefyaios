@@ -27,7 +27,8 @@ export interface Toolbox {
 }
 
 export interface AgentRunSpec {
-  agent: AgentId;
+  /** Do pacote (`A1`…) ou criado pela tela (`U01`…, T-1109). */
+  agent: AgentId | `U${string}`;
   /** Alias do modelo (`haiku`, `sonnet`, `opus`); o runner traduz. */
   model: 'haiku' | 'sonnet' | 'opus';
   systemPrompt: string;

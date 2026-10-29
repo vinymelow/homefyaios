@@ -107,6 +107,18 @@ export const DEFAULT_AGENT_SETTINGS: Readonly<Record<OutputAgentId, AgentSetting
   },
 };
 
+/**
+ * Os agentes criados pela tela Agentes (T-1109; ADR-049 §7): os mesmos parâmetros para todos, trocáveis por `AGENT_MODEL_CUSTOM`,
+ * `AGENT_MAX_TURNS_CUSTOM`, `AGENT_BUDGET_USD_CUSTOM` e `AGENT_TIMEOUT_SECONDS_CUSTOM`. Sem web (`maxFetches` 0). O texto deles não muda nada disto.
+ */
+export const DEFAULT_CUSTOM_AGENT_SETTINGS: Readonly<AgentSettings> = {
+  model: 'sonnet',
+  maxTurns: 8,
+  maxBudgetMicros: 250_000,
+  timeoutMs: 180_000,
+  maxFetches: 0,
+};
+
 /** "0.40" → 400000; `null` se não for um valor em dólares com até 6 casas. */
 export function dollarsToMicros(text: string): number | null {
   const m = /^(\d{1,4})(?:\.(\d{1,6}))?$/.exec(text.trim());

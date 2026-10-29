@@ -21,6 +21,7 @@ import { ROLE_NAMES, type RoleName } from '@homefy/db';
 import {
   AGENT_OVERLAY_MODES,
   DEFAULT_AGENT_SETTINGS,
+  DEFAULT_CUSTOM_AGENT_SETTINGS,
   MODEL_ALIASES,
   OUTPUT_AGENT_IDS,
   dollarsToMicros,
@@ -1281,6 +1282,8 @@ export interface AgentsConfig {
   winningHunter: WinningHunterReadConfig;
   /** Modelo, turnos, teto em dólares, prazo e páginas por tarefa de cada agente (§8.2). */
   agents: Readonly<Record<OutputAgentId, AgentSettings>>;
+  /** Os mesmos parâmetros para todo agente criado pela tela Agentes (`AGENT_*_CUSTOM`; T-1109): nada no texto dele os muda. */
+  customAgents: AgentSettings;
   /**
    * `AGENT_OVERLAY` (M11; ADR-049 §4): `on` (padrão) aplica sobre cada prompt as revisões que o dono aprovou; `off` volta aos arquivos do
    * repositório (a reversão da ADR). A camada só muda texto; nada aqui mexe em modelo, turnos, teto ou ferramentas.
@@ -1296,7 +1299,7 @@ const MAX_AGENT_BUDGET_MICROS = 10_000_000;
 function readAgentSettings(
   base: EnvironmentBase,
   problems: string[],
-): Record<OutputAgentId, AgentSettings> {
+): Record<OutputAgentId | 'CUSTOM', AgentSettings> {
   const integer = (name: string, fallback: number, min: number, max: number): number => {
     const raw = base.get(name);
     if (raw === undefined) return fallback;
@@ -1307,9 +1310,9 @@ function readAgentSettings(
     }
     return n;
   };
-  const out = {} as Record<OutputAgentId, AgentSettings>;
-  for (const id of OUTPUT_AGENT_IDS) {
-    const initial = DEFAULT_AGENT_SETTINGS[id];
+  const out = {} as Record<OutputAgentId | 'CUSTOM', AgentSettings>;
+  for (const id of [...OUTPUT_AGENT_IDS, 'CUSTOM' as const]) {
+    const initial = id === 'CUSTOM' ? DEFAULT_CUSTOM_AGENT_SETTINGS : DEFAULT_AGENT_SETTINGS[id];
     const budgetRaw = base.get(`AGENT_BUDGET_USD_${id}`);
     let maxBudgetMicros = initial.maxBudgetMicros;
     if (budgetRaw !== undefined) {
@@ -1371,7 +1374,7 @@ export function loadAgentsConfig(env: Env = process.env): AgentsConfig {
     } else anthropicApiKey = key;
   }
   const winningHunter = readWinningHunter(base, connectorsMode, problems);
-  const agents = readAgentSettings(base, problems);
+  const { CUSTOM: customAgents, ...agents } = readAgentSettings(base, problems);
   const agentOverlay = base.oneOf('AGENT_OVERLAY', AGENT_OVERLAY_MODES) ?? 'on';
 
   if (problems.length > 0) throw new ConfigError(problems);
@@ -1384,6 +1387,7 @@ export function loadAgentsConfig(env: Env = process.env): AgentsConfig {
     anthropicApiKey,
     winningHunter: Object.freeze(winningHunter),
     agents: Object.freeze(agents),
+    customAgents: Object.freeze(customAgents),
     agentOverlay,
     logLevel: base.logLevel,
   });

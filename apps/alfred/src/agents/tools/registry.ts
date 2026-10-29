@@ -15,6 +15,7 @@
  */
 import type { OutputAgentId } from '@homefy/contracts/agents';
 import { makeToolbox } from './base';
+import { AGENT_TOOLS } from './catalog';
 import type { Toolbox } from '../runner';
 import { adsTools } from './ads';
 import { insightTools } from './insights';
@@ -29,105 +30,14 @@ import { productTools } from './product';
 import { researchTools } from './research';
 import { retentionTools } from './retention';
 
-export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
-  A1: [
-    'get_submission',
-    'list_facts',
-    'get_supplier',
-    'list_product_media',
-    'fetch_page',
-    'catalog_search',
-    'get_category_rules',
-    'get_shipping_policy',
-  ],
-  A2: [
-    'get_intel_brief',
-    'list_facts',
-    'get_category_rules',
-    'fetch_page',
-    'apify_run',
-    'wh_check_credits',
-    'wh_search',
-  ],
-  A3: [
-    'get_intel_brief',
-    'list_product_media',
-    'get_evidence_pack',
-    'list_facts',
-    'get_active_offers',
-    'get_calendar',
-    'get_shipping_policy',
-    'get_returns_policy',
-    'get_christmas_cutoff',
-    'catalog_search',
-    'search_lessons',
-  ],
-  A4: [
-    'get_copy',
-    'list_facts',
-    'list_product_media',
-    'list_components',
-    'get_theme_spec',
-    'get_shipping_policy',
-    'get_returns_policy',
-    'validate_html',
-  ],
-  A5: [
-    'get_html',
-    'get_copy',
-    'get_creative_brief',
-    'get_creative',
-    'list_facts',
-    'check_claims',
-    'audit_page',
-    'audit_creative',
-    'get_shopify_product',
-    'get_active_offers',
-    'get_shipping_policy',
-    'get_returns_policy',
-    'get_christmas_cutoff',
-    'validate_html',
-  ],
-  A6: [
-    'get_intel_brief',
-    'get_copy',
-    'list_facts',
-    'list_product_media',
-    'get_active_offers',
-    'get_calendar',
-    'get_concept_history',
-  ],
-  // O Estrategista de Anúncios (M6; ADR-047): lê o envelope do E2, os criativos aprovados e as contas; o plano sai como saída validada.
-  A7: [
-    'get_margin_envelope',
-    'list_audited_creatives',
-    'get_account_constraints',
-    'get_calendar',
-    'get_active_offers',
-  ],
-  // O Analista de Insights (M7): só a margem da semana, já calculada pelo motor. Sem produto, sem web, sem escrita (INV-001).
-  A8: ['query_metrics'],
-  // O Redator de Retenção (M7; G-179): lê a forma do fluxo pedido, as ofertas ativas, o calendário e a devolução. Só e-mail; sem produto, sem web, sem escrita (INV-001).
-  A9: ['get_flow_spec', 'get_active_offers', 'get_calendar', 'get_returns_policy'],
-  // O Instrutor (M11; ADR-049): só o caso preparado pelo runtime e o texto de hoje do agente-alvo. Sem produto, sem web, sem escrita (INV-001).
-  A10: ['get_learning_case', 'get_agent_files'],
-};
-
-/** Ferramentas NATIVAS do SDK liberadas (`[]` para quase todos: nada de arquivo, terminal ou internet aberta). */
-export const AGENT_BUILTIN_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
-  A1: [],
-  A2: ['WebSearch'],
-  A3: [],
-  A4: [],
-  A5: [],
-  A6: [],
-  A7: [],
-  A8: [],
-  A9: [],
-  A10: [],
-};
+export { AGENT_BUILTIN_TOOLS, AGENT_TOOLS, CUSTOM_AGENT_TOOLS } from './catalog';
 
 export function buildToolbox(agent: OutputAgentId, ctx: ToolContext): Toolbox {
+  return buildToolboxOf(AGENT_TOOLS[agent], ctx, agent);
+}
+
+/** A caixa de uma lista fechada de ferramentas (a de um agente do pacote, ou `CUSTOM_AGENT_TOOLS` de um agente criado pela tela). */
+export function buildToolboxOf(names: readonly string[], ctx: ToolContext, who: string): Toolbox {
   const all = [
     ...productTools(ctx),
     ...artifactTools(ctx),
@@ -142,9 +52,9 @@ export function buildToolbox(agent: OutputAgentId, ctx: ToolContext): Toolbox {
     ...learningTools(ctx),
   ];
   const byName = new Map(all.map((t) => [t.name, t]));
-  const tools = AGENT_TOOLS[agent].map((name) => {
+  const tools = names.map((name) => {
     const tool = byName.get(name);
-    if (!tool) throw new Error(`a ferramenta ${name} do agente ${agent} não existe`);
+    if (!tool) throw new Error(`a ferramenta ${name} do agente ${who} não existe`);
     return tool;
   });
   return makeToolbox(tools);

@@ -36,6 +36,21 @@ with a test case that proves it stays fixed. Nothing applies before the owner sa
 6. Write `owner_summary` in Portuguese (Brazil), one or two short lines: what changes and
    where it applies.
 
+## Change request and new agent (the Agentes screen)
+- A change request (`mode: change_request`) becomes ONE `edit` of the agent's files, or ONE
+  `disable` (no text, no test case) when the owner asks to turn the agent off. If a
+  playbook depends on the agent, the code turns the disable into a BuildRequest.
+- A new agent (`mode: create_request`, `agent` null) becomes ONE `create`: the agent file
+  `.claude/agents/<slug>.md` with `before` empty (role, what to read, how to answer), and
+  at most one new skill `.claude/skills/<slug>/SKILL.md` and new knowledge files under
+  `knowledge/agents/<slug>/`. `new_agent` gives the slug (not one of `taken_slugs`, never
+  `aN-`), a short name and `output_contract`: `AgentNote` for analysis, `AgentProposal`
+  when the owner wants a decision proposed. The code gives the new agent only the read-only
+  tools get_agent_files lists and runs it only when the owner asks; do not name tools,
+  models or credentials in its text.
+- If the new agent would have to write, publish, send, spend, change the store or the
+  ads, run on a schedule or join a playbook, return a BuildRequest instead.
+
 ## When it is a BuildRequest
 Return a BuildRequest, not a revision, when fixing it needs any of:
 - a tool the agent does not have, a new integration or a new playbook step;

@@ -11,6 +11,7 @@ import { FakeWinningHunter } from '../../src/connectors/winninghunter/fake/serve
 import { UnknownToolError } from '../../src/agents/tools/base';
 import type { ApifyRunner } from '../../src/agents/tools/context';
 import { AGENT_TOOLS, ALL_TOOL_NAMES, buildToolbox } from '../../src/agents/tools/registry';
+import { CUSTOM_AGENT_TOOLS, TOOL_LABELS } from '../../src/agents/tools/catalog';
 import { likePatterns } from '../../src/agents/tools/product';
 import { matchCategory, storeDate } from '../../src/agents/tools/policy';
 import {
@@ -33,6 +34,19 @@ type Json = any;
 describe('registro de ferramentas', () => {
   const ctx = toolContext({} as AgentRig, '00000000-0000-7000-8000-000000000001', {
     db: {} as Queryable,
+  });
+
+  it('a ficha da tela Agentes tem o que cada ferramenta faz; os agentes criados só leem a loja (T-1108, T-1109)', () => {
+    const exist = ALL_TOOL_NAMES(ctx);
+    for (const name of exist) expect(TOOL_LABELS[name], name).toBeTruthy();
+    for (const name of Object.keys(TOOL_LABELS)) {
+      expect(exist.includes(name) || name === 'WebSearch', name).toBe(true);
+    }
+    for (const name of CUSTOM_AGENT_TOOLS) expect(exist).toContain(name);
+    // Nada de web, de escrita, de produto ou de gasto num agente criado pela tela (ADR-049 §7).
+    for (const tool of ['fetch_page', 'apify_run', 'wh_search', 'get_submission', 'list_facts']) {
+      expect(CUSTOM_AGENT_TOOLS).not.toContain(tool);
+    }
   });
 
   it('cada agente cita só ferramentas que existem, sem repetir', () => {

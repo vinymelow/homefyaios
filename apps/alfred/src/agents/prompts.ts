@@ -38,7 +38,8 @@ export interface PromptSource {
 }
 
 export interface AssembledPrompt {
-  agent: AgentId;
+  /** `A1`…: o agente do pacote; `U01`…: um agente criado pela tela (a base dele vem da revisão `create`, `custom.ts`). */
+  agent: string;
   /** O nome do agente (`product-analyst`), que entra no preâmbulo. */
   name: string;
   text: string;
@@ -54,7 +55,7 @@ export const sha256 = (text: string): string => createHash('sha256').update(text
 
 /** O texto do prompt a partir dos pedaços. A base e a base com a camada passam pelo MESMO caminho: a diferença é só o texto dos pedaços. */
 export function renderPrompt(
-  agent: AgentId,
+  agent: string,
   name: string,
   sources: readonly PromptSource[],
 ): string {

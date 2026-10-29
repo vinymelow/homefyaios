@@ -36,6 +36,7 @@ describe('knowledge/policies compila', () => {
     expect(config.rules.map((r) => r.id).sort()).toEqual([
       'POL-ACTIVATE-001',
       'POL-ADS-001',
+      'POL-AGENT-001',
       'POL-ASSETS-001',
       'POL-BUDGET-001',
       'POL-COMPETITORS-001',

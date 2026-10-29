@@ -9,9 +9,9 @@ import type { Queryable } from '@homefy/db';
 import { readDelivery, type Delivery } from './deliveries';
 
 export interface LearningCase {
-  mode: 'lesson' | 'change_request';
-  /** O agente a ensinar ou mudar. */
-  agent: string;
+  mode: 'lesson' | 'change_request' | 'create_request';
+  /** O agente a ensinar ou mudar; `null` ao criar um (T-1109: o número sai quando a revisão é gravada). */
+  agent: string | null;
   feedback: {
     id: string;
     text: string;
@@ -38,6 +38,20 @@ export class LearningCaseError extends Error {
 }
 
 export async function loadLearningCase(db: Queryable, job: InstructorJob): Promise<LearningCase> {
+  if (job.kind === 'create_request') {
+    return {
+      mode: 'create_request',
+      agent: null,
+      feedback: null,
+      productId: null,
+      productCategory: null,
+      rejected: null,
+      approved: null,
+      request: { id: job.requestId, text: job.text },
+      adjust: null,
+      ownerText: job.text,
+    };
+  }
   if (job.kind === 'change_request') {
     return {
       mode: 'change_request',

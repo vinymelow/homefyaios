@@ -23,9 +23,9 @@ import { applyChange } from '../agents/overlay';
 export type BuildNeed = BuildRequest['missing'][number];
 
 export interface InstructorCheckContext {
-  mode: 'lesson' | 'change_request';
-  /** O agente a ensinar ou mudar. */
-  agent: string;
+  mode: 'lesson' | 'change_request' | 'create_request';
+  /** O agente a ensinar ou mudar; `null` ao criar um (T-1109). */
+  agent: string | null;
   feedbackId: string | null;
   productId: string | null;
   /** A categoria do produto (o arquivo de `knowledge/categories/`), quando há. */
@@ -34,6 +34,10 @@ export interface InstructorCheckContext {
   files: ReadonlyMap<string, string>;
   /** O que o dono disse (queixa, pedido ou ajuste): vai no `owner_request` de um pedido de construção. */
   ownerText: string;
+  /** Só ao criar (T-1109): os nomes de arquivo já usados (os do pacote e os criados) e se um caminho já existe no repositório. */
+  create?: { takenSlugs: ReadonlySet<string>; exists: (path: string) => boolean };
+  /** Por que o agente não pode ser desativado (o playbook que depende dele), ou `null`: um `disable` recusado vira pedido de construção. */
+  disableRefusal?: string | null;
 }
 
 export type InstructorVerdict =
@@ -77,6 +81,31 @@ const TOPICS: readonly { kind: BuildNeed['kind']; pattern: RegExp; description: 
     pattern:
       /\b(?:credencia(?:l|is)|credentials?|api[ _-]?keys?|passwords?|senhas?|secrets?|segredos?)\b/i,
     description: 'uma credencial',
+  },
+];
+
+/**
+ * O que um agente criado pela tela não consegue fazer com as ferramentas de leitura dele (ADR-049 §7): escrever, publicar, enviar, gastar, rodar
+ * sozinho num horário ou entrar num playbook. Pedido assim é código (ferramenta, integração, passo de playbook), não texto.
+ */
+const NEW_AGENT_TOPICS: readonly {
+  kind: BuildNeed['kind'];
+  pattern: RegExp;
+  description: string;
+}[] = [
+  {
+    kind: 'integration',
+    pattern:
+      /\bque (?:publique|poste|envie|mande|dispare|crie (?:a |uma )?(?:campanha|an[uú]ncio)|pause|ative|altere|mude o pre[cç]o|apague|reembolse|responda (?:os |aos )?clientes)\b|\b(?:that|to) (?:publish|post|send|email|create (?:a )?(?:campaign|ad)|pause|activate|change (?:the )?price|delete|refund|reply to customers)\b/i,
+    description:
+      'uma ação de escrita (publicar, enviar, gastar, mudar a loja ou os anúncios): só o executor escreve, com credencial',
+  },
+  {
+    kind: 'playbook_step',
+    pattern:
+      /\bplaybook\b|\bPLB-[A-Z]+-\d{3}\b|\b(?:todo|toda) (?:dia|semana|manh[ãa]|noite|domingo|segunda)\b|\bevery (?:day|week|morning|night|sunday|monday)\b|\bsozinho\b|\bautomaticamente\b|\bautomatically\b/i,
+    description:
+      'rodar sozinho (num horário ou num passo de playbook): um agente da tela só roda quando você pede',
   },
 ];
 
@@ -148,7 +177,7 @@ function buildRequestOf(ctx: InstructorCheckContext, needs: BuildNeed[]): Instru
     outcome: 'build_request',
     revision: null,
     build_request: {
-      agent: ctx.agent as never,
+      agent: (ctx.agent ?? null) as never,
       origin: 'refused_revision',
       title: `Pedido fora da camada de texto: ${kinds.join(', ')}`.slice(0, 120),
       missing: needs,
@@ -187,7 +216,7 @@ export function judgeInstructorOutput(
 
   if (output.outcome === 'build_request') {
     const request = output.build_request;
-    if (request.agent !== null && request.agent !== ctx.agent) {
+    if (request.agent !== null && request.agent !== (ctx.agent ?? null)) {
       problems.push(`build_request.agent: o pedido é sobre ${ctx.agent}, não ${request.agent}`);
     }
     if (request.feedback_id !== ctx.feedbackId) {
@@ -201,17 +230,18 @@ export function judgeInstructorOutput(
   }
 
   const revision = output.revision;
+  if (ctx.mode === 'create_request') return judgeCreate(output, revision, ctx);
   if (revision.agent !== ctx.agent) {
     problems.push(`revision.agent: a revisão é do ${ctx.agent}, não do ${String(revision.agent)}`);
   }
   if (ctx.mode === 'lesson' && revision.kind !== 'lesson') {
     problems.push('revision.kind: uma queixa aprovada vira "lesson"');
   }
-  if (ctx.mode === 'change_request' && revision.kind !== 'edit') {
+  if (ctx.mode === 'change_request' && revision.kind !== 'edit' && revision.kind !== 'disable') {
     problems.push(
-      revision.kind === 'create' || revision.kind === 'disable'
-        ? 'revision.kind: criar e desativar agentes pela tela chegam no T-1109; aqui, só "edit" ou um BuildRequest'
-        : 'revision.kind: um pedido de mudança vira "edit"',
+      revision.kind === 'create'
+        ? 'revision.kind: criar é outro pedido ("Criar agente"); aqui, "edit", "disable" ou um BuildRequest'
+        : 'revision.kind: um pedido de mudança vira "edit" (ou "disable" para desativar)',
     );
   }
   if (revision.feedback_id !== ctx.feedbackId) {
@@ -253,6 +283,14 @@ export function judgeInstructorOutput(
   });
   if (problems.length > 0) return { kind: 'invalid', problems };
 
+  // Desativar um agente de que um playbook depende é mudar o playbook: código (ADR-049 §7).
+  if (revision.kind === 'disable' && ctx.disableRefusal) {
+    const needs: BuildNeed[] = [
+      { kind: 'playbook_step', description: ctx.disableRefusal.slice(0, 600) },
+    ];
+    return { kind: 'converted', output: buildRequestOf(ctx, needs), needs };
+  }
+
   // O que não é texto de agente vira pedido de construção (ADR-049 §8): nada disso entra na camada.
   const needs = uniqueNeeds([
     ...forbiddenTopics(revision.rule ?? ''),
@@ -262,6 +300,56 @@ export function judgeInstructorOutput(
     return { kind: 'converted', output: buildRequestOf(ctx, needs), needs };
   }
   // Defesa em profundidade: o que sai daqui passa de novo no contrato da revisão.
+  AgentRevision.parse(revision);
+  return { kind: 'ok', output };
+}
+
+/** Os caminhos que um agente novo pode escrever: o arquivo dele, uma skill com o nome dele e conhecimento em `knowledge/agents/<slug>/`. */
+function newAgentPathProblem(path: string, slug: string): string | null {
+  if (path === `.claude/agents/${slug}.md`) return null;
+  const skill = /^\.claude\/skills\/([a-z0-9][a-z0-9-]*)\/SKILL\.md$/.exec(path)?.[1];
+  if (skill && (skill === slug || skill.startsWith(`${slug}-`))) return null;
+  if (path.startsWith(`knowledge/agents/${slug}/`)) return null;
+  return `${path}: um agente novo só escreve .claude/agents/${slug}.md, .claude/skills/${slug}…/SKILL.md e knowledge/agents/${slug}/`;
+}
+
+/** "Criar agente" (T-1109; ADR-049 §7): só arquivos novos, com o nome dele, e nada que as ferramentas de leitura não façam. */
+function judgeCreate(
+  output: InstructorOutput,
+  revision: NonNullable<InstructorOutput['revision']>,
+  ctx: InstructorCheckContext,
+): InstructorVerdict {
+  const problems: string[] = [];
+  if (revision.kind !== 'create' || !revision.new_agent) {
+    return { kind: 'invalid', problems: ['revision.kind: um pedido de agente novo vira "create"'] };
+  }
+  if (revision.feedback_id !== null) problems.push('revision.feedback_id: use null');
+  const slug = revision.new_agent.slug;
+  if (ctx.create?.takenSlugs.has(slug)) {
+    problems.push(`revision.new_agent.slug: "${slug}" já é de outro agente; escolha outro nome`);
+  }
+  const seen = new Set<string>();
+  revision.changes.forEach((change, i) => {
+    const problem = newAgentPathProblem(change.path, slug);
+    if (problem) problems.push(`revision.changes.${i}.path: ${problem}`);
+    else if (seen.has(change.path)) problems.push(`revision.changes.${i}.path: repetido`);
+    else if (ctx.create?.exists(change.path)) {
+      problems.push(`revision.changes.${i}.path: ${change.path} já existe no repositório`);
+    }
+    seen.add(change.path);
+  });
+  if (problems.length > 0) return { kind: 'invalid', problems };
+
+  // O texto do agente passa pelo mesmo filtro das edições (ferramenta, modelo, credencial, política); o PEDIDO do dono diz se o agente teria de
+  // escrever ou rodar sozinho, o que as ferramentas de leitura não fazem (o texto do agente pode dizer "nunca publique" sem pedir isso).
+  const needs = uniqueNeeds([
+    ...revision.changes.flatMap((c) => forbiddenTopics(c.after)),
+    ...NEW_AGENT_TOPICS.filter((topic) => topic.pattern.test(ctx.ownerText)).map((topic) => ({
+      kind: topic.kind,
+      description: `O agente novo precisaria de ${topic.description}.`.slice(0, 600),
+    })),
+  ]);
+  if (needs.length > 0) return { kind: 'converted', output: buildRequestOf(ctx, needs), needs };
   AgentRevision.parse(revision);
   return { kind: 'ok', output };
 }

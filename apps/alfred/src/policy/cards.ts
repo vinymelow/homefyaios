@@ -16,6 +16,7 @@ import { GENERATED_PRODUCTION_MODES, microsToCentsCeil, ProductStage } from '@ho
 import { AgentRevision, CreativeBrief, EvidencePack } from '@homefy/contracts/agents';
 import {
   ApplyRevisionPayload,
+  OwnerDecisionPayload,
   ApproveAssetsPayload,
   ApproveCompetitorsPayload,
   ApproveRoundPayload,
@@ -379,6 +380,36 @@ async function revisionSummaryOf(db: Queryable, row: CardRow): Promise<ApprovalC
   };
 }
 
+/**
+ * A decisão que um agente criado pela tela pede (`agent.owner_decision`; T-1109): o que ele propõe, as três linhas, a evidência e as premissas,
+ * com o nome que o dono deu ao agente. Aprovar só registra a decisão (nada é executado, INV-001).
+ */
+async function ownerDecisionSummaryOf(
+  db: Queryable,
+  row: CardRow,
+): Promise<ApprovalCard['summary']> {
+  const payload = OwnerDecisionPayload.safeParse(row.payload);
+  if (!payload.success) return { kind: 'generic' };
+  const { rows } = await db.query<{ name: string | null }>(
+    `SELECT r.content #>> '{new_agent,name}' AS name
+       FROM agent_registry g JOIN agent_revisions r ON r.id = g.revision_id
+      WHERE g.agent = $1 AND g.action = 'created'`,
+    [payload.data.agent],
+  );
+  const p = payload.data;
+  return {
+    kind: 'agent_proposal',
+    agent: p.agent,
+    agentName: rows[0]?.name ?? p.agent,
+    title: p.title,
+    proposal: p.proposal,
+    rationale: p.rationale,
+    ownerNote: p.ownerNote,
+    evidence: p.evidence,
+    assumptions: p.assumptions,
+  };
+}
+
 /** O resumo do que está em jogo, por tipo de ação. Ação sem resumo próprio aparece como `generic`. */
 async function summaryOf(
   db: Queryable,
@@ -389,6 +420,7 @@ async function summaryOf(
   if (row.action_type === 'research.approve_competitors') return competitorSetSummaryOf(db, row);
   if (row.action_type === 'page.approve_assets') return assetSetSummaryOf(db, row);
   if (row.action_type === 'agent.apply_revision') return revisionSummaryOf(db, row);
+  if (row.action_type === 'agent.owner_decision') return ownerDecisionSummaryOf(db, row);
   // Publicar e atualizar a descrição de um produto em rascunho (G-69) têm a mesma página por trás; o rótulo muda no Jarvis, pelo
   // tipo da ação.
   if (

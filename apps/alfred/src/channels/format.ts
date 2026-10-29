@@ -91,6 +91,8 @@ export function actionLabel(actionType: string): string {
       return 'gerar uma imagem da página';
     case 'agent.apply_revision':
       return 'aprender uma lição';
+    case 'agent.owner_decision':
+      return 'decidir o que um agente seu propôs';
     default:
       return actionType;
   }
@@ -109,6 +111,9 @@ export function afterApproval(actionType: string, channel: 'text' | 'voice'): st
   }
   if (actionType === 'agent.apply_revision') {
     return 'Lição aplicada: vale a partir da próxima tarefa do agente. Para desfazer, use o Jarvis.';
+  }
+  if (actionType === 'agent.owner_decision') {
+    return 'Decisão registrada. Nada foi executado: o agente só propôs.';
   }
   if (isApprovalOnlyAction(actionType)) {
     return 'Rodada liberada: os vídeos começam agora. A revisão fica na tela Criativos do Jarvis.';
@@ -152,7 +157,9 @@ export function describeOutcome(card: ApprovalCard): string {
           ? 'aprovado: as imagens estão liberadas'
           : card.actionType === 'agent.apply_revision'
             ? 'aprovado: a lição foi aplicada'
-            : 'aprovado: a rodada está liberada'
+            : card.actionType === 'agent.owner_decision'
+              ? 'aprovado: a sua decisão ficou registrada'
+              : 'aprovado: a rodada está liberada'
       : STATUS_TEXT[card.status];
   if (card.decision === 'approve' && card.decidedVia !== null && card.status !== 'denied') {
     return `${base} (aprovado ${VIA[card.decidedVia]})`;
@@ -162,6 +169,15 @@ export function describeOutcome(card: ApprovalCard): string {
   }
   return base;
 }
+
+/** A pergunta do cartão de uma revisão de agente, pelo tipo (T-1108, T-1109). */
+const REVISION_QUESTION: Record<'lesson' | 'edit' | 'create' | 'disable' | 'enable', string> = {
+  lesson: 'Aprender isto?',
+  edit: 'Aplicar esta mudança?',
+  create: 'Criar este agente?',
+  disable: 'Desativar este agente?',
+  enable: 'Reativar este agente?',
+};
 
 /** A linha "Dados:" do cartão: o que o dono precisa ver para decidir, só do que o banco sabe. */
 function dataLine(card: ApprovalCard): string | null {
@@ -207,6 +223,9 @@ function dataLine(card: ApprovalCard): string | null {
             ? 'todos os agentes'
             : `todo o ${r.agent}`;
     return `${r.agent} · vale para ${scope} · ${r.changes.length} ${r.changes.length === 1 ? 'trecho' : 'trechos'}`;
+  }
+  if (card.summary.kind === 'agent_proposal') {
+    return `${card.summary.agentName} (${card.summary.agent}) · ${oneLine(card.summary.title, 120)}`;
   }
   if (card.summary.kind === 'competitor_set') {
     return card.summary.competitors === null
@@ -282,7 +301,7 @@ export function formatCard(card: ApprovalCard, ctx: CardTextContext): string {
   if (card.summary.kind === 'agent_revision') {
     if (card.summary.rule) lines.push(`Lição: ${oneLine(card.summary.rule, 300)}`);
     lines.push(
-      `Aprender isto? 1 Sim · 2 Não · 3 Ajustar (escreva AJUSTAR ${card.shortCode} <o que mudar>)`,
+      `${REVISION_QUESTION[card.summary.revisionKind]} 1 Sim · 2 Não · 3 Ajustar (escreva AJUSTAR ${card.shortCode} <o que mudar>)`,
     );
     return fitMessage(lines.join('\n'));
   }

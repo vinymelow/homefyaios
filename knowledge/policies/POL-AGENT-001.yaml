@@ -1,0 +1,13 @@
+# A decisão que um agente criado na tela Agentes pede a você (agent.owner_decision; M11, ADR-049 §7, IMPLEMENTATION.md §8.8, T-1109).
+# O agente só lê e propõe: o AgentProposal dele vira este cartão, sem alvo nem payload de executor. Aprovar só REGISTRA a sua decisão; nada é
+# publicado, gasto ou escrito (INV-001). A ação NUNCA é liberada sozinha (min_level_for_auto 4, acima do maior nível de autonomia) e, sem resposta
+# no prazo, nada acontece (INV-011). Fica no Jarvis (não ocupa a cota de cartões do WhatsApp): é um agente seu, que você roda quando quer.
+id: POL-AGENT-001
+version: 1.0.0
+action: agent.owner_decision
+min_level_for_auto: 4
+allow_if: []
+approval:
+  expires_in: 3d
+  max_defers: 1
+  push: jarvis

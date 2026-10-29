@@ -994,6 +994,13 @@ Return InstructorOutput: {"outcome": "revision", "revision": AgentRevision,
 - **Quando roda:** quando uma versão posterior da mesma entrega é aprovada depois de uma queixa (T-1106); no "Ajustar" do cartão; no pedido de mudança da tela Agentes (T-1108).
 - **Avaliação:** quantas lições o dono aprova sem ajustar (ADR-049, consequências). Antes de aplicar, os casos de regressão do agente rodam com a camada nova (T-1107).
 
+### 14A.x Agentes criados pela tela Agentes (T-1108, T-1109)
+
+- **Pedir mudança** (texto ou voz) chega ao Instrutor como `change_request`: UMA edição (ou `disable`, se o dono pede para desligar). O cartão pergunta "Aplicar esta mudança?".
+- **Criar agente** chega como `create_request`: UMA revisão `create` com o arquivo `.claude/agents/<slug>.md` (e, se preciso, uma skill e conhecimento novos com o nome dele). O código dá o número (`U01`…), as ferramentas de leitura (`get_calendar`, `get_active_offers`, `get_returns_policy`, `catalog_search`), o contrato (`AgentNote` ou `AgentProposal`) e nenhuma credencial. Ele só roda quando o dono pede ("Rodar"); a proposta dele vira um cartão que só registra a decisão.
+- O que o agente novo só faria escrevendo, publicando, enviando, gastando ou rodando sozinho vira **pedido de construção** ("Precisa de construção" na tela).
+- Desativar nunca apaga; reativar desfaz a desativação. O A0, o A10 e quem está num playbook não saem pela tela (RECONCILIATION G-185).
+
 ## 15. Motores E1 e E2: o conhecimento que vira regra
 
 Os motores de mídia (E1) e de margem e estoque (E2) não têm prompt: o que as referências ensinam vira parâmetro numérico na tabela `limits`, que você pode ajustar. Esta tabela liga cada ideia à regra que a aplica.

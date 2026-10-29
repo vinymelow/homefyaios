@@ -19,6 +19,8 @@ import { emit } from '../ledger/emit';
 import { contentHashOf } from '../lib/canonical';
 import { resourceRoot } from '../lib/resources';
 import type { AssembledPrompt } from '../agents/prompts';
+import { agentState, readCustomAgent } from '../agents/custom';
+import { disableProblem } from '../agents/dependencies';
 import type { ApprovalEffect, EffectResult } from '../policy/engine';
 import type { StoredProposal } from '../policy/facts';
 import { evaluateCandidate, StaticCaseJudge, type CaseJudge, type EvalCase } from './evaluator';
@@ -58,6 +60,8 @@ export interface RevisionApplierOptions {
   judge?: CaseJudge;
   /** Raiz do repositório (os testes apontam para um sandbox). */
   root?: string;
+  /** Os playbooks que dependem de cada agente (T-1109): desativar um deles é recusado, dizendo qual. */
+  dependents?: ReadonlyMap<string, readonly string[]>;
 }
 
 export class RevisionApplier implements ApprovalEffect {
@@ -66,11 +70,13 @@ export class RevisionApplier implements ApprovalEffect {
   readonly #prompts: ReadonlyMap<string, AssembledPrompt>;
   readonly #judge: CaseJudge;
   readonly #root: string | undefined;
+  readonly #dependents: ReadonlyMap<string, readonly string[]>;
 
   constructor(options: RevisionApplierOptions) {
     this.#prompts = options.prompts;
     this.#judge = options.judge ?? new StaticCaseJudge();
     this.#root = options.root;
+    this.#dependents = options.dependents ?? new Map();
   }
 
   // --- O cartão (o motor de políticas chama) ------------------------------------------------------------------------
@@ -104,14 +110,21 @@ export class RevisionApplier implements ApprovalEffect {
     if (revision.decision !== null) {
       throw new ConflictError('revision.already_decided', 'Esta revisão já foi decidida.');
     }
-    const base = this.#prompts.get(revision.agent);
+    const content = AgentRevision.parse(revision.content);
+    // Criar, desativar e reativar não mudam o texto de um agente existente: mudam o registro (T-1109; nada se apaga).
+    if (content.kind === 'create' || content.kind === 'disable' || content.kind === 'enable') {
+      await this.#applyRegistry(tx, revision, content, via);
+      return { applied: true };
+    }
+    // A base: um agente do pacote, ou um criado pela tela (a revisão `create` dele).
+    const base =
+      this.#prompts.get(revision.agent) ?? (await readCustomAgent(tx, revision.agent))?.prompt;
     if (!base) {
       throw new ConflictError(
         'revision.agent_unknown',
-        `O agente ${revision.agent} não tem prompt aqui (agente criado pela tela chega no T-1109).`,
+        `O agente ${revision.agent} não existe (ou foi criado e ainda não aplicado).`,
       );
     }
-    const content = AgentRevision.parse(revision.content);
     const root = this.#root ?? resourceRoot();
     const evaluation = await evaluateCandidate(
       tx,
@@ -225,8 +238,13 @@ export class RevisionApplier implements ApprovalEffect {
       throw new ConflictError('revision.already_undone', 'Esta revisão já foi desfeita.');
     }
     const content = AgentRevision.parse(revision.content);
+    // Desfazer uma desativação é reativar (a revisão `enable`, sem texto, T-1109).
+    if (content.kind === 'disable') return this.#reenable(tx, revision, content, via);
     if (content.kind !== 'lesson' && content.kind !== 'edit') {
-      throw new ConflictError('revision.not_undoable', 'Só se desfaz uma lição ou uma edição.');
+      throw new ConflictError(
+        'revision.not_undoable',
+        'Só se desfaz uma lição, uma edição ou uma desativação.',
+      );
     }
     const changes = inverseChanges(content.changes);
     if (changes.length === 0) {
@@ -258,6 +276,123 @@ export class RevisionApplier implements ApprovalEffect {
         contentHashOf(inverse),
         revisionId,
       ],
+    );
+    return { undoRevisionId: id, result: await this.apply(tx, id, via) };
+  }
+
+  /**
+   * Criar, desativar e reativar (T-1109; ADR-049 §7): uma linha nova em `agent_registry`, a decisão `applied` e os eventos. Criar exige o nome de
+   * arquivo livre; desativar exige o agente ativo e sem playbook que dependa dele (a recusa diz qual); reativar, o agente desativado.
+   */
+  async #applyRegistry(
+    tx: PoolClient,
+    revision: RevisionRow,
+    content: AgentRevision,
+    via: Via,
+  ): Promise<void> {
+    const agent = revision.agent;
+    if (content.kind === 'create') {
+      const created = content.new_agent;
+      if (!created)
+        throw new InvariantError(`a revisão ${revision.id} é um create sem agente novo`);
+      const taken = await tx.query(
+        `SELECT 1 FROM agent_registry WHERE action = 'created' AND (slug = $1 OR agent = $2)`,
+        [created.slug, agent],
+      );
+      if (
+        taken.rows.length > 0 ||
+        [...this.#prompts.values()].some((p) => p.name === created.slug)
+      ) {
+        throw new ConflictError(
+          'agent.slug_taken',
+          `O nome "${created.slug}" já é de outro agente: peça de novo com outro nome.`,
+        );
+      }
+      await this.#decide(tx, revision, 'applied', 'owner', via);
+      await tx.query(
+        `INSERT INTO agent_registry (id, agent, action, slug, output_contract, revision_id) VALUES ($1, $2, 'created', $3, $4, $5)`,
+        [uuidv7(), agent, created.slug, created.output_contract, revision.id],
+      );
+      await this.#emitApplied(tx, revision, content);
+      await emit(tx, {
+        type: 'agent.created',
+        subject: { type: 'agent', id: agent },
+        actor: 'operator',
+        payload: {
+          agentId: agent,
+          revisionId: revision.id,
+          slug: created.slug,
+          outputContract: created.output_contract,
+        },
+        idempotencyKey: `agent-created:${revision.id}`,
+      });
+      return;
+    }
+    const state = await agentState(tx, agent);
+    if (content.kind === 'disable') {
+      const problem = disableProblem(agent, this.#dependents.get(agent) ?? []);
+      if (problem) throw new ConflictError('agent.disable_refused', problem);
+      if (state.status === 'disabled') {
+        throw new ConflictError('agent.already_disabled', 'Este agente já está desativado.');
+      }
+    } else if (state.status !== 'disabled') {
+      throw new ConflictError('agent.not_disabled', 'Este agente não está desativado.');
+    }
+    const action = content.kind === 'disable' ? 'disabled' : 'enabled';
+    await this.#decide(tx, revision, 'applied', 'owner', via);
+    await tx.query(
+      `INSERT INTO agent_registry (id, agent, action, revision_id) VALUES ($1, $2, $3, $4)`,
+      [uuidv7(), agent, action, revision.id],
+    );
+    await this.#emitApplied(tx, revision, content);
+    await emit(tx, {
+      type: content.kind === 'disable' ? 'agent.disabled' : 'agent.enabled',
+      subject: { type: 'agent', id: agent },
+      actor: 'operator',
+      payload: { agentId: agent, revisionId: revision.id },
+      idempotencyKey: `agent-${action}:${revision.id}`,
+    });
+  }
+
+  async #emitApplied(tx: PoolClient, revision: RevisionRow, content: AgentRevision): Promise<void> {
+    await emit(tx, {
+      type: 'agent.revision.applied',
+      subject: { type: 'agent_revision', id: revision.id },
+      actor: 'operator',
+      payload: {
+        revisionId: revision.id,
+        agent: revision.agent,
+        kind: content.kind,
+        revertsRevisionId: revision.reverts_revision_id,
+      },
+      idempotencyKey: `agent-revision-decided:${revision.id}`,
+    });
+  }
+
+  /** Reativar = desfazer a desativação: grava a revisão `enable` (sem texto) que aponta a `disable` e a aplica. Nada se apaga. */
+  async #reenable(
+    tx: PoolClient,
+    revision: RevisionRow,
+    content: AgentRevision,
+    via: Via,
+  ): Promise<{ undoRevisionId: string; result: ApplyResult }> {
+    const inverse = AgentRevision.parse({
+      agent: content.agent,
+      kind: 'enable',
+      scope: 'agent',
+      scope_ref: null,
+      rule: null,
+      changes: [],
+      test_case: null,
+      new_agent: null,
+      feedback_id: null,
+      owner_summary: clip(`Reativar o ${revision.agent}: volta a receber tarefas.`, 400),
+    });
+    const id = uuidv7();
+    await tx.query(
+      `INSERT INTO agent_revisions (id, agent, kind, scope, scope_ref, paths, content, content_hash, reverts_revision_id)
+       VALUES ($1, $2, 'enable', 'agent', NULL, '{}', $3::jsonb, $4, $5)`,
+      [id, revision.agent, JSON.stringify(inverse), contentHashOf(inverse), revision.id],
     );
     return { undoRevisionId: id, result: await this.apply(tx, id, via) };
   }

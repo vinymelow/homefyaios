@@ -18,7 +18,7 @@ import { CHANNEL_QUEUES, X3_QUEUE } from './channels/queues';
 import { VoiceSweeper } from './channels/voice/session';
 import { ConfigError, describeConfig, loadApiConfig } from './config';
 import { CredentialVault } from './credentials/vault-store';
-import { buildServer } from './http/server';
+import { buildServer, loadStudioDeps } from './http/server';
 import { createLogger } from './lib/log';
 import { PgBossQueue } from './lib/queue';
 import { queuePollSeconds } from './lib/queue-poll';
@@ -71,7 +71,9 @@ async function main(): Promise<void> {
   const videoProviders = loadVideoProviders(); // idem, com a lista dos problemas
   const creatives = loadCreativesConfig(); // idem (M5): o provedor padrão do pedido de criativos
   // M11 (ADR-049 §3, §5): aplicar uma lição é ato do dono, gravado aqui, depois da regressão (os prompts base, montados dos arquivos do pacote).
-  const applier = new RevisionApplier({ prompts: assembleAll() });
+  // T-1108/T-1109: a tela Agentes lê as fichas e os playbooks no boot; desativar um agente de que um playbook depende é recusado.
+  const studio = loadStudioDeps();
+  const applier = new RevisionApplier({ prompts: assembleAll(), dependents: studio.dependents });
   const engine = new PolicyEngine({
     effects: { 'agent.apply_revision': applier },
     pool,
@@ -160,6 +162,7 @@ async function main(): Promise<void> {
     jobs: queue,
     engine,
     applier,
+    studio,
     creatives,
     videoProviders,
     channelLimits: limits,
