@@ -72,10 +72,11 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   // O teto que o dono define muda a tela dos tetos e o que o Núcleo mostra do gasto.
   'limit.changed': ['limits', 'governance'],
   // M7: conectar, girar, revogar ou testar uma credencial muda a tela Conexões (o valor nunca viaja no evento).
-  'credential.connected': ['credentials'],
+  // M11 (ADR-050): a sessão da Dreamina usa os mesmos eventos; a ficha dela relê junto.
+  'credential.connected': ['credentials', 'dreamina'],
   'credential.rotated': ['credentials'],
-  'credential.revoked': ['credentials'],
-  'credential.tested': ['credentials'],
+  'credential.revoked': ['credentials', 'dreamina'],
+  'credential.tested': ['credentials', 'dreamina'],
   'insight.report.created': ['insights'],
   // M7 (G-179): um rascunho de e-mail nasce ou o dono marca que colou no Klaviyo; a tela E-mail relê os rascunhos.
   'retention.draft.created': ['retention'],

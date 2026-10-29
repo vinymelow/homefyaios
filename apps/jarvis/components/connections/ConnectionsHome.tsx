@@ -19,6 +19,7 @@ import { pillClass } from '../ui/badges';
 import { Button } from '../ui/button';
 import { PageHead } from '../ui/page-head';
 import { ErrorState, Skeleton, StaleBanner } from '../ui/states';
+import { DreaminaCard } from './DreaminaCard';
 
 /**
  * A tela Conexões (M7; ADR-045): o dono conecta, gira e revoga as credenciais das contas. É um formulário SÓ DE ESCRITA: o valor vai à
@@ -37,6 +38,7 @@ export function ConnectionsHome() {
         description="Cole aqui as chaves das suas contas. Elas são guardadas cifradas, vão só para o processo que as usa e nunca voltam para esta tela."
       />
       {stale ? <StaleBanner /> : null}
+      <DreaminaCard />
       {credentials.isPending ? (
         <div className="flex flex-col gap-3" data-testid="connections-loading">
           <Skeleton className="h-28 w-full" />

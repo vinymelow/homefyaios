@@ -64,6 +64,16 @@ function setup(
 ) {
   const api = mockApi({
     'GET /api/credentials': () => json(200, state(items, vaultReady)),
+    // A ficha da Dreamina (M11) fica na mesma tela; aqui, desconectada (os testes dela estão em dreamina-card.test.tsx).
+    'GET /api/credentials/dreamina': () =>
+      json(200, {
+        connected: false,
+        account: null,
+        connectedAt: null,
+        lastTest: null,
+        pending: null,
+        cliVersion: '1.2.0',
+      }),
     ...extra,
   });
   const user = userEvent.setup();

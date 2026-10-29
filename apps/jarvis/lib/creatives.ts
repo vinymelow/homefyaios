@@ -111,6 +111,7 @@ export const AUDIT_VERDICT_LABEL = {
 export const PROVIDER_LABEL: Record<VideoProviderId, string> = {
   kling: 'Kling',
   veo: 'Veo (Google)',
+  dreamina: 'Dreamina (Seedance)',
   fake: 'Simulado',
 };
 export const providerLabel = (id: string): string => labelOf(PROVIDER_LABEL, id);

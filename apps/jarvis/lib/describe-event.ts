@@ -265,14 +265,25 @@ const DESCRIBERS: Describers = {
         : `Teto ${p.limitKey} alterado de ${p.from} para ${p.to}`,
     ),
   'credential.connected': (p) =>
-    neutral(`Credencial conectada: ${p.service} · ${p.field} (versão ${p.version})`),
+    p.service === 'dreamina'
+      ? neutral('Dreamina conectada (sessão no executor)')
+      : neutral(`Credencial conectada: ${p.service} · ${p.field} (versão ${p.version ?? '?'})`),
   'credential.rotated': (p) =>
     neutral(`Credencial girada: ${p.service} · ${p.field} (versão ${p.toVersion})`),
-  'credential.revoked': (p) => warn(`Credencial revogada: ${p.service} · ${p.field}`),
+  'credential.revoked': (p) =>
+    p.service === 'dreamina'
+      ? warn(
+          p.reason === 'switch' ? 'Dreamina: saiu para trocar de conta' : 'Dreamina desconectada',
+        )
+      : warn(`Credencial revogada: ${p.service} · ${p.field}`),
   'credential.tested': (p) =>
-    p.ok
-      ? neutral(`Conexão testada: ${p.service} · ${p.field} respondeu`)
-      : warn(`Conexão testada: ${p.service} · ${p.field} falhou — ${p.message}`),
+    p.service === 'dreamina'
+      ? p.ok
+        ? neutral('Dreamina testada: respondeu')
+        : warn(`Dreamina testada: falhou — ${p.message}`)
+      : p.ok
+        ? neutral(`Conexão testada: ${p.service} · ${p.field} respondeu`)
+        : warn(`Conexão testada: ${p.service} · ${p.field} falhou — ${p.message}`),
   'insight.report.created': (p) => neutral(`Retro pronta: ${p.headline}`),
   'retention.draft.created': (p) =>
     neutral(`Rascunho de e-mail pronto: ${p.flow} v${p.version} (${p.emails} e-mails)`),

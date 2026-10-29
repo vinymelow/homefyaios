@@ -6,6 +6,7 @@ import type { QueueSpec } from '@homefy/db';
 import { ADS_QUEUE_SPECS } from './ads/queues';
 import { CHANNEL_QUEUE_SPECS } from './channels/queues';
 import { CREDENTIAL_QUEUE_SPECS } from './credentials/queues';
+import { DREAMINA_QUEUE_SPECS } from './credentials/dreamina-queue';
 import { CREATIVE_QUEUE_SPECS } from './creatives/queues';
 import { DISCOVERY_QUEUE_SPECS } from './discovery/queues';
 import { INSIGHT_QUEUE_SPECS } from './insights/queues';
@@ -25,6 +26,7 @@ const SPECS: readonly QueueSpec[] = [
   ...CHANNEL_QUEUE_SPECS,
   ...CREATIVE_QUEUE_SPECS,
   ...CREDENTIAL_QUEUE_SPECS,
+  ...DREAMINA_QUEUE_SPECS,
   ...DISCOVERY_QUEUE_SPECS,
   ...INSIGHT_QUEUE_SPECS,
   ...RETENTION_QUEUE_SPECS,

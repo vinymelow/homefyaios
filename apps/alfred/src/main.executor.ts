@@ -20,7 +20,15 @@ import { createExecutorEvolution } from './connectors/evolution/writer-access';
 import { createExecutorShopify } from './connectors/shopify/writer-access';
 import { createExecutorMedia } from './connectors/storage/writer-access';
 import { loadVideoProviders } from './creatives/video-providers';
-import { createExecutorInspector, createExecutorVideo } from './connectors/video/writer-access';
+import {
+  createExecutorDreamina,
+  createExecutorInspector,
+  createExecutorVideo,
+} from './connectors/video/writer-access';
+import { mkdirSync } from 'node:fs';
+import { DREAMINA_CLI_VERSION } from '@homefy/contracts/dreamina';
+import { DREAMINA_QUEUE } from './credentials/dreamina-queue';
+import { DreaminaSessionWorker, registerDreaminaWorker } from './executors/dreamina-session';
 import { loadExecutorConfig } from './executors/config';
 import { EXECUTOR_QUEUES } from './executors/queues';
 import { ExecutorSweeper } from './executors/sweeper';
@@ -122,7 +130,12 @@ async function main(): Promise<void> {
   });
   await queue.start();
   queue.watchWorkers(logger);
-  await queue.assertQueues([EXECUTOR_QUEUES.run, EXECUTOR_QUEUES.x3, EXECUTOR_QUEUES.x5]);
+  await queue.assertQueues([
+    EXECUTOR_QUEUES.run,
+    EXECUTOR_QUEUES.x3,
+    EXECUTOR_QUEUES.x5,
+    ...(config.dreamina ? [DREAMINA_QUEUE] : []),
+  ]);
 
   const executor = new X1Executor({
     pool,
@@ -187,12 +200,39 @@ async function main(): Promise<void> {
     ? createExecutorVideo(config.video, { catalog: videoProviders })
     : null;
   const media = config.media ? createExecutorMedia(config.media, { logger }) : null;
+  // A Dreamina (M11; ADR-050): a CLI fixada e a sessão do dono, só neste processo, no volume privado (INV-001). Outra versão da CLI não sobe
+  // (INV-007): os testes de contrato valem para a fixada.
+  let dreamina: ReturnType<typeof createExecutorDreamina> | null = null;
+  if (config.dreamina) {
+    mkdirSync(config.dreamina.home, { recursive: true, mode: 0o700 });
+    mkdirSync(config.dreamina.stateDir, { recursive: true, mode: 0o700 });
+    dreamina = createExecutorDreamina(
+      {
+        mode: config.dreamina.mode,
+        command: config.dreamina.cli,
+        home: config.dreamina.home,
+        stateDir: config.dreamina.stateDir,
+        timeoutMs: config.dreamina.timeoutMs,
+        fakeEnv: config.dreamina.fakeEnv,
+      },
+      { catalog: videoProviders, logger },
+    );
+    const installed = await dreamina.session.version().catch(() => null);
+    if (installed !== DREAMINA_CLI_VERSION) {
+      throw new Error(
+        `a CLI da Dreamina no executor é a ${installed ?? '(não responde)'}, mas a fixada é a ${DREAMINA_CLI_VERSION} (INV-007): instale a fixada ou tire dreamina de VIDEO_PROVIDER`,
+      );
+    }
+  }
   const x5 = new X5Executor({
     pool,
     provider: video,
+    ...(dreamina ? { providers: [dreamina.provider] } : {}),
     catalog: videoProviders,
     media,
-    inspector: createExecutorInspector(config.video),
+    inspector: createExecutorInspector(config.video, {
+      fakeDreamina: config.dreamina?.mode === 'fake',
+    }),
     policy,
     settings: config.x5,
     ownerTimeZone: config.timeZones.operator,
@@ -225,6 +265,20 @@ async function main(): Promise<void> {
     logger,
   });
   x5Sweeper.start();
+
+  // O login da Dreamina pela tela Conexões (T-1111): a API grava o pedido; só este processo fala com a CLI. Conectar não gera nada.
+  if (dreamina && config.dreamina) {
+    const sessions = new DreaminaSessionWorker({
+      pool,
+      session: dreamina.session,
+      loginWaitSeconds: config.dreamina.loginWaitSeconds,
+      logger,
+    });
+    const orphans = await sessions.recoverOrphans();
+    if (orphans > 0)
+      logger.warn({ pedidos: orphans }, 'login da Dreamina interrompido pelo reinício');
+    await registerDreaminaWorker({ jobs: queue, db: pool, worker: sessions, logger });
+  }
 
   // O X3 (M4): a Evolution de escrita e o ÚNICO destinatário, o número do dono, vêm da configuração deste processo (INV-025).
   const evolution = createExecutorEvolution(config.evolution, { logger });
@@ -271,6 +325,13 @@ async function main(): Promise<void> {
             armazenamento: config.media?.mode === 'real' ? 'R2' : 'falso',
           }
         : 'sem provedor configurado (VIDEO_PROVIDER): o X5 não gera nada',
+      dreamina: config.dreamina
+        ? {
+            cli: config.dreamina.mode === 'fake' ? 'falsa' : DREAMINA_CLI_VERSION,
+            licencaComercialConfirmada: videoProviders.get('dreamina').commercial_use_ok,
+            precoPorCredito: videoProviders.get('dreamina').credits?.usd_micros_per_credit ?? null,
+          }
+        : 'desligada (dreamina fora de VIDEO_PROVIDER)',
       imagem: image
         ? {
             provedor: image.id,
