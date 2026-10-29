@@ -464,6 +464,18 @@ describe('o fluxo de crédito contra a CLI falsa', () => {
   });
 });
 
+describe('a recusa da Dreamina no envio', () => {
+  it('crédito insuficiente é a Dreamina dizendo não (`rejected`): nada é cobrado e não se repete', async () => {
+    const b = bench({ DREAMINA_FAKE_CREDITS: '100' });
+    await connect(b);
+    const error = await b.provider.submit(job()).catch((e: unknown) => e);
+    expect(isVideoProviderError(error) && error.reason).toBe('rejected');
+    expect(readFakeState(join(b.home, 'state')).account?.credits).toBe(100);
+    // A retomada confere pelo mesmo id: a Dreamina diz que o envio não existe (nada a adotar).
+    expect(await b.provider.lookup(job())).toBeNull();
+  });
+});
+
 describe('a retomada nunca reenvia às cegas (G-113, INV-011)', () => {
   it('antes de qualquer `node run`: nada foi enviado, reenviar com o mesmo id é seguro (`null`)', async () => {
     const b = bench();

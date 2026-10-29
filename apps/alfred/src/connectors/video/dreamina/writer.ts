@@ -255,7 +255,7 @@ export class DreaminaProvider implements VideoProvider {
       ],
       NodeRunData,
     );
-    if (!run.ok) throw this.#runError(run.error);
+    if (!run.ok) throw this.#runError(run.error, run.exitCode);
     const item = run.data.items[0];
     if (
       item?.error !== undefined ||
@@ -489,8 +489,12 @@ export class DreaminaProvider implements VideoProvider {
     });
   }
 
-  /** O erro do `node run`: recusa explícita é `rejected`; o resto deixa o desfecho desconhecido, e a retomada consulta pelo mesmo id. */
-  #runError(error: CliError): VideoProviderError {
+  /**
+   * O erro do `node run`, como a skill da CLI manda ler (`SKILL.md`, "Error decisions"): passageiro (`retryable`) ou incompleto (saída 20,
+   * `operation_incomplete`) deixa o desfecho DESCONHECIDO — quem decide é a retomada, pelo mesmo `submitId`; o resto (entrada inválida, crédito
+   * insuficiente, permissão, segurança) é a Dreamina dizendo não: `rejected`, e a retomada ainda confere pelo mesmo id antes de dar por recusado.
+   */
+  #runError(error: CliError, exitCode: number): VideoProviderError {
     if (error.class === 'auth_required' || error.requiredAction === 'login') {
       return new VideoProviderError(
         PROVIDER,
@@ -498,10 +502,12 @@ export class DreaminaProvider implements VideoProvider {
         'a Dreamina não está conectada no executor',
       );
     }
-    if (error.class === 'invalid_input' || error.requiredAction === 'confirm') {
-      return new VideoProviderError(PROVIDER, 'rejected', 'a Dreamina recusou a geração');
+    if (error.retryable === true || exitCode === 20 || error.class === 'operation_incomplete') {
+      return new VideoProviderError(PROVIDER, 'unavailable', 'a Dreamina não confirmou o envio', {
+        details: { code: error.code.slice(0, 80) },
+      });
     }
-    return new VideoProviderError(PROVIDER, 'unavailable', 'a Dreamina não confirmou o envio', {
+    return new VideoProviderError(PROVIDER, 'rejected', 'a Dreamina recusou a geração', {
       details: { code: error.code.slice(0, 80) },
     });
   }
