@@ -1,9 +1,25 @@
 # Runbook: criativos UGC com avatar na Dreamina (modo manual, Fase 0)
 
 Fundamento: G-182 (RECONCILIATION), `knowledge/frameworks/ugc-structure.md` (seção "Modular avatar ad"),
-AGENTS-MANUAL §11 (A6) e §10 (A5). Vale enquanto a Dreamina não for um provedor do sistema: aqui o
-agente de código opera a CLI da Dreamina na conta do dono, com o dono aprovando cada teto de crédito.
-Nenhum agente do produto (A0–A9) tem acesso a esta conta (INV-001).
+AGENTS-MANUAL §11 (A6) e §10 (A5). O modo manual abaixo continua valendo para rascunhos 480p, imagens fixas
+e o que o sistema ainda não faz; o agente de código opera a CLI na conta do dono, com o dono aprovando cada
+teto de crédito. Nenhum agente do produto (A0–A10) tem acesso a esta conta (INV-001).
+
+## No sistema (M11, ADR-050, G-186)
+
+- **Ligar:** `VIDEO_PROVIDER=dreamina` (ou `kling,dreamina`) no `executor.env`; a imagem do executor já traz a
+  CLI 1.2.0 conferida por sha256. Confirme `commercial_use_ok` e `credits.usd_micros_per_credit` (valor do plano
+  ÷ créditos do plano) em `knowledge/ops/video-providers.yaml` (P3).
+- **Entrar:** Jarvis → Conexões → Dreamina → **Conectar** (passkey). A ficha mostra o link oficial e o código;
+  autorize no site. Depois: conta, créditos e vencimento. **Testar conexão** só lê. **Trocar conta** sai e
+  entra de novo. **Desconectar** encerra a sessão. Conectar não gera nada.
+- **Gerar:** "Pedir criativos" com a Dreamina. Cada vídeo: orçamento grátis → comparado com o máximo
+  aprovado pelos seus tetos → confirmação com esse teto → uma execução, pelo mesmo id. Orçamento acima do
+  aprovado: o vídeo para sem gastar e diz os dois valores.
+- **Custo:** créditos orçados × preço do crédito, no livro de custos (micro-dólares).
+- **Sessão:** só no volume `dreamina` do executor. Login de 28/10 vence em 27/12/2026; reinício do executor
+  durante o login exige pedir outro código.
+- **O sistema gera o final (Seedance 2.5, 720p).** Rascunho 480p e promoção seguem no modo manual abaixo.
 
 ## Antes de começar
 
