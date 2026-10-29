@@ -236,13 +236,8 @@ describe('INV-009: só-acréscimo', () => {
         [uuidv7()],
       ),
     );
-    await expectDenied(
-      api().query(
-        "INSERT INTO credential_tests (id, service, field, version, ok, message) VALUES ($1, 'serv', 'campo', 1, true, 'ok')",
-        [uuidv7()],
-      ),
-    );
-    for (const pool of [executor, agents, scheduler]) {
+    // A API também testa desde a ADR-052 (a chave da Ultravox, o único campo que ela abre).
+    for (const pool of [executor, agents, scheduler, api]) {
       await pool().query(
         "INSERT INTO credential_tests (id, service, field, version, ok, message) VALUES ($1, 'serv', 'campo', 1, true, 'A conta respondeu.')",
         [uuidv7()],

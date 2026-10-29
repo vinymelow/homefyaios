@@ -1,0 +1,183 @@
+/**
+ * A operação do sistema pela interface (M11; ADR-051; IMPLEMENTATION.md §17.6; ROADMAP T-1113 a T-1115): a versão no ar e a disponível, o pedido
+ * "atualizar para a versão X" (`POST /api/system/updates`), a saúde da VPS (CPU, memória, disco, último backup, processos) e o convite de primeiro
+ * acesso (`POST /auth/invites`).
+ *
+ * Quem atualiza é o `alfred-updater` (o único processo com o socket do Docker, sem credencial de loja ou de anúncio): a API grava o PEDIDO do dono
+ * com passkey recente e o evento `system.update_requested`; o updater só aceita a versão que ele mesmo viu publicada e um pedido que tem esse
+ * evento no Ledger. Nenhum esquema daqui tem campo para token, senha ou chave (INV-008).
+ *
+ * Fora do índice principal, como `studio` e `dreamina`: só a tela Ajustes importa (INV-023). Uso: `import { SystemStatus } from '@homefy/contracts/system'`.
+ */
+import { z } from 'zod';
+import { IsoDateTime, Uuid } from './primitives';
+
+const strict = z.strictObject;
+
+/**
+ * A versão de uma publicação (T-1113): a data UTC do build e o número da execução do CI, `AAAA.MM.DD.N` (ex.: `2026.10.29.57`). É a tag das
+ * imagens no GHCR (ao lado da do commit) e o que o dono vê na tela. Só esta forma pode ser pedida: nada de `latest` nem de um commit solto.
+ */
+export const RELEASE_VERSION_PATTERN = '^[0-9]{4}\\.[0-9]{2}\\.[0-9]{2}\\.[0-9]{1,6}$';
+export const ReleaseVersion = z
+  .string()
+  .regex(new RegExp(RELEASE_VERSION_PATTERN), 'versão no formato AAAA.MM.DD.N');
+export type ReleaseVersion = z.infer<typeof ReleaseVersion>;
+
+/** Compara duas versões `AAAA.MM.DD.N` pelos números (negativo: `a` é mais velha). */
+export function compareReleaseVersions(a: string, b: string): number {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < 4; i += 1) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+/**
+ * A versão em que o sistema está: uma publicação, ou `local` (desenvolvimento e testes, imagens construídas na máquina). Texto curto e sem
+ * espaço; nunca vem do navegador.
+ */
+export const RunningVersion = z.string().regex(/^[A-Za-z0-9._-]{1,64}$/);
+
+/**
+ * O andamento de um pedido de atualização. `queued`: esperando o updater; `running`: em andamento (ver `phase`); `updated`: a versão nova está no
+ * ar e saudável; `rolled_back`: algo falhou e o sistema VOLTOU sozinho para a versão anterior; `failed`: falhou e a volta também falhou (o dono
+ * precisa do `infra/update.sh`); `expired`: o updater não pegou o pedido no prazo e nada aconteceu (INV-011).
+ */
+export const SYSTEM_UPDATE_STATUSES = [
+  'queued',
+  'running',
+  'updated',
+  'rolled_back',
+  'failed',
+  'expired',
+] as const;
+export const SystemUpdateStatus = z.enum(SYSTEM_UPDATE_STATUSES);
+export type SystemUpdateStatus = z.infer<typeof SystemUpdateStatus>;
+export const SYSTEM_UPDATE_FINAL: readonly SystemUpdateStatus[] = [
+  'updated',
+  'rolled_back',
+  'failed',
+  'expired',
+];
+
+/** As etapas, na ordem: cópia do banco, baixar as imagens, migrar, subir, conferir a saúde; `rollback` quando volta à anterior. */
+export const SYSTEM_UPDATE_PHASES = [
+  'backup',
+  'pull',
+  'migrate',
+  'up',
+  'health',
+  'rollback',
+] as const;
+export const SystemUpdatePhase = z.enum(SYSTEM_UPDATE_PHASES);
+export type SystemUpdatePhase = z.infer<typeof SystemUpdatePhase>;
+
+/** O nome do arquivo da cópia do banco (na pasta de cópias da VPS), sem caminho. */
+export const BackupRef = z.string().regex(/^[A-Za-z0-9._-]{1,120}$/);
+
+export const SystemUpdateView = strict({
+  id: Uuid,
+  fromVersion: RunningVersion,
+  targetVersion: ReleaseVersion,
+  status: SystemUpdateStatus,
+  phase: SystemUpdatePhase.nullable(),
+  /** Uma frase curta escrita pelo Alfred (nunca saída do Docker, INV-004). */
+  message: z.string().max(200).nullable(),
+  backupRef: BackupRef.nullable(),
+  requestedAt: IsoDateTime,
+  startedAt: IsoDateTime.nullable(),
+  finishedAt: IsoDateTime.nullable(),
+});
+export type SystemUpdateView = z.infer<typeof SystemUpdateView>;
+
+/** O estado de um processo da pilha, como o Docker o vê. `missing`: o serviço não tem contêiner. */
+export const PROCESS_STATES = [
+  'healthy',
+  'running',
+  'starting',
+  'unhealthy',
+  'restarting',
+  'exited',
+  'missing',
+] as const;
+export const ProcessState = z.enum(PROCESS_STATES);
+export type ProcessState = z.infer<typeof ProcessState>;
+
+export const SystemProcess = strict({
+  /** O serviço do Compose (`alfred-api`, `jarvis`, `postgres`…). */
+  name: z.string().regex(/^[a-z][a-z0-9-]{1,40}$/),
+  state: ProcessState,
+});
+export type SystemProcess = z.infer<typeof SystemProcess>;
+
+const Bytes = z.number().int().min(0);
+const Percent = z.number().min(0).max(100);
+
+export const SystemBackup = strict({ ref: BackupRef, at: IsoDateTime, bytes: Bytes });
+export type SystemBackup = z.infer<typeof SystemBackup>;
+
+/** Uma leitura da VPS pelo updater (a cada minuto, por padrão). */
+export const SystemHealth = strict({
+  sampledAt: IsoDateTime,
+  cpuPct: Percent,
+  memUsedBytes: Bytes,
+  memTotalBytes: Bytes,
+  diskUsedBytes: Bytes,
+  diskTotalBytes: Bytes,
+  processes: z.array(SystemProcess),
+  lastBackup: SystemBackup.nullable(),
+});
+export type SystemHealth = z.infer<typeof SystemHealth>;
+
+/** CPU ou disco acima do limite por mais tempo que o prazo (ADR-051 ponto 3): a recomendação é subir de plano. */
+export const SystemWarning = strict({
+  kind: z.enum(['cpu', 'disk']),
+  /** A média da janela, em %. */
+  pct: Percent,
+  /** Há quantos minutos está acima do limite (pelo menos o prazo). */
+  minutes: z.number().int().min(0),
+});
+export type SystemWarning = z.infer<typeof SystemWarning>;
+
+export const SystemStatus = strict({
+  current: RunningVersion.nullable(),
+  /** A versão publicada mais nova que o updater viu; `null` sem leitura ainda. */
+  available: ReleaseVersion.nullable(),
+  /** `true` quando há versão nova para instalar. */
+  updateAvailable: z.boolean(),
+  /** O updater respondeu há pouco (`false`: o botão Atualizar fica desligado, INV-011). */
+  updaterOnline: z.boolean(),
+  updaterSeenAt: IsoDateTime.nullable(),
+  /** O pedido mais recente (em andamento ou o último terminado). */
+  update: SystemUpdateView.nullable(),
+  health: SystemHealth.nullable(),
+  warnings: z.array(SystemWarning),
+  /** Os limites em vigor (configuração do `alfred-api`), para a tela dizer quando avisa. */
+  thresholds: strict({
+    cpuPct: Percent,
+    diskPct: Percent,
+    minutes: z.number().int().min(1),
+  }),
+});
+export type SystemStatus = z.infer<typeof SystemStatus>;
+
+/** "Atualizar": a versão que a tela mostrou como disponível. A API confere de novo contra a que o updater viu. */
+export const SystemUpdateRequest = strict({ targetVersion: ReleaseVersion });
+export type SystemUpdateRequest = z.infer<typeof SystemUpdateRequest>;
+
+export const SystemUpdateAccepted = strict({ update: SystemUpdateView });
+export type SystemUpdateAccepted = z.infer<typeof SystemUpdateAccepted>;
+
+/**
+ * O convite de primeiro acesso (T-1115): um link de uso único que registra a passkey de um aparelho. O segredo vai no FRAGMENTO (`#…`), que o
+ * navegador não manda ao servidor nem aos logs da borda. A resposta só existe para quem pediu (a sessão com passkey recente, ou o terminal da VPS).
+ */
+export const AccessInvite = strict({
+  /** O link completo, para abrir no aparelho (celular ou notebook). */
+  url: z.url(),
+  expiresAt: IsoDateTime,
+});
+export type AccessInvite = z.infer<typeof AccessInvite>;

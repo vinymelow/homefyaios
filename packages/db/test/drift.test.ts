@@ -26,6 +26,7 @@ const TYPE_MAP: Record<string, string> = {
   'text[]': 'ARRAY',
   'uuid[]': 'ARRAY',
   numeric: 'numeric',
+  'numeric(5, 2)': 'numeric',
   proposal_status: 'USER-DEFINED',
   product_stage: 'USER-DEFINED',
   fact_class: 'USER-DEFINED',

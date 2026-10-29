@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  API_READABLE_SLOTS,
   CREDENTIAL_READERS,
   CREDENTIAL_SLOTS,
   CredentialRevokeResponse,
@@ -36,12 +37,38 @@ describe('catálogo de credenciais', () => {
     }
   });
 
-  it('a API nunca é leitora: nenhum campo é decifrado por ela nem pelo navegador', () => {
-    expect(CREDENTIAL_READERS).not.toContain('api');
+  it('ADR-052: a API só decifra os campos da lista fechada, nenhum de escrita; o navegador nenhum', () => {
+    const apiReads = CREDENTIAL_SLOTS.filter((s) =>
+      (s.readers as readonly string[]).includes('api'),
+    ).map((s) => `${s.service}.${s.field}`);
+    expect(apiReads).toEqual([...API_READABLE_SLOTS]);
+    expect(apiReads).toEqual(['ultravox.api_key']);
+    for (const name of API_READABLE_SLOTS) {
+      const [service, field] = name.split('.') as [string, string];
+      const slot = findCredentialSlot(service, field);
+      expect(slot?.write).toBe(false);
+      expect(slot?.readers).toEqual(['api']);
+    }
+    expect(CREDENTIAL_READERS).not.toContain('browser');
     for (const slot of CREDENTIAL_SLOTS) {
       expect(slot.readers.length).toBeGreaterThan(0);
       for (const reader of slot.readers) expect(CREDENTIAL_READERS).toContain(reader);
     }
+  });
+
+  it('M11 (T-1116): Ultravox e Apify no cofre, só de leitura e com "testar conexão"', () => {
+    expect(findCredentialSlot('ultravox', 'api_key')).toMatchObject({
+      write: false,
+      readers: ['api'],
+      testReader: 'api',
+      envVar: 'ULTRAVOX_API_KEY',
+    });
+    expect(findCredentialSlot('apify', 'token_read')).toMatchObject({
+      write: false,
+      readers: ['agents'],
+      testReader: 'agents',
+      envVar: 'APIFY_TOKEN_READ',
+    });
   });
 
   it('acha um campo do catálogo e recusa o que não é dele', () => {

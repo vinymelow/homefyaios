@@ -7,14 +7,15 @@
  *  - o segredo VAI da tela ao servidor e NUNCA volta: nenhum esquema de resposta tem campo para o valor (INV-008). Só o estado
  *    (conectado, versão, últimos 4 caracteres, quando).
  *
- * O `alfred-api` e o navegador não decifram nada: não são leitores de campo nenhum. Os segredos que a API precisa para VERIFICAR o que
- * chega (assinatura de webhook da Shopify e da Evolution) e para a voz (Ultravox) ficam no ambiente do processo (RECONCILIATION G-173).
+ * O navegador não decifra nada. O `alfred-api` decifra UM campo só, a chave da Ultravox (a voz é criada por ele): a exceção estreita da
+ * ADR-052 (M11, T-1116; G-173), com o par de chaves próprio dele e uma lista fechada (`API_READABLE_SLOTS`) que um teste confere. Os segredos
+ * com que a API VERIFICA o que chega (assinatura de webhook da Shopify e da Evolution) seguem no ambiente do processo.
  */
 import { z } from 'zod';
 import { IsoDateTime } from '../primitives';
 
-/** Os processos que decifram: o dono da credencial e mais ninguém (`api_rw` nunca está aqui). */
-export const CREDENTIAL_READERS = ['executor', 'agents', 'scheduler'] as const;
+/** Os processos que decifram: o dono da credencial e mais ninguém. A API só para os campos de `API_READABLE_SLOTS` (ADR-052). */
+export const CREDENTIAL_READERS = ['executor', 'agents', 'scheduler', 'api'] as const;
 export const CredentialReader = z.enum(CREDENTIAL_READERS);
 export type CredentialReader = z.infer<typeof CredentialReader>;
 
@@ -156,7 +157,34 @@ export const CREDENTIAL_SLOTS = [
     write: false,
     envVar: 'WINNINGHUNTER_API_KEY',
   }),
+  // M11 (T-1116; ADR-051 ponto 2): os dois campos que faltavam para nada ficar no terminal.
+  slot({
+    service: 'ultravox',
+    field: 'api_key',
+    label: 'Ultravox (voz) — chave da API',
+    help: 'Chave da conta da Ultravox (Settings → API Keys). Cria as conversas por voz; não escreve em loja nem em anúncio.',
+    readers: ['api'],
+    write: false,
+    envVar: 'ULTRAVOX_API_KEY',
+    testReader: 'api',
+  }),
+  slot({
+    service: 'apify',
+    field: 'token_read',
+    label: 'Apify — token de leitura',
+    help: 'Token da conta do Apify (Settings → API & Integrations). Os agentes só rodam os atores da lista permitida, com dados públicos.',
+    readers: ['agents'],
+    write: false,
+    envVar: 'APIFY_TOKEN_READ',
+    testReader: 'agents',
+  }),
 ] as const satisfies readonly CredentialSlotDefinition[];
+
+/**
+ * Os ÚNICOS campos que o `alfred-api` decifra (ADR-052): a chave da Ultravox, que ele usa para criar a conversa por voz. Nunca credencial de
+ * escrita (INV-001); o banco repete a regra (`credential_versions`, migração 0035).
+ */
+export const API_READABLE_SLOTS = ['ultravox.api_key'] as const;
 
 export type CredentialSlot = (typeof CREDENTIAL_SLOTS)[number];
 export type CredentialService = CredentialSlot['service'];

@@ -9,7 +9,17 @@
  * Nenhum papel de aplicação tem DELETE em tabela de domínio (INV-006). As exceções são efêmeras (EPHEMERAL).
  */
 
-export const ROLE_NAMES = ['api_rw', 'agents_rw', 'executor_rw', 'scheduler_rw'] as const;
+/**
+ * `updater_rw` (M11; ADR-051): o do `alfred-updater`, que tem o socket do Docker e NENHUMA credencial de plataforma. Só anda com o pedido de
+ * atualização, grava a saúde da VPS e assina eventos como `system`.
+ */
+export const ROLE_NAMES = [
+  'api_rw',
+  'agents_rw',
+  'executor_rw',
+  'scheduler_rw',
+  'updater_rw',
+] as const;
 export type RoleName = (typeof ROLE_NAMES)[number];
 
 /** `SELECT`, `INSERT`, `UPDATE`, `DELETE` ou `UPDATE(coluna,coluna)` (privilégio por coluna). */
@@ -269,11 +279,25 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     executor_rw: ['SELECT'],
     scheduler_rw: ['SELECT'],
   },
+  // A API grava o teste da Ultravox (ADR-052: o único campo que ela abre, por `vault_sealed_for_api()`).
   credential_tests: {
-    api_rw: ['SELECT'],
+    api_rw: ['SELECT', 'INSERT'],
     agents_rw: ['SELECT', 'INSERT'],
     executor_rw: ['SELECT', 'INSERT'],
     scheduler_rw: ['SELECT', 'INSERT'],
+  },
+  // Atualizar pela interface (M11; ADR-051): a API grava só o PEDIDO do dono (`id`, `from_version`, `target_version`) e o lê; o updater anda com o
+  // estado. Ninguém apaga; terminado não muda (gatilho). A saúde da VPS é do updater (só-acréscimo); a API a lê para a tela Ajustes.
+  system_update_requests: {
+    api_rw: ['SELECT', 'INSERT(id,from_version,target_version)'],
+    updater_rw: [
+      'SELECT',
+      'UPDATE(status,phase,backup_ref,message,started_at,finished_at,updated_at)',
+    ],
+  },
+  system_health_samples: {
+    api_rw: ['SELECT'],
+    updater_rw: ['SELECT', 'INSERT'],
   },
   // A Dreamina pelo Jarvis (M11; ADR-050): a API grava só o PEDIDO do dono (`id` e `action`) e o lê; o executor, dono da sessão da CLI, anda
   // com o estado (o código de login enquanto espera, o resultado, a conta). Ninguém apaga; um pedido terminado não muda (gatilho).
@@ -432,6 +456,11 @@ export const FUNCTION_GRANTS: Record<string, readonly RoleName[]> = {
   ad_shadow_guard: [],
   discovery_batches_guard: [],
   dreamina_requests_guard: [],
+  system_update_requests_guard: [],
+  // O updater confere que a ordem do dono está no Ledger sem ler o Ledger (M11; ADR-051).
+  system_update_order_recorded: ['updater_rw'],
+  // A API abre só as linhas do cofre endereçadas a ela, a chave da Ultravox (ADR-052), sem privilégio no texto cifrado da tabela.
+  vault_sealed_for_api: ['api_rw'],
 };
 
 /**

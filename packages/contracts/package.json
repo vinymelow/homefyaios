@@ -16,6 +16,7 @@
     "./proposals": "./src/proposals.ts",
     "./studio": "./src/studio.ts",
     "./dreamina": "./src/dreamina.ts",
+    "./system": "./src/system.ts",
     "./event-examples": "./src/events/examples.ts"
   },
   "scripts": {

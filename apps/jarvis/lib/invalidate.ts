@@ -93,6 +93,11 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   'agent.enabled': ['agents'],
   'agent.requested': ['agents'],
   'build.requested': ['agents'],
+  // M11 (ADR-051): a tela Ajustes relê a versão, o pedido e a saúde; um aparelho novo muda a lista de passkeys.
+  'system.update_requested': ['system'],
+  'system.updated': ['system'],
+  'system.update_rolled_back': ['system'],
+  'auth.passkey_registered': ['auth'],
   // M4: a conversa com o Alfred no WhatsApp (a gaveta) e os briefings. O bloco `channels` do Núcleo já vem de `overview`.
   'message.received': ['messages'],
   'message.sent': ['messages'],

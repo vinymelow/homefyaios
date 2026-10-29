@@ -312,6 +312,24 @@ const DESCRIBERS: Describers = {
       `Você pediu ${REQUEST_KIND[p.kind]}${p.agent === null ? '' : ` ao ${p.agent}`} na tela Agentes`,
     ),
   'build.requested': (p) => neutral(`Pedido ao agente de código: ${p.title}`),
+  // M11 (ADR-051): atualizar pela tela e o primeiro acesso.
+  'system.update_requested': (p) =>
+    neutral(`Você pediu a atualização para a versão ${p.targetVersion}`),
+  'system.updated': (p) => neutral(`Sistema atualizado: ${p.fromVersion} → ${p.toVersion}`),
+  'system.update_rolled_back': (p) =>
+    warn(
+      p.restored
+        ? `Atualização para ${p.targetVersion} não ficou: segue na ${p.fromVersion}`
+        : `Atualização para ${p.targetVersion} falhou e a volta também: veja Ajustes`,
+    ),
+  'auth.invite_issued': (p) =>
+    neutral(
+      `${p.kind === 'invite' ? 'Convite de acesso' : 'Código de acesso'} emitido (${p.via === 'cli' ? 'no servidor' : 'por você'})`,
+    ),
+  'auth.passkey_registered': (p) =>
+    neutral(
+      `Aparelho novo com passkey (${p.via === 'invite' ? 'pelo convite' : p.via === 'session' ? 'pelos Ajustes' : 'pelo código'})`,
+    ),
   'message.received': (p) => neutral(`Mensagem recebida (${p.channel})`),
   'message.sent': (p) => neutral(`Mensagem enviada (${p.channel})`),
   'health.degraded': (p) => warn(`${p.component} degradado: ${p.detail}`),

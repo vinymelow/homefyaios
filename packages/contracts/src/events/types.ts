@@ -79,6 +79,11 @@ export const EVENT_TYPE_NAMES = [
   'agent.enabled',
   'agent.requested',
   'build.requested',
+  'system.update_requested',
+  'system.updated',
+  'system.update_rolled_back',
+  'auth.invite_issued',
+  'auth.passkey_registered',
   'ads.plan.requested',
   'ads.plan.proposed',
   'ads.shadow.proposed',
@@ -117,6 +122,9 @@ export const SUBJECT_TYPES = [
   'agent_revision',
   'agent',
   'build_request',
+  'system_update',
+  'access_invite',
+  'passkey',
 ] as const;
 export const SubjectType = z.enum(SUBJECT_TYPES);
 export type SubjectType = z.infer<typeof SubjectType>;

@@ -151,6 +151,11 @@ describe('INV-005 — append_event valida o tipo, a identidade e o formato', () 
         allowed: ['system'],
         forbidden: ['operator', 'agent:A1', 'executor:X1', 'shopify'],
       },
+      // M11 (ADR-051): o updater tem o socket do Docker, mas no Ledger é só `system`.
+      updater_rw: {
+        allowed: ['system'],
+        forbidden: ['operator', 'agent:A1', 'executor:X1', 'engine:E3'],
+      },
     };
 
     for (const role of ROLE_NAMES) {

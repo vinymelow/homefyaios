@@ -34,6 +34,7 @@ import {
   ReviewRequiredReason,
   VideoProviderId,
 } from '../creatives';
+import { BackupRef, ReleaseVersion, RunningVersion, SYSTEM_UPDATE_PHASES } from '../system';
 
 export { SUBJECT_TYPES, SubjectType, RUN_CONTROL_REFUSALS, type RunControlRefusal } from './types';
 import { RUN_CONTROL_REFUSALS, type EventTypeName, type SubjectType } from './types';
@@ -952,6 +953,82 @@ export const EVENTS = {
     subjects: ['build_request'],
     actors: ['agent:A10'],
     consumers: ['Jarvis', 'agente de código'],
+  }),
+
+  // --- Operação pela interface (M11; ADR-051; IMPLEMENTATION.md §17.6) -------------------------------------------------------------
+  /**
+   * O dono pediu "atualizar para a versão X" na tela Ajustes, com passkey recente. É a ORDEM que o `alfred-updater` aceita: ele confere que
+   * este evento existe (só a API grava `operator`) antes de mexer em qualquer coisa.
+   */
+  'system.update_requested': defineEvent({
+    payload: strict({
+      updateId: Uuid,
+      fromVersion: RunningVersion,
+      targetVersion: ReleaseVersion,
+    }),
+    subjects: ['system_update'],
+    actors: ['operator'],
+    consumers: ['alfred-updater', 'Jarvis'],
+  }),
+  /** A versão nova está no ar e passou na checagem de saúde. A cópia do banco feita antes fica na VPS. */
+  'system.updated': defineEvent({
+    payload: strict({
+      updateId: Uuid,
+      fromVersion: RunningVersion,
+      toVersion: ReleaseVersion,
+      backupRef: BackupRef,
+      seconds: z.number().int().min(0),
+    }),
+    subjects: ['system_update'],
+    actors: ['system'],
+    consumers: ['Jarvis'],
+  }),
+  /**
+   * A atualização não ficou no ar: falhou numa etapa (ou o pedido venceu na fila, `failedPhase: 'expired'`) e o sistema seguiu ou voltou na
+   * versão anterior. `restored: false` só quando a volta também falhou: aí o dono usa `infra/update.sh` (o runbook diz como).
+   */
+  'system.update_rolled_back': defineEvent({
+    payload: strict({
+      updateId: Uuid,
+      fromVersion: RunningVersion,
+      targetVersion: ReleaseVersion,
+      failedPhase: z.enum([...SYSTEM_UPDATE_PHASES.filter((p) => p !== 'rollback'), 'expired']),
+      restored: z.boolean(),
+      backupRef: BackupRef.nullable(),
+      /** Uma frase curta escrita pelo Alfred (nunca saída do Docker, INV-004). */
+      reason: z.string().min(1).max(200),
+    }),
+    subjects: ['system_update'],
+    actors: ['system'],
+    consumers: ['Jarvis'],
+  }),
+  /**
+   * Um convite de acesso (link de uso único) ou um código de bootstrap foi emitido: pelo terminal da VPS (`alfred invite`, `alfred bootstrap`,
+   * `install.sh`; ator `system`) ou pelo dono, numa sessão com passkey recente (`operator`). O segredo nunca entra aqui (INV-008).
+   */
+  'auth.invite_issued': defineEvent({
+    payload: strict({
+      inviteId: Uuid,
+      kind: z.enum(['invite', 'bootstrap_code']),
+      via: z.enum(['cli', 'session']),
+      expiresAt: IsoDateTime,
+    }),
+    subjects: ['access_invite'],
+    actors: ['system', 'operator'],
+    consumers: ['Jarvis'],
+  }),
+  /** Uma passkey nova entrou: pelo convite, pelo código de bootstrap ou por "Adicionar este aparelho" numa sessão com passkey recente. */
+  'auth.passkey_registered': defineEvent({
+    payload: strict({
+      passkeyId: Uuid,
+      via: z.enum(['invite', 'bootstrap_code', 'session']),
+      /** O convite ou código usado; `null` quando veio de uma sessão. */
+      inviteId: Uuid.nullable(),
+      deviceType: z.enum(['singleDevice', 'multiDevice']),
+    }),
+    subjects: ['passkey'],
+    actors: ['operator'],
+    consumers: ['Jarvis'],
   }),
 
   // --- Anúncios em modo sombra (M6; ADR-047 ponto 11) ---------------------------------------------

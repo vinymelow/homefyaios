@@ -102,7 +102,7 @@ describe('INV-021 — os papéis são minimamente poderosos', () => {
          FROM pg_roles WHERE rolname = ANY($1) ORDER BY rolname`,
       [[...ROLE_NAMES]],
     );
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(ROLE_NAMES.length);
     for (const r of rows) {
       expect(r, r.rolname).toMatchObject({
         rolsuper: false,

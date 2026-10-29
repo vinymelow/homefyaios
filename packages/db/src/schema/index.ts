@@ -238,6 +238,8 @@ export const bootstrapCodes = pgTable('bootstrap_codes', {
   createdAt: tstz('created_at').notNull().defaultNow(),
   expiresAt: tstz('expires_at').notNull(),
   usedAt: tstz('used_at'),
+  /** M11 (T-1115): o código digitado do `alfred bootstrap` ou o link de convite de primeiro acesso. */
+  kind: text('kind').notNull().default('bootstrap_code').$type<'bootstrap_code' | 'invite'>(),
 });
 
 export const webauthnChallenges = pgTable('webauthn_challenges', {
@@ -1177,6 +1179,49 @@ export const dreaminaRequests = pgTable(
   (t) => [index('dreamina_requests_recent_idx').on(t.requestedAt, t.id)],
 );
 
+/** Atualizar pela interface (M11; ADR-051): o pedido do dono (a API grava) e o que o `alfred-updater` fez com ele. */
+export const systemUpdateRequests = pgTable(
+  'system_update_requests',
+  {
+    id: uuid('id').primaryKey(),
+    fromVersion: text('from_version').notNull(),
+    targetVersion: text('target_version').notNull(),
+    status: text('status')
+      .notNull()
+      .default('queued')
+      .$type<'queued' | 'running' | 'updated' | 'rolled_back' | 'failed' | 'expired'>(),
+    phase: text('phase').$type<'backup' | 'pull' | 'migrate' | 'up' | 'health' | 'rollback'>(),
+    backupRef: text('backup_ref'),
+    message: text('message'),
+    requestedAt: tstz('requested_at').notNull().defaultNow(),
+    startedAt: tstz('started_at'),
+    finishedAt: tstz('finished_at'),
+    updatedAt: tstz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [index('system_update_requests_recent_idx').on(t.requestedAt, t.id)],
+);
+
+/** A saúde da VPS lida pelo `alfred-updater` (M11; ADR-051 ponto 3): só-acréscimo. */
+export const systemHealthSamples = pgTable(
+  'system_health_samples',
+  {
+    id: uuid('id').primaryKey(),
+    sampledAt: tstz('sampled_at').notNull().defaultNow(),
+    currentVersion: text('current_version').notNull(),
+    availableVersion: text('available_version'),
+    cpuPct: numeric('cpu_pct', { precision: 5, scale: 2, mode: 'number' }).notNull(),
+    memUsedBytes: bigint('mem_used_bytes', { mode: 'number' }).notNull(),
+    memTotalBytes: bigint('mem_total_bytes', { mode: 'number' }).notNull(),
+    diskUsedBytes: bigint('disk_used_bytes', { mode: 'number' }).notNull(),
+    diskTotalBytes: bigint('disk_total_bytes', { mode: 'number' }).notNull(),
+    processes: jsonb('processes').notNull().$type<{ name: string; state: string }[]>(),
+    lastBackupRef: text('last_backup_ref'),
+    lastBackupAt: tstz('last_backup_at'),
+    lastBackupBytes: bigint('last_backup_bytes', { mode: 'number' }),
+  },
+  (t) => [index('system_health_samples_recent_idx').on(t.sampledAt)],
+);
+
 /** Todas as tabelas de domínio descritas aqui (o teste de deriva percorre esta lista). */
 export const allTables = {
   eventTypes,
@@ -1237,4 +1282,6 @@ export const allTables = {
   agentRegistry,
   buildRequests,
   dreaminaRequests,
+  systemUpdateRequests,
+  systemHealthSamples,
 };
