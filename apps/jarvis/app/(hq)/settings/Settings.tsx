@@ -9,9 +9,13 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { apiGet, apiPostVoid } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { addPasskey, withStrongConfirmation } from '@/lib/webauthn';
+import { HealthPanel } from '@/components/settings/HealthPanel';
+import { InviteDevice } from '@/components/settings/InviteDevice';
+import { UpdatePanel } from '@/components/settings/UpdatePanel';
+import { useSystemStatus } from '@/lib/system';
 
 /**
- * Passkeys e sessões (§11.4, §12.1). Registrar ou revogar uma passkey pede a confirmação forte (biometria no próprio
+ * Atualizar e Saúde da VPS (M11; ADR-051 pontos 2 e 3), passkeys e sessões (§11.4, §12.1). Registrar ou revogar uma passkey pede a confirmação forte (biometria no próprio
  * botão): uma sessão roubada não consegue cadastrar a passkey do atacante. Revogar uma sessão encerra aquele aparelho.
  */
 export function Settings() {
@@ -46,6 +50,7 @@ export function Settings() {
     onSuccess: refresh,
   });
 
+  const system = useSystemStatus();
   const failure = [logout, revokeSession, add, revokePasskey].find((m) => m.isError)?.error;
 
   return (
@@ -53,8 +58,19 @@ export function Settings() {
       <PageHead
         eyebrow="Sistema"
         title="Configurações"
-        description="Os aparelhos que entram no Jarvis (passkeys) e as sessões abertas."
+        description="Atualizar o sistema, a saúde da VPS e os aparelhos que entram no Jarvis."
       />
+
+      {system.isPending ? (
+        <Skeleton className="h-40" />
+      ) : system.isError ? (
+        <ErrorState error={system.error} onRetry={() => void system.refetch()} />
+      ) : (
+        <>
+          <UpdatePanel status={system.data} />
+          <HealthPanel status={system.data} />
+        </>
+      )}
 
       <section
         aria-labelledby="passkeys-title"
@@ -104,6 +120,7 @@ export function Settings() {
             ))}
           </ul>
         )}
+        <InviteDevice />
       </section>
 
       <section

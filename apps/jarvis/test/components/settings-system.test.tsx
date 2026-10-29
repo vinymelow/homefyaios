@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+/** Ajustes → Atualizar e Saúde (M11, T-1114; ADR-051): versões, botão, andamento, resultado, métricas, processos e avisos. */
+import type { SystemStatus } from '@homefy/contracts/system';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { HealthPanel } from '@/components/settings/HealthPanel';
+import { UpdatePanel } from '@/components/settings/UpdatePanel';
+import { renderWithQuery } from './support';
+
+const GB = 1024 ** 3;
+const status = (over: Partial<SystemStatus> = {}): SystemStatus => ({
+  current: '2026.10.28.1',
+  available: '2026.10.29.2',
+  updateAvailable: true,
+  updaterOnline: true,
+  updaterSeenAt: '2026-10-29T12:00:00Z',
+  update: null,
+  health: {
+    sampledAt: '2026-10-29T12:00:00Z',
+    cpuPct: 37.4,
+    memUsedBytes: 3 * GB,
+    memTotalBytes: 8 * GB,
+    diskUsedBytes: 20 * GB,
+    diskTotalBytes: 100 * GB,
+    processes: [
+      { name: 'alfred-api', state: 'healthy' },
+      { name: 'alfred-agents', state: 'restarting' },
+    ],
+    lastBackup: {
+      ref: '20261029T030000Z-diaria.dump',
+      at: '2026-10-29T03:00:00Z',
+      bytes: 5 * 1024 ** 2,
+    },
+  },
+  warnings: [],
+  thresholds: { cpuPct: 80, diskPct: 80, minutes: 60 },
+  ...over,
+});
+
+describe('UpdatePanel', () => {
+  it('mostra no ar e disponível, e o botão com a versão', () => {
+    renderWithQuery(<UpdatePanel status={status()} />);
+    expect(screen.getByTestId('version-current')).toHaveTextContent('2026.10.28.1');
+    expect(screen.getByTestId('version-available')).toHaveTextContent('2026.10.29.2');
+    expect(screen.getByTestId('update-start')).toHaveTextContent('Atualizar para 2026.10.29.2');
+  });
+
+  it('na versão mais nova: sem botão', () => {
+    renderWithQuery(
+      <UpdatePanel status={status({ updateAvailable: false, available: '2026.10.28.1' })} />,
+    );
+    expect(screen.queryByTestId('update-start')).toBeNull();
+    expect(screen.getByTestId('update-none')).toHaveTextContent('versão mais nova');
+  });
+
+  it('atualizador fora do ar: sem botão, com o motivo (INV-011)', () => {
+    renderWithQuery(<UpdatePanel status={status({ updaterOnline: false })} />);
+    expect(screen.queryByTestId('update-start')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('não responde');
+  });
+
+  it('em andamento: as etapas, sem botão', () => {
+    renderWithQuery(
+      <UpdatePanel
+        status={status({
+          update: {
+            id: '0197a5c0-0000-7000-8000-0000000000d1',
+            fromVersion: '2026.10.28.1',
+            targetVersion: '2026.10.29.2',
+            status: 'running',
+            phase: 'migrate',
+            message: null,
+            backupRef: null,
+            requestedAt: '2026-10-29T12:00:00Z',
+            startedAt: '2026-10-29T12:00:01Z',
+            finishedAt: null,
+          },
+        })}
+      />,
+    );
+    expect(screen.queryByTestId('update-start')).toBeNull();
+    expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Migrar');
+  });
+
+  it('voltou para a anterior: o selo e a frase do Alfred', () => {
+    renderWithQuery(
+      <UpdatePanel
+        status={status({
+          updateAvailable: true,
+          update: {
+            id: '0197a5c0-0000-7000-8000-0000000000d1',
+            fromVersion: '2026.10.28.1',
+            targetVersion: '2026.10.29.2',
+            status: 'rolled_back',
+            phase: 'rollback',
+            message:
+              'A versão nova não ficou saudável em 3 min. O sistema segue na versão 2026.10.28.1.',
+            backupRef: '20261029T120000Z-antes-de-2026.10.29.2.dump',
+            requestedAt: '2026-10-29T12:00:00Z',
+            startedAt: '2026-10-29T12:00:01Z',
+            finishedAt: '2026-10-29T12:04:00Z',
+          },
+        })}
+      />,
+    );
+    expect(screen.getByTestId('update-result')).toHaveTextContent('Voltou para a anterior');
+    expect(screen.getByTestId('update-message')).toHaveTextContent('segue na versão 2026.10.28.1');
+  });
+});
+
+describe('HealthPanel', () => {
+  it('CPU, memória, disco, último backup e processos com ícone e texto', () => {
+    renderWithQuery(<HealthPanel status={status()} />);
+    expect(screen.getByTestId('health-cpu')).toHaveTextContent('37%');
+    expect(screen.getByTestId('health-memory')).toHaveTextContent('38%');
+    expect(screen.getByTestId('health-disk')).toHaveTextContent('20%');
+    expect(screen.getByTestId('health-backup')).toHaveTextContent('Última cópia do banco');
+    expect(screen.getByTestId('health-processes')).toHaveTextContent('alfred-agents · reiniciando');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('aviso sustentado: CPU acima do limite há mais de 1 h recomenda subir de plano', () => {
+    renderWithQuery(
+      <HealthPanel status={status({ warnings: [{ kind: 'cpu', pct: 91, minutes: 75 }] })} />,
+    );
+    expect(screen.getByTestId('health-warning-cpu')).toHaveTextContent(
+      'CPU acima de 80% há 75 min',
+    );
+  });
+
+  it('sem leitura ainda', () => {
+    renderWithQuery(<HealthPanel status={status({ health: null })} />);
+    expect(screen.getByTestId('health-empty')).toBeInTheDocument();
+  });
+});
