@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "sideEffects": false,
-  "description": "Contratos zod: eventos, propostas, políticas e DTOs. Uma fonte de verdade para validar e para gerar JSON Schema (ADR-009)",
+  "description": "Contratos zod: eventos, propostas, pol\u00edticas e DTOs. Uma fonte de verdade para validar e para gerar JSON Schema (ADR-009)",
   "exports": {
     ".": "./src/index.ts",
     "./ads": "./src/ads.ts",
@@ -15,6 +15,7 @@
     "./playbook": "./src/playbook.ts",
     "./proposals": "./src/proposals.ts",
     "./studio": "./src/studio.ts",
+    "./dreamina": "./src/dreamina.ts",
     "./event-examples": "./src/events/examples.ts"
   },
   "scripts": {

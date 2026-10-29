@@ -670,7 +670,7 @@ export const creatives = pgTable('creatives', {
   aiDisclosure: boolean('ai_disclosure').notNull(),
   aiLabelApplied: boolean('ai_label_applied').notNull().default(false),
   script: jsonb('script').notNull().$type<Record<string, unknown>>(),
-  provider: text('provider').notNull().$type<'kling' | 'veo' | 'fake'>(),
+  provider: text('provider').notNull().$type<'kling' | 'veo' | 'dreamina' | 'fake'>(),
   estimateUsdMicros: bigint('estimate_usd_micros', { mode: 'number' }).notNull(),
   clientRef: text('client_ref').notNull().unique(),
   status: text('status').notNull().default('planned').$type<CreativeStatus>(),
@@ -1150,6 +1150,33 @@ export const buildRequests = pgTable(
   (t) => [index('build_requests_recent_idx').on(t.createdAt)],
 );
 
+/** A Dreamina pelo Jarvis (M11; ADR-050): o pedido do dono (a API grava) e o que o executor fez com ele. Sem sessão, token nem código de dispositivo. */
+export const dreaminaRequests = pgTable(
+  'dreamina_requests',
+  {
+    id: uuid('id').primaryKey(),
+    action: text('action').notNull().$type<'login' | 'switch' | 'test' | 'logout'>(),
+    status: text('status')
+      .notNull()
+      .default('queued')
+      .$type<'queued' | 'awaiting_owner' | 'connected' | 'tested' | 'disconnected' | 'failed'>(),
+    verificationUri: text('verification_uri'),
+    userCode: text('user_code'),
+    codeExpiresAt: tstz('code_expires_at'),
+    ok: boolean('ok'),
+    message: text('message'),
+    accountName: text('account_name'),
+    accountCredits: bigint('account_credits', { mode: 'number' }),
+    creditsExpireAt: tstz('credits_expire_at'),
+    accountCheckedAt: tstz('account_checked_at'),
+    requestedAt: tstz('requested_at').notNull().defaultNow(),
+    startedAt: tstz('started_at'),
+    finishedAt: tstz('finished_at'),
+    updatedAt: tstz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [index('dreamina_requests_recent_idx').on(t.requestedAt, t.id)],
+);
+
 /** Todas as tabelas de domínio descritas aqui (o teste de deriva percorre esta lista). */
 export const allTables = {
   eventTypes,
@@ -1209,4 +1236,5 @@ export const allTables = {
   agentEvalCases,
   agentRegistry,
   buildRequests,
+  dreaminaRequests,
 };

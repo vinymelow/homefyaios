@@ -115,7 +115,7 @@ describe('estados e arestas do criativo', () => {
     expect(CHECK_IDS).toHaveLength(11);
     expect(new Set(CHECK_IDS).size).toBe(CHECK_IDS.length);
     expect([...VISUAL_CHECK_IDS]).toEqual(['CK-PRODUCT', 'CK-TEXT', 'CK-BRANDS']);
-    expect(VIDEO_PROVIDER_IDS).toEqual(['kling', 'veo', 'fake']);
+    expect(VIDEO_PROVIDER_IDS).toEqual(['kling', 'veo', 'dreamina', 'fake']);
     expect(REJECTED_BY).toEqual(['checks', 'auditor', 'owner']);
   });
 

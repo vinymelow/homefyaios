@@ -53,6 +53,36 @@ const defineEvent = <S extends z.ZodType>(def: EventDef<S>): EventDef<S> => def;
 const strict = <T extends z.ZodRawShape>(shape: T) => z.strictObject(shape);
 
 const Executor = z.enum(['X1', 'X2', 'X3', 'X4', 'X5']);
+const CredentialName = z.string().regex(/^[a-z][a-z0-9_]{1,30}$/);
+/**
+ * As duas formas de um evento de credencial: a do COFRE (`vault`: os campos de versão obrigatórios, sem `requestId`) e a da SESSÃO da Dreamina
+ * (`service: 'dreamina'`, `field: 'session'`, com `requestId` e sem os campos do cofre; ADR-050). Um campo do outro lado é erro.
+ */
+function credentialShape(
+  p: Record<string, unknown>,
+  ctx: z.RefinementCtx,
+  vault: readonly string[],
+  sessionOnly: readonly string[] = [],
+): void {
+  const session = p.service === 'dreamina';
+  if (session && p.field !== 'session') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['field'],
+      message: "a sessão da Dreamina usa field 'session'",
+    });
+  }
+  const required = session ? ['requestId', ...sessionOnly] : vault;
+  const absent = session ? vault : ['requestId', ...sessionOnly];
+  for (const key of required) {
+    if (p[key] === undefined) ctx.addIssue({ code: 'custom', path: [key], message: 'obrigatório' });
+  }
+  for (const key of absent) {
+    if (p[key] !== undefined)
+      ctx.addIssue({ code: 'custom', path: [key], message: 'não vale nesta credencial' });
+  }
+}
+
 /** Todo agente pode assinar os eventos do runtime (`agent.task.*`, `artifact.created`); o banco confere o papel que emite. */
 const AGENT_ACTORS = AGENT_IDS.map((id) => `agent:${id}`);
 /**
@@ -676,22 +706,28 @@ export const EVENTS = {
   }),
 
   // --- Credenciais pelo Painel (M7; ADR-045 ponto 5). NENHUM payload tem campo para o valor: o segredo não entra no Ledger (INV-008). ---
+  // A Dreamina (M11; ADR-050 ponto 3) não tem chave: a credencial é a SESSÃO da CLI no executor. Os mesmos eventos, com assunto
+  // `credential:dreamina`, `field: 'session'` e o pedido do dono (`requestId`) no lugar da versão do cofre: nunca o código de dispositivo,
+  // o token nem dado da conta.
   'credential.connected': defineEvent({
     payload: strict({
-      service: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
-      field: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
-      version: z.number().int().min(1),
-      /** Os 4 últimos caracteres, para reconhecer qual chave é; nunca o valor. */
-      last4: z.string().max(4),
-    }),
+      service: CredentialName,
+      field: CredentialName,
+      /** Cofre: a versão gravada. Ausente na sessão da Dreamina. */
+      version: z.number().int().min(1).optional(),
+      /** Cofre: os 4 últimos caracteres, para reconhecer qual chave é; nunca o valor. Ausente na sessão da Dreamina. */
+      last4: z.string().max(4).optional(),
+      /** Só na sessão da Dreamina: o pedido do dono que conectou. */
+      requestId: Uuid.optional(),
+    }).superRefine((p, ctx) => credentialShape(p, ctx, ['version', 'last4'])),
     subjects: ['credential'],
-    actors: ['operator'],
+    actors: ['operator', 'executor:X5'],
     consumers: ['Jarvis'],
   }),
   'credential.rotated': defineEvent({
     payload: strict({
-      service: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
-      field: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+      service: CredentialName,
+      field: CredentialName,
       fromVersion: z.number().int().min(1),
       toVersion: z.number().int().min(2),
       last4: z.string().max(4),
@@ -702,26 +738,32 @@ export const EVENTS = {
   }),
   'credential.revoked': defineEvent({
     payload: strict({
-      service: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
-      field: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
-      /** A versão que deixou de valer. */
-      revokedVersion: z.number().int().min(1),
-    }),
+      service: CredentialName,
+      field: CredentialName,
+      /** Cofre: a versão que deixou de valer. Ausente na sessão da Dreamina. */
+      revokedVersion: z.number().int().min(1).optional(),
+      /** Só na sessão da Dreamina: o pedido do dono e o motivo (`logout`: desconectou; `switch`: saiu para trocar de conta). */
+      requestId: Uuid.optional(),
+      reason: z.enum(['logout', 'switch']).optional(),
+    }).superRefine((p, ctx) => credentialShape(p, ctx, ['revokedVersion'], ['reason'])),
     subjects: ['credential'],
-    actors: ['operator'],
+    actors: ['operator', 'executor:X5'],
     consumers: ['Jarvis'],
   }),
   /** O resultado de "testar conexão": uma chamada SÓ de leitura feita pelo processo dono da credencial. A mensagem nunca repete o segredo. */
   'credential.tested': defineEvent({
     payload: strict({
-      service: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
-      field: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
-      version: z.number().int().min(1),
+      service: CredentialName,
+      field: CredentialName,
+      /** Cofre: a versão testada. Ausente na sessão da Dreamina. */
+      version: z.number().int().min(1).optional(),
+      /** Só na sessão da Dreamina: o pedido do dono. */
+      requestId: Uuid.optional(),
       ok: z.boolean(),
       message: z.string().min(1).max(200),
-    }),
+    }).superRefine((p, ctx) => credentialShape(p, ctx, ['version'])),
     subjects: ['credential'],
-    actors: ['system'],
+    actors: ['system', 'executor:X5'],
     consumers: ['Jarvis'],
   }),
 

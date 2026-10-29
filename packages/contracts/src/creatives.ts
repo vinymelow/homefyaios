@@ -9,7 +9,7 @@ import { z } from 'zod';
 const strict = z.strictObject;
 
 /** Os provedores de vídeo (G-105). `fake` só existe com `CONNECTORS_MODE=fake` (INV-013). */
-export const VIDEO_PROVIDER_IDS = ['kling', 'veo', 'fake'] as const;
+export const VIDEO_PROVIDER_IDS = ['kling', 'veo', 'dreamina', 'fake'] as const;
 export const VideoProviderId = z.enum(VIDEO_PROVIDER_IDS);
 export type VideoProviderId = z.infer<typeof VideoProviderId>;
 

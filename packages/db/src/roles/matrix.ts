@@ -275,6 +275,15 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     executor_rw: ['SELECT', 'INSERT'],
     scheduler_rw: ['SELECT', 'INSERT'],
   },
+  // A Dreamina pelo Jarvis (M11; ADR-050): a API grava só o PEDIDO do dono (`id` e `action`) e o lê; o executor, dono da sessão da CLI, anda
+  // com o estado (o código de login enquanto espera, o resultado, a conta). Ninguém apaga; um pedido terminado não muda (gatilho).
+  dreamina_requests: {
+    api_rw: ['SELECT', 'INSERT(id,action)'],
+    executor_rw: [
+      'SELECT',
+      'UPDATE(status,verification_uri,user_code,code_expires_at,ok,message,account_name,account_credits,credits_expire_at,account_checked_at,started_at,finished_at,updated_at)',
+    ],
+  },
   // Os relatórios do A8 (M7; G-176): o processo dos agentes os grava (só-acréscimo; ninguém altera nem apaga); a API os lê para o Jarvis e o
   // agendador para o briefing de segunda. O A8 não tem ferramenta de escrita em conta nenhuma (INV-001).
   insight_reports: {
@@ -422,6 +431,7 @@ export const FUNCTION_GRANTS: Record<string, readonly RoleName[]> = {
   ad_shadow_insert_guard: [],
   ad_shadow_guard: [],
   discovery_batches_guard: [],
+  dreamina_requests_guard: [],
 };
 
 /**
