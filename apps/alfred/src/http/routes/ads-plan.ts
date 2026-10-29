@@ -7,14 +7,10 @@
  * as mesmas que ele e o motor `ads.propose_test` usam. Nada é criado na Meta por este pedido.
  */
 import { AdsPlanRequestBody, AdsPlanRequestResponse } from '@homefy/contracts/ads';
-import { ConflictError, NotFoundError } from '@homefy/core';
 import type { Pool } from '@homefy/db';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { storeToday } from '../../ads/envelope';
-import { ADS_PLAN_START_STAGES, adsPlanReadiness, hasActiveAdsRun } from '../../ads/preflight';
-import { lastIntake } from '../../creatives/preflight';
-import { emit } from '../../ledger/emit';
+import { requestAdsPlan } from '../../ads/request';
 import { runIdempotent } from '../idempotency';
 
 export interface AdsPlanRouteDeps {
@@ -38,44 +34,13 @@ export function registerAdsPlanRoutes(api: FastifyInstance, deps: AdsPlanRouteDe
       `POST /api/products/${id}/ads/plan`,
       body,
       async (tx) => {
-        const product = await tx.query<{ stage: string }>(
-          'SELECT stage FROM products WHERE id = $1',
-          [id],
-        );
-        if (!product.rows[0])
-          throw new NotFoundError('product.not_found', 'produto não encontrado');
-        const { stage } = product.rows[0];
-
-        if (await hasActiveAdsRun(tx, id)) {
-          throw new ConflictError(
-            'ads.plan_already_in_progress',
-            'Já há um plano de anúncios andando (ou parado à espera de você) para este produto. Acompanhe-o, repita o passo que parou ou cancele-o.',
-          );
-        }
-        if (!ADS_PLAN_START_STAGES.some((s) => s === stage)) {
-          throw new ConflictError(
-            'ads.bad_stage',
-            `O produto está em ${stage}: o plano de anúncios só vem depois de os criativos serem aprovados.`,
-          );
-        }
-        if (!(await lastIntake(tx, id))) {
-          throw new ConflictError(
-            'ads.no_intake',
-            'Este produto não passou pelo envio do Alfred: não há o que o Estrategista de Anúncios leia.',
-          );
-        }
-        const readiness = await adsPlanReadiness(tx, id, storeToday(clock(), storeTimeZone));
-        if (!readiness.ready) throw new ConflictError('ads.not_ready', readiness.message);
-
-        const event = await emit(tx, {
-          type: 'ads.plan.requested',
-          subject: { type: 'product', id },
-          actor: 'operator',
-          payload: { source: 'owner', note: body.note ?? null },
+        const { eventId } = await requestAdsPlan(tx, id, body.note ?? null, {
+          storeTimeZone,
+          clock,
         });
         return {
           status: 202,
-          body: AdsPlanRequestResponse.parse({ productId: id, eventId: event.id }),
+          body: AdsPlanRequestResponse.parse({ productId: id, eventId }),
         };
       },
     );

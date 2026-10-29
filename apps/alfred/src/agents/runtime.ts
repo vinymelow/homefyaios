@@ -75,6 +75,7 @@ import {
   buildRetentionTaskInput,
   buildTaskInput,
   taskPrompt,
+  type OwnerFeedbackInput,
   type PreviousAudit,
   type ProviderLimits,
   type TaskInput,
@@ -584,7 +585,9 @@ export class AgentRuntime {
   }
 
   async #execute(plan: TaskPlan): Promise<RunResult> {
-    const { agent, settings, input } = plan;
+    const { agent, settings } = plan;
+    // "Reportar falha" (M11): as queixas do dono ainda não atendidas sobre esta entrega entram na tarefa como instrução dele.
+    const input: TaskInput = { ...plan.input, ownerFeedback: await this.#pendingFeedback(plan) };
     const taskId = uuidv7();
     const actor = `agent:${agent}`;
     const storeTask = Boolean(plan.discovery || plan.insight || plan.retention || plan.instructor);
@@ -636,9 +639,9 @@ export class AgentRuntime {
       intake: plan.intake,
       inputs: plan.inputs,
       creativeId: plan.creativeId,
-      adPlan: plan.input.adPlan,
-      insight: plan.input.insight,
-      retention: plan.input.retention,
+      adPlan: input.adPlan,
+      insight: input.insight,
+      retention: input.retention,
       learning: plan.instructor?.learning ?? null,
       ...(storeTask ? { ephemeral: true } : {}),
       fetcher: this.#fetcher,
@@ -716,6 +719,53 @@ export class AgentRuntime {
       if (error instanceof SupersededError) return { kind: 'skipped', reason: 'superseded' };
       throw error;
     }
+  }
+
+  /**
+   * As queixas do dono (`owner_feedback`) que a versão seguinte desta entrega ainda não atendeu (M11; ADR-049 §1; T-1105): da mesma linha da
+   * entrega (o agente e o produto; o fluxo de e-mail; a retro) e feitas depois da última versão que deu certo. O texto vira a instrução do dono;
+   * as citações dele ficam em `untrusted` (INV-004). O Instrutor e a análise da descoberta não refazem entrega nenhuma.
+   */
+  async #pendingFeedback(plan: TaskPlan): Promise<OwnerFeedbackInput[]> {
+    if (plan.discovery || plan.instructor) return [];
+    let rows: { id: string; target_kind: string; target_id: string; text: string }[];
+    if (plan.retention) {
+      ({ rows } = await this.#pool.query(
+        `SELECT f.id, f.target_kind, f.target_id, f.text
+           FROM owner_feedback f JOIN retention_drafts d ON d.id = f.target_id
+          WHERE f.target_kind = 'retention_draft' AND d.flow = $1
+            AND NOT EXISTS (SELECT 1 FROM retention_drafts n WHERE n.flow = $1 AND n.created_at > f.created_at)
+          ORDER BY f.created_at, f.id LIMIT 5`,
+        [plan.retention.flow],
+      ));
+    } else if (plan.insight) {
+      ({ rows } = await this.#pool.query(
+        `SELECT f.id, f.target_kind, f.target_id, f.text
+           FROM owner_feedback f
+          WHERE f.target_kind = 'insight_report'
+            AND NOT EXISTS (SELECT 1 FROM insight_reports n WHERE n.created_at > f.created_at)
+          ORDER BY f.created_at, f.id LIMIT 5`,
+      ));
+    } else {
+      ({ rows } = await this.#pool.query(
+        `SELECT f.id, f.target_kind, f.target_id, f.text
+           FROM owner_feedback f
+          WHERE f.agent = $1 AND f.product_id = $2
+            AND NOT EXISTS (SELECT 1 FROM agent_tasks t
+                             WHERE t.agent = $1 AND t.product_id = $2 AND t.status = 'succeeded' AND t.created_at > f.created_at)
+          ORDER BY f.created_at, f.id LIMIT 5`,
+        [plan.agent, plan.productId],
+      ));
+    }
+    return rows.map((r) => {
+      const said = splitOwnerText(r.text);
+      return {
+        feedbackId: r.id,
+        target: { kind: r.target_kind, id: r.target_id },
+        ownerInstruction: said.instruction,
+        quotes: untrusted('owner_quotes', { quotes: said.quotes }),
+      };
+    });
   }
 
   /** O que cada provedor do pedido aceita, do `video-providers.yaml` (uma fonte só, G-112). Sem rodada, nada. */

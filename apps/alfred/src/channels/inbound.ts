@@ -18,6 +18,7 @@ import { noopLogger, type Logger } from '../lib/logger';
 import type { JobQueue } from '../lib/queue';
 import { defineWorker } from '../lib/worker';
 import type { PolicyEngine } from '../policy/engine';
+import type { RedoDeps } from '../learning/redo';
 import { runCommand } from './commands';
 import type { ChannelLimits } from './limits';
 import { enqueueOwnerMessage } from './outbox';
@@ -36,6 +37,8 @@ export interface InboundDeps {
   clock?: () => Date;
   /** De quanto em quanto tempo olhar a fila quando está vazia, em segundos. Os testes encurtam. */
   pollingIntervalSeconds?: number;
+  /** O que o "Reportar falha" (`FALHA <cartão> …`, M11) precisa para pedir a versão seguinte. Ausente: a queixa é gravada e não se refaz agora. */
+  redo?: Omit<RedoDeps, 'jobs' | 'clock'>;
 }
 
 export type InboundResult = 'handled' | 'skipped';
@@ -81,6 +84,7 @@ export async function handleInboundMessage(
         now,
         deferHours: deps.deferHours,
         quotedExternalId: row.quoted_external_id,
+        redo: deps.redo ? { ...deps.redo, jobs: deps.jobs, clock: () => now } : null,
       },
       command,
     );

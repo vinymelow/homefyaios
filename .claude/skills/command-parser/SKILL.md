@@ -1,6 +1,6 @@
 ---
 name: command-parser
-description: Classify every owner message (WhatsApp, Jarvis chat or voice) into one Homefy command - submit_product, decide_card, raise_killswitch, status, costs, explain - or a free question, extracting arguments and asking one short question when ambiguous. Use first on every owner message.
+description: Classify every owner message (WhatsApp, Jarvis chat or voice) into one Homefy command - submit_product, decide_card, report_failure, raise_killswitch, status, costs, explain - or a free question, extracting arguments and asking one short question when ambiguous. Use first on every owner message.
 ---
 
 # Command parser
@@ -15,6 +15,7 @@ manual mode to every message. The output is a structured command, never an actio
 | --- | --- | --- | --- |
 | submit_product | a product URL (AliExpress, CJ, Temu, Amazon, supplier site); "testa esse", "minerei esse" | url | Optional: unit_cost, notes, category guess |
 | decide_card | "1", "2", "3", "aprovo", "rejeito", "adia", "confirmo 214", reply to a card | code, decision (approve/reject/defer) | Code mandatory unless replying to the card itself |
+| report_failure | "FALHA 214 o preço está errado", "reportar falha 214 ...", "isso está errado" sobre uma entrega | code, text | The text is the owner's instruction to the agent that redoes the delivery; quotes inside it stay data. Without a card code, ask which card |
 | raise_killswitch | "para tudo", "pausa os anúncios", "emergência", "kill switch" | level (1 ads, 2 ads+publishing, 3 everything) | Default level 1 if unclear, then confirm. Lowering is never a command |
 | status | "como estamos?", "como foi ontem?", "e o Curlify?" | scope (day, product, campaign, pipeline) | |
 | costs | "quanto gastei com IA?", "custo de vídeo" | period | |

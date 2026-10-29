@@ -201,6 +201,34 @@ describe('PRODUTO <link> <notas>', () => {
   });
 });
 
+describe('FALHA <cartão> <texto> (M11; ADR-049 §1)', () => {
+  it('traz o código e o texto do dono, como ele escreveu', () => {
+    expect(parseOwnerCommand('FALHA 214 o preço está errado')).toEqual({
+      kind: 'report_failure',
+      code: 214,
+      text: 'o preço está errado',
+    });
+    expect(parseOwnerCommand('reportar falha #9 O título diz "best seller".\nNão é.')).toEqual({
+      kind: 'report_failure',
+      code: 9,
+      text: 'O título diz "best seller".\nNão é.',
+    });
+  });
+
+  it('sem código ou sem texto não é comando (não se sabe qual entrega)', () => {
+    expect(parseOwnerCommand('FALHA o preço está errado')).toBeNull();
+    expect(parseOwnerCommand('FALHA 214')).toBeNull();
+    expect(parseOwnerCommand('FALHA 214 ok')).toBeNull();
+    expect(parseOwnerCommand('deu uma falha 214 aqui')).toBeNull();
+  });
+
+  it('o texto é cortado no teto da queixa', () => {
+    const parsed = parseOwnerCommand(`FALHA 1 ${'a'.repeat(5000)}`);
+    expect(parsed).toMatchObject({ kind: 'report_failure', code: 1 });
+    expect((parsed as { text: string }).text).toHaveLength(2000);
+  });
+});
+
 describe('limites e robustez', () => {
   it('mensagem enorme nunca é comando, mesmo começando por um', () => {
     expect(parseOwnerCommand(`1${' '.repeat(COMMAND_TEXT_MAX)}`)).toBeNull();

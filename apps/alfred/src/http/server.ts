@@ -39,6 +39,7 @@ import { registerAdsPlanRoutes } from './routes/ads-plan';
 import { registerCreativeRoutes } from './routes/creatives';
 import { registerEvolutionWebhookRoutes } from './routes/evolution-webhooks';
 import { registerKillswitchRoutes } from './routes/killswitch';
+import { registerLearningRoutes } from './routes/learning';
 import { registerLimitRoutes } from './routes/limits';
 import { registerMessageRoutes } from './routes/messages';
 import { registerOverviewRoutes } from './routes/overview';
@@ -296,6 +297,16 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       });
       registerInsightRoutes(api, { pool: deps.pool });
       registerRetentionRoutes(api, { pool: deps.pool, jobs: deps.jobs });
+      // M11 (ADR-049): "Reportar falha" e o cartão da lição.
+      registerLearningRoutes(api, {
+        pool: deps.pool,
+        jobs: deps.jobs,
+        creatives,
+        videoProviders,
+        fakeConnectors: deps.config.connectorsMode === 'fake',
+        storeTimeZone: deps.config.timeZones.store,
+        ...(deps.clock === undefined ? {} : { clock: deps.clock }),
+      });
       registerAdsRoutes(api, {
         pool: deps.pool,
         windowDays: ads.ingest.lookback_days,

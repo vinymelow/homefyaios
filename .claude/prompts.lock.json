@@ -2,7 +2,7 @@
   "version": 1,
   "agents": {
     "A0": {
-      "hash": "9a0fc9edd40c67d8870d19096cdeeaf68da6b41245003fb37df805fdf91e07c2",
+      "hash": "dd0f624bd44dbe8d064f0c375fb7eb73e48f858bc06cb2ade0eac867e2e24e12",
       "evaluatedAt": null,
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },

@@ -145,6 +145,14 @@ function commandItem(command: ParsedCommand): PaletteItem {
         detail: 'Abre o kill switch. Baixar o nível pede um motivo e a sua passkey.',
         action: { kind: 'killswitch', level: null },
       };
+    case 'report_failure':
+      return {
+        id: `report:${command.code}`,
+        label: `Reportar falha no cartão ${command.code}`,
+        detail:
+          'Abre o cartão. Use o botão "Reportar falha" da entrega: nada é enviado antes de você confirmar.',
+        action: { kind: 'navigate', href: `/decisions/${command.code}` },
+      };
     case 'help':
       return {
         id: 'help',

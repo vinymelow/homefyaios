@@ -11,6 +11,7 @@ import { labelOf } from '@/lib/lookup';
 import { ARTIFACT_STATUS_LABEL } from '@/lib/product-engine';
 import { FactClassBadge } from '../ui/badges';
 import { EmptyState, ErrorState, Skeleton } from '../ui/states';
+import { ReportFailure } from '../learning/ReportFailure';
 import { PagePreview } from './PagePreview';
 import { useArtifact, useProductArtifacts, useProductFacts, useStorePage } from './queries';
 
@@ -223,6 +224,12 @@ function Version({
           <PagePreview
             html={html.html}
             title={`Pré-visualização da página, versão ${artifact.data.version}`}
+          />
+          <ReportFailure
+            kind="artifact"
+            id={artifact.data.id}
+            label={`A página v${artifact.data.version}`}
+            testId="page"
           />
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             <dt className="text-dim">Tamanho</dt>

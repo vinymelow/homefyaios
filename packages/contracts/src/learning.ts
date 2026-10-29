@@ -32,3 +32,26 @@ export const OwnerFeedback = strict({
   channel: Channel,
 });
 export type OwnerFeedback = z.infer<typeof OwnerFeedback>;
+
+/**
+ * O que aconteceu com a entrega reportada: `queued` = a versão seguinte foi pedida agora ao agente dono (pelo mesmo caminho que o dono usa para
+ * pedi-la); `not_available` = refazer agora não cabe (há uma execução andando, a entrega não tem caminho de refazer), e a próxima versão daquela
+ * entrega já leva a queixa. `detail` diz isso ao dono, curto, em português.
+ */
+export const FeedbackRedo = strict({
+  status: z.enum(['queued', 'not_available']),
+  detail: z.string().min(1).max(600),
+});
+export type FeedbackRedo = z.infer<typeof FeedbackRedo>;
+
+/** `201` de `POST /api/feedback`: a queixa gravada, o agente dono da entrega e o refazer. */
+export const FeedbackAccepted = strict({
+  feedbackId: Uuid,
+  /** O agente que fez a entrega, ou `null` se não deu para saber (então não há a quem ensinar). */
+  agent: z
+    .string()
+    .regex(/^(A([0-9]|10)|U(0[1-9]|[1-9][0-9]))$/)
+    .nullable(),
+  redo: FeedbackRedo,
+});
+export type FeedbackAccepted = z.infer<typeof FeedbackAccepted>;

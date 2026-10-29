@@ -15,6 +15,7 @@ import {
   waitLabel,
 } from '@/lib/retention';
 import { selectIsStale, useJarvisStore } from '@/lib/store';
+import { ReportFailure } from '../learning/ReportFailure';
 import { Button } from '../ui/button';
 import { PageHead } from '../ui/page-head';
 import { ErrorState, Skeleton, StaleBanner } from '../ui/states';
@@ -170,6 +171,12 @@ function Draft({ draft }: { draft: RetentionDraftView }) {
             {errorMessage(mark.error)}
           </span>
         ) : null}
+        <ReportFailure
+          kind="retention_draft"
+          id={draft.id}
+          label={`O rascunho v${draft.version}`}
+          testId={`draft-${draft.flow}`}
+        />
       </div>
     </div>
   );

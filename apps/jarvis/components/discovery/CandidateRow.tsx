@@ -14,6 +14,7 @@ import {
 } from '@/lib/discovery';
 import { parseMoneyInput } from '@/lib/submit-form';
 import { pillClass, type Tone } from '../ui/badges';
+import { ReportFailure } from '../learning/ReportFailure';
 import { Dossier } from './Dossier';
 
 const STATUS_TONE: Record<DiscoveryCandidateStatus, Tone> = {
@@ -85,6 +86,14 @@ export function CandidateRow({
         <p data-testid="candidate-reason" className="text-sm break-words">
           {candidate.reason}
         </p>
+        {candidate.briefArtifactId ? (
+          <ReportFailure
+            kind="artifact"
+            id={candidate.briefArtifactId}
+            label="A análise do candidato"
+            testId={`candidate-${candidate.id}`}
+          />
+        ) : null}
         <div className="flex flex-wrap items-center gap-1.5">
           <span
             data-testid="candidate-confidence"

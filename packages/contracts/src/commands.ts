@@ -22,6 +22,8 @@ export const CardCode = z.number().int().positive().max(999_999_999);
 export const COMMAND_NOTES_MAX = 2000;
 /** Link do envio de produto (o mesmo teto de `ProductSubmitRequest`). */
 export const COMMAND_URL_MAX = 2000;
+/** A queixa do "Reportar falha" (o mesmo teto de `OwnerFeedback.text`). */
+export const REPORT_TEXT_MAX = 2000;
 /** Mensagem maior que isto nunca é comando (o dono não digita um livro; o que é colado é dado). */
 export const COMMAND_TEXT_MAX = 20_000;
 
@@ -46,6 +48,15 @@ export const ParsedCommand = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('raise_killswitch'),
     level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  }),
+  /**
+   * `FALHA <código> <o que está errado>` (M11; ADR-049 §1): reporta a falha da entrega por trás do cartão (a página, o brief, o plano, o vídeo).
+   * O texto é do dono: vira a instrução dele para o agente que refaz; o que ele citar de fora continua dado (INV-004).
+   */
+  z.strictObject({
+    kind: z.literal('report_failure'),
+    code: CardCode,
+    text: z.string().min(3).max(REPORT_TEXT_MAX),
   }),
   /** `RETOMAR`: nunca baixa o kill switch; o Alfred só diz onde isso se faz. */
   z.strictObject({ kind: z.literal('resume') }),
@@ -78,6 +89,8 @@ const DIGIT_FORM = /^([123])(?: #?(\d{1,9}))?[.!]?$/;
 const WORD_FORM = /^(APROVAR|REJEITAR|ADIAR) #?(\d{1,9})[.!]?$/;
 const SHOW_FORM = /^(?:CARTAO|VER) #?(\d{1,9})[.!]?$/;
 const PRODUCT_FORM = /^\s*PRODUTO\s+(\S+)([\s\S]*)$/i;
+/** `FALHA 214 o preço está errado`, `REPORTAR FALHA #214 ...`: com código e texto (sem código, não se sabe qual entrega). */
+const REPORT_FORM = /^\s*(?:FALHA|REPORTAR(?:\s+FALHA)?)\s+#?(\d{1,9})\s+([\s\S]+)$/i;
 
 const KEYWORDS: Readonly<Record<string, ParsedCommand>> = {
   STATUS: { kind: 'status' },
@@ -138,6 +151,13 @@ export function parseOwnerCommand(text: string): ParsedCommand | null {
       url,
       notes: (product[2] as string).trim().slice(0, COMMAND_NOTES_MAX),
     };
+  }
+
+  const report = REPORT_FORM.exec(text.replace(INVISIBLE, ''));
+  if (report) {
+    const code = codeOf(report[1] as string);
+    const said = (report[2] as string).trim().slice(0, REPORT_TEXT_MAX);
+    return code === null || said.length < 3 ? null : { kind: 'report_failure', code, text: said };
   }
 
   const canon = canonical(text);

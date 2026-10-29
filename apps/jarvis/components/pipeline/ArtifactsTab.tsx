@@ -6,6 +6,7 @@ import { readHtmlContent } from '@/lib/artifacts';
 import { formatDateTime } from '@/lib/format';
 import { ARTIFACT_KIND_LABEL, ARTIFACT_STATUS_LABEL, AGENT_LABEL } from '@/lib/product-engine';
 import { cn } from '@/lib/cn';
+import { ReportFailure } from '../learning/ReportFailure';
 import { EmptyState, ErrorState, Skeleton } from '../ui/states';
 import { PagePreview } from './PagePreview';
 import { useArtifact, useProductArtifacts } from './queries';
@@ -101,9 +102,17 @@ function Viewer({ productId, artifactId }: { productId: string; artifactId: stri
   const html = data.kind === 'html' ? readHtmlContent(data.content) : null;
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-base font-medium">
-        {ARTIFACT_KIND_LABEL[data.kind]} <span className="num text-dim">v{data.version}</span>
-      </h3>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="text-base font-medium">
+          {ARTIFACT_KIND_LABEL[data.kind]} <span className="num text-dim">v{data.version}</span>
+        </h3>
+        <ReportFailure
+          kind="artifact"
+          id={data.id}
+          label={`${ARTIFACT_KIND_LABEL[data.kind]} v${data.version}`}
+          testId={`artifact-${data.kind}`}
+        />
+      </div>
       {html ? <PagePreview html={html.html} title={`Página, versão ${data.version}`} /> : null}
       {data.claims.length > 0 ? (
         <section aria-labelledby="frases-da-copy" className="flex flex-col gap-1.5">

@@ -105,6 +105,13 @@ async function main(): Promise<void> {
     limits,
     deferHours: config.policy.deferHours,
     logger,
+    // M11 (ADR-049 §1): `FALHA <cartão> …` pede a versão seguinte pelo mesmo caminho da rota `POST /api/feedback`.
+    redo: {
+      creatives,
+      videoProviders,
+      fakeConnectors: config.connectorsMode === 'fake',
+      storeTimeZone: config.timeZones.store,
+    },
   });
   // O planejador decide SE, QUANDO e O QUÊ avisar (cota, silêncio, crítico); quem envia é o X3, no executor.
   await registerPlannerWorker({

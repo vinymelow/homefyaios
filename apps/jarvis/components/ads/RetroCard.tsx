@@ -1,6 +1,7 @@
 'use client';
 
 import { formatCents, formatDateTime } from '@/lib/format';
+import { ReportFailure } from '../learning/ReportFailure';
 import { ErrorState, Skeleton } from '../ui/states';
 import { useRetro } from './queries';
 
@@ -92,6 +93,7 @@ export function RetroCard() {
             </div>
           ) : null}
           <p className="text-xs text-dim">Gravada em {formatDateTime(r.createdAt)}.</p>
+          <ReportFailure kind="insight_report" id={r.id} label="A retro da semana" testId="retro" />
         </div>
       )}
     </section>

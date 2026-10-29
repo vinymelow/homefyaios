@@ -751,3 +751,68 @@ describe('o worker `channels.inbound` (G-82)', () => {
     expect(reply?.status).toBe('queued'); // quem envia é o X3; aqui a resposta só chegou à caixa de saída
   });
 });
+
+describe('FALHA <cartão> <texto> (M11; ADR-049 §1; T-1105)', () => {
+  it('reporta a entrega por trás do cartão pelo mesmo serviço da rota: a queixa, o evento do dono e a resposta curta', async () => {
+    const productId = await seedProduct(rig, 'Rack de geladeira');
+    const task = uuidv7();
+    await rig.admin.query(
+      `INSERT INTO agent_tasks (id, product_id, agent, model, prompt_version, input, status, finished_at)
+       VALUES ($1, $2, 'A4', 'sonnet', 'h', '{}'::jsonb, 'succeeded', now())`,
+      [task, productId],
+    );
+    const htmlArtifactId = uuidv7();
+    await rig.admin.query(
+      `INSERT INTO artifacts (id, product_id, kind, version, status, content, content_hash, produced_by_task)
+       VALUES ($1, $2, 'html', 1, 'draft', '{"html":"<p>x</p>"}'::jsonb, 'h', $3)`,
+      [htmlArtifactId, productId, task],
+    );
+    const proposalId = uuidv7();
+    await api.query(
+      `INSERT INTO proposals (id, proposed_by, action_type, target, payload, rationale, risk, money_at_risk_cents, expires_at)
+       VALUES ($1, 'operator', 'shopify.update_description', $2::jsonb, $3::jsonb, 'página', 'low', 0, now() + interval '1 day')`,
+      [
+        proposalId,
+        JSON.stringify({ type: 'product', productId, shopifyGid: null }),
+        JSON.stringify({ productId, htmlArtifactId }),
+      ],
+    );
+    await engine.evaluateProposal(proposalId);
+    const [approval] = await rows<{ short_code: number }>(
+      `SELECT short_code FROM approvals WHERE proposal_id = $1`,
+      [proposalId],
+    );
+    const code = approval?.short_code as number;
+
+    const { reply, inbound } = await handle(`FALHA ${code} A medida "40 cm" está errada.`);
+    expect(reply.body).toMatch(new RegExp(`^Anotado \\(#${code}\\)\\. `));
+    expect(reply.body).toContain('A próxima versão já leva a sua queixa.');
+    expect(inbound.handled_note).toBe(`report_failure:${code}`);
+    const [feedback] = await rows<{
+      id: string;
+      target_kind: string;
+      target_id: string;
+      agent: string;
+      channel: string;
+    }>(
+      `SELECT id, target_kind, target_id, agent, channel FROM owner_feedback WHERE target_id = $1`,
+      [htmlArtifactId],
+    );
+    expect(feedback).toMatchObject({ target_kind: 'artifact', agent: 'A4', channel: 'whatsapp' });
+    const events = await rows<{ actor: string }>(
+      `SELECT actor FROM events WHERE type = 'feedback.reported' AND subject_id = $1`,
+      [feedback?.id],
+    );
+    expect(events).toEqual([{ actor: 'operator' }]);
+    // A decisão do cartão não mudou.
+    expect((await approvalOf(code))?.decision).toBeNull();
+  });
+
+  it('o cartão que não existe e o cartão sem entrega de agente: diz isso e nada é gravado', async () => {
+    const missing = await handle('FALHA 999999 está errado');
+    expect(missing.reply.body).toBe('Não existe o cartão #999999.');
+    const card = await openCard();
+    const none = await handle(`FALHA ${card.code} está errado`);
+    expect(none.reply.body).toMatch(/não tem entrega de agente para reportar/);
+  });
+});

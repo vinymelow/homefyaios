@@ -17,6 +17,9 @@ import { getKillswitch, raiseKillswitch, type PoolClient } from '@homefy/db';
 import { getApprovalCard } from '../policy/cards';
 import type { PolicyEngine } from '../policy/engine';
 import { submitProduct } from '../products/submit';
+import { reportFailure } from '../learning/feedback';
+import { deliveriesOfProposal } from '../learning/proposal-delivery';
+import type { RedoDeps } from '../learning/redo';
 import { afterApproval, formatCard, formatUsd, formatWhen, HELP_TEXT, oneLine } from './format';
 import type { ChannelLimits } from './limits';
 import { buildCostsText, buildStatusText, killswitchLabel } from './summaries';
@@ -31,6 +34,8 @@ export interface CommandContext {
   deferHours: number;
   /** A mensagem que está sendo tratada: o id da mensagem do dono que ela citou (a resposta a um cartão). */
   quotedExternalId: string | null;
+  /** O que o "Reportar falha" precisa para pedir a versão seguinte (M11); `null`: a queixa é gravada e a próxima versão já a leva. */
+  redo?: RedoDeps | null;
 }
 
 export interface CommandResult {
@@ -265,6 +270,53 @@ async function resume(ctx: CommandContext): Promise<CommandResult> {
   };
 }
 
+/**
+ * `FALHA <cartão> <texto>` (M11; ADR-049 §1; T-1105): a queixa do dono sobre a entrega por trás do cartão, pelo MESMO serviço da rota
+ * `POST /api/feedback`. O texto é do dono (instrução dele para o agente que refaz); nenhum modelo o lê aqui (G-83).
+ */
+async function reportFailureCommand(
+  ctx: CommandContext,
+  command: Extract<ParsedCommand, { kind: 'report_failure' }>,
+): Promise<CommandResult> {
+  const { rows } = await ctx.tx.query<{
+    approval_id: string;
+    action_type: string;
+    payload: unknown;
+  }>(
+    `SELECT a.id AS approval_id, p.action_type, p.payload
+       FROM approvals a JOIN proposals p ON p.id = a.proposal_id WHERE a.short_code = $1`,
+    [command.code],
+  );
+  const row = rows[0];
+  if (!row) {
+    return { reply: `Não existe o cartão #${command.code}.`, note: `no_card:${command.code}` };
+  }
+  // O que se reporta é a entrega do agente: num cartão de imagens, a cópia que as originou (o roteiro visual).
+  const target = deliveriesOfProposal(row.action_type, row.payload)[0];
+  if (!target) {
+    return {
+      approvalId: row.approval_id,
+      reply: `O cartão #${command.code} não tem entrega de agente para reportar.${row.action_type === 'agent.apply_revision' ? ' Para mudar a lição, responda 3 (Ajustar).' : ''}`,
+      note: `report_no_delivery:${command.code}`,
+    };
+  }
+  const result = await attempt(ctx.tx, () =>
+    reportFailure(ctx.tx, { target, text: command.text, channel: 'whatsapp' }, ctx.redo ?? null),
+  );
+  if (!result.ok) {
+    return {
+      approvalId: row.approval_id,
+      reply: result.error.message,
+      note: `refused:${result.error.code}:${command.code}`,
+    };
+  }
+  return {
+    approvalId: row.approval_id,
+    reply: `Anotado (#${command.code}). ${result.value.redo.detail}`,
+    note: `report_failure:${command.code}`,
+  };
+}
+
 /** Cumpre UM comando (ou, para texto que não é comando, devolve a lista do que o Alfred entende). */
 export async function runCommand(
   ctx: CommandContext,
@@ -294,6 +346,8 @@ export async function runCommand(
       return raise(ctx, command);
     case 'resume':
       return resume(ctx);
+    case 'report_failure':
+      return reportFailureCommand(ctx, command);
     case 'help':
       return { reply: HELP_TEXT, note: 'help' };
   }

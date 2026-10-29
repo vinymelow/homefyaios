@@ -281,6 +281,7 @@ export const HELP_TEXT = [
   'STATUS — como está a operação',
   'CUSTOS — custo de IA de hoje e do mês',
   'PRODUTO <link> <notas> — envia um produto novo',
+  'FALHA 214 <o que está errado> — reporta a falha da entrega do cartão; o agente refaz',
   'SEM ESCALA · PAUSAR ANUNCIOS · PARAR — kill switch nos níveis 1, 2 e 3',
   'RETOMAR — voltar de um kill switch é no Jarvis',
 ].join('\n');

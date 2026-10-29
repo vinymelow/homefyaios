@@ -19,6 +19,7 @@ import {
 } from '@/lib/creatives';
 import { formatDateTime, formatMicroUsd } from '@/lib/format';
 import { selectIsStale, useJarvisStore } from '@/lib/store';
+import { ReportFailure } from '../learning/ReportFailure';
 import { Button } from '../ui/button';
 import { ErrorState, Skeleton } from '../ui/states';
 import { AuditBadge, ChecksBadge, CreativeStatusBadge, SimulatedBadge } from './badges';
@@ -127,6 +128,7 @@ export function VideoDetail({
       </div>
 
       <Decision creative={current} />
+      <ReportFailure kind="creative" id={current.id} label="Este vídeo" testId="video" />
     </dialog>
   );
 }
