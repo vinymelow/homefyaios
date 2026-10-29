@@ -4,8 +4,11 @@
  * `system_health_samples` e `system_update_requests`; a API grava só o pedido do dono (`requestSystemUpdate`).
  */
 import {
+  ALFRED_PROCESSES,
   compareReleaseVersions,
+  IntegrationIdSchema,
   SystemProcess,
+  type ProcessIntegrations,
   type SystemStatus,
   type SystemUpdateView,
   type SystemWarning,
@@ -99,12 +102,58 @@ export function sustainedWarnings(
 
 const Processes = z.array(SystemProcess);
 
+interface IntegrationRow {
+  process: string;
+  integration: string;
+  state: 'on' | 'off';
+  simulated: boolean;
+  missing: string[];
+  detail: string | null;
+  started_at: Date;
+  loaded_at: Date;
+  reloads: number;
+}
+
+/** O estado de cada integração em cada processo (ADR-053), agrupado por processo na ordem de `ALFRED_PROCESSES`. */
+export async function processIntegrations(db: Queryable): Promise<ProcessIntegrations[]> {
+  const { rows } = await db.query<IntegrationRow>(
+    `SELECT process, integration, state, simulated, missing, detail, started_at, loaded_at, reloads
+       FROM process_integrations ORDER BY process, integration`,
+  );
+  const out: ProcessIntegrations[] = [];
+  for (const process of ALFRED_PROCESSES) {
+    const mine = rows.filter((r) => r.process === process);
+    const first = mine[0];
+    if (first === undefined) continue;
+    out.push({
+      process,
+      startedAt: first.started_at.toISOString(),
+      loadedAt: new Date(Math.max(...mine.map((r) => r.loaded_at.getTime()))).toISOString(),
+      reloads: Math.max(...mine.map((r) => r.reloads)),
+      integrations: mine.flatMap((r) => {
+        const id = IntegrationIdSchema.safeParse(r.integration);
+        if (!id.success) return []; // uma versão mais nova do processo relatou algo que esta API não conhece
+        return [
+          {
+            integration: id.data,
+            state: r.state,
+            simulated: r.simulated,
+            missing: r.missing,
+            detail: r.detail,
+          },
+        ];
+      }),
+    });
+  }
+  return out;
+}
+
 export async function systemStatus(
   db: Queryable,
   settings: SystemOpsConfig,
   now: Date = new Date(),
 ): Promise<SystemStatus> {
-  const [latestSample, latestRequest, window] = await Promise.all([
+  const [latestSample, latestRequest, window, integrations] = await Promise.all([
     db.query<SampleRow>('SELECT * FROM system_health_samples ORDER BY sampled_at DESC LIMIT 1'),
     db.query<RequestRow>(
       `SELECT ${REQUEST_COLUMNS} FROM system_update_requests ORDER BY requested_at DESC, id DESC LIMIT 1`,
@@ -119,6 +168,7 @@ export async function systemStatus(
         WHERE sampled_at > $1 ORDER BY sampled_at DESC`,
       [new Date(now.getTime() - (settings.warnMinutes + 15) * 60_000)],
     ),
+    processIntegrations(db),
   ]);
   const sample = latestSample.rows[0];
   const request = latestRequest.rows[0];
@@ -176,6 +226,7 @@ export async function systemStatus(
       thresholds,
       now,
     ),
+    integrations,
     thresholds,
   };
 }

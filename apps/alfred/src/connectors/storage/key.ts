@@ -84,3 +84,13 @@ export const keyOfAssetUri = (uri: string): string | null => {
 
 export const sha256Hex = (bytes: Uint8Array): string =>
   createHash('sha256').update(bytes).digest('hex');
+
+/**
+ * A chave que o "testar conexão" consulta (T-1118; ADR-053): do formato do Alfred, mas de um produto e um vídeo que não existem. O `HEAD`
+ * responde "não existe" com a chave certa e "recusado" com a errada; nada é lido nem gravado.
+ */
+export const PROBE_MEDIA_KEY = mediaKey({
+  productId: '00000000-0000-7000-8000-000000000000',
+  creativeId: '00000000-0000-7000-8000-000000000000',
+  sha256: '0'.repeat(64),
+});

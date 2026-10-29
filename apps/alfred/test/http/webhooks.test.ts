@@ -478,3 +478,35 @@ describe('o resto da API não foi afetado pelo corpo bruto', () => {
     expect(res.statusCode).toBe(400);
   });
 });
+
+describe('ADR-053: sem o client secret em Conexões, todo webhook é recusado (e a API segue no ar)', () => {
+  it('401 sem conferir a assinatura (nem a calculada com segredo vazio passa), nada gravado', async () => {
+    const off = await createTestApp({
+      config: { shopify: { enabled: false, clientSecret: '', shopDomain: '' } },
+    });
+    try {
+      const body = fixtureText('products-update');
+      for (const secret of ['', LOCAL_SHOPIFY_CLIENT_SECRET]) {
+        const res = await off.app.inject({
+          method: 'POST',
+          url: webhookPath('products-update'),
+          headers: {
+            'content-type': 'application/json',
+            'x-shopify-topic': WEBHOOK_TOPICS['products-update'].header,
+            'x-shopify-shop-domain': SHOP,
+            'x-shopify-webhook-id': uniqueId(),
+            'x-shopify-hmac-sha256': signWebhookBody(body, secret),
+          },
+          payload: body,
+        });
+        expect(res.statusCode).toBe(401);
+        expect(res.json().code).toBe('webhook.not_configured');
+      }
+      const { rows } = await off.db.admin.query('SELECT 1 FROM webhook_receipts');
+      expect(rows).toHaveLength(0);
+      expect((await off.app.inject({ method: 'GET', url: '/healthz' })).statusCode).toBe(200);
+    } finally {
+      await off.close();
+    }
+  });
+});

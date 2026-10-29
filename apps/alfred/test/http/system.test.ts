@@ -57,6 +57,57 @@ describe('GET /api/system', () => {
     });
   });
 
+  it('ADR-053: cada processo diz as integrações dele (só o próprio papel grava as suas linhas)', async () => {
+    const report = (role: 'scheduler_rw' | 'executor_rw', rows: unknown[], reloads: number) =>
+      t.db
+        .pool(role)
+        .query('SELECT report_process_integrations($1, $2, $3)', [
+          new Date('2026-10-29T10:00:00Z'),
+          reloads,
+          JSON.stringify(rows),
+        ]);
+    await report(
+      'executor_rw',
+      [
+        {
+          integration: 'shopify',
+          state: 'off',
+          simulated: false,
+          missing: ['shopify.token_write'],
+          detail: 'Falta conectar em Conexões.',
+        },
+        { integration: 'whatsapp', state: 'on', simulated: false, missing: [] },
+      ],
+      2,
+    );
+    await report(
+      'scheduler_rw',
+      [{ integration: 'shopify', state: 'on', simulated: true, missing: [] }],
+      0,
+    );
+    const body = SystemStatus.parse((await get(t, '/api/system', cookie)).json());
+    expect(body.integrations.map((p) => p.process)).toEqual([
+      'alfred-scheduler',
+      'alfred-executor',
+    ]);
+    expect(body.integrations[1]).toMatchObject({
+      process: 'alfred-executor',
+      startedAt: '2026-10-29T10:00:00.000Z',
+      reloads: 2,
+      integrations: [
+        { integration: 'shopify', state: 'off', missing: ['shopify.token_write'] },
+        { integration: 'whatsapp', state: 'on' },
+      ],
+    });
+    // O /readyz diz o mesmo, em texto, sem tirar a API do ar por isso.
+    const ready = await t.app.inject({ method: 'GET', url: '/readyz' });
+    expect(ready.statusCode).toBe(200);
+    expect(ready.json().integrations['alfred-executor']).toEqual({
+      shopify: 'não conectado (falta shopify.token_write)',
+      whatsapp: 'conectado',
+    });
+  });
+
   it('com leitura: versão, publicada, saúde e último backup', async () => {
     await sample();
     const body = SystemStatus.parse((await get(t, '/api/system', cookie)).json());

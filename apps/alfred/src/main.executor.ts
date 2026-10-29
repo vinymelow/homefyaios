@@ -11,11 +11,24 @@
  *  - o X5 (M5, ADR-041) gera o vídeo do criativo no provedor e o guarda no R2: assíncrono (cada passada é um job `executor.x5`), grava
  *    o estado antes de cada efeito, não paga duas vezes por dúvida (G-113) e recusa provedor sem licença comercial confirmada;
  *  - o X3 (M4, ADR-039) envia ao WhatsApp do dono o que o `alfred-api` deixou na caixa de saída: o ÚNICO processo com a chave de
- *    escrita da Evolution, só para o número do dono (INV-001, INV-025), e que o kill switch no nível 3 não para (G-82).
+ *    escrita da Evolution, só para o número do dono (INV-001, INV-025), e que o kill switch no nível 3 não para (G-82);
+ *  - (ADR-053) sobe SEM as credenciais: cada integração que falta fica desligada e vai para a tela Saúde; o que o dono conecta em Conexões
+ *    vale na recarga, sem reiniciar o processo (`lib/reloadable.ts`).
  */
 import { uuidv7 } from '@homefy/core';
 import { createPool, raiseKillswitch } from '@homefy/db';
 import { ConfigError, maskNumber } from './config';
+import { CredentialTester } from './credentials/tester';
+import { credentialTestQueue } from './credentials/queues';
+import { registerCredentialTestWorker } from './credentials/worker';
+import { ensureEvolutionWebhook } from './executors/evolution-webhook';
+import { EXECUTOR_PROBES } from './executors/probes';
+import { runReloadable, type BootContext, type Running } from './lib/reloadable';
+import {
+  describeIntegrations,
+  reportIntegrations,
+  type IntegrationReport,
+} from './system/integrations';
 import { createExecutorEvolution } from './connectors/evolution/writer-access';
 import { createExecutorShopify } from './connectors/shopify/writer-access';
 import { createExecutorMedia } from './connectors/storage/writer-access';
@@ -41,31 +54,39 @@ import { X5Executor } from './executors/x5';
 import { X5ImageExecutor } from './executors/x5-images';
 import { registerX5Worker, X5Sweeper } from './executors/x5-worker';
 import { FakeImageProvider } from './connectors/image/fake';
-import { mergeVaultEnv, vaultOnChange, watchVault } from './credentials/vault-reader';
 import { createLogger } from './lib/log';
 import { loadImageProviders } from './page-assets/image-providers';
 import { PgBossQueue } from './lib/queue';
 import { queuePollSeconds } from './lib/queue-poll';
 import { createScrubber } from './lib/redact';
-import { installShutdown } from './lib/shutdown';
 import { loadPolicyConfig } from './policy/loader';
 
 /** Uma ação em andamento termina (a escrita na loja e a conferência) antes de o processo sair. */
 const SHUTDOWN_GRACE_MS = 30_000;
 
-async function main(): Promise<void> {
-  const shutdown = installShutdown({ graceMs: SHUTDOWN_GRACE_MS });
-  // O cofre de credenciais (M7; ADR-045): com a chave privada deste processo no ambiente, o que o dono conectou no Painel vence a variável de ambiente.
-  const vaultEnv = await mergeVaultEnv({ reader: 'executor', env: process.env });
-  const config = loadExecutorConfig(vaultEnv.env); // lança ConfigError com TODOS os problemas
+async function boot(context: BootContext): Promise<Running> {
+  const config = loadExecutorConfig(context.env); // lança ConfigError com TODOS os problemas (falta de credencial NÃO é um deles, ADR-053)
+  const integrations = new Map<string, IntegrationReport>(
+    config.integrations.map((i) => [i.integration, i]),
+  );
+  const turnOff = (integration: IntegrationReport['integration'], detail: string): void => {
+    integrations.set(integration, {
+      integration,
+      state: 'off',
+      simulated: false,
+      missing: [],
+      detail,
+    });
+  };
 
   const { password } = new URL(config.databaseUrl);
   // Tudo o que é segredo neste processo e não pode aparecer em nenhuma linha de log (INV-008).
   const secrets = [
     ...(password ? [decodeURIComponent(password)] : []),
     ...(config.shopifyRead.mode === 'real' ? [config.shopifyRead.tokenRead] : []),
-    ...(config.shopifyWrite.mode === 'real' ? [config.shopifyWrite.tokenWrite] : []),
-    ...(config.evolution.mode === 'real' ? [config.evolution.apiKeyWrite] : []),
+    ...(config.shopifyWrite?.mode === 'real' ? [config.shopifyWrite.tokenWrite] : []),
+    ...(config.evolution?.mode === 'real' ? [config.evolution.apiKeyWrite] : []),
+    ...(config.evolutionWebhook ? [config.evolutionWebhook.secret] : []),
     ...(config.meta.mode === 'real' ? [config.meta.tokenWrite] : []),
     ...(config.video?.mode === 'real'
       ? config.video.provider === 'kling'
@@ -75,294 +96,364 @@ async function main(): Promise<void> {
     ...(config.media?.mode === 'real'
       ? [config.media.accessKeyWrite, config.media.secretKeyWrite]
       : []),
+    ...(config.klaviyoKey ? [config.klaviyoKey] : []),
   ];
   const logger = createLogger({ level: config.logLevel, service: 'executor', secrets });
-  shutdown.useLogger(logger);
   const pool = createPool(config.databaseUrl, { max: 6, applicationName: 'alfred-executor' });
-  logger.info(
-    { cofre: vaultEnv.report, ativo: vaultEnv.enabled },
-    'credenciais do cofre (só os nomes)',
-  );
-  // Girar, conectar ou revogar vale no próximo boot: o processo encerra com graça e o supervisor o sobe com a configuração nova.
-  const onVaultChange = vaultOnChange(process.env); // valida no boot: um valor inválido não pode estourar depois, no vigia
-  const vaultWatch = vaultEnv.enabled
-    ? watchVault({
-        pool,
-        reader: 'executor',
-        baseline: vaultEnv.fingerprint,
-        onChange: () => {
-          if (onVaultChange === 'log') {
-            logger.warn(
-              {},
-              'o cofre de credenciais mudou: reinicie o processo para carregar as credenciais novas',
-            );
-            return;
-          }
-          logger.warn(
-            {},
-            'o cofre de credenciais mudou: encerrando para carregar as credenciais novas',
-          );
-          process.kill(process.pid, 'SIGTERM');
-        },
-        onError: (error) => logger.warn({ err: error }, 'o vigia do cofre falhou ao consultar'),
-      })
-    : null;
-
-  const { rows } = await pool.query<{ role: string }>('SELECT session_user::text AS role');
-  if (rows[0]?.role !== 'executor_rw') {
-    throw new Error(
-      `o alfred-executor precisa conectar como "executor_rw" (privilégio mínimo), mas conectou como "${rows[0]?.role ?? '?'}"`,
+  const stops: (() => Promise<void>)[] = [];
+  const stop = async (): Promise<void> => {
+    for (const fn of stops.reverse()) await fn();
+    await pool.end();
+  };
+  try {
+    logger.info(
+      { cofre: context.vault.report, ativo: context.vault.enabled, recarga: context.reloads },
+      'credenciais do cofre (só os nomes)',
     );
-  }
 
-  // As regras que decidem: as mesmas do motor de políticas do API (o executor as reaplica no instante da execução, INV-002).
-  const policy = loadPolicyConfig(); // regra inválida impede o boot, com a lista dos problemas
-
-  // A loja: o leitor recusa um token que escreve; o escritor recusa um token com qualquer escopo de escrita além de write_products.
-  const shopify = createExecutorShopify(config.shopifyRead, config.shopifyWrite, { logger });
-  await shopify.reader.shop();
-  const store = await shopify.writer.shop();
-
-  const queue = new PgBossQueue({
-    pool,
-    logger,
-    pollingIntervalSeconds: queuePollSeconds(process.env),
-  });
-  await queue.start();
-  queue.watchWorkers(logger);
-  await queue.assertQueues([
-    EXECUTOR_QUEUES.run,
-    EXECUTOR_QUEUES.x3,
-    EXECUTOR_QUEUES.x5,
-    ...(config.dreamina ? [DREAMINA_QUEUE] : []),
-  ]);
-
-  const executor = new X1Executor({
-    pool,
-    reader: shopify.reader,
-    writer: shopify.writer,
-    policy,
-    logger,
-    staleSeconds: config.executor.staleSeconds,
-    maxResumes: config.executor.maxResumes,
-  });
-  // O X2 (M6; ADR-047): a Meta de escrita. Sem conta conectada (P1) ele fica desligado e nada de anúncio é escrito (INV-011). Ferramenta da
-  // Meta que mudou (INV-007) desliga as escritas e sobe o kill switch ao nível 1 ("sem escala").
-  const meta = createMetaWriterFor(config.meta);
-  if (meta) {
-    meta.gate.onDrift = (problems) => {
-      logger.error(
-        { problemas: problems },
-        'a Meta mudou uma ferramenta de escrita: escritas desligadas',
-      );
-      raiseKillswitch(pool, {
-        level: 1,
-        reason: 'X2: ferramenta da Meta mudou (tools.lock.json); escritas de anúncio desligadas',
-        actor: 'executor:X2',
-        correlationId: uuidv7(),
-      }).catch((error: unknown) =>
-        logger.error({ err: error }, 'o kill switch não subiu após o drift da Meta'),
-      );
-    };
-  }
-  const x2 = meta
-    ? new X2Executor({
-        pool,
-        writer: meta.writer,
-        policy,
-        logger,
-        storeTimeZone: config.timeZones.store,
-        staleSeconds: config.executor.staleSeconds,
-        maxResumes: config.executor.maxResumes,
-      })
-    : null;
-  await registerExecutorWorker({
-    jobs: queue,
-    db: pool,
-    executor,
-    videoEnabled: true,
-    ...(x2 ? { ads: x2 } : {}),
-    logger,
-  });
-  const sweeper = new ExecutorSweeper({
-    executor,
-    ...(x2 ? { also: [x2] } : {}),
-    jobs: queue,
-    intervalMs: config.executor.sweepIntervalSeconds * 1000,
-    logger,
-  });
-  sweeper.start();
-
-  // O X5 (M5; ADR-041): o vídeo. Sem `VIDEO_PROVIDER` ele não gera nada (INV-011): cada proposta de vídeo liberada termina `failed`
-  // com a frase "sem provedor configurado", em vez de esperar para sempre. A licença (`commercial_use_ok`) e os preços vêm do arquivo.
-  const videoProviders = loadVideoProviders(); // arquivo inválido impede o boot, com a lista dos problemas
-  const video = config.video
-    ? createExecutorVideo(config.video, { catalog: videoProviders })
-    : null;
-  const media = config.media ? createExecutorMedia(config.media, { logger }) : null;
-  // A Dreamina (M11; ADR-050): a CLI fixada e a sessão do dono, só neste processo, no volume privado (INV-001). Outra versão da CLI não sobe
-  // (INV-007): os testes de contrato valem para a fixada.
-  let dreamina: ReturnType<typeof createExecutorDreamina> | null = null;
-  if (config.dreamina) {
-    mkdirSync(config.dreamina.home, { recursive: true, mode: 0o700 });
-    mkdirSync(config.dreamina.stateDir, { recursive: true, mode: 0o700 });
-    dreamina = createExecutorDreamina(
-      {
-        mode: config.dreamina.mode,
-        command: config.dreamina.cli,
-        home: config.dreamina.home,
-        stateDir: config.dreamina.stateDir,
-        timeoutMs: config.dreamina.timeoutMs,
-        fakeEnv: config.dreamina.fakeEnv,
-      },
-      { catalog: videoProviders, logger },
-    );
-    const installed = await dreamina.session.version().catch(() => null);
-    if (installed !== DREAMINA_CLI_VERSION) {
+    const { rows } = await pool.query<{ role: string }>('SELECT session_user::text AS role');
+    if (rows[0]?.role !== 'executor_rw') {
       throw new Error(
-        `a CLI da Dreamina no executor é a ${installed ?? '(não responde)'}, mas a fixada é a ${DREAMINA_CLI_VERSION} (INV-007): instale a fixada ou tire dreamina de VIDEO_PROVIDER`,
+        `o alfred-executor precisa conectar como "executor_rw" (privilégio mínimo), mas conectou como "${rows[0]?.role ?? '?'}"`,
       );
     }
-  }
-  const x5 = new X5Executor({
-    pool,
-    provider: video,
-    ...(dreamina ? { providers: [dreamina.provider] } : {}),
-    catalog: videoProviders,
-    media,
-    inspector: createExecutorInspector(config.video, {
-      fakeDreamina: config.dreamina?.mode === 'fake',
-    }),
-    policy,
-    settings: config.x5,
-    ownerTimeZone: config.timeZones.operator,
-    logger,
-  });
-  // O X5 de imagens (M5b; ADR-046): o mesmo armazenamento e a mesma trava de gasto. Sem `IMAGE_PROVIDER` ele não gera nenhuma imagem
-  // (INV-011): a proposta liberada termina `failed` com a frase "sem provedor configurado". A licença e o preço vêm do arquivo.
-  const imageProviders = loadImageProviders(); // arquivo inválido impede o boot, com a lista dos problemas
-  const image = config.image
-    ? new FakeImageProvider({
-        priceUsdMicros: imageProviders.get('fake').price_per_image_usd_micros,
-      })
-    : null;
-  const x5Images = new X5ImageExecutor({
-    pool,
-    provider: image,
-    catalog: imageProviders,
-    media,
-    policy,
-    settings: config.x5,
-    ownerTimeZone: config.timeZones.operator,
-    logger,
-  });
-  await registerX5Worker({ jobs: queue, db: pool, executor: x5, images: x5Images, logger });
-  const x5Sweeper = new X5Sweeper({
-    executor: x5,
-    images: x5Images,
-    jobs: queue,
-    intervalMs: config.x5.sweepIntervalSeconds * 1000,
-    logger,
-  });
-  x5Sweeper.start();
 
-  // O login da Dreamina pela tela Conexões (T-1111): a API grava o pedido; só este processo fala com a CLI. Conectar não gera nada.
-  if (dreamina && config.dreamina) {
-    const sessions = new DreaminaSessionWorker({
+    // As regras que decidem: as mesmas do motor de políticas do API (o executor as reaplica no instante da execução, INV-002).
+    const policy = loadPolicyConfig(); // regra inválida impede o boot, com a lista dos problemas
+
+    // A loja: o leitor recusa um token que escreve; o escritor recusa um token com qualquer escopo de escrita além de write_products. Sem a loja
+    // conectada (ADR-053), ou com a loja recusando os tokens, o X1 fica desligado: a proposta liberada espera (INV-011), o processo segue.
+    let shopify: ReturnType<typeof createExecutorShopify> | null = null;
+    let store: Awaited<
+      ReturnType<ReturnType<typeof createExecutorShopify>['writer']['shop']>
+    > | null = null;
+    if (config.shopifyWrite !== null && config.shopifyRead.mode !== 'off') {
+      const candidate = createExecutorShopify(config.shopifyRead, config.shopifyWrite, { logger });
+      try {
+        await candidate.reader.shop();
+        store = await candidate.writer.shop();
+        shopify = candidate;
+      } catch (error) {
+        logger.error(
+          { errorType: error instanceof Error ? error.name : typeof error },
+          'a loja recusou os tokens no boot: X1 desligado',
+        );
+        turnOff('shopify', 'A loja recusou os tokens. Confira em Conexões e use Testar conexão.');
+      }
+    }
+
+    const queue = new PgBossQueue({
       pool,
-      session: dreamina.session,
-      loginWaitSeconds: config.dreamina.loginWaitSeconds,
+      logger,
+      pollingIntervalSeconds: queuePollSeconds(process.env),
+    });
+    await queue.start();
+    stops.push(() => queue.stop());
+    queue.watchWorkers(logger);
+    await queue.assertQueues([
+      EXECUTOR_QUEUES.run,
+      EXECUTOR_QUEUES.x3,
+      EXECUTOR_QUEUES.x5,
+      credentialTestQueue('executor'),
+      ...(config.dreamina ? [DREAMINA_QUEUE] : []),
+    ]);
+
+    const executor = shopify
+      ? new X1Executor({
+          pool,
+          reader: shopify.reader,
+          writer: shopify.writer,
+          policy,
+          logger,
+          staleSeconds: config.executor.staleSeconds,
+          maxResumes: config.executor.maxResumes,
+        })
+      : null;
+    // O X2 (M6; ADR-047): a Meta de escrita. Sem conta conectada (P1) ele fica desligado e nada de anúncio é escrito (INV-011). Ferramenta da
+    // Meta que mudou (INV-007) desliga as escritas e sobe o kill switch ao nível 1 ("sem escala").
+    const meta = createMetaWriterFor(config.meta);
+    if (meta) {
+      meta.gate.onDrift = (problems) => {
+        logger.error(
+          { problemas: problems },
+          'a Meta mudou uma ferramenta de escrita: escritas desligadas',
+        );
+        raiseKillswitch(pool, {
+          level: 1,
+          reason: 'X2: ferramenta da Meta mudou (tools.lock.json); escritas de anúncio desligadas',
+          actor: 'executor:X2',
+          correlationId: uuidv7(),
+        }).catch((error: unknown) =>
+          logger.error({ err: error }, 'o kill switch não subiu após o drift da Meta'),
+        );
+      };
+    }
+    const x2 = meta
+      ? new X2Executor({
+          pool,
+          writer: meta.writer,
+          policy,
+          logger,
+          storeTimeZone: config.timeZones.store,
+          staleSeconds: config.executor.staleSeconds,
+          maxResumes: config.executor.maxResumes,
+        })
+      : null;
+    await registerExecutorWorker({
+      jobs: queue,
+      db: pool,
+      executor,
+      videoEnabled: true,
+      ...(x2 ? { ads: x2 } : {}),
       logger,
     });
-    const orphans = await sessions.recoverOrphans();
-    if (orphans > 0)
-      logger.warn({ pedidos: orphans }, 'login da Dreamina interrompido pelo reinício');
-    await registerDreaminaWorker({ jobs: queue, db: pool, worker: sessions, logger });
-  }
+    const sweeper = new ExecutorSweeper({
+      executor,
+      ...(x2 ? { also: [x2] } : {}),
+      jobs: queue,
+      intervalMs: config.executor.sweepIntervalSeconds * 1000,
+      logger,
+    });
+    sweeper.start();
+    stops.push(() => sweeper.stop());
 
-  // O X3 (M4): a Evolution de escrita e o ÚNICO destinatário, o número do dono, vêm da configuração deste processo (INV-025).
-  const evolution = createExecutorEvolution(config.evolution, { logger });
-  const sender = new X3Sender({
-    pool,
-    writer: evolution.writer,
-    operatorDigits: config.operatorDigits,
-    settings: config.x3,
-    logger,
-  });
-  await registerX3Worker({ jobs: queue, db: pool, sender, logger });
-  const x3Sweeper = new X3Sweeper({
-    sender,
-    jobs: queue,
-    intervalMs: config.x3.sweepIntervalSeconds * 1000,
-    logger,
-  });
-  x3Sweeper.start();
-  // A Evolution fora do ar NÃO impede o boot: a mensagem espera na caixa de saída e é enviada quando ela voltar.
-  const connection = await evolution.writer.connectionState().catch((error: unknown) => {
-    logger.warn(
-      { err: error },
-      'não consegui ver a conexão da Evolution; as mensagens esperam na caixa de saída',
-    );
-    return 'desconhecida';
-  });
+    // O X5 (M5; ADR-041): o vídeo. Sem provedor (ou sem armazenamento, ADR-053) ele não gera nada (INV-011): cada proposta de vídeo liberada
+    // termina `failed` com a frase "sem provedor configurado", em vez de esperar para sempre. A licença e os preços vêm do arquivo.
+    const videoProviders = loadVideoProviders(); // arquivo inválido impede o boot, com a lista dos problemas
+    const media = config.media ? createExecutorMedia(config.media, { logger }) : null;
+    const video =
+      config.video && media ? createExecutorVideo(config.video, { catalog: videoProviders }) : null;
+    // A Dreamina (M11; ADR-050): a CLI fixada e a sessão do dono, só neste processo, no volume privado (INV-001). Outra versão da CLI deixa a
+    // Dreamina DESLIGADA (INV-007): os testes de contrato valem para a fixada; o resto do executor segue.
+    let dreamina: ReturnType<typeof createExecutorDreamina> | null = null;
+    if (config.dreamina) {
+      let ready = true;
+      try {
+        mkdirSync(config.dreamina.home, { recursive: true, mode: 0o700 });
+        mkdirSync(config.dreamina.stateDir, { recursive: true, mode: 0o700 });
+      } catch {
+        ready = false; // sem o volume privado não há sessão: a Dreamina fica desligada, o resto segue (INV-011)
+      }
+      const candidate = createExecutorDreamina(
+        {
+          mode: config.dreamina.mode,
+          command: config.dreamina.cli,
+          home: config.dreamina.home,
+          stateDir: config.dreamina.stateDir,
+          timeoutMs: config.dreamina.timeoutMs,
+          fakeEnv: config.dreamina.fakeEnv,
+        },
+        { catalog: videoProviders, logger },
+      );
+      const installed = ready ? await candidate.session.version().catch(() => null) : null;
+      if (!ready) {
+        turnOff('dreamina', 'Sem a pasta privada da sessão da Dreamina (DREAMINA_HOME).');
+      } else if (installed !== DREAMINA_CLI_VERSION) {
+        logger.error(
+          { instalada: installed ?? '(não responde)', fixada: DREAMINA_CLI_VERSION },
+          'a CLI da Dreamina não é a fixada (INV-007): Dreamina desligada',
+        );
+        turnOff('dreamina', `A CLI da Dreamina não é a ${DREAMINA_CLI_VERSION} (INV-007).`);
+      } else dreamina = candidate;
+    }
+    const x5 = new X5Executor({
+      pool,
+      provider: video,
+      ...(dreamina && media ? { providers: [dreamina.provider] } : {}),
+      catalog: videoProviders,
+      media,
+      inspector: createExecutorInspector(config.video, {
+        fakeDreamina: config.dreamina?.mode === 'fake',
+      }),
+      policy,
+      settings: config.x5,
+      ownerTimeZone: config.timeZones.operator,
+      logger,
+    });
+    // O X5 de imagens (M5b; ADR-046): o mesmo armazenamento e a mesma trava de gasto. Sem `IMAGE_PROVIDER` ele não gera nenhuma imagem
+    // (INV-011): a proposta liberada termina `failed` com a frase "sem provedor configurado". A licença e o preço vêm do arquivo.
+    const imageProviders = loadImageProviders(); // arquivo inválido impede o boot, com a lista dos problemas
+    const image =
+      config.image && media
+        ? new FakeImageProvider({
+            priceUsdMicros: imageProviders.get('fake').price_per_image_usd_micros,
+          })
+        : null;
+    const x5Images = new X5ImageExecutor({
+      pool,
+      provider: image,
+      catalog: imageProviders,
+      media,
+      policy,
+      settings: config.x5,
+      ownerTimeZone: config.timeZones.operator,
+      logger,
+    });
+    await registerX5Worker({ jobs: queue, db: pool, executor: x5, images: x5Images, logger });
+    const x5Sweeper = new X5Sweeper({
+      executor: x5,
+      images: x5Images,
+      jobs: queue,
+      intervalMs: config.x5.sweepIntervalSeconds * 1000,
+      logger,
+    });
+    x5Sweeper.start();
+    stops.push(() => x5Sweeper.stop());
 
-  logger.info(
-    {
-      env: config.env,
-      nodeEnv: config.nodeEnv,
-      conectores: config.connectorsMode,
-      loja: shopify.writer.mode === 'real' ? store.domain : 'falsa (sem loja de verdade)',
-      escopos: store.scopes,
-      politica: policy.version.slice(0, 12),
-      varredura: `${config.executor.sweepIntervalSeconds} s`,
-      acaoParada: `${config.executor.staleSeconds} s`,
-      video: video
-        ? {
-            provedor: video.id,
-            licencaComercialConfirmada: videoProviders.get(video.id).commercial_use_ok,
-            precoVerificado: videoProviders.get(video.id).verified,
-            consulta: `${config.x5.pollSeconds} s`,
-            armazenamento: config.media?.mode === 'real' ? 'R2' : 'falso',
-          }
-        : 'sem provedor configurado (VIDEO_PROVIDER): o X5 não gera nada',
-      dreamina: config.dreamina
-        ? {
-            cli: config.dreamina.mode === 'fake' ? 'falsa' : DREAMINA_CLI_VERSION,
-            licencaComercialConfirmada: videoProviders.get('dreamina').commercial_use_ok,
-            precoPorCredito: videoProviders.get('dreamina').credits?.usd_micros_per_credit ?? null,
-          }
-        : 'desligada (dreamina fora de VIDEO_PROVIDER)',
-      imagem: image
-        ? {
-            provedor: image.id,
-            licencaComercialConfirmada: imageProviders.get(image.id).commercial_use_ok,
-            armazenamento: config.media?.mode === 'real' ? 'R2' : 'falso',
-          }
-        : 'sem provedor configurado (IMAGE_PROVIDER): o X5 não gera imagens',
-      anuncios: x2
-        ? { x2: `escreve na Meta (${config.meta.mode}), tudo nasce pausado` }
-        : 'sem conta Meta conectada: o X2 não escreve nada',
-      whatsapp: {
-        dono: maskNumber(config.operatorDigits),
-        evolution: evolution.writer.mode === 'real' ? connection : `falsa (${connection})`,
-        ritmoMinimo: `${config.x3.minGapMs} ms`,
-        tentativas: config.x3.maxAttempts,
+    // O login da Dreamina pela tela Conexões (T-1111): a API grava o pedido; só este processo fala com a CLI. Conectar não gera nada.
+    if (dreamina && config.dreamina) {
+      const sessions = new DreaminaSessionWorker({
+        pool,
+        session: dreamina.session,
+        loginWaitSeconds: config.dreamina.loginWaitSeconds,
+        logger,
+      });
+      const orphans = await sessions.recoverOrphans();
+      if (orphans > 0)
+        logger.warn({ pedidos: orphans }, 'login da Dreamina interrompido pelo reinício');
+      await registerDreaminaWorker({ jobs: queue, db: pool, worker: sessions, logger });
+    }
+
+    // O X3 (M4): a Evolution de escrita e o ÚNICO destinatário, o número do dono, vêm da configuração deste processo (INV-025). Sem o WhatsApp
+    // conectado (ADR-053) o X3 fica desligado: o que o planejador gravar espera na caixa de saída e sai quando ele for conectado.
+    let connection = 'não conectado';
+    if (config.evolution !== null && config.operatorDigits !== null) {
+      const evolution = createExecutorEvolution(config.evolution, { logger });
+      const sender = new X3Sender({
+        pool,
+        writer: evolution.writer,
+        operatorDigits: config.operatorDigits,
+        settings: config.x3,
+        logger,
+      });
+      await registerX3Worker({ jobs: queue, db: pool, sender, logger });
+      const x3Sweeper = new X3Sweeper({
+        sender,
+        jobs: queue,
+        intervalMs: config.x3.sweepIntervalSeconds * 1000,
+        logger,
+      });
+      x3Sweeper.start();
+      stops.push(() => x3Sweeper.stop());
+      // A Evolution fora do ar NÃO impede o boot: a mensagem espera na caixa de saída e é enviada quando ela voltar.
+      const state = await evolution.writer.connectionState().catch((error: unknown) => {
+        logger.warn(
+          { err: error },
+          'não consegui ver a conexão da Evolution; as mensagens esperam na caixa de saída',
+        );
+        return 'desconhecida';
+      });
+      connection = evolution.writer.mode === 'real' ? state : `falsa (${state})`;
+      // O webhook da instância (ADR-053 ponto 5): só com a Evolution de verdade (a falsa já entrega ao api pela configuração dela).
+      if (config.evolution.mode === 'real' && config.evolutionWebhook !== null) {
+        const outcome = await ensureEvolutionWebhook({
+          pool,
+          writer: evolution.writer,
+          instance: config.evolution.instance,
+          registration: config.evolutionWebhook,
+          logger,
+        });
+        if (outcome.kind === 'other_destination') {
+          integrations.set('whatsapp', {
+            integration: 'whatsapp',
+            state: 'on',
+            simulated: false,
+            missing: [],
+            detail: `O webhook da instância aponta para outro endereço; para receber ordens, aponte para ${config.evolutionWebhook.url}.`,
+          });
+        }
+      }
+    }
+
+    // O "testar conexão" do que só o executor abre (T-1118): uma chamada SÓ de leitura por campo.
+    await registerCredentialTestWorker({
+      reader: 'executor',
+      jobs: queue,
+      db: pool,
+      tester: new CredentialTester({
+        reader: 'executor',
+        pool,
+        env: process.env,
+        probes: EXECUTOR_PROBES,
+        logger,
+        actor: 'executor:X1',
+      }),
+      logger,
+    });
+
+    const report = [...integrations.values()];
+    await reportIntegrations(pool, {
+      startedAt: context.startedAt,
+      reloads: context.reloads,
+      items: report,
+    });
+
+    logger.info(
+      {
+        env: config.env,
+        nodeEnv: config.nodeEnv,
+        conectores: config.connectorsMode,
+        integracoes: describeIntegrations(report),
+        loja:
+          store === null
+            ? 'não conectada (X1 desligado)'
+            : shopify?.writer.mode === 'real'
+              ? store.domain
+              : 'falsa (sem loja de verdade)',
+        escopos: store?.scopes ?? [],
+        politica: policy.version.slice(0, 12),
+        varredura: `${config.executor.sweepIntervalSeconds} s`,
+        acaoParada: `${config.executor.staleSeconds} s`,
+        video: video
+          ? {
+              provedor: video.id,
+              licencaComercialConfirmada: videoProviders.get(video.id).commercial_use_ok,
+              precoVerificado: videoProviders.get(video.id).verified,
+              consulta: `${config.x5.pollSeconds} s`,
+              armazenamento: config.media?.mode === 'real' ? 'R2' : 'falso',
+            }
+          : 'sem provedor configurado (VIDEO_PROVIDER) ou sem armazenamento: o X5 não gera nada',
+        dreamina: dreamina
+          ? {
+              cli: config.dreamina?.mode === 'fake' ? 'falsa' : DREAMINA_CLI_VERSION,
+              licencaComercialConfirmada: videoProviders.get('dreamina').commercial_use_ok,
+              precoPorCredito:
+                videoProviders.get('dreamina').credits?.usd_micros_per_credit ?? null,
+            }
+          : 'desligada',
+        imagem: image
+          ? {
+              provedor: image.id,
+              licencaComercialConfirmada: imageProviders.get(image.id).commercial_use_ok,
+              armazenamento: config.media?.mode === 'real' ? 'R2' : 'falso',
+            }
+          : 'sem provedor configurado (IMAGE_PROVIDER): o X5 não gera imagens',
+        anuncios: x2
+          ? { x2: `escreve na Meta (${config.meta.mode}), tudo nasce pausado` }
+          : 'sem conta Meta conectada: o X2 não escreve nada',
+        whatsapp: {
+          dono:
+            config.operatorDigits === null ? 'não conectado' : maskNumber(config.operatorDigits),
+          evolution: connection,
+          ritmoMinimo: `${config.x3.minGapMs} ms`,
+          tentativas: config.x3.maxAttempts,
+        },
       },
-    },
-    'alfred-executor no ar',
-  );
-
-  shutdown.arm(async () => {
-    vaultWatch?.stop();
-    await sweeper.stop();
-    await x3Sweeper.stop();
-    await x5Sweeper.stop();
-    await queue.stop();
-    await pool.end();
-  });
+      'alfred-executor no ar',
+    );
+    return { stop, logger };
+  } catch (error) {
+    await stop().catch(() => undefined);
+    throw error;
+  }
 }
 
-main().catch((error: unknown) => {
+runReloadable({
+  name: 'alfred-executor',
+  reader: 'executor',
+  graceMs: SHUTDOWN_GRACE_MS,
+  boot,
+}).catch((error: unknown) => {
   const text = error instanceof Error ? error.message : String(error);
   process.stderr.write(
     `alfred-executor não subiu: ${error instanceof ConfigError ? text : createScrubber().text(text)}\n`,

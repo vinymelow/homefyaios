@@ -8,6 +8,7 @@
  */
 import {
   CREDENTIAL_SLOTS,
+  DEFAULT_CREDENTIAL_MIN_LENGTH,
   type CredentialRevokeResponse,
   type CredentialSetResponse,
   type CredentialSlotDefinition,
@@ -98,6 +99,10 @@ export class CredentialVault {
         label: slot.label,
         help: slot.help,
         write: slot.write,
+        kind: slot.secret === false ? 'setting' : 'secret',
+        pattern: slot.pattern ?? null,
+        minLength: slot.minLength ?? DEFAULT_CREDENTIAL_MIN_LENGTH,
+        example: slot.example ?? null,
         readers: [...slot.readers],
         connected: active,
         testable: slot.testReader !== undefined,
@@ -118,7 +123,8 @@ export class CredentialVault {
   async put(slot: CredentialSlotDefinition, value: string): Promise<CredentialSetResponse> {
     const missing = this.missingReaders(slot);
     if (missing.length > 0) throw new VaultNotReadyError(missing);
-    const last4 = maskLast4(value);
+    // Configuração não é segredo (ADR-053): os 4 últimos sempre ajudam o dono a reconhecer o valor. Segredo curto não mostra nada.
+    const last4 = slot.secret === false ? value.slice(-4) : maskLast4(value);
     return withTransaction(this.#pool, async (tx) => {
       // Duas gravações do mesmo campo se enfileiram: cada uma enxerga a versão que a outra criou.
       await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [

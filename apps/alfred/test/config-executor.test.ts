@@ -44,6 +44,10 @@ const problemsOf = (env: Record<string, string | undefined>): readonly string[] 
   return [];
 };
 
+/** O estado de uma integração no relatório do carregador (ADR-053). */
+const integ = (config: ReturnType<typeof loadExecutorConfig>, id: string) =>
+  config.integrations.find((i) => i.integration === id);
+
 describe('desenvolvimento local', () => {
   it('só o banco é obrigatório; conectores falsos, sem token nenhum, e os parâmetros do laço nos padrões', () => {
     expect(loadExecutorConfig({ DATABASE_URL: DB })).toMatchObject({
@@ -135,7 +139,7 @@ describe('conectores reais (INV-013) e os dois apps da Shopify (Q-06)', () => {
       shopDomain: 'homefy.myshopify.com',
       apiVersion: '2026-10',
     });
-    expect(config.shopifyWrite.mode === 'real' && config.shopifyWrite.tokenWrite).toBe(
+    expect(config.shopifyWrite?.mode === 'real' && config.shopifyWrite.tokenWrite).toBe(
       token('escrita'),
     );
   });
@@ -147,17 +151,22 @@ describe('conectores reais (INV-013) e os dois apps da Shopify (Q-06)', () => {
       SHOPIFY_SHOP_DOMAIN: _d,
       ...rest
     } = REAL;
-    expect(problemsOf(rest)).toEqual([
-      'SHOPIFY_SHOP_DOMAIN é obrigatória com CONNECTORS_MODE=real',
-      'SHOPIFY_TOKEN_READ é obrigatória com CONNECTORS_MODE=real',
-      'SHOPIFY_TOKEN_WRITE é obrigatória com CONNECTORS_MODE=real (o executor escreve na loja)',
-    ]);
+    // ADR-053: a loja vem de Conexões; sem ela o executor SOBE com o X1 desligado e a tela diz tudo o que falta.
+    expect(problemsOf(rest)).toEqual([]);
+    const config = loadExecutorConfig(rest);
+    expect(config.shopifyWrite).toBeNull();
+    expect(integ(config, 'shopify')).toMatchObject({
+      state: 'off',
+      missing: ['shopify.shop_domain', 'shopify.token_read', 'shopify.token_write'],
+    });
   });
 
   it('o mesmo token nos dois papéis (um app só) é recusado: o token de leitura passaria a escrever', () => {
-    expect(problemsOf({ ...REAL, SHOPIFY_TOKEN_WRITE: REAL.SHOPIFY_TOKEN_READ })).toEqual([
-      'SHOPIFY_TOKEN_WRITE é igual a SHOPIFY_TOKEN_READ: a escrita pede um app da Shopify só dela (Q-06, INV-001)',
-    ]);
+    const config = loadExecutorConfig({ ...REAL, SHOPIFY_TOKEN_WRITE: REAL.SHOPIFY_TOKEN_READ });
+    expect(config.shopifyWrite).toBeNull();
+    expect(integ(config, 'shopify')?.detail).toBe(
+      'O token de escrita é igual ao de leitura: a escrita pede um app da Shopify só dela (Q-06, INV-001).',
+    );
   });
 
   it('modo real fora de staging e produção, e a versão errada da API, não sobem; SHOPIFY_FAKE_URL com modo real, também não', () => {
@@ -239,12 +248,20 @@ describe('o WhatsApp do X3 (M4, ADR-039): a Evolution de escrita e o único dest
       OPERATOR_WHATSAPP: _n,
       ...rest
     } = REAL;
-    expect(problemsOf(rest)).toEqual([
-      'EVOLUTION_URL é obrigatória com CONNECTORS_MODE=real',
-      'EVOLUTION_INSTANCE é obrigatória com CONNECTORS_MODE=real',
-      'EVOLUTION_API_KEY_WRITE é obrigatória com CONNECTORS_MODE=real (o executor envia mensagens)',
-      'OPERATOR_WHATSAPP é obrigatória em ALFRED_ENV=staging (o seu número, E.164)',
-    ]);
+    // ADR-053: tudo vem de Conexões; sem isso o X3 fica desligado (as mensagens esperam na caixa de saída) e o executor sobe.
+    expect(problemsOf(rest)).toEqual([]);
+    const config = loadExecutorConfig(rest);
+    expect(config.evolution).toBeNull();
+    expect(config.operatorDigits).toBeNull();
+    expect(integ(config, 'whatsapp')).toMatchObject({
+      state: 'off',
+      missing: [
+        'evolution.url',
+        'evolution.instance',
+        'evolution.api_key',
+        'evolution.owner_number',
+      ],
+    });
   });
 
   it('a URL só aceita https (ou http dentro da rede do Compose), sem credencial, caminho ou parâmetros', () => {
@@ -256,9 +273,11 @@ describe('o WhatsApp do X3 (M4, ADR-039): a Evolution de escrita e o único dest
       'http://evolution.exemplo.com',
       'ftp://evolution.exemplo.com',
     ]) {
-      expect(problemsOf({ ...REAL, EVOLUTION_URL: bad }), bad).toEqual([
-        'EVOLUTION_URL deve ser https://host (ou http://serviço:porta na rede interna do Compose), sem credencial, caminho ou parâmetros',
-      ]);
+      const config = loadExecutorConfig({ ...REAL, EVOLUTION_URL: bad });
+      expect(config.evolution, bad).toBeNull();
+      expect(integ(config, 'whatsapp')?.detail, bad).toBe(
+        'O endereço da Evolution deve ser https://host, sem caminho nem parâmetros.',
+      );
     }
     expect(
       loadExecutorConfig({ ...REAL, EVOLUTION_URL: 'http://evolution:8080' }).evolution,
@@ -269,24 +288,28 @@ describe('o WhatsApp do X3 (M4, ADR-039): a Evolution de escrita e o único dest
 
   it('o nome da instância e o tamanho da chave são validados (e a chave nunca é repetida na mensagem)', () => {
     for (const bad of ['com espaço', 'a/b', '..', 'x'.repeat(65), 'ação']) {
-      expect(problemsOf({ ...REAL, EVOLUTION_INSTANCE: bad }), bad).toEqual([
-        'EVOLUTION_INSTANCE deve ter só letras, números, ponto, hífen e sublinhado (até 64)',
-      ]);
+      const config = loadExecutorConfig({ ...REAL, EVOLUTION_INSTANCE: bad });
+      expect(config.evolution, bad).toBeNull();
+      expect(integ(config, 'whatsapp')?.detail, bad).toContain('instância');
     }
-    const problems = problemsOf({ ...REAL, EVOLUTION_API_KEY_WRITE: 'curta-demais' });
-    expect(problems).toEqual([
-      'EVOLUTION_API_KEY_WRITE parece incompleta (menos de 16 caracteres)',
-    ]);
-    expect(problems.join()).not.toContain('curta-demais');
+    const config = loadExecutorConfig({ ...REAL, EVOLUTION_API_KEY_WRITE: 'curta-demais' });
+    expect(config.evolution).toBeNull();
+    expect(integ(config, 'whatsapp')?.detail).toBe('A chave da Evolution parece incompleta.');
+    expect(JSON.stringify(config.integrations)).not.toContain('curta-demais');
   });
 
   it('o número do dono: E.164 de verdade, e o de desenvolvimento nunca vale fora do desenvolvimento', () => {
-    expect(problemsOf({ ...REAL, OPERATOR_WHATSAPP: '00351912345678' })).toEqual([
-      'OPERATOR_WHATSAPP deve ser um número E.164 (ex.: +351912345678)',
-    ]);
-    expect(problemsOf({ ...REAL, OPERATOR_WHATSAPP: `+${FAKE_OPERATOR_DIGITS}` })).toEqual([
-      'OPERATOR_WHATSAPP de desenvolvimento não vale em ALFRED_ENV=staging',
-    ]);
+    // Formato errado ou o número de desenvolvimento: o X3 fica desligado (nunca manda para um número que não é o do dono, INV-025).
+    const bad = loadExecutorConfig({ ...REAL, OPERATOR_WHATSAPP: '00351912345678' });
+    expect(bad.operatorDigits).toBeNull();
+    expect(integ(bad, 'whatsapp')?.detail).toBe(
+      'O número do dono não está no formato +351912345678.',
+    );
+    const dev = loadExecutorConfig({ ...REAL, OPERATOR_WHATSAPP: `+${FAKE_OPERATOR_DIGITS}` });
+    expect(dev.evolution).toBeNull();
+    expect(integ(dev, 'whatsapp')?.detail).toBe(
+      'O número do dono é o de desenvolvimento: conecte o seu.',
+    );
   });
 
   it('os parâmetros do enviador são configuração, com limites (0 a 60000 ms, 1 a 20, 5 a 3600 s, 30 a 3600 s, 1 a 600 s, 10 a 3600 s)', () => {
@@ -463,26 +486,42 @@ describe('o vídeo do X5 (M5, ADR-041): provedor, armazenamento e ritmo', () => 
   });
 
   it('sem as chaves, o R2 ou o endereço certo: não sobe, a mensagem lista tudo de uma vez e nunca repete uma chave', () => {
-    const none = problemsOf({ ...REAL, VIDEO_PROVIDER: 'kling' });
-    expect(none).toEqual([
-      'KLING_API_KEY_WRITE é obrigatória com VIDEO_PROVIDER=kling (o provedor cobra ao aceitar o pedido)',
-      'KLING_API_SECRET_WRITE é obrigatória com VIDEO_PROVIDER=kling (o provedor cobra ao aceitar o pedido)',
-      'R2_ENDPOINT é obrigatória com CONNECTORS_MODE=real (o executor guarda o vídeo)',
-      'R2_BUCKET é obrigatória com CONNECTORS_MODE=real',
-      'R2_ACCESS_KEY_WRITE é obrigatória com CONNECTORS_MODE=real (o executor escreve no armazenamento)',
-      'R2_SECRET_KEY_WRITE é obrigatória com CONNECTORS_MODE=real (o executor escreve no armazenamento)',
-    ]);
-    const bad = problemsOf({
+    // ADR-053: chaves e armazenamento vêm de Conexões; faltou, o vídeo fica desligado e o executor sobe (o provedor cobraria ao aceitar).
+    expect(problemsOf({ ...REAL, VIDEO_PROVIDER: 'kling' })).toEqual([]);
+    const none = loadExecutorConfig({ ...REAL, VIDEO_PROVIDER: 'kling' });
+    expect(none.video).toBeNull();
+    expect(integ(none, 'video')).toMatchObject({
+      state: 'off',
+      missing: ['kling.api_key', 'kling.api_secret'],
+    });
+    const noStorage = loadExecutorConfig({
       ...REAL_VIDEO,
       R2_ENDPOINT: 'http://exemplo.com',
       KLING_API_SECRET_WRITE: 'curta',
     });
-    expect(bad).toEqual([
-      'KLING_API_SECRET_WRITE parece incompleta (menos de 8 caracteres)',
-      'R2_ENDPOINT deve ser https://<conta>.r2.cloudflarestorage.com, sem credencial, caminho ou parâmetros',
-    ]);
-    expect(bad.join()).not.toContain(REAL_VIDEO.KLING_API_KEY_WRITE);
-    expect(bad.join()).not.toContain(REAL_VIDEO.R2_SECRET_KEY_WRITE);
+    expect(noStorage.video).toBeNull();
+    expect(noStorage.media).toBeNull();
+    expect(integ(noStorage, 'storage')?.detail).toContain('conta do R2');
+    const text = JSON.stringify(noStorage.integrations);
+    expect(text).not.toContain(REAL_VIDEO.KLING_API_KEY_WRITE);
+    expect(text).not.toContain(REAL_VIDEO.R2_SECRET_KEY_WRITE);
+    // Com a Kling conectada e sem o R2, o vídeo também fica desligado: nada é pago sem onde guardar.
+    const { R2_ENDPOINT: _e, ...withoutR2 } = REAL_VIDEO;
+    const unsafe = loadExecutorConfig(withoutR2);
+    expect(unsafe.media).toBeNull();
+    expect(integ(unsafe, 'video')).toMatchObject({
+      state: 'off',
+      detail: 'Sem armazenamento (R2), nenhum vídeo é gerado.',
+    });
+  });
+
+  it('ADR-053: sem VIDEO_PROVIDER, com conectores reais, o provedor é o que o dono conectou (a Kling primeiro) e a Dreamina vem junto', () => {
+    const config = loadExecutorConfig({ ...REAL_VIDEO, VIDEO_PROVIDER: undefined });
+    expect(config.video).toMatchObject({ mode: 'real', provider: 'kling' });
+    expect(config.dreamina).toMatchObject({ mode: 'real' });
+    const nothing = loadExecutorConfig({ ...REAL, VIDEO_PROVIDER: undefined });
+    expect(nothing.video).toBeNull();
+    expect(integ(nothing, 'video')).toMatchObject({ state: 'off' });
   });
 
   it('o provedor falso e as falsas de rede somem do boot real (INV-013)', () => {
@@ -667,8 +706,12 @@ describe('a Dreamina no executor (M11, ADR-050): a CLI fixada, o volume privado 
     expect(
       problemsOf({ ...REAL, ...r2, VIDEO_PROVIDER: 'dreamina', DREAMINA_CLI: FAKE_CLI }),
     ).toEqual(['DREAMINA_CLI aponta para a CLI falsa com conectores reais (INV-013)']);
-    expect(problemsOf({ ...REAL, VIDEO_PROVIDER: 'dreamina' })).toContain(
-      'R2_BUCKET é obrigatória com CONNECTORS_MODE=real',
-    );
+    // Sem o R2 a Dreamina não gera (ADR-053): fica desligada, sem derrubar o executor.
+    const noR2 = loadExecutorConfig({ ...REAL, VIDEO_PROVIDER: 'dreamina' });
+    expect(noR2.media).toBeNull();
+    expect(integ(noR2, 'dreamina')).toMatchObject({
+      state: 'off',
+      detail: 'Sem armazenamento (R2), nenhum vídeo é gerado.',
+    });
   });
 });

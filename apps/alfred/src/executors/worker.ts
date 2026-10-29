@@ -34,7 +34,8 @@ export interface ExecutorWorkerOptions {
   jobs: JobQueue;
   /** Pool do `executor_rw`: lê o kill switch e os eventos. */
   db: Pool;
-  executor: X1Executor;
+  /** O X1 (a loja). `null`: loja não conectada (ADR-053): a proposta liberada espera, e a varredura a retoma quando houver (INV-011). */
+  executor: X1Executor | null;
   /**
    * Com o X5 ligado (M5), a proposta `video.generate` (e a `image.generate`, M5b) liberada NÃO é cumprida aqui: este worker só a passa à
    * fila `executor.x5`, onde cada passada do laço roda (e, no vídeo, agenda a seguinte). Sem isto, o X1 a ignora (`not_x1`).
@@ -99,6 +100,13 @@ export async function registerExecutorWorker(options: ExecutorWorkerOptions): Pr
         }
         const adsOutcome = await options.ads.run(proposalId, eventId);
         log.info({ proposalId, ...adsOutcome }, 'proposta de anúncio liberada tratada pelo X2');
+        return;
+      }
+      if (executor === null) {
+        log.warn(
+          { proposalId },
+          'proposta liberada, mas a loja não está conectada (Conexões): ela espera',
+        );
         return;
       }
       const outcome = await executor.run(proposalId, eventId);

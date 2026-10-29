@@ -9,17 +9,21 @@ import { assertTimeZone, DEFAULT_OPERATOR_TZ, DEFAULT_STORE_TZ } from '@homefy/c
 import {
   ConfigError,
   databaseUrlOf,
+  normalizeR2Endpoint,
   readConnectorsMode,
   readEnvironment,
   readFakeMetaUrl,
   readMetaAccountIds,
   readOperatorWhatsapp,
   readShopifyRead,
+  readWiring,
   type AlfredEnv,
   type ConnectorsMode,
   type EnvironmentBase,
   type ShopifyReadConfig,
+  type Wiring,
 } from '../config';
+import { missingSlots, type IntegrationReport } from '../system/integrations';
 import { parseFakeEvolutionUrl } from '../connectors/evolution/fake/remote';
 import type { MetaWriteConfig } from '../connectors/meta/writer-access';
 import { parseEvolutionUrl } from '../connectors/evolution/transport';
@@ -119,13 +123,22 @@ export interface ExecutorConfig {
   databaseUrl: string;
   timeZones: { store: string; operator: string };
   connectorsMode: ConnectorsMode;
-  /** O token de LEITURA: a releitura que confere cada escrita é independente do token que escreveu. */
+  /** O token de LEITURA: a releitura que confere cada escrita é independente do token que escreveu. `off`: loja não conectada (ADR-053). */
   shopifyRead: ShopifyReadConfig;
-  shopifyWrite: ShopifyWriteConfig;
+  /** `null`: a loja não está conectada (falta o domínio, a leitura ou a escrita em Conexões): o X1 fica desligado (ADR-053, INV-011). */
+  shopifyWrite: ShopifyWriteConfig | null;
   executor: ExecutorSettings;
-  /** O WhatsApp do X3 (M4; ADR-039): a Evolution de escrita e o ÚNICO destinatário (`OPERATOR_WHATSAPP`, só dígitos). */
-  evolution: EvolutionWriteConfig;
-  operatorDigits: string;
+  /**
+   * O WhatsApp do X3 (M4; ADR-039): a Evolution de escrita e o ÚNICO destinatário (`OPERATOR_WHATSAPP`, só dígitos). `null`: não conectado
+   * (ADR-053): o X3 fica desligado e as mensagens esperam na caixa de saída (INV-011).
+   */
+  evolution: EvolutionWriteConfig | null;
+  operatorDigits: string | null;
+  /**
+   * Para registrar o webhook da Evolution na instância (ADR-053 ponto 5): o endereço público da Alfred e o segredo do cabeçalho (de instalação).
+   * `null` sem os dois: o dono registra pela Evolution.
+   */
+  evolutionWebhook: { url: string; secret: string } | null;
   x3: X3Settings;
   /**
    * O vídeo (M5; ADR-041): o provedor que gera (`VIDEO_PROVIDER`) e o armazenamento do vídeo. `null`: sem `VIDEO_PROVIDER` o X5 não
@@ -150,65 +163,99 @@ export interface ExecutorConfig {
    * (P1, portão do dono): o X2 não escreve nada (INV-011).
    */
   meta: MetaWriteConfig;
+  /** A chave do Klaviyo, só para o "testar conexão" (G-179: não há escritor do Klaviyo). Contém segredo: nunca registrar. */
+  klaviyoKey: string | null;
+  /** O que ligou e o que ficou desligado por falta de credencial (ADR-053): a tela Saúde mostra. */
+  integrations: readonly IntegrationReport[];
   logLevel: LogLevel;
 }
 
 /**
  * `EVOLUTION_FAKE_URL`: onde está a Evolution falsa de rede (ADR-039). Só vale com `CONNECTORS_MODE=fake` (INV-013): num ambiente
- * com conectores reais a variável é um erro de montagem, e o processo não sobe em vez de falar com a falsa por engano.
+ * com conectores reais a variável é um erro de montagem, e o processo não sobe em vez de falar com a falsa por engano. Com conectores reais o
+ * endereço, a instância, a chave e o número do dono vêm de Conexões (ADR-053): sem eles o X3 fica desligado (`null`) e o processo sobe.
  */
 function readEvolutionWrite(
   base: EnvironmentBase,
   mode: ConnectorsMode,
+  wiring: Wiring,
+  operator: { digits: string | null; problem: string | null },
   problems: string[],
-): EvolutionWriteConfig {
+): EvolutionWriteConfig | null {
   const fakeRaw = base.get('EVOLUTION_FAKE_URL');
-  if (mode !== 'real' || base.isLocal || base.nodeEnv === 'test') {
-    if (fakeRaw === undefined) return { mode: 'fake' };
-    if (mode !== 'fake') {
-      problems.push('EVOLUTION_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)');
-      return { mode: 'fake' };
+  const required = [
+    'EVOLUTION_URL',
+    'EVOLUTION_INSTANCE',
+    'EVOLUTION_API_KEY_WRITE',
+    'OPERATOR_WHATSAPP',
+  ];
+  const off = (detail?: string): null => {
+    wiring.integrations.off('whatsapp', {
+      missing: missingSlots(base.get, required),
+      ...(detail === undefined ? {} : { detail }),
+    });
+    return null;
+  };
+  if (!wiring.real) {
+    let fake: EvolutionWriteConfig = { mode: 'fake' };
+    if (fakeRaw !== undefined) {
+      if (mode !== 'fake') {
+        problems.push('EVOLUTION_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)');
+      } else {
+        try {
+          fake = { mode: 'fake', fakeUrl: parseFakeEvolutionUrl(fakeRaw).origin };
+        } catch {
+          problems.push(
+            'EVOLUTION_FAKE_URL deve ser http://host:porta, sem credencial, caminho ou parâmetros',
+          );
+        }
+      }
     }
-    try {
-      return { mode: 'fake', fakeUrl: parseFakeEvolutionUrl(fakeRaw).origin };
-    } catch {
-      problems.push(
-        'EVOLUTION_FAKE_URL deve ser http://host:porta, sem credencial, caminho ou parâmetros',
-      );
-      return { mode: 'fake' };
-    }
+    if (wiring.gated && missingSlots(base.get, required).length > 0) return off();
+    if (operator.digits === null) return off(operator.problem ?? undefined);
+    wiring.integrations.on('whatsapp', { simulated: true });
+    return fake;
   }
   if (fakeRaw !== undefined)
     problems.push('EVOLUTION_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)');
-  const rawUrl = base.get('EVOLUTION_URL');
-  let url = '';
-  if (rawUrl === undefined) {
-    problems.push('EVOLUTION_URL é obrigatória com CONNECTORS_MODE=real');
-  } else {
-    const origin = parseEvolutionUrl(rawUrl);
-    if (origin === null) {
-      problems.push(
-        'EVOLUTION_URL deve ser https://host (ou http://serviço:porta na rede interna do Compose), sem credencial, caminho ou parâmetros',
-      );
-    } else url = origin;
+  if (missingSlots(base.get, required).length > 0) return off();
+  if (operator.digits === null) return off(operator.problem ?? undefined);
+  const url = parseEvolutionUrl(base.get('EVOLUTION_URL') as string);
+  if (url === null) {
+    return off('O endereço da Evolution deve ser https://host, sem caminho nem parâmetros.');
   }
-  const instance = base.get('EVOLUTION_INSTANCE');
-  if (instance === undefined) {
-    problems.push('EVOLUTION_INSTANCE é obrigatória com CONNECTORS_MODE=real');
-  } else if (!EVOLUTION_INSTANCE_PATTERN.test(instance)) {
-    problems.push(
-      'EVOLUTION_INSTANCE deve ter só letras, números, ponto, hífen e sublinhado (até 64)',
-    );
+  const instance = base.get('EVOLUTION_INSTANCE') as string;
+  if (!EVOLUTION_INSTANCE_PATTERN.test(instance)) {
+    return off('O nome da instância tem caracteres que a Evolution não aceita.');
   }
-  const apiKeyWrite = base.get('EVOLUTION_API_KEY_WRITE');
-  if (apiKeyWrite === undefined) {
-    problems.push(
-      'EVOLUTION_API_KEY_WRITE é obrigatória com CONNECTORS_MODE=real (o executor envia mensagens)',
-    );
-  } else if (apiKeyWrite.length < 16) {
-    problems.push('EVOLUTION_API_KEY_WRITE parece incompleta (menos de 16 caracteres)');
+  const apiKeyWrite = base.get('EVOLUTION_API_KEY_WRITE') as string;
+  if (apiKeyWrite.length < 16) return off('A chave da Evolution parece incompleta.');
+  wiring.integrations.on('whatsapp', { simulated: false });
+  return { mode: 'real', url, instance, apiKeyWrite };
+}
+
+/** O endereço público e o segredo do webhook da Evolution, para o executor registrar o webhook na instância (ADR-053 ponto 5). */
+function readEvolutionWebhook(
+  base: EnvironmentBase,
+  problems: string[],
+): { url: string; secret: string } | null {
+  const publicUrl = base.get('ALFRED_PUBLIC_URL');
+  const secret = base.get('EVOLUTION_WEBHOOK_SECRET');
+  if (publicUrl === undefined || secret === undefined) return null;
+  let origin: string;
+  try {
+    const url = new URL(publicUrl);
+    if (url.username || url.password) throw new Error();
+    origin = url.origin;
+  } catch {
+    problems.push('ALFRED_PUBLIC_URL deve ser a origem pública da Alfred (https://…)');
+    return null;
   }
-  return { mode: 'real', url, instance: instance ?? '', apiKeyWrite: apiKeyWrite ?? '' };
+  if (secret.length < 16) {
+    problems.push('EVOLUTION_WEBHOOK_SECRET deve ter ao menos 16 caracteres');
+    return null;
+  }
+  return { url: `${origin}/webhooks/evolution`, secret };
 }
 
 /** O provedor de imagem do executor. Hoje só o falso, de processo, sem rede e sem chave (INV-013); o real chega com a licença (P-09). */
@@ -228,6 +275,9 @@ function readImageWrite(
 ): ImageWriteConfig | null {
   const provider = base.oneOf('IMAGE_PROVIDER', IMAGE_PROVIDER_IDS);
   if (provider === undefined) return null;
+  if (provider === 'fake' && mode === 'fake') {
+    return { mode: 'fake', provider: 'fake' };
+  }
   const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
   if (provider !== 'fake') {
     problems.push(
@@ -252,9 +302,22 @@ const VIDEO_PROVIDER_CHOICES = ['kling', 'veo', 'dreamina', 'fake'] as const;
 function readVideoProviderList(
   base: EnvironmentBase,
   problems: string[],
+  wiring?: Wiring,
 ): { primary: PrimaryVideoProvider | undefined; dreamina: boolean } {
   const raw = base.get('VIDEO_PROVIDER');
-  if (raw === undefined) return { primary: undefined, dreamina: false };
+  if (raw === undefined) {
+    // ADR-053: com as credenciais vindo de Conexões, o provedor é o que o dono conectou (a Kling primeiro, o padrão de `creatives.yaml`). A
+    // Dreamina entra quando a CLI está no executor (a imagem de produção a traz; o login é pela tela).
+    if (wiring?.gated !== true) return { primary: undefined, dreamina: false };
+    const primary =
+      base.get('KLING_API_KEY_WRITE') !== undefined &&
+      base.get('KLING_API_SECRET_WRITE') !== undefined
+        ? 'kling'
+        : base.get('VEO_API_KEY_WRITE') !== undefined
+          ? 'veo'
+          : undefined;
+    return { primary, dreamina: wiring.real || base.get('DREAMINA_CLI') !== undefined };
+  }
   const items = raw
     .split(',')
     .map((item) => item.trim())
@@ -378,9 +441,20 @@ function readDreamina(
 function readVideoWrite(
   base: EnvironmentBase,
   mode: ConnectorsMode,
+  wiring: Wiring,
   problems: string[],
 ): VideoWriteConfig | null {
-  const provider = readVideoProviderList(base, []).primary;
+  const provider = readVideoProviderList(base, [], wiring).primary;
+  if (provider === undefined) {
+    wiring.integrations.off('video', {
+      ...(wiring.gated
+        ? {
+            missing: ['kling.api_key', 'kling.api_secret'],
+            detail: 'Conecte a Kling (ou o Veo) em Conexões para gerar vídeo por API.',
+          }
+        : { detail: 'Sem provedor configurado (VIDEO_PROVIDER).' }),
+    });
+  }
   const fakeRaw = base.get('VIDEO_FAKE_URL');
   const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
   if (provider === undefined) return null;
@@ -392,6 +466,7 @@ function readVideoWrite(
           'VIDEO_FAKE_URL não vale com VIDEO_PROVIDER=fake (o provedor falso de processo não usa rede)',
         );
       }
+      wiring.integrations.on('video', { simulated: true, detail: 'fake' });
       return { mode: 'fake', provider: 'fake' };
     }
     if (mode !== 'fake' && fakeRaw !== undefined) {
@@ -410,6 +485,7 @@ function readVideoWrite(
       );
       return null;
     }
+    wiring.integrations.on('video', { simulated: true, detail: provider });
     return { mode: 'fake', provider, fakeUrl: url.origin };
   }
 
@@ -419,26 +495,32 @@ function readVideoWrite(
   }
   if (fakeRaw !== undefined)
     problems.push('VIDEO_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)');
-  const need = (name: string): string => {
-    const value = base.get(name);
-    if (value === undefined) {
-      problems.push(
-        `${name} é obrigatória com VIDEO_PROVIDER=${provider} (o provedor cobra ao aceitar o pedido)`,
-      );
-      return '';
-    }
-    if (value.length < 8) problems.push(`${name} parece incompleta (menos de 8 caracteres)`);
-    return value;
-  };
+  // As chaves vêm de Conexões (ADR-053): faltou alguma, o vídeo por API fica desligado e o processo sobe (o provedor cobra ao aceitar o pedido).
+  const names =
+    provider === 'kling'
+      ? ['KLING_API_KEY_WRITE', 'KLING_API_SECRET_WRITE']
+      : ['VEO_API_KEY_WRITE'];
+  const missing = missingSlots(base.get, names);
+  if (missing.length > 0) {
+    wiring.integrations.off('video', { missing });
+    return null;
+  }
+  if (names.some((name) => (base.get(name) as string).length < 8)) {
+    wiring.integrations.off('video', {
+      detail: `A chave da ${provider === 'kling' ? 'Kling' : 'Veo'} parece incompleta.`,
+    });
+    return null;
+  }
+  wiring.integrations.on('video', { simulated: false, detail: provider });
   if (provider === 'kling') {
     return {
       mode: 'real',
       provider: 'kling',
-      accessKeyWrite: need('KLING_API_KEY_WRITE'),
-      secretKeyWrite: need('KLING_API_SECRET_WRITE'),
+      accessKeyWrite: base.get('KLING_API_KEY_WRITE') as string,
+      secretKeyWrite: base.get('KLING_API_SECRET_WRITE') as string,
     };
   }
-  return { mode: 'real', provider: 'veo', apiKeyWrite: need('VEO_API_KEY_WRITE') };
+  return { mode: 'real', provider: 'veo', apiKeyWrite: base.get('VEO_API_KEY_WRITE') as string };
 }
 
 const MIN_META_WRITE_TOKEN_LENGTH = 20;
@@ -447,55 +529,80 @@ const MIN_META_WRITE_TOKEN_LENGTH = 20;
 function readMetaWrite(
   base: EnvironmentBase,
   mode: ConnectorsMode,
+  wiring: Wiring,
   problems: string[],
 ): MetaWriteConfig {
   const accountIds = readMetaAccountIds(base, problems);
+  const missing = missingSlots(base.get, ['META_MCP_TOKEN_WRITE', 'META_AD_ACCOUNT_ID']);
   if (mode !== 'real' || base.isLocal || base.nodeEnv === 'test') {
     const fakeUrl = readFakeMetaUrl(base, mode, problems);
+    if (wiring.gated && missing.length > 0) {
+      wiring.integrations.off('meta', { missing });
+      return { mode: 'off' };
+    }
+    wiring.integrations.on('meta', { simulated: true });
     return fakeUrl === undefined
       ? { mode: 'fake', accountIds }
       : { mode: 'fake', accountIds, fakeUrl };
   }
   readFakeMetaUrl(base, mode, problems); // recusa a variável em modo real
   const tokenWrite = base.get('META_MCP_TOKEN_WRITE');
-  if (tokenWrite === undefined || accountIds.length === 0) return { mode: 'off' };
-  if (tokenWrite.length < MIN_META_WRITE_TOKEN_LENGTH) {
-    problems.push(
-      `META_MCP_TOKEN_WRITE parece incompleto (menos de ${MIN_META_WRITE_TOKEN_LENGTH} caracteres)`,
-    );
+  if (tokenWrite === undefined || accountIds.length === 0) {
+    wiring.integrations.off('meta', { missing });
+    return { mode: 'off' };
   }
+  if (tokenWrite.length < MIN_META_WRITE_TOKEN_LENGTH) {
+    wiring.integrations.off('meta', { detail: 'O token de escrita da Meta parece incompleto.' });
+    return { mode: 'off' };
+  }
+  wiring.integrations.on('meta', { simulated: false });
   return { mode: 'real', accountIds, tokenWrite };
 }
 
-/** O armazenamento do vídeo (`R2_*`): só é lido quando há provedor. Com conectores falsos o endereço é do `fake-r2`, ou nenhum (memória). */
+/**
+ * O armazenamento do vídeo e da imagem (`R2_*`): só é lido quando há provedor. Com conectores falsos o endereço é do `fake-r2` (`R2_FAKE_URL`,
+ * ou `R2_ENDPOINT` fora do modo `CONNECTIONS_REQUIRED`), ou nenhum (memória). Com conectores reais tudo vem de Conexões (ADR-053): faltou algo,
+ * o armazenamento fica desligado (`null`) e, sem ele, o X5 não gera nada (não paga um vídeo que não teria onde guardar).
+ */
 function readMediaWrite(
   base: EnvironmentBase,
-  mode: ConnectorsMode,
+  wiring: Wiring,
   enabled: boolean,
   problems: string[],
 ): MediaWriteConfig | null {
-  if (!enabled) return null;
+  const required = ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_WRITE', 'R2_SECRET_KEY_WRITE'];
+  const off = (detail?: string): null => {
+    wiring.integrations.off('storage', {
+      missing: missingSlots(base.get, required),
+      ...(detail === undefined ? {} : { detail }),
+    });
+    return null;
+  };
+  if (!enabled) {
+    wiring.integrations.off('storage', {
+      detail: 'Sem provedor de vídeo ou imagem: nada a guardar.',
+    });
+    return null;
+  }
   const endpointRaw = base.get('R2_ENDPOINT');
   const bucket = base.get('R2_BUCKET');
-  const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
-  if (bucket !== undefined) {
-    try {
-      assertBucketName(bucket);
-    } catch {
-      problems.push(
-        'R2_BUCKET não é um nome de bucket válido (minúsculas, dígitos, ponto e hífen)',
-      );
+  if (!wiring.real) {
+    if (wiring.gated && missingSlots(base.get, required).length > 0) return off();
+    if (bucket !== undefined && !wiring.gated) {
+      try {
+        assertBucketName(bucket);
+      } catch {
+        problems.push(
+          'R2_BUCKET não é um nome de bucket válido (minúsculas, dígitos, ponto e hífen)',
+        );
+      }
     }
-  }
-  if (!real) {
-    if (endpointRaw === undefined)
-      return { mode: 'fake', ...(bucket === undefined ? {} : { bucket }) };
+    const fakeRaw = base.get('R2_FAKE_URL') ?? (wiring.gated ? undefined : endpointRaw);
+    const keepBucket = bucket === undefined || wiring.gated ? {} : { bucket };
+    wiring.integrations.on('storage', { simulated: true });
+    if (fakeRaw === undefined) return { mode: 'fake', ...keepBucket };
     try {
-      return {
-        mode: 'fake',
-        endpoint: parseMediaEndpoint(endpointRaw, 'fake').origin,
-        ...(bucket === undefined ? {} : { bucket }),
-      };
+      return { mode: 'fake', endpoint: parseMediaEndpoint(fakeRaw, 'fake').origin, ...keepBucket };
     } catch {
       problems.push(
         'R2_ENDPOINT deve ser http://host:porta (o fake-r2), sem credencial, caminho ou parâmetros',
@@ -503,37 +610,25 @@ function readMediaWrite(
       return { mode: 'fake' };
     }
   }
-  let endpoint = '';
-  if (endpointRaw === undefined) {
-    problems.push('R2_ENDPOINT é obrigatória com CONNECTORS_MODE=real (o executor guarda o vídeo)');
-  } else {
-    try {
-      endpoint = parseMediaEndpoint(endpointRaw, 'real').origin;
-    } catch {
-      problems.push(
-        'R2_ENDPOINT deve ser https://<conta>.r2.cloudflarestorage.com, sem credencial, caminho ou parâmetros',
-      );
-    }
+  if (missingSlots(base.get, required).length > 0) return off();
+  let endpoint: string;
+  try {
+    endpoint = parseMediaEndpoint(normalizeR2Endpoint(endpointRaw as string), 'real').origin;
+  } catch {
+    return off('A conta do R2 não está no formato (o ID de 32 caracteres ou o endereço S3).');
   }
-  if (bucket === undefined) problems.push('R2_BUCKET é obrigatória com CONNECTORS_MODE=real');
-  const need = (name: string): string => {
-    const value = base.get(name);
-    if (value === undefined) {
-      problems.push(
-        `${name} é obrigatória com CONNECTORS_MODE=real (o executor escreve no armazenamento)`,
-      );
-      return '';
-    }
-    if (value.length < 8) problems.push(`${name} parece incompleta (menos de 8 caracteres)`);
-    return value;
-  };
-  return {
-    mode: 'real',
-    endpoint,
-    bucket: bucket ?? '',
-    accessKeyWrite: need('R2_ACCESS_KEY_WRITE'),
-    secretKeyWrite: need('R2_SECRET_KEY_WRITE'),
-  };
+  try {
+    assertBucketName(bucket as string);
+  } catch {
+    return off('O nome do bucket do R2 não é válido.');
+  }
+  const accessKeyWrite = base.get('R2_ACCESS_KEY_WRITE') as string;
+  const secretKeyWrite = base.get('R2_SECRET_KEY_WRITE') as string;
+  if (accessKeyWrite.length < 8 || secretKeyWrite.length < 8) {
+    return off('As chaves de escrita do R2 parecem incompletas.');
+  }
+  wiring.integrations.on('storage', { simulated: false });
+  return { mode: 'real', endpoint, bucket: bucket as string, accessKeyWrite, secretKeyWrite };
 }
 
 function readX5Settings(base: EnvironmentBase, problems: string[]): X5Settings {
@@ -573,29 +668,46 @@ function readX5Settings(base: EnvironmentBase, problems: string[]): X5Settings {
   };
 }
 
+/**
+ * O token de ESCRITA da loja. Sem a leitura (o X1 relê cada escrita com o outro token), sem o token de escrita ou com os dois iguais (Q-06: um app
+ * só daria escrita ao agendador), a loja fica desligada no executor (ADR-053): o X1 não escreve e a proposta liberada espera (INV-011).
+ */
 function readShopifyWrite(
   base: EnvironmentBase,
   read: ShopifyReadConfig,
-  problems: string[],
-): ShopifyWriteConfig {
-  if (read.mode === 'fake')
+  wiring: Wiring,
+): ShopifyWriteConfig | null {
+  if (read.mode === 'off') {
+    wiring.integrations.off('shopify', {
+      missing: [...read.missing, ...missingSlots(base.get, ['SHOPIFY_TOKEN_WRITE'])],
+    });
+    return null;
+  }
+  if (read.mode === 'fake') {
+    if (wiring.gated && base.get('SHOPIFY_TOKEN_WRITE') === undefined) {
+      wiring.integrations.off('shopify', { missing: ['shopify.token_write'] });
+      return null;
+    }
     return read.fakeUrl === undefined ? { mode: 'fake' } : { mode: 'fake', fakeUrl: read.fakeUrl };
+  }
   const tokenWrite = base.get('SHOPIFY_TOKEN_WRITE');
   if (tokenWrite === undefined) {
-    problems.push(
-      'SHOPIFY_TOKEN_WRITE é obrigatória com CONNECTORS_MODE=real (o executor escreve na loja)',
-    );
-  } else if (tokenWrite === read.tokenRead) {
+    wiring.integrations.off('shopify', { missing: ['shopify.token_write'] });
+    return null;
+  }
+  if (tokenWrite === read.tokenRead) {
     // Q-06: o token de um app carrega todos os escopos do app. Com um app só, o token de leitura do scheduler passaria a escrever.
-    problems.push(
-      'SHOPIFY_TOKEN_WRITE é igual a SHOPIFY_TOKEN_READ: a escrita pede um app da Shopify só dela (Q-06, INV-001)',
-    );
+    wiring.integrations.off('shopify', {
+      detail:
+        'O token de escrita é igual ao de leitura: a escrita pede um app da Shopify só dela (Q-06, INV-001).',
+    });
+    return null;
   }
   return {
     mode: 'real',
     shopDomain: read.shopDomain,
     apiVersion: read.apiVersion,
-    tokenWrite: tokenWrite ?? '',
+    tokenWrite,
   };
 }
 
@@ -690,24 +802,61 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
   if (connectorsMode === 'record') {
     problems.push('CONNECTORS_MODE=record ainda não é suportado pelo alfred-executor');
   }
-  const shopifyRead = readShopifyRead(base, connectorsMode, problems);
-  const shopifyWrite = readShopifyWrite(base, shopifyRead, problems);
+  const wiring = readWiring(base, connectorsMode, problems);
+  const shopifyRead = readShopifyRead(base, connectorsMode, problems, wiring);
+  const shopifyWrite = readShopifyWrite(base, shopifyRead, wiring);
   const executor = readExecutorSettings(base, problems);
-  const evolution = readEvolutionWrite(base, connectorsMode, problems);
-  const operatorDigits = readOperatorWhatsapp(base, problems);
+  const operator = readOperatorWhatsapp(base, problems, wiring.gated);
+  const evolution = readEvolutionWrite(base, connectorsMode, wiring, operator, problems);
+  const operatorDigits = evolution === null ? null : operator.digits;
+  const evolutionWebhook = readEvolutionWebhook(base, problems);
   const x3 = readX3Settings(base, problems);
-  const videoList = readVideoProviderList(base, problems);
-  const video = readVideoWrite(base, connectorsMode, problems);
+  const videoList = readVideoProviderList(base, problems, wiring);
+  const video = readVideoWrite(base, connectorsMode, wiring, problems);
   const dreamina = readDreamina(base, connectorsMode, videoList.dreamina, problems);
+  if (dreamina === null)
+    wiring.integrations.off('dreamina', { detail: 'Desligada (fora de VIDEO_PROVIDER).' });
+  else wiring.integrations.on('dreamina', { simulated: dreamina.mode === 'fake' });
   const image = readImageWrite(base, connectorsMode, problems);
+  if (image === null)
+    wiring.integrations.off('images', {
+      detail: 'Sem provedor de imagem (o real depende da licença, P-09).',
+    });
+  else wiring.integrations.on('images', { simulated: true });
+  // Com as credenciais vindo de Conexões (ADR-053) o armazenamento é sempre lido: a tela mostra se ele está conectado antes de haver provedor.
   const media = readMediaWrite(
     base,
-    connectorsMode,
-    video !== null || dreamina !== null || image !== null,
+    wiring,
+    wiring.gated || video !== null || dreamina !== null || image !== null,
     problems,
   );
   const x5 = readX5Settings(base, problems);
-  const meta = readMetaWrite(base, connectorsMode, problems);
+  const meta = readMetaWrite(base, connectorsMode, wiring, problems);
+  // O Klaviyo não tem escritor (G-179: o dono cola os rascunhos); a chave só serve ao "testar conexão".
+  if (base.get('KLAVIYO_API_KEY_WRITE') === undefined)
+    wiring.integrations.off('klaviyo', { missing: ['klaviyo.api_key'] });
+  else
+    wiring.integrations.on('klaviyo', {
+      simulated: !wiring.real,
+      detail: 'Só o teste de conexão: os e-mails seguem como rascunho que você cola.',
+    });
+  // Sem armazenamento, nenhum vídeo nem imagem é gerado: o provedor cobraria sem ter onde guardar (INV-011).
+  if (media === null && (video !== null || dreamina !== null)) {
+    for (const id of ['video', 'dreamina'] as const) {
+      const current = wiring.integrations.get(id);
+      if (current?.state === 'on') {
+        wiring.integrations.off(id, {
+          missing: missingSlots(base.get, [
+            'R2_ENDPOINT',
+            'R2_BUCKET',
+            'R2_ACCESS_KEY_WRITE',
+            'R2_SECRET_KEY_WRITE',
+          ]),
+          detail: 'Sem armazenamento (R2), nenhum vídeo é gerado.',
+        });
+      }
+    }
+  }
 
   if (problems.length > 0) throw new ConfigError(problems);
   return Object.freeze({
@@ -717,10 +866,11 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
     timeZones: Object.freeze(timeZones),
     connectorsMode,
     shopifyRead: Object.freeze(shopifyRead),
-    shopifyWrite: Object.freeze(shopifyWrite),
+    shopifyWrite: shopifyWrite === null ? null : Object.freeze(shopifyWrite),
     executor: Object.freeze(executor),
-    evolution: Object.freeze(evolution),
+    evolution: evolution === null ? null : Object.freeze(evolution),
     operatorDigits,
+    evolutionWebhook: evolutionWebhook === null ? null : Object.freeze(evolutionWebhook),
     x3: Object.freeze(x3),
     video: video === null ? null : Object.freeze(video),
     dreamina: dreamina === null ? null : Object.freeze(dreamina),
@@ -728,6 +878,8 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
     media: media === null ? null : Object.freeze(media),
     x5: Object.freeze(x5),
     meta: Object.freeze(meta),
+    klaviyoKey: base.get('KLAVIYO_API_KEY_WRITE') ?? null,
+    integrations: Object.freeze(wiring.integrations.list()),
     logLevel: base.logLevel,
   });
 }

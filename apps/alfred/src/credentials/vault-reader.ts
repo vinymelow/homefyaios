@@ -7,7 +7,7 @@
  * variável de ambiente NÃO volta a valer (revogar derruba a integração, INV-011). Sem a chave privada no ambiente o processo nem
  * consulta o cofre e tudo segue como era (só ambiente).
  *
- * Girar e revogar valem no próximo boot: o vigia (`watchVault`) avisa o processo, que encerra com graça para o supervisor subir de novo.
+ * Girar e revogar valem na recarga: o vigia (`lib/reloadable.ts`, ADR-053) vê que o cofre mudou e o processo recarrega sem reiniciar.
  */
 import { CREDENTIAL_SLOTS, findCredentialSlot, type CredentialReader } from '@homefy/contracts';
 import { createPool, type Pool } from '@homefy/db';
@@ -164,14 +164,18 @@ export async function mergeVaultEnv(options: {
   }
 }
 
-/** O que fazer quando o cofre muda: `exit` (padrão; o supervisor sobe o processo de novo) ou só `log` (local e testes, sem supervisor). */
-export type VaultOnChange = 'exit' | 'log';
+/**
+ * O que fazer quando o cofre muda: `reload` (padrão desde a ADR-053: recarrega dentro do mesmo processo, sem reiniciar), `exit` (encerra para o
+ * supervisor subir de novo, a ADR-045) ou só `log` (local e testes, sem supervisor).
+ */
+export type VaultOnChange = 'reload' | 'exit' | 'log';
 
 export function vaultOnChange(env: Readonly<Record<string, string | undefined>>): VaultOnChange {
   const raw = env.VAULT_ON_CHANGE?.trim().toLowerCase();
-  if (raw === undefined || raw === '' || raw === 'exit') return 'exit';
+  if (raw === undefined || raw === '' || raw === 'reload') return 'reload';
+  if (raw === 'exit') return 'exit';
   if (raw === 'log') return 'log';
-  throw new Error('VAULT_ON_CHANGE deve ser "exit" ou "log"');
+  throw new Error('VAULT_ON_CHANGE deve ser "reload", "exit" ou "log"');
 }
 
 /**

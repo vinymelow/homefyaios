@@ -1,0 +1,16 @@
+{
+  "data": [
+    {
+      "type": "account",
+      "id": "AbC123",
+      "attributes": {
+        "contact_information": { "organization_name": "Homefy" },
+        "industry": "Home & Garden",
+        "timezone": "America/Denver",
+        "preferred_currency": "USD"
+      },
+      "links": { "self": "https://a.klaviyo.com/api/accounts/AbC123/" }
+    }
+  ],
+  "links": { "self": "https://a.klaviyo.com/api/accounts/" }
+}

@@ -472,3 +472,46 @@ describe('o limite de ritmo', () => {
     }
   });
 });
+
+describe('ADR-053: sem o número do dono em Conexões, nenhuma mensagem vira ordem (INV-025, INV-011)', () => {
+  it('com o segredo certo: 200, nada lido nem gravado, e a resposta diz que não está conectado', async () => {
+    const off = await createTestApp({
+      config: {
+        whatsapp: {
+          operatorDigits: null,
+          webhookSecret: LOCAL_EVOLUTION_WEBHOOK_SECRET,
+          maxCommandAgeSeconds: 600,
+        },
+      },
+    });
+    try {
+      const res = await off.app.inject({
+        method: 'POST',
+        url: '/webhooks/evolution/messages-upsert',
+        headers: {
+          'content-type': 'application/json',
+          [EVOLUTION_SECRET_HEADER]: LOCAL_EVOLUTION_WEBHOOK_SECRET,
+        },
+        payload: JSON.stringify(delivery()),
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({
+        accepted: 0,
+        ignored: 0,
+        duplicates: 0,
+        skipped: 'not_connected',
+      });
+      expect((await off.db.admin.query('SELECT 1 FROM messages')).rows).toHaveLength(0);
+      // O segredo ainda vale primeiro: sem ele, 401.
+      const bad = await off.app.inject({
+        method: 'POST',
+        url: '/webhooks/evolution/messages-upsert',
+        headers: { 'content-type': 'application/json' },
+        payload: JSON.stringify(delivery()),
+      });
+      expect(bad.statusCode).toBe(401);
+    } finally {
+      await off.close();
+    }
+  });
+});

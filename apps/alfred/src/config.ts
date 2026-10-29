@@ -42,6 +42,7 @@ import type { MetaReadConfig } from './connectors/meta';
 import { parseFakeWinningHunterUrl } from './connectors/winninghunter/fake/remote';
 import type { LogLevel } from './lib/log';
 import { findWriteCredentials } from './security/write-credentials';
+import { Integrations, missingSlots, type IntegrationReport } from './system/integrations';
 
 export const ALFRED_ENVS = ['local', 'staging', 'production'] as const;
 export type AlfredEnv = (typeof ALFRED_ENVS)[number];
@@ -108,6 +109,8 @@ export interface ApiConfig {
   media: MediaReadConfig | null;
   /** O convite de primeiro acesso e a tela Ajustes (M11; ADR-051): prazo do convite e quando a saúde da VPS avisa. */
   system: SystemOpsConfig;
+  /** O que ligou e o que ficou desligado por falta de credencial (ADR-053): a tela Saúde e o `/readyz` mostram. */
+  integrations: readonly IntegrationReport[];
   logLevel: LogLevel;
 }
 
@@ -256,7 +259,12 @@ export const DEFAULT_VOICE: Readonly<
 const MIN_ULTRAVOX_KEY_LENGTH = 20;
 const ULTRAVOX_NAME = /^[A-Za-z0-9][A-Za-z0-9._/:-]{0,99}$/;
 
-function readVoice(base: EnvironmentBase, mode: ConnectorsMode, problems: string[]): VoiceConfig {
+function readVoice(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  wiring: Wiring,
+  problems: string[],
+): VoiceConfig {
   const integer = (name: string, fallback: number, min: number, max: number): number => {
     const raw = base.get(name);
     if (raw === undefined) return fallback;
@@ -309,6 +317,20 @@ function readVoice(base: EnvironmentBase, mode: ConnectorsMode, problems: string
         }
       }
     }
+    // `CONNECTIONS_REQUIRED=1` (ADR-053): a voz falsa só liga com a chave em Conexões, como a de verdade.
+    if (wiring.gated && apiKey === undefined) {
+      wiring.integrations.off('voice', { missing: ['ultravox.api_key'] });
+      return {
+        mode: 'off',
+        apiKey: '',
+        apiUrl: ULTRAVOX_API_ORIGIN,
+        model,
+        voice,
+        fakeUrl: null,
+        ...settings,
+      };
+    }
+    wiring.integrations.on('voice', { simulated: true });
     return {
       mode: 'fake',
       apiKey: '',
@@ -341,8 +363,14 @@ function readVoice(base: EnvironmentBase, mode: ConnectorsMode, problems: string
       );
     }
   }
-  if (apiKey === undefined) {
+  if (apiKey === undefined || apiKey.length < MIN_ULTRAVOX_KEY_LENGTH) {
     // Sem chave a voz não está ligada: o resto do Jarvis funciona, e a rota de sessão responde isso ao dono.
+    wiring.integrations.off(
+      'voice',
+      apiKey === undefined
+        ? { missing: ['ultravox.api_key'] }
+        : { detail: 'A chave da Ultravox parece incompleta.' },
+    );
     return {
       mode: 'off',
       apiKey: '',
@@ -353,11 +381,7 @@ function readVoice(base: EnvironmentBase, mode: ConnectorsMode, problems: string
       ...settings,
     };
   }
-  if (apiKey.length < MIN_ULTRAVOX_KEY_LENGTH) {
-    problems.push(
-      `ULTRAVOX_API_KEY parece incompleta (menos de ${MIN_ULTRAVOX_KEY_LENGTH} caracteres)`,
-    );
-  }
+  wiring.integrations.on('voice', { simulated: false });
   return {
     mode: 'real',
     apiKey,
@@ -374,8 +398,8 @@ function readVoice(base: EnvironmentBase, mode: ConnectorsMode, problems: string
  * mensagem mais velha que `maxCommandAgeSeconds` é ignorada (a Evolution reentrega o atraso quando reconecta).
  */
 export interface WhatsappInboundConfig {
-  /** O número do dono, só dígitos (E.164 sem "+"). */
-  operatorDigits: string;
+  /** O número do dono, só dígitos (E.164 sem "+"). `null`: ainda não conectado (ADR-053): nenhuma mensagem vira ordem (INV-011). */
+  operatorDigits: string | null;
   /** Contém segredo: nunca registrar. */
   webhookSecret: string;
   maxCommandAgeSeconds: number;
@@ -392,29 +416,48 @@ export function normalizeOperatorNumber(raw: string): string | null {
   return match ? (match[1] as string) : null;
 }
 
-/** `OPERATOR_WHATSAPP`: único remetente que dá ordens e único destinatário do X3. Em desenvolvimento vale o número da Evolution falsa. */
-export function readOperatorWhatsapp(base: EnvironmentBase, problems: string[]): string {
+/**
+ * `OPERATOR_WHATSAPP`: único remetente que dá ordens e único destinatário do X3. Em desenvolvimento vale o número da Evolution falsa. Desde a
+ * ADR-053 o número vem de Conexões: sem ele (`null`) nada derruba o boot; a integração fica desligada e o motivo vai em `problem`.
+ */
+export function readOperatorWhatsapp(
+  base: EnvironmentBase,
+  problems: string[],
+  gated = false,
+): { digits: string | null; problem: string | null } {
   const raw = base.get('OPERATOR_WHATSAPP');
   if (raw === undefined) {
-    if (base.isLocal) return FAKE_OPERATOR_DIGITS;
-    problems.push(
-      `OPERATOR_WHATSAPP é obrigatória em ALFRED_ENV=${base.env} (o seu número, E.164)`,
-    );
-    return '';
+    if (base.isLocal && !gated) return { digits: FAKE_OPERATOR_DIGITS, problem: null };
+    return { digits: null, problem: null };
   }
   const digits = normalizeOperatorNumber(raw);
   if (digits === null) {
+    if (gated)
+      return { digits: null, problem: 'O número do dono não está no formato +351912345678.' };
     problems.push('OPERATOR_WHATSAPP deve ser um número E.164 (ex.: +351912345678)');
-    return '';
+    return { digits: null, problem: null };
   }
   if (!base.isLocal && digits === FAKE_OPERATOR_DIGITS) {
-    problems.push(`OPERATOR_WHATSAPP de desenvolvimento não vale em ALFRED_ENV=${base.env}`);
+    return { digits: null, problem: 'O número do dono é o de desenvolvimento: conecte o seu.' };
   }
-  return digits;
+  return { digits, problem: null };
 }
 
-function readWhatsappInbound(base: EnvironmentBase, problems: string[]): WhatsappInboundConfig {
-  const operatorDigits = readOperatorWhatsapp(base, problems);
+function readWhatsappInbound(
+  base: EnvironmentBase,
+  wiring: Wiring,
+  problems: string[],
+): WhatsappInboundConfig {
+  const operator = readOperatorWhatsapp(base, problems, wiring.gated);
+  const operatorDigits = operator.digits;
+  if (operatorDigits === null) {
+    wiring.integrations.off('whatsapp_inbound', {
+      missing: missingSlots(base.get, ['OPERATOR_WHATSAPP']),
+      ...(operator.problem === null ? {} : { detail: operator.problem }),
+    });
+  } else {
+    wiring.integrations.on('whatsapp_inbound', { simulated: !wiring.real });
+  }
   const secret =
     base.get('EVOLUTION_WEBHOOK_SECRET') ??
     (base.isLocal ? LOCAL_EVOLUTION_WEBHOOK_SECRET : undefined);
@@ -502,7 +545,9 @@ function readPolicySettings(base: EnvironmentBase, problems: string[]): PolicySe
 }
 
 export interface ShopifyWebhookConfig {
-  /** O client secret do app: com ele a Shopify assina cada webhook (HMAC-SHA256). Contém segredo: nunca registrar. */
+  /** `false`: sem o client secret ou a loja (ADR-053): todo webhook é recusado. */
+  enabled: boolean;
+  /** O client secret do app: com ele a Shopify assina cada webhook (HMAC-SHA256). Contém segredo: nunca registrar. Vazio com `enabled: false`. */
   clientSecret: string;
   /** Só webhooks desta loja (`X-Shopify-Shop-Domain`) são aceitos. */
   shopDomain: string;
@@ -609,36 +654,93 @@ export function readConnectorsMode(base: EnvironmentBase, problems: string[]): C
 }
 
 /**
- * Webhooks da Shopify na API (T-103). Com conectores reais, o client secret e a loja são obrigatórios e explícitos (um
- * webhook sem verificação é uma porta aberta na internet); em desenvolvimento valem o segredo local e a loja falsa.
+ * Como cada processo liga as integrações (ADR-053): `real` = conectores reais (staging e produção); `gated` = cada integração exige a credencial
+ * dela, e sem ela fica DESLIGADA em vez de derrubar o boot. Com conectores reais é sempre assim; com os falsos, só com `CONNECTIONS_REQUIRED=1`
+ * (ambiente local: o e2e prova a pilha nova sem credencial falando com os serviços falsos). `integrations` coleta o que ligou e o que falta.
  */
-function readShopifyWebhooks(
+export interface Wiring {
+  real: boolean;
+  gated: boolean;
+  integrations: Integrations;
+}
+
+export function readWiring(
   base: EnvironmentBase,
   mode: ConnectorsMode,
   problems: string[],
+): Wiring {
+  const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
+  const raw = base.get('CONNECTIONS_REQUIRED');
+  let gated = real;
+  if (raw !== undefined && raw !== '0') {
+    if (raw !== '1') problems.push('CONNECTIONS_REQUIRED deve ser 1 ou 0');
+    else if (mode !== 'fake' || !base.isLocal) {
+      problems.push(
+        'CONNECTIONS_REQUIRED=1 só vale com CONNECTORS_MODE=fake e ALFRED_ENV=local (com conectores reais já é assim)',
+      );
+    } else gated = true;
+  }
+  return { real, gated, integrations: new Integrations() };
+}
+
+/** Um valor provisório que o instalador antigo gravava (`pendente-…`): vale como ausente (ADR-053). */
+const isPlaceholder = (value: string | undefined): boolean =>
+  value !== undefined && value.startsWith('pendente-');
+
+/**
+ * Webhooks da Shopify na API (T-103). Com conectores reais (ou `CONNECTIONS_REQUIRED=1`), o client secret e a loja vêm de Conexões (ADR-053):
+ * sem eles a integração fica DESLIGADA e todo webhook é recusado (um webhook sem verificação é uma porta aberta na internet), mas a API sobe.
+ * Em desenvolvimento valem o segredo local e a loja falsa.
+ */
+function readShopifyWebhooks(
+  base: EnvironmentBase,
+  wiring: Wiring,
+  problems: string[],
 ): ShopifyWebhookConfig {
   const configuredDomain = base.get('SHOPIFY_SHOP_DOMAIN');
-  const configuredSecret = base.get('SHOPIFY_CLIENT_SECRET');
-  // Modo real num ambiente que não o admite já foi recusado por `readConnectorsMode`: não empilha problemas por cima.
-  const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
+  const rawSecret = base.get('SHOPIFY_CLIENT_SECRET');
+  const configuredSecret = isPlaceholder(rawSecret) ? undefined : rawSecret;
 
-  let shopDomain = configuredDomain ?? (real ? undefined : FAKE_SHOP_DOMAIN_DEFAULT);
-  if (shopDomain === undefined) {
-    problems.push('SHOPIFY_SHOP_DOMAIN é obrigatória com CONNECTORS_MODE=real');
-  } else if (!SHOP_DOMAIN_PATTERN.test(shopDomain)) {
-    problems.push('SHOPIFY_SHOP_DOMAIN deve ser <loja>.myshopify.com');
-    shopDomain = FAKE_SHOP_DOMAIN_DEFAULT;
-  }
-
-  if (real) {
+  if (wiring.real) {
     const version = base.get('SHOPIFY_API_VERSION');
-    if (version === undefined) {
-      problems.push('SHOPIFY_API_VERSION é obrigatória com CONNECTORS_MODE=real');
-    } else if (version !== SHOPIFY_API_VERSION) {
+    if (version !== undefined && version !== SHOPIFY_API_VERSION) {
       problems.push(`SHOPIFY_API_VERSION deve ser ${SHOPIFY_API_VERSION} (versão fixada, ADR-010)`);
     }
   }
 
+  if (wiring.gated) {
+    const missing = [
+      ...(configuredDomain === undefined ? ['shopify.shop_domain'] : []),
+      ...(configuredSecret === undefined ? ['shopify.client_secret'] : []),
+    ];
+    let detail: string | null = null;
+    if (configuredDomain !== undefined && !SHOP_DOMAIN_PATTERN.test(configuredDomain)) {
+      detail = 'O endereço da loja não termina em .myshopify.com.';
+    } else if (configuredSecret !== undefined && configuredSecret.length < 16) {
+      detail = 'O client secret parece incompleto (menos de 16 caracteres).';
+    } else if (!base.isLocal && configuredSecret === LOCAL_SHOPIFY_CLIENT_SECRET) {
+      detail = 'O client secret é o de desenvolvimento.';
+    }
+    if (missing.length > 0 || detail !== null) {
+      wiring.integrations.off('shopify_webhooks', {
+        missing,
+        detail: detail ?? 'Sem o client secret e a loja, todo webhook da Shopify é recusado.',
+      });
+      return { enabled: false, clientSecret: '', shopDomain: configuredDomain ?? '' };
+    }
+    wiring.integrations.on('shopify_webhooks', { simulated: !wiring.real });
+    return {
+      enabled: true,
+      clientSecret: configuredSecret as string,
+      shopDomain: configuredDomain as string,
+    };
+  }
+
+  let shopDomain = configuredDomain ?? FAKE_SHOP_DOMAIN_DEFAULT;
+  if (!SHOP_DOMAIN_PATTERN.test(shopDomain)) {
+    problems.push('SHOPIFY_SHOP_DOMAIN deve ser <loja>.myshopify.com');
+    shopDomain = FAKE_SHOP_DOMAIN_DEFAULT;
+  }
   let clientSecret = configuredSecret ?? (base.isLocal ? LOCAL_SHOPIFY_CLIENT_SECRET : undefined);
   if (clientSecret === undefined) {
     problems.push(`SHOPIFY_CLIENT_SECRET é obrigatória em ALFRED_ENV=${base.env}`);
@@ -648,42 +750,71 @@ function readShopifyWebhooks(
   } else if (!base.isLocal && clientSecret === LOCAL_SHOPIFY_CLIENT_SECRET) {
     problems.push(`SHOPIFY_CLIENT_SECRET de desenvolvimento não vale em ALFRED_ENV=${base.env}`);
   }
-  return { clientSecret, shopDomain: shopDomain ?? FAKE_SHOP_DOMAIN_DEFAULT };
+  wiring.integrations.on('shopify_webhooks', { simulated: true });
+  return { enabled: true, clientSecret, shopDomain };
+}
+
+/**
+ * `R2_ENDPOINT` aceita o endereço S3 do R2 ou só o ID da conta (32 caracteres hexadecimais), como a tela Conexões pede (ADR-053).
+ */
+export function normalizeR2Endpoint(raw: string): string {
+  return /^[a-f0-9]{32}$/.test(raw) ? `https://${raw}.r2.cloudflarestorage.com` : raw;
 }
 
 /**
  * O armazenamento dos vídeos na API (M5; ADR-041 ponto 6; G-106): `R2_ENDPOINT` e `R2_BUCKET`, e as chaves de LEITURA
  * (`R2_ACCESS_KEY_READ`, `R2_SECRET_KEY_READ`). As de escrita não existem aqui (INV-001): `readEnvironment` derruba o boot se
- * aparecerem. É tudo ou nada: sem `R2_ENDPOINT` o proxy do vídeo fica desligado (503) e o resto da API funciona; com ele, o que falta
- * é listado. Com conectores falsos o endereço é do `fake-r2` e as chaves são as constantes da falsa (nunca as do ambiente).
+ * aparecerem. Com conectores reais tudo vem de Conexões (ADR-053): o que falta deixa o proxy do vídeo desligado (503) e o resto da API
+ * funciona (INV-011). Com conectores falsos o endereço é do `fake-r2` (`R2_FAKE_URL`, ou `R2_ENDPOINT` fora do modo `CONNECTIONS_REQUIRED`) e
+ * as chaves são as constantes da falsa (nunca as do ambiente).
  */
 function readMediaRead(
   base: EnvironmentBase,
-  mode: ConnectorsMode,
+  wiring: Wiring,
   problems: string[],
 ): MediaReadConfig | null {
   const endpointRaw = base.get('R2_ENDPOINT');
   const bucket = base.get('R2_BUCKET');
-  const accessKey = base.get('R2_ACCESS_KEY_READ');
-  const secretKey = base.get('R2_SECRET_KEY_READ');
-  const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
-  if (bucket !== undefined) {
-    try {
-      assertBucketName(bucket);
-    } catch {
-      problems.push(
-        'R2_BUCKET não é um nome de bucket válido (minúsculas, dígitos, ponto e hífen)',
-      );
-    }
-  }
+  const off = (detail?: string): null => {
+    wiring.integrations.off('media_read', {
+      missing: missingSlots(base.get, [
+        'R2_ENDPOINT',
+        'R2_BUCKET',
+        'R2_ACCESS_KEY_READ',
+        'R2_SECRET_KEY_READ',
+      ]),
+      ...(detail === undefined ? {} : { detail }),
+    });
+    return null;
+  };
 
-  if (!real) {
-    if (endpointRaw === undefined) return null;
+  if (!wiring.real) {
+    const fakeRaw = base.get('R2_FAKE_URL') ?? (wiring.gated ? undefined : endpointRaw);
+    if (wiring.gated) {
+      const missing = missingSlots(base.get, [
+        'R2_ENDPOINT',
+        'R2_BUCKET',
+        'R2_ACCESS_KEY_READ',
+        'R2_SECRET_KEY_READ',
+      ]);
+      if (missing.length > 0) return off();
+    }
+    if (bucket !== undefined && !wiring.gated) {
+      try {
+        assertBucketName(bucket);
+      } catch {
+        problems.push(
+          'R2_BUCKET não é um nome de bucket válido (minúsculas, dígitos, ponto e hífen)',
+        );
+      }
+    }
+    if (fakeRaw === undefined) return wiring.gated ? off('Falta o R2 falso (R2_FAKE_URL).') : off();
     try {
+      wiring.integrations.on('media_read', { simulated: true });
       return {
         mode: 'fake',
-        endpoint: parseMediaEndpoint(endpointRaw, 'fake').origin,
-        ...(bucket === undefined ? {} : { bucket }),
+        endpoint: parseMediaEndpoint(fakeRaw, 'fake').origin,
+        ...(bucket === undefined || wiring.gated ? {} : { bucket }),
       };
     } catch {
       problems.push(
@@ -693,39 +824,32 @@ function readMediaRead(
     }
   }
 
-  if (endpointRaw === undefined) {
-    if (bucket !== undefined || accessKey !== undefined || secretKey !== undefined) {
-      problems.push(
-        'R2_ENDPOINT é obrigatória quando o armazenamento dos vídeos está configurado (R2_BUCKET e as chaves de leitura)',
-      );
-    }
-    return null;
+  const accessKey = base.get('R2_ACCESS_KEY_READ');
+  const secretKey = base.get('R2_SECRET_KEY_READ');
+  if (
+    endpointRaw === undefined ||
+    bucket === undefined ||
+    accessKey === undefined ||
+    secretKey === undefined
+  ) {
+    return off();
   }
-  let endpoint = '';
+  let endpoint: string;
   try {
-    endpoint = parseMediaEndpoint(endpointRaw, 'real').origin;
+    endpoint = parseMediaEndpoint(normalizeR2Endpoint(endpointRaw), 'real').origin;
   } catch {
-    problems.push(
-      'R2_ENDPOINT deve ser https://<conta>.r2.cloudflarestorage.com, sem credencial, caminho ou parâmetros',
-    );
+    return off('A conta do R2 não está no formato (o ID de 32 caracteres ou o endereço S3).');
   }
-  if (bucket === undefined)
-    problems.push('R2_BUCKET é obrigatória quando R2_ENDPOINT está definida');
-  const need = (name: string, value: string | undefined): string => {
-    if (value === undefined) {
-      problems.push(`${name} é obrigatória quando R2_ENDPOINT está definida (a API só lê o vídeo)`);
-      return '';
-    }
-    if (value.length < 8) problems.push(`${name} parece incompleta (menos de 8 caracteres)`);
-    return value;
-  };
-  return {
-    mode: 'real',
-    endpoint,
-    bucket: bucket ?? '',
-    accessKeyRead: need('R2_ACCESS_KEY_READ', accessKey),
-    secretKeyRead: need('R2_SECRET_KEY_READ', secretKey),
-  };
+  try {
+    assertBucketName(bucket);
+  } catch {
+    return off('O nome do bucket do R2 não é válido.');
+  }
+  if (accessKey.length < 8 || secretKey.length < 8) {
+    return off('As chaves de leitura do R2 parecem incompletas.');
+  }
+  wiring.integrations.on('media_read', { simulated: false });
+  return { mode: 'real', endpoint, bucket, accessKeyRead: accessKey, secretKeyRead: secretKey };
 }
 
 const HOSTNAME = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/;
@@ -856,7 +980,8 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
 
   // --- Conectores e injeção de teste (INV-013, INV-017) -------------------------------------------
   const connectorsMode = readConnectorsMode(base, problems);
-  const shopify = readShopifyWebhooks(base, connectorsMode, problems);
+  const wiring = readWiring(base, connectorsMode, problems);
+  const shopify = readShopifyWebhooks(base, wiring, problems);
 
   const allowTestInjection = ((): boolean => {
     const raw = get('ALLOW_TEST_INJECTION');
@@ -873,10 +998,10 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
   })();
 
   const policy = readPolicySettings(base, problems);
-  const whatsapp = readWhatsappInbound(base, problems);
+  const whatsapp = readWhatsappInbound(base, wiring, problems);
   const channels = readChannels(base, problems);
-  const voice = readVoice(base, connectorsMode, problems);
-  const media = readMediaRead(base, connectorsMode, problems);
+  const voice = readVoice(base, connectorsMode, wiring, problems);
+  const media = readMediaRead(base, wiring, problems);
   const system = readSystemOps(base, problems);
 
   if (problems.length > 0) throw new ConfigError(problems);
@@ -904,6 +1029,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     voice: Object.freeze(voice),
     media: media === null ? null : Object.freeze(media),
     system: Object.freeze(system),
+    integrations: Object.freeze(wiring.integrations.list()),
     logLevel,
   });
 }
@@ -926,6 +1052,8 @@ export interface SchedulerConfig {
   catalog: CatalogConfig;
   /** O orquestrador do Product Engine (M2). */
   orchestrator: OrchestratorConfig;
+  /** O que ligou e o que ficou desligado por falta de credencial (ADR-053). */
+  integrations: readonly IntegrationReport[];
   logLevel: LogLevel;
 }
 
@@ -948,7 +1076,9 @@ export type ShopifyReadConfig =
       apiVersion: typeof SHOPIFY_API_VERSION;
       /** Contém segredo: nunca registrar. */
       tokenRead: string;
-    };
+    }
+  /** Loja ainda não conectada (ADR-053): falta o domínio ou o token de leitura em Conexões. Nada é lido (INV-011). */
+  | { mode: 'off'; missing: string[] };
 
 export interface CatalogConfig {
   /** Produtos por página na leitura do catálogo (a Shopify limita o custo por consulta; ver `queries.ts`). */
@@ -1036,33 +1166,47 @@ export function readShopifyRead(
   base: EnvironmentBase,
   mode: ConnectorsMode,
   problems: string[],
+  wiring?: Wiring,
 ): ShopifyReadConfig {
-  if (mode !== 'real' || base.isLocal || base.nodeEnv === 'test') {
+  const gated = wiring?.gated ?? false;
+  const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
+  const required = ['SHOPIFY_SHOP_DOMAIN', 'SHOPIFY_TOKEN_READ'];
+  if (!real) {
     const fakeUrl = readFakeShopifyUrl(base, mode, problems);
+    if (gated) {
+      const missing = missingSlots(base.get, required);
+      if (missing.length > 0) {
+        wiring?.integrations.off('shopify', { missing });
+        return { mode: 'off', missing };
+      }
+    }
+    wiring?.integrations.on('shopify', { simulated: true });
     return fakeUrl === undefined ? { mode: 'fake' } : { mode: 'fake', fakeUrl };
   }
   readFakeShopifyUrl(base, mode, problems); // recusa a variável em modo real
-  const shopDomain = base.get('SHOPIFY_SHOP_DOMAIN');
-  if (shopDomain === undefined) {
-    problems.push('SHOPIFY_SHOP_DOMAIN é obrigatória com CONNECTORS_MODE=real');
-  } else if (!SHOP_DOMAIN_PATTERN.test(shopDomain)) {
-    problems.push('SHOPIFY_SHOP_DOMAIN deve ser <loja>.myshopify.com');
-  }
   const version = base.get('SHOPIFY_API_VERSION');
-  if (version === undefined) {
-    problems.push('SHOPIFY_API_VERSION é obrigatória com CONNECTORS_MODE=real');
-  } else if (version !== SHOPIFY_API_VERSION) {
+  if (version !== undefined && version !== SHOPIFY_API_VERSION) {
     problems.push(`SHOPIFY_API_VERSION deve ser ${SHOPIFY_API_VERSION} (versão fixada, ADR-010)`);
   }
-  const tokenRead = base.get('SHOPIFY_TOKEN_READ');
-  if (tokenRead === undefined) {
-    problems.push('SHOPIFY_TOKEN_READ é obrigatória com CONNECTORS_MODE=real');
+  // Com conectores reais a loja vem de Conexões (ADR-053): sem o domínio ou o token, a integração fica desligada e o processo sobe.
+  const missing = missingSlots(base.get, required);
+  if (missing.length > 0) {
+    wiring?.integrations.off('shopify', { missing });
+    return { mode: 'off', missing };
   }
+  const shopDomain = base.get('SHOPIFY_SHOP_DOMAIN') as string;
+  if (!SHOP_DOMAIN_PATTERN.test(shopDomain)) {
+    wiring?.integrations.off('shopify', {
+      detail: 'O endereço da loja não termina em .myshopify.com.',
+    });
+    return { mode: 'off', missing: [] };
+  }
+  wiring?.integrations.on('shopify', { simulated: false });
   return {
     mode: 'real',
-    shopDomain: shopDomain ?? '',
+    shopDomain,
     apiVersion: SHOPIFY_API_VERSION,
-    tokenRead: tokenRead ?? '',
+    tokenRead: base.get('SHOPIFY_TOKEN_READ') as string,
   };
 }
 
@@ -1118,27 +1262,41 @@ export function readWinningHunter(
   base: EnvironmentBase,
   mode: ConnectorsMode,
   problems: string[],
+  wiring?: Wiring,
 ): WinningHunterReadConfig {
   if (mode !== 'real' || base.isLocal || base.nodeEnv === 'test') {
     const fakeUrl = readFakeWinningHunterUrl(base, mode, problems);
+    if (wiring?.gated && base.get('WINNINGHUNTER_API_KEY') === undefined) {
+      wiring.integrations.off('winninghunter', { missing: ['winninghunter.api_key'] });
+      return { mode: 'off' };
+    }
+    wiring?.integrations.on('winninghunter', { simulated: true });
     return fakeUrl === undefined ? { mode: 'fake' } : { mode: 'fake', fakeUrl };
   }
   readFakeWinningHunterUrl(base, mode, problems); // recusa a variável em modo real
   const apiKey = base.get('WINNINGHUNTER_API_KEY');
   // A conta do WinningHunter ainda não está conectada (P-05): sem a chave, a descoberta fica DESLIGADA, não derruba o boot.
-  if (apiKey === undefined) return { mode: 'off' };
-  if (apiKey.length < MIN_WH_KEY_LENGTH) {
-    problems.push(
-      `WINNINGHUNTER_API_KEY parece incompleta (menos de ${MIN_WH_KEY_LENGTH} caracteres)`,
-    );
+  if (apiKey === undefined) {
+    wiring?.integrations.off('winninghunter', { missing: ['winninghunter.api_key'] });
+    return { mode: 'off' };
   }
+  if (apiKey.length < MIN_WH_KEY_LENGTH) {
+    wiring?.integrations.off('winninghunter', {
+      detail: 'A chave do WinningHunter parece incompleta.',
+    });
+    return { mode: 'off' };
+  }
+  wiring?.integrations.on('winninghunter', { simulated: false });
   return { mode: 'real', apiKey };
 }
 
 const META_ACCOUNT_ID = /^act_[0-9]{5,20}$/;
 const MIN_META_TOKEN_LENGTH = 20;
 
-/** `META_AD_ACCOUNT_ID`: as contas de anúncios que o Alfred pode tocar (lista separada por vírgula). Sem a lista, nenhuma conta é lida nem escrita. */
+/**
+ * `META_AD_ACCOUNT_ID`: as contas de anúncios que o Alfred pode tocar (lista separada por vírgula). Sem a lista, nenhuma conta é lida nem escrita.
+ * Desde a ADR-053 a conta vem de Conexões, que confere o formato ao gravar; um formato errado no ambiente continua sendo erro de montagem.
+ */
 export function readMetaAccountIds(base: EnvironmentBase, problems: string[]): string[] {
   const raw = base.get('META_AD_ACCOUNT_ID');
   if (raw === undefined) return [];
@@ -1187,22 +1345,32 @@ export function readMetaRead(
   base: EnvironmentBase,
   mode: ConnectorsMode,
   problems: string[],
+  wiring?: Wiring,
 ): MetaReadConfig {
   const accountIds = readMetaAccountIds(base, problems);
+  const missing = missingSlots(base.get, ['META_MCP_TOKEN_READ', 'META_AD_ACCOUNT_ID']);
   if (mode !== 'real' || base.isLocal || base.nodeEnv === 'test') {
     const fakeUrl = readFakeMetaUrl(base, mode, problems);
+    if (wiring?.gated && missing.length > 0) {
+      wiring.integrations.off('meta', { missing });
+      return { mode: 'off' };
+    }
+    wiring?.integrations.on('meta', { simulated: true });
     return fakeUrl === undefined
       ? { mode: 'fake', accountIds }
       : { mode: 'fake', accountIds, fakeUrl };
   }
   readFakeMetaUrl(base, mode, problems); // recusa a variável em modo real
   const tokenRead = base.get('META_MCP_TOKEN_READ');
-  if (tokenRead === undefined || accountIds.length === 0) return { mode: 'off' };
-  if (tokenRead.length < MIN_META_TOKEN_LENGTH) {
-    problems.push(
-      `META_MCP_TOKEN_READ parece incompleto (menos de ${MIN_META_TOKEN_LENGTH} caracteres)`,
-    );
+  if (tokenRead === undefined || accountIds.length === 0) {
+    wiring?.integrations.off('meta', { missing });
+    return { mode: 'off' };
   }
+  if (tokenRead.length < MIN_META_TOKEN_LENGTH) {
+    wiring?.integrations.off('meta', { detail: 'O token de leitura da Meta parece incompleto.' });
+    return { mode: 'off' };
+  }
+  wiring?.integrations.on('meta', { simulated: false });
   return { mode: 'real', accountIds, tokenRead };
 }
 
@@ -1259,17 +1427,16 @@ export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
     operator: zone('TZ_OPERATOR', DEFAULT_OPERATOR_TZ),
   };
 
-  const ping = base.get('HEALTHCHECKS_PING_URL');
+  // O sinal de vida externo vem de Conexões (ADR-053). Sem ele o agendador sobe e a tela Saúde diz que o alerta está desligado (§17.4).
+  let ping = base.get('HEALTHCHECKS_PING_URL');
+  let pingProblem: string | null = null;
   if (ping !== undefined) {
     try {
       if (new URL(ping).protocol !== 'https:') throw new Error();
     } catch {
-      problems.push('HEALTHCHECKS_PING_URL deve ser uma URL https://… válida');
+      pingProblem = 'O endereço do healthchecks.io não é uma URL https válida.';
+      ping = undefined;
     }
-  } else if (base.env === 'production') {
-    problems.push(
-      'HEALTHCHECKS_PING_URL é obrigatória em ALFRED_ENV=production (sinal de vida externo, §17.4)',
-    );
   }
 
   const heartbeatIntervalSeconds = ((): number => {
@@ -1290,10 +1457,17 @@ export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
       'CONNECTORS_MODE=record ainda não é suportado pelo alfred-scheduler: o gravador de fixtures só existe a partir do M6',
     );
   }
-  const shopify = readShopifyRead(base, connectorsMode, problems);
-  const meta = readMetaRead(base, connectorsMode, problems);
+  const wiring = readWiring(base, connectorsMode, problems);
+  const shopify = readShopifyRead(base, connectorsMode, problems, wiring);
+  const meta = readMetaRead(base, connectorsMode, problems, wiring);
   const catalog = readCatalog(base, problems);
   const orchestrator = readOrchestrator(base, problems);
+  if (ping !== undefined) wiring.integrations.on('healthchecks', { simulated: false });
+  else {
+    wiring.integrations.off('healthchecks', {
+      ...(pingProblem === null ? { missing: ['healthchecks.ping_url'] } : { detail: pingProblem }),
+    });
+  }
 
   if (problems.length > 0) throw new ConfigError(problems);
   return Object.freeze({
@@ -1308,6 +1482,7 @@ export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
     meta: Object.freeze(meta),
     catalog: Object.freeze(catalog),
     orchestrator: Object.freeze(orchestrator),
+    integrations: Object.freeze(wiring.integrations.list()),
     logLevel: base.logLevel,
   });
 }
@@ -1320,8 +1495,13 @@ export interface AgentsConfig {
   timeZones: { store: string; operator: string };
   /** INV-013: `fake` por padrão (roteiros determinísticos, sem modelo); `real` só em staging e produção. */
   connectorsMode: ConnectorsMode;
-  /** A chave da Anthropic: só existe com `CONNECTORS_MODE=real`. Contém segredo: nunca registrar. */
+  /**
+   * A chave da Anthropic: só existe com `CONNECTORS_MODE=real`. Contém segredo: nunca registrar. Sem ela (ADR-053) o processo sobe, mas nenhum
+   * agente roda: as tarefas esperam na fila até o dono conectar a chave em Conexões (INV-011).
+   */
   anthropicApiKey: string | null;
+  /** `false`: os agentes estão desligados (sem a chave em Conexões). */
+  agentsEnabled: boolean;
   /**
    * A leitura do WinningHunter (M5a, ADR-044 §4): o A1 (descoberta) e o A2 (concorrentes) buscam produtos e anúncios por ele, só
    * `search` e `check_credits` (D-05). A chave vive só aqui, no processo dos agentes (INV-001). Contém segredo: nunca registrar.
@@ -1336,6 +1516,8 @@ export interface AgentsConfig {
    * repositório (a reversão da ADR). A camada só muda texto; nada aqui mexe em modelo, turnos, teto ou ferramentas.
    */
   agentOverlay: AgentOverlayMode;
+  /** O que ligou e o que ficou desligado por falta de credencial (ADR-053). Sem a chave da Anthropic, nenhum agente roda. */
+  integrations: readonly IntegrationReport[];
   logLevel: LogLevel;
 }
 
@@ -1409,18 +1591,32 @@ export function loadAgentsConfig(env: Env = process.env): AgentsConfig {
   if (connectorsMode === 'record') {
     problems.push('CONNECTORS_MODE=record ainda não é suportado pelo alfred-agents');
   }
+  const wiring = readWiring(base, connectorsMode, problems);
   let anthropicApiKey: string | null = null;
+  let agentsEnabled = true;
+  const key = base.get('ANTHROPIC_API_KEY');
   if (connectorsMode === 'real') {
-    const key = base.get('ANTHROPIC_API_KEY');
-    if (key === undefined)
-      problems.push('ANTHROPIC_API_KEY é obrigatória com CONNECTORS_MODE=real');
-    else if (key.length < MIN_API_KEY_LENGTH) {
-      problems.push(
-        `ANTHROPIC_API_KEY parece incompleta (menos de ${MIN_API_KEY_LENGTH} caracteres)`,
-      );
-    } else anthropicApiKey = key;
+    // Sem a chave (ADR-053) o processo sobe e os agentes ficam desligados: as tarefas esperam na fila, nada roda sem modelo (INV-011).
+    if (key === undefined) {
+      agentsEnabled = false;
+      wiring.integrations.off('anthropic', { missing: ['anthropic.api_key'] });
+    } else if (key.length < MIN_API_KEY_LENGTH) {
+      agentsEnabled = false;
+      wiring.integrations.off('anthropic', { detail: 'A chave da Anthropic parece incompleta.' });
+    } else {
+      anthropicApiKey = key;
+      wiring.integrations.on('anthropic', { simulated: false });
+    }
+  } else if (wiring.gated && key === undefined) {
+    agentsEnabled = false;
+    wiring.integrations.off('anthropic', { missing: ['anthropic.api_key'] });
+  } else {
+    wiring.integrations.on('anthropic', { simulated: true });
   }
-  const winningHunter = readWinningHunter(base, connectorsMode, problems);
+  const winningHunter = readWinningHunter(base, connectorsMode, problems, wiring);
+  if (base.get('APIFY_TOKEN_READ') === undefined) {
+    wiring.integrations.off('apify', { missing: ['apify.token_read'] });
+  } else wiring.integrations.on('apify', { simulated: !wiring.real });
   const { CUSTOM: customAgents, ...agents } = readAgentSettings(base, problems);
   const agentOverlay = base.oneOf('AGENT_OVERLAY', AGENT_OVERLAY_MODES) ?? 'on';
 
@@ -1432,10 +1628,12 @@ export function loadAgentsConfig(env: Env = process.env): AgentsConfig {
     timeZones: Object.freeze(timeZones),
     connectorsMode,
     anthropicApiKey,
+    agentsEnabled,
     winningHunter: Object.freeze(winningHunter),
     agents: Object.freeze(agents),
     customAgents: Object.freeze(customAgents),
     agentOverlay,
+    integrations: Object.freeze(wiring.integrations.list()),
     logLevel: base.logLevel,
   });
 }
@@ -1717,7 +1915,7 @@ export function loadFakeEvolutionConfig(env: Env = process.env): FakeEvolutionCo
     return n;
   })();
 
-  const operatorDigits = readOperatorWhatsapp(base, problems);
+  const operatorDigits = readOperatorWhatsapp(base, problems).digits ?? FAKE_OPERATOR_DIGITS;
 
   const url = base.get('FAKE_EVOLUTION_WEBHOOK_URL');
   const secret = base.get('FAKE_EVOLUTION_WEBHOOK_SECRET');
@@ -2099,11 +2297,17 @@ export function describeConfig(config: ApiConfig): Record<string, unknown> {
     rpId: config.webauthn.rpId,
     timeZones: config.timeZones,
     connectorsMode: config.connectorsMode,
-    shopifyShop: config.shopify.shopDomain,
+    shopifyShop: config.shopify.enabled ? config.shopify.shopDomain : 'não conectada (Conexões)',
+    integracoes: Object.fromEntries(
+      config.integrations.map((i) => [i.integration, i.state === 'on' ? 'ligada' : 'desligada']),
+    ),
     allowTestInjection: config.allowTestInjection,
     politica: config.policy,
     whatsapp: {
-      dono: maskNumber(config.whatsapp.operatorDigits),
+      dono:
+        config.whatsapp.operatorDigits === null
+          ? 'não conectado (Conexões)'
+          : maskNumber(config.whatsapp.operatorDigits),
       idadeMaximaDoComando: `${config.whatsapp.maxCommandAgeSeconds} s`,
     },
     canais: {

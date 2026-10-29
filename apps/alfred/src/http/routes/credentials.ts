@@ -17,6 +17,7 @@ import {
   CredentialTestResponse,
   CredentialsResponse,
   findCredentialSlot,
+  validateCredentialValue,
 } from '@homefy/contracts';
 import { ConflictError, NotFoundError, ValidationError } from '@homefy/core';
 import type { FastifyInstance } from 'fastify';
@@ -53,9 +54,12 @@ export function registerCredentialRoutes(api: FastifyInstance, deps: CredentialR
     if (!body.success) {
       throw new ValidationError(
         'credential.invalid_value',
-        'Informe o valor da credencial (de 8 a 4096 caracteres) e mais nada.',
+        'Informe o valor da credencial (até 4096 caracteres) e mais nada.',
       );
     }
+    // O formato do campo (ADR-053): a frase é do catálogo e nunca repete o valor (INV-008). O processo nunca recebe do cofre o que recusaria.
+    const problem = validateCredentialValue(slot, body.data.value);
+    if (problem !== null) throw new ValidationError('credential.invalid_value', problem);
     try {
       const result = await vault.put(slot, body.data.value);
       request.log.warn(

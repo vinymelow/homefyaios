@@ -9,9 +9,13 @@
  *    porque a matriz cita tabelas e funções que passam a não existir (ou passam a existir sem decisão);
  *  - o kill switch é legível.
  * A conferência da matriz é cara (algumas dezenas de consultas); fica em cache por alguns segundos.
+ *
+ * `/readyz` também diz o estado de cada integração de cada processo (ADR-053: `conectado` ou `não conectado`, e o que falta). Integração
+ * desligada NÃO tira a API do ar: é o boot degradado (INV-011), não uma falha.
  */
 import { getKillswitch, verifyGrants, type Pool, type RoleName } from '@homefy/db';
 import type { FastifyInstance } from 'fastify';
+import { processIntegrations } from '../system/status';
 
 export interface HealthDeps {
   pool: Pool;
@@ -116,6 +120,33 @@ export function registerHealthRoutes(app: FastifyInstance, deps: HealthDeps): vo
     }
 
     const ready = Object.values(checks).every((c) => c.ok);
-    return reply.code(ready ? 200 : 503).send({ status: ready ? 'ready' : 'not_ready', checks });
+    let integrations: Record<string, Record<string, string>> | null = null;
+    if (checks.database.ok) {
+      try {
+        const processes = await withTimeout(processIntegrations(deps.pool), timeoutMs);
+        integrations = Object.fromEntries(
+          processes.map((p) => [
+            p.process,
+            Object.fromEntries(
+              p.integrations.map((i) => [
+                i.integration,
+                i.state === 'on'
+                  ? i.simulated
+                    ? 'conectado (falso)'
+                    : 'conectado'
+                  : i.missing.length > 0
+                    ? `não conectado (falta ${i.missing.join(', ')})`
+                    : 'não conectado',
+              ]),
+            ),
+          ]),
+        );
+      } catch {
+        integrations = null; // a tabela é só informação: a prontidão não depende dela
+      }
+    }
+    return reply
+      .code(ready ? 200 : 503)
+      .send({ status: ready ? 'ready' : 'not_ready', checks, integrations });
   });
 }

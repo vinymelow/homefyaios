@@ -54,8 +54,8 @@ export interface EvolutionWebhookResult {
   accepted: number;
   ignored: number;
   duplicates: number;
-  /** Por que nada foi tratado (evento que não é `messages-upsert`, ou corpo fora do contrato). */
-  skipped?: 'event' | 'malformed';
+  /** Por que nada foi tratado (evento que não é `messages-upsert`, corpo fora do contrato, ou o número do dono ainda não conectado). */
+  skipped?: 'event' | 'malformed' | 'not_connected';
 }
 
 const header = (request: FastifyRequest, name: string): string | undefined => {
@@ -147,9 +147,15 @@ export function registerEvolutionWebhookRoutes(
       }
       if (slug !== HANDLED_SLUG)
         return { accepted: 0, ignored: 0, duplicates: 0, skipped: 'event' };
+      // Sem o número do dono em Conexões ninguém dá ordens (ADR-053; INV-011, INV-025): nada é lido nem gravado.
+      const operatorDigits = deps.whatsapp.operatorDigits;
+      if (operatorDigits === null) {
+        request.log.warn('webhook da Evolution sem o número do dono conectado: nada tratado');
+        return { accepted: 0, ignored: 0, duplicates: 0, skipped: 'not_connected' };
+      }
 
       const outcome = parseEvolutionWebhook(request.body, {
-        operatorDigits: deps.whatsapp.operatorDigits,
+        operatorDigits,
         now: clock(),
         maxAgeSeconds: deps.whatsapp.maxCommandAgeSeconds,
       });

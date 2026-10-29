@@ -224,7 +224,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   // Webhooks da Shopify (T-103): públicos pela borda, autenticados pela assinatura, FORA de /api (sem sessão nem CSRF).
   registerShopifyWebhookRoutes(app, {
     pool: deps.pool,
-    clientSecret: deps.config.shopify.clientSecret,
+    clientSecret: deps.config.shopify.enabled ? deps.config.shopify.clientSecret : null,
     shopDomain: deps.config.shopify.shopDomain,
     limiter: deps.webhookLimiter ?? createRateLimiter({ windowMs: 60_000, max: 300 }),
   });

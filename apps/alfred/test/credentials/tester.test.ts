@@ -216,7 +216,12 @@ describe('as sondas do agendador (Shopify e Meta falsas)', () => {
 
   it('só testa o que o catálogo marca como testável', () => {
     const testable = Object.keys(SCHEDULER_PROBES).sort();
-    expect(testable).toEqual(['meta.token_read', 'shopify.token_read']);
+    expect(testable).toEqual([
+      'meta.ad_account_id',
+      'meta.token_read',
+      'shopify.shop_domain',
+      'shopify.token_read',
+    ]);
     for (const name of testable) {
       const [service, field] = name.split('.') as [string, string];
       expect(findCredentialSlot(service, field)?.testReader).toBe('scheduler');

@@ -122,16 +122,36 @@ describe('boot do alfred-executor', () => {
     expect(r.stderr()).not.toContain('sk-valor-secreto-xyz');
   });
 
-  it('modo real sem os tokens (leitura e escrita): não sobe, e a configuração lista os problemas', async () => {
+  it('ADR-053: modo real sem NENHUMA credencial SOBE (nada de laço de reinício), com cada integração desligada e o que falta', async () => {
     ctx = await createExecRig();
     const r = startProcess(EXECUTOR, {
       DATABASE_URL: ctx.rig.db.url('executor_rw'),
       NODE_ENV: 'production',
       ALFRED_ENV: 'staging',
       CONNECTORS_MODE: 'real',
+      DREAMINA_HOME: '/dev/null/dreamina', // sem o volume: a Dreamina fica desligada, o resto segue
     });
-    expect(await r.exit).toBe(1);
-    expect(r.stderr()).toContain('SHOPIFY_TOKEN_READ é obrigatória com CONNECTORS_MODE=real');
-    expect(r.stderr()).toContain('SHOPIFY_TOKEN_WRITE é obrigatória com CONNECTORS_MODE=real');
+    await waitFor(
+      'o alfred-executor subir degradado',
+      async () => r.stdout().includes('alfred-executor no ar'),
+      { timeoutMs: 30_000, everyMs: 100 },
+    );
+    expect(r.stdout()).toContain('não conectada (X1 desligado)');
+    const { rows } = await ctx.rig.db
+      .pool('api_rw')
+      .query<{ integration: string; state: string; missing: string[] }>(
+        `SELECT integration, state, missing FROM process_integrations WHERE process = 'alfred-executor'`,
+      );
+    const state = Object.fromEntries(rows.map((x) => [x.integration, x]));
+    expect(state.shopify).toMatchObject({
+      state: 'off',
+      missing: ['shopify.shop_domain', 'shopify.token_read', 'shopify.token_write'],
+    });
+    expect(state.whatsapp).toMatchObject({ state: 'off' });
+    expect(state.storage).toMatchObject({ state: 'off' });
+    expect(state.meta).toMatchObject({ state: 'off' });
+    expect(state.dreamina).toMatchObject({ state: 'off' });
+    r.child.kill('SIGTERM');
+    expect(await r.exit).toBe(0);
   });
 });

@@ -32,8 +32,8 @@ import { limitBy, type RateLimiter } from '../rate-limit';
 export interface ShopifyWebhookDeps {
   /** Pool do papel `api_rw`: grava o evento e o recibo. */
   pool: Pool;
-  /** O client secret do app: contém segredo, nunca registrar. */
-  clientSecret: string;
+  /** O client secret do app: contém segredo, nunca registrar. `null`: ainda não conectado em Conexões (ADR-053): todo webhook é recusado. */
+  clientSecret: string | null;
   /** Só webhooks desta loja são aceitos. */
   shopDomain: string;
   /** Teto por IP (a Shopify tem muitos IPs, cada um manda pouco; um IP que inunda é outra coisa). */
@@ -68,6 +68,14 @@ export function registerShopifyWebhookRoutes(app: FastifyInstance, deps: Shopify
           throw new NotFoundError('webhook.unknown_topic', 'tópico de webhook desconhecido');
 
         const raw = request.body as Buffer;
+        if (deps.clientSecret === null || deps.clientSecret === '') {
+          // Sem o client secret não há como conferir: recusado, sem ler o corpo (ADR-053; INV-011).
+          request.log.warn(
+            { slug },
+            'webhook da Shopify recusado: o client secret não está conectado',
+          );
+          throw new UnauthorizedError('webhook.not_configured', 'webhook da Shopify não conectado');
+        }
         if (
           !verifyWebhookSignature(raw, header(request, 'x-shopify-hmac-sha256'), deps.clientSecret)
         ) {

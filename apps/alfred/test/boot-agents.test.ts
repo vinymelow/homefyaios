@@ -91,7 +91,7 @@ describe('boot do alfred-agents', () => {
     expect(r.stderr()).not.toContain('valor-secreto-xyz');
   });
 
-  it('modo real sem a chave da Anthropic: não sobe, e a configuração lista o problema', async () => {
+  it('ADR-053: modo real sem a chave da Anthropic SOBE com os agentes desligados, relata o que falta e encerra limpo', async () => {
     rig = await createRig();
     const r = run({
       DATABASE_URL: rig.db.url('agents_rw'),
@@ -99,8 +99,24 @@ describe('boot do alfred-agents', () => {
       ALFRED_ENV: 'staging',
       CONNECTORS_MODE: 'real',
     });
-    expect(await r.exit).toBe(1);
-    expect(r.stderr()).toContain('ANTHROPIC_API_KEY é obrigatória com CONNECTORS_MODE=real');
+    await waitFor(
+      'o alfred-agents subir degradado',
+      async () => r.stdout().includes('alfred-agents no ar'),
+      { timeoutMs: 30_000, everyMs: 100 },
+    );
+    expect(r.stdout()).toContain('falta a chave da Anthropic em Conexões');
+    const { rows } = await rig.db
+      .pool('api_rw')
+      .query<{ integration: string; state: string; missing: string[] }>(
+        `SELECT integration, state, missing FROM process_integrations WHERE process = 'alfred-agents' ORDER BY integration`,
+      );
+    expect(rows.find((x) => x.integration === 'anthropic')).toEqual({
+      integration: 'anthropic',
+      state: 'off',
+      missing: ['anthropic.api_key'],
+    });
+    r.child.kill('SIGTERM');
+    expect(await r.exit).toBe(0);
   });
 
   it('prompt que mudou sem o prompts.lock.json: não sobe (a avaliação do agente é obrigatória)', async () => {

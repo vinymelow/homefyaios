@@ -31,8 +31,11 @@ export interface CredentialTesterOptions {
   probes: Readonly<Record<string, Probe>>;
   logger: Logger;
   timeoutMs?: number;
-  /** Quem assina `credential.tested`: `system` (agendador, API) ou, no processo dos agentes, o agente que usa a credencial (`agent:A2`). */
-  actor?: 'system' | 'agent:A2';
+  /**
+   * Quem assina `credential.tested`: `system` (agendador, API), no processo dos agentes o agente que usa a credencial (`agent:A2`) e no executor
+   * `executor:X1` (o banco só deixa cada papel assinar como ele mesmo).
+   */
+  actor?: 'system' | 'agent:A2' | 'executor:X1';
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000;

@@ -82,13 +82,34 @@ describe('boot do alfred-scheduler', () => {
     expect(r.stderr()).not.toContain('valor-secreto-xyz');
   });
 
-  it('produção sem o sinal de vida externo não sobe (§17.4)', async () => {
+  it('ADR-053: produção sem loja, Meta nem sinal de vida SOBE e diz o que falta em Conexões (§17.4 vira um aviso na tela Saúde)', async () => {
     const r = run({
       NODE_ENV: 'production',
       ALFRED_ENV: 'production',
+      CONNECTORS_MODE: 'real',
       DATABASE_URL: db.url('scheduler_rw'),
     });
-    expect(await r.exit).toBe(1);
-    expect(r.stderr()).toContain('HEALTHCHECKS_PING_URL é obrigatória');
+    await waitFor(
+      'o alfred-scheduler subir degradado',
+      async () => r.stdout().includes('alfred-scheduler no ar'),
+      { timeoutMs: 30_000, everyMs: 100 },
+    );
+    expect(r.stdout()).toContain('não conectada (Conexões)');
+    const { rows } = await db
+      .pool('api_rw')
+      .query<{ integration: string; state: string; missing: string[] }>(
+        `SELECT integration, state, missing FROM process_integrations WHERE process = 'alfred-scheduler' ORDER BY integration`,
+      );
+    expect(rows).toEqual([
+      { integration: 'healthchecks', state: 'off', missing: ['healthchecks.ping_url'] },
+      { integration: 'meta', state: 'off', missing: ['meta.token_read', 'meta.ad_account_id'] },
+      {
+        integration: 'shopify',
+        state: 'off',
+        missing: ['shopify.shop_domain', 'shopify.token_read'],
+      },
+    ]);
+    r.child.kill('SIGTERM');
+    expect(await r.exit).toBe(0);
   });
 });

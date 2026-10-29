@@ -90,17 +90,18 @@ describe('leitura (alfred-scheduler)', () => {
     expect(semToken.filter((p) => p.includes('META'))).toEqual([]);
   });
 
-  it('real com token curto demais é erro de montagem', () => {
-    expect(
-      problemsOf(() =>
-        loadSchedulerConfig({
-          DATABASE_URL: SCHED_DB,
-          ...REAL,
-          META_MCP_TOKEN_READ: 'curto',
-          META_AD_ACCOUNT_ID: 'act_1000000000001',
-        }),
-      ),
-    ).toContain('META_MCP_TOKEN_READ parece incompleto (menos de 20 caracteres)');
+  it('real com token curto demais deixa a leitura desligada (ADR-053: o agendador sobe e a tela diz o motivo)', () => {
+    const config = loadSchedulerConfig({
+      DATABASE_URL: SCHED_DB,
+      ...REAL,
+      META_MCP_TOKEN_READ: 'curto',
+      META_AD_ACCOUNT_ID: 'act_1000000000001',
+    });
+    expect(config.meta).toEqual({ mode: 'off' });
+    expect(config.integrations.find((i) => i.integration === 'meta')).toMatchObject({
+      state: 'off',
+      detail: 'O token de leitura da Meta parece incompleto.',
+    });
   });
 
   it('o scheduler recusa o token de ESCRITA (INV-001)', () => {

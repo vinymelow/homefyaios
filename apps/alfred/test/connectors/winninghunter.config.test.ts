@@ -84,10 +84,13 @@ describe('a conta do WinningHunter em modo real (P-05)', () => {
     expect(loadAgentsConfig(REAL_AGENTS).winningHunter).toEqual({ mode: 'off' });
   });
 
-  it('uma chave curta demais é recusada', () => {
-    expect(agentsProblems({ ...REAL_AGENTS, WINNINGHUNTER_API_KEY: 'curta' })).toContain(
-      'WINNINGHUNTER_API_KEY parece incompleta (menos de 20 caracteres)',
-    );
+  it('uma chave curta demais deixa a descoberta desligada (ADR-053: não derruba o processo)', () => {
+    const config = loadAgentsConfig({ ...REAL_AGENTS, WINNINGHUNTER_API_KEY: 'curta' });
+    expect(config.winningHunter).toEqual({ mode: 'off' });
+    expect(config.integrations.find((i) => i.integration === 'winninghunter')).toMatchObject({
+      state: 'off',
+      detail: 'A chave do WinningHunter parece incompleta.',
+    });
   });
 });
 

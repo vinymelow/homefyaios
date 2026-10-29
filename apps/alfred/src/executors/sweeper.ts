@@ -14,7 +14,8 @@ import type { SweepJob } from './worker';
 import type { X1Executor } from './x1';
 
 export interface ExecutorSweeperOptions {
-  executor: X1Executor;
+  /** O X1 (a loja). `null`: loja não conectada (ADR-053): a varredura só olha os outros executores. */
+  executor: X1Executor | null;
   /** Outros executores que também têm propostas liberadas e ações paradas a retomar (o X2, M6). */
   also?: readonly Pick<X1Executor, 'pending'>[];
   jobs: JobQueue;
@@ -26,7 +27,7 @@ export interface ExecutorSweeperOptions {
 }
 
 export class ExecutorSweeper {
-  readonly #executor: X1Executor;
+  readonly #executor: X1Executor | null;
   readonly #also: readonly Pick<X1Executor, 'pending'>[];
   readonly #jobs: JobQueue;
   readonly #intervalMs: number;
@@ -74,7 +75,7 @@ export class ExecutorSweeper {
 
   async #sweep(): Promise<number> {
     const proposalIds = [
-      ...(await this.#executor.pending(this.#limit)),
+      ...(this.#executor === null ? [] : await this.#executor.pending(this.#limit)),
       ...(await Promise.all(this.#also.map((e) => e.pending(this.#limit)))).flat(),
     ];
     for (const proposalId of proposalIds) {

@@ -171,6 +171,7 @@ describe('webhooks da Shopify na API (T-103)', () => {
   it('em desenvolvimento: segredo local e a loja falsa, sem configurar nada', () => {
     const config = loadApiConfig({ DATABASE_URL: DB });
     expect(config.shopify).toEqual({
+      enabled: true,
       clientSecret: LOCAL_SHOPIFY_CLIENT_SECRET,
       shopDomain: 'homefy-fixture.myshopify.com',
     });
@@ -184,11 +185,22 @@ describe('webhooks da Shopify na API (T-103)', () => {
       SHOPIFY_CLIENT_SECRET: _s,
       ...bits
     } = { ...stagingBits, ...SHOPIFY_REAL };
-    expect(problemsOf({ ...staging, ...bits, CONNECTORS_MODE: 'real' })).toEqual([
-      'SHOPIFY_SHOP_DOMAIN é obrigatória com CONNECTORS_MODE=real',
-      'SHOPIFY_API_VERSION é obrigatória com CONNECTORS_MODE=real',
-      'SHOPIFY_CLIENT_SECRET é obrigatória em ALFRED_ENV=staging',
-    ]);
+    // ADR-053: sem a loja e o client secret (de Conexões) a API SOBE com os webhooks desligados: todo webhook é recusado.
+    const off = loadApiConfig({ ...staging, ...bits, CONNECTORS_MODE: 'real' });
+    expect(off.shopify).toEqual({ enabled: false, clientSecret: '', shopDomain: '' });
+    expect(off.integrations.find((i) => i.integration === 'shopify_webhooks')).toMatchObject({
+      state: 'off',
+      missing: ['shopify.shop_domain', 'shopify.client_secret'],
+    });
+    // O valor provisório do instalador antigo vale como ausente.
+    expect(
+      loadApiConfig({
+        ...staging,
+        ...stagingBits,
+        CONNECTORS_MODE: 'real',
+        SHOPIFY_CLIENT_SECRET: 'pendente-0123456789abcdef',
+      }).shopify.enabled,
+    ).toBe(false);
     expect(
       problemsOf({
         ...staging,
@@ -198,29 +210,29 @@ describe('webhooks da Shopify na API (T-103)', () => {
       }),
     ).toEqual(['SHOPIFY_API_VERSION deve ser 2026-10 (versão fixada, ADR-010)']);
     expect(
-      problemsOf({
+      loadApiConfig({
         ...staging,
         ...stagingBits,
         CONNECTORS_MODE: 'real',
         SHOPIFY_CLIENT_SECRET: LOCAL_SHOPIFY_CLIENT_SECRET,
-      }),
-    ).toEqual(['SHOPIFY_CLIENT_SECRET de desenvolvimento não vale em ALFRED_ENV=staging']);
+      }).integrations.find((i) => i.integration === 'shopify_webhooks')?.detail,
+    ).toContain('de desenvolvimento');
     expect(
-      problemsOf({
+      loadApiConfig({
         ...staging,
         ...stagingBits,
         CONNECTORS_MODE: 'real',
         SHOPIFY_CLIENT_SECRET: 'curto',
-      }),
-    ).toEqual(['SHOPIFY_CLIENT_SECRET deve ter ao menos 16 caracteres']);
+      }).integrations.find((i) => i.integration === 'shopify_webhooks')?.detail,
+    ).toContain('incompleto');
     expect(
-      problemsOf({
+      loadApiConfig({
         ...staging,
         ...stagingBits,
         CONNECTORS_MODE: 'real',
         SHOPIFY_SHOP_DOMAIN: 'x.evil.com',
-      }),
-    ).toEqual(['SHOPIFY_SHOP_DOMAIN deve ser <loja>.myshopify.com']);
+      }).integrations.find((i) => i.integration === 'shopify_webhooks')?.detail,
+    ).toContain('.myshopify.com');
   });
 
   it('o client secret nunca aparece no resumo de partida', () => {
@@ -270,35 +282,48 @@ describe('o WhatsApp do dono na API (M4, ADR-039; INV-025)', () => {
       '0912345678',
     ]) {
       expect(normalizeOperatorNumber(bad), bad).toBeNull();
-      expect(problemsOf({ ...stagingReal, OPERATOR_WHATSAPP: bad }), bad).toEqual([
-        'OPERATOR_WHATSAPP deve ser um número E.164 (ex.: +351912345678)',
-      ]);
+      // ADR-053: o número vem de Conexões; um formato errado deixa as ordens desligadas (ninguém manda), sem derrubar a API.
+      const config = loadApiConfig({ ...stagingReal, OPERATOR_WHATSAPP: bad });
+      expect(config.whatsapp.operatorDigits, bad).toBeNull();
+      expect(config.integrations.find((i) => i.integration === 'whatsapp_inbound')).toMatchObject({
+        state: 'off',
+        detail: 'O número do dono não está no formato +351912345678.',
+      });
     }
     // variável vazia = variável ausente (nunca se cai num número por esquecimento)
     expect(normalizeOperatorNumber('')).toBeNull();
-    expect(problemsOf({ ...stagingReal, OPERATOR_WHATSAPP: '   ' })).toEqual([
-      'OPERATOR_WHATSAPP é obrigatória em ALFRED_ENV=staging (o seu número, E.164)',
-    ]);
+    expect(
+      loadApiConfig({ ...stagingReal, OPERATOR_WHATSAPP: '   ' }).integrations.find(
+        (i) => i.integration === 'whatsapp_inbound',
+      ),
+    ).toMatchObject({ state: 'off', missing: ['evolution.owner_number'] });
   });
 
   it('fora do desenvolvimento exige o número e o segredo do webhook, e a mensagem lista os dois de uma vez', () => {
     const { OPERATOR_WHATSAPP: _n, EVOLUTION_WEBHOOK_SECRET: _s, ...without } = stagingReal;
+    // O segredo do webhook é de instalação (fatal sem ele); o número vem de Conexões (ADR-053: sem ele, as ordens ficam desligadas).
     expect(problemsOf(without)).toEqual([
-      'OPERATOR_WHATSAPP é obrigatória em ALFRED_ENV=staging (o seu número, E.164)',
       'EVOLUTION_WEBHOOK_SECRET é obrigatória em ALFRED_ENV=staging',
     ]);
   });
 
   it('o número e o segredo de desenvolvimento nunca valem em homologação nem em produção', () => {
-    expect(problemsOf({ ...stagingReal, OPERATOR_WHATSAPP: `+${FAKE_OPERATOR_DIGITS}` })).toEqual([
-      'OPERATOR_WHATSAPP de desenvolvimento não vale em ALFRED_ENV=staging',
-    ]);
+    expect(
+      loadApiConfig({ ...stagingReal, OPERATOR_WHATSAPP: `+${FAKE_OPERATOR_DIGITS}` }).whatsapp
+        .operatorDigits,
+    ).toBeNull();
     expect(
       problemsOf({ ...stagingReal, EVOLUTION_WEBHOOK_SECRET: LOCAL_EVOLUTION_WEBHOOK_SECRET }),
     ).toEqual(['EVOLUTION_WEBHOOK_SECRET de desenvolvimento não vale em ALFRED_ENV=staging']);
-    expect(problemsOf({ ...production, OPERATOR_WHATSAPP: `+${FAKE_OPERATOR_DIGITS}` })).toEqual([
-      'OPERATOR_WHATSAPP de desenvolvimento não vale em ALFRED_ENV=production',
-    ]);
+    expect(
+      loadApiConfig({
+        ...production,
+        OPERATOR_WHATSAPP: `+${FAKE_OPERATOR_DIGITS}`,
+      }).integrations.find((i) => i.integration === 'whatsapp_inbound'),
+    ).toMatchObject({
+      state: 'off',
+      detail: 'O número do dono é o de desenvolvimento: conecte o seu.',
+    });
   });
 
   it('o segredo do webhook precisa de ao menos 16 caracteres', () => {
@@ -515,10 +540,13 @@ describe('a voz do Jarvis (M4, ADR-040; INV-013, INV-026)', () => {
     }
   });
 
-  it('uma chave que parece incompleta é recusada', () => {
-    expect(problemsOf({ ...stagingReal, ULTRAVOX_API_KEY: 'curta' })).toEqual([
-      'ULTRAVOX_API_KEY parece incompleta (menos de 20 caracteres)',
-    ]);
+  it('uma chave que parece incompleta deixa a voz desligada (ADR-053: não derruba a API)', () => {
+    const config = loadApiConfig({ ...stagingReal, ULTRAVOX_API_KEY: 'curta' });
+    expect(config.voice.mode).toBe('off');
+    expect(config.integrations.find((i) => i.integration === 'voice')).toMatchObject({
+      state: 'off',
+      detail: 'A chave da Ultravox parece incompleta.',
+    });
   });
 
   it('INV-013 · ULTRAVOX_FAKE_URL só vale com conectores falsos, e só como http://host:porta', () => {
@@ -651,32 +679,24 @@ describe('o armazenamento dos vídeos na API (M5, ADR-041 ponto 6; G-106; INV-00
     });
   });
 
-  it('é tudo ou nada: o que falta é listado de uma vez e nenhuma chave é repetida', () => {
-    expect(problemsOf({ ...stagingReal, R2_ENDPOINT: R2_REAL.R2_ENDPOINT })).toEqual([
-      'R2_BUCKET é obrigatória quando R2_ENDPOINT está definida',
-      'R2_ACCESS_KEY_READ é obrigatória quando R2_ENDPOINT está definida (a API só lê o vídeo)',
-      'R2_SECRET_KEY_READ é obrigatória quando R2_ENDPOINT está definida (a API só lê o vídeo)',
-    ]);
-    expect(
-      problemsOf({
-        ...stagingReal,
-        R2_BUCKET: R2_REAL.R2_BUCKET,
-        R2_ACCESS_KEY_READ: R2_REAL.R2_ACCESS_KEY_READ,
-      }),
-    ).toEqual([
-      'R2_ENDPOINT é obrigatória quando o armazenamento dos vídeos está configurado (R2_BUCKET e as chaves de leitura)',
-    ]);
-    const bad = problemsOf({
+  it('é tudo ou nada (ADR-053): faltou algo, o proxy do vídeo fica desligado e a tela diz o que falta; nenhuma chave é repetida', () => {
+    const partial = loadApiConfig({ ...stagingReal, R2_ENDPOINT: R2_REAL.R2_ENDPOINT });
+    expect(partial.media).toBeNull();
+    expect(partial.integrations.find((i) => i.integration === 'media_read')).toMatchObject({
+      state: 'off',
+      missing: ['r2.bucket', 'r2.access_key_read', 'r2.secret_key_read'],
+    });
+    const bad = loadApiConfig({
       ...stagingReal,
       ...R2_REAL,
       R2_ENDPOINT: 'http://exemplo.com',
-      R2_SECRET_KEY_READ: 'curta',
     });
-    expect(bad).toEqual([
-      'R2_ENDPOINT deve ser https://<conta>.r2.cloudflarestorage.com, sem credencial, caminho ou parâmetros',
-      'R2_SECRET_KEY_READ parece incompleta (menos de 8 caracteres)',
-    ]);
-    expect(bad.join()).not.toContain(R2_REAL.R2_ACCESS_KEY_READ);
+    expect(bad.media).toBeNull();
+    expect(JSON.stringify(bad.integrations)).not.toContain(R2_REAL.R2_ACCESS_KEY_READ);
+    // A tela Conexões pede o ID da conta: 32 caracteres hexadecimais viram o endereço S3.
+    expect(loadApiConfig({ ...stagingReal, ...R2_REAL, R2_ENDPOINT: ACCOUNT }).media).toMatchObject(
+      { mode: 'real', endpoint: `https://${ACCOUNT}.r2.cloudflarestorage.com` },
+    );
   });
 
   it('INV-001 · uma chave de ESCRITA do R2 no ambiente da API derruba o boot, sem repetir o valor', () => {
@@ -1059,16 +1079,20 @@ describe('alfred-scheduler', () => {
     expect(schedulerProblems(base)).toContain(
       'ALFRED_ENV é obrigatória quando NODE_ENV=production (local, staging ou production)',
     );
-    expect(schedulerProblems({ ...base, ALFRED_ENV: 'production' })).toEqual([
-      'HEALTHCHECKS_PING_URL é obrigatória em ALFRED_ENV=production (sinal de vida externo, §17.4)',
-    ]);
+    // ADR-053: o endereço vem de Conexões; sem ele o agendador sobe e a tela diz que o alerta está desligado.
+    expect(schedulerProblems({ ...base, ALFRED_ENV: 'production' })).toEqual([]);
+    expect(
+      loadSchedulerConfig({ ...base, ALFRED_ENV: 'production' }).integrations.find(
+        (i) => i.integration === 'healthchecks',
+      ),
+    ).toMatchObject({ state: 'off', missing: ['healthchecks.ping_url'] });
     expect(
       schedulerProblems({
         ...base,
         ALFRED_ENV: 'production',
         HEALTHCHECKS_PING_URL: 'http://hc.example/abc',
       }),
-    ).toEqual(['HEALTHCHECKS_PING_URL deve ser uma URL https://… válida']);
+    ).toEqual([]);
     expect(
       loadSchedulerConfig({
         ...base,
@@ -1120,11 +1144,12 @@ describe('alfred-scheduler', () => {
 
   it('modo real exige a loja, a versão FIXADA e o token de leitura (ADR-010, INV-007)', () => {
     const staging = { NODE_ENV: 'production', ALFRED_ENV: 'staging', DATABASE_URL: SCHED_DB };
-    expect(schedulerProblems({ ...staging, CONNECTORS_MODE: 'real' })).toEqual([
-      'SHOPIFY_SHOP_DOMAIN é obrigatória com CONNECTORS_MODE=real',
-      'SHOPIFY_API_VERSION é obrigatória com CONNECTORS_MODE=real',
-      'SHOPIFY_TOKEN_READ é obrigatória com CONNECTORS_MODE=real',
-    ]);
+    // ADR-053: sem a loja em Conexões o agendador sobe e não sincroniza (a loja fica desligada).
+    expect(schedulerProblems({ ...staging, CONNECTORS_MODE: 'real' })).toEqual([]);
+    expect(loadSchedulerConfig({ ...staging, CONNECTORS_MODE: 'real' }).shopify).toEqual({
+      mode: 'off',
+      missing: ['shopify.shop_domain', 'shopify.token_read'],
+    });
     expect(
       schedulerProblems({ ...staging, ...REAL_SHOPIFY, SHOPIFY_API_VERSION: '2026-07' }),
     ).toEqual(['SHOPIFY_API_VERSION deve ser 2026-10 (versão fixada, ADR-010)']);
@@ -1134,9 +1159,9 @@ describe('alfred-scheduler', () => {
       'https://homefy.myshopify.com',
     ]) {
       expect(
-        schedulerProblems({ ...staging, ...REAL_SHOPIFY, SHOPIFY_SHOP_DOMAIN: bad }),
+        loadSchedulerConfig({ ...staging, ...REAL_SHOPIFY, SHOPIFY_SHOP_DOMAIN: bad }).shopify,
         bad,
-      ).toEqual(['SHOPIFY_SHOP_DOMAIN deve ser <loja>.myshopify.com']);
+      ).toEqual({ mode: 'off', missing: [] });
     }
   });
 

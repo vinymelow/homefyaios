@@ -66,7 +66,8 @@ describe('POST /api/credentials/:service/:field/test', () => {
 
   it('campo fora do catálogo: 404; campo sem teste: 409; sem credencial conectada: 409', async () => {
     expect((await test('nao', 'existe')).statusCode).toBe(404);
-    expect((await test('kling', 'api_key')).json().code).toBe('credential.not_testable');
+    // O client secret da Shopify só confere webhooks: não há chamada de leitura para testá-lo (a entrega do webhook é o teste).
+    expect((await test('shopify', 'client_secret')).json().code).toBe('credential.not_testable');
     const notConnected = await test('shopify', 'token_read');
     expect(notConnected.statusCode).toBe(409);
     expect(notConnected.json().code).toBe('credential.not_connected');
@@ -110,11 +111,26 @@ describe('POST /api/credentials/:service/:field/test', () => {
       .filter((i) => i.testable)
       .map((i) => `${i.service}.${i.field}`)
       .sort();
+    // ADR-053: cada serviço tem um teste só de leitura (os campos de configuração testam pelo serviço deles).
     expect(testable).toEqual([
+      'anthropic.api_key',
       'apify.token_read',
+      'evolution.api_key',
+      'evolution.url',
+      'klaviyo.api_key',
+      'kling.api_key',
+      'meta.ad_account_id',
       'meta.token_read',
+      'meta.token_write',
+      'r2.access_key',
+      'r2.access_key_read',
+      'r2.endpoint',
+      'shopify.shop_domain',
       'shopify.token_read',
+      'shopify.token_write',
       'ultravox.api_key',
+      'veo.api_key',
+      'winninghunter.api_key',
     ]);
   });
 });

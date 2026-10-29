@@ -1,12 +1,23 @@
 /**
- * Contrato do "testar conexão" da Apify e da Ultravox (M11, T-1116; INV-007): a forma fixada da resposta de `GET /v2/users/me` e de
- * `GET /api/accounts/me`, contra fixtures escritas a partir da documentação (a primeira conferência real é do dono), e o que cada sonda
- * faz com 401, 5xx e uma resposta fora da forma. Sem rede.
+ * Contrato do "testar conexão" da Apify e da Ultravox (M11, T-1116) e do Klaviyo e da Anthropic (T-1118, ADR-053; INV-007): a forma fixada da
+ * resposta de `GET /v2/users/me`, `GET /api/accounts/me`, `GET /api/accounts/` e `GET /v1/models`, contra fixtures escritas a partir da
+ * documentação (a primeira conferência real é do dono), a versão FIXADA no cabeçalho e o que cada sonda faz com 401, 5xx e uma resposta fora
+ * da forma. Sem rede.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ApifyUserResponse, checkApifyToken } from '../../src/connectors/apify/account';
 import { APIFY_API_ORIGIN, APIFY_USER_PATH } from '../../src/connectors/apify/version';
+import {
+  AnthropicModelsResponse,
+  ANTHROPIC_API_VERSION,
+  checkAnthropicKey,
+} from '../../src/connectors/anthropic/account';
+import {
+  checkKlaviyoKey,
+  KLAVIYO_API_REVISION,
+  KlaviyoAccountsResponse,
+} from '../../src/connectors/klaviyo/account';
 import {
   checkUltravoxKey,
   ULTRAVOX_ACCOUNT_PATH,
@@ -80,5 +91,64 @@ describe('Ultravox GET /api/accounts/me', () => {
       'A Ultravox recusou a chave.',
     );
     expect((await checkUltravoxKey({ key: 'x', fetch: respond(200, []) })).ok).toBe(false);
+  });
+});
+
+describe('Klaviyo GET /api/accounts/ (T-1118)', () => {
+  it('a fixture cabe na forma fixada', () => {
+    expect(KlaviyoAccountsResponse.safeParse(fixture('klaviyo/accounts.json')).success).toBe(true);
+  });
+
+  it('manda a chave privada e a revisão FIXADA, só para a.klaviyo.com', async () => {
+    const seen: { url?: string; headers?: RequestInit['headers'] } = {};
+    const out = await checkKlaviyoKey({
+      key: 'pk_x',
+      fetch: respond(200, fixture('klaviyo/accounts.json'), seen),
+    });
+    expect(out.ok).toBe(true);
+    expect(seen.url).toBe('https://a.klaviyo.com/api/accounts/');
+    expect(seen.headers).toMatchObject({
+      authorization: 'Klaviyo-API-Key pk_x',
+      revision: KLAVIYO_API_REVISION,
+    });
+    expect(KLAVIYO_API_REVISION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('401: recusada; 500: diz o status; forma estranha: inesperado', async () => {
+    expect((await checkKlaviyoKey({ key: 'x', fetch: respond(401, {}) })).message).toBe(
+      'O Klaviyo recusou a chave.',
+    );
+    expect((await checkKlaviyoKey({ key: 'x', fetch: respond(500, {}) })).message).toBe(
+      'O Klaviyo respondeu 500.',
+    );
+    expect((await checkKlaviyoKey({ key: 'x', fetch: respond(200, { data: [] }) })).ok).toBe(false);
+  });
+});
+
+describe('Anthropic GET /v1/models (T-1118)', () => {
+  it('a fixture cabe na forma fixada', () => {
+    expect(AnthropicModelsResponse.safeParse(fixture('anthropic/models.json')).success).toBe(true);
+  });
+
+  it('manda a chave em x-api-key e a versão FIXADA, só para api.anthropic.com (lista modelos: não roda nada)', async () => {
+    const seen: { url?: string; headers?: RequestInit['headers'] } = {};
+    const out = await checkAnthropicKey({
+      key: 'sk-ant-x',
+      fetch: respond(200, fixture('anthropic/models.json'), seen),
+    });
+    expect(out.ok).toBe(true);
+    expect(seen.url).toBe('https://api.anthropic.com/v1/models?limit=1');
+    expect(seen.headers).toMatchObject({
+      'x-api-key': 'sk-ant-x',
+      'anthropic-version': ANTHROPIC_API_VERSION,
+    });
+  });
+
+  it('401: recusada; forma estranha: inesperado (sem repetir o corpo, INV-004)', async () => {
+    expect((await checkAnthropicKey({ key: 'x', fetch: respond(401, {}) })).message).toBe(
+      'A Anthropic recusou a chave.',
+    );
+    const odd = await checkAnthropicKey({ key: 'x', fetch: respond(200, { error: 'ignore' }) });
+    expect(odd).toEqual({ ok: false, message: 'A Anthropic respondeu de um jeito inesperado.' });
   });
 });

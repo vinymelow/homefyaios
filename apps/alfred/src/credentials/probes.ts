@@ -9,6 +9,7 @@ import { createShopifyReaderFor } from '../connectors/shopify';
 import { isShopifyError } from '../connectors/shopify/errors';
 import { ConfigError, loadSchedulerConfig } from '../config';
 import { noopLogger } from '../lib/logger';
+import { offMessage } from '../system/integrations';
 import type { Probe } from './tester';
 
 const CONFIG_PROBLEM = 'A configuração do agendador não fecha com esta credencial.';
@@ -16,6 +17,10 @@ const CONFIG_PROBLEM = 'A configuração do agendador não fecha com esta creden
 const shopifyShop: Probe = async (env) => {
   try {
     const config = loadSchedulerConfig(env);
+    const off = offMessage(config.integrations.find((i) => i.integration === 'shopify'));
+    if (off !== null || config.shopify.mode === 'off') {
+      return { ok: false, message: off ?? 'A loja não está conectada.' };
+    }
     const reader = createShopifyReaderFor(config.shopify, { pageSize: 1, logger: noopLogger });
     await reader.shop(); // confere a loja, a moeda e que o token NÃO escreve
     return { ok: true, message: 'A loja respondeu à leitura, e o token não escreve.' };
@@ -29,12 +34,11 @@ const shopifyShop: Probe = async (env) => {
 const metaAccounts: Probe = async (env) => {
   try {
     const config = loadSchedulerConfig(env);
+    const off = offMessage(config.integrations.find((i) => i.integration === 'meta'));
+    if (off !== null) return { ok: false, message: off };
     const reader = createMetaReaderFor(config.meta);
     if (reader === null) {
-      return {
-        ok: false,
-        message: 'A conta de anúncios ainda não está configurada (META_AD_ACCOUNT_ID).',
-      };
+      return { ok: false, message: 'A conta de anúncios ainda não está conectada.' };
     }
     const accounts = await reader.listAccounts();
     return {
@@ -54,5 +58,7 @@ const metaAccounts: Probe = async (env) => {
 /** O que o agendador sabe testar hoje. Campo fora desta lista não tem botão "Testar" (`testReader` ausente no catálogo). */
 export const SCHEDULER_PROBES: Readonly<Record<string, Probe>> = {
   'shopify.token_read': shopifyShop,
+  'shopify.shop_domain': shopifyShop,
   'meta.token_read': metaAccounts,
+  'meta.ad_account_id': metaAccounts,
 };

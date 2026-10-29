@@ -47,6 +47,8 @@ describe('/readyz', () => {
           schema: { ok: true },
           killswitch: { ok: true, level: 0 },
         },
+        // ADR-053: o estado das integrações de cada processo (nenhum relatou ainda neste banco).
+        integrations: {},
       });
     } finally {
       await t.close();

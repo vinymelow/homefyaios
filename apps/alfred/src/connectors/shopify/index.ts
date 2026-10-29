@@ -43,6 +43,12 @@ export function createShopifyReaderFor(
       reader: { pageSize: options.pageSize, logger: options.logger },
     }).reader;
   }
+  if (shopify.mode === 'off') {
+    // Quem chama confere antes (ADR-053): loja não conectada não tem leitor, e nada é lido (INV-011).
+    throw new Error(
+      'a loja não está conectada (falta o domínio ou o token de leitura em Conexões)',
+    );
+  }
   return createShopifyReader({
     shopDomain: shopify.shopDomain,
     accessToken: shopify.tokenRead,

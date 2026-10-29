@@ -4,7 +4,7 @@
  * descoberto no primeiro deploy; aqui é descoberto no CI.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -71,7 +71,7 @@ describe('modelos de produção (infra/secrets/*.env.example)', () => {
     expect(new URL(config.databaseUrl).username).toBe('executor_rw');
     expect(config.shopifyWrite).toMatchObject({ mode: 'real', apiVersion: '2026-10' });
     expect(config.evolution).toMatchObject({ mode: 'real', instance: 'homefy' });
-    expect(config.evolution.mode === 'real' && config.evolution.url).toMatch(
+    expect(config.evolution?.mode === 'real' && config.evolution.url).toMatch(
       /^https:\/\/evolution\.seu-dominio-z+$/,
     );
     expect(config.operatorDigits).toBe('351912345678');
@@ -189,13 +189,13 @@ describe('segredos locais gerados por init-secrets.mjs', () => {
       connectorsMode: 'fake',
       shopifyWrite: { mode: 'fake' },
     });
-    expect(executor.evolution.mode).toBe('fake');
+    expect(executor.evolution?.mode).toBe('fake');
     expect(new URL(executor.databaseUrl).username).toBe('executor_rw');
     // O atualizador local é o FALSO (M11): sem socket do Docker.
     expect(loadUpdaterConfig(load('updater'))).toMatchObject({ env: 'local', mode: 'fake' });
   });
 
-  it('o perfil vps (M11; ADR-051): API, migração e atualizador sobem; o resto diz SÓ o que o dono conecta pela tela Conexões', () => {
+  it('o perfil vps (M11; ADR-051, ADR-053): só segredos de instalação; TODOS os processos sobem e cada um diz o que falta conectar em Conexões', () => {
     const dir = mkdtempSync(join(tmpdir(), 'homefy-vps-secrets-'));
     dirs.push(dir);
     const run = spawnSync(process.execPath, [
@@ -208,14 +208,8 @@ describe('segredos locais gerados por init-secrets.mjs', () => {
       'alfred.homefyshop.online',
       '--hq-host',
       'homefy.tail1234.ts.net',
-      '--operator-whatsapp',
-      '+351912345678',
-      '--shop-domain',
-      'homefy.myshopify.com',
       '--image-repo',
       'ghcr.io/vinymelow',
-      '--healthchecks-url',
-      'https://hc-ping.com/00000000-0000-4000-8000-000000000000',
     ]);
     expect(run.status, String(run.stderr)).toBe(0);
     const load = (name: string): Record<string, string> =>
@@ -238,13 +232,79 @@ describe('segredos locais gerados por init-secrets.mjs', () => {
       mode: 'docker',
       imageRepo: 'ghcr.io/vinymelow',
     });
-    // Sem credencial ainda: cada processo diz o que falta, e é só o que o dono conecta em Conexões (ou a Evolution e o R2, G-187).
-    expect(problems(() => loadAgentsConfig(load('agents')))).toEqual([
-      'ANTHROPIC_API_KEY é obrigatória com CONNECTORS_MODE=real',
+    // ADR-053: sem nenhuma credencial NEM configuração de plataforma, nenhum processo recusa subir (nada de "reiniciando" na tela Saúde).
+    expect(problems(() => loadAgentsConfig(load('agents')))).toEqual([]);
+    expect(problems(() => loadSchedulerConfig(load('scheduler')))).toEqual([]);
+    expect(problems(() => loadExecutorConfig(load('executor')))).toEqual([]);
+    // Cada um diz o que está desligado e o que falta em Conexões.
+    const off = (items: readonly { integration: string; state: string; missing: string[] }[]) =>
+      Object.fromEntries(
+        items.filter((i) => i.state === 'off').map((i) => [i.integration, i.missing]),
+      );
+    expect(off(api.integrations)).toEqual({
+      shopify_webhooks: ['shopify.shop_domain', 'shopify.client_secret'],
+      whatsapp_inbound: ['evolution.owner_number'],
+      voice: ['ultravox.api_key'],
+      media_read: ['r2.endpoint', 'r2.bucket', 'r2.access_key_read', 'r2.secret_key_read'],
+    });
+    expect(off(loadSchedulerConfig(load('scheduler')).integrations)).toEqual({
+      shopify: ['shopify.shop_domain', 'shopify.token_read'],
+      meta: ['meta.token_read', 'meta.ad_account_id'],
+      healthchecks: ['healthchecks.ping_url'],
+    });
+    expect(off(loadAgentsConfig(load('agents')).integrations)).toEqual({
+      anthropic: ['anthropic.api_key'],
+      winninghunter: ['winninghunter.api_key'],
+      apify: ['apify.token_read'],
+    });
+    const executor = loadExecutorConfig(load('executor'));
+    expect(off(executor.integrations)).toMatchObject({
+      shopify: ['shopify.shop_domain', 'shopify.token_read', 'shopify.token_write'],
+      whatsapp: [
+        'evolution.url',
+        'evolution.instance',
+        'evolution.api_key',
+        'evolution.owner_number',
+      ],
+      storage: ['r2.endpoint', 'r2.bucket', 'r2.access_key', 'r2.secret_key'],
+      meta: ['meta.token_write', 'meta.ad_account_id'],
+    });
+    // O webhook da Evolution: o executor conhece o endereço público e o segredo de instalação (o mesmo da API) para registrá-lo sozinho.
+    expect(executor.evolutionWebhook).toEqual({
+      url: 'https://alfred.homefyshop.online/webhooks/evolution',
+      secret: api.whatsapp.webhookSecret,
+    });
+    // Nenhuma variável de plataforma nos arquivos (só segredos de instalação e endereços da própria instalação).
+    for (const name of ['api', 'scheduler', 'agents', 'executor']) {
+      const text = readFileSync(join(dir, `${name}.env`), 'utf8');
+      for (const key of [
+        'SHOPIFY_',
+        'OPERATOR_WHATSAPP',
+        'HEALTHCHECKS_',
+        'META_',
+        'R2_',
+        'EVOLUTION_URL',
+      ]) {
+        expect(text, `${name}.env: ${key}`).not.toContain(key);
+      }
+    }
+    // Uma instalação antiga: o client secret provisório (`pendente-…`) sai na próxima execução; o que o dono pôs fica como reserva.
+    const apiFile = join(dir, 'api.env');
+    writeFileSync(
+      apiFile,
+      `${readFileSync(apiFile, 'utf8')}SHOPIFY_CLIENT_SECRET=pendente-abc\nOPERATOR_WHATSAPP=+351912345678\n`,
+    );
+    const again = spawnSync(process.execPath, [
+      join(INFRA, 'scripts', 'init-secrets.mjs'),
+      '--profile',
+      'vps',
+      '--dir',
+      dir,
     ]);
-    expect(problems(() => loadSchedulerConfig(load('scheduler')))).toEqual([
-      'SHOPIFY_TOKEN_READ é obrigatória com CONNECTORS_MODE=real',
-    ]);
+    expect(again.status, String(again.stderr)).toBe(0);
+    const after = readFileSync(apiFile, 'utf8');
+    expect(after).not.toContain('pendente-');
+    expect(after).toContain('OPERATOR_WHATSAPP=+351912345678');
   });
 });
 
@@ -277,8 +337,13 @@ describe('loadAgentsConfig: o que o alfred-agents recusa', () => {
       NODE_ENV: 'production',
       CONNECTORS_MODE: 'real',
     };
-    expect(() => loadAgentsConfig(real)).toThrow(/ANTHROPIC_API_KEY é obrigatória/);
-    expect(() => loadAgentsConfig({ ...real, ANTHROPIC_API_KEY: 'curta' })).toThrow(/incompleta/);
+    // ADR-053: sem a chave (ou com uma incompleta) o processo sobe com os agentes desligados; as tarefas esperam na fila.
+    expect(loadAgentsConfig(real)).toMatchObject({ agentsEnabled: false, anthropicApiKey: null });
+    expect(
+      loadAgentsConfig({ ...real, ANTHROPIC_API_KEY: 'curta' }).integrations.find(
+        (i) => i.integration === 'anthropic',
+      ),
+    ).toMatchObject({ state: 'off', detail: 'A chave da Anthropic parece incompleta.' });
     expect(loadAgentsConfig({ ...real, ANTHROPIC_API_KEY: 'k'.repeat(30) }).anthropicApiKey).toBe(
       'k'.repeat(30),
     );
