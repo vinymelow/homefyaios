@@ -50,9 +50,12 @@ RUN rm -rf apps/jarvis/.next/standalone/node_modules/.pnpm/@img* apps/jarvis/.ne
 # ---------------------------------------------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS runtime
 ARG REVISION=local
+# A versão da publicação (M11; T-1113), a mesma tag que o CI dá às imagens do Alfred.
+ARG VERSION=local
 LABEL org.opencontainers.image.title="jarvis" \
       org.opencontainers.image.source="https://github.com/vinymelow/homefyaios" \
-      org.opencontainers.image.revision="${REVISION}"
+      org.opencontainers.image.revision="${REVISION}" \
+      org.opencontainers.image.version="${VERSION}"
 # HOSTNAME=0.0.0.0: o Docker define HOSTNAME como o id do contêiner e o Next escutaria só nesse nome.
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

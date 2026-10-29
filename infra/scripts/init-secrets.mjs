@@ -1,7 +1,14 @@
 #!/usr/bin/env node
 /**
- * Gera segredos ALEATÓRIOS para o ambiente LOCAL e de testes (nunca para staging ou produção, que usam sops/age:
- * veja infra/secrets/README.md). Cria um arquivo .env por processo, cada um com SÓ o que aquele processo recebe
+ * Gera segredos ALEATÓRIOS. Dois perfis:
+ *
+ *  - `local` (padrão): desenvolvimento e testes, conectores falsos. Não sobrescreve nada (`--force` recria tudo).
+ *  - `vps` (M11; ADR-051): a VPS do dono, gerado NA PRÓPRIA VPS pelo `infra/install.sh` (e pelo updater a cada versão nova, sem rede): produção,
+ *    conectores reais, sem nenhuma credencial de plataforma (o dono as conecta pela tela Conexões). É IDEMPOTENTE: o que já existe fica (senhas,
+ *    chaves do cofre, segredo de sessão), o que falta nasce, o que o instalador passa por opção é atualizado e o que o dono acrescentou à mão
+ *    é preservado. Assim rodar de novo nunca troca uma senha nem derruba sessão.
+ *
+ * Homologação com sops/age continua possível (infra/secrets/README.md). Cria um arquivo .env por processo, cada um com SÓ o que aquele processo recebe
  * (IMPLEMENTATION.md §4.2): o api não vê a senha do administrador, o scheduler não vê a do api, e nenhum deles
  * recebe credencial de escrita de plataforma (INV-001). Nem o executor, aqui: local e testes rodam com conectores falsos, e a
  * loja, o WhatsApp, o provedor de vídeo e o armazenamento falsos têm as chaves deles dentro do código (ADR-037); as credenciais de
@@ -10,9 +17,20 @@
  *   node infra/scripts/init-secrets.mjs                    # cria infra/secrets/*.env (não sobrescreve nada)
  *   node infra/scripts/init-secrets.mjs --dir /tmp/x       # em outra pasta
  *   node infra/scripts/init-secrets.mjs --force            # recria tudo (troca as senhas: apague o volume do banco)
+ *   node init-secrets.mjs --profile vps --dir /opt/homefy/secrets --public-host alfred.exemplo.com --hq-host vps.tailnet.ts.net \
+ *        --operator-whatsapp +351912345678 --shop-domain loja.myshopify.com [--tailscale-ip 100.x.y.z] [--acme-email e@x]
+ *        [--healthchecks-url https://hc-ping.com/…] [--homefy-dir /opt/homefy] [--image-repo ghcr.io/dono] [--group-id 999]
  */
-import { generateKeyPairSync, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes } from 'node:crypto';
+import {
+  chmodSync,
+  chownSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -20,16 +38,31 @@ const { values } = parseArgs({
   options: {
     dir: { type: 'string', default: join(import.meta.dirname, '..', 'secrets') },
     force: { type: 'boolean', default: false },
+    profile: { type: 'string', default: 'local' },
+    'public-host': { type: 'string' },
+    'hq-host': { type: 'string' },
+    'tailscale-ip': { type: 'string' },
+    'acme-email': { type: 'string' },
+    'operator-whatsapp': { type: 'string' },
+    'shop-domain': { type: 'string' },
+    'healthchecks-url': { type: 'string' },
+    'homefy-dir': { type: 'string' },
+    'image-repo': { type: 'string' },
+    'group-id': { type: 'string' },
   },
 });
 
 const dir = resolve(values.dir);
 mkdirSync(dir, { recursive: true });
+if (values.profile !== 'local' && values.profile !== 'vps') {
+  process.stderr.write('--profile deve ser local ou vps\n');
+  process.exit(2);
+}
 
 /** base64url: só letras, números, "-" e "_", então cabe numa URL de conexão sem escape. */
 const secret = (bytes = 32) => randomBytes(bytes).toString('base64url');
 
-const roles = ['api_rw', 'agents_rw', 'executor_rw', 'scheduler_rw'];
+const roles = ['api_rw', 'agents_rw', 'executor_rw', 'scheduler_rw', 'updater_rw'];
 const password = Object.fromEntries(roles.map((role) => [role, secret()]));
 const adminPassword = secret();
 const database = 'homefy';
@@ -93,7 +126,13 @@ const vaultPair = () => {
       .toString('base64url'),
   };
 };
-const vault = { executor: vaultPair(), agents: vaultPair(), scheduler: vaultPair() };
+const vault = {
+  executor: vaultPair(),
+  agents: vaultPair(),
+  scheduler: vaultPair(),
+  // M11 (ADR-052): a API abre só a chave da Ultravox; o par dela fica todo no api.env (ela cifra e decifra só o que é dela).
+  api: vaultPair(),
+};
 
 /** nome do arquivo → linhas. Cada processo recebe só o que usa. */
 const files = {
@@ -128,6 +167,9 @@ const files = {
     `VAULT_PUBLIC_KEY_EXECUTOR=${vault.executor.publicKey}`,
     `VAULT_PUBLIC_KEY_AGENTS=${vault.agents.publicKey}`,
     `VAULT_PUBLIC_KEY_SCHEDULER=${vault.scheduler.publicKey}`,
+    `VAULT_PUBLIC_KEY_API=${vault.api.publicKey}`,
+    `VAULT_PRIVATE_KEY_API=${vault.api.privateKey}`,
+    'VAULT_ON_CHANGE=log',
   ],
   'scheduler.env': [
     ...common,
@@ -246,7 +288,21 @@ const files = {
     'PORT=4070',
   ],
   'jarvis.env': ['ALFRED_INTERNAL_URL=http://alfred-api:3001'],
+  // O atualizador (M11; ADR-051) FALSO: local e testes não têm o socket do Docker; ele só grava a saúde da máquina e anda com o pedido.
+  'updater.env': [
+    'NODE_ENV=production',
+    'ALFRED_ENV=local',
+    'LOG_LEVEL=info',
+    `DATABASE_URL=${url('updater_rw', password.updater_rw)}`,
+    'UPDATER_MODE=fake',
+    'FAKE_UPDATER_CURRENT=local',
+  ],
 };
+
+if (values.profile === 'vps') {
+  writeVps();
+  process.exit(process.exitCode ?? 0);
+}
 
 const created = [];
 const kept = [];
@@ -273,4 +329,237 @@ if (kept.length > 0 && created.length > 0) {
     'ATENÇÃO: arquivos novos e antigos misturados têm senhas que não combinam entre si. Apague a pasta ou use --force.\n',
   );
   process.exitCode = 1;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Perfil `vps` (M11; ADR-051): produção na VPS do dono, gerado na própria máquina e idempotente.
+
+/** O que já existe em cada arquivo (chave → valor), para manter senhas e chaves entre execuções. */
+function readExisting() {
+  const out = {};
+  if (!existsSync(dir)) return out;
+  for (const name of readdirSync(dir).filter((n) => n.endsWith('.env'))) {
+    const map = new Map();
+    for (const line of readFileSync(join(dir, name), 'utf8').split('\n')) {
+      const m = /^([A-Z][A-Z0-9_]*)=(.*)$/.exec(line);
+      if (m) map.set(m[1], m[2]);
+    }
+    out[name] = map;
+  }
+  return out;
+}
+
+/** A chave pública X25519 (base64url, 32 bytes) de uma privada no mesmo formato. */
+function publicOf(privateKey) {
+  return createPublicKey(
+    createPrivateKey({
+      key: Buffer.concat([
+        Buffer.from('302e020100300506032b656e04220420', 'hex'),
+        Buffer.from(privateKey, 'base64url'),
+      ]),
+      format: 'der',
+      type: 'pkcs8',
+    }),
+  )
+    .export({ format: 'der', type: 'spki' })
+    .subarray(-32)
+    .toString('base64url');
+}
+
+function writeVps() {
+  const old = readExisting();
+  const get = (file, key) => old[file]?.get(key);
+  const opt = (name) => {
+    const v = values[name]?.trim();
+    return v ? v : undefined;
+  };
+  const problems = [];
+  const need = (name, file, key, check) => {
+    const value = opt(name) ?? get(file, key);
+    if (value === undefined) problems.push(`--${name} é obrigatória na primeira instalação`);
+    else if (check && !check.test(value)) problems.push(`--${name} inválida`);
+    return value ?? '';
+  };
+  const HOST = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+  const publicHost = need('public-host', 'caddy.env', 'PUBLIC_HOST', HOST);
+  const hqHost = need('hq-host', 'caddy.env', 'INTERNAL_HOST', HOST);
+  const operator = need(
+    'operator-whatsapp',
+    'api.env',
+    'OPERATOR_WHATSAPP',
+    /^\+[1-9][0-9]{7,14}$/,
+  );
+  const shop = need(
+    'shop-domain',
+    'api.env',
+    'SHOPIFY_SHOP_DOMAIN',
+    /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/,
+  );
+  const tailscaleIp = opt('tailscale-ip') ?? get('caddy.env', 'TAILSCALE_IP') ?? '';
+  const acme = opt('acme-email') ?? get('caddy.env', 'ACME_EMAIL') ?? '';
+  const healthchecks = opt('healthchecks-url') ?? get('scheduler.env', 'HEALTHCHECKS_PING_URL');
+  if (healthchecks !== undefined && !/^https:\/\/[^\s]+$/.test(healthchecks))
+    problems.push('--healthchecks-url inválida');
+  const homefyDir = opt('homefy-dir') ?? get('updater.env', 'HOMEFY_DIR') ?? '/opt/homefy';
+  const imageRepo = opt('image-repo') ?? get('updater.env', 'UPDATER_IMAGE_REPO') ?? '';
+  if (imageRepo !== '' && !/^ghcr\.io\/[a-z0-9][a-z0-9-]{0,38}$/.test(imageRepo))
+    problems.push('--image-repo deve ser ghcr.io/<dono>');
+  if (problems.length > 0) {
+    process.stderr.write(`init-secrets (vps): ${problems.join('; ')}\n`);
+    process.exit(2);
+  }
+
+  // Segredos: o que existe fica; o que falta nasce.
+  const fromUrl = (file, key) => {
+    const raw = get(file, key);
+    if (raw === undefined) return undefined;
+    try {
+      return decodeURIComponent(new URL(raw).password) || undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const admin =
+    get('postgres.env', 'POSTGRES_PASSWORD') ??
+    fromUrl('migrate.env', 'MIGRATE_DATABASE_URL') ??
+    secret();
+  const pw = Object.fromEntries(
+    roles.map((role) => [
+      role,
+      get('migrate.env', `DB_PASSWORD_${role.toUpperCase()}`) ?? secret(),
+    ]),
+  );
+  const pair = (reader, file) => {
+    const privateKey = get(file, `VAULT_PRIVATE_KEY_${reader.toUpperCase()}`);
+    if (privateKey !== undefined && /^[A-Za-z0-9_-]{43}$/.test(privateKey))
+      return { privateKey, publicKey: publicOf(privateKey) };
+    return vaultPair();
+  };
+  const keys = {
+    executor: pair('executor', 'executor.env'),
+    agents: pair('agents', 'agents.env'),
+    scheduler: pair('scheduler', 'scheduler.env'),
+    api: pair('api', 'api.env'),
+  };
+  const session = get('api.env', 'SESSION_SECRET') ?? secret(48);
+  const evolutionSecret = get('api.env', 'EVOLUTION_WEBHOOK_SECRET') ?? secret(32);
+  // O client secret da Shopify é do app do dono (G-173, fica no ambiente da API). Enquanto ele não existe, um valor aleatório: os webhooks
+  // são recusados (nada entra sem assinatura válida) e a reconciliação noturna cobre o catálogo (INV-011).
+  const shopifyClientSecret = get('api.env', 'SHOPIFY_CLIENT_SECRET') ?? `pendente-${secret(24)}`;
+
+  const prodUrl = (role) => `postgres://${role}:${pw[role]}@postgres:5432/${database}`;
+  const prod = [
+    'NODE_ENV=production',
+    'ALFRED_ENV=production',
+    'CONNECTORS_MODE=real',
+    'LOG_LEVEL=info',
+  ];
+  const shopify = [`SHOPIFY_SHOP_DOMAIN=${shop}`, 'SHOPIFY_API_VERSION=2026-10'];
+  const managed = {
+    'postgres.env': [
+      'POSTGRES_USER=postgres',
+      `POSTGRES_PASSWORD=${admin}`,
+      `POSTGRES_DB=${database}`,
+    ],
+    'migrate.env': [
+      'NODE_ENV=production',
+      'ALFRED_ENV=production',
+      'LOG_LEVEL=info',
+      `MIGRATE_DATABASE_URL=postgres://postgres:${admin}@postgres:5432/${database}`,
+      ...roles.map((role) => `DB_PASSWORD_${role.toUpperCase()}=${pw[role]}`),
+    ],
+    'api.env': [
+      ...prod,
+      'HOST=0.0.0.0',
+      'PORT=3001',
+      `DATABASE_URL=${prodUrl('api_rw')}`,
+      `ALFRED_PUBLIC_URL=https://${publicHost}`,
+      `JARVIS_ORIGIN=https://${hqHost}`,
+      `WEBAUTHN_RP_ID=${hqHost}`,
+      `SESSION_SECRET=${session}`,
+      ...shopify,
+      `SHOPIFY_CLIENT_SECRET=${shopifyClientSecret}`,
+      `OPERATOR_WHATSAPP=${operator}`,
+      `EVOLUTION_WEBHOOK_SECRET=${evolutionSecret}`,
+      `VAULT_PUBLIC_KEY_EXECUTOR=${keys.executor.publicKey}`,
+      `VAULT_PUBLIC_KEY_AGENTS=${keys.agents.publicKey}`,
+      `VAULT_PUBLIC_KEY_SCHEDULER=${keys.scheduler.publicKey}`,
+      `VAULT_PUBLIC_KEY_API=${keys.api.publicKey}`,
+      `VAULT_PRIVATE_KEY_API=${keys.api.privateKey}`,
+      'VAULT_ON_CHANGE=exit',
+    ],
+    'scheduler.env': [
+      ...prod,
+      `DATABASE_URL=${prodUrl('scheduler_rw')}`,
+      ...shopify,
+      ...(healthchecks === undefined ? [] : [`HEALTHCHECKS_PING_URL=${healthchecks}`]),
+      `VAULT_PRIVATE_KEY_SCHEDULER=${keys.scheduler.privateKey}`,
+      'VAULT_ON_CHANGE=exit',
+    ],
+    'agents.env': [
+      ...prod,
+      `DATABASE_URL=${prodUrl('agents_rw')}`,
+      `VAULT_PRIVATE_KEY_AGENTS=${keys.agents.privateKey}`,
+      'VAULT_ON_CHANGE=exit',
+    ],
+    'executor.env': [
+      ...prod,
+      `DATABASE_URL=${prodUrl('executor_rw')}`,
+      ...shopify,
+      `OPERATOR_WHATSAPP=${operator}`,
+      'DREAMINA_CLI=/usr/local/bin/dreamina-canvas',
+      'DREAMINA_HOME=/var/lib/dreamina',
+      `VAULT_PRIVATE_KEY_EXECUTOR=${keys.executor.privateKey}`,
+      'VAULT_ON_CHANGE=exit',
+    ],
+    'jarvis.env': ['ALFRED_INTERNAL_URL=http://alfred-api:3001'],
+    'caddy.env': [
+      `PUBLIC_HOST=${publicHost}`,
+      `INTERNAL_HOST=${hqHost}`,
+      `TAILSCALE_IP=${tailscaleIp}`,
+      `ACME_EMAIL=${acme}`,
+    ],
+    'updater.env': [
+      'NODE_ENV=production',
+      'ALFRED_ENV=production',
+      'LOG_LEVEL=info',
+      `DATABASE_URL=${prodUrl('updater_rw')}`,
+      'UPDATER_MODE=docker',
+      `HOMEFY_DIR=${homefyDir}`,
+      ...(imageRepo === '' ? [] : [`UPDATER_IMAGE_REPO=${imageRepo}`]),
+    ],
+  };
+
+  const group = values['group-id'] === undefined ? undefined : Number(values['group-id']);
+  if (group !== undefined && !Number.isInteger(group)) {
+    process.stderr.write('--group-id deve ser um número\n');
+    process.exit(2);
+  }
+  const written = [];
+  for (const [name, lines] of Object.entries(managed)) {
+    const ours = new Map(
+      lines.map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
+    );
+    // O que o dono (ou o agente de código) acrescentou à mão fica, no fim do arquivo.
+    const extra = [...(old[name] ?? new Map())]
+      .filter(([k]) => !ours.has(k))
+      .map(([k, v]) => `${k}=${v}`);
+    const text = `${[...lines, ...extra].join('\n')}\n`;
+    const path = join(dir, name);
+    const before = existsSync(path) ? readFileSync(path, 'utf8') : null;
+    if (before !== text) {
+      writeFileSync(path, text, { mode: 0o600 });
+      written.push(name);
+    }
+    // 0640 com o grupo do Docker: o Compose do updater (que roda com esse grupo) lê os arquivos; ninguém mais (INV-008).
+    if (group !== undefined) {
+      chownSync(path, 0, group);
+      chmodSync(path, 0o640);
+    } else chmodSync(path, 0o600);
+  }
+  process.stdout.write(
+    written.length === 0
+      ? `Segredos da VPS em ${dir}: nada mudou.\n`
+      : `Segredos da VPS em ${dir}: ${written.join(', ')} (nenhum valor impresso).\n`,
+  );
 }

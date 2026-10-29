@@ -102,6 +102,20 @@ services:
     volumes: ['dreamina:/var/lib/dreamina']
     depends_on: { migrate: { condition: service_completed_successfully } }
 
+  # O atualizador (M11; ADR-051): o ÚNICO processo com o socket do Docker (só em compose.prod.yml), sem credencial de plataforma (o boot recusa)
+  # e sem chave do cofre. Conecta como updater_rw: anda com o pedido "atualizar para a versão X" que o dono fez com passkey e grava a saúde
+  # da VPS. Aqui (local e testes) ele roda FALSO (`UPDATER_MODE=fake` em updater.env): sem socket, só a leitura da máquina e o pedido.
+  alfred-updater:
+    <<: *alfred
+    image: ${ALFRED_UPDATER_IMAGE:-homefy/alfred-updater:local}
+    build:
+      context: ..
+      dockerfile: apps/alfred/Dockerfile
+      target: updater
+    command: ['node', 'dist/main.updater.js']
+    env_file: [{ path: '${SECRETS_DIR:-secrets}/updater.env' }]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
   jarvis:
     image: ${JARVIS_IMAGE:-homefy/jarvis:local}
     build:

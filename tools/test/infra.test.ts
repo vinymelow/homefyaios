@@ -156,6 +156,7 @@ describe('INV-001 · nenhuma credencial de escrita fora do executor', () => {
     expect(envFiles('jarvis')).toEqual(['${SECRETS_DIR:-secrets}/jarvis.env']);
     expect(envFiles('migrate')).toEqual(['${SECRETS_DIR:-secrets}/migrate.env']);
     expect(envFiles('postgres')).toEqual(['${SECRETS_DIR:-secrets}/postgres.env']);
+    expect(envFiles('alfred-updater')).toEqual(['${SECRETS_DIR:-secrets}/updater.env']);
   });
 
   it('os modelos de segredo não vazam variáveis de um processo para o outro', () => {
@@ -612,6 +613,7 @@ describe('INV-024 · cadeia de suprimentos e superfície mínima', () => {
       'alfred-scheduler',
       'alfred-agents',
       'alfred-executor',
+      'alfred-updater',
       'jarvis',
     ]) {
       const s = services[name] as Service;
@@ -736,7 +738,12 @@ describe('infra/scripts/init-secrets.mjs', () => {
         void other;
       }
     }
-    expect(Object.keys(api).filter((k) => k.startsWith('VAULT_PRIVATE_KEY'))).toEqual([]);
+    // A API só tem a privada DELA (M11; ADR-052: abre só a chave da Ultravox), e ela bate com a pública que cifra para ela.
+    expect(Object.keys(api).filter((k) => k.startsWith('VAULT_PRIVATE_KEY'))).toEqual([
+      'VAULT_PRIVATE_KEY_API',
+    ]);
+    expect(publicOf(api.VAULT_PRIVATE_KEY_API ?? '')).toBe(api.VAULT_PUBLIC_KEY_API);
+    expect(envOf(dir, 'updater.env')).not.toHaveProperty('VAULT_PRIVATE_KEY_API');
   });
 
   it('cria um arquivo por processo, em modo 0600, sem imprimir nenhum valor', () => {
@@ -758,6 +765,7 @@ describe('infra/scripts/init-secrets.mjs', () => {
       'migrate.env',
       'postgres.env',
       'scheduler.env',
+      'updater.env',
     ]);
     for (const file of readdirSync(dir)) {
       expect(statSync(join(dir, file)).mode & 0o777, file).toBe(0o600);
@@ -966,7 +974,12 @@ describe.skipIf(!hasDocker())('docker compose config', () => {
       // A camada de e2e exige a pasta dos recursos com a licença confirmada (o teste a monta em e2e/stack/resources.ts).
       {
         encoding: 'utf8',
-        env: { ...process.env, SECRETS_DIR: secrets, E2E_RESOURCES_DIR: secrets },
+        env: {
+          ...process.env,
+          SECRETS_DIR: secrets,
+          E2E_RESOURCES_DIR: secrets,
+          E2E_UPDATER_DIR: secrets,
+        },
       },
     );
   };
@@ -994,7 +1007,12 @@ describe.skipIf(!hasDocker())('docker compose config', () => {
       ['compose', ...files.flatMap((f) => ['-f', join(INFRA, f)]), 'config', '--services'],
       {
         encoding: 'utf8',
-        env: { ...process.env, SECRETS_DIR: secrets, E2E_RESOURCES_DIR: secrets },
+        env: {
+          ...process.env,
+          SECRETS_DIR: secrets,
+          E2E_RESOURCES_DIR: secrets,
+          E2E_UPDATER_DIR: secrets,
+        },
       },
     )
       .split('\n')
@@ -1072,5 +1090,99 @@ describe('INV-001 · INV-007 · a CLI da Dreamina: fixada, conferida e só no ex
       if (name === 'alfred-executor') continue;
       expect(JSON.stringify(service.volumes ?? []), name).not.toMatch(/dreamina/);
     }
+  });
+});
+
+describe('M11 · o alfred-updater: Docker sim, credencial de plataforma não, rede para fora não (ADR-051)', () => {
+  const prod = compose('compose.prod.yml').services;
+  const base = compose('compose.yml').services;
+
+  it('o socket do Docker e a pasta da instalação só em compose.prod.yml, e só no updater', () => {
+    for (const file of COMPOSE_FILES) {
+      for (const [name, service] of Object.entries(compose(file).services)) {
+        const mounts = JSON.stringify(service.volumes ?? []);
+        if (file === 'compose.prod.yml' && name === 'alfred-updater') {
+          expect(mounts).toContain('/var/run/docker.sock:/var/run/docker.sock');
+        } else {
+          expect(mounts, `${file} → ${name}`).not.toContain('docker.sock');
+        }
+      }
+    }
+    expect(JSON.stringify(prod['alfred-updater']?.volumes)).toContain('${HOMEFY_DIR:-/opt/homefy}');
+  });
+
+  it('em produção ele só fala com o banco, numa rede sem saída; o banco fica nas duas', () => {
+    expect(prod['alfred-updater']?.networks).toEqual(['updater_db']);
+    expect(prod.postgres?.networks).toEqual(['default', 'updater_db']);
+    const networks = (
+      parse(read('infra/compose.prod.yml')) as {
+        networks: Record<string, { internal?: boolean }>;
+      }
+    ).networks;
+    expect(networks.updater_db?.internal).toBe(true);
+  });
+
+  it('a imagem dele é o estágio `updater` (a CLI do Docker fixada por digest), e o modelo de segredo não tem credencial de plataforma', () => {
+    const service = base['alfred-updater'] as Service & { build?: { target?: string } };
+    expect(service.build?.target).toBe('updater');
+    expect(service.image).toMatch(/alfred-updater/);
+    const dockerfile = read('apps/alfred/Dockerfile');
+    expect(dockerfile).toMatch(/^FROM docker:[0-9.]+-cli@sha256:[0-9a-f]{64} AS docker-cli$/m);
+    expect(dockerfile).toMatch(/^FROM runtime AS updater$/m);
+    const vars = read('infra/secrets/updater.env.example')
+      .split('\n')
+      .filter((l) => /^[A-Z][A-Z0-9_]*=/.test(l))
+      .map((l) => l.split('=')[0]);
+    expect(vars).toEqual([
+      'NODE_ENV',
+      'ALFRED_ENV',
+      'LOG_LEVEL',
+      'DATABASE_URL',
+      'UPDATER_MODE',
+      'HOMEFY_DIR',
+      'UPDATER_IMAGE_REPO',
+    ]);
+    expect(read('infra/secrets/updater.env.example')).toMatch(
+      /DATABASE_URL=postgres:\/\/updater_rw:/,
+    );
+  });
+
+  it('o gerador local o deixa FALSO (sem socket); o da VPS, de verdade e com o repositório do GHCR', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'homefy-updater-'));
+    try {
+      execFileSync(process.execPath, [join(INFRA, 'scripts', 'init-secrets.mjs'), '--dir', dir]);
+      expect(readFileSync(join(dir, 'updater.env'), 'utf8')).toContain('UPDATER_MODE=fake');
+      const vps = mkdtempSync(join(tmpdir(), 'homefy-updater-vps-'));
+      execFileSync(process.execPath, [
+        join(INFRA, 'scripts', 'init-secrets.mjs'),
+        '--profile',
+        'vps',
+        '--dir',
+        vps,
+        '--public-host',
+        'alfred.homefyshop.online',
+        '--hq-host',
+        'homefy.tail1234.ts.net',
+        '--operator-whatsapp',
+        '+351912345678',
+        '--shop-domain',
+        'homefy.myshopify.com',
+        '--image-repo',
+        'ghcr.io/vinymelow',
+      ]);
+      const updater = readFileSync(join(vps, 'updater.env'), 'utf8');
+      expect(updater).toContain('UPDATER_MODE=docker');
+      expect(updater).toContain('UPDATER_IMAGE_REPO=ghcr.io/vinymelow');
+      expect(updater).not.toMatch(/^(SHOPIFY|META|ANTHROPIC|VAULT_PRIVATE_KEY)/m);
+      rmSync(vps, { recursive: true, force: true });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('o pacote de infraestrutura vai dentro da imagem do alfred, sem segredos (.dockerignore)', () => {
+    expect(read('apps/alfred/Dockerfile')).toMatch(/^COPY infra\/ \.\/infra\/$/m);
+    const ignore = read('.dockerignore');
+    expect(ignore).toContain('infra/secrets/*.env');
   });
 });

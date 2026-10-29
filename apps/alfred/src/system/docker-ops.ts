@@ -11,6 +11,8 @@
  *   $HOMEFY_DIR/state/current, state/previous a versão no ar e a anterior
  *   $HOMEFY_DIR/backups/<UTC>-<rótulo>.dump    as cópias do banco (pg_dump -Fc)
  *
+ *   $HOMEFY_DIR/docker/config.json             o login do GHCR (token só de leitura de pacotes), 0640 com o grupo do Docker
+ *
  * `infra/update.sh` faz o MESMO caminho em shell (reserva pela linha de comando, ADR-051 "Reversão").
  */
 import { spawn } from 'node:child_process';
@@ -40,8 +42,8 @@ import {
 
 /** As imagens de uma versão (a mesma lista que o CI publica e que o install.sh baixa). */
 export const RELEASE_IMAGES = ['alfred', 'alfred-executor', 'alfred-updater', 'jarvis'] as const;
-/** As camadas do Compose na VPS, nesta ordem (ver infra/compose.vps.yml). */
-export const VPS_COMPOSE_FILES = ['compose.yml', 'compose.prod.yml', 'compose.vps.yml'] as const;
+/** As camadas do Compose na VPS, nesta ordem; por cima, os limites da máquina (`compose.resources.yml`, do install.sh). */
+export const VPS_COMPOSE_FILES = ['compose.yml', 'compose.prod.yml'] as const;
 const BACKUP_FILE = /^[0-9]{8}T[0-9]{6}Z-[A-Za-z0-9._-]{1,80}\.dump$/;
 
 export interface DockerOpsOptions {
@@ -115,7 +117,12 @@ export class DockerComposeOps implements UpdaterOps {
     return new Promise((resolve, reject) => {
       const child = spawn(this.#docker, args, {
         stdio: ['ignore', 'pipe', 'pipe'],
-        env: { PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin', HOME: '/tmp' },
+        // Só o necessário: o caminho dos programas e onde está o login do GHCR (só leitura de pacotes; o daemon baixa com ele).
+        env: {
+          PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin',
+          HOME: '/tmp',
+          DOCKER_CONFIG: process.env.DOCKER_CONFIG ?? join(this.#o.dir, 'docker'),
+        },
       });
       let stdout = '';
       let stderr = '';

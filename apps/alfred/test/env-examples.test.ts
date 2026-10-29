@@ -15,6 +15,7 @@ import {
   loadApiConfig,
   loadMigrateConfig,
   loadSchedulerConfig,
+  loadUpdaterConfig,
 } from '../src/config';
 import {
   DEFAULT_EXECUTOR_SETTINGS,
@@ -121,7 +122,15 @@ describe('modelos de produção (infra/secrets/*.env.example)', () => {
       'api_rw',
       'executor_rw',
       'scheduler_rw',
+      'updater_rw',
     ]);
+  });
+
+  it('updater.env.example passa pelo validador do alfred-updater: papel updater_rw, Docker de verdade, só o GHCR', () => {
+    const config = loadUpdaterConfig(example('updater'));
+    expect(config).toMatchObject({ env: 'production', mode: 'docker', homefyDir: '/opt/homefy' });
+    expect(new URL(config.databaseUrl).username).toBe('updater_rw');
+    expect(config.imageRepo).toMatch(/^ghcr\.io\//);
   });
 
   it('as senhas dos papéis nos modelos são as mesmas que o migrate define (api e scheduler)', () => {
@@ -182,6 +191,60 @@ describe('segredos locais gerados por init-secrets.mjs', () => {
     });
     expect(executor.evolution.mode).toBe('fake');
     expect(new URL(executor.databaseUrl).username).toBe('executor_rw');
+    // O atualizador local é o FALSO (M11): sem socket do Docker.
+    expect(loadUpdaterConfig(load('updater'))).toMatchObject({ env: 'local', mode: 'fake' });
+  });
+
+  it('o perfil vps (M11; ADR-051): API, migração e atualizador sobem; o resto diz SÓ o que o dono conecta pela tela Conexões', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'homefy-vps-secrets-'));
+    dirs.push(dir);
+    const run = spawnSync(process.execPath, [
+      join(INFRA, 'scripts', 'init-secrets.mjs'),
+      '--profile',
+      'vps',
+      '--dir',
+      dir,
+      '--public-host',
+      'alfred.homefyshop.online',
+      '--hq-host',
+      'homefy.tail1234.ts.net',
+      '--operator-whatsapp',
+      '+351912345678',
+      '--shop-domain',
+      'homefy.myshopify.com',
+      '--image-repo',
+      'ghcr.io/vinymelow',
+      '--healthchecks-url',
+      'https://hc-ping.com/00000000-0000-4000-8000-000000000000',
+    ]);
+    expect(run.status, String(run.stderr)).toBe(0);
+    const load = (name: string): Record<string, string> =>
+      parseExample(readFileSync(join(dir, `${name}.env`), 'utf8'));
+    const problems = (fn: () => unknown): readonly string[] => {
+      try {
+        fn();
+        return [];
+      } catch (error) {
+        if (error instanceof ConfigError) return error.problems;
+        throw error;
+      }
+    };
+    const api = loadApiConfig(load('api'));
+    expect(api).toMatchObject({ env: 'production', connectorsMode: 'real' });
+    expect(api.jarvisOrigin).toBe('https://homefy.tail1234.ts.net');
+    expect(api.webauthn.rpId).toBe('homefy.tail1234.ts.net');
+    expect(Object.keys(loadMigrateConfig(load('migrate')).rolePasswords)).toHaveLength(5);
+    expect(loadUpdaterConfig(load('updater'))).toMatchObject({
+      mode: 'docker',
+      imageRepo: 'ghcr.io/vinymelow',
+    });
+    // Sem credencial ainda: cada processo diz o que falta, e é só o que o dono conecta em Conexões (ou a Evolution e o R2, G-187).
+    expect(problems(() => loadAgentsConfig(load('agents')))).toEqual([
+      'ANTHROPIC_API_KEY é obrigatória com CONNECTORS_MODE=real',
+    ]);
+    expect(problems(() => loadSchedulerConfig(load('scheduler')))).toEqual([
+      'SHOPIFY_TOKEN_READ é obrigatória com CONNECTORS_MODE=real',
+    ]);
   });
 });
 

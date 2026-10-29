@@ -8,7 +8,7 @@ const base = {
   ALFRED_ENV: 'production',
   UPDATER_IMAGE_REPO: 'ghcr.io/vinymelow',
 };
-const problems = (env: Record<string, string>): string[] => {
+const problems = (env: Record<string, string>): readonly string[] => {
   try {
     loadUpdaterConfig(env);
     return [];

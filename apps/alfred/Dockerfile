@@ -51,14 +51,21 @@ RUN pnpm --filter @homefy/alfred build
 # ---------------------------------------------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS runtime
 ARG REVISION=local
+# A versão da publicação (M11; T-1113): `AAAA.MM.DD.N`, a tag que o CI dá à imagem. O updater lê este rótulo na imagem do canal `stable`.
+ARG VERSION=local
 LABEL org.opencontainers.image.title="alfred" \
       org.opencontainers.image.source="https://github.com/vinymelow/homefyaios" \
-      org.opencontainers.image.revision="${REVISION}"
+      org.opencontainers.image.revision="${REVISION}" \
+      org.opencontainers.image.version="${VERSION}"
 ENV NODE_ENV=production \
-    NODE_OPTIONS=--enable-source-maps
+    NODE_OPTIONS=--enable-source-maps \
+    HOMEFY_VERSION=${VERSION}
 WORKDIR /app
 # O artefato é só o `dist/` (código empacotado, mapas de fonte e as migrações SQL): sem node_modules, sem código-fonte.
 COPY --from=build /repo/apps/alfred/dist ./dist
+# O pacote de infraestrutura desta versão (M11; ADR-051): a VPS não tem o repositório; o instalador e o updater o tiram daqui (Compose,
+# Caddy, o gerador de segredos e os scripts da VPS). Os segredos nunca entram (.dockerignore).
+COPY infra/ ./infra/
 USER node
 EXPOSE 3001
 CMD ["node", "dist/main.api.js"]
@@ -88,6 +95,19 @@ COPY --from=dreamina-cli --chown=node:node /out/home /var/lib/dreamina
 RUN ["/usr/local/bin/dreamina-canvas", "--format", "json", "version"]
 USER node
 CMD ["node", "dist/main.executor.js"]
+
+# ---------------------------------------------------------------------------------------------------------------
+# A CLI do Docker e o plugin do Compose (M11; ADR-051), FIXADOS pelo digest da imagem oficial `docker:29.8.2-cli` (INV-007, INV-024). Vão SÓ
+# para a imagem do `alfred-updater`, o único processo que fala com o daemon (pelo socket montado em compose.prod.yml).
+FROM docker:29.8.2-cli@sha256:35cfcf893c20f2931f4909151b5407aaaeab711277de7ce8b8f521f095d54c32 AS docker-cli
+
+#   docker build -f apps/alfred/Dockerfile --target updater -t alfred-updater:local .
+FROM runtime AS updater
+COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
+COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
+RUN ["/usr/local/bin/docker", "--version"]
+USER node
+CMD ["node", "dist/main.updater.js"]
 
 # O padrão (sem `--target`): a imagem dos outros processos, SEM a CLI da Dreamina.
 FROM runtime AS app

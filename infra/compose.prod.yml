@@ -1,6 +1,12 @@
 # Homologação e produção (T-009, IMPLEMENTATION.md §4.4 e §17), por cima de compose.yml:
 #   docker compose -f infra/compose.yml -f infra/compose.prod.yml up -d
-# Acrescenta o Caddy de borda, reinício automático e limites de recursos. Os segredos vêm do sops (infra/secrets/README.md).
+# Acrescenta o Caddy de borda, reinício automático e limites de recursos. Os segredos vêm do sops (infra/secrets/README.md) ou, na VPS do
+# dono (M11; ADR-051), do infra/install.sh, que gera tudo na própria máquina e escreve por cima os limites de memória da máquina
+# ($HOMEFY_DIR/compose.resources.yml).
+#
+# O atualizador (M11): o socket do Docker e a pasta da instalação (no MESMO caminho, para os caminhos que o Compose manda ao daemon valerem
+# no host), com o grupo do Docker da máquina (DOCKER_GID). Rede: SÓ a interna com o banco (`updater_db`, sem saída); quem baixa as imagens
+# do GHCR é o daemon do Docker, não ele.
 #
 # Rede: a API e o Jarvis só escutam em 127.0.0.1 do servidor; quem os alcança é o Caddy (network_mode: host). O banco
 # não tem porta publicada. Na internet só chegam os três prefixos públicos; o resto, só pela Tailscale.
@@ -9,6 +15,7 @@ services:
     restart: unless-stopped
     shm_size: 256mb
     mem_limit: 2g
+    networks: [default, updater_db]
   migrate:
     restart: 'no'
   alfred-api:
@@ -24,6 +31,16 @@ services:
   alfred-executor:
     restart: unless-stopped
     mem_limit: 512m
+  alfred-updater:
+    restart: unless-stopped
+    mem_limit: 256m
+    group_add: ['${DOCKER_GID:-999}']
+    environment:
+      DOCKER_CONFIG: ${HOMEFY_DIR:-/opt/homefy}/docker
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${HOMEFY_DIR:-/opt/homefy}:${HOMEFY_DIR:-/opt/homefy}
+    networks: [updater_db]
   jarvis:
     restart: unless-stopped
     mem_limit: 512m
@@ -51,3 +68,7 @@ services:
 volumes:
   caddy_data: {}
   caddy_config: {}
+networks:
+  # Sem saída para a internet: o atualizador só fala com o banco (e com o daemon pelo socket).
+  updater_db:
+    internal: true

@@ -55,7 +55,7 @@ describe('DockerComposeOps', () => {
     const args = opsFor(f).composeArgs('2026.10.29.7');
     expect(args.slice(0, 3)).toEqual(['compose', '--project-name', 'homefy']);
     expect(args).toContain(join(f.dir, 'releases', '2026.10.29.7', 'release.env'));
-    expect(args.filter((a) => a === '-f')).toHaveLength(4);
+    expect(args.filter((a) => a === '-f')).toHaveLength(3);
     expect(args.at(-1)).toBe(join(f.dir, 'compose.resources.yml'));
   });
 

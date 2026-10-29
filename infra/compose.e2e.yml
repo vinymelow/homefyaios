@@ -50,6 +50,17 @@ services:
     environment:
       RESOURCES_DIR: /resources
     volumes: *resources
+  # O atualizador FALSO (M11): o teste diz qual versão está "publicada" e quais não ficam saudáveis pelo arquivo de controle.
+  alfred-updater:
+    environment:
+      FAKE_UPDATER_CONFIG: /updater/control.json
+      FAKE_UPDATER_CURRENT: '2026.10.28.1'
+      UPDATER_SAMPLE_SECONDS: '2'
+      UPDATER_POLL_SECONDS: '1'
+      UPDATER_HEALTH_TIMEOUT_SECONDS: '5'
+      UPDATER_BACKUP_EVERY_HOURS: '0'
+    volumes:
+      - '${E2E_UPDATER_DIR:?o e2e monta a pasta de controle do atualizador falso}:/updater:ro'
   jarvis:
     ports: ['127.0.0.1:${E2E_JARVIS_PORT:-3100}:3000']
   fake-shopify:

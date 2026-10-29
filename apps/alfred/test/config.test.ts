@@ -1230,6 +1230,7 @@ describe('alfred migrate', () => {
     DB_PASSWORD_AGENTS_RW: 'agents-rw-senha-longa',
     DB_PASSWORD_EXECUTOR_RW: 'executor-rw-senha-longa',
     DB_PASSWORD_SCHEDULER_RW: 'scheduler-rw-senha-longa',
+    DB_PASSWORD_UPDATER_RW: 'updater-rw-senha-longa',
   };
   const migrateProblems = (env: Record<string, string | undefined>): readonly string[] => {
     try {
@@ -1246,7 +1247,7 @@ describe('alfred migrate', () => {
     expect(rolePasswordVariable('scheduler_rw')).toBe('DB_PASSWORD_SCHEDULER_RW');
   });
 
-  it('com a conexão do administrador e as quatro senhas, carrega', () => {
+  it('com a conexão do administrador e as cinco senhas (M11: updater_rw), carrega', () => {
     const config = loadMigrateConfig({ MIGRATE_DATABASE_URL: ADMIN, ...passwords });
     expect(config.databaseUrl).toBe(ADMIN);
     expect(config.rolePasswords).toEqual({
@@ -1254,6 +1255,7 @@ describe('alfred migrate', () => {
       agents_rw: 'agents-rw-senha-longa',
       executor_rw: 'executor-rw-senha-longa',
       scheduler_rw: 'scheduler-rw-senha-longa',
+      updater_rw: 'updater-rw-senha-longa',
     });
   });
 
@@ -1268,6 +1270,7 @@ describe('alfred migrate', () => {
       'DB_PASSWORD_AGENTS_RW é obrigatória (senha do papel agents_rw)',
       'DB_PASSWORD_EXECUTOR_RW é obrigatória (senha do papel executor_rw)',
       'DB_PASSWORD_SCHEDULER_RW é obrigatória (senha do papel scheduler_rw)',
+      'DB_PASSWORD_UPDATER_RW é obrigatória (senha do papel updater_rw)',
     ]);
     expect(problems.join('\n')).not.toContain('SENHA-SECRETA');
     expect(problems.join('\n')).not.toContain('curta');

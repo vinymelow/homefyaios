@@ -1,7 +1,8 @@
 name: ci
 
 # Pipeline do Especificação §15.4: (1-3) tipos, lint, regras, testes unitários, de integração (Postgres 17 real via
-# Testcontainers, ADR-026) e de contrato; (5) build das imagens e, no main, push para o GHCR com a tag do commit;
+# Testcontainers, ADR-026) e de contrato; (5) build das imagens e, no main, push para o GHCR com a tag do commit, a versão
+# da publicação (AAAA.MM.DD.N; M11, T-1113) e o canal `stable` que o alfred-updater da VPS acompanha (ADR-051);
 # (6) ponta a ponta com Playwright CONTRA AS IMAGENS recém-construídas. Avaliações de agentes (4) entram no M2;
 # deploy automático em homologação (7) e a promoção manual para produção (8) dependem do VPS do dono
 # (docs/runbooks/deploy.md).
@@ -78,19 +79,28 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Nomes das imagens (GHCR exige minúsculas)
+      # A versão da publicação (M11; T-1113): a data UTC e o número da execução, `AAAA.MM.DD.N`, que só cresce. É o que o dono vê na tela
+      # Ajustes → Atualizar e a única forma que o alfred-updater aceita (nunca `latest` nem um commit solto).
+      - name: Nomes das imagens e versão da publicação (GHCR exige minúsculas)
         run: |
           owner="${GITHUB_REPOSITORY_OWNER,,}"
+          version="$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}"
+          echo "IMAGE_REPO=ghcr.io/${owner}" >> "$GITHUB_ENV"
+          echo "RELEASE_VERSION=${version}" >> "$GITHUB_ENV"
           echo "ALFRED_IMAGE=ghcr.io/${owner}/alfred:${GITHUB_SHA}" >> "$GITHUB_ENV"
           echo "ALFRED_EXECUTOR_IMAGE=ghcr.io/${owner}/alfred-executor:${GITHUB_SHA}" >> "$GITHUB_ENV"
+          echo "ALFRED_UPDATER_IMAGE=ghcr.io/${owner}/alfred-updater:${GITHUB_SHA}" >> "$GITHUB_ENV"
           echo "JARVIS_IMAGE=ghcr.io/${owner}/jarvis:${GITHUB_SHA}" >> "$GITHUB_ENV"
 
       - name: Constrói as imagens (a mesma receita da produção, instalando do lockfile)
         run: |
-          docker build -f apps/alfred/Dockerfile --build-arg REVISION="$GITHUB_SHA" -t "$ALFRED_IMAGE" .
+          args=(--build-arg REVISION="$GITHUB_SHA" --build-arg VERSION="$RELEASE_VERSION")
+          docker build -f apps/alfred/Dockerfile "${args[@]}" -t "$ALFRED_IMAGE" .
           # O executor: a mesma imagem mais a CLI fixada da Dreamina, conferida pelo sha256 (ADR-050; INV-007).
-          docker build -f apps/alfred/Dockerfile --target executor --build-arg REVISION="$GITHUB_SHA" -t "$ALFRED_EXECUTOR_IMAGE" .
-          docker build -f apps/jarvis/Dockerfile --build-arg REVISION="$GITHUB_SHA" -t "$JARVIS_IMAGE" .
+          docker build -f apps/alfred/Dockerfile --target executor "${args[@]}" -t "$ALFRED_EXECUTOR_IMAGE" .
+          # O atualizador: a mesma imagem mais a CLI do Docker fixada por digest (M11; ADR-051).
+          docker build -f apps/alfred/Dockerfile --target updater "${args[@]}" -t "$ALFRED_UPDATER_IMAGE" .
+          docker build -f apps/jarvis/Dockerfile "${args[@]}" -t "$JARVIS_IMAGE" .
 
       - name: Instala o Chromium do Playwright
         run: pnpm --filter @homefy/e2e exec playwright install --with-deps chromium
@@ -136,11 +146,22 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # Só o main publica; ramos e pull requests param aqui, depois de provar que as imagens passam.
+      # Só o main publica; ramos e pull requests param aqui, depois de provar que as imagens passam. Cada imagem sai com três tags: o
+      # commit, a versão (AAAA.MM.DD.N) e o canal `stable`, que o alfred-updater da VPS consulta para mostrar "Disponível" (ADR-051).
       - name: Publica no GHCR (só no main)
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$ALFRED_IMAGE"
-          docker push "$ALFRED_EXECUTOR_IMAGE"
-          docker push "$JARVIS_IMAGE"
+          for name in alfred alfred-executor alfred-updater jarvis; do
+            source="${IMAGE_REPO}/${name}:${GITHUB_SHA}"
+            for tag in "$RELEASE_VERSION" stable; do
+              docker tag "$source" "${IMAGE_REPO}/${name}:${tag}"
+            done
+            docker push "$source"
+            docker push "${IMAGE_REPO}/${name}:${RELEASE_VERSION}"
+          done
+          # O canal por último: a VPS só vê a versão nova quando as quatro imagens dela já estão no registro.
+          for name in alfred alfred-executor alfred-updater jarvis; do
+            docker push "${IMAGE_REPO}/${name}:stable"
+          done
+          echo "Publicada a versão ${RELEASE_VERSION} (${GITHUB_SHA})." >> "$GITHUB_STEP_SUMMARY"
