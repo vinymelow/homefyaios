@@ -196,7 +196,8 @@ test('as ferramentas novas só leem ou propõem: produto enviado, falha anotada,
       ).__homefyVoiceFake?.callClientTool('show_department', { department: d }),
     'ads_test',
   );
-  await expect(page).toHaveURL(/\/system-control\/ads_test/);
+  await expect(page).toHaveURL(/\/system-control\?department=ads_test/);
+  await expect(page.locator('[data-department="ads_test"]')).toBeVisible();
   await expect(page.getByTestId('voice-trigger')).toHaveAttribute('data-phase', 'active');
 
   // undo_last: a última ação cumprida nesta pilha (publicação de página do M4) tem reversão: fase 1 dá a frase e nada acontece.

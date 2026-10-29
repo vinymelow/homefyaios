@@ -33,8 +33,11 @@ export type VoiceStartedBy = 'button' | 'wake';
 /** Por que a última conversa terminou (a escuta em dois estágios decide se volta a ouvir ou redisca). */
 export type VoiceEndReason = 'owner' | 'idle' | 'expired' | 'dropped' | 'failed';
 
-/** Para onde a tela abre um departamento (`show_department`). O System Control (T-1206) serve `/system-control/<id>`. */
-export const departmentHref = (id: VoiceDepartmentId): string => `/system-control/${id}`;
+/**
+ * Para onde a tela abre um departamento (`show_department`): o System Control (T-1206) é uma página só, com um bloco por departamento
+ * (`data-department`); a query diz qual bloco a voz pediu, para a página rolar até ele e destacá-lo.
+ */
+export const departmentHref = (id: VoiceDepartmentId): string => `/system-control?department=${id}`;
 
 export interface VoiceState {
   phase: VoicePhase;

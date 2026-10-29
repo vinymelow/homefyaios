@@ -510,7 +510,7 @@ describe('M12 · a palavra de ativação e o departamento na tela (ADR-054)', ()
       control.callClientTool('show_department', { department: 'ads_test' }),
     ).resolves.toContain('ads_test');
     expect(state().shownDepartment).toBe('ads_test');
-    expect(navigate).toHaveBeenCalledWith('/system-control/ads_test');
+    expect(navigate).toHaveBeenCalledWith('/system-control?department=ads_test');
     await expect(control.callClientTool('show_department', { department: 'ads' })).resolves.toBe(
       'Departamento desconhecido.',
     );
