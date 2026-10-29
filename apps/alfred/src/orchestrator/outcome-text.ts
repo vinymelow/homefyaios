@@ -51,6 +51,17 @@ export function describeOutcome({ agent, label, output }: OutcomeInput): string 
         ? `Piso de preço: ${usd(floor)}. Defina o kit com outro produto antes de seguir.`
         : 'Defina o kit com outro produto antes de seguir.';
     }
+    if (label === 'NEEDS_DATA') {
+      const missing = asList(out.missing_data)
+        .map(asRecord)
+        .map((m) => `${asText(m.field)}${asText(m.reason) ? ` (${asText(m.reason)})` : ''}`)
+        .filter((text) => text !== '');
+      return clip(
+        missing.length > 0
+          ? `Falta: ${missing.join('; ')}.`
+          : 'Falta um dado que só você dá para o analista decidir.',
+      );
+    }
   }
   if (agent === 'A5' && (label === 'BLOCK' || label === 'REWORK')) {
     // Onde está o problema, a frase e o conserto: sem isso o dono lê "o Auditor vetou" sem saber o quê nem como resolver. Os
@@ -69,4 +80,34 @@ export function describeOutcome({ agent, label, output }: OutcomeInput): string 
     return clip(needed.length > 0 ? `Fatos que faltam: ${needed.join('; ')}.` : '');
   }
   return '';
+}
+
+/**
+ * O que falta para seguir, item a item, para o cartão do resultado terminal (M12; ADR-054 ponto 6): as perguntas abertas do A1, os dados que só
+ * o dono dá e os fatos que faltam ao A3. Texto de agente: só texto, cortado (INV-004). Vazio quando a saída não lista nada.
+ */
+export function outcomeMissing({ agent, label, output }: OutcomeInput): string[] {
+  const out = asRecord(output);
+  const items: string[] = [];
+  if (agent === 'A1') {
+    if (label === 'NEEDS_DATA' || label === 'ASK_OWNER') {
+      for (const m of asList(out.missing_data).map(asRecord)) {
+        const field = asText(m.field);
+        if (field) items.push(`${field}${asText(m.reason) ? `: ${asText(m.reason)}` : ''}`);
+      }
+      for (const q of asList(out.open_questions).map(asText)) if (q) items.push(q);
+    }
+    if (label === 'KIT_ONLY') {
+      const floor = out.price_floor_cents;
+      items.push(
+        typeof floor === 'number'
+          ? `Um kit com outro produto (piso de preço ${usd(floor)})`
+          : 'Um kit com outro produto',
+      );
+    }
+  }
+  if (agent === 'A3' && label === 'THIN_FACTS') {
+    for (const f of asList(out.facts_needed).map(asText)) if (f) items.push(f);
+  }
+  return items.slice(0, 20).map((item) => (item.length > 300 ? `${item.slice(0, 299)}…` : item));
 }

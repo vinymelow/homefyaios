@@ -40,6 +40,7 @@ import { noopLogger, type Logger } from '../lib/logger';
 import type { VideoProviderCatalog } from '../creatives/video-providers';
 import type { ImageProviderCatalog } from '../page-assets/image-providers';
 import { loadSnapshot, type FactsDeps, type StoredProposal } from './facts';
+import { outcomeRetryEffect } from './outcome-effect';
 import { ACTION_VIDEO, lockVideoBudget } from './video-facts';
 import {
   failedJson,
@@ -51,6 +52,10 @@ import {
 
 /** As ações só de aprovação cujo efeito a própria API escreve: sem o efeito registrado, nada é aprovado (defeito de montagem). */
 const EFFECT_ACTIONS: ReadonlySet<string> = new Set(['agent.apply_revision']);
+/** Os efeitos que o motor traz consigo (M12): o cartão de um resultado terminal pede a repetição da execução ao ser aprovado. */
+const DEFAULT_EFFECTS: Readonly<Record<string, ApprovalEffect>> = {
+  'product.resolve_outcome': outcomeRetryEffect,
+};
 
 /** Adiamentos permitidos quando a decisão não veio de uma regra (`DEFAULT`) e, portanto, não traz `max_defers`. */
 const DEFAULT_MAX_DEFERS = 2;
@@ -169,7 +174,13 @@ export class PolicyEngine {
     this.#imageProviders = options.imageProviders;
     this.#ownerTimeZone = options.ownerTimeZone;
     this.#storeTimeZone = options.storeTimeZone;
-    this.#effects = options.effects ?? {};
+    // M12 (ADR-054 ponto 6): o cartão de um resultado terminal já nasce com o seu efeito (pedir a repetição da execução); quem monta o motor pode trocá-lo.
+    this.#effects = { ...DEFAULT_EFFECTS, ...(options.effects ?? {}) };
+  }
+
+  /** A regra que decidiu pede aviso ao dono quando libera sozinha (`auto_notice`, M12; ADR-054 ponto 6). */
+  autoNoticeFor(ruleId: string | undefined): boolean {
+    return this.#config.rules.find((r) => r.id === ruleId)?.autoNotice ?? false;
   }
 
   /** O efeito de uma ação que a API escreve ao ser aprovada; uma ação que o exige e não o tem é defeito de montagem (nada é aplicado). */

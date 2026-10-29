@@ -24,6 +24,7 @@ import type { ImageProviderCatalog } from '../page-assets/image-providers';
 import { adsFacts } from './ads-facts';
 import { competitorsFacts } from './competitors-facts';
 import { assetsFacts, imageFacts } from './image-facts';
+import { outcomeFacts } from './outcome-facts';
 import { revisionFacts } from './revision-facts';
 import { roundFacts } from './round-facts';
 import { videoFacts } from './video-facts';
@@ -80,7 +81,11 @@ const ACTION_FACTS: Readonly<Record<string, ProposalFacts>> = {
   'ads.pause': adsFacts,
   'ads.budget_change': adsFacts,
   'agent.apply_revision': revisionFacts,
+  'product.resolve_outcome': outcomeFacts,
 };
+
+/** A chave de `limits` que o dono liga (1) ao declarar passado o portão dos 14 dias de sombra (ADR-047; ADR-054 ponto 6). */
+export const SHADOW_GATE_LIMIT_KEY = 'ads.shadow_gate_passed';
 
 export async function loadSnapshot(
   db: Queryable,
@@ -103,6 +108,10 @@ export async function loadSnapshot(
     // Quem propôs (`operator`, `system`, `agent:A7`...): a reversão só vale se foi o dono (POL-REVERT-001, G-65).
     'proposal.origin': proposal.proposedBy,
   };
+  // M12 (ADR-054 ponto 6): o portão dos 14 dias de sombra. A chave só existe depois de o dono a definir; antes, o fato é `false` (a condição não
+  // vale e as ações atrás do portão continuam pedindo o cartão). `1` é "passou"; qualquer outro valor é "não".
+  const gate = limits.rows.find((r) => r.key === SHADOW_GATE_LIMIT_KEY);
+  facts['gate.ads_shadow_passed'] = gate !== undefined && Number(gate.value) === 1;
   const forAction = ACTION_FACTS[proposal.actionType];
   if (forAction) Object.assign(facts, await forAction(db, proposal, deps));
 

@@ -93,6 +93,8 @@ export function actionLabel(actionType: string): string {
       return 'aprender uma lição';
     case 'agent.owner_decision':
       return 'decidir o que um agente seu propôs';
+    case 'product.resolve_outcome':
+      return 'resolver o que travou o produto';
     default:
       return actionType;
   }
@@ -114,6 +116,9 @@ export function afterApproval(actionType: string, channel: 'text' | 'voice'): st
   }
   if (actionType === 'agent.owner_decision') {
     return 'Decisão registrada. Nada foi executado: o agente só propôs.';
+  }
+  if (actionType === 'product.resolve_outcome') {
+    return 'Pedi a repetição da execução do produto. Se ainda faltar o dado, o analista para de novo e você recebe outro cartão.';
   }
   if (isApprovalOnlyAction(actionType)) {
     return 'Rodada liberada: os vídeos começam agora. A revisão fica na tela Criativos do Jarvis.';
@@ -155,11 +160,13 @@ export function describeOutcome(card: ApprovalCard): string {
         ? 'aprovado: os concorrentes estão liberados'
         : card.actionType === 'page.approve_assets'
           ? 'aprovado: as imagens estão liberadas'
-          : card.actionType === 'agent.apply_revision'
-            ? 'aprovado: a lição foi aplicada'
-            : card.actionType === 'agent.owner_decision'
-              ? 'aprovado: a sua decisão ficou registrada'
-              : 'aprovado: a rodada está liberada'
+          : card.actionType === 'product.resolve_outcome'
+            ? 'aprovado: a execução vai rodar de novo'
+            : card.actionType === 'agent.apply_revision'
+              ? 'aprovado: a lição foi aplicada'
+              : card.actionType === 'agent.owner_decision'
+                ? 'aprovado: a sua decisão ficou registrada'
+                : 'aprovado: a rodada está liberada'
       : STATUS_TEXT[card.status];
   if (card.decision === 'approve' && card.decidedVia !== null && card.status !== 'denied') {
     return `${base} (aprovado ${VIA[card.decidedVia]})`;
@@ -232,7 +239,17 @@ function dataLine(card: ApprovalCard): string | null {
       ? 'a lista não pôde ser lida'
       : `${card.summary.competitors.length} concorrentes listados · nenhuma página lida ainda`;
   }
+  if (card.summary.kind === 'outcome') {
+    return `${card.summary.agent} parou em ${card.summary.outcome} · ${oneLine(card.summary.message, 200)}`;
+  }
   return null;
+}
+
+/** O que falta, um item por linha (texto de agente: cortado e em linha única, INV-004); aprovar pede a repetição da execução. */
+function outcomeLines(card: ApprovalCard): string[] {
+  if (card.summary.kind !== 'outcome') return [];
+  const lines = card.summary.missing.slice(0, 8).map((m, i) => `${i + 1}. ${oneLine(m, 120)}`);
+  return [...lines, 'Aprovar = já resolvi, rode de novo · Rejeitar = deixar parado.'];
 }
 
 /** Uma linha por concorrente listado (nome e endereço são DADO de fora: cortados e em linha única, INV-004). Aprovar pelo WhatsApp vale para todos; escolher alguns é no Jarvis. */
@@ -283,7 +300,12 @@ export function formatCard(card: ApprovalCard, ctx: CardTextContext): string {
   if (card.product) lines.push(`Produto: ${oneLine(card.product.title, 120)}`);
   const data = dataLine(card);
   if (data) lines.push(`Dados: ${data}`);
-  lines.push(...conceptLines(card), ...competitorLines(card), ...assetLines(card));
+  lines.push(
+    ...conceptLines(card),
+    ...competitorLines(card),
+    ...assetLines(card),
+    ...outcomeLines(card),
+  );
   lines.push(`Recomendação: ${oneLine(card.rationale, 300)}`);
   const money = card.moneyAtRiskCents > 0 ? ` · ${formatUsd(card.moneyAtRiskCents)} em risco` : '';
   lines.push(`Risco: ${riskLabel(card.risk)}${money}`);

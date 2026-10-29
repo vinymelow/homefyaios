@@ -101,3 +101,44 @@ export function actionRolledBackNotice(
 ): string {
   return `Revertido${code === null ? '' : ` ${cardTag(code, productTitle)}`}: voltou ao que era antes.`;
 }
+
+/** O que a ação automática fez, para "Automático: anúncio pausado". */
+function autoDone(actionType: string): string {
+  switch (actionType) {
+    case 'ads.pause':
+      return 'anúncio pausado';
+    case 'ads.create_paused':
+      return 'rascunho do teste de anúncios criado, tudo PAUSADO';
+    case 'shopify.update_description':
+      return 'descrição do produto em rascunho atualizada na loja';
+    default:
+      return `liberado (${actionType})`;
+  }
+}
+
+/** Como desfazer, por ação (M12; ADR-054 ponto 6: "avisa e desfaz"). Reativar um anúncio nunca é automático: é só seu. */
+function undoHint(actionType: string): string {
+  switch (actionType) {
+    case 'ads.pause':
+      return 'Reativar é só com você, na tela Anúncios.';
+    case 'ads.create_paused':
+      return 'Nada está no ar; para desfazer, use a tela Anúncios.';
+    case 'shopify.update_description':
+      return 'Para desfazer, use Reverter na aba Publicações.';
+    default:
+      return 'Para desfazer, use o Jarvis.';
+  }
+}
+
+/**
+ * A ação que a política liberou SOZINHA e que a regra pede para avisar (`auto_notice`; M12, ADR-054 ponto 6; POL-PAUSE-001, e POL-ADS-001 e
+ * POL-PAGE-002 depois do portão de 14 dias). O dono fica sabendo na hora e lê como desfazer; nada aqui pede resposta.
+ */
+export function autoAllowedNotice(
+  actionType: string,
+  productTitle: string | null | undefined,
+  ruleId: string,
+): string {
+  const product = productTitle ? ` · ${oneLine(productTitle, 80)}` : '';
+  return `Automático${product}: ${autoDone(actionType)} (regra ${ruleId}). ${undoHint(actionType)}`;
+}

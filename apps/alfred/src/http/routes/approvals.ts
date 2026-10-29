@@ -5,6 +5,7 @@
  *   GET  /api/approvals/:code                     um cartão
  *   POST /api/approvals/:code/decision            aprovar, rejeitar ou adiar
  *   GET  /api/proposals/:id                       a proposta, as decisões da política com os fatos usados, a ação
+ *   GET  /api/departments[/:id]                   o System Control (M12): números e cartões abertos por departamento (`routes/departments.ts`)
  *
  * Quem decide o que é permitido é o motor de políticas (`PolicyEngine`); a rota só entrega a resposta do dono e traduz o
  * resultado. Aprovar RODA A POLÍTICA DE NOVO com fatos frescos: se o mundo piorou depois de o dono ver o cartão, a resposta
@@ -26,16 +27,25 @@ import { z } from 'zod';
 import type { PolicyEngine } from '../../policy/engine';
 import { getApprovalCard, getProposalDetail, listApprovals } from '../../policy/cards';
 import { runIdempotent } from '../idempotency';
+import { registerDepartmentRoutes } from './departments';
 
 export interface ApprovalRouteDeps {
   pool: Pool;
   engine: PolicyEngine;
+  /** O cache de `GET /api/departments`, em ms (os testes o desligam com `0`). */
+  cacheMs?: number;
 }
 
 const Code = z.object({ code: z.coerce.number().int().positive() });
 
 export function registerApprovalRoutes(api: FastifyInstance, deps: ApprovalRouteDeps): void {
   const { pool, engine } = deps;
+  // M12 (ADR-054 ponto 2): o System Control lê a mesma fila de cartões, por departamento, com os números de cada área.
+  registerDepartmentRoutes(api, {
+    pool,
+    engine,
+    ...(deps.cacheMs !== undefined ? { cacheMs: deps.cacheMs } : {}),
+  });
 
   api.get('/approvals', async (request) => {
     const query = ApprovalListQuery.parse(request.query);

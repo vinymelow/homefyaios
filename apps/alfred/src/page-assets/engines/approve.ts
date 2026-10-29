@@ -4,6 +4,10 @@
  * decide. Roda no `alfred-scheduler`, como `scheduler_rw`, sem modelo e sem credencial. Mesmo molde da porta 4 (`creatives.approve_round`, ADR-043):
  * a aprovação É o efeito, ninguém executa nada.
  *
+ * M12 (ADR-054 ponto 6; `approve.gate` em `page-assets.yaml`): com `with_page` (padrão) a porta 3 é UNIDA à porta 4: nenhum cartão próprio abre; as
+ * imagens geradas passam a `approved` na hora (`page.assets.approved` no Ledger) e o dono as vê no cartão de PUBLICAR, que aprova ou rejeita a página
+ * com elas. `separate_card` é o fluxo abaixo, de reserva.
+ *
  *   `start`   se há ativos gerados, grava a proposta `page.approve_assets` (origem `system`) com os que o dono vai ver. Repetir o passo com o
  *             cartão destes ativos ainda aberto não abre outro; e uma execução que já passou pela porta (retrabalho da cópia) não pergunta de novo;
  *   `settle`  a cada avanço lê o estado da proposta. `approved`: aplica a escolha (os marcados vão a `approved`, os outros a `rejected`) e emite
@@ -79,6 +83,7 @@ export function createApproveAssetsEngine(options: ApproveAssetsEngineOptions): 
     waitsFor: 'owner',
 
     async start(ctx: EngineContext) {
+      if (options.config.approve.gate === 'with_page') return; // M12: nada a perguntar aqui; o `settle` libera e o cartão de publicar mostra
       if (await hasGate(ctx.tx, ctx.run.id)) return; // retrabalho da cópia: a porta já foi atravessada
       const assets = await generated(ctx.tx, ctx.run.id);
       if (assets.length === 0) return; // nada a perguntar; o `settle` termina o passo
@@ -114,6 +119,30 @@ export function createApproveAssetsEngine(options: ApproveAssetsEngineOptions): 
 
     async settle(ctx): Promise<EngineSettled> {
       const { tx, run } = ctx;
+      if (options.config.approve.gate === 'with_page') {
+        // M12: as imagens geradas entram na página; o dono as vê e decide no cartão de publicar (porta 4).
+        const assets = await generated(tx, run.id);
+        if (assets.length === 0) {
+          return {
+            state: 'done',
+            outcome: {
+              message: 'Nenhuma imagem para a página: ela segue só com as fotos do produto.',
+            },
+          };
+        }
+        await decide(ctx, {
+          proposalId: `run:${run.id}`,
+          copyArtifactId: (assets[0] as { copy_artifact_id: string }).copy_artifact_id,
+          approved: assets.map((a) => a.id),
+          rejected: [],
+        });
+        return {
+          state: 'done',
+          outcome: {
+            message: `${assets.length} ${assets.length === 1 ? 'imagem entra' : 'imagens entram'} na página: você as vê no cartão de publicar.`,
+          },
+        };
+      }
       const { rows } = await tx.query<{ id: string; status: string; payload: unknown }>(
         `SELECT id, status, payload FROM proposals WHERE run_id = $1 AND action_type = $2
           ORDER BY created_at DESC, id DESC LIMIT 1`,

@@ -9,6 +9,7 @@ import type {
   ApprovalCard,
   ApprovalListQuery,
   ApprovalPage,
+  PageAssetSummary,
   PolicyDecisionView,
   ProposalDetail,
 } from '@homefy/contracts';
@@ -20,6 +21,8 @@ import {
   ApproveAssetsPayload,
   ApproveCompetitorsPayload,
   ApproveRoundPayload,
+  ResolveOutcomePayload,
+  ResolveOutcomeTarget,
 } from '@homefy/contracts/proposals';
 import { dayBoundsUtc, localDate } from '@homefy/core';
 import type { Queryable } from '@homefy/db';
@@ -131,6 +134,7 @@ interface CardRow {
   money_at_risk_cents: number;
   rationale: string;
   status: ApprovalCard['status'];
+  target: Record<string, unknown>;
   payload: Record<string, unknown>;
   product_id: string | null;
   product_title: string | null;
@@ -140,7 +144,7 @@ interface CardRow {
 const CARD_SELECT = `
   SELECT a.id AS approval_id, a.short_code, a.requested_at, a.expires_at AS approval_expires_at,
          a.expires_at::text AS approval_expires_text, a.decision, a.decided_at, a.decided_via, a.note, a.selection,
-         p.id AS proposal_id, p.run_id, p.action_type, p.risk, p.money_at_risk_cents, p.rationale, p.status, p.payload,
+         p.id AS proposal_id, p.run_id, p.action_type, p.risk, p.money_at_risk_cents, p.rationale, p.status, p.target, p.payload,
          pr.id AS product_id, pr.title AS product_title, pr.stage AS product_stage
     FROM approvals a
     JOIN proposals p ON p.id = a.proposal_id
@@ -261,48 +265,63 @@ async function competitorSetSummaryOf(
  * O resumo dos ativos da página (M5b): o que o dono vai ver e marcar, na ordem do cartão (o número `i+1` é o que ele marca). A ordem e o
  * conjunto são os do payload; o resto vem de `page_assets`. Texto do roteiro (propósito, alt) é DADO de agente: o Jarvis o mostra como texto.
  */
+interface AssetRow {
+  id: string;
+  slot: string;
+  kind: 'image' | 'infographic' | 'gif';
+  section: string;
+  purpose: string;
+  alt: string;
+  width: number;
+  height: number;
+  provenance: 'authentic' | 'edited' | 'ai_generated';
+  reference_url: string;
+  cost_usd_micros: string | null;
+}
+const ASSET_COLUMNS = `id, slot, kind, section, purpose, alt, width, height, provenance, reference_url,
+            cost_usd_micros::text AS cost_usd_micros`;
+const toAssetSummary = (a: AssetRow): PageAssetSummary => ({
+  id: a.id,
+  slot: a.slot,
+  kind: a.kind,
+  section: a.section,
+  purpose: a.purpose,
+  alt: a.alt,
+  width: a.width,
+  height: a.height,
+  provenance: a.provenance,
+  referenceUrl: a.reference_url,
+  costUsdMicros: a.cost_usd_micros === null ? null : Number(a.cost_usd_micros),
+});
+
+/**
+ * As imagens que entram na página do cartão de publicar (M12; ADR-054 ponto 6: a porta 3 unida à porta 4): as aprovadas desta execução (ou, sem
+ * execução, as do produto). `[]` = a página segue só com as fotos do produto.
+ */
+async function pageAssetsOf(db: Queryable, row: CardRow): Promise<PageAssetSummary[]> {
+  const { rows } = await db.query<AssetRow>(
+    `SELECT ${ASSET_COLUMNS}
+       FROM page_assets
+      WHERE status = 'approved'
+        AND (($1::uuid IS NOT NULL AND run_id = $1::uuid) OR ($1::uuid IS NULL AND product_id = $2::uuid))
+      ORDER BY slot`,
+    [row.run_id, row.product_id],
+  );
+  return rows.map(toAssetSummary);
+}
+
 async function assetSetSummaryOf(db: Queryable, row: CardRow): Promise<ApprovalCard['summary']> {
   const payload = ApproveAssetsPayload.safeParse(row.payload);
   if (!payload.success) return { kind: 'generic' };
   const { copyArtifactId, assetIds } = payload.data;
-  const { rows } = await db.query<{
-    id: string;
-    slot: string;
-    kind: 'image' | 'infographic' | 'gif';
-    section: string;
-    purpose: string;
-    alt: string;
-    width: number;
-    height: number;
-    provenance: 'authentic' | 'edited' | 'ai_generated';
-    reference_url: string;
-    cost_usd_micros: string | null;
-  }>(
-    `SELECT id, slot, kind, section, purpose, alt, width, height, provenance, reference_url,
-            cost_usd_micros::text AS cost_usd_micros
-       FROM page_assets WHERE id = ANY($1::uuid[])`,
+  const { rows } = await db.query<AssetRow>(
+    `SELECT ${ASSET_COLUMNS} FROM page_assets WHERE id = ANY($1::uuid[])`,
     [assetIds],
   );
   const byId = new Map(rows.map((r) => [r.id, r]));
   const assets = assetIds.flatMap((id) => {
     const a = byId.get(id);
-    return a
-      ? [
-          {
-            id: a.id,
-            slot: a.slot,
-            kind: a.kind,
-            section: a.section,
-            purpose: a.purpose,
-            alt: a.alt,
-            width: a.width,
-            height: a.height,
-            provenance: a.provenance,
-            referenceUrl: a.reference_url,
-            costUsdMicros: a.cost_usd_micros === null ? null : Number(a.cost_usd_micros),
-          },
-        ]
-      : [];
+    return a ? [toAssetSummary(a)] : [];
   });
   return {
     kind: 'asset_set',
@@ -410,6 +429,25 @@ async function ownerDecisionSummaryOf(
   };
 }
 
+/**
+ * O cartão de um resultado terminal do fluxo (`product.resolve_outcome`; M12, ADR-054 ponto 6): qual agente parou, a pergunta e o que falta, como o
+ * orquestrador gravou (texto de agente, INV-004), e o departamento em que o System Control o mostra.
+ */
+function outcomeSummaryOf(row: CardRow): ApprovalCard['summary'] {
+  const payload = ResolveOutcomePayload.safeParse(row.payload);
+  const target = ResolveOutcomeTarget.safeParse(row.target);
+  if (!payload.success || !target.success) return { kind: 'generic' };
+  return {
+    kind: 'outcome',
+    outcome: payload.data.outcome,
+    agent: payload.data.agent,
+    message: payload.data.message,
+    missing: payload.data.missing,
+    department: payload.data.department,
+    runId: target.data.runId,
+  };
+}
+
 /** O resumo do que está em jogo, por tipo de ação. Ação sem resumo próprio aparece como `generic`. */
 async function summaryOf(
   db: Queryable,
@@ -417,6 +455,7 @@ async function summaryOf(
   engine: PolicyEngine,
 ): Promise<ApprovalCard['summary']> {
   if (row.action_type === 'creatives.approve_round') return roundSummaryOf(db, row, engine);
+  if (row.action_type === 'product.resolve_outcome') return outcomeSummaryOf(row);
   if (row.action_type === 'research.approve_competitors') return competitorSetSummaryOf(db, row);
   if (row.action_type === 'page.approve_assets') return assetSetSummaryOf(db, row);
   if (row.action_type === 'agent.apply_revision') return revisionSummaryOf(db, row);
@@ -452,6 +491,7 @@ async function summaryOf(
     sections: html.rows[0]?.sections ?? [],
     verdict: verdict.rows[0]?.verdict ?? 'NONE',
     issueCount: verdict.rows[0]?.issues ?? 0,
+    assets: await pageAssetsOf(db, row),
   };
 }
 

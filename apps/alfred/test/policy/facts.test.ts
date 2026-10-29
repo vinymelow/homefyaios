@@ -160,11 +160,14 @@ describe('loadSnapshot', () => {
     const proposal = { ...(await stored(proposalId)), payload: { lixo: true } };
     const snapshot = await loadSnapshot(rig.api, proposal, { now: NOW });
     expect(Object.keys(snapshot.facts).sort()).toEqual([
+      // M12 (ADR-054 ponto 6): o portão dos 14 dias de sombra é fato de toda proposta; sem a chave em `limits` é `false`.
+      'gate.ads_shadow_passed',
       'proposal.action_type',
       'proposal.money_at_risk_cents',
       'proposal.origin',
       'proposal.risk',
     ]);
+    expect(snapshot.facts['gate.ads_shadow_passed']).toBe(false);
   });
 
   it('um HTML que não existe vira audit.verdict = NONE, sem inventar contagens', async () => {

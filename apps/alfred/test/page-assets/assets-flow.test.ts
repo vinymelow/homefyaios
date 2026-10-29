@@ -51,11 +51,21 @@ let image: FakeImageProvider;
 let x5: X5ImageExecutor;
 let engine: PolicyEngine;
 
-async function build(provider: 'fake' | null): Promise<void> {
+async function build(
+  provider: 'fake' | null,
+  gate: 'with_page' | 'separate_card' = 'separate_card',
+): Promise<void> {
+  // M12 (ADR-054 ponto 6): o padrão do arquivo é `with_page` (a porta 3 unida à porta 4); estes testes provam o cartão próprio (a reserva) e,
+  // no fim, o padrão.
+  const assetsConfig = loadPageAssetsConfig();
   rig = await createRig({
     engines: [
       createApproveCompetitorsEngine({ proposalTtlHours: 48 }),
-      ...createPageAssetEngines({ provider, catalog, config: loadPageAssetsConfig() }),
+      ...createPageAssetEngines({
+        provider,
+        catalog,
+        config: { ...assetsConfig, approve: { ...assetsConfig.approve, gate } },
+      }),
       ...createCreativeEngines({ providers: loadVideoProviders(), config: creatives }),
     ],
   });
@@ -383,5 +393,56 @@ describe('do roteiro visual à página: planejar, gerar, o dono marca, o A4 segu
     expect((await stepOutcome(runId, 'assets'))?.message).toMatch(/Nenhuma das 2 imagens saiu/);
     expect(await lastStep(rig, runId)).toMatchObject({ key: 'page', status: 'queued' });
     expect(image.calls).toHaveLength(0);
+  });
+});
+
+describe('M12 (ADR-054 ponto 6): com `approve.gate: with_page` (o padrão do arquivo) a porta 3 é unida à porta 4', () => {
+  beforeEach(async () => {
+    await build('fake', 'with_page');
+    await setLimits(GENEROUS_SITE);
+  });
+
+  it('o arquivo do repositório pede `with_page`', () => {
+    expect(loadPageAssetsConfig().approve.gate).toBe('with_page');
+  });
+
+  it('nenhum cartão próprio abre: as imagens geradas entram na página, o Ledger registra, e o A4 é o próximo passo', async () => {
+    const { runId, productId } = await throughCopy(twoItems());
+    for (const p of await proposalsOf(runId, 'image.generate')) {
+      expect(await engine.evaluateProposal(p.id)).toMatchObject({
+        evaluated: true,
+        decision: 'ALLOW',
+      });
+      expect(await x5.run(p.id)).toMatchObject({ kind: 'succeeded' });
+    }
+    await rig.orchestrator.advance(runId);
+
+    expect(await proposalsOf(runId, 'page.approve_assets')).toEqual([]);
+    expect((await assetsOf(runId)).map((a) => [a.slot, a.status])).toEqual([
+      ['v1', 'approved'],
+      ['v2', 'approved'],
+    ]);
+    expect((await stepOutcome(runId, 'approve_assets'))?.message).toMatch(
+      /2 imagens entram na página: você as vê no cartão de publicar/,
+    );
+    expect(await lastStep(rig, runId)).toMatchObject({ key: 'page', status: 'queued' });
+    const events = await rig.admin.query<{
+      payload: { approvedAssetIds: string[]; rejectedAssetIds: string[] };
+    }>(`SELECT payload FROM events WHERE type = 'page.assets.approved' AND subject_id = $1`, [
+      productId,
+    ]);
+    expect(events.rows).toHaveLength(1);
+    expect(events.rows[0]?.payload.approvedAssetIds).toHaveLength(2);
+    expect(events.rows[0]?.payload.rejectedAssetIds).toEqual([]);
+    // Avançar de novo não aprova nem emite duas vezes.
+    await rig.orchestrator.advance(runId);
+    expect(
+      (
+        await rig.admin.query(
+          `SELECT 1 FROM events WHERE type = 'page.assets.approved' AND subject_id = $1`,
+          [productId],
+        )
+      ).rowCount,
+    ).toBe(1);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * O planejador `channels.outbound` (T-405 e T-406; ADR-039 pontos 4, 6 e 7; RECONCILIATION G-78 e G-79; INV-003, INV-014, INV-025):
+ * O planejador `channels.outbound` (T-405 e T-406; ADR-039 pontos 4, 6 e 7; M12: ADR-054 ponto 6; RECONCILIATION G-78 e G-79; INV-003, INV-014, INV-025):
  * decide SE, QUANDO e O QUÊ avisar ao dono pelo WhatsApp. Roda no `alfred-api` (que já tem o motor de políticas, o papel `api_rw`
  * e tudo o que o cartão mostra). Só GRAVA na caixa de saída (`enqueueOwnerMessage`, com uma `dedupe_key` única por aviso): quem
  * envia é o X3, no executor, e o `alfred-scheduler` não ganha privilégio nenhum.
@@ -12,7 +12,8 @@
  *  - `approval.expired`: o cartão que o WhatsApp mostrou recebe "Venceu: nada foi feito";
  *  - `action.*`: "Pronto", "Falhou" ou "Revertido" (a falha sempre; o resto só se o dono acompanhava pelo WhatsApp);
  *  - `killswitch.changed` (subindo), `limit.breached` e `health.degraded` de componente essencial: CRÍTICOS, saem na hora;
- *  - `health.recovered`: "Normalizado", se o dono foi avisado do problema.
+ *  - `health.recovered`: "Normalizado", se o dono foi avisado do problema;
+ *  - `policy.decided` com ALLOW de uma regra `auto_notice` (M12): "Automático: anúncio pausado…", com o como desfazer.
  * O aviso que não é crítico respeita o horário silencioso: dentro dele, espera o fim.
  */
 import { parsePayload } from '@homefy/contracts';
@@ -31,6 +32,7 @@ import {
   actionFailedNotice,
   actionRolledBackNotice,
   actionSucceededNotice,
+  autoAllowedNotice,
   decidedElsewhereNotice,
   expiredNotice,
   healthDegradedAlert,
@@ -69,6 +71,7 @@ export type PlannerOutcome =
   | 'action_notice'
   | 'alert'
   | 'recovered_notice'
+  | 'auto_notice'
   | 'nothing_to_say';
 
 interface Ctx extends PlannerDeps {
@@ -290,6 +293,35 @@ async function onHealthRecovered(ctx: Ctx): Promise<PlannerOutcome> {
   return 'recovered_notice';
 }
 
+/**
+ * A política LIBEROU sozinha uma ação cuja regra pede aviso (`auto_notice`; M12, ADR-054 ponto 6): "Automático: anúncio pausado…", com o como
+ * desfazer. Só as regras marcadas avisam (as liberações de IA dentro dos tetos seguem em silêncio); negar e pedir o dono têm os seus próprios avisos.
+ */
+async function onPolicyDecided(ctx: Ctx): Promise<PlannerOutcome> {
+  const payload = parsePayload('policy.decided', ctx.event.payload);
+  if (payload.decision !== 'ALLOW' || !ctx.engine.autoNoticeFor(payload.ruleIds[0]))
+    return 'ignored';
+  const { rows } = await ctx.tx.query<{ action_type: string; title: string | null }>(
+    `SELECT p.action_type, pr.title
+       FROM proposals p
+       LEFT JOIN workflow_runs r ON r.id = p.run_id
+       LEFT JOIN products pr ON pr.id::text = COALESCE(p.target ->> 'productId', r.subject_id)
+      WHERE p.id = $1`,
+    [payload.proposalId],
+  );
+  const proposal = rows[0];
+  if (!proposal) return 'nothing_to_say';
+  await enqueue(
+    ctx,
+    quietAware(ctx, {
+      kind: 'alert',
+      body: autoAllowedNotice(proposal.action_type, proposal.title, payload.ruleIds[0] ?? 'E3'),
+      dedupeKey: `auto:${payload.proposalId}`,
+    }),
+  );
+  return 'auto_notice';
+}
+
 /** Trata UM evento do Ledger. Idempotente: a `dedupe_key` de cada aviso é única no banco. */
 export async function handleOutboundEvent(
   deps: PlannerDeps,
@@ -318,6 +350,8 @@ export async function handleOutboundEvent(
         return onHealthDegraded(ctx);
       case 'health.recovered':
         return onHealthRecovered(ctx);
+      case 'policy.decided':
+        return onPolicyDecided(ctx);
       default:
         return 'ignored';
     }

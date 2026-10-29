@@ -61,7 +61,8 @@ export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   // só diz ONDE olhar.
   'product.submitted': [orchestrator],
   'agent.task.finished': [orchestrator, creativesJudge],
-  'policy.decided': [orchestrator, executor],
+  // M12 (ADR-054 ponto 6): o planejador também lê a decisão, para avisar quando uma regra `auto_notice` libera sozinha (ads.pause).
+  'policy.decided': [orchestrator, executor, channelsOutbound],
   'approval.decided': [orchestrator, executor, channelsOutbound, learningWatcher],
   'approval.expired': [orchestrator, channelsOutbound],
   'run.control_requested': [orchestrator],

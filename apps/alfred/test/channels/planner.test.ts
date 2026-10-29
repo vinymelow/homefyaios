@@ -24,6 +24,7 @@ import { cardsPerDay } from '../../src/channels/quota';
 import { DEFAULT_CHANNELS } from '../../src/config';
 import { emitDynamic, type DynamicEmitInput } from '../../src/ledger/emit';
 import { PgBossQueue } from '../../src/lib/queue';
+import type { PolicyConfig } from '@homefy/policy';
 import { PolicyEngine, type DecideInput } from '../../src/policy/engine';
 import { loadPolicyConfig } from '../../src/policy/loader';
 import { waitFor } from '../helpers';
@@ -773,5 +774,75 @@ describe('o worker `channels.outbound` (G-82)', () => {
       severity: 'critical',
       status: 'queued',
     });
+  });
+});
+
+describe('M12 (ADR-054 ponto 6): a regra que libera sozinha e pede aviso (`auto_notice`)', () => {
+  /** Um motor com UMA regra que libera `klaviyo.send_campaign` sem condições e avisa; outra, para `x.quiet`, que libera calada. */
+  const config: PolicyConfig = {
+    version: 'v-auto',
+    escalationActions: [],
+    denyRules: [],
+    limits: [],
+    rules: [
+      {
+        id: 'POL-AUTO-001',
+        version: '1.0.0',
+        action: 'klaviyo.send_campaign',
+        minLevelForAuto: 0,
+        allowIf: [],
+        approval: { expiresInMs: 3_600_000, maxDefers: 1, push: 'jarvis' },
+        autoNotice: true,
+      },
+      {
+        id: 'POL-QUIET-001',
+        version: '1.0.0',
+        action: 'x.quiet',
+        minLevelForAuto: 0,
+        allowIf: [],
+        approval: { expiresInMs: 3_600_000, maxDefers: 1, push: 'jarvis' },
+      },
+    ],
+  };
+
+  async function allowed(
+    actionType: string,
+    title: string,
+  ): Promise<{ proposalId: string; eventId: string }> {
+    const lenient = new PolicyEngine({ pool: api, config, clock: () => NOW });
+    const proposalId = uuidv7();
+    const productId = await seedProduct(rig, title);
+    await api.query(
+      `INSERT INTO proposals (id, proposed_by, action_type, target, payload, rationale, risk, money_at_risk_cents, expires_at)
+       VALUES ($1, 'operator', $2, $3::jsonb, '{}', 'automático', 'low', 0, now() + interval '2 days')`,
+      [proposalId, actionType, JSON.stringify({ productId })],
+    );
+    expect(await lenient.evaluateProposal(proposalId)).toMatchObject({ decision: 'ALLOW' });
+    const [event] = await rows<{ id: string }>(
+      `SELECT id FROM events WHERE type = 'policy.decided' AND payload ->> 'proposalId' = $1`,
+      [proposalId],
+    );
+    return { proposalId, eventId: (event as { id: string }).id };
+  }
+
+  it('ALLOW de uma regra `auto_notice` vira o aviso "Automático", com o produto, a regra e como desfazer; o mesmo evento não avisa duas vezes', async () => {
+    const lenient = new PolicyEngine({ pool: api, config, clock: () => NOW });
+    const { proposalId, eventId } = await allowed('klaviyo.send_campaign', 'Luminária de sal');
+    expect(await handleOutboundEvent({ ...deps, engine: lenient }, eventId)).toBe('auto_notice');
+    const [message] = await messagesFor(`auto:${proposalId}`);
+    expect(message).toMatchObject({ kind: 'alert', severity: 'normal', status: 'queued' });
+    expect(message?.body).toContain('Automático');
+    expect(message?.body).toContain('Luminária de sal');
+    expect(message?.body).toContain('POL-AUTO-001');
+    expect(message?.body).toContain('desfazer');
+    expect(await handleOutboundEvent({ ...deps, engine: lenient }, eventId)).toBe('auto_notice');
+    expect(await messagesFor(`auto:${proposalId}`)).toHaveLength(1);
+  });
+
+  it('ALLOW de uma regra sem `auto_notice` segue em silêncio (as liberações de IA dentro dos tetos não viram aviso)', async () => {
+    const lenient = new PolicyEngine({ pool: api, config, clock: () => NOW });
+    const { proposalId, eventId } = await allowed('x.quiet', 'Produto calado');
+    expect(await handleOutboundEvent({ ...deps, engine: lenient }, eventId)).toBe('ignored');
+    expect(await messagesFor(`auto:${proposalId}`)).toEqual([]);
   });
 });

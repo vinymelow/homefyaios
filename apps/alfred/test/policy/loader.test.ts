@@ -32,7 +32,7 @@ const PERFECT_PAGE = {
 } as const;
 
 describe('knowledge/policies compila', () => {
-  it('as regras do M2, do M3, do M5, do M5a, do M6 e do M11 estão carregadas e a versão é o hash do conteúdo', () => {
+  it('as regras do M2, do M3, do M5, do M5a, do M6, do M11 e do M12 estão carregadas e a versão é o hash do conteúdo', () => {
     expect(config.rules.map((r) => r.id).sort()).toEqual([
       'POL-ACTIVATE-001',
       'POL-ADS-001',
@@ -42,6 +42,7 @@ describe('knowledge/policies compila', () => {
       'POL-COMPETITORS-001',
       'POL-IMAGE-001',
       'POL-LEARN-001',
+      'POL-OUTCOME-001',
       'POL-PAGE-001',
       'POL-PAGE-002',
       'POL-PAUSE-001',
@@ -290,13 +291,83 @@ describe('o que as políticas decidem de verdade', () => {
     }
   });
 
-  it('a descrição em rascunho libera a partir do nível 2', () => {
-    const f = snapshot({ autonomy: { 'shopify.update_description': 2 }, facts: PERFECT_PAGE });
-    expect(decide('shopify.update_description', f).decision).toBe('ALLOW');
+  it('M12 (ADR-054 ponto 6) · a descrição em rascunho só libera sozinha DEPOIS do portão de 14 dias (`gate.ads_shadow_passed`), e aí avisa', () => {
+    const before = snapshot({ facts: { ...PERFECT_PAGE, 'gate.ads_shadow_passed': false } });
+    const closed = decide('shopify.update_description', before);
+    expect(closed.decision).toBe('REQUIRE_APPROVAL');
+    expect(closed.failed?.map((c) => c.fact)).toEqual(['gate.ads_shadow_passed']);
+    // Sem o fato (a chave `ads.shadow_gate_passed` nem existe em `limits`): a condição não vale (INV-011).
+    expect(decide('shopify.update_description', snapshot({ facts: PERFECT_PAGE })).decision).toBe(
+      'REQUIRE_APPROVAL',
+    );
+    const after = snapshot({ facts: { ...PERFECT_PAGE, 'gate.ads_shadow_passed': true } });
+    expect(decide('shopify.update_description', after).decision).toBe('ALLOW');
+    expect(config.rules.find((r) => r.id === 'POL-PAGE-002')?.autoNotice).toBe(true);
+  });
+
+  it('M12 (ADR-054 ponto 6) · pausar um anúncio ativo é automático com aviso; reativar continua pedindo o dono', () => {
+    const active = snapshot({ facts: { 'entity.is_active': true } });
+    expect(decide('ads.pause', active)).toMatchObject({
+      decision: 'ALLOW',
+      ruleIds: ['POL-PAUSE-001'],
+    });
+    expect(config.rules.find((r) => r.id === 'POL-PAUSE-001')?.autoNotice).toBe(true);
+    // Já pausada (ou sem o dado): nada a pausar sozinho.
+    expect(decide('ads.pause', snapshot({ facts: { 'entity.is_active': false } })).decision).toBe(
+      'REQUIRE_APPROVAL',
+    );
+    // Ativar nunca é automático (POL-ACTIVATE-001, nível 4), mesmo com tudo em ordem e o portão passado.
+    const f = snapshot({
+      limits: { 'ads.daily_spend_cap_cents': 50_000 },
+      facts: {
+        'account.spend_after_cents': 1_000,
+        'entity.is_paused': true,
+        'creative.audit_passed': true,
+        'creative.ai_disclosure_ok': true,
+        'product.margin_ok': true,
+        'gate.ads_shadow_passed': true,
+      },
+    });
+    expect(decide('ads.activate', f).decision).toBe('REQUIRE_APPROVAL');
+    expect(config.rules.find((r) => r.id === 'POL-ACTIVATE-001')?.autoNotice).toBeFalsy();
+  });
+
+  it('M12 (ADR-054 ponto 6) · o rascunho pausado de anúncios fica atrás do portão: sem ele, cartão; com ele e tudo em ordem, libera e avisa', () => {
+    const facts = {
+      'account.spend_after_cents': 1_000,
+      'plan.daily_budget_cents': 3_000,
+      'plan.max_adset_test_budget_cents': 3_000,
+      'plan.ok': true,
+      'creative.audit_passed': true,
+      'creative.ai_disclosure_ok': true,
+      'product.margin_ok': true,
+    };
+    const limits = {
+      'ads.daily_spend_cap_cents': 50_000,
+      'ads.max_test_budget_per_concept_cents': 7_500,
+      'ads.min_daily_budget_per_adset_cents': 1_000,
+    };
+    const closed = decide('ads.create_paused', snapshot({ limits, facts }));
+    expect(closed.decision).toBe('REQUIRE_APPROVAL');
+    expect(closed.failed?.map((c) => c.fact)).toContain('gate.ads_shadow_passed');
+    const open = decide(
+      'ads.create_paused',
+      snapshot({ limits, facts: { ...facts, 'gate.ads_shadow_passed': true } }),
+    );
+    expect(open.decision).toBe('ALLOW');
+    expect(config.rules.find((r) => r.id === 'POL-ADS-001')?.autoNotice).toBe(true);
+  });
+
+  it('M12 (ADR-054 ponto 6) · o cartão de um resultado terminal nunca é liberado sozinho e cai se a execução já saiu do bloqueio', () => {
     expect(
-      decide('shopify.update_description', { ...f, autonomy: { 'shopify.update_description': 1 } })
-        .decision,
-    ).toBe('REQUIRE_APPROVAL');
+      decide('product.resolve_outcome', snapshot({ facts: { 'outcome.open': true } })),
+    ).toMatchObject({
+      decision: 'REQUIRE_APPROVAL',
+      ruleIds: ['POL-OUTCOME-001'],
+    });
+    const gone = decide('product.resolve_outcome', snapshot({ facts: { 'outcome.open': false } }));
+    expect(gone.decision).toBe('REQUIRE_APPROVAL');
+    expect(gone.failed?.map((c) => c.fact)).toEqual(['outcome.open']);
   });
 
   it('o que é proibido é negado sem exceção, mesmo no nível máximo', () => {

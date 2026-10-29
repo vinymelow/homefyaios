@@ -56,7 +56,7 @@ import {
   type StepEngine,
 } from './engines';
 import type { EnginePlaybookStep, LoadedPlaybook, PlaybookRegistry } from './playbook-loader';
-import { describeOutcome } from './outcome-text';
+import { describeOutcome, outcomeMissing } from './outcome-text';
 import { insertSystemProposal } from './proposal-store';
 import { ORCHESTRATOR_QUEUES } from './queues';
 import {
@@ -168,6 +168,16 @@ const AGENT_NAMES: Record<(typeof AGENT_IDS)[number], string> = {
 };
 
 const DEFAULT_PROPOSAL_TTL_SECONDS = 86_400;
+/** O cartão de um resultado terminal (M12; ADR-054 ponto 6) e os motivos de parada que o abrem. */
+const ACTION_RESOLVE_OUTCOME = 'product.resolve_outcome' as const;
+const OUTCOME_OF_REASON: Readonly<
+  Partial<Record<BlockReason, 'ASK_OWNER' | 'NEEDS_DATA' | 'KIT_ONLY' | 'THIN_FACTS'>>
+> = {
+  decision_ask_owner: 'ASK_OWNER',
+  decision_needs_data: 'NEEDS_DATA',
+  decision_kit_only: 'KIT_ONLY',
+  thin_facts: 'THIN_FACTS',
+};
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** `s20261016-3fa9c1`: a data do pedido e um sufixo do evento que o criou (único por pedido, igual a cada reentrega). */
 export const sprintIdOf = (now: Date, eventId: string): string =>
@@ -1290,10 +1300,78 @@ export class Orchestrator {
       message ?? `execução encerrada em "${terminal.key}"`,
       cause,
     );
+    // M12 (ADR-054 ponto 6): um resultado terminal de agente (ASK_OWNER, NEEDS_DATA, KIT_ONLY, THIN_FACTS) vira CARTÃO em vez de travar em silêncio.
+    if (blocked && reason && Object.hasOwn(OUTCOME_OF_REASON, reason)) {
+      await this.#openOutcomeCard(tx, run, reason, message ?? '', cause);
+    }
     this.#log.warn({ runId: run.id, state, reason, terminal: terminal.key }, 'execução encerrada');
     return blocked
       ? { outcome: 'blocked', reason, terminal: terminal.key }
       : { outcome: 'finished', state };
+  }
+
+  /**
+   * O cartão de um resultado terminal (`product.resolve_outcome`, POL-OUTCOME-001): a pergunta e o que falta, lidos da saída do agente que parou
+   * o fluxo (texto, INV-004). Um por execução parada: repetir o avanço com o cartão ainda vivo não abre outro. A política abre o cartão (nunca
+   * libera sozinha); aprovar pede a repetição da execução, rejeitar deixa parada (INV-011).
+   */
+  async #openOutcomeCard(
+    tx: Tx,
+    run: RunRow,
+    reason: BlockReason,
+    message: string,
+    cause: string | undefined,
+  ): Promise<void> {
+    const outcome = OUTCOME_OF_REASON[reason];
+    if (!outcome) return;
+    // Um cartão ainda aberto vale; um já aprovado pertence à rodada anterior (o dono mandou repetir e o fluxo parou de novo): abre outro.
+    const live = await tx.query(
+      `SELECT 1 FROM proposals
+        WHERE run_id = $1 AND action_type = $2
+          AND status IN ('pending_policy', 'allowed', 'awaiting_approval')
+        LIMIT 1`,
+      [run.id, ACTION_RESOLVE_OUTCOME],
+    );
+    if (live.rows.length > 0) return;
+    const last = await tx.query<{ agent: string; output: unknown }>(
+      `SELECT t.agent, t.output
+         FROM agent_tasks t JOIN workflow_steps s ON s.id = t.step_id
+        WHERE s.run_id = $1 AND t.status = 'succeeded'
+        ORDER BY s.seq DESC, t.created_at DESC LIMIT 1`,
+      [run.id],
+    );
+    const agent = last.rows[0]?.agent ?? (outcome === 'THIN_FACTS' ? 'A3' : 'A1');
+    const missing = last.rows[0]
+      ? outcomeMissing({ agent, label: outcome, output: last.rows[0].output })
+      : [];
+    const parts = parseProposalParts(ACTION_RESOLVE_OUTCOME, {
+      target: { type: 'product', productId: run.subjectId, runId: run.id },
+      payload: {
+        outcome,
+        agent,
+        message: (message || describeBlock(reason, '')).slice(0, 1_000),
+        missing,
+        department: outcome === 'THIN_FACTS' ? 'generate_1' : 'research',
+      },
+    });
+    await insertSystemProposal(tx, {
+      id: uuidv7(),
+      runId: run.id,
+      actionType: ACTION_RESOLVE_OUTCOME,
+      target: parts.target,
+      payload: parts.payload,
+      rationale:
+        outcome === 'KIT_ONLY'
+          ? 'O produto só vale em kit. Aprovar = já defini o kit, rode de novo; rejeitar = deixar parado.'
+          : outcome === 'THIN_FACTS'
+            ? 'Faltam fatos verificados para a página. Aprovar = já confirmei os fatos, rode de novo; rejeitar = deixar parado.'
+            : 'O analista parou e precisa de você. Aprovar = já resolvi (dado preenchido ou pergunta respondida), rode de novo; rejeitar = deixar parado.',
+      risk: PROPOSAL_CONTRACTS[ACTION_RESOLVE_OUTCOME].risk,
+      moneyAtRiskCents: 0,
+      ttlSeconds: this.#proposalTtl,
+      correlationId: run.correlationId,
+      causationId: cause ?? null,
+    });
   }
 
   /** O último passo que trabalha terminou: a execução está pronta. */

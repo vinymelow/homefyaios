@@ -136,6 +136,8 @@ describe('assinaturas', () => {
       'health.recovered',
       'killswitch.changed',
       'limit.breached',
+      // M12 (ADR-054 ponto 6): a liberação automática de uma regra `auto_notice` vira "Automático: …" (ads.pause).
+      'policy.decided',
     ]);
     // o que o planejador dispara não volta para ele: nenhum laço (a mensagem enviada e a recebida não o acordam)
     expect(SUBSCRIPTIONS['message.sent']).toEqual([]);

@@ -26,10 +26,17 @@ const Ttl = z
   .min(1)
   .max(24 * 14);
 
+/**
+ * Onde o dono aprova as imagens (M12; ADR-054 ponto 6): `with_page` (padrão) une a porta 3 à porta 4: as imagens geradas entram na página e o
+ * dono as vê no cartão de PUBLICAR, que é o que aprova ou rejeita; `separate_card` é o cartão próprio dos ativos (M5b), a reserva.
+ */
+export const ApproveGate = z.enum(['with_page', 'separate_card']);
+export type ApproveGate = z.infer<typeof ApproveGate>;
+
 export const PageAssetsConfig = z.strictObject({
   version: z.literal(1),
   produce: z.strictObject({ proposal_ttl_hours: Ttl }),
-  approve: z.strictObject({ proposal_ttl_hours: Ttl }),
+  approve: z.strictObject({ proposal_ttl_hours: Ttl, gate: ApproveGate.default('with_page') }),
 });
 export type PageAssetsConfig = z.infer<typeof PageAssetsConfig>;
 

@@ -73,6 +73,7 @@ export type BlockReason =
   | 'rework_limit'
   | 'decision_reject'
   | 'decision_ask_owner'
+  | 'decision_needs_data'
   | 'decision_kit_only'
   | 'thin_facts'
   | 'missing_verdict'
@@ -122,6 +123,8 @@ const BLOCK_TEXT: Record<BlockReason, string> = {
   rework_limit: 'O Auditor pediu reescrita mais vezes do que o fluxo permite.',
   decision_reject: 'O Analista de Produto recomenda REJEITAR este produto.',
   decision_ask_owner: 'O Analista de Produto precisa da sua decisão antes de seguir.',
+  decision_needs_data:
+    'Falta um dado que só você dá (o custo unitário, por exemplo) para o Analista decidir.',
   decision_kit_only:
     'O Analista de Produto indica vender só em kit (o preço realista fica abaixo de US$ 15).',
   thin_facts: 'Faltam fatos verificados para escrever a página sem inventar.',
@@ -145,6 +148,7 @@ const LABEL_BLOCK_REASON: Readonly<Record<string, BlockReason>> = {
   REWORK: 'rework_limit',
   REJECT: 'decision_reject',
   ASK_OWNER: 'decision_ask_owner',
+  NEEDS_DATA: 'decision_needs_data',
   KIT_ONLY: 'decision_kit_only',
   THIN_FACTS: 'thin_facts',
 };
