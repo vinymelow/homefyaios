@@ -1,0 +1,16 @@
+# Aplicar uma revisão de agente: o cartão "Aprender isto?" (agent.apply_revision; M11, ADR-049 §3, IMPLEMENTATION.md §8.8).
+# O Instrutor propõe a lição; quem aplica é você. A ação NUNCA é liberada sozinha (min_level_for_auto 4, acima do maior nível de autonomia), e
+# sem resposta no prazo nada é aplicado (INV-011). No Jarvis, aplicar pede a passkey recente; pelo WhatsApp vale a sua resposta registrada.
+# A condição vale de novo no instante em que você aprova (§9.4): se a revisão já foi decidida, a aprovação não vale. Antes de gravar, os casos
+# de regressão do agente rodam com a camada nova (T-1107): se um caso antigo voltaria a falhar, nada é aplicado e o cartão diz qual.
+# Não adia: para mudar a lição, responda Ajustar (3) dizendo o que mudar.
+id: POL-LEARN-001
+version: 1.0.0
+action: agent.apply_revision
+min_level_for_auto: 4
+allow_if:
+  - { fact: revision.pending, op: eq, value: true } # a revisão existe, é deste agente e ninguém a decidiu ainda
+approval:
+  expires_in: 7d
+  max_defers: 0
+  push: whatsapp # vai na janela do briefing, dentro da cota de 5 cartões por dia (ADR-039)

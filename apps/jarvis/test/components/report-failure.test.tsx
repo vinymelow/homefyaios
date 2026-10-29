@@ -36,7 +36,8 @@ describe('Reportar falha', () => {
       }),
     );
     await user.click(screen.getByTestId('report-draft-winback'));
-    const send = screen.getByTestId('report-send-draft-winback');
+    // O diálogo é carregado no clique (fora da primeira carga).
+    const send = await screen.findByTestId('report-send-draft-winback');
     expect(send).toBeDisabled();
     await user.type(screen.getByTestId('report-text-draft-winback'), 'O assunto grita.');
     await user.click(send);
@@ -55,7 +56,7 @@ describe('Reportar falha', () => {
       problem(404, 'feedback.target_not_found', 'Não achei essa entrega para reportar.'),
     );
     await user.click(screen.getByTestId('report-draft-winback'));
-    await user.type(screen.getByTestId('report-text-draft-winback'), 'Está errado.');
+    await user.type(await screen.findByTestId('report-text-draft-winback'), 'Está errado.');
     await user.click(screen.getByTestId('report-send-draft-winback'));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Não achei essa entrega para reportar.',

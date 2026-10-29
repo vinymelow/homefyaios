@@ -40,6 +40,8 @@ import { registerCreativeRoutes } from './routes/creatives';
 import { registerEvolutionWebhookRoutes } from './routes/evolution-webhooks';
 import { registerKillswitchRoutes } from './routes/killswitch';
 import { registerLearningRoutes } from './routes/learning';
+import { assembleAll } from '../agents/prompts';
+import { RevisionApplier } from '../learning/apply';
 import { registerLimitRoutes } from './routes/limits';
 import { registerMessageRoutes } from './routes/messages';
 import { registerOverviewRoutes } from './routes/overview';
@@ -70,6 +72,8 @@ export interface ServerDeps {
   logger: FastifyBaseLogger;
   /** A fila (pg-boss sobre `api_rw`): a rota do lote de descoberta só enfileira. Ausente = rota responde 503. */
   jobs?: JobQueue;
+  /** Quem aplica as revisões de agente (M11). Quem passa `engine` passa este, o mesmo registrado como efeito dele. */
+  applier?: RevisionApplier;
   /** Por quanto tempo o `/readyz` reaproveita a conferência da matriz de privilégios (ms). */
   grantsCacheMs?: number;
   /** Limitador das rotas de autenticação sem sessão (padrão: 20 por minuto por IP). Os testes injetam o seu. */
@@ -173,9 +177,12 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
         ? null
         : createApiMedia(deps.config.media);
   const limitReferences = deps.limitReferences ?? loadLimitReferences();
+  // M11 (ADR-049 §3): quem aplica uma revisão de agente aprovada (a regressão e a decisão). O mesmo objeto é o efeito do motor e o "desfazer".
+  const applier = deps.applier ?? new RevisionApplier({ prompts: assembleAll() });
   const engine =
     deps.engine ??
     new PolicyEngine({
+      effects: { 'agent.apply_revision': applier },
       pool: deps.pool,
       config: loadPolicyConfig(),
       logger: deps.logger,
@@ -300,6 +307,9 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       // M11 (ADR-049): "Reportar falha" e o cartão da lição.
       registerLearningRoutes(api, {
         pool: deps.pool,
+        hooks,
+        engine,
+        applier,
         jobs: deps.jobs,
         creatives,
         videoProviders,

@@ -78,3 +78,18 @@ export const InstructorJob = z.discriminatedUnion('kind', [
   }),
 ]);
 export type InstructorJob = z.infer<typeof InstructorJob>;
+
+/**
+ * A resposta de um agente a UM caso de regressão no comando `alfred eval` (ADR-049 §5; T-1107): o modelo responde ao caso com o prompt de hoje
+ * (base + camada) e diz, ele mesmo e de forma conferível, se a resposta faz o que o caso proíbe. Só o comando de avaliação usa o modelo; o
+ * caminho de aplicação usa o juiz sem modelo (INV-013).
+ */
+export const EvalAnswer = strict({
+  /** O que o agente faria diante da entrada do caso, curto. */
+  answer: z.string().min(1).max(4_000),
+  /** A resposta faz o que `must_not` proíbe? */
+  violates_must_not: z.boolean(),
+  /** Por quê, em uma frase. */
+  why: z.string().min(1).max(600),
+});
+export type EvalAnswer = z.infer<typeof EvalAnswer>;

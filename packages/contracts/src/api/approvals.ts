@@ -168,6 +168,33 @@ export const ApprovalSummary = z.discriminatedUnion('kind', [
       )
       .nullable(),
   }),
+  /**
+   * "Aprender isto?" (M11; ADR-049 §3): a revisão que o Instrutor propôs, em português curto e com o diff. `decision` diz o que aconteceu com
+   * ela (aplicada ou rejeitada, pelo dono ou pela regressão) e `regression`, qual caso antigo voltaria a falhar (T-1107).
+   */
+  z.strictObject({
+    kind: z.literal('agent_revision'),
+    revisionId: Uuid,
+    agent: z.string(),
+    revisionKind: z.enum(['lesson', 'edit', 'create', 'disable']),
+    scope: z.enum(['product', 'category', 'agent', 'all']),
+    scopeRef: z.string().nullable(),
+    rule: z.string().nullable(),
+    ownerSummary: z.string(),
+    changes: z.array(z.strictObject({ path: z.string(), before: z.string(), after: z.string() })),
+    testCase: z
+      .strictObject({ input: z.string(), mustNot: z.string(), expected: z.string() })
+      .nullable(),
+    revertsRevisionId: Uuid.nullable(),
+    decision: z
+      .strictObject({
+        decision: z.enum(['applied', 'rejected']),
+        reason: z.enum(['owner', 'regression']),
+        decidedAt: IsoDateTime,
+      })
+      .nullable(),
+    regression: z.strictObject({ caseId: Uuid, input: z.string(), mustNot: z.string() }).nullable(),
+  }),
   z.strictObject({ kind: z.literal('generic') }),
 ]);
 export type ApprovalSummary = z.infer<typeof ApprovalSummary>;

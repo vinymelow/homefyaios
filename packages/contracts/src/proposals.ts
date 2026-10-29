@@ -161,6 +161,24 @@ export const BudgetChangePayload = strict({
 });
 
 /**
+ * Aplicar uma revisão de agente (M11; ADR-049 §3; o cartão "Aprender isto?"). O alvo é a revisão (`agent_revisions`); quem propõe é o Instrutor
+ * (`agent:A10`, e só isto, `proposals_instructor_only_learns`). O efeito é a própria aprovação: a API grava a decisão `applied` depois de rodar
+ * os casos de regressão do agente com a camada nova (T-1107). Nada vai a público e nada gasta; o risco é o comportamento dos agentes.
+ */
+export const ApplyRevisionTarget = strict({
+  type: z.literal('agent_revision'),
+  revisionId: Uuid,
+  agent: z.string().regex(/^(A[0-9]|U(0[1-9]|[1-9][0-9]))$/),
+});
+export const ApplyRevisionPayload = strict({
+  revisionId: Uuid,
+  agent: z.string().regex(/^(A[0-9]|U(0[1-9]|[1-9][0-9]))$/),
+  kind: z.enum(['lesson', 'edit', 'create', 'disable']),
+  scope: z.enum(['product', 'category', 'agent', 'all']),
+  scopeRef: z.string().min(1).max(64).nullable(),
+});
+
+/**
  * Como cada tipo de ação se cumpre. `executor`: um executor (X1 a X5) escreve no mundo e grava o `rollback_ref` (INV-003). `approval`:
  * a própria aprovação é o efeito e ninguém executa nada (ADR-043); a proposta fica em `approved` e o varredor de prazos não a vence,
  * porque vencer uma proposta cujo efeito já aconteceu faria o cartão decidido mudar para "venceu sem resposta".
@@ -221,6 +239,13 @@ export const PROPOSAL_CONTRACTS = {
   'research.approve_competitors': {
     target: ApproveCompetitorsTarget,
     payload: ApproveCompetitorsPayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'approval' satisfies ProposalExecution,
+  },
+  /** O cartão "Aprender isto?" (M11): aplicar não publica nem gasta; exige o dono (POL-LEARN-001) e, no Jarvis, a passkey recente. */
+  'agent.apply_revision': {
+    target: ApplyRevisionTarget,
+    payload: ApplyRevisionPayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
     execution: 'approval' satisfies ProposalExecution,
   },

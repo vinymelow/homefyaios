@@ -229,6 +229,17 @@ describe('FALHA <cartão> <texto> (M11; ADR-049 §1)', () => {
   });
 });
 
+describe('AJUSTAR <cartão> <texto> (M11; ADR-049 §3)', () => {
+  it('traz o código e o que mudar; sem texto não é comando', () => {
+    expect(parseOwnerCommand('AJUSTAR #12 vale só para este produto')).toEqual({
+      kind: 'adjust_card',
+      code: 12,
+      text: 'vale só para este produto',
+    });
+    expect(parseOwnerCommand('ajustar 12')).toBeNull();
+  });
+});
+
 describe('limites e robustez', () => {
   it('mensagem enorme nunca é comando, mesmo começando por um', () => {
     expect(parseOwnerCommand(`1${' '.repeat(COMMAND_TEXT_MAX)}`)).toBeNull();

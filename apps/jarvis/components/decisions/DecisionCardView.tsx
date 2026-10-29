@@ -34,6 +34,9 @@ import { selectIsStale, useJarvisStore } from '@/lib/store';
 import { RiskBadge } from '../ui/badges';
 import { Button } from '../ui/button';
 import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
+import type { RevisionDecisionResponse } from '@/lib/learning';
+import { LessonAnswer, LessonDecided, LessonOutcome, LessonSummary } from '../learning/LessonCard';
+import { ReportFailure } from '../learning/ReportFailure';
 import { AssetSummary } from './AssetSummary';
 import { CompetitorSummary } from './CompetitorSummary';
 import { Countdown } from './Countdown';
@@ -87,6 +90,7 @@ export function DecisionCardView({ code }: { code: number }) {
       ) : (
         <>
           {notice?.kind === 'result' ? <Outcome result={notice.result} /> : null}
+          {notice?.kind === 'lesson' ? <LessonOutcome result={notice.result} /> : null}
           {notice?.kind === 'error' ? (
             <p
               role="alert"
@@ -101,6 +105,7 @@ export function DecisionCardView({ code }: { code: number }) {
             stale={stale}
             onAttempt={() => setNotice(null)}
             onResult={(result) => setNotice({ kind: 'result', result })}
+            onLesson={(result) => setNotice({ kind: 'lesson', result })}
             onFailure={(message) => setNotice({ kind: 'error', message })}
           />
         </>
@@ -110,11 +115,16 @@ export function DecisionCardView({ code }: { code: number }) {
 }
 
 type Notice =
-  { kind: 'result'; result: ApprovalDecisionResponse } | { kind: 'error'; message: string } | null;
+  | { kind: 'result'; result: ApprovalDecisionResponse }
+  | { kind: 'lesson'; result: RevisionDecisionResponse }
+  | { kind: 'error'; message: string }
+  | null;
 
 interface AnswerHandlers {
   onAttempt: () => void;
   onResult: (result: ApprovalDecisionResponse) => void;
+  /** A resposta ao cartão "Aprender isto?" (M11): aplicar, não, ajustar, desfazer. */
+  onLesson: (result: RevisionDecisionResponse) => void;
   onFailure: (message: string) => void;
 }
 
@@ -197,7 +207,26 @@ function Loaded({
         </dl>
       </section>
 
-      {isOpen(card) ? (
+      {card.summary.kind === 'agent_revision' ? (
+        isOpen(card) ? (
+          <LessonAnswer
+            summary={card.summary}
+            disabled={stale}
+            onResult={handlers.onLesson}
+            onFailure={handlers.onFailure}
+          />
+        ) : (
+          <>
+            <Answered card={card} />
+            <LessonDecided
+              card={card}
+              summary={card.summary}
+              onResult={handlers.onLesson}
+              onFailure={handlers.onFailure}
+            />
+          </>
+        )
+      ) : isOpen(card) ? (
         <AnswerPanel card={card} disabled={stale} choice={choice} {...handlers} />
       ) : (
         <>
@@ -371,8 +400,42 @@ function ApprovalOnlyReleased({ card }: { card: ApprovalCard }) {
   );
 }
 
+/** A entrega de agente por trás do cartão (a página, o brief, a lista, a cópia das imagens): o "Reportar falha" dela (M11). */
+function deliveryOf(summary: ApprovalCard['summary']): string | null {
+  switch (summary.kind) {
+    case 'publish_page':
+      return summary.htmlArtifactId;
+    case 'creative_round':
+      return summary.briefArtifactId;
+    case 'competitor_set':
+      return summary.candidatesArtifactId;
+    case 'asset_set':
+      return summary.copyArtifactId;
+    default:
+      return null;
+  }
+}
+
 function Summary({ card, choice }: { card: ApprovalCard; choice: CompetitorChoice }) {
+  const delivery = deliveryOf(card.summary);
+  return (
+    <>
+      <SummaryBody card={card} choice={choice} />
+      {delivery ? (
+        <ReportFailure
+          kind="artifact"
+          id={delivery}
+          label="A entrega deste cartão"
+          testId="decision"
+        />
+      ) : null}
+    </>
+  );
+}
+
+function SummaryBody({ card, choice }: { card: ApprovalCard; choice: CompetitorChoice }) {
   const { summary } = card;
+  if (summary.kind === 'agent_revision') return <LessonSummary summary={summary} />;
   if (summary.kind === 'creative_round') {
     return <RoundSummary summary={summary} productId={card.product?.id ?? null} />;
   }

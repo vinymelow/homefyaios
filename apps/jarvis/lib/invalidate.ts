@@ -78,6 +78,12 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   // M7 (G-179): um rascunho de e-mail nasce ou o dono marca que colou no Klaviyo; a tela E-mail relê os rascunhos.
   'retention.draft.created': ['retention'],
   'retention.draft.pasted': ['retention'],
+  // M11 (ADR-049): a queixa, a lição e as revisões. O cartão "Aprender isto?" nasce como proposta (`approvals`); aplicar ou rejeitar muda o
+  // cartão; a queixa e o pedido de construção só entram no feed (o Ledger e o Núcleo, sempre relidos).
+  'lesson.proposed': ['approvals'],
+  'agent.revision.proposed': ['approvals'],
+  'agent.revision.applied': ['approvals'],
+  'agent.revision.rejected': ['approvals'],
   // M4: a conversa com o Alfred no WhatsApp (a gaveta) e os briefings. O bloco `channels` do Núcleo já vem de `overview`.
   'message.received': ['messages'],
   'message.sent': ['messages'],

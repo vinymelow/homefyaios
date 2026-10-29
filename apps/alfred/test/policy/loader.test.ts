@@ -32,7 +32,7 @@ const PERFECT_PAGE = {
 } as const;
 
 describe('knowledge/policies compila', () => {
-  it('as regras do M2, do M3, do M5, do M5a e do M6 estão carregadas e a versão é o hash do conteúdo', () => {
+  it('as regras do M2, do M3, do M5, do M5a, do M6 e do M11 estão carregadas e a versão é o hash do conteúdo', () => {
     expect(config.rules.map((r) => r.id).sort()).toEqual([
       'POL-ACTIVATE-001',
       'POL-ADS-001',
@@ -40,6 +40,7 @@ describe('knowledge/policies compila', () => {
       'POL-BUDGET-001',
       'POL-COMPETITORS-001',
       'POL-IMAGE-001',
+      'POL-LEARN-001',
       'POL-PAGE-001',
       'POL-PAGE-002',
       'POL-PAUSE-001',

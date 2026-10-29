@@ -85,6 +85,7 @@ export async function handleInboundMessage(
         deferHours: deps.deferHours,
         quotedExternalId: row.quoted_external_id,
         redo: deps.redo ? { ...deps.redo, jobs: deps.jobs, clock: () => now } : null,
+        jobs: deps.jobs,
       },
       command,
     );

@@ -1413,6 +1413,34 @@ export class AgentRuntime {
         taskId,
       ],
     );
+    // O cartão "Aprender isto?" (T-1106): a proposta `agent.apply_revision`, que só o dono cumpre (POL-LEARN-001). O prazo de partida é
+    // curto; a regra o estende (o motor nunca encurta). O Instrutor só propõe esta ação (`proposals_instructor_only_learns`, INV-001).
+    const proposalId = uuidv7();
+    await tx.query(
+      `INSERT INTO proposals (id, agent_task_id, proposed_by, action_type, target, payload, rationale, risk, money_at_risk_cents, expires_at)
+       VALUES ($1, $2, 'agent:A10', 'agent.apply_revision', $3::jsonb, $4::jsonb, $5, 'low', 0, now() + interval '1 hour')`,
+      [
+        proposalId,
+        taskId,
+        JSON.stringify({ type: 'agent_revision', revisionId: id, agent }),
+        JSON.stringify({
+          revisionId: id,
+          agent,
+          kind: revision.kind,
+          scope: revision.scope,
+          scopeRef: revision.scope_ref,
+        }),
+        revision.owner_summary,
+      ],
+    );
+    await emit(tx, {
+      type: 'proposal.created',
+      subject: { type: 'proposal', id: proposalId },
+      actor: meta.actor,
+      payload: { proposalId, actionType: 'agent.apply_revision', risk: 'low' },
+      idempotencyKey: `proposal-created:${proposalId}`,
+      ...common,
+    });
     if (revision.kind === 'lesson') {
       await emit(tx, {
         type: 'lesson.proposed',

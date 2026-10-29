@@ -144,7 +144,7 @@ describe('INV-001 · o código dos agentes', () => {
     expect(writes).toEqual(['agents/tools/page.ts: INSERT INTO evidence']);
   });
 
-  it('o runtime escreve só o que o papel agents_rw pode: tarefas, artefatos, fatos, frases, evidências, custo, relatórios de insight, rascunhos de e-mail, revisões e pedidos de construção propostos e eventos', () => {
+  it('o runtime escreve só o que o papel agents_rw pode: tarefas, artefatos, fatos, frases, evidências, custo, relatórios de insight, rascunhos de e-mail, revisões e pedidos de construção propostos, o cartão da lição (proposta) e eventos', () => {
     const text = readFileSync(join(AGENTS, 'runtime.ts'), 'utf8');
     const tables = new Set(
       [...text.matchAll(/\b(?:INSERT\s+INTO|UPDATE)\s+([a-z_]+)/g)].map((m) => m[1] as string),
@@ -158,6 +158,7 @@ describe('INV-001 · o código dos agentes', () => {
       'cost_ledger',
       'insight_reports',
       'product_facts',
+      'proposals',
       'retention_drafts',
     ]);
   });

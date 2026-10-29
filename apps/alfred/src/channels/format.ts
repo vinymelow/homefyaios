@@ -89,6 +89,8 @@ export function actionLabel(actionType: string): string {
       return 'escolher as imagens da página';
     case 'image.generate':
       return 'gerar uma imagem da página';
+    case 'agent.apply_revision':
+      return 'aprender uma lição';
     default:
       return actionType;
   }
@@ -104,6 +106,9 @@ export function afterApproval(actionType: string, channel: 'text' | 'voice'): st
   }
   if (actionType === 'page.approve_assets') {
     return 'Imagens liberadas: só as que você marcou entram na página. Veja todas na Biblioteca do Jarvis.';
+  }
+  if (actionType === 'agent.apply_revision') {
+    return 'Lição aplicada: vale a partir da próxima tarefa do agente. Para desfazer, use o Jarvis.';
   }
   if (isApprovalOnlyAction(actionType)) {
     return 'Rodada liberada: os vídeos começam agora. A revisão fica na tela Criativos do Jarvis.';
@@ -145,7 +150,9 @@ export function describeOutcome(card: ApprovalCard): string {
         ? 'aprovado: os concorrentes estão liberados'
         : card.actionType === 'page.approve_assets'
           ? 'aprovado: as imagens estão liberadas'
-          : 'aprovado: a rodada está liberada'
+          : card.actionType === 'agent.apply_revision'
+            ? 'aprovado: a lição foi aplicada'
+            : 'aprovado: a rodada está liberada'
       : STATUS_TEXT[card.status];
   if (card.decision === 'approve' && card.decidedVia !== null && card.status !== 'denied') {
     return `${base} (aprovado ${VIA[card.decidedVia]})`;
@@ -188,6 +195,18 @@ function dataLine(card: ApprovalCard): string | null {
     return card.summary.assets === null
       ? 'as imagens não puderam ser lidas'
       : `${card.summary.assets.length} imagens geradas por IA · de fotos reais do produto`;
+  }
+  if (card.summary.kind === 'agent_revision') {
+    const r = card.summary;
+    const scope =
+      r.scope === 'product'
+        ? 'este produto'
+        : r.scope === 'category'
+          ? `a categoria ${r.scopeRef ?? ''}`
+          : r.scope === 'all'
+            ? 'todos os agentes'
+            : `todo o ${r.agent}`;
+    return `${r.agent} · vale para ${scope} · ${r.changes.length} ${r.changes.length === 1 ? 'trecho' : 'trechos'}`;
   }
   if (card.summary.kind === 'competitor_set') {
     return card.summary.competitors === null
@@ -259,6 +278,14 @@ export function formatCard(card: ApprovalCard, ctx: CardTextContext): string {
   lines.push(
     `Prazo: responda até ${formatWhen(expires, ctx.timeZone, ctx.now)}; sem resposta, nada muda`,
   );
+  // "Aprender isto?" (M11; ADR-049 §3): Sim, Não ou Ajustar (dizendo o que mudar). Pelo WhatsApp vale a resposta registrada, sem passkey.
+  if (card.summary.kind === 'agent_revision') {
+    if (card.summary.rule) lines.push(`Lição: ${oneLine(card.summary.rule, 300)}`);
+    lines.push(
+      `Aprender isto? 1 Sim · 2 Não · 3 Ajustar (escreva AJUSTAR ${card.shortCode} <o que mudar>)`,
+    );
+    return fitMessage(lines.join('\n'));
+  }
   const answers: string[] = [];
   if (card.strongRequired) {
     lines.push(
@@ -282,6 +309,7 @@ export const HELP_TEXT = [
   'CUSTOS — custo de IA de hoje e do mês',
   'PRODUTO <link> <notas> — envia um produto novo',
   'FALHA 214 <o que está errado> — reporta a falha da entrega do cartão; o agente refaz',
+  'AJUSTAR 214 <o que mudar> — no cartão de uma lição: o Instrutor propõe outra',
   'SEM ESCALA · PAUSAR ANUNCIOS · PARAR — kill switch nos níveis 1, 2 e 3',
   'RETOMAR — voltar de um kill switch é no Jarvis',
 ].join('\n');

@@ -24,6 +24,7 @@ import type { ImageProviderCatalog } from '../page-assets/image-providers';
 import { adsFacts } from './ads-facts';
 import { competitorsFacts } from './competitors-facts';
 import { assetsFacts, imageFacts } from './image-facts';
+import { revisionFacts } from './revision-facts';
 import { roundFacts } from './round-facts';
 import { videoFacts } from './video-facts';
 
@@ -78,6 +79,7 @@ const ACTION_FACTS: Readonly<Record<string, ProposalFacts>> = {
   'ads.activate': adsFacts,
   'ads.pause': adsFacts,
   'ads.budget_change': adsFacts,
+  'agent.apply_revision': revisionFacts,
 };
 
 export async function loadSnapshot(

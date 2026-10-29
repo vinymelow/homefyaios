@@ -26,8 +26,9 @@ describe('quem cumpre cada ação', () => {
     }
   });
 
-  it('só a rodada de criativos, os concorrentes e os ativos da página são cumpridos pela aprovação: nenhum executor os pega e nenhum rollback os espera', () => {
+  it('só a rodada de criativos, os concorrentes, os ativos da página e a lição (M11) são cumpridos pela aprovação: nenhum executor os pega e nenhum rollback os espera', () => {
     expect([...APPROVAL_ONLY_ACTIONS].sort()).toEqual([
+      'agent.apply_revision',
       'creatives.approve_round',
       'page.approve_assets',
       'research.approve_competitors',

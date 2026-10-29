@@ -26,6 +26,7 @@ const COMMAND_LABEL: Record<ParsedCommandKind, string> = {
   submit_product: 'envio de produto',
   raise_killswitch: 'kill switch',
   report_failure: 'falha reportada',
+  adjust_card: 'ajuste de lição',
   resume: 'pedido de retomar',
   help: 'pedido de ajuda',
 };

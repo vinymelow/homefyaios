@@ -58,6 +58,12 @@ export const ParsedCommand = z.discriminatedUnion('kind', [
     code: CardCode,
     text: z.string().min(3).max(REPORT_TEXT_MAX),
   }),
+  /** `AJUSTAR <código> <o que mudar>` (M11; ADR-049 §3): "3 Ajustar" no cartão "Aprender isto?"; o Instrutor propõe outra lição com isto. */
+  z.strictObject({
+    kind: z.literal('adjust_card'),
+    code: CardCode,
+    text: z.string().min(3).max(REPORT_TEXT_MAX),
+  }),
   /** `RETOMAR`: nunca baixa o kill switch; o Alfred só diz onde isso se faz. */
   z.strictObject({ kind: z.literal('resume') }),
   z.strictObject({ kind: z.literal('help') }),
@@ -91,6 +97,8 @@ const SHOW_FORM = /^(?:CARTAO|VER) #?(\d{1,9})[.!]?$/;
 const PRODUCT_FORM = /^\s*PRODUTO\s+(\S+)([\s\S]*)$/i;
 /** `FALHA 214 o preço está errado`, `REPORTAR FALHA #214 ...`: com código e texto (sem código, não se sabe qual entrega). */
 const REPORT_FORM = /^\s*(?:FALHA|REPORTAR(?:\s+FALHA)?)\s+#?(\d{1,9})\s+([\s\S]+)$/i;
+/** `AJUSTAR 214 mais curto`: com código e texto. */
+const ADJUST_FORM = /^\s*AJUSTAR\s+#?(\d{1,9})\s+([\s\S]+)$/i;
 
 const KEYWORDS: Readonly<Record<string, ParsedCommand>> = {
   STATUS: { kind: 'status' },
@@ -158,6 +166,13 @@ export function parseOwnerCommand(text: string): ParsedCommand | null {
     const code = codeOf(report[1] as string);
     const said = (report[2] as string).trim().slice(0, REPORT_TEXT_MAX);
     return code === null || said.length < 3 ? null : { kind: 'report_failure', code, text: said };
+  }
+
+  const adjust = ADJUST_FORM.exec(text.replace(INVISIBLE, ''));
+  if (adjust) {
+    const code = codeOf(adjust[1] as string);
+    const said = (adjust[2] as string).trim().slice(0, REPORT_TEXT_MAX);
+    return code === null || said.length < 3 ? null : { kind: 'adjust_card', code, text: said };
   }
 
   const canon = canonical(text);

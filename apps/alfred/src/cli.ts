@@ -16,7 +16,11 @@ import { issueBootstrapCode, BOOTSTRAP_TTL_MINUTES } from './auth/bootstrap';
 import { activePasskeys } from './auth/passkeys';
 import { assembleAll, buildLock, checkLock, readLock, writeLock } from './agents/prompts';
 import { lexiconSourceHashes } from './audit/lexicon';
-import { loadApiConfig, loadMigrateConfig } from './config';
+import { loadAgentsConfig, loadApiConfig, loadMigrateConfig } from './config';
+import type { AgentSettings } from './agents/settings';
+import { loadSdk, SdkAgentRunner } from './agents/runner.sdk';
+import { ModelCaseJudge, runAgentEval } from './learning/eval-command';
+import { resourceRoot } from './lib/resources';
 import { createScrubber } from './lib/redact';
 import { allQueueSpecs } from './queues';
 
@@ -25,6 +29,7 @@ const USAGE = [
   '  bootstrap   imprime o código de uso único para registrar a primeira passkey',
   '  migrate     sobe as migrações e as filas, reaplica os privilégios e define as senhas dos papéis',
   '  prompts     confere os prompts dos agentes com .claude/prompts.lock.json (--write atualiza o lock)',
+  '  eval <A#>   roda os casos de regressão do agente com o prompt de hoje e o modelo de verdade (M11; nunca na CI)',
   '',
 ].join('\n');
 
@@ -129,7 +134,55 @@ async function prompts(): Promise<void> {
   process.stdout.write(`Prompts e léxico conferem com os locks: ${assembled.size} agentes.\n`);
 }
 
-const commands: Record<string, () => Promise<void>> = { bootstrap, migrate, prompts };
+/**
+ * `eval <agente>` (M11; ADR-049 §5; T-1107): os casos de regressão do agente (`agent_eval_cases`) com o prompt de hoje (a base + as revisões
+ * aplicadas) e o MODELO DE VERDADE. Roda no contêiner dos agentes (a chave da Anthropic só existe lá) e só à mão: nunca na CI (INV-013). Sai com
+ * código 1 se algum caso falhar.
+ */
+async function evaluate(): Promise<void> {
+  const agent = process.argv[3];
+  const config = loadAgentsConfig();
+  if (config.connectorsMode !== 'real' || !config.anthropicApiKey) {
+    throw new Error(
+      'o eval usa o modelo de verdade: rode no contêiner dos agentes com CONNECTORS_MODE=real e a chave da Anthropic',
+    );
+  }
+  const prompts = assembleAll();
+  const base = agent ? prompts.get(agent as never) : undefined;
+  if (!base) throw new Error(`agente desconhecido: ${agent ?? '(nenhum)'}; use A0 a A9`);
+  const settings =
+    (config.agents as Record<string, AgentSettings | undefined>)[base.agent] ?? config.agents.A1;
+  const runner = new SdkAgentRunner({
+    sdk: await loadSdk(),
+    apiKey: config.anthropicApiKey,
+  });
+  const pool = createPool(config.databaseUrl, { max: 2, applicationName: 'alfred-cli-eval' });
+  try {
+    const root = resourceRoot();
+    const report = await runAgentEval(pool, base, new ModelCaseJudge(runner, settings), (path) =>
+      existsSync(`${root}/${path}`) ? readFileSync(`${root}/${path}`, 'utf8') : null,
+    );
+    const failed = report.results.filter((r) => !r.passed);
+    const lines = [
+      `${report.agent} · prompt ${report.promptVersion.slice(0, 12)} · ${report.results.length} casos`,
+      ...report.results.map(
+        (r) =>
+          `${r.passed ? 'ok   ' : 'FALHA'} ${r.caseId} · ${r.input.slice(0, 80)}${r.passed ? '' : ` · ${r.detail}`}`,
+      ),
+    ];
+    process.stdout.write(`${lines.join('\n')}\n`);
+    if (failed.length > 0) throw new Error(`${failed.length} caso(s) voltaram a falhar`);
+  } finally {
+    await pool.end();
+  }
+}
+
+const commands: Record<string, () => Promise<void>> = {
+  bootstrap,
+  migrate,
+  prompts,
+  eval: evaluate,
+};
 
 /** Os segredos que este processo conhece, para nenhuma mensagem de erro (de biblioteca, do banco) os repetir. */
 function knownSecrets(): string[] {
@@ -142,6 +195,7 @@ function knownSecrets(): string[] {
       key === 'SHOPIFY_TOKEN_READ' ||
       key === 'ULTRAVOX_API_KEY' ||
       key === 'EVOLUTION_WEBHOOK_SECRET' ||
+      key === 'ANTHROPIC_API_KEY' ||
       key.startsWith('DB_PASSWORD_')
     ) {
       secrets.push(value);

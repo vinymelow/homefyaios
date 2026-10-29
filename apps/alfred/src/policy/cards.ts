@@ -13,8 +13,9 @@ import type {
   ProposalDetail,
 } from '@homefy/contracts';
 import { GENERATED_PRODUCTION_MODES, microsToCentsCeil, ProductStage } from '@homefy/contracts';
-import { CreativeBrief, EvidencePack } from '@homefy/contracts/agents';
+import { AgentRevision, CreativeBrief, EvidencePack } from '@homefy/contracts/agents';
 import {
+  ApplyRevisionPayload,
   ApproveAssetsPayload,
   ApproveCompetitorsPayload,
   ApproveRoundPayload,
@@ -309,6 +310,75 @@ async function assetSetSummaryOf(db: Queryable, row: CardRow): Promise<ApprovalC
   };
 }
 
+/**
+ * O resumo do cartão "Aprender isto?" (M11; ADR-049 §3): a revisão em português curto, com o diff; o que aconteceu com ela (aplicada ou
+ * rejeitada, pelo dono ou pela regressão) e, se a regressão a segurou, qual caso voltaria a falhar (o fato que a anulação gravou, T-1107).
+ */
+async function revisionSummaryOf(db: Queryable, row: CardRow): Promise<ApprovalCard['summary']> {
+  const payload = ApplyRevisionPayload.safeParse(row.payload);
+  if (!payload.success) return { kind: 'generic' };
+  const { rows } = await db.query<{
+    content: unknown;
+    reverts_revision_id: string | null;
+    decision: 'applied' | 'rejected' | null;
+    reason: 'owner' | 'regression' | null;
+    decided_at: Date | null;
+  }>(
+    `SELECT r.content, r.reverts_revision_id, d.decision, d.reason, d.decided_at
+       FROM agent_revisions r LEFT JOIN agent_revision_decisions d ON d.revision_id = r.id
+      WHERE r.id = $1`,
+    [payload.data.revisionId],
+  );
+  const found = rows[0];
+  const revision = AgentRevision.safeParse(found?.content);
+  if (!found || !revision.success) return { kind: 'generic' };
+  let regression: { caseId: string; input: string; mustNot: string } | null = null;
+  if (found.reason === 'regression') {
+    const fact = await db.query<{ case_id: string | null }>(
+      `SELECT facts ->> 'regression.case_id' AS case_id FROM policy_decisions
+        WHERE proposal_id = $1 AND moment = 'approval' ORDER BY evaluated_at DESC LIMIT 1`,
+      [row.proposal_id],
+    );
+    const caseId = fact.rows[0]?.case_id ?? null;
+    if (caseId === payload.data.revisionId) {
+      // O caso da própria revisão (ela não se aplica mais ao texto de hoje).
+      regression = {
+        caseId,
+        input: revision.data.test_case?.input ?? revision.data.owner_summary,
+        mustNot: revision.data.test_case?.must_not ?? 'a mudança não entra no texto de hoje',
+      };
+    } else if (caseId) {
+      const c = await db.query<{ id: string; input: string; must_not: string }>(
+        'SELECT id, input, must_not FROM agent_eval_cases WHERE id = $1',
+        [caseId],
+      );
+      if (c.rows[0])
+        regression = { caseId: c.rows[0].id, input: c.rows[0].input, mustNot: c.rows[0].must_not };
+    }
+  }
+  const r = revision.data;
+  return {
+    kind: 'agent_revision',
+    revisionId: payload.data.revisionId,
+    agent: payload.data.agent,
+    revisionKind: r.kind,
+    scope: r.scope,
+    scopeRef: r.scope_ref,
+    rule: r.rule,
+    ownerSummary: r.owner_summary,
+    changes: r.changes.map((c) => ({ path: c.path, before: c.before, after: c.after })),
+    testCase: r.test_case
+      ? { input: r.test_case.input, mustNot: r.test_case.must_not, expected: r.test_case.expected }
+      : null,
+    revertsRevisionId: found.reverts_revision_id,
+    decision:
+      found.decision && found.reason && found.decided_at
+        ? { decision: found.decision, reason: found.reason, decidedAt: iso(found.decided_at) }
+        : null,
+    regression,
+  };
+}
+
 /** O resumo do que está em jogo, por tipo de ação. Ação sem resumo próprio aparece como `generic`. */
 async function summaryOf(
   db: Queryable,
@@ -318,6 +388,7 @@ async function summaryOf(
   if (row.action_type === 'creatives.approve_round') return roundSummaryOf(db, row, engine);
   if (row.action_type === 'research.approve_competitors') return competitorSetSummaryOf(db, row);
   if (row.action_type === 'page.approve_assets') return assetSetSummaryOf(db, row);
+  if (row.action_type === 'agent.apply_revision') return revisionSummaryOf(db, row);
   // Publicar e atualizar a descrição de um produto em rascunho (G-69) têm a mesma página por trás; o rótulo muda no Jarvis, pelo
   // tipo da ação.
   if (
@@ -390,7 +461,7 @@ async function buildCards(
         0,
         engine.maxDefersFor(atRequest?.ruleIds[0]) - (defers.get(row.approval_id) ?? 0),
       ),
-      strongRequired: row.money_at_risk_cents > engine.strongAboveCents,
+      strongRequired: engine.strongRequiredFor(row.action_type, row.money_at_risk_cents, 'jarvis'),
       product:
         row.product_id && row.product_title !== null && stage.success
           ? { id: row.product_id, title: row.product_title, stage: stage.data }

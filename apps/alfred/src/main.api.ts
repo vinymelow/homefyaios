@@ -28,6 +28,8 @@ import { loadVaultPublicKeys } from './security/vault-config';
 import { DISCOVERY_QUEUES } from './discovery/queues';
 import { ORCHESTRATOR_QUEUES } from './orchestrator/queues';
 import { PolicyEngine } from './policy/engine';
+import { assembleAll } from './agents/prompts';
+import { RevisionApplier } from './learning/apply';
 import { loadCreativesConfig } from './creatives/config';
 import { loadImageProviders } from './page-assets/image-providers';
 import { loadVideoProviders } from './creatives/video-providers';
@@ -68,7 +70,10 @@ async function main(): Promise<void> {
   const policyConfig = loadPolicyConfig(); // política inválida impede o boot, com a lista dos problemas
   const videoProviders = loadVideoProviders(); // idem, com a lista dos problemas
   const creatives = loadCreativesConfig(); // idem (M5): o provedor padrão do pedido de criativos
+  // M11 (ADR-049 §3, §5): aplicar uma lição é ato do dono, gravado aqui, depois da regressão (os prompts base, montados dos arquivos do pacote).
+  const applier = new RevisionApplier({ prompts: assembleAll() });
   const engine = new PolicyEngine({
+    effects: { 'agent.apply_revision': applier },
     pool,
     config: policyConfig,
     logger,
@@ -154,6 +159,7 @@ async function main(): Promise<void> {
     logger,
     jobs: queue,
     engine,
+    applier,
     creatives,
     videoProviders,
     channelLimits: limits,

@@ -23,6 +23,7 @@ const ACTION_LABEL: Record<string, string> = {
   'research.approve_competitors': 'Escolher os concorrentes a seguir',
   'page.approve_assets': 'Escolher as imagens da página',
   'image.generate': 'Gerar uma imagem da página',
+  'agent.apply_revision': 'Aprender isto?',
 };
 
 /** O que a ação faz, na voz do cartão. Ação que o Jarvis ainda não conhece aparece pelo nome técnico, nunca escondida. */
@@ -57,6 +58,7 @@ const APPROVAL_ONLY: ReadonlySet<string> = new Set([
   'creatives.approve_round',
   'research.approve_competitors',
   'page.approve_assets',
+  'agent.apply_revision',
 ]);
 export const isApprovalOnly = (actionType: string): boolean => APPROVAL_ONLY.has(actionType);
 
@@ -67,7 +69,9 @@ export function proposalStatusLabel(card: Pick<ApprovalCard, 'status' | 'actionT
       ? 'Aprovada: os concorrentes estão liberados'
       : card.actionType === 'page.approve_assets'
         ? 'Aprovada: as imagens estão liberadas'
-        : 'Aprovada: a rodada está liberada';
+        : card.actionType === 'agent.apply_revision'
+          ? 'Aprovada: a lição foi aplicada'
+          : 'Aprovada: a rodada está liberada';
   return PROPOSAL_STATUS_LABEL[card.status];
 }
 
@@ -109,6 +113,9 @@ const FACT_LABEL: Record<string, string> = {
   'proposal.action_type': 'Tipo de ação',
   'proposal.money_at_risk_cents': 'Dinheiro em risco',
   'proposal.risk': 'Risco da proposta',
+  'revision.pending': 'A revisão ainda espera a sua decisão',
+  'regression.case_id': 'Caso de teste que voltaria a falhar',
+  'regression.own': 'O caso é o da própria lição',
 };
 
 export const factLabel = (key: string): string => labelOf(FACT_LABEL, key);

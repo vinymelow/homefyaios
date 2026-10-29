@@ -153,6 +153,14 @@ function commandItem(command: ParsedCommand): PaletteItem {
           'Abre o cartão. Use o botão "Reportar falha" da entrega: nada é enviado antes de você confirmar.',
         action: { kind: 'navigate', href: `/decisions/${command.code}` },
       };
+    case 'adjust_card':
+      return {
+        id: `adjust:${command.code}`,
+        label: `Ajustar a lição do cartão ${command.code}`,
+        detail:
+          'Abre o cartão. Use o botão "Ajustar" nele: nada é enviado antes de você confirmar.',
+        action: { kind: 'navigate', href: `/decisions/${command.code}` },
+      };
     case 'help':
       return {
         id: 'help',

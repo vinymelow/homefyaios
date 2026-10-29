@@ -55,3 +55,27 @@ export const FeedbackAccepted = strict({
   redo: FeedbackRedo,
 });
 export type FeedbackAccepted = z.infer<typeof FeedbackAccepted>;
+
+// --- O cartão "Aprender isto?" (T-1106, T-1107) ------------------------------------------------------------------
+
+/** `POST /api/agents/revisions/:id/reject`: "2 Não" (sem `adjust`) ou "3 Ajustar" (o que mudar: o Instrutor propõe outra, com isto). */
+export const RevisionRejectRequest = strict({
+  note: z.string().trim().max(500).optional(),
+  adjust: z.string().trim().min(3).max(2_000).optional(),
+});
+export type RevisionRejectRequest = z.infer<typeof RevisionRejectRequest>;
+
+/**
+ * O que aconteceu com a revisão: `applied` (vale a partir da próxima tarefa do agente), `rejected`, `regression` (não aplicada: um caso antigo
+ * voltaria a falhar, `failedCase` diz qual) ou `adjusting` (rejeitada e pedida de novo ao Instrutor com o ajuste do dono).
+ */
+export const RevisionDecisionResponse = strict({
+  revisionId: Uuid,
+  /** `voided`: a política não deixou (a revisão já tinha sido decidida, o kill switch está no 3): nada mudou, `reason` diz por quê. */
+  outcome: z.enum(['applied', 'rejected', 'regression', 'adjusting', 'voided']),
+  reason: z.string().nullable(),
+  failedCase: strict({ caseId: Uuid, input: z.string(), mustNot: z.string() }).nullable(),
+  /** No "desfazer": a revisão inversa que foi gravada e aplicada. */
+  undoRevisionId: Uuid.nullable(),
+});
+export type RevisionDecisionResponse = z.infer<typeof RevisionDecisionResponse>;

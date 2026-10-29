@@ -4,12 +4,13 @@
  * M2, o orquestrador (anda as execuções) e o motor de políticas (avalia as propostas); o M3, o executor (escreve o que foi
  * liberado, ADR-036) e o orquestrador também escuta o que o executor faz; o M4, os canais com o dono (ADR-039); o M5, o orquestrador
  * também escuta o pedido de criativos e o que acontece com cada vídeo, e o motor de criativos checa e manda auditar o vídeo que o X5
- * guardou e aplica o veredicto do Auditor (ADR-041).
+ * guardou e aplica o veredicto do Auditor (ADR-041); o M11, o vigia da lição (uma versão aprovada depois de uma queixa chama o Instrutor).
  */
 import { EVENT_TYPES, type EventType } from '@homefy/contracts';
 import { CHANNEL_QUEUES } from '../channels/queues';
 import { CREATIVE_QUEUES } from '../creatives/queues';
 import { EXECUTOR_QUEUES } from '../executors/queues';
+import { LEARNING_QUEUES } from '../learning/queues';
 import { CATALOG_QUEUES } from '../jobs/catalog/queues';
 import { ORCHESTRATOR_QUEUES } from '../orchestrator/queues';
 
@@ -48,6 +49,7 @@ const executor: Subscriber = { name: 'executor-run', queue: EXECUTOR_QUEUES.run 
 const creativesJudge: Subscriber = { name: 'creatives-judge', queue: CREATIVE_QUEUES.advance };
 const channelsInbound: Subscriber = { name: 'channels-inbound', queue: CHANNEL_QUEUES.inbound };
 const channelsOutbound: Subscriber = { name: 'channels-outbound', queue: CHANNEL_QUEUES.outbound };
+const learningWatcher: Subscriber = { name: 'learning-watcher', queue: LEARNING_QUEUES.events };
 
 export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   // M1: a Shopify avisou que um produto nasceu, mudou ou teve o estoque alterado. O worker relê o produto na loja.
@@ -60,7 +62,7 @@ export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   'product.submitted': [orchestrator],
   'agent.task.finished': [orchestrator, creativesJudge],
   'policy.decided': [orchestrator, executor],
-  'approval.decided': [orchestrator, executor, channelsOutbound],
+  'approval.decided': [orchestrator, executor, channelsOutbound, learningWatcher],
   'approval.expired': [orchestrator, channelsOutbound],
   'run.control_requested': [orchestrator],
   // M3: a proposta liberada chega ao executor (ele ignora o que não libera nada), e o orquestrador anda o passo `publish` quando
@@ -89,8 +91,11 @@ export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   'creative.ready': [orchestrator, creativesJudge],
   'creative.checked': [orchestrator],
   'creative.audited': [orchestrator],
-  'creative.reviewed': [orchestrator],
+  'creative.reviewed': [orchestrator, learningWatcher],
   'creative.failed': [orchestrator],
   // M6: o pedido do plano de teste de anúncios abre `PLB-ADS-001` (ADR-047 ponto 9); nada é criado na Meta por ele.
   'ads.plan.requested': [orchestrator],
+  // M11 (ADR-049 §2): o vigia da lição lê cada aprovação de entrega (o rascunho colado, o cartão aprovado, o vídeo aprovado) e, se uma versão
+  // anterior tinha queixa do dono, pede a lição ao Instrutor.
+  'retention.draft.pasted': [learningWatcher],
 });

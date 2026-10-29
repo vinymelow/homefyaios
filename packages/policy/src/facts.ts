@@ -78,6 +78,12 @@ export const FACT_CATALOG = {
   // Pesquisa (M5a)
   /** A lista de concorrentes que o dono vai ver existe, é deste produto e tem concorrentes (POL-COMPETITORS-001, D-20). */
   'research.candidates_ready': 'boolean',
+  // Aprendizado (M11; ADR-049 §3)
+  /** A revisão do cartão "Aprender isto?" existe, é do agente da proposta e ninguém a decidiu ainda (POL-LEARN-001). */
+  'revision.pending': 'boolean',
+  /** Gravados quando a regressão anula a aprovação (T-1107): o caso que voltaria a falhar e se é o da própria revisão. */
+  'regression.case_id': 'string',
+  'regression.own': 'boolean',
 } as const satisfies Record<string, FactType>;
 
 export type FactPath = keyof typeof FACT_CATALOG;

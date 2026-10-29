@@ -20,6 +20,8 @@ import { submitProduct } from '../products/submit';
 import { reportFailure } from '../learning/feedback';
 import { deliveriesOfProposal } from '../learning/proposal-delivery';
 import type { RedoDeps } from '../learning/redo';
+import { adjustRevision } from '../learning/adjust';
+import type { JobQueue } from '../lib/queue';
 import { afterApproval, formatCard, formatUsd, formatWhen, HELP_TEXT, oneLine } from './format';
 import type { ChannelLimits } from './limits';
 import { buildCostsText, buildStatusText, killswitchLabel } from './summaries';
@@ -36,6 +38,8 @@ export interface CommandContext {
   quotedExternalId: string | null;
   /** O que o "Reportar falha" precisa para pedir a versão seguinte (M11); `null`: a queixa é gravada e a próxima versão já a leva. */
   redo?: RedoDeps | null;
+  /** A fila (o "Ajustar" de uma lição chama o Instrutor de novo por ela, M11). */
+  jobs?: JobQueue | null;
 }
 
 export interface CommandResult {
@@ -133,6 +137,14 @@ async function decideCard(
   if (card === null) return { reply: `Não existe o cartão #${code}.`, note: `no_card:${code}` };
   const tag = tagOf(code, card);
   const base = { approvalId: card.approvalId };
+  // No cartão da lição, o 3 é "Ajustar" (não adia): o dono diz o que mudar.
+  if (card.actionType === 'agent.apply_revision' && command.decision === 'defer') {
+    return {
+      ...base,
+      reply: `Para ajustar a lição ${tag}, escreva: AJUSTAR ${code} <o que mudar>.`,
+      note: `adjust_hint:${code}`,
+    };
+  }
 
   const result = await attempt(ctx.tx, () =>
     ctx.engine.decide(
@@ -317,6 +329,44 @@ async function reportFailureCommand(
   };
 }
 
+/** `AJUSTAR <cartão> <texto>` (M11; ADR-049 §3): rejeita a lição pelo cartão e pede outra ao Instrutor com o ajuste do dono. */
+async function adjustCardCommand(
+  ctx: CommandContext,
+  command: Extract<ParsedCommand, { kind: 'adjust_card' }>,
+): Promise<CommandResult> {
+  const card = await getApprovalCard(ctx.tx, command.code, ctx.engine);
+  if (card === null) {
+    return { reply: `Não existe o cartão #${command.code}.`, note: `no_card:${command.code}` };
+  }
+  if (card.summary.kind !== 'agent_revision') {
+    return {
+      approvalId: card.approvalId,
+      reply: `O cartão #${command.code} não é de lição: responda 1, 2 ou 3.`,
+      note: `adjust_not_lesson:${command.code}`,
+    };
+  }
+  const revisionId = card.summary.revisionId;
+  const result = await attempt(ctx.tx, () =>
+    adjustRevision(
+      ctx.tx,
+      { engine: ctx.engine, jobs: ctx.jobs ?? null },
+      { shortCode: command.code, revisionId, text: command.text, via: 'whatsapp' },
+    ),
+  );
+  if (!result.ok) {
+    return {
+      approvalId: card.approvalId,
+      reply: result.error.message,
+      note: `refused:${result.error.code}:${command.code}`,
+    };
+  }
+  return {
+    approvalId: card.approvalId,
+    reply: `Ajuste anotado (#${command.code}). O Instrutor propõe outra lição; ela chega como cartão novo.`,
+    note: `adjust:${command.code}`,
+  };
+}
+
 /** Cumpre UM comando (ou, para texto que não é comando, devolve a lista do que o Alfred entende). */
 export async function runCommand(
   ctx: CommandContext,
@@ -348,6 +398,8 @@ export async function runCommand(
       return resume(ctx);
     case 'report_failure':
       return reportFailureCommand(ctx, command);
+    case 'adjust_card':
+      return adjustCardCommand(ctx, command);
     case 'help':
       return { reply: HELP_TEXT, note: 'help' };
   }

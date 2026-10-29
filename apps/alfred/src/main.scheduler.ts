@@ -58,6 +58,7 @@ import { Orchestrator } from './orchestrator/engine';
 import { loadPlaybooks } from './orchestrator/playbook-loader';
 import { Sweeper } from './orchestrator/sweeper';
 import { registerOrchestratorWorkers } from './orchestrator/workers';
+import { registerLearningWatcher } from './learning/watcher';
 import { allQueueSpecs } from './queues';
 
 const SHUTDOWN_GRACE_MS = 20_000;
@@ -242,6 +243,8 @@ async function main(): Promise<void> {
   });
   await orchestrator.register(); // grava a versão (hash) de cada playbook: execução antiga segue com o dela
   await registerOrchestratorWorkers({ jobs: queue, db: pool, orchestrator, logger });
+  // M11 (ADR-049 §2): uma versão aprovada depois de uma queixa do dono pede a lição ao Instrutor (que roda no alfred-agents).
+  await registerLearningWatcher({ pool, jobs: queue, logger });
   await registerInsightPrepareWorker({
     jobs: queue,
     db: pool,

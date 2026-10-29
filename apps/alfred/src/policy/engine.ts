@@ -49,6 +49,9 @@ import {
   type ProposalSql,
 } from './stored';
 
+/** As ações só de aprovação cujo efeito a própria API escreve: sem o efeito registrado, nada é aprovado (defeito de montagem). */
+const EFFECT_ACTIONS: ReadonlySet<string> = new Set(['agent.apply_revision']);
+
 /** Adiamentos permitidos quando a decisão não veio de uma regra (`DEFAULT`) e, portanto, não traz `max_defers`. */
 const DEFAULT_MAX_DEFERS = 2;
 const DEFAULT_DEFER_HOURS = 4;
@@ -78,6 +81,33 @@ export interface PolicyEngineOptions {
   ownerTimeZone?: string;
   /** O fuso da loja (M6): o dia do multiplicador sazonal do CPM e o de "mudanças de orçamento hoje". */
   storeTimeZone?: string;
+  /** Os efeitos das ações só de aprovação que a própria API escreve (M11: `agent.apply_revision`). Sem efeito registrado, a ação é recusada. */
+  effects?: Readonly<Record<string, ApprovalEffect>>;
+}
+
+/** O que o efeito de uma ação só de aprovação disse ao ser aprovado: valeu, ou a aprovação é anulada com a regra e o motivo. */
+export type EffectResult =
+  | { ok: true }
+  | { ok: false; ruleId: string; reason: string; facts: Record<string, string | number | boolean> };
+
+/**
+ * O efeito de uma ação só de aprovação que é uma ESCRITA da própria API (M11: aplicar uma revisão de agente, ADR-049 §3). Roda dentro da
+ * transação da resposta do dono, depois de a política conferir a aprovação de novo; se o efeito disser que não vale (um caso de regressão
+ * voltaria a falhar), a aprovação é anulada como a da política (`voided`), com a regra e o motivo. `strongVia`: os canais em que aprovar
+ * exige a passkey recente qualquer que seja o valor.
+ */
+export interface ApprovalEffect {
+  readonly strongVia: readonly DecideInput['via'][];
+  onApprove(
+    tx: PoolClient,
+    proposal: StoredProposal,
+    input: { via: DecideInput['via'] },
+  ): Promise<EffectResult>;
+  onReject(
+    tx: PoolClient,
+    proposal: StoredProposal,
+    input: { via: DecideInput['via'] },
+  ): Promise<void>;
 }
 
 export type EvaluateResult =
@@ -124,6 +154,7 @@ export class PolicyEngine {
   readonly #imageProviders: ImageProviderCatalog | undefined;
   readonly #ownerTimeZone: string | undefined;
   readonly #storeTimeZone: string | undefined;
+  readonly #effects: Readonly<Record<string, ApprovalEffect>>;
 
   constructor(options: PolicyEngineOptions) {
     this.#pool = options.pool;
@@ -138,6 +169,30 @@ export class PolicyEngine {
     this.#imageProviders = options.imageProviders;
     this.#ownerTimeZone = options.ownerTimeZone;
     this.#storeTimeZone = options.storeTimeZone;
+    this.#effects = options.effects ?? {};
+  }
+
+  /** O efeito de uma ação que a API escreve ao ser aprovada; uma ação que o exige e não o tem é defeito de montagem (nada é aplicado). */
+  #effectOf(actionType: string): ApprovalEffect | null {
+    const effect = this.#effects[actionType] ?? null;
+    if (!effect && EFFECT_ACTIONS.has(actionType)) {
+      throw new InvariantError(
+        `a ação ${actionType} precisa do efeito registrado no motor de políticas`,
+      );
+    }
+    return effect;
+  }
+
+  /** Aprovar exige a passkey recente: valor acima do limite (§11.2) ou ação cujo efeito a exige no canal (ADR-049 §3). */
+  strongRequiredFor(
+    actionType: string,
+    moneyAtRiskCents: number,
+    via: DecideInput['via'],
+  ): boolean {
+    return (
+      moneyAtRiskCents > this.#strongAbove ||
+      (this.#effects[actionType]?.strongVia.includes(via) ?? EFFECT_ACTIONS.has(actionType))
+    );
   }
 
   /** Os fatos de agora (o instante, a raiz de `knowledge/`, os provedores de vídeo e o fuso do dono). */
@@ -376,6 +431,7 @@ export class PolicyEngine {
       );
       await tx.query(`UPDATE proposals SET status = 'rejected' WHERE id = $1`, [proposal.id]);
       await decided('reject');
+      await this.#effectOf(proposal.actionType)?.onReject(tx, proposal, { via: input.via });
       return {
         outcome: 'rejected',
         shortCode: row.short_code,
@@ -428,6 +484,13 @@ export class PolicyEngine {
         'Este valor em risco exige a sua passkey (biometria) para aprovar.',
       );
     }
+    const effect = this.#effectOf(proposal.actionType);
+    if (effect?.strongVia.includes(input.via) && !input.strong) {
+      throw new ForbiddenError(
+        'auth.recent_passkey_required',
+        'Aplicar uma lição pede a sua passkey (biometria).',
+      );
+    }
     const before = await requestDecision(tx, proposal.id);
     if (!before) {
       throw new InvariantError(
@@ -457,7 +520,10 @@ export class PolicyEngine {
     );
     await decided('approve');
 
-    if (judgement.valid) {
+    // A política deixou; o efeito (a escrita da própria API) ainda pode segurar a aprovação, com a regra e o motivo dele.
+    const effected =
+      judgement.valid && effect ? await effect.onApprove(tx, proposal, { via: input.via }) : null;
+    if (judgement.valid && (effected === null || effected.ok)) {
       await this.#recordDecision(tx, proposal.id, fresh, 'approval');
       await tx.query(`UPDATE proposals SET status = 'approved' WHERE id = $1`, [proposal.id]);
       return {
@@ -473,26 +539,34 @@ export class PolicyEngine {
 
     // Anulada: o dono aprovou, mas o mundo piorou depois de ele ver o cartão (ou a política agora nega). Fica registrado como
     // uma decisão DENY do momento da aprovação, a proposta vira `denied` e nada será executado.
-    const voided: Decision = {
-      decision: 'DENY',
-      ruleIds: judgement.ruleIds,
-      reason: judgement.reason,
-      facts: fresh.facts,
-      ...(fresh.failed ? { failed: fresh.failed } : {}),
-    };
+    const held = effected && !effected.ok ? effected : null;
+    const voided: Decision = held
+      ? {
+          decision: 'DENY',
+          ruleIds: [held.ruleId],
+          reason: held.reason,
+          facts: { ...fresh.facts, ...held.facts },
+        }
+      : {
+          decision: 'DENY',
+          ruleIds: judgement.ruleIds,
+          reason: judgement.reason,
+          facts: fresh.facts,
+          ...(fresh.failed ? { failed: fresh.failed } : {}),
+        };
     await this.#recordDecision(tx, proposal.id, voided, 'approval');
     await tx.query(`UPDATE proposals SET status = 'denied' WHERE id = $1`, [proposal.id]);
     await emit(tx, {
       type: 'policy.decided',
       subject: { type: 'proposal', id: proposal.id },
       actor: 'engine:E3',
-      payload: { proposalId: proposal.id, decision: 'DENY', ruleIds: judgement.ruleIds },
+      payload: { proposalId: proposal.id, decision: 'DENY', ruleIds: voided.ruleIds },
       correlationId,
       idempotencyKey: `policy.decided:${proposal.id}:approval`,
     });
     await this.#emitLimitBreached(tx, proposal.id, fresh, correlationId, null, 'approval');
     this.#log.warn(
-      { proposalId: proposal.id, shortCode: row.short_code, rules: judgement.ruleIds },
+      { proposalId: proposal.id, shortCode: row.short_code, rules: voided.ruleIds },
       'aprovação anulada pela reavaliação da política',
     );
     return {
@@ -501,8 +575,8 @@ export class PolicyEngine {
       proposalId: proposal.id,
       proposalStatus: 'denied',
       expiresAt: row.approval_expires_at,
-      reason: judgement.reason,
-      ruleIds: judgement.ruleIds,
+      reason: voided.reason,
+      ruleIds: voided.ruleIds,
     };
   }
 

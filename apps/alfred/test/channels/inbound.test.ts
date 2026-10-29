@@ -816,3 +816,106 @@ describe('FALHA <cartão> <texto> (M11; ADR-049 §1; T-1105)', () => {
     expect(none.reply.body).toMatch(/não tem entrega de agente para reportar/);
   });
 });
+
+describe('o cartão "Aprender isto?" pelo WhatsApp (M11; ADR-049 §3)', () => {
+  async function lessonEngine() {
+    const { RevisionApplier } = await import('../../src/learning/apply');
+    const { assembleAll } = await import('../../src/agents/prompts');
+    return new PolicyEngine({
+      pool: api,
+      config: loadPolicyConfig(),
+      effects: { 'agent.apply_revision': new RevisionApplier({ prompts: assembleAll() }) },
+    });
+  }
+
+  async function lessonCard(
+    lessonEngineInstance: PolicyEngine,
+  ): Promise<{ code: number; revisionId: string }> {
+    const revision = {
+      agent: 'A9',
+      kind: 'lesson',
+      scope: 'agent',
+      scope_ref: null,
+      rule: 'Sem exclamação no assunto.',
+      changes: [
+        {
+          path: '.claude/agents/a9-retention-writer.md',
+          before: '',
+          after: '- Owner lesson: no exclamation marks.',
+        },
+      ],
+      test_case: { input: 'Winback', must_not: 'Uses !', expected: 'Calm' },
+      new_agent: null,
+      feedback_id: null,
+      owner_summary: 'Sem exclamação no assunto.',
+    };
+    const revisionId = uuidv7();
+    await rig.agents.query(
+      `INSERT INTO agent_revisions (id, agent, kind, scope, paths, content, content_hash)
+       VALUES ($1, 'A9', 'lesson', 'agent', $2, $3::jsonb, $4)`,
+      [
+        revisionId,
+        ['.claude/agents/a9-retention-writer.md'],
+        JSON.stringify(revision),
+        'b'.repeat(64),
+      ],
+    );
+    const proposalId = uuidv7();
+    await rig.agents.query(
+      `INSERT INTO proposals (id, proposed_by, action_type, target, payload, rationale, risk, expires_at)
+       VALUES ($1, 'agent:A10', 'agent.apply_revision', $2::jsonb, $3::jsonb, 'Sem exclamação no assunto.', 'low', now() + interval '1 hour')`,
+      [
+        proposalId,
+        JSON.stringify({ type: 'agent_revision', revisionId, agent: 'A9' }),
+        JSON.stringify({ revisionId, agent: 'A9', kind: 'lesson', scope: 'agent', scopeRef: null }),
+      ],
+    );
+    const evaluated = await lessonEngineInstance.evaluateProposal(proposalId);
+    if (!evaluated.evaluated || evaluated.shortCode === null) throw new Error('sem cartão');
+    return { code: evaluated.shortCode, revisionId };
+  }
+
+  async function handleWith(engineInstance: PolicyEngine, text: string) {
+    const id = await receive(text);
+    expect(await handleInboundMessage({ ...deps, engine: engineInstance }, id)).toBe('handled');
+    return (await replyTo(id)) as MessageView;
+  }
+
+  it('o cartão pergunta "Aprender isto?" com 1 Sim, 2 Não e 3 Ajustar; "1" aplica sem passkey (resposta registrada)', async () => {
+    const lessons = await lessonEngine();
+    const card = await lessonCard(lessons);
+    const shown = await handleWith(lessons, `CARTAO ${card.code}`);
+    expect(shown.body).toContain('Lição: Sem exclamação no assunto.');
+    expect(shown.body).toContain(
+      `Aprender isto? 1 Sim · 2 Não · 3 Ajustar (escreva AJUSTAR ${card.code}`,
+    );
+
+    const yes = await handleWith(lessons, `1 ${card.code}`);
+    expect(yes.body).toContain('Lição aplicada');
+    const [decision] = await rows<{ decision: string; channel: string }>(
+      'SELECT decision, channel FROM agent_revision_decisions WHERE revision_id = $1',
+      [card.revisionId],
+    );
+    expect(decision).toEqual({ decision: 'applied', channel: 'whatsapp' });
+  });
+
+  it('"3" pede o texto do ajuste; "AJUSTAR <código> <texto>" rejeita e chama o Instrutor de novo', async () => {
+    const lessons = await lessonEngine();
+    const card = await lessonCard(lessons);
+    const three = await handleWith(lessons, `3 ${card.code}`);
+    expect(three.body).toContain(`AJUSTAR ${card.code} <o que mudar>`);
+    expect((await approvalOf(card.code))?.decision).toBeNull();
+
+    const adjust = await handleWith(lessons, `AJUSTAR ${card.code} vale só para reconquista`);
+    expect(adjust.body).toMatch(/^Ajuste anotado/);
+    const [decision] = await rows<{ decision: string; reason: string }>(
+      'SELECT decision, reason FROM agent_revision_decisions WHERE revision_id = $1',
+      [card.revisionId],
+    );
+    expect(decision).toEqual({ decision: 'rejected', reason: 'owner' });
+    const jobs = await rows<{ data: { kind: string; text: string } }>(
+      `SELECT data FROM pgboss.job WHERE name = 'learning.instruct' AND data ->> 'text' LIKE '%reconquista%'`,
+    );
+    expect(jobs).toHaveLength(1);
+  });
+});
