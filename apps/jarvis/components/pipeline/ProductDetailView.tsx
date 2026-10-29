@@ -13,7 +13,6 @@ import { ApiError } from '@/lib/api';
 import { Button } from '../ui/button';
 import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
 import { Tabs } from '../ui/tabs';
-import { PageTab } from './PageTab';
 import { useProductDetail } from './queries';
 import { RewriteDialog } from './RewriteDialog';
 import { StageBadge } from './StageBadge';
@@ -36,6 +35,9 @@ const FactsTab = lazyTab(() => import('./FactsTab'), 'FactsTab');
 const ArtifactsTab = lazyTab(() => import('./ArtifactsTab'), 'ArtifactsTab');
 const PublicationsTab = lazyTab(() => import('./PublicationsTab'), 'PublicationsTab');
 const RunsTab = lazyTab(() => import('./RunsTab'), 'RunsTab');
+// A aba Página também (M11, T-1118): a Visão geral é a primeira carga do detalhe e voltou a encostar nos 250 KB quando o catálogo de eventos
+// ganhou um tipo; a aba Página (prévia, texto e fatos) só é baixada quando o dono a abre (INV-023).
+const PageTab = lazy(() => import('./PageTab').then((module) => ({ default: module.PageTab })));
 // A linha do tempo descreve cada evento do Ledger (`describe-event`, que confere o payload contra o catálogo de eventos): o catálogo só vai ao
 // navegador quando a Visão geral abre, e não com as outras abas (a de Publicações passou dos 250 KB no M11 por isso; G-175, INV-023).
 const ProductTimeline = lazy(() =>
@@ -168,7 +170,13 @@ function Loaded({
         {tab === 'geral' ? (
           <Overview product={product} />
         ) : tab === 'pagina' ? (
-          <PageTab productId={product.id} versionId={versionId} hasShopifyHtml={product.hasHtml} />
+          <Suspense fallback={<Skeleton className="h-32 w-full" />}>
+            <PageTab
+              productId={product.id}
+              versionId={versionId}
+              hasShopifyHtml={product.hasHtml}
+            />
+          </Suspense>
         ) : tab === 'fatos' ? (
           <Suspense fallback={<Skeleton className="h-32 w-full" />}>
             <FactsTab productId={product.id} />
