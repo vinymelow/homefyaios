@@ -41,6 +41,7 @@ import { ReportFailure } from '../learning/ReportFailure';
 import { AssetSummary } from './AssetSummary';
 import { CompetitorSummary } from './CompetitorSummary';
 import { Countdown } from './Countdown';
+import { OutcomeSummary } from './OutcomeSummary';
 import { PolicyPanel } from './PolicyPanel';
 import { useApprovalCard, useDecideApproval, useProposalDetail } from './queries';
 import { RoundSummary } from './RoundSummary';
@@ -323,6 +324,35 @@ function ExecutionProgress({ card }: { card: ApprovalCard }) {
  */
 function ApprovalOnlyReleased({ card }: { card: ApprovalCard }) {
   if (card.status !== 'approved') return null;
+  if (card.actionType === 'product.resolve_outcome') {
+    return (
+      <section
+        aria-labelledby="execucao-repetida"
+        data-testid="outcome-retried"
+        className="flex flex-col gap-2"
+      >
+        <h2 id="execucao-repetida" className="text-base font-medium">
+          Execução pedida de novo
+        </h2>
+        <p role="status" className="flex items-start gap-2 text-sm">
+          <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-ok" />
+          <span>
+            O orquestrador vai repetir o passo que parou. Se ainda faltar o dado, ele para de novo e
+            abre outro cartão.
+          </span>
+        </p>
+        {card.product ? (
+          <Link
+            href={`/pipeline/${card.product.id}?aba=execucoes`}
+            data-testid="outcome-run-link"
+            className="inline-flex w-fit items-center text-sm underline-offset-2 hover:underline pointer-coarse:min-h-11"
+          >
+            Acompanhar na aba Execuções
+          </Link>
+        ) : null}
+      </section>
+    );
+  }
   if (card.actionType === 'agent.owner_decision') {
     return (
       <p
@@ -453,6 +483,9 @@ function SummaryBody({ card, choice }: { card: ApprovalCard; choice: CompetitorC
   const { summary } = card;
   if (summary.kind === 'agent_revision') return <LessonSummary summary={summary} />;
   if (summary.kind === 'agent_proposal') return <AgentProposalSummary summary={summary} />;
+  if (summary.kind === 'outcome') {
+    return <OutcomeSummary summary={summary} productId={card.product?.id ?? null} />;
+  }
   if (summary.kind === 'creative_round') {
     return <RoundSummary summary={summary} productId={card.product?.id ?? null} />;
   }
@@ -512,6 +545,27 @@ function SummaryBody({ card, choice }: { card: ApprovalCard; choice: CompetitorC
           Ver a página e os fatos que sustentam cada frase
         </Link>
       ) : null}
+      {/* M12 (ADR-054 ponto 6): as imagens entram com a página; o dono as vê AQUI, ao aprovar a página (a porta 3 foi unida à porta 4). */}
+      {summary.assets === null ? (
+        <p role="alert" data-testid="publish-assets-unreadable" className="text-sm text-attention">
+          As imagens da página não puderam ser lidas.
+        </p>
+      ) : summary.assets.length === 0 ? (
+        <p data-testid="publish-assets-none" className="text-sm text-dim">
+          A página segue só com as fotos do produto (nenhuma imagem gerada).
+        </p>
+      ) : (
+        <section
+          aria-labelledby="imagens-da-pagina"
+          data-testid="publish-assets"
+          className="flex flex-col gap-2"
+        >
+          <h3 id="imagens-da-pagina" className="text-sm font-medium">
+            Imagens que entram com a página ({summary.assets.length})
+          </h3>
+          <AssetSummary summary={{ assets: summary.assets }} />
+        </section>
+      )}
     </>
   );
 }

@@ -4,7 +4,7 @@ import { assetUrl, ASSET_KIND_LABEL, PROVENANCE_LABEL } from '@/lib/library';
 import { competitorLink } from '@/lib/decisions';
 import { Button } from '../ui/button';
 
-type AssetSummaryData = Extract<ApprovalCard['summary'], { kind: 'asset_set' }>;
+type AssetSummaryData = Pick<Extract<ApprovalCard['summary'], { kind: 'asset_set' }>, 'assets'>;
 type Asset = NonNullable<AssetSummaryData['assets']>[number];
 
 const usd = (micros: number): string => `US$ ${(micros / 1_000_000).toFixed(2).replace('.', ',')}`;

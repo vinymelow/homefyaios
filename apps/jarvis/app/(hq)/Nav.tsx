@@ -8,7 +8,8 @@ import { NavCount } from '@/components/shell/NavCount';
 import { useNavCounts } from '@/components/shell/useNavCounts';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
-import { isActive, NAV_GROUPS, SOON, type NavItem } from '@/lib/nav';
+import { DEFAULT_LAYOUT, type LayoutMode } from '@/lib/layout';
+import { isActive, navGroupsFor, SOON, type NavItem } from '@/lib/nav';
 
 const waiting = (open: number): string =>
   open === 0
@@ -28,15 +29,24 @@ const GROUP_LABEL =
   'mb-1.5 px-3 text-[11px] font-bold tracking-[0.12em] text-dim uppercase max-lg:sr-only';
 
 /**
- * A barra lateral (§12.1, ADR-042): marca, "Novo produto", os grupos Operação e Sistema, o que ainda vem e quem está logado.
+ * A barra lateral (§12.1, ADR-042; M12: ADR-054 ponto 1): marca, "Novo produto", os grupos do modo (Jarvis, System Control e Ajustes; ou, na
+ * barra antiga, Operação e Sistema), o que ainda vem e quem está logado.
  * De 640 a 1023 px encolhe para os ícones (o nome continua para o leitor de tela); abaixo de 640 px some e a `TabBar` assume.
  * As regiões vivas ficam FORA da barra: ela é `display: none` no celular, e um leitor de tela não leria o que está escondido.
  */
-export function Nav({ operatorName }: { operatorName?: string }) {
+export function Nav({
+  operatorName,
+  layout = DEFAULT_LAYOUT,
+}: {
+  operatorName?: string;
+  layout?: LayoutMode;
+}) {
   const pathname = usePathname();
   const counts = useNavCounts();
+  const groups = navGroupsFor(layout);
+  // Os cartões abertos contam nas Decisões (barra antiga) e no System Control (M12), que é onde se respondem.
   const countOf = (id: NavItem['id']): { value: number; testId: string } | null =>
-    id === 'decisions'
+    id === 'decisions' || id === 'system_control'
       ? { value: counts.decisions, testId: 'nav-decisions-count' }
       : id === 'creatives'
         ? { value: counts.reviewing, testId: 'nav-creatives-count' }
@@ -55,8 +65,8 @@ export function Nav({ operatorName }: { operatorName?: string }) {
           <Plus aria-hidden className="size-4" />
           <span className="max-lg:sr-only">Novo produto</span>
         </Link>
-        <nav aria-label="Principal" className="flex flex-col gap-5">
-          {NAV_GROUPS.map((group, index) => (
+        <nav aria-label="Principal" data-layout={layout} className="flex flex-col gap-5">
+          {groups.map((group, index) => (
             <div
               key={group.id}
               className={cn(index > 0 && 'max-lg:border-t max-lg:border-border max-lg:pt-3')}
@@ -95,8 +105,11 @@ export function Nav({ operatorName }: { operatorName?: string }) {
               </ul>
             </div>
           ))}
-          {/* O que o roteiro já nomeia e ainda não existe: não é link, e o marco que entrega cada tela vem escrito. */}
-          <div className="max-lg:hidden" data-testid="nav-soon">
+          {/* O que o roteiro já nomeia e ainda não existe: não é link, e o marco que entrega cada tela vem escrito. No M12 fica no menu Ajustes. */}
+          <div
+            className={cn('max-lg:hidden', layout !== 'classic' && 'hidden')}
+            data-testid="nav-soon"
+          >
             <p id="nav-group-soon" className={GROUP_LABEL}>
               Em breve
             </p>

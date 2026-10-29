@@ -25,6 +25,7 @@ const ACTION_LABEL: Record<string, string> = {
   'image.generate': 'Gerar uma imagem da página',
   'agent.apply_revision': 'Aprender isto?',
   'agent.owner_decision': 'Decidir o que um agente seu propôs',
+  'product.resolve_outcome': 'Resolver o que travou o produto',
 };
 
 /** O que a ação faz, na voz do cartão. Ação que o Jarvis ainda não conhece aparece pelo nome técnico, nunca escondida. */
@@ -61,6 +62,7 @@ const APPROVAL_ONLY: ReadonlySet<string> = new Set([
   'page.approve_assets',
   'agent.apply_revision',
   'agent.owner_decision',
+  'product.resolve_outcome',
 ]);
 export const isApprovalOnly = (actionType: string): boolean => APPROVAL_ONLY.has(actionType);
 
@@ -75,7 +77,9 @@ export function proposalStatusLabel(card: Pick<ApprovalCard, 'status' | 'actionT
           ? 'Aprovada: a mudança foi aplicada'
           : card.actionType === 'agent.owner_decision'
             ? 'Aprovada: a sua decisão ficou registrada'
-            : 'Aprovada: a rodada está liberada';
+            : card.actionType === 'product.resolve_outcome'
+              ? 'Aprovada: a execução vai rodar de novo'
+              : 'Aprovada: a rodada está liberada';
   return PROPOSAL_STATUS_LABEL[card.status];
 }
 
@@ -241,3 +245,11 @@ export function competitorLink(url: string): { href: string; host: string } | nu
 /** `3` → "anuncia há 3 dias"; `1` → "anuncia há 1 dia". */
 export const daysRunningText = (days: number): string =>
   `anuncia há ${days} ${days === 1 ? 'dia' : 'dias'}`;
+
+/** O resultado terminal que virou cartão (M12; ADR-054 ponto 6), como o dono o lê. */
+export const OUTCOME_LABEL: Record<string, string> = {
+  ASK_OWNER: 'O analista pede a sua decisão',
+  NEEDS_DATA: 'Falta um dado que só você dá',
+  KIT_ONLY: 'Só vale em kit',
+  THIN_FACTS: 'Faltam fatos verificados',
+};

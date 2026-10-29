@@ -40,7 +40,7 @@ const bar = () => screen.getByRole('navigation', { name: 'Principal (celular)' }
 describe('TabBar', () => {
   it('tem Núcleo, Decisões, Pipeline e Criativos, nessa ordem, mais o botão "Mais"', () => {
     serve(0, 0);
-    renderWithQuery(<TabBar />);
+    renderWithQuery(<TabBar layout="classic" />);
     expect(
       within(bar())
         .getAllByRole('link')
@@ -55,7 +55,7 @@ describe('TabBar', () => {
   it('marca a tela atual com aria-current e "Mais" fica de fora quando a tela é um dos atalhos', () => {
     serve(0, 0);
     pathname = '/decisions/214';
-    renderWithQuery(<TabBar />);
+    renderWithQuery(<TabBar layout="classic" />);
     expect(within(bar()).getByRole('link', { name: 'Decisões' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -65,14 +65,14 @@ describe('TabBar', () => {
 
   it('os contadores de decisões e de vídeos aparecem nos atalhos (ids próprios: a barra lateral tem os dela)', async () => {
     serve(3, 6);
-    renderWithQuery(<TabBar />);
+    renderWithQuery(<TabBar layout="classic" />);
     expect(await screen.findByTestId('tab-decisions-count')).toHaveTextContent('3');
     expect(screen.getByTestId('tab-creatives-count')).toHaveTextContent('6');
   });
 
   it('sem pendências não há contador', async () => {
     serve(0, 0);
-    renderWithQuery(<TabBar />);
+    renderWithQuery(<TabBar layout="classic" />);
     await screen.findByRole('button', { name: 'Mais' });
     expect(screen.queryByTestId('tab-decisions-count')).toBeNull();
     expect(screen.queryByTestId('tab-creatives-count')).toBeNull();
@@ -81,7 +81,7 @@ describe('TabBar', () => {
   it('"Mais" abre a folha com o "Novo produto", as Configurações, o que ainda vem (sem ser link) e Fechar', async () => {
     serve(0, 0);
     const user = userEvent.setup();
-    renderWithQuery(<TabBar />);
+    renderWithQuery(<TabBar layout="classic" />);
     await user.click(screen.getByRole('button', { name: 'Mais' }));
 
     const sheet = screen.getByTestId('tab-sheet');
@@ -105,7 +105,7 @@ describe('TabBar', () => {
   it('em Configurações o "Mais" é o item atual (a tela não é um dos quatro atalhos)', () => {
     serve(0, 0);
     pathname = '/settings';
-    renderWithQuery(<TabBar />);
+    renderWithQuery(<TabBar layout="classic" />);
     for (const link of within(bar()).getAllByRole('link')) {
       expect(link).not.toHaveAttribute('aria-current');
     }
@@ -114,11 +114,33 @@ describe('TabBar', () => {
   it('Fechar fecha a folha', async () => {
     serve(0, 0);
     const user = userEvent.setup();
-    renderWithQuery(<TabBar />);
+    renderWithQuery(<TabBar layout="classic" />);
     await user.click(screen.getByRole('button', { name: 'Mais' }));
     const sheet = screen.getByTestId('tab-sheet') as HTMLDialogElement;
     expect(sheet.open).toBe(true);
     await user.click(within(sheet).getByRole('button', { name: 'Fechar' }));
     expect(sheet.open).toBe(false);
+  });
+});
+
+describe('TabBar no modo voz (M12; ADR-054 ponto 1)', () => {
+  it('tem Jarvis, System Control e Ajustes, sem "Mais" nem folha; o contador de cartões fica no System Control', async () => {
+    serve(3, 6);
+    pathname = '/ajustes';
+    renderWithQuery(<TabBar layout="voice" />);
+    expect(bar()).toHaveAttribute('data-layout', 'voice');
+    expect(
+      within(bar())
+        .getAllByRole('link')
+        .map((l) => l.getAttribute('href')),
+    ).toEqual(['/', '/system-control', '/ajustes']);
+    expect(within(bar()).queryByRole('button', { name: 'Mais' })).toBeNull();
+    expect(screen.queryByTestId('tab-sheet')).toBeNull();
+    expect(within(bar()).getByRole('link', { name: 'Ajustes' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(await screen.findByTestId('tab-decisions-count')).toHaveTextContent('3');
+    expect(screen.queryByTestId('tab-creatives-count')).toBeNull();
   });
 });

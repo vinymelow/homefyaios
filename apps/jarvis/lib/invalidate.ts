@@ -104,9 +104,23 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   'briefing.sent': ['messages'],
 };
 
+/** As consultas cujos eventos também mudam o System Control (M12; ADR-054 ponto 2). */
+const DEPARTMENT_SOURCES: ReadonlySet<string> = new Set([
+  'approvals',
+  'ads',
+  'creatives',
+  'discovery',
+  'library',
+  'retention',
+  'products',
+]);
+
 export function invalidationsFor(event: Pick<StreamEvent, 'type' | 'subject'>): QueryKey[] {
   const keys: QueryKey[] = [['ledger'], ['overview']];
-  for (const name of BY_TYPE[event.type] ?? []) {
+  const names = BY_TYPE[event.type] ?? [];
+  // M12: o System Control (`departments`) mostra os cartões abertos e os números de cada área: relê junto com o que os muda.
+  if (names.some((name) => DEPARTMENT_SOURCES.has(name))) keys.push(['departments']);
+  for (const name of names) {
     if (name === 'product') {
       if (event.subject.type === 'product') keys.push(['product', event.subject.id]);
     } else if (name === 'product:*') {

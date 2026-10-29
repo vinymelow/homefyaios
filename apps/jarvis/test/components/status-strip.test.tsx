@@ -3,6 +3,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatusStrip } from '@/components/hud/StatusStrip';
+import { LayoutProvider } from '@/lib/layout-context';
 import { useJarvisStore } from '@/lib/store';
 import {
   json,
@@ -31,7 +32,8 @@ describe('StatusStrip', () => {
     mockApi({ 'GET /api/overview': () => new Promise<Response>(() => undefined) });
     renderWithQuery(<StatusStrip />);
 
-    expect(screen.getByTestId('status-strip')).toHaveTextContent('Homefy/Núcleo');
+    // M12 (ADR-054): sem o modo informado vale o padrão (voz), e a raiz é o Jarvis.
+    expect(screen.getByTestId('status-strip')).toHaveTextContent('Homefy/Jarvis');
     expect(screen.getByTestId('connection-badge')).toHaveTextContent('Conectando…');
     expect(screen.queryByTestId('env-badge')).toBeNull();
     expect(screen.queryByTestId('connectors-badge')).toBeNull();
@@ -112,7 +114,10 @@ describe('StatusStrip', () => {
   });
 
   it.each([
-    ['/', 'Núcleo'],
+    ['/', 'Jarvis'],
+    ['/system-control', 'System Control'],
+    ['/ajustes', 'Ajustes'],
+    ['/nucleo', 'Núcleo'],
     ['/decisions', 'Decisões'],
     ['/decisions/214', 'Decisões'],
     ['/pipeline/0197a5c0', 'Pipeline'],
@@ -125,5 +130,16 @@ describe('StatusStrip', () => {
     pathname = path;
     renderWithQuery(<StatusStrip />);
     expect(screen.getByTestId('status-strip').querySelector('strong')).toHaveTextContent(title);
+  });
+
+  it('na barra antiga (JARVIS_LAYOUT=classic) a raiz volta a ser o Núcleo', () => {
+    serve(overview());
+    pathname = '/';
+    renderWithQuery(
+      <LayoutProvider layout="classic">
+        <StatusStrip />
+      </LayoutProvider>,
+    );
+    expect(screen.getByTestId('status-strip').querySelector('strong')).toHaveTextContent('Núcleo');
   });
 });

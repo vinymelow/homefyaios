@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import { apiGet } from '@/lib/api';
 import type { ConnectionStatus } from '@/lib/event-stream';
 import type { Level } from '@/lib/killswitch';
+import { useLayout } from '@/lib/layout-context';
 import { sectionTitle } from '@/lib/nav';
 import { useJarvisStore } from '@/lib/store';
 import { CommsDrawer } from '../comms/CommsDrawer';
@@ -44,7 +45,7 @@ export function StatusStrip() {
   const link = CONNECTION[connection];
   const LinkIcon = link.icon;
   const data = overview.data;
-  const section = sectionTitle(usePathname());
+  const section = sectionTitle(usePathname(), useLayout());
 
   return (
     <header

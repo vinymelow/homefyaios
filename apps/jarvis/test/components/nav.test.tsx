@@ -37,7 +37,7 @@ describe('Nav', () => {
   it('lista Núcleo, Decisões, Pipeline, Descoberta, Criativos, Anúncios, E-mail, Biblioteca, Agentes, Conexões e Configurações, na ordem, com a tela atual marcada', () => {
     mockApi(withCreatives(0));
     pathname = '/pipeline/abc';
-    renderWithQuery(<Nav />);
+    renderWithQuery(<Nav layout="classic" />);
 
     const links = within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole(
       'link',
@@ -74,7 +74,7 @@ describe('Nav', () => {
 
   it('os itens se agrupam em Operação e Sistema, com o nome do grupo no leitor de tela', () => {
     mockApi(withCreatives(0));
-    renderWithQuery(<Nav />);
+    renderWithQuery(<Nav layout="classic" />);
     const operacao = screen.getByRole('list', { name: 'Operação' });
     const sistema = screen.getByRole('list', { name: 'Sistema' });
     expect(
@@ -100,7 +100,7 @@ describe('Nav', () => {
 
   it('o "Novo produto" é um link para /submit (abre como modal sobre qualquer tela), fora da lista de telas', () => {
     mockApi(withCreatives(0));
-    renderWithQuery(<Nav />);
+    renderWithQuery(<Nav layout="classic" />);
     const link = screen.getByTestId('nav-new-product');
     expect(link).toHaveAttribute('href', '/submit');
     expect(link).toHaveAccessibleName('Novo produto');
@@ -113,7 +113,7 @@ describe('Nav', () => {
 
   it('o que ainda vem (Governança, Operações) aparece com o marco e NÃO é link', () => {
     mockApi(withCreatives(0));
-    renderWithQuery(<Nav />);
+    renderWithQuery(<Nav layout="classic" />);
     const soon = screen.getByRole('list', { name: 'Em breve' });
     const items = within(soon).getAllByRole('listitem');
     expect(items.map((li) => li.textContent)).toEqual(['GovernançaM7', 'OperaçõesM8']);
@@ -123,14 +123,14 @@ describe('Nav', () => {
   it('o Núcleo só está ativo na raiz', () => {
     mockApi(withCreatives(0));
     pathname = '/';
-    renderWithQuery(<Nav />);
+    renderWithQuery(<Nav layout="classic" />);
     expect(screen.getByRole('link', { name: 'Núcleo' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('a Descoberta está em Operação, ao lado do Pipeline, e fica ativa no caminho dela', () => {
     mockApi(withCreatives(0));
     pathname = '/descoberta';
-    renderWithQuery(<Nav />);
+    renderWithQuery(<Nav layout="classic" />);
     const operacao = screen.getByRole('list', { name: 'Operação' });
     expect(within(operacao).getByRole('link', { name: 'Descoberta' })).toHaveAttribute(
       'aria-current',
@@ -142,24 +142,24 @@ describe('Nav', () => {
   it('um caminho que só começa igual ("/pipelines") não marca o Pipeline', () => {
     mockApi(withCreatives(0));
     pathname = '/pipelines';
-    renderWithQuery(<Nav />);
+    renderWithQuery(<Nav layout="classic" />);
     expect(screen.getByRole('link', { name: 'Pipeline' })).not.toHaveAttribute('aria-current');
   });
 
   it('mostra quem está logado (a inicial e o nome); sem nome, não mostra o bloco', () => {
     mockApi(withCreatives(0));
-    const { unmount } = renderWithQuery(<Nav operatorName="Vinícius" />);
+    const { unmount } = renderWithQuery(<Nav operatorName="Vinícius" layout="classic" />);
     expect(screen.getByText('Vinícius')).toBeInTheDocument();
     expect(screen.getByText('V')).toBeInTheDocument();
     expect(screen.getByText('Aprovação humana')).toBeInTheDocument();
     unmount();
-    renderWithQuery(<Nav />);
+    renderWithQuery(<Nav layout="classic" />);
     expect(screen.queryByText('Aprovação humana')).toBeNull();
   });
 
   it('com cartões abertos, o contador aparece em Decisões e a região viva anuncia', async () => {
     mockApi(withCreatives(3));
-    renderWithQuery(<Nav />);
+    renderWithQuery(<Nav layout="classic" />);
 
     expect(await screen.findByTestId('nav-decisions-count')).toHaveTextContent('3');
     const live = screen.getByTestId('nav-decisions-live');
@@ -169,13 +169,13 @@ describe('Nav', () => {
 
   it('um cartão só: singular', async () => {
     mockApi(withCreatives(1));
-    renderWithQuery(<Nav />);
+    renderWithQuery(<Nav layout="classic" />);
     expect(await screen.findByText('1 decisão esperando você')).toBeInTheDocument();
   });
 
   it('sem cartões: nenhum contador (nada de "0" chamando a atenção)', async () => {
     mockApi(withCreatives(0));
-    renderWithQuery(<Nav />);
+    renderWithQuery(<Nav layout="classic" />);
     expect(await screen.findByText('Nenhuma decisão esperando você')).toBeInTheDocument();
     expect(screen.queryByTestId('nav-decisions-count')).toBeNull();
   });
@@ -185,13 +185,13 @@ describe('Nav', () => {
       'GET /api/overview': () => new Promise<Response>(() => undefined),
       'GET /api/creatives/summary': () => new Promise<Response>(() => undefined),
     });
-    renderWithQuery(<Nav />);
+    renderWithQuery(<Nav layout="classic" />);
     expect(screen.getByTestId('nav-decisions-live')).toBeEmptyDOMElement();
   });
 
   it('com vídeos esperando a revisão, o contador aparece em Criativos e a região viva anuncia (M5)', async () => {
     mockApi(withCreatives(0, 6));
-    renderWithQuery(<Nav />);
+    renderWithQuery(<Nav layout="classic" />);
     expect(await screen.findByTestId('nav-creatives-count')).toHaveTextContent('6');
     expect(screen.getByTestId('nav-creatives-live')).toHaveTextContent(
       '6 vídeos esperando a sua revisão',
@@ -200,12 +200,40 @@ describe('Nav', () => {
 
   it('um vídeo só: singular; nenhum: sem contador', async () => {
     mockApi(withCreatives(0, 1));
-    const { unmount } = renderWithQuery(<Nav />);
+    const { unmount } = renderWithQuery(<Nav layout="classic" />);
     expect(await screen.findByText('1 vídeo esperando a sua revisão')).toBeInTheDocument();
     unmount();
     mockApi(withCreatives(0, 0));
-    renderWithQuery(<Nav />);
+    renderWithQuery(<Nav layout="classic" />);
     expect(await screen.findByText('Nenhum vídeo esperando a sua revisão')).toBeInTheDocument();
     expect(screen.queryByTestId('nav-creatives-count')).toBeNull();
+  });
+});
+
+describe('Nav no modo voz (M12; ADR-054 ponto 1)', () => {
+  it('tem só Jarvis, System Control e Ajustes, sem o "Em breve"; o contador de cartões vai ao System Control', async () => {
+    mockApi(withCreatives(2, 1));
+    pathname = '/system-control';
+    renderWithQuery(<Nav layout="voice" />);
+    const nav = screen.getByRole('navigation', { name: 'Principal' });
+    expect(nav).toHaveAttribute('data-layout', 'voice');
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/system-control', '/ajustes']);
+    expect(within(nav).getByRole('link', { name: /System Control/ })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(await screen.findByTestId('nav-decisions-count')).toHaveTextContent('2');
+    expect(screen.queryByTestId('nav-creatives-count')).toBeNull();
+    expect(screen.getByTestId('nav-soon')).toHaveClass('hidden');
+  });
+
+  it('sem o modo informado vale o padrão (voz)', () => {
+    mockApi(withCreatives(0));
+    renderWithQuery(<Nav />);
+    expect(screen.getByRole('navigation', { name: 'Principal' })).toHaveAttribute(
+      'data-layout',
+      'voice',
+    );
   });
 });

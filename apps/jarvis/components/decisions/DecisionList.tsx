@@ -23,7 +23,7 @@ const TABS = [
 ] as const satisfies readonly { key: ApprovalFilter; label: string }[];
 
 /**
- * A tela Decisões (§13.3, ADR-042): os cartões em blocos de departamento (a ordem é a do Painel) e, dentro de cada bloco, pelo
+ * A tela Decisões (§13.3, ADR-042; M12: os sete departamentos da ADR-054): os cartões em blocos de departamento e, dentro de cada bloco, pelo
  * prazo (o que vence primeiro aparece primeiro), com a contagem regressiva e o valor em risco. A resposta se dá no cartão
  * (`/decisions/[code]`); aqui só se escolhe qual abrir. Cartões novos são anunciados por `aria-live="polite"`.
  */
@@ -88,7 +88,7 @@ function Cards({ filter }: { filter: ApprovalFilter }) {
         data-testid="decision-list"
         className="flex flex-col gap-3"
       >
-        {groupByDepartment(list.cards, (card) => card.actionType).map(({ department, items }) => (
+        {groupByDepartment(list.cards, (card) => card).map(({ department, items }) => (
           <DepartmentBlock
             key={department.id}
             department={department}

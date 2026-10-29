@@ -25,9 +25,12 @@ describe('normalize', () => {
 });
 
 describe('sem texto: as telas', () => {
-  it('oferece as oito telas, na ordem da navegação', () => {
+  it('oferece as telas, na ordem da navegação (M12: Jarvis, System Control e Ajustes primeiro)', () => {
     expect(actions('')).toEqual([
       { kind: 'navigate', href: '/' },
+      { kind: 'navigate', href: '/system-control' },
+      { kind: 'navigate', href: '/ajustes' },
+      { kind: 'navigate', href: '/nucleo' },
       { kind: 'navigate', href: '/pipeline' },
       { kind: 'navigate', href: '/descoberta' },
       { kind: 'navigate', href: '/decisions' },
@@ -37,6 +40,9 @@ describe('sem texto: as telas', () => {
       { kind: 'navigate', href: '/submit' },
     ]);
     expect(paletteItems('').map((i) => i.label)).toEqual([
+      'Ir para Jarvis',
+      'Ir para System Control',
+      'Ir para Ajustes',
       'Ir para Núcleo',
       'Ir para Pipeline',
       'Ir para Descoberta',
@@ -59,8 +65,8 @@ describe('sem texto: as telas', () => {
     ['decisões', ['/decisions']],
     ['DECISOES', ['/decisions']],
     ['config', ['/settings']],
-    ['núcleo', ['/']],
-    ['nucleo', ['/']],
+    ['núcleo', ['/nucleo']],
+    ['nucleo', ['/nucleo']],
     ['nov', ['/submit']],
     ['prod', ['/pipeline', '/submit']],
     ['cartoes', ['/decisions']],

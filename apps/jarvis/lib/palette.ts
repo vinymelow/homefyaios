@@ -33,7 +33,10 @@ export const DECISION_VERB: Record<CardDecision, string> = {
 };
 
 const SCREENS: readonly { href: string; label: string; aliases: readonly string[] }[] = [
-  { href: '/', label: 'Núcleo', aliases: ['inicio', 'home'] },
+  { href: '/', label: 'Jarvis', aliases: ['inicio', 'home', 'voz'] },
+  { href: '/system-control', label: 'System Control', aliases: ['departamentos', 'controle'] },
+  { href: '/ajustes', label: 'Ajustes', aliases: ['menu', 'operacao'] },
+  { href: '/nucleo', label: 'Núcleo', aliases: ['hud'] },
   { href: '/pipeline', label: 'Pipeline', aliases: ['produtos', 'catalogo'] },
   { href: '/descoberta', label: 'Descoberta', aliases: ['lote', 'winners', 'dossie'] },
   { href: '/decisions', label: 'Decisões', aliases: ['cartoes', 'aprovacoes'] },

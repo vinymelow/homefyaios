@@ -189,7 +189,7 @@ describe('os blocos de departamento (ADR-042)', () => {
   const page = (...cards: ReturnType<typeof approvalCard>[]) =>
     mockApi({ 'GET /api/approvals': () => json(200, approvalPage(cards)) });
 
-  it('agrupa os cartões por departamento, na ordem do Painel, e cada bloco diz o nome, o que faz e quantos tem', async () => {
+  it('agrupa os cartões por departamento, na ordem do caminho do produto (ADR-054), e cada bloco diz o nome, o que faz e quantos tem', async () => {
     page(
       approvalCard({ actionType: 'video.generate', expiresAt: at(3 * HOUR) }),
       approvalCard({ actionType: 'shopify.publish_page', expiresAt: at(30 * HOUR) }),
@@ -199,12 +199,12 @@ describe('os blocos de departamento (ADR-042)', () => {
 
     const blocks = await screen.findAllByTestId('department-block');
     expect(blocks.map((block) => block.getAttribute('data-department'))).toEqual([
-      'paginas',
-      'criativos',
+      'page_builder',
+      'generate_2',
     ]);
     const [paginas, criativos] = blocks;
-    expect(within(paginas!).getByRole('heading', { level: 2 })).toHaveTextContent('Páginas e loja');
-    expect(paginas).toHaveTextContent('Página de venda, home e catálogo');
+    expect(within(paginas!).getByRole('heading', { level: 2 })).toHaveTextContent('Page Builder');
+    expect(paginas).toHaveTextContent('Páginas montadas, auditadas e publicadas');
     expect(within(paginas!).getByTestId('department-count')).toHaveTextContent('2 cartões');
     expect(within(criativos!).getByTestId('department-count')).toHaveTextContent('1 cartão');
   });
@@ -217,13 +217,13 @@ describe('os blocos de departamento (ADR-042)', () => {
     renderWithQuery(<DecisionList />);
 
     const [block] = await screen.findAllByTestId('department-block');
-    const head = within(block!).getByRole('button', { name: /Páginas e loja/ });
+    const head = within(block!).getByRole('button', { name: /Page Builder/ });
     expect(within(head).getByTestId('countdown')).toHaveTextContent('faltam 1 h 30 min');
     expect(within(head).getByTestId('countdown')).toHaveAttribute('data-urgent', 'true');
   });
 
   it('um tipo de ação que o Jarvis não conhece aparece em "Outras decisões", e o cartão não some', async () => {
-    page(approvalCard({ actionType: 'klaviyo.activate_flow' }));
+    page(approvalCard({ actionType: 'payments.refund' }));
     renderWithQuery(<DecisionList />);
 
     const [block] = await screen.findAllByTestId('department-block');
@@ -237,7 +237,7 @@ describe('os blocos de departamento (ADR-042)', () => {
     const user = userEvent.setup();
     renderWithQuery(<DecisionList />);
 
-    const head = await screen.findByRole('button', { name: /Páginas e loja/ });
+    const head = await screen.findByRole('button', { name: /Page Builder/ });
     expect(head).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('decision-row')).toBeVisible();
 
@@ -254,12 +254,12 @@ describe('os blocos de departamento (ADR-042)', () => {
     page(approvalCard({ actionType: 'video.generate' }));
     const user = userEvent.setup();
     const first = renderWithQuery(<DecisionList />);
-    await user.click(await screen.findByRole('button', { name: /Criativos/ }));
-    expect(window.localStorage.getItem('jarvis.decisions.collapsed')).toBe('["criativos"]');
+    await user.click(await screen.findByRole('button', { name: /Generate 2/ }));
+    expect(window.localStorage.getItem('jarvis.decisions.collapsed')).toBe('["generate_2"]');
     first.unmount();
 
     renderWithQuery(<DecisionList />);
-    expect(await screen.findByRole('button', { name: /Criativos/ })).toHaveAttribute(
+    expect(await screen.findByRole('button', { name: /Generate 2/ })).toHaveAttribute(
       'aria-expanded',
       'false',
     );
@@ -269,7 +269,7 @@ describe('os blocos de departamento (ADR-042)', () => {
     window.localStorage.setItem('jarvis.decisions.collapsed', '{não é uma lista');
     page(approvalCard({ actionType: 'shopify.publish_page' }));
     renderWithQuery(<DecisionList />);
-    expect(await screen.findByRole('button', { name: /Páginas e loja/ })).toHaveAttribute(
+    expect(await screen.findByRole('button', { name: /Page Builder/ })).toHaveAttribute(
       'aria-expanded',
       'true',
     );
@@ -282,7 +282,7 @@ describe('os blocos de departamento (ADR-042)', () => {
       throw new DOMException('cheio', 'QuotaExceededError');
     });
     renderWithQuery(<DecisionList />);
-    const head = await screen.findByRole('button', { name: /Páginas e loja/ });
+    const head = await screen.findByRole('button', { name: /Page Builder/ });
     await user.click(head);
     expect(head).toHaveAttribute('aria-expanded', 'false');
     setItem.mockRestore();
@@ -309,7 +309,10 @@ describe('os blocos de departamento (ADR-042)', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Decididas' }));
     const blocks = await screen.findAllByTestId('department-block');
-    expect(blocks.map((b) => b.getAttribute('data-department'))).toEqual(['paginas', 'criativos']);
+    expect(blocks.map((b) => b.getAttribute('data-department'))).toEqual([
+      'page_builder',
+      'generate_2',
+    ]);
     expect(within(blocks[0]!).queryByTestId('countdown')).toBeNull();
   });
 

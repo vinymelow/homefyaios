@@ -121,6 +121,10 @@ describe('a lista', () => {
     expect(list).toHaveAttribute('role', 'listbox');
     const items = screen.getAllByTestId('palette-item');
     expect(items.map((i) => i.textContent)).toEqual([
+      // M12 (ADR-054): a home é o Jarvis; o System Control e o menu Ajustes vêm logo depois, e o Núcleo continua como vista.
+      expect.stringContaining('Ir para Jarvis'),
+      expect.stringContaining('Ir para System Control'),
+      expect.stringContaining('Ir para Ajustes'),
       expect.stringContaining('Ir para Núcleo'),
       expect.stringContaining('Ir para Pipeline'),
       expect.stringContaining('Ir para Descoberta'),
@@ -157,9 +161,9 @@ describe('a lista', () => {
   it('o mouse também escolhe: passar destaca, clicar executa', async () => {
     const { user } = await open();
     const items = screen.getAllByTestId('palette-item');
-    await user.hover(items[3] as HTMLElement);
-    expect(items[3]).toHaveAttribute('aria-selected', 'true');
-    await user.click(items[3] as HTMLElement);
+    await user.hover(items[6] as HTMLElement);
+    expect(items[6]).toHaveAttribute('aria-selected', 'true');
+    await user.click(items[6] as HTMLElement);
     expect(push).toHaveBeenCalledExactlyOnceWith('/decisions');
   });
 
