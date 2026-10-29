@@ -106,7 +106,52 @@ export interface ApiConfig {
    * `R2_ENDPOINT` não definido: o proxy responde 503 e o resto da API funciona (INV-011: sem armazenamento, sem vídeo na tela).
    */
   media: MediaReadConfig | null;
+  /** O convite de primeiro acesso e a tela Ajustes (M11; ADR-051): prazo do convite e quando a saúde da VPS avisa. */
+  system: SystemOpsConfig;
   logLevel: LogLevel;
+}
+
+/** Parâmetros da operação pela interface (M11; ADR-051 ponto 3; IMPLEMENTATION.md §17.6). */
+export interface SystemOpsConfig {
+  /** Validade do link de convite de primeiro acesso, em minutos. Padrão: 1440 (24 h; 10 a 10080). */
+  inviteTtlMinutes: number;
+  /** CPU acima disto (%) por `warnMinutes` vira aviso na tela. Padrão: 80 (50 a 100). */
+  cpuWarnPct: number;
+  /** Disco acima disto (%) por `warnMinutes` vira aviso na tela. Padrão: 80 (50 a 100). */
+  diskWarnPct: number;
+  /** Por quanto tempo seguido acima do limite, em minutos. Padrão: 60 (5 a 1440). */
+  warnMinutes: number;
+  /** Sem leitura do updater há mais que isto (segundos), ele está fora e o "Atualizar" desliga (INV-011). Padrão: 180 (30 a 3600). */
+  updaterStaleSeconds: number;
+}
+
+export const DEFAULT_SYSTEM_OPS: Readonly<SystemOpsConfig> = Object.freeze({
+  inviteTtlMinutes: 1440,
+  cpuWarnPct: 80,
+  diskWarnPct: 80,
+  warnMinutes: 60,
+  updaterStaleSeconds: 180,
+});
+
+function readSystemOps(base: EnvironmentBase, problems: string[]): SystemOpsConfig {
+  const integer = (name: string, fallback: number, min: number, max: number): number => {
+    const raw = base.get(name);
+    if (raw === undefined) return fallback;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < min || n > max) {
+      problems.push(`${name} deve ser um inteiro entre ${min} e ${max}`);
+      return fallback;
+    }
+    return n;
+  };
+  const d = DEFAULT_SYSTEM_OPS;
+  return {
+    inviteTtlMinutes: integer('AUTH_INVITE_TTL_MINUTES', d.inviteTtlMinutes, 10, 10_080),
+    cpuWarnPct: integer('SYSTEM_CPU_WARN_PCT', d.cpuWarnPct, 50, 100),
+    diskWarnPct: integer('SYSTEM_DISK_WARN_PCT', d.diskWarnPct, 50, 100),
+    warnMinutes: integer('SYSTEM_WARN_MINUTES', d.warnMinutes, 5, 1440),
+    updaterStaleSeconds: integer('SYSTEM_UPDATER_STALE_SECONDS', d.updaterStaleSeconds, 30, 3600),
+  };
 }
 
 /**
@@ -832,6 +877,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
   const channels = readChannels(base, problems);
   const voice = readVoice(base, connectorsMode, problems);
   const media = readMediaRead(base, connectorsMode, problems);
+  const system = readSystemOps(base, problems);
 
   if (problems.length > 0) throw new ConfigError(problems);
 
@@ -857,6 +903,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     channels: Object.freeze(channels),
     voice: Object.freeze(voice),
     media: media === null ? null : Object.freeze(media),
+    system: Object.freeze(system),
     logLevel,
   });
 }
@@ -1389,6 +1436,113 @@ export function loadAgentsConfig(env: Env = process.env): AgentsConfig {
     agents: Object.freeze(agents),
     customAgents: Object.freeze(customAgents),
     agentOverlay,
+    logLevel: base.logLevel,
+  });
+}
+
+/**
+ * O `alfred-updater` (M11; ADR-051): o único processo com o socket do Docker. Não recebe credencial NENHUMA de plataforma nem chave do cofre (o
+ * boot recusa), conecta como `updater_rw` e só anda com o pedido de atualização e a saúde da VPS. `fake` (testes e e2e) não toca no Docker.
+ */
+export interface UpdaterConfig {
+  env: AlfredEnv;
+  nodeEnv: NodeEnv;
+  /** Conexão do papel `updater_rw`. Contém senha: nunca registrar. */
+  databaseUrl: string;
+  mode: 'docker' | 'fake';
+  /** A pasta da instalação na VPS (o install.sh a cria; montada no mesmo caminho). */
+  homefyDir: string;
+  /** `ghcr.io/<dono>`: de onde vêm as imagens (só ali; nada de outro registro). */
+  imageRepo: string;
+  /** A tag móvel do canal de versões (`stable`). */
+  channel: string;
+  composeProject: string;
+  pollSeconds: number;
+  sampleSeconds: number;
+  channelCheckMinutes: number;
+  requestTtlMinutes: number;
+  healthTimeoutSeconds: number;
+  backupEveryHours: number;
+  /** Só no modo `fake`: o arquivo de controle, a versão de partida e o tempo de cada etapa. */
+  fake: { controlFile: string | null; current: string; stepMs: number };
+  logLevel: LogLevel;
+}
+
+/** Variáveis de credencial de plataforma: nenhuma entra no updater (INV-001; ADR-051 "sem credencial de loja ou de anúncio"). */
+const PLATFORM_CREDENTIAL =
+  /^(SHOPIFY|META|TIKTOK|KLAVIYO|EVOLUTION|KLING|VEO|R2|ANTHROPIC|APIFY|WINNINGHUNTER|ULTRAVOX|DREAMINA)_|^VAULT_PRIVATE_KEY_/;
+
+export function loadUpdaterConfig(env: Env = process.env): UpdaterConfig {
+  const problems: string[] = [];
+  const base = readEnvironment(env, 'alfred-updater', problems);
+  const databaseUrl = databaseUrlOf(env, problems);
+  const leaked = Object.keys(env)
+    .filter((k) => PLATFORM_CREDENTIAL.test(k) && env[k]?.trim())
+    .sort();
+  if (leaked.length > 0) {
+    problems.push(
+      `credencial de plataforma no ambiente do alfred-updater: ${leaked.join(', ')}. Ele só tem o banco e o Docker (ADR-051)`,
+    );
+  }
+  const integer = (name: string, fallback: number, min: number, max: number): number => {
+    const raw = base.get(name);
+    if (raw === undefined) return fallback;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < min || n > max) {
+      problems.push(`${name} deve ser um inteiro entre ${min} e ${max}`);
+      return fallback;
+    }
+    return n;
+  };
+  const mode = base.oneOf('UPDATER_MODE', ['docker', 'fake'] as const) ?? 'docker';
+  if (mode === 'fake' && !base.isLocal && base.nodeEnv !== 'test') {
+    problems.push('UPDATER_MODE=fake só vale com ALFRED_ENV=local ou em testes (INV-013)');
+  }
+  const homefyDir = base.get('HOMEFY_DIR') ?? '/opt/homefy';
+  if (!/^\/[A-Za-z0-9._/-]{1,200}$/.test(homefyDir) || homefyDir.includes('..')) {
+    problems.push('HOMEFY_DIR deve ser um caminho absoluto simples (ex.: /opt/homefy)');
+  }
+  const imageRepo = base.get('UPDATER_IMAGE_REPO') ?? '';
+  if (mode === 'docker' && !/^ghcr\.io\/[a-z0-9][a-z0-9-]{0,38}$/.test(imageRepo)) {
+    problems.push('UPDATER_IMAGE_REPO deve ser ghcr.io/<dono> em minúsculas (só o GHCR, ADR-051)');
+  }
+  const channel = base.get('UPDATER_CHANNEL') ?? 'stable';
+  if (!/^[a-z][a-z0-9-]{1,20}$/.test(channel)) {
+    problems.push('UPDATER_CHANNEL deve ser uma tag simples em minúsculas (ex.: stable)');
+  }
+  const composeProject = base.get('COMPOSE_PROJECT_NAME') ?? 'homefy';
+  if (!/^[a-z][a-z0-9_-]{1,30}$/.test(composeProject)) {
+    problems.push('COMPOSE_PROJECT_NAME deve ser um nome simples em minúsculas');
+  }
+  const fakeCurrent = base.get('FAKE_UPDATER_CURRENT') ?? 'local';
+  if (!/^[A-Za-z0-9._-]{1,64}$/.test(fakeCurrent)) {
+    problems.push('FAKE_UPDATER_CURRENT deve ser uma versão simples');
+  }
+  const settings = {
+    pollSeconds: integer('UPDATER_POLL_SECONDS', 5, 1, 60),
+    sampleSeconds: integer('UPDATER_SAMPLE_SECONDS', 60, 2, 600),
+    channelCheckMinutes: integer('UPDATER_CHANNEL_CHECK_MINUTES', 360, 1, 1440),
+    requestTtlMinutes: integer('UPDATER_REQUEST_TTL_MINUTES', 15, 1, 120),
+    healthTimeoutSeconds: integer('UPDATER_HEALTH_TIMEOUT_SECONDS', 180, 5, 1800),
+    backupEveryHours: integer('UPDATER_BACKUP_EVERY_HOURS', 24, 0, 168),
+  };
+  const fake = {
+    controlFile: base.get('FAKE_UPDATER_CONFIG') ?? null,
+    current: fakeCurrent,
+    stepMs: integer('FAKE_UPDATER_STEP_MS', 300, 0, 10_000),
+  };
+  if (problems.length > 0) throw new ConfigError(problems);
+  return Object.freeze({
+    env: base.env,
+    nodeEnv: base.nodeEnv,
+    databaseUrl: databaseUrl as string,
+    mode,
+    homefyDir,
+    imageRepo,
+    channel,
+    composeProject,
+    ...settings,
+    fake: Object.freeze(fake),
     logLevel: base.logLevel,
   });
 }
@@ -1973,6 +2127,13 @@ export function describeConfig(config: ApiConfig): Record<string, unknown> {
       config.media === null
         ? 'desligado (sem R2_ENDPOINT)'
         : { modo: config.media.mode, destino: config.media.endpoint },
+    sistema: {
+      validadeDoConvite: `${config.system.inviteTtlMinutes} min`,
+      avisoDeCpu: `${config.system.cpuWarnPct}%`,
+      avisoDeDisco: `${config.system.diskWarnPct}%`,
+      porMaisDe: `${config.system.warnMinutes} min`,
+      updaterForaDepoisDe: `${config.system.updaterStaleSeconds} s`,
+    },
     logLevel: config.logLevel,
   };
 }

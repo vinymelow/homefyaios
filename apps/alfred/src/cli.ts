@@ -2,17 +2,25 @@
  * Ferramentas de operação, executadas NO SERVIDOR (não existe rota HTTP para nada disto):
  *
  *   docker compose exec alfred-api node dist/cli.js bootstrap
+ *   docker compose exec alfred-api node dist/cli.js invite       (M11, T-1115; `install.sh` o roda no fim)
  *   docker compose run --rm migrate            (node dist/cli.js migrate)
  *
  * `bootstrap` imprime o código de uso único que autoriza o registro de passkey. O código vai só para a saída
  * padrão do terminal, nunca para o logger, e o banco guarda apenas o HMAC dele.
+ * `invite` imprime o LINK de convite de primeiro acesso (uso único, vale `AUTH_INVITE_TTL_MINUTES`): abrir no celular registra a passkey dele.
+ * Com `--if-none`, não emite nada quando já existe passkey (o `install.sh` pode rodar de novo sem trocar o acesso de ninguém).
  * `migrate` sobe as migrações, instala as filas, reaplica a matriz de privilégios e define a senha de cada papel
  * (§17.2). Roda como administrador do banco, em contêiner avulso, antes de subir os processos.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createPool, migrateAll, provisionRoles, ROLE_NAMES, verifyGrants } from '@homefy/db';
-import { issueBootstrapCode, BOOTSTRAP_TTL_MINUTES } from './auth/bootstrap';
+import {
+  BOOTSTRAP_TTL_MINUTES,
+  inviteUrl,
+  issueAccessCode,
+  issueBootstrapCode,
+} from './auth/bootstrap';
 import { activePasskeys } from './auth/passkeys';
 import { assembleAll, buildLock, checkLock, readLock, writeLock } from './agents/prompts';
 import { lexiconSourceHashes } from './audit/lexicon';
@@ -27,6 +35,7 @@ import { allQueueSpecs } from './queues';
 const USAGE = [
   'uso: alfred <comando>',
   '  bootstrap   imprime o código de uso único para registrar a primeira passkey',
+  '  invite      imprime o link de convite de primeiro acesso (--if-none: só se ainda não há passkey)',
   '  migrate     sobe as migrações e as filas, reaplica os privilégios e define as senhas dos papéis',
   '  prompts     confere os prompts dos agentes com .claude/prompts.lock.json (--write atualiza o lock)',
   '  eval <A#>   roda os casos de regressão do agente com o prompt de hoje e o modelo de verdade (M11; nunca na CI)',
@@ -52,6 +61,45 @@ async function bootstrap(): Promise<void> {
         '',
         'ATENÇÃO: já existe passkey registrada. Este código autoriza registrar OUTRA passkey (recuperação de acesso).',
         'Use só se você perdeu o acesso; ele invalida qualquer código anterior que ainda não tenha sido usado.',
+      );
+    }
+    process.stdout.write(`${lines.join('\n')}\n\n`);
+  } finally {
+    await pool.end();
+  }
+}
+
+/** O link de convite (M11, T-1115): uso único, com prazo; o segredo vai no fragmento do link, só para a saída padrão. */
+async function invite(): Promise<void> {
+  const config = loadApiConfig();
+  const pool = createPool(config.databaseUrl, { max: 2, applicationName: 'alfred-cli' });
+  try {
+    const hasPasskeys = (await activePasskeys(pool)).length > 0;
+    if (hasPasskeys && process.argv.includes('--if-none')) {
+      process.stdout.write(
+        'Acesso já configurado: há passkey registrada. Nenhum convite novo foi emitido.\n' +
+          'Para outro aparelho: Jarvis → Configurações → "Convidar outro aparelho" (ou rode `alfred invite`).\n',
+      );
+      return;
+    }
+    const issued = await issueAccessCode(pool, config.sessionSecret, {
+      kind: 'invite',
+      ttlMinutes: config.system.inviteTtlMinutes,
+      via: 'cli',
+    });
+    const lines = [
+      '',
+      `Convite de acesso (uso único, vale até ${issued.expiresAt.toISOString()}):`,
+      '',
+      `    ${inviteUrl(config.jarvisOrigin, issued.secret)}`,
+      '',
+      'Abra no celular e toque em "Criar passkey". Depois, no notebook: Configurações → "Convidar outro aparelho".',
+    ];
+    if (hasPasskeys) {
+      lines.push(
+        '',
+        'ATENÇÃO: já existe passkey registrada. Este link autoriza registrar OUTRA (novo aparelho ou recuperação de acesso).',
+        'Ele invalida qualquer convite ou código anterior que ainda não tenha sido usado.',
       );
     }
     process.stdout.write(`${lines.join('\n')}\n\n`);
@@ -179,6 +227,7 @@ async function evaluate(): Promise<void> {
 
 const commands: Record<string, () => Promise<void>> = {
   bootstrap,
+  invite,
   migrate,
   prompts,
   eval: evaluate,

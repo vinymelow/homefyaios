@@ -1,8 +1,10 @@
 /**
  * Rotas `/auth/*` (IMPLEMENTATION.md §11.4, ADR-016). Fluxos:
  *
- *  - Primeiro registro: `alfred bootstrap` (no servidor) imprime um código de uso único. Com ele, `register/options`
- *    + `register/verify` criam a primeira passkey e já abrem uma sessão com confirmação forte.
+ *  - Primeiro registro: `alfred bootstrap` (no servidor) imprime um código de uso único, ou `alfred invite` / `install.sh` imprimem o LINK de
+ *    convite (M11, T-1115; o segredo vai no fragmento e a página `/convite` o manda aqui como `bootstrapCode`). Com ele, `register/options`
+ *    + `register/verify` criam a passkey e já abrem uma sessão com confirmação forte.
+ *  - Convite para outro aparelho: `POST /auth/invites`, só numa sessão com confirmação forte (como "Adicionar este aparelho").
  *  - Novas passkeys (celular, notebook): só a partir de uma sessão aberta COM confirmação forte. É mais estrito que
  *    "sessão aberta": uma sessão roubada não consegue registrar a passkey do atacante, que valeria para sempre.
  *  - Entrar: `login/options` + `login/verify` (biometria do aparelho; sem senha, sem nome de usuário).
@@ -10,6 +12,7 @@
  *
  * Toda rota sem sessão passa pelo limitador de ritmo. Falhas de login e de registro nunca dizem POR QUE falharam.
  */
+import { AccessInvite } from '@homefy/contracts/system';
 import {
   AuthVerifyRequest,
   ChallengeResponse,
@@ -36,7 +39,13 @@ import { PG, parseDbError, withTransaction, type Pool } from '@homefy/db';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { consumeChallenge, createChallenge } from '../../auth/challenges';
-import { claimBootstrapCode, findUsableBootstrapCode } from '../../auth/bootstrap';
+import {
+  claimBootstrapCode,
+  findUsableBootstrapCode,
+  inviteUrl,
+  issueAccessCode,
+} from '../../auth/bootstrap';
+import { emit } from '../../ledger/emit';
 import {
   activePasskeys,
   authenticationOptions,
@@ -62,6 +71,8 @@ export interface AuthRouteDeps {
   hooks: AuthHooks;
   webauthn: WebAuthnSettings;
   sessionSecret: string;
+  /** Validade do convite emitido pelos Ajustes, em minutos (`AUTH_INVITE_TTL_MINUTES`). */
+  inviteTtlMinutes: number;
   /** Limitador das rotas sem sessão. */
   limiter: RateLimiter;
 }
@@ -215,6 +226,14 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): v
               'Código inválido, vencido ou já usado.',
             );
           }
+          const kind = viaSession
+            ? null
+            : ((
+                await tx.query<{ kind: 'bootstrap_code' | 'invite' }>(
+                  'SELECT kind FROM bootstrap_codes WHERE id = $1',
+                  [challenge.bootstrapCodeId],
+                )
+              ).rows[0]?.kind ?? 'bootstrap_code');
           await tx.query(
             'INSERT INTO operator (id, display_name) VALUES (1, $1) ON CONFLICT (id) DO NOTHING',
             [OPERATOR_NAME],
@@ -242,6 +261,18 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): v
             throw error;
           }
           const created = (await activePasskeys(tx)).find((p) => p.id === passkeyId) as PasskeyRow;
+          // M11 (T-1115): todo aparelho novo fica no Ledger, com o caminho por onde entrou (nunca o segredo).
+          await emit(tx, {
+            type: 'auth.passkey_registered',
+            subject: { type: 'passkey', id: passkeyId },
+            actor: 'operator',
+            payload: {
+              passkeyId,
+              via: kind ?? 'session',
+              inviteId: viaSession ? null : (challenge.bootstrapCodeId as string),
+              deviceType: verified.deviceType,
+            },
+          });
           const opened = viaSession
             ? null
             : await sessions.create(tx, {
@@ -264,6 +295,26 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): v
             : null,
         });
       });
+
+      // --- Convite para outro aparelho (M11, T-1115) --------------------------------------------
+      // Só com a confirmação forte: uma sessão roubada não consegue convidar o aparelho do atacante. O link volta UMA vez, para quem pediu.
+      auth.post(
+        '/invites',
+        { onRequest: [hooks.requireSession, hooks.requireStrong] },
+        async (request, reply) => {
+          const issued = await issueAccessCode(pool, deps.sessionSecret, {
+            kind: 'invite',
+            ttlMinutes: deps.inviteTtlMinutes,
+            via: 'session',
+          });
+          request.log.warn({ inviteId: issued.id }, 'convite de acesso emitido pelo dono');
+          void reply.header('cache-control', 'no-store');
+          return AccessInvite.parse({
+            url: inviteUrl(webauthn.origin, issued.secret),
+            expiresAt: issued.expiresAt.toISOString(),
+          });
+        },
+      );
 
       // --- Entrar ------------------------------------------------------------------------------
       auth.post('/login/options', { onRequest: anonymous }, async () => {

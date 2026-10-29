@@ -78,3 +78,44 @@ describe('alfred bootstrap', () => {
     expect(run.err).toContain('DATABASE_URL é obrigatória');
   });
 });
+
+describe('alfred invite (M11, T-1115)', () => {
+  let t: TestApp;
+  beforeAll(async () => {
+    t = await createTestApp();
+  });
+  afterAll(async () => {
+    await t.close();
+  });
+  const env = () => ({ DATABASE_URL: t.db.url('api_rw'), NODE_ENV: 'test' });
+  const linkIn = (out: string): URL => {
+    const raw = /(https?:\/\/\S+\/convite#\S+)/.exec(out)?.[1];
+    if (!raw) throw new Error(`a saída do CLI não trouxe um link:\n${out}`);
+    return new URL(raw);
+  };
+
+  it('imprime o link de uso único que registra a passkey; com --if-none e passkey já registrada, não emite nada', async () => {
+    const run = await runCli(CLI, ['invite', '--if-none'], env());
+    expect(run.code).toBe(0);
+    const link = linkIn(run.out);
+    expect(link.origin).toBe(t.config.jarvisOrigin);
+    expect(link.pathname).toBe('/convite');
+    const token = link.hash.slice(1);
+
+    const phone = new SoftwareAuthenticator({
+      rpId: t.config.webauthn.rpId,
+      origin: t.config.jarvisOrigin,
+    });
+    await registerFirstPasskey(t, phone, { code: token });
+    expect(t.log.text()).not.toContain(token);
+
+    const again = await runCli(CLI, ['invite', '--if-none'], env());
+    expect(again.code).toBe(0);
+    expect(again.out).toContain('Acesso já configurado');
+    expect(again.out).not.toContain('/convite#');
+
+    const forced = await runCli(CLI, ['invite'], env());
+    expect(forced.out).toContain('ATENÇÃO');
+    expect(linkIn(forced.out).hash.length).toBeGreaterThan(30);
+  });
+});

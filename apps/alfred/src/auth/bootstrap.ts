@@ -1,25 +1,87 @@
 /**
- * Código de bootstrap: o segredo de uso único que autoriza o PRIMEIRO registro de passkey (IMPLEMENTATION.md §11.4).
- * É impresso no terminal do servidor por `alfred bootstrap` e nunca trafega por canal nenhum além de você digitá-lo.
+ * Código de bootstrap e convite de primeiro acesso: o segredo de uso único que autoriza registrar uma passkey (IMPLEMENTATION.md §11.4 e §17.6).
  *
- *  - 100 bits de entropia (20 caracteres do alfabeto Crockford, sem I, L, O, U), em grupos de 5 para ler e digitar;
- *  - vale 15 minutos e um único uso; gerar um novo invalida os anteriores;
- *  - o banco guarda só o HMAC (`code_hash`).
+ *  - Código (`alfred bootstrap`): impresso no terminal do servidor e digitado na tela de entrada. 100 bits (20 caracteres do alfabeto Crockford,
+ *    sem I, L, O, U), em grupos de 5; vale 15 minutos.
+ *  - Convite (`alfred invite`, `install.sh` ou Ajustes com passkey recente; M11, T-1115): um LINK com o segredo no fragmento (`/convite#…`),
+ *    que o navegador não manda ao servidor nem aos logs da borda. 150 bits (30 caracteres); vale `AUTH_INVITE_TTL_MINUTES` (24 h por padrão).
+ *  - Os dois são de uso único; emitir um invalida os anteriores ainda não usados; o banco guarda só o HMAC (`code_hash`); o Ledger recebe
+ *    `auth.invite_issued` (sem o segredo).
  */
 import { uuidv7 } from '@homefy/core';
-import type { Pool, Queryable } from '@homefy/db';
+import { withTransaction, type Pool, type Queryable } from '@homefy/db';
+import { emit } from '../ledger/emit';
 import { keyedHash, randomIndex } from '../lib/crypto';
 
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // 32 símbolos = 5 bits cada
 const CODE_LENGTH = 20;
+const INVITE_LENGTH = 30;
 export const BOOTSTRAP_TTL_MINUTES = 15;
 
-export function generateBootstrapCode(): string {
-  const chars = Array.from(
-    { length: CODE_LENGTH },
-    () => ALPHABET[randomIndex(ALPHABET.length)] as string,
-  );
+function crockford(length: number): string {
+  const chars = Array.from({ length }, () => ALPHABET[randomIndex(ALPHABET.length)] as string);
   return (chars.join('').match(/.{5}/g) as string[]).join('-');
+}
+
+export function generateBootstrapCode(): string {
+  return crockford(CODE_LENGTH);
+}
+
+export function generateInviteToken(): string {
+  return crockford(INVITE_LENGTH);
+}
+
+export type AccessCodeKind = 'bootstrap_code' | 'invite';
+
+export interface IssuedAccessCode {
+  id: string;
+  /** O segredo (código ou token do convite). Só para quem pediu: nunca no log nem no Ledger. */
+  secret: string;
+  expiresAt: Date;
+}
+
+/**
+ * Emite um código ou um convite e grava `auth.invite_issued` na mesma transação. Só um ativo por vez: os anteriores ainda não usados saem
+ * (com os desafios que apontam para eles).
+ */
+export async function issueAccessCode(
+  pool: Pool,
+  secret: string,
+  options: { kind: AccessCodeKind; ttlMinutes: number; via: 'cli' | 'session' },
+): Promise<IssuedAccessCode> {
+  const value = options.kind === 'invite' ? generateInviteToken() : generateBootstrapCode();
+  const id = uuidv7();
+  const expiresAt = await withTransaction(pool, async (tx) => {
+    await tx.query(
+      `DELETE FROM webauthn_challenges
+        WHERE bootstrap_code_id IN (SELECT id FROM bootstrap_codes WHERE used_at IS NULL)`,
+    );
+    await tx.query('DELETE FROM bootstrap_codes WHERE used_at IS NULL');
+    const { rows } = await tx.query<{ expires_at: Date }>(
+      `INSERT INTO bootstrap_codes (id, code_hash, expires_at, kind)
+       VALUES ($1, $2, now() + make_interval(mins => $3), $4) RETURNING expires_at`,
+      [
+        id,
+        keyedHash(secret, 'bootstrap', normalizeBootstrapCode(value)),
+        options.ttlMinutes,
+        options.kind,
+      ],
+    );
+    const at = (rows[0] as { expires_at: Date }).expires_at;
+    await emit(tx, {
+      type: 'auth.invite_issued',
+      subject: { type: 'access_invite', id },
+      actor: options.via === 'cli' ? 'system' : 'operator',
+      payload: { inviteId: id, kind: options.kind, via: options.via, expiresAt: at.toISOString() },
+    });
+    return at;
+  });
+  return { id, secret: value, expiresAt };
+}
+
+/** O link do convite: o segredo no fragmento, para não ir ao servidor nem aos logs. */
+export function inviteUrl(jarvisOrigin: string, token: string): string {
+  return `${jarvisOrigin.replace(/\/+$/, '')}/convite#${token}`;
 }
 
 /** Tolera o que a pessoa digita: minúsculas, espaços, hífens e os erros clássicos O→0 e I/L→1. */
@@ -36,44 +98,24 @@ export interface IssuedBootstrapCode {
   expiresAt: Date;
 }
 
+/** O código de bootstrap do terminal (15 minutos). */
 export async function issueBootstrapCode(pool: Pool, secret: string): Promise<IssuedBootstrapCode> {
-  const code = generateBootstrapCode();
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    // Só um código ativo por vez. Os desafios que apontam para os códigos antigos saem junto (chave estrangeira).
-    await client.query(
-      `DELETE FROM webauthn_challenges
-        WHERE bootstrap_code_id IN (SELECT id FROM bootstrap_codes WHERE used_at IS NULL)`,
-    );
-    await client.query('DELETE FROM bootstrap_codes WHERE used_at IS NULL');
-    const { rows } = await client.query<{ expires_at: Date }>(
-      `INSERT INTO bootstrap_codes (id, code_hash, expires_at)
-       VALUES ($1, $2, now() + make_interval(mins => $3)) RETURNING expires_at`,
-      [
-        uuidv7(),
-        keyedHash(secret, 'bootstrap', normalizeBootstrapCode(code)),
-        BOOTSTRAP_TTL_MINUTES,
-      ],
-    );
-    await client.query('COMMIT');
-    return { code, expiresAt: (rows[0] as { expires_at: Date }).expires_at };
-  } catch (error) {
-    await client.query('ROLLBACK').catch(() => undefined);
-    throw error;
-  } finally {
-    client.release();
-  }
+  const issued = await issueAccessCode(pool, secret, {
+    kind: 'bootstrap_code',
+    ttlMinutes: BOOTSTRAP_TTL_MINUTES,
+    via: 'cli',
+  });
+  return { code: issued.secret, expiresAt: issued.expiresAt };
 }
 
-/** O código digitado corresponde a um código ativo (não usado, não vencido)? */
+/** O código digitado (ou o token do convite) corresponde a um ativo (não usado, não vencido)? */
 export async function findUsableBootstrapCode(
   db: Queryable,
   secret: string,
   typed: string,
-): Promise<{ id: string } | null> {
-  const { rows } = await db.query<{ id: string }>(
-    `SELECT id FROM bootstrap_codes
+): Promise<{ id: string; kind: AccessCodeKind } | null> {
+  const { rows } = await db.query<{ id: string; kind: AccessCodeKind }>(
+    `SELECT id, kind FROM bootstrap_codes
       WHERE code_hash = $1 AND used_at IS NULL AND expires_at > now()`,
     [keyedHash(secret, 'bootstrap', normalizeBootstrapCode(typed))],
   );

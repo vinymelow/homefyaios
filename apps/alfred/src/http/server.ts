@@ -34,6 +34,7 @@ import { registerAuthRoutes } from './routes/auth';
 import { registerAdsRoutes } from './routes/ads';
 import { registerCredentialRoutes } from './routes/credentials';
 import { registerDreaminaRoutes } from './routes/dreamina';
+import { registerSystemRoutes } from './routes/system';
 import { registerInsightRoutes } from './routes/insights';
 import { registerRetentionRoutes } from './routes/retention';
 import { registerAdsPlanRoutes } from './routes/ads-plan';
@@ -211,6 +212,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     sessions,
     hooks,
     sessionSecret: deps.config.sessionSecret,
+    inviteTtlMinutes: deps.config.system.inviteTtlMinutes,
     webauthn: {
       rpId: deps.config.webauthn.rpId,
       rpName: deps.config.webauthn.rpName,
@@ -285,6 +287,12 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
           vault: deps.vault,
           ...(deps.jobs === undefined ? {} : { jobs: deps.jobs }),
         });
+      registerSystemRoutes(api, {
+        pool: deps.pool,
+        hooks,
+        settings: deps.config.system,
+        ...(deps.clock === undefined ? {} : { clock: deps.clock }),
+      });
       registerDreaminaRoutes(api, {
         pool: deps.pool,
         hooks,
