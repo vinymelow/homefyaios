@@ -1071,7 +1071,7 @@ export const agentRevisions = pgTable(
   {
     id: uuid('id').primaryKey(),
     agent: text('agent').notNull(),
-    kind: text('kind').notNull().$type<'lesson' | 'edit' | 'create' | 'disable'>(),
+    kind: text('kind').notNull().$type<'lesson' | 'edit' | 'create' | 'disable' | 'enable'>(),
     scope: text('scope').notNull().$type<'product' | 'category' | 'agent' | 'all'>(),
     scopeRef: text('scope_ref'),
     paths: text('paths')
@@ -1123,7 +1123,7 @@ export const agentEvalCases = pgTable(
 export const agentRegistry = pgTable('agent_registry', {
   id: uuid('id').primaryKey(),
   agent: text('agent').notNull(),
-  action: text('action').notNull().$type<'created' | 'disabled'>(),
+  action: text('action').notNull().$type<'created' | 'disabled' | 'enabled'>(),
   slug: text('slug'),
   outputContract: text('output_contract').$type<'AgentNote' | 'AgentProposal'>(),
   revisionId: uuid('revision_id')

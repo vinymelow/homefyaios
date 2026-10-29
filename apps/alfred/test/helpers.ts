@@ -2,7 +2,8 @@
  * Utilitários dos testes da Alfred. Tudo roda contra o Postgres 17 real do harness do pacote de banco (INV-012).
  */
 import { spawn, type ChildProcess } from 'node:child_process';
-import { EVENTS, type EventType } from '@homefy/contracts';
+import { EVENT_EXAMPLES } from '@homefy/contracts/event-examples';
+import { type EventType } from '@homefy/contracts';
 import { createPool, installQueueSchema, type Pool, type Queryable } from '@homefy/db';
 import type { TestDatabase } from '@homefy/db/testing';
 import { Dispatcher, type DispatcherOptions } from '../src/ledger/dispatcher';
@@ -115,21 +116,21 @@ export function emitSample(db: Queryable, type: SampleType, n: number): Promise<
         type,
         subject: { type: 'product', id: `p-${n}` },
         actor: 'shopify',
-        payload: EVENTS[type].example,
+        payload: EVENT_EXAMPLES[type],
       });
     case 'shopify.order.paid':
       return emit(db, {
         type,
         subject: { type: 'order', id: `o-${n}` },
         actor: 'shopify',
-        payload: EVENTS[type].example,
+        payload: EVENT_EXAMPLES[type],
       });
     case 'catalog.synced':
       return emit(db, {
         type,
         subject: { type: 'catalog', id: `c-${n}` },
         actor: 'system',
-        payload: EVENTS[type].example,
+        payload: EVENT_EXAMPLES[type],
       });
   }
 }

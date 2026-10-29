@@ -1,4 +1,5 @@
-import { EVENTS, RESYNC_EVENT, type StreamEvent } from '@homefy/contracts';
+import { RESYNC_EVENT, type StreamEvent } from '@homefy/contracts';
+import { EVENT_EXAMPLES } from '@homefy/contracts/event-examples';
 import { describe, expect, it, vi } from 'vitest';
 import {
   BACKOFF_MS,
@@ -44,7 +45,7 @@ const eventOf = (seq: number): StreamEvent => ({
   subject: { type: 'catalog', id: 'c-1' },
   actor: 'system',
   correlationId: '0197a5c0-0000-7000-8000-000000000002',
-  payload: EVENTS['catalog.synced'].example,
+  payload: EVENT_EXAMPLES['catalog.synced'],
 });
 
 function harness(overrides: { now?: () => number } = {}) {

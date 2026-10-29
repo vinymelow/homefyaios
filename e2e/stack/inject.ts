@@ -4,7 +4,7 @@
  * navegador (a rota exige sessão e CSRF como qualquer outra).
  */
 import { randomUUID } from 'node:crypto';
-import { EVENTS } from '@homefy/contracts';
+import { EVENT_EXAMPLES } from '@homefy/contracts/event-examples';
 import { uuidv7 } from '@homefy/core';
 import type { BrowserContext } from '@playwright/test';
 import { withAdminDb } from './db';
@@ -27,7 +27,7 @@ export async function injectOrderPaid(context: BrowserContext, n: number): Promi
       type: 'shopify.order.paid',
       subject: { type: 'order', id: `o-e2e-${n}` },
       actor: 'shopify',
-      payload: EVENTS['shopify.order.paid'].example,
+      payload: EVENT_EXAMPLES['shopify.order.paid'],
     }),
   });
   if (response.status !== 201) {
@@ -45,7 +45,7 @@ export function injectOrderPaidViaLedger(n: number): Promise<number> {
     const { rows } = await db.query<{ seq: string }>(
       `SELECT out_seq::text AS seq
          FROM append_event($1::uuid, 'shopify.order.paid', 'order', $2, 'shopify', $3::uuid, NULL, NULL, $4::jsonb)`,
-      [uuidv7(), `o-e2e-${n}`, uuidv7(), JSON.stringify(EVENTS['shopify.order.paid'].example)],
+      [uuidv7(), `o-e2e-${n}`, uuidv7(), JSON.stringify(EVENT_EXAMPLES['shopify.order.paid'])],
     );
     return Number(rows[0]?.seq);
   });

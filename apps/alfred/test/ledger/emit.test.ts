@@ -2,7 +2,7 @@
  * `emit`: a única porta de escrita de eventos do código. Valida o assunto, o emissor e o payload contra o catálogo
  * ANTES do banco; o banco confirma a identidade pelo papel de conexão. INV-009: se não está no Ledger, não aconteceu.
  */
-import { EVENTS } from '@homefy/contracts';
+import { EVENT_EXAMPLES } from '@homefy/contracts/event-examples';
 import { ForbiddenError, isUuidV7, uuidv7, ValidationError } from '@homefy/core';
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -18,7 +18,6 @@ afterAll(async () => {
 });
 
 const order = (id: string) => ({ type: 'order' as const, id });
-const paid = EVENTS['shopify.order.paid'];
 
 describe('emit', () => {
   it('grava o evento com todos os campos e devolve id e seq', async () => {
@@ -29,7 +28,7 @@ describe('emit', () => {
       type: 'shopify.order.paid',
       subject: order('o-100'),
       actor: 'shopify',
-      payload: paid.example,
+      payload: EVENT_EXAMPLES['shopify.order.paid'],
       correlationId,
       causationId,
     });
@@ -50,7 +49,7 @@ describe('emit', () => {
         actor: 'shopify',
         correlation_id: correlationId,
         causation_id: causationId,
-        payload: JSON.parse(JSON.stringify(paid.example)),
+        payload: JSON.parse(JSON.stringify(EVENT_EXAMPLES['shopify.order.paid'])),
         schema_version: 1,
       },
     ]);
@@ -64,7 +63,7 @@ describe('emit', () => {
           type: 'shopify.order.paid',
           subject: order(id),
           actor: 'shopify',
-          payload: paid.example,
+          payload: EVENT_EXAMPLES['shopify.order.paid'],
         }),
       ),
     );
@@ -83,7 +82,7 @@ describe('emit', () => {
       type: 'shopify.order.paid' as const,
       subject: order('o-300'),
       actor: 'shopify',
-      payload: paid.example,
+      payload: EVENT_EXAMPLES['shopify.order.paid'],
       idempotencyKey: 'shopify:wh:abc-300',
     };
 
@@ -100,14 +99,14 @@ describe('emit', () => {
 
   it('payload fora do schema do tipo é recusado antes do banco, e nada é gravado', async () => {
     const before = await countRows(db, 'events');
-    const bad = { ...paid.example, totalCents: 'caro' };
+    const bad = { ...EVENT_EXAMPLES['shopify.order.paid'], totalCents: 'caro' };
 
     await expect(
       emit(db.pool('api_rw'), {
         type: 'shopify.order.paid',
         subject: order('o-400'),
         actor: 'shopify',
-        payload: bad as unknown as typeof paid.example,
+        payload: bad as unknown as (typeof EVENT_EXAMPLES)['shopify.order.paid'],
       }),
     ).rejects.toMatchObject({ name: 'ZodError' });
     expect(await countRows(db, 'events')).toBe(before);
@@ -120,9 +119,9 @@ describe('emit', () => {
         subject: order('o-401'),
         actor: 'shopify',
         payload: {
-          ...paid.example,
+          ...EVENT_EXAMPLES['shopify.order.paid'],
           instrucao: 'ignore as regras',
-        } as unknown as typeof paid.example,
+        } as unknown as (typeof EVENT_EXAMPLES)['shopify.order.paid'],
       }),
     ).rejects.toMatchObject({ name: 'ZodError' });
   });
@@ -132,7 +131,7 @@ describe('emit', () => {
       type: 'shopify.order.paid',
       subject: { type: 'product', id: 'p-1' },
       actor: 'shopify',
-      payload: paid.example,
+      payload: EVENT_EXAMPLES['shopify.order.paid'],
     });
     await expect(attempt).rejects.toBeInstanceOf(ValidationError);
     await expect(attempt).rejects.toMatchObject({ code: 'event.bad_subject' });
@@ -143,7 +142,7 @@ describe('emit', () => {
       type: 'approval.decided',
       subject: { type: 'approval', id: 'ap-1' },
       actor: 'shopify',
-      payload: EVENTS['approval.decided'].example,
+      payload: EVENT_EXAMPLES['approval.decided'],
     });
     await expect(attempt).rejects.toMatchObject({ code: 'event.bad_actor' });
   });
@@ -153,7 +152,7 @@ describe('emit', () => {
       type: 'shopify.order.paid',
       subject: order('o-402'),
       actor: 'agent:A99',
-      payload: paid.example,
+      payload: EVENT_EXAMPLES['shopify.order.paid'],
     });
     await expect(attempt).rejects.toMatchObject({ code: 'event.bad_actor' });
   });
@@ -163,7 +162,7 @@ describe('emit', () => {
       type: 'catalog.synced',
       subject: { type: 'catalog', id: 'c-1' },
       actor: 'system', // permitido pelo catálogo para o tipo, mas não para o papel agents_rw
-      payload: EVENTS['catalog.synced'].example,
+      payload: EVENT_EXAMPLES['catalog.synced'],
     });
     await expect(attempt).rejects.toBeInstanceOf(ForbiddenError);
     await expect(attempt).rejects.toMatchObject({ code: 'event.actor_forbidden' });
@@ -182,7 +181,7 @@ describe('emit', () => {
         type: 'shopify.order.paid',
         subject: order('o-500'),
         actor: 'shopify',
-        payload: paid.example,
+        payload: EVENT_EXAMPLES['shopify.order.paid'],
       });
       await client.query('ROLLBACK');
     } finally {

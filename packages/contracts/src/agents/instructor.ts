@@ -52,7 +52,7 @@ export const InstructorAdjust = strict({
 export type InstructorAdjust = z.infer<typeof InstructorAdjust>;
 
 /**
- * O pedido ao Instrutor. Só ids e o texto do dono: o runtime lê o resto do banco (a queixa, a versão reprovada, a aprovada, os arquivos do
+ * O pedido ao Instrutor (`lesson`, `change_request` ou `create_request`). Só ids e o texto do dono: o runtime lê o resto do banco (a queixa, a versão reprovada, a aprovada, os arquivos do
  * agente). Quem enfileira: o agendador (`lesson`, quando uma versão posterior da entrega foi aprovada) e a API (`change_request`, e o "Ajustar").
  */
 export const InstructorJob = z.discriminatedUnion('kind', [
@@ -64,6 +64,14 @@ export const InstructorJob = z.discriminatedUnion('kind', [
     approved: strict({ kind: FeedbackTargetKind, id: Uuid }),
     /** O "Ajustar" do cartão: a revisão anterior e o que mudar; `null` na primeira proposta. */
     adjust: InstructorAdjust.nullable(),
+    correlationId: Uuid,
+  }),
+  strict({
+    /** "Criar agente" na tela (T-1109): o Instrutor escreve a revisão `create` (o código escolhe o número `U01`… ao gravar). */
+    kind: z.literal('create_request'),
+    requestId: Uuid,
+    text: z.string().trim().min(3).max(2_000),
+    channel: Channel,
     correlationId: Uuid,
   }),
   strict({
@@ -93,3 +101,17 @@ export const EvalAnswer = strict({
   why: z.string().min(1).max(600),
 });
 export type EvalAnswer = z.infer<typeof EvalAnswer>;
+
+/**
+ * "Rodar" um agente criado pela tela (T-1109; fila `learning.run`, no `alfred-agents`): a pergunta do dono vira UMA tarefa do agente, que devolve
+ * o contrato genérico dele (`AgentNote` ou `AgentProposal`). A pergunta é instrução do dono; o que ele citar de fora continua dado (INV-004).
+ * Sem nova tentativa automática (INV-011): gasta modelo.
+ */
+export const CustomAgentJob = strict({
+  kind: z.literal('custom_run'),
+  requestId: Uuid,
+  agent: z.string().regex(/^U(0[1-9]|[1-9][0-9])$/),
+  question: z.string().trim().min(3).max(2_000),
+  correlationId: Uuid,
+});
+export type CustomAgentJob = z.infer<typeof CustomAgentJob>;

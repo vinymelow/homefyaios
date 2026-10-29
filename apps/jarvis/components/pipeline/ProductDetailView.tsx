@@ -4,7 +4,6 @@ import type { ProductDetail } from '@homefy/contracts';
 import { ArrowLeft, CheckCircle2, CircleAlert, PenLine } from 'lucide-react';
 import Link from 'next/link';
 import { lazy, Suspense, useState, type ReactNode } from 'react';
-import { actorLabel, describeEvent } from '@/lib/describe-event';
 import { formatCents, formatDateTime } from '@/lib/format';
 import { FLAG_EXPLANATION, FLAG_LABEL, MACRO_LABEL, SHOPIFY_STATUS_LABEL } from '@/lib/pipeline';
 import { PRODUCT_TABS, type ProductTab } from '@/lib/product-tabs';
@@ -37,6 +36,11 @@ const FactsTab = lazyTab(() => import('./FactsTab'), 'FactsTab');
 const ArtifactsTab = lazyTab(() => import('./ArtifactsTab'), 'ArtifactsTab');
 const PublicationsTab = lazyTab(() => import('./PublicationsTab'), 'PublicationsTab');
 const RunsTab = lazyTab(() => import('./RunsTab'), 'RunsTab');
+// A linha do tempo descreve cada evento do Ledger (`describe-event`, que confere o payload contra o catálogo de eventos): o catálogo só vai ao
+// navegador quando a Visão geral abre, e não com as outras abas (a de Publicações passou dos 250 KB no M11 por isso; G-175, INV-023).
+const ProductTimeline = lazy(() =>
+  import('./ProductTimeline').then((module) => ({ default: module.ProductTimeline })),
+);
 
 /** Mantém `?aba=` (e a versão da página) na URL sem navegar: o link da aba aberta pode ser copiado e recarregado. */
 function syncUrl(tab: ProductTab, versionId: string | null): void {
@@ -308,26 +312,9 @@ function Overview({ product }: { product: ProductDetail }) {
         </div>
       </section>
 
-      <section aria-labelledby="linha-do-tempo" className="flex flex-col gap-2">
-        <h2 id="linha-do-tempo" className="text-base font-medium">
-          Linha do tempo
-        </h2>
-        {product.timeline.length === 0 ? (
-          <p className="text-sm text-dim">Nada registrado no Ledger sobre este produto ainda.</p>
-        ) : (
-          <ol data-testid="detail-timeline" className="flex flex-col gap-1.5">
-            {product.timeline.map((event) => (
-              <li key={event.seq} className="flex flex-wrap gap-x-3 text-sm">
-                <time dateTime={event.ts} className="num text-dim">
-                  {formatDateTime(event.ts)}
-                </time>
-                <span>{describeEvent(event).text}</span>
-                <span className="text-dim">{actorLabel(event.actor)}</span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
+      <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+        <ProductTimeline timeline={product.timeline} />
+      </Suspense>
     </div>
   );
 }

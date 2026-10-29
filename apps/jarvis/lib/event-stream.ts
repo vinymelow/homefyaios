@@ -4,7 +4,7 @@
  * automática dele; como reconectamos por conta própria (para controlar o recuo), levamos o último id na URL, que a
  * Alfred também aceita.
  */
-import { EVENT_TYPES, RESYNC_EVENT, StreamEvent } from '@homefy/contracts';
+import { EVENT_TYPE_NAMES, RESYNC_EVENT, StreamEvent } from '@homefy/contracts';
 
 export type ConnectionStatus = 'connecting' | 'live' | 'reconnecting' | 'stale';
 
@@ -77,7 +77,7 @@ export function connectEventStream(options: EventStreamOptions): EventStream {
     options.onStatus(attempt === 0 ? 'connecting' : 'reconnecting');
     const next = options.createSource(urlFor());
     source = next;
-    for (const type of EVENT_TYPES) next.addEventListener(type, handleFrame);
+    for (const type of EVENT_TYPE_NAMES) next.addEventListener(type, handleFrame);
     next.addEventListener(RESYNC_EVENT, (event) => {
       if (event.lastEventId) lastEventId = event.lastEventId;
       options.onResync();

@@ -1,7 +1,6 @@
 /** Peças dos testes de componente (jsdom): fetch simulado por rota, QueryClient limpo, e fixtures dos contratos. */
 import {
   CREATIVE_STATUSES,
-  EVENTS,
   MACRO_STAGES,
   type AgentTaskView,
   type ApprovalCard,
@@ -34,6 +33,7 @@ import {
   type RunView,
   type StreamEvent,
 } from '@homefy/contracts';
+import { EVENT_EXAMPLES } from '@homefy/contracts/event-examples';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
@@ -179,7 +179,7 @@ export function ledgerEvent(
     subject: options.subject ?? { type: 'catalog', id: 'c-1' },
     actor: options.actor ?? 'system',
     correlationId: '0197a5c0-0000-7000-8000-000000000002',
-    payload: options.payload ?? (EVENTS[type].example as Record<string, unknown>),
+    payload: options.payload ?? (EVENT_EXAMPLES[type] as Record<string, unknown>),
   };
 }
 

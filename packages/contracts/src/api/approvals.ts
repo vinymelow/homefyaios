@@ -176,7 +176,7 @@ export const ApprovalSummary = z.discriminatedUnion('kind', [
     kind: z.literal('agent_revision'),
     revisionId: Uuid,
     agent: z.string(),
-    revisionKind: z.enum(['lesson', 'edit', 'create', 'disable']),
+    revisionKind: z.enum(['lesson', 'edit', 'create', 'disable', 'enable']),
     scope: z.enum(['product', 'category', 'agent', 'all']),
     scopeRef: z.string().nullable(),
     rule: z.string().nullable(),
@@ -194,6 +194,21 @@ export const ApprovalSummary = z.discriminatedUnion('kind', [
       })
       .nullable(),
     regression: z.strictObject({ caseId: Uuid, input: z.string(), mustNot: z.string() }).nullable(),
+  }),
+  /**
+   * A decisão que um agente criado pela tela pede (`agent.owner_decision`; T-1109): o que ele propõe, por quê, as três linhas para o dono, a
+   * evidência e as premissas. Texto de agente: a tela mostra como texto, nunca como HTML. Aprovar só registra a decisão (nada é executado).
+   */
+  z.strictObject({
+    kind: z.literal('agent_proposal'),
+    agent: z.string(),
+    agentName: z.string(),
+    title: z.string(),
+    proposal: z.string(),
+    rationale: z.string(),
+    ownerNote: z.array(z.string()),
+    evidence: z.array(z.string()),
+    assumptions: z.array(z.string()),
   }),
   z.strictObject({ kind: z.literal('generic') }),
 ]);

@@ -3,6 +3,7 @@
  * o Alfred ainda não sabe usar é recusada (INV-011). Cada chave declara a faixa e se aceita só inteiros.
  */
 import { describe, expect, it } from 'vitest';
+import { EVENT_EXAMPLES } from '../src/events/examples';
 import {
   EVENTS,
   isLimitKey,
@@ -103,7 +104,7 @@ describe('LimitSetRequest / LimitSetResponse', () => {
 describe('o evento limit.changed', () => {
   it('aceita a primeira definição (de nulo) e a mudança, e recusa o que foge do contrato', () => {
     const schema = EVENTS['limit.changed'].payload;
-    expect(schema.safeParse(EVENTS['limit.changed'].example).success).toBe(true);
+    expect(schema.safeParse(EVENT_EXAMPLES['limit.changed']).success).toBe(true);
     expect(
       schema.safeParse({ limitKey: 'voice.daily_minutes_cap', from: 20, to: 30, reason: 'subi' })
         .success,

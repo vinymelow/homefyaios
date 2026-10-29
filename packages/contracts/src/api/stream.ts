@@ -3,13 +3,13 @@
  * `data: <StreamEvent em JSON>`. O Jarvis NÃO guarda estado vindo daqui: cada evento só invalida consultas.
  */
 import { z } from 'zod';
-import { EventTypeSchema } from '../events/catalog';
+import { EventTypeName } from '../events/types';
 import { Actor, IsoDateTime, Uuid } from '../primitives';
 
 export const StreamEvent = z.strictObject({
   seq: z.number().int().positive(),
   id: Uuid,
-  type: EventTypeSchema,
+  type: EventTypeName,
   ts: IsoDateTime,
   subject: z.strictObject({ type: z.string(), id: z.string() }),
   actor: Actor,

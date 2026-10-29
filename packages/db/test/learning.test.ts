@@ -222,18 +222,37 @@ describe('integridade', () => {
     ).rejects.toThrow(/duplicate key/); // o mesmo nome de arquivo
   });
 
-  it('desativar: uma linha, uma vez; o agente continua com a ficha e o histórico', async () => {
+  it('desativar e reativar: cada vez uma linha nova (0031); o agente continua com a ficha e o histórico', async () => {
     const off = await revision({ agent: 'A7', kind: 'disable', paths: [] });
     await api().query(
       `INSERT INTO agent_registry (id, agent, action, revision_id) VALUES ($1, 'A7', 'disabled', $2)`,
       [uuidv7(), off],
     );
+    // Reativar é a revisão `enable`, inversa da `disable` (sem texto), gravada pela API.
+    const on = await revision({ agent: 'A7', kind: 'enable', paths: [], reverts: off }, api());
+    await api().query(
+      `INSERT INTO agent_registry (id, agent, action, revision_id) VALUES ($1, 'A7', 'enabled', $2)`,
+      [uuidv7(), on],
+    );
+    const again = await revision({ agent: 'A7', kind: 'disable', paths: [] });
+    await api().query(
+      `INSERT INTO agent_registry (id, agent, action, revision_id) VALUES ($1, 'A7', 'disabled', $2)`,
+      [uuidv7(), again],
+    );
+    // A mesma revisão não serve duas linhas; `enable` não muda texto nem nasce de outra coisa que não uma desfeita.
     await expect(
       api().query(
-        `INSERT INTO agent_registry (id, agent, action, revision_id) VALUES ($1, 'A7', 'disabled', $2)`,
-        [uuidv7(), await revision({ agent: 'A7', kind: 'disable', paths: [] })],
+        `INSERT INTO agent_registry (id, agent, action, revision_id) VALUES ($1, 'A7', 'enabled', $2)`,
+        [uuidv7(), on],
       ),
     ).rejects.toThrow(/duplicate key/);
+    await expect(revision({ agent: 'A7', kind: 'enable' })).rejects.toThrow(/check constraint/);
+    await expect(
+      api().query(
+        `INSERT INTO agent_registry (id, agent, action, slug, revision_id) VALUES ($1, 'A7', 'enabled', 'x-y-z', $2)`,
+        [uuidv7(), await revision({ agent: 'A7', kind: 'enable', paths: [] }, api())],
+      ),
+    ).rejects.toThrow(/check constraint/);
   });
 
   it('a queixa recusa canal, alvo e texto inválidos', async () => {
@@ -338,5 +357,45 @@ describe('o Instrutor (A10) roda tarefa e propõe o cartão (0030; T-1104)', () 
         [uuidv7()],
       ),
     ).rejects.toThrow(/PROPOSAL_FORGED_ORIGIN/);
+  });
+});
+
+describe('os agentes criados pela tela rodam e só pedem decisão (0031; T-1109)', () => {
+  it('o processo dos agentes grava a tarefa do U01, assina eventos como agent:U01 e propõe só a decisão do dono', async () => {
+    const task = uuidv7();
+    await agents().query(
+      `INSERT INTO agent_tasks (id, agent, model, prompt_version, input, status)
+       VALUES ($1, 'U01', 'sonnet', 'h', '{}'::jsonb, 'running')`,
+      [task],
+    );
+    await agents().query(
+      `INSERT INTO proposals (id, agent_task_id, proposed_by, action_type, target, payload, rationale, risk, expires_at)
+       VALUES ($1, $2, 'agent:U01', 'agent.owner_decision', '{}'::jsonb, '{}'::jsonb, 'Decidir?', 'low', now() + interval '1 day')`,
+      [uuidv7(), task],
+    );
+    await expect(
+      agents().query(
+        `INSERT INTO proposals (id, proposed_by, action_type, target, payload, rationale, risk, expires_at)
+         VALUES ($1, 'agent:U01', 'shopify.publish_page', '{}'::jsonb, '{}'::jsonb, 'x', 'low', now() + interval '1 day')`,
+        [uuidv7()],
+      ),
+    ).rejects.toThrow(/proposals_custom_agent_only_asks/);
+    await expect(
+      agents().query(
+        `INSERT INTO agent_tasks (id, agent, model, prompt_version, input, status)
+         VALUES ($1, 'U00', 'sonnet', 'h', '{}'::jsonb, 'running')`,
+        [uuidv7()],
+      ),
+    ).rejects.toThrow(/check constraint/);
+    const event = newEvent({
+      type: 'agent.task.started',
+      subjectType: 'agent_task',
+      subjectId: task,
+      actor: 'agent:U01',
+      payload: { taskId: task, agent: 'U01', model: 'sonnet' },
+    });
+    await appendEvent(agents(), event);
+    // Nenhum outro papel assina como um agente da tela.
+    await expectDenied(appendEvent(api(), { ...event, id: uuidv7() }));
   });
 });

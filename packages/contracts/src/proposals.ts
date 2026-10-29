@@ -173,9 +173,29 @@ export const ApplyRevisionTarget = strict({
 export const ApplyRevisionPayload = strict({
   revisionId: Uuid,
   agent: z.string().regex(/^(A[0-9]|U(0[1-9]|[1-9][0-9]))$/),
-  kind: z.enum(['lesson', 'edit', 'create', 'disable']),
+  kind: z.enum(['lesson', 'edit', 'create', 'disable', 'enable']),
   scope: z.enum(['product', 'category', 'agent', 'all']),
   scopeRef: z.string().min(1).max(64).nullable(),
+});
+
+/**
+ * A decisão que um agente criado pela tela pede ao dono (M11; ADR-049 §7; T-1109): o `AgentProposal` dele vira cartão pela política
+ * (POL-AGENT-001), mas NÃO tem alvo nem payload de executor. Aprovar só registra a sua decisão; nada é publicado, gasto nem escrito (INV-001).
+ * Quem propõe é só o agente da tela (`agent:U01`…, `proposals_custom_agent_only_asks`).
+ */
+export const OwnerDecisionTarget = strict({
+  type: z.literal('agent'),
+  agent: z.string().regex(/^U(0[1-9]|[1-9][0-9])$/),
+});
+export const OwnerDecisionPayload = strict({
+  agent: z.string().regex(/^U(0[1-9]|[1-9][0-9])$/),
+  title: z.string().min(1).max(160),
+  proposal: z.string().min(1).max(600),
+  rationale: z.string().min(1).max(1_200),
+  /** As três linhas para o dono (o que é, por quê, o que fazer). */
+  ownerNote: z.array(z.string().min(1).max(600)).length(3),
+  evidence: z.array(z.string().min(1).max(300)).max(10),
+  assumptions: z.array(z.string().min(1).max(600)).max(10),
 });
 
 /**
@@ -246,6 +266,13 @@ export const PROPOSAL_CONTRACTS = {
   'agent.apply_revision': {
     target: ApplyRevisionTarget,
     payload: ApplyRevisionPayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'approval' satisfies ProposalExecution,
+  },
+  /** A decisão pedida por um agente criado pela tela (T-1109): aprovar só registra; ninguém executa nada (POL-AGENT-001). */
+  'agent.owner_decision': {
+    target: OwnerDecisionTarget,
+    payload: OwnerDecisionPayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
     execution: 'approval' satisfies ProposalExecution,
   },

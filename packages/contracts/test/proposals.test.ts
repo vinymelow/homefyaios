@@ -131,6 +131,7 @@ describe('registro de ações', () => {
     // só a rodada de criativos e a lista de concorrentes são cumpridas pela aprovação; toda ação que escreve na loja ou gasta vídeo tem executor
     expect([...APPROVAL_ONLY_ACTIONS].sort()).toEqual([
       'agent.apply_revision',
+      'agent.owner_decision',
       'creatives.approve_round',
       'page.approve_assets',
       'research.approve_competitors',

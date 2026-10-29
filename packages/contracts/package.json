@@ -13,7 +13,9 @@
     "./learning": "./src/learning.ts",
     "./agents": "./src/agents/index.ts",
     "./playbook": "./src/playbook.ts",
-    "./proposals": "./src/proposals.ts"
+    "./proposals": "./src/proposals.ts",
+    "./studio": "./src/studio.ts",
+    "./event-examples": "./src/events/examples.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

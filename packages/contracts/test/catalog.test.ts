@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { EVENT_EXAMPLES } from '../src/events/examples';
 import {
   ACTOR_PATTERN,
   EVENT_TYPES,
+  EVENT_TYPE_NAMES,
   EVENTS,
   EventEnvelope,
   isEventType,
@@ -50,9 +52,9 @@ const envelopeFor = (type: EventType, payload: unknown) => ({
 });
 
 describe('INV-005 — o catálogo de eventos é o contrato do Ledger', () => {
-  it('tem os 35 tipos da V1 e os que os marcos acrescentaram (M2: run.control_requested, fact.verified; M4: voice.session.*, limit.changed; M5: creatives.requested, creative.planned, .checked, .audited, .reviewed e .failed; M5a: discovery.batch.opened, discovery.candidate.found, discovery.batch.closed, discovery.candidate.selected; M5b: page.asset.planned, .generated, .failed e page.assets.approved; M6: ads.plan.proposed, ads.shadow.proposed, ads.shadow.answered e ads.account.synced; M7: credential.connected, .rotated, .revoked e .tested, insight.report.created, retention.draft.created e retention.draft.pasted; M11: feedback.reported, lesson.proposed, agent.revision.proposed, .applied e .rejected, agent.created, agent.disabled e build.requested)', () => {
-    expect(EVENT_TYPES).toHaveLength(75);
-    expect(new Set(EVENT_TYPES).size).toBe(75);
+  it('tem os 35 tipos da V1 e os que os marcos acrescentaram (M2: run.control_requested, fact.verified; M4: voice.session.*, limit.changed; M5: creatives.requested, creative.planned, .checked, .audited, .reviewed e .failed; M5a: discovery.batch.opened, discovery.candidate.found, discovery.batch.closed, discovery.candidate.selected; M5b: page.asset.planned, .generated, .failed e page.assets.approved; M6: ads.plan.proposed, ads.shadow.proposed, ads.shadow.answered e ads.account.synced; M7: credential.connected, .rotated, .revoked e .tested, insight.report.created, retention.draft.created e retention.draft.pasted; M11: feedback.reported, lesson.proposed, agent.revision.proposed, .applied e .rejected, agent.created, agent.disabled, agent.enabled, agent.requested e build.requested)', () => {
+    expect(EVENT_TYPES).toHaveLength(77);
+    expect(new Set(EVENT_TYPES).size).toBe(77);
   });
 
   it('bate, tipo a tipo, com a tabela §6.3 de docs/IMPLEMENTATION.md (código e documento não divergem)', () => {
@@ -60,6 +62,10 @@ describe('INV-005 — o catálogo de eventos é o contrato do Ledger', () => {
     expect(fromSpec.length).toBeGreaterThan(30); // o leitor da tabela achou as linhas
     expect(new Set(fromSpec).size).toBe(fromSpec.length); // nenhum tipo repetido no documento
     expect([...fromSpec].sort()).toEqual([...EVENT_TYPES].sort());
+  });
+
+  it('a lista leve que o navegador lê (events/types.ts) diz os mesmos tipos, na mesma ordem, que o catálogo com os esquemas (G-175)', () => {
+    expect([...EVENT_TYPE_NAMES]).toEqual([...EVENT_TYPES]);
   });
 
   it('isEventType reconhece só os tipos do catálogo', () => {
@@ -70,7 +76,7 @@ describe('INV-005 — o catálogo de eventos é o contrato do Ledger', () => {
 
   it.each(EVENT_TYPES)('%s: o exemplo é válido e sobrevive à ida e volta em JSON', (type) => {
     const def = EVENTS[type];
-    const parsed = def.payload.parse(def.example);
+    const parsed = def.payload.parse(EVENT_EXAMPLES[type]);
     const wire = JSON.parse(JSON.stringify(parsed));
     expect(def.payload.parse(wire)).toEqual(parsed);
     expect(parsePayload(type, wire)).toEqual(parsed);
@@ -78,14 +84,14 @@ describe('INV-005 — o catálogo de eventos é o contrato do Ledger', () => {
 
   it.each(EVENT_TYPES)('%s: o schema é estrito (campo desconhecido é erro)', (type) => {
     const result = EVENTS[type].payload.safeParse({
-      ...(EVENTS[type].example as object),
+      ...(EVENT_EXAMPLES[type] as object),
       campoIntruso: 1,
     });
     expect(result.success).toBe(false);
   });
 
   it.each(EVENT_TYPES)('%s: todo campo do exemplo é obrigatório', (type) => {
-    const example = EVENTS[type].example as Record<string, unknown>;
+    const example = EVENT_EXAMPLES[type] as Record<string, unknown>;
     for (const key of Object.keys(example)) {
       const { [key]: _removed, ...rest } = example;
       expect(EVENTS[type].payload.safeParse(rest).success, `${type} sem "${key}"`).toBe(false);
@@ -117,25 +123,25 @@ describe('INV-005 — o catálogo de eventos é o contrato do Ledger', () => {
   it('IDs e instantes inválidos são recusados', () => {
     expect(
       EVENTS['shopify.order.paid'].payload.safeParse({
-        ...EVENTS['shopify.order.paid'].example,
+        ...EVENT_EXAMPLES['shopify.order.paid'],
         orderGid: 'gid://shopify/Product/1',
       }).success,
     ).toBe(false);
     expect(
       EVENTS['approval.requested'].payload.safeParse({
-        ...EVENTS['approval.requested'].example,
+        ...EVENT_EXAMPLES['approval.requested'],
         expiresAt: 'amanhã',
       }).success,
     ).toBe(false);
     expect(
       EVENTS['creative.ready'].payload.safeParse({
-        ...EVENTS['creative.ready'].example,
+        ...EVENT_EXAMPLES['creative.ready'],
         costCents: 1.5,
       }).success,
     ).toBe(false);
     expect(
       EVENTS['agent.task.finished'].payload.safeParse({
-        ...EVENTS['agent.task.finished'].example,
+        ...EVENT_EXAMPLES['agent.task.finished'],
         agent: 'A11',
       }).success,
     ).toBe(false);
@@ -234,7 +240,7 @@ describe('product.submitted em dois modos (M5a, ADR-044)', () => {
 
 describe('INV-005 — envelope do evento', () => {
   const type: EventType = 'page.published';
-  const good = () => envelopeFor(type, EVENTS[type].example);
+  const good = () => envelopeFor(type, EVENT_EXAMPLES[type]);
 
   it('aceita um envelope completo e válido', () => {
     expect(parseEnvelope(good()).type).toBe(type);
@@ -272,6 +278,6 @@ describe('INV-005 — envelope do evento', () => {
 
   it('todo tipo do catálogo produz um envelope válido com o seu exemplo', () => {
     for (const t of EVENT_TYPES)
-      expect(() => parseEnvelope(envelopeFor(t, EVENTS[t].example)), t).not.toThrow();
+      expect(() => parseEnvelope(envelopeFor(t, EVENT_EXAMPLES[t])), t).not.toThrow();
   });
 });

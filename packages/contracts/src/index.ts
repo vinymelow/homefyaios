@@ -5,3 +5,4 @@ export * from './events/catalog';
 export * from './events/envelope';
 export * from './page-assets';
 export * from './primitives';
+export { EVENT_TYPE_NAMES, EventTypeName } from './events/types';

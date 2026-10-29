@@ -28,7 +28,11 @@ export const PackageRevisableAgentId = z.enum(AGENT_IDS).exclude(['A10']);
 export const RevisableAgentId = z.union([PackageRevisableAgentId, CustomAgentId]);
 export type RevisableAgentId = z.infer<typeof RevisableAgentId>;
 
-export const AGENT_REVISION_KINDS = ['lesson', 'edit', 'create', 'disable'] as const;
+/**
+ * `enable` (T-1109) é a inversa de um `disable`: reativa o agente, sem texto, e só nasce do "Reativar" da tela (o aplicador a grava, como a
+ * inversa de um "desfazer"); o Instrutor nunca a propõe.
+ */
+export const AGENT_REVISION_KINDS = ['lesson', 'edit', 'create', 'disable', 'enable'] as const;
 export const AgentRevisionKind = z.enum(AGENT_REVISION_KINDS);
 export type AgentRevisionKind = z.infer<typeof AgentRevisionKind>;
 
@@ -202,10 +206,12 @@ export const AgentRevision = strict({
       break;
     }
     case 'disable':
-      if (r.scope !== 'agent') issue('scope', 'desativar tem escopo agent');
-      if (r.changes.length > 0) issue('changes', 'desativar não muda texto (nada se apaga)');
-      if (r.test_case !== null) issue('test_case', 'desativar não tem caso de teste');
-      if (r.rule !== null) issue('rule', 'desativar não é lição');
+    case 'enable':
+      if (r.scope !== 'agent') issue('scope', `${r.kind} tem escopo agent`);
+      if (r.changes.length > 0)
+        issue('changes', 'desativar e reativar não mudam texto (nada se apaga)');
+      if (r.test_case !== null) issue('test_case', 'desativar e reativar não têm caso de teste');
+      if (r.rule !== null) issue('rule', 'desativar e reativar não são lição');
       break;
   }
 });

@@ -3,7 +3,7 @@
  * `ALLOW_TEST_INJECTION=1` (e a configuração recusa a combinação em produção); mesmo ligada, exige sessão e CSRF e o
  * banco continua conferindo a identidade do emissor.
  */
-import { EVENTS } from '@homefy/contracts';
+import { EVENT_EXAMPLES } from '@homefy/contracts/event-examples';
 import { InvariantError } from '@homefy/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadApiConfig } from '../../src/config';
@@ -36,7 +36,7 @@ const stageChanged = {
   type: 'product.stage.changed',
   subject: { type: 'product', id: 'p-1' },
   actor: 'system',
-  payload: EVENTS['product.stage.changed'].example,
+  payload: EVENT_EXAMPLES['product.stage.changed'],
 };
 
 describe('desligada (o padrão)', () => {
@@ -143,7 +143,7 @@ describe('ligada (ALLOW_TEST_INJECTION=1, fora de produção)', () => {
       type: 'agent.task.started',
       subject: { type: 'agent_task', id: 'task-1' },
       actor: 'agent:A1',
-      payload: EVENTS['agent.task.started'].example,
+      payload: EVENT_EXAMPLES['agent.task.started'],
     };
     const res = await apiPost(t, '/api/test/events', agentEvent, { cookie });
     expect(res.statusCode).toBe(403);

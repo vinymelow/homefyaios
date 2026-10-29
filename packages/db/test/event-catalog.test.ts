@@ -5,6 +5,7 @@ import {
   parseEnvelope,
   type EventType,
 } from '@homefy/contracts';
+import { EVENT_EXAMPLES } from '@homefy/contracts/event-examples';
 import { uuidv7 } from '@homefy/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { appendEvent } from '../src/ledger';
@@ -79,7 +80,7 @@ describe('INV-005 — catálogo de eventos: código × banco', () => {
         correlationId: uuidv7(),
         causationId: null,
         idempotencyKey: `catalog-test:${type}`,
-        payload: def.example,
+        payload: EVENT_EXAMPLES[type],
       });
 
       const { rows } = await db.admin.query(`SELECT * FROM events WHERE seq = $1`, [seq]);
@@ -98,7 +99,7 @@ describe('INV-005 — catálogo de eventos: código × banco', () => {
         payload: row.payload,
       });
       expect(envelope.type).toBe(type as EventType);
-      expect(envelope.payload).toEqual(def.payload.parse(def.example));
+      expect(envelope.payload).toEqual(def.payload.parse(EVENT_EXAMPLES[type]));
     },
   );
 });

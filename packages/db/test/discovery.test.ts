@@ -8,7 +8,7 @@
  *   INV-011        quando o crédito/cota acaba, o lote fecha menor com o motivo (`short_reason`);
  *   INV-021        a matriz de privilégios decide, por tabela e por coluna, quem escreve o quê.
  */
-import { EVENTS } from '@homefy/contracts';
+import { EVENT_EXAMPLES } from '@homefy/contracts/event-examples';
 import { uuidv7 } from '@homefy/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { appendEvent, dbError, expectDenied } from './helpers';
@@ -269,7 +269,7 @@ describe('descoberta — os eventos no Ledger (INV-009)', () => {
         subjectId: id,
         actor: 'agent:A1',
         correlationId,
-        payload: EVENTS[type].example,
+        payload: EVENT_EXAMPLES[type],
       });
       expect(seq).toBeGreaterThan(0);
     }
@@ -284,7 +284,7 @@ describe('descoberta — os eventos no Ledger (INV-009)', () => {
         subjectId: uuidv7(),
         actor: 'agent:A1',
         correlationId: uuidv7(),
-        payload: EVENTS['discovery.batch.opened'].example,
+        payload: EVENT_EXAMPLES['discovery.batch.opened'],
       }),
     );
   });

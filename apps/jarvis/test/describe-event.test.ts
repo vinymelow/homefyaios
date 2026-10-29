@@ -1,4 +1,5 @@
 import { EVENT_TYPES, EVENTS, type EventType, type StreamEvent } from '@homefy/contracts';
+import { EVENT_EXAMPLES } from '@homefy/contracts/event-examples';
 import { describe, expect, it } from 'vitest';
 import { actorLabel, describeEvent } from '../lib/describe-event';
 
@@ -6,7 +7,7 @@ const SUBJECT_ID = 'sujeito-1';
 
 function eventOf(
   type: EventType,
-  payload: Record<string, unknown> = EVENTS[type].example as Record<string, unknown>,
+  payload: Record<string, unknown> = EVENT_EXAMPLES[type] as Record<string, unknown>,
 ): StreamEvent {
   return {
     seq: 1,
@@ -159,7 +160,7 @@ describe('describeEvent', () => {
     expect(
       describeEvent(
         eventOf('discovery.candidate.selected', {
-          ...EVENTS['discovery.candidate.selected'].example,
+          ...EVENT_EXAMPLES['discovery.candidate.selected'],
           unitCostCents: null,
         }),
       ).text,

@@ -56,6 +56,12 @@ const REVISION_KIND: Record<string, string> = {
   edit: 'edição',
   create: 'criação',
   disable: 'desativação',
+  enable: 'reativação',
+};
+const REQUEST_KIND: Record<string, string> = {
+  change: 'uma mudança',
+  create: 'um agente novo',
+  run: 'uma resposta',
 };
 const POLICY: Record<string, string> = {
   ALLOW: 'liberada',
@@ -289,6 +295,11 @@ const DESCRIBERS: Describers = {
       : neutral(`Você recusou a mudança no ${p.agent} (${REVISION_KIND[p.kind]})`),
   'agent.created': (p) => neutral(`Agente criado: ${p.agentId} (${p.slug})`),
   'agent.disabled': (p) => warn(`Agente desativado: ${p.agentId} (nada foi apagado)`),
+  'agent.enabled': (p) => neutral(`Agente reativado: ${p.agentId}`),
+  'agent.requested': (p) =>
+    neutral(
+      `Você pediu ${REQUEST_KIND[p.kind]}${p.agent === null ? '' : ` ao ${p.agent}`} na tela Agentes`,
+    ),
   'build.requested': (p) => neutral(`Pedido ao agente de código: ${p.title}`),
   'message.received': (p) => neutral(`Mensagem recebida (${p.channel})`),
   'message.sent': (p) => neutral(`Mensagem enviada (${p.channel})`),

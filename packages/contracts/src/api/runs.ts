@@ -7,7 +7,7 @@
  * (`run.control_resolved`) e volta na execução como `lastControl`.
  */
 import { z } from 'zod';
-import { RUN_CONTROL_REFUSALS } from '../events/catalog';
+import { RUN_CONTROL_REFUSALS } from '../events/types';
 import { AgentId, IsoDateTime, MicroUsd, Uuid } from '../primitives';
 
 export const RUN_STATES = ['running', 'waiting', 'blocked', 'done', 'failed', 'cancelled'] as const;
