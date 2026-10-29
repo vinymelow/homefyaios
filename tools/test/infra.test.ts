@@ -494,7 +494,7 @@ describe('P3 · a licença da Kling só é confirmada numa CÓPIA dos recursos, 
     );
   });
 
-  it('a cópia leva os quatro recursos que a Alfred lê, difere do repositório SÓ na licença da Kling, e o arquivo do repositório não é tocado', async () => {
+  it('a cópia leva os quatro recursos que a Alfred lê, difere do repositório SÓ na licença da Kling e da Dreamina, e o arquivo do repositório não é tocado', async () => {
     const { prepareLicensedResources } = await script();
     const before = read(FILE);
     const dir = mkdtempSync(join(tmpdir(), 'homefy-resources-'));
@@ -513,11 +513,18 @@ describe('P3 · a licença da Kling só é confirmada numa CÓPIA dos recursos, 
     const copy = readFileSync(join(target, FILE), 'utf8');
     const original = catalog(before);
     const licensed = catalog(copy);
-    expect(licensed.kling?.commercial_use_ok).toBe(true);
-    expect({ ...licensed, kling: undefined }).toEqual({ ...original, kling: undefined });
-    expect({ ...licensed.kling, commercial_use_ok: undefined }).toEqual({
-      ...original.kling,
-      commercial_use_ok: undefined,
+    // A Kling (o `fake-video`) e a Dreamina (a CLI falsa, M11): as duas que o e2e gera; o resto igual.
+    for (const provider of ['kling', 'dreamina'] as const) {
+      expect(licensed[provider]?.commercial_use_ok, provider).toBe(true);
+      expect({ ...licensed[provider], commercial_use_ok: undefined }).toEqual({
+        ...original[provider],
+        commercial_use_ok: undefined,
+      });
+    }
+    expect({ ...licensed, kling: undefined, dreamina: undefined }).toEqual({
+      ...original,
+      kling: undefined,
+      dreamina: undefined,
     });
     // o repositório, intacto
     expect(read(FILE)).toBe(before);
@@ -863,9 +870,12 @@ describe('infra/scripts/init-secrets.mjs', () => {
 
     // O executor pede o vídeo pelo adaptador da Kling contra a falsa de rede, e guarda o arquivo no R2 falso.
     expect(executor).toMatchObject({
-      VIDEO_PROVIDER: 'kling',
+      VIDEO_PROVIDER: 'kling,dreamina',
       VIDEO_FAKE_URL: 'http://fake-video:4040',
       R2_ENDPOINT: 'http://fake-r2:4050',
+      // A Dreamina (M11, ADR-050) pela CLI FALSA, com a sessão no volume privado do executor.
+      DREAMINA_CLI: '/app/dist/main.fake-dreamina.js',
+      DREAMINA_HOME: '/var/lib/dreamina',
     });
     // O api lê do MESMO R2 (o proxy do vídeo). O bucket é o padrão do código nos três: nenhum o declara.
     expect(api.R2_ENDPOINT).toBe(executor.R2_ENDPOINT);
@@ -1024,5 +1034,43 @@ describe.skipIf(!hasDocker())('docker compose config', () => {
   it('existem os arquivos que o Compose referencia', () => {
     expect(existsSync(join(INFRA, 'Caddyfile'))).toBe(true);
     expect(existsSync(join(INFRA, 'caddy', 'routes.caddy'))).toBe(true);
+  });
+});
+
+describe('INV-001 · INV-007 · a CLI da Dreamina: fixada, conferida e só no executor (M11; ADR-050)', () => {
+  const dockerfile = read('apps/alfred/Dockerfile');
+
+  it('o binário vem do diretório de instalação versionado da Dreamina, conferido por sha256 nas duas arquiteturas', () => {
+    const adds = dockerfile.match(
+      /ADD --checksum=sha256:[0-9a-f]{64} \\\s*\n\s*https:\/\/dreamina\.capcut\.com\/canvas-cli\/install\/2_0_0_22\/dreamina-canvas_linux_(amd64|arm64) /g,
+    );
+    expect(adds).toHaveLength(2);
+    // Nada de instalador nem de "a última versão": só o binário fixado.
+    expect(dockerfile).not.toMatch(/install\.sh/);
+    expect(dockerfile).not.toMatch(/canvas-cli\/install\/latest/);
+  });
+
+  it('só a imagem do executor leva a CLI; o padrão (os outros processos) não', () => {
+    const stages = dockerfile.split(/^FROM /m);
+    const executor =
+      stages.find((s) => /^runtime AS executor$/m.test(s.split('\n')[0] ?? '')) ?? '';
+    expect(executor).toMatch(
+      /COPY --from=dreamina-cli --chmod=0755 \/out\/dreamina-canvas \/usr\/local\/bin\/dreamina-canvas/,
+    );
+    expect(executor).toMatch(/^USER node$/m);
+    // O último estágio (o padrão do `docker build` sem `--target`) é o runtime puro.
+    expect(stages.at(-1)?.split('\n')[0]).toBe('runtime AS app');
+    const { services } = compose('compose.yml');
+    const executorService = services['alfred-executor'] as Service & {
+      build?: { target?: string };
+    };
+    expect(executorService.build?.target).toBe('executor');
+    expect(executorService.image).toMatch(/alfred-executor/);
+    // A sessão da conta do dono mora num volume só do executor (INV-008): nenhum outro serviço o monta.
+    expect(executorService.volumes).toEqual(['dreamina:/var/lib/dreamina']);
+    for (const [name, service] of Object.entries(services)) {
+      if (name === 'alfred-executor') continue;
+      expect(JSON.stringify(service.volumes ?? []), name).not.toMatch(/dreamina/);
+    }
   });
 });

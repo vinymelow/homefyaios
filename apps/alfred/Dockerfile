@@ -8,6 +8,8 @@
 #
 # A base fica fixada por digest (cadeia de suprimentos, §16.1): trocá-la é um pull request revisado.
 ARG NODE_IMAGE=node:24-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
+# A arquitetura de destino (o BuildKit a preenche): escolhe o binário da CLI da Dreamina do estágio `executor`.
+ARG TARGETARCH
 
 # ---------------------------------------------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS build
@@ -60,3 +62,32 @@ COPY --from=build /repo/apps/alfred/dist ./dist
 USER node
 EXPOSE 3001
 CMD ["node", "dist/main.api.js"]
+
+# ---------------------------------------------------------------------------------------------------------------
+# A CLI oficial da Dreamina (M11; ADR-050 ponto 1; INV-007), FIXADA: a 1.2.0 do diretório de instalação versionado da Dreamina
+# (`canvas-cli/install/2_0_0_22`), conferida pelo sha256 publicado ao lado (`payload.sha256` do mesmo diretório; o binário instalado à mão em
+# 28/10 tem o mesmo hash). Só o binário, baixado e conferido pelo BuildKit (`ADD --checksum`), um por
+# arquitetura (o instalador não é usado). Trocar de versão = trocar a URL e os dois hashes, `DREAMINA_CLI_VERSION` em @homefy/contracts/dreamina e rodar os testes de
+# contrato (apps/alfred/test/connectors/dreamina.contract.test.ts). Ela vai SÓ para a imagem do executor (o estágio `executor`, abaixo).
+FROM ${NODE_IMAGE} AS dreamina-amd64
+ADD --checksum=sha256:afa4e9ad16fc521a92bf1a65425bf0bfe21df87d089fc4151eb63cf7d70fe436 \
+    https://dreamina.capcut.com/canvas-cli/install/2_0_0_22/dreamina-canvas_linux_amd64 /out/dreamina-canvas
+FROM ${NODE_IMAGE} AS dreamina-arm64
+ADD --checksum=sha256:b171c8930d1433867b62b7f57a13cb1fe57973fe50f0095ec1828298ea1be61a \
+    https://dreamina.capcut.com/canvas-cli/install/2_0_0_22/dreamina-canvas_linux_arm64 /out/dreamina-canvas
+FROM dreamina-${TARGETARCH} AS dreamina-cli
+# O volume privado da sessão (`DREAMINA_HOME`): nasce vazio e do usuário node; o Compose monta o volume nomeado por cima.
+RUN mkdir -p /out/home && chmod 0700 /out/home
+
+# A imagem do `alfred-executor`: a mesma do runtime, mais a CLI fixada (o único processo que fala com a Dreamina, INV-001).
+#   docker build -f apps/alfred/Dockerfile --target executor -t alfred-executor:local .
+FROM runtime AS executor
+COPY --from=dreamina-cli --chmod=0755 /out/dreamina-canvas /usr/local/bin/dreamina-canvas
+COPY --from=dreamina-cli --chown=node:node /out/home /var/lib/dreamina
+# A versão instalada é a fixada (o boot do executor confere de novo, INV-007).
+RUN ["/usr/local/bin/dreamina-canvas", "--format", "json", "version"]
+USER node
+CMD ["node", "dist/main.executor.js"]
+
+# O padrão (sem `--target`): a imagem dos outros processos, SEM a CLI da Dreamina.
+FROM runtime AS app

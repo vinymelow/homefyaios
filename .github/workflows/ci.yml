@@ -82,11 +82,14 @@ jobs:
         run: |
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           echo "ALFRED_IMAGE=ghcr.io/${owner}/alfred:${GITHUB_SHA}" >> "$GITHUB_ENV"
+          echo "ALFRED_EXECUTOR_IMAGE=ghcr.io/${owner}/alfred-executor:${GITHUB_SHA}" >> "$GITHUB_ENV"
           echo "JARVIS_IMAGE=ghcr.io/${owner}/jarvis:${GITHUB_SHA}" >> "$GITHUB_ENV"
 
       - name: Constrói as imagens (a mesma receita da produção, instalando do lockfile)
         run: |
           docker build -f apps/alfred/Dockerfile --build-arg REVISION="$GITHUB_SHA" -t "$ALFRED_IMAGE" .
+          # O executor: a mesma imagem mais a CLI fixada da Dreamina, conferida pelo sha256 (ADR-050; INV-007).
+          docker build -f apps/alfred/Dockerfile --target executor --build-arg REVISION="$GITHUB_SHA" -t "$ALFRED_EXECUTOR_IMAGE" .
           docker build -f apps/jarvis/Dockerfile --build-arg REVISION="$GITHUB_SHA" -t "$JARVIS_IMAGE" .
 
       - name: Instala o Chromium do Playwright
@@ -139,4 +142,5 @@ jobs:
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$ALFRED_IMAGE"
+          docker push "$ALFRED_EXECUTOR_IMAGE"
           docker push "$JARVIS_IMAGE"

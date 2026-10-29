@@ -88,10 +88,18 @@ services:
 
   # O executor X1 (ADR-036): o único que escreve na loja, e só o que uma proposta liberada ou aprovada manda. Conecta como
   # executor_rw. Não roda modelo de linguagem: o boot recusa a chave da Anthropic no ambiente.
+  # A imagem dele é a do estágio `executor` (a mesma, mais a CLI fixada da Dreamina, ADR-050): só ele fala com a Dreamina. A sessão da conta do
+  # dono mora no volume `dreamina` (o HOME privado da CLI), nunca no banco nem na API (INV-001, INV-008).
   alfred-executor:
     <<: *alfred
+    image: ${ALFRED_EXECUTOR_IMAGE:-homefy/alfred-executor:local}
+    build:
+      context: ..
+      dockerfile: apps/alfred/Dockerfile
+      target: executor
     command: ['node', 'dist/main.executor.js']
     env_file: [{ path: '${SECRETS_DIR:-secrets}/executor.env' }]
+    volumes: ['dreamina:/var/lib/dreamina']
     depends_on: { migrate: { condition: service_completed_successfully } }
 
   jarvis:
@@ -120,3 +128,4 @@ services:
 
 volumes:
   pgdata: {}
+  dreamina: {}

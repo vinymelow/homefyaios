@@ -160,8 +160,11 @@ const files = {
     `DATABASE_URL=${url('executor_rw', password.executor_rw)}`,
     `SHOPIFY_FAKE_URL=${FAKE_SHOPIFY_URL}`,
     `EVOLUTION_FAKE_URL=${FAKE_EVOLUTION_URL}`,
-    'VIDEO_PROVIDER=kling',
+    // A Dreamina (M11, ADR-050) junto da Kling: a CLI FALSA (a de verdade gastaria créditos, INV-013), com a sessão no volume privado.
+    'VIDEO_PROVIDER=kling,dreamina',
     `VIDEO_FAKE_URL=${FAKE_VIDEO_URL}`,
+    'DREAMINA_CLI=/app/dist/main.fake-dreamina.js',
+    'DREAMINA_HOME=/var/lib/dreamina',
     `R2_ENDPOINT=${FAKE_R2_URL}`,
     // A imagem da página (M5b): o provedor FALSO de processo, no mesmo `fake-r2` do vídeo.
     'IMAGE_PROVIDER=fake',
