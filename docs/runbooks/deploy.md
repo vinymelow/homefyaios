@@ -1,5 +1,7 @@
 # Runbook: deploy (instalar, atualizar, reverter)
 
+> **VPS do dono (M11; ADR-051):** a instalação é o `infra/install.sh` e a atualização é pela tela Configurações → Atualizar. Siga `docs/runbooks/vps-install.md`. Este runbook fica para homologação com sops.
+
 Quando usar: primeira instalação no VPS, atualização para um commit novo, ou volta para a versão anterior.
 Fonte: `docs/IMPLEMENTATION.md` §4.4 e §17.2. Tudo aqui foi demonstrado em falso (conectores falsos, no Docker local):
 o que **só você** consegue conferir está marcado com **[dono]**.

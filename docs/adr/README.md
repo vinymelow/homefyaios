@@ -57,3 +57,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [049](ADR-049-ciclo-de-aprendizado-e-estudio-de-agentes.md) | Ciclo de aprendizado ("Reportar falha") e estúdio de agentes pelo Jarvis | Aceita |
 | [050](ADR-050-dreamina-seedance-como-provedor-de-video-com-login-pelo-jarvis.md) | Dreamina (Seedance) como provedor de vídeo e imagem, com login e troca de conta pelo Jarvis | Aceita |
 | [051](ADR-051-operacao-pela-interface-e-instalacao-na-vps.md) | Operação só pela interface e instalação na VPS do dono | Aceita |
+| [052](ADR-052-api-le-do-cofre-so-a-chave-da-ultravox.md) | A API lê do cofre só a chave da Ultravox | Proposta |
