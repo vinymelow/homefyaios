@@ -7,10 +7,14 @@
  * O servidor é o dono do teto de minutos e do prazo; aqui só se conduz a interação e se mostra o motivo quando ele recusa.
  */
 import {
+  VoiceClientToolInputs,
   VoiceEndResponse,
   VoiceHeardResponse,
   VoiceSessionResponse,
+  type VoiceDepartmentId,
   type VoiceMode,
+  type VoiceSessionRequest,
+  type VoiceWake,
 } from '@homefy/contracts';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { ApiError, apiPost, errorMessage } from '../api';
@@ -23,10 +27,24 @@ import {
 
 export type VoicePhase = 'idle' | 'starting' | 'active' | 'ending';
 
+/** Como a conversa começou: pelo botão, ou pela palavra de ativação detectada no computador (M12; ADR-054 ponto 3). */
+export type VoiceStartedBy = 'button' | 'wake';
+
+/** Por que a última conversa terminou (a escuta em dois estágios decide se volta a ouvir ou redisca). */
+export type VoiceEndReason = 'owner' | 'idle' | 'expired' | 'dropped' | 'failed';
+
+/** Para onde a tela abre um departamento (`show_department`). O System Control (T-1206) serve `/system-control/<id>`. */
+export const departmentHref = (id: VoiceDepartmentId): string => `/system-control/${id}`;
+
 export interface VoiceState {
   phase: VoicePhase;
   callId: string | null;
   mode: VoiceMode | null;
+  startedBy: VoiceStartedBy | null;
+  /** O prazo da chamada (o servidor o decide); serve para saber se uma queda foi o prazo vencendo. */
+  expiresAt: string | null;
+  /** A última conversa terminou assim (e quando, em ms do relógio do navegador); `null` antes da primeira. */
+  lastEnd: { reason: VoiceEndReason; at: number } | null;
   /** O estado do transporte (o que o anel mostra: ouvindo, pensando, falando). */
   status: VoiceStatus;
   /** O microfone está aberto (o dono segura o botão ou o travou aberto). */
@@ -35,6 +53,8 @@ export interface VoiceState {
   transcripts: VoiceTranscript[];
   /** O cartão que o modelo pediu para mostrar (`show_card`). */
   shownCard: number | null;
+  /** O departamento que o modelo pediu para abrir (`show_department`, M12). */
+  shownDepartment: VoiceDepartmentId | null;
   /** Texto para o dono ler quando a conversa não começou ou caiu. */
   error: string | null;
 }
@@ -43,30 +63,47 @@ export const INITIAL_VOICE_STATE: VoiceState = {
   phase: 'idle',
   callId: null,
   mode: null,
+  startedBy: null,
+  expiresAt: null,
+  lastEnd: null,
   status: 'disconnected',
   talking: false,
   transcripts: [],
   shownCard: null,
+  shownDepartment: null,
   error: null,
 };
+
+/** Uma queda a menos de tanto do prazo é o prazo vencendo (a Ultravox desliga em `maxDuration`). */
+const EXPIRY_SLACK_MS = 15_000;
 
 export const MAX_TRANSCRIPTS = 40;
 /** Onde a aba lembra qual chamada abriu, para encerrar a que sobrou de uma recarga (sessionStorage: só desta aba). */
 export const VOICE_CALL_STORAGE_KEY = 'hfy.voice.call';
 
 export interface VoiceControllerDeps {
-  createSession(): Promise<VoiceSessionResponse>;
+  createSession(body: VoiceSessionRequest): Promise<VoiceSessionResponse>;
   endSession(callId: string, options?: { keepalive?: boolean }): Promise<void>;
   /** Relata a fala final do dono (a prova do `decide`). A fala não é guardada pelo servidor. */
   reportHeard(callId: string, utterance: string): Promise<void>;
   createTransport(joinUrl: string): Promise<VoiceTransport>;
   storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
+  /** Abre uma tela (`show_department`): o provedor liga ao roteador do Next; sem ele, só o estado muda. */
+  navigate?: (href: string) => void;
+  /** O relógio (ms) de `lastEnd.at`; os testes o fixam. */
+  now?: () => number;
+}
+
+export interface VoiceStartOptions {
+  /** A palavra de ativação chamou: o servidor grava `voice.wake` e fecha a chamada por silêncio; o microfone fica aberto a conversa toda. */
+  wake?: VoiceWake;
 }
 
 export interface VoiceController {
   readonly store: StoreApi<VoiceState>;
-  start(): Promise<void>;
-  end(): Promise<void>;
+  start(options?: VoiceStartOptions): Promise<void>;
+  /** Encerra a conversa. `reason` diz por quê (padrão: o dono pediu). */
+  end(reason?: VoiceEndReason): Promise<void>;
   setTalking(talking: boolean): void;
   /** O dono já viu o cartão que o modelo mostrou (ou o fechou). */
   dismissShownCard(): void;
@@ -77,7 +114,7 @@ export interface VoiceController {
 }
 
 export const defaultVoiceDeps: VoiceControllerDeps = {
-  createSession: () => apiPost('/api/voice/session', {}, VoiceSessionResponse),
+  createSession: (body) => apiPost('/api/voice/session', body, VoiceSessionResponse),
   endSession: async (callId, options) => {
     await apiPost(`/api/voice/session/${callId}/end`, {}, VoiceEndResponse, {
       ...(options?.keepalive ? { keepalive: true } : {}),
@@ -108,6 +145,7 @@ export function createVoiceController(
   const store = createStore<VoiceState>(() => ({ ...INITIAL_VOICE_STATE }));
   const set = (patch: Partial<VoiceState>): void => store.setState(patch);
   const storage = deps.storage ?? null;
+  const now = deps.now ?? (() => Date.now());
 
   let transport: VoiceTransport | null = null;
   let reported = new Set<number>();
@@ -132,8 +170,18 @@ export function createVoiceController(
     }
   };
 
-  /** Volta ao repouso: fecha o transporte, encerra a chamada no servidor e esquece. */
-  async function finish(error: string | null, options: { disconnect: boolean }): Promise<void> {
+  /** Uma queda sem pedido: foi o prazo vencendo (perto de `expiresAt`) ou a conversa caiu. */
+  const dropReason = (): VoiceEndReason => {
+    const { expiresAt } = store.getState();
+    if (expiresAt !== null && Date.parse(expiresAt) - now() <= EXPIRY_SLACK_MS) return 'expired';
+    return 'dropped';
+  };
+
+  /** Volta ao repouso: fecha o transporte, encerra a chamada no servidor e esquece (só `lastEnd` fica, para a escuta decidir). */
+  async function finish(
+    error: string | null,
+    options: { disconnect: boolean; reason: VoiceEndReason },
+  ): Promise<void> {
     const { callId } = store.getState();
     set({ phase: 'ending', talking: false });
     const current = transport;
@@ -142,28 +190,38 @@ export function createVoiceController(
     if (callId !== null) await deps.endSession(callId).catch(() => undefined);
     remember(null);
     reported = new Set();
-    store.setState({ ...INITIAL_VOICE_STATE, error });
+    store.setState({
+      ...INITIAL_VOICE_STATE,
+      error,
+      lastEnd: { reason: options.reason, at: now() },
+    });
   }
 
-  async function start(): Promise<void> {
+  async function start(options: VoiceStartOptions = {}): Promise<void> {
     if (store.getState().phase !== 'idle') return;
     abortRequested = false;
     lostWhileStarting = false;
     seenLive = false;
     reported = new Set();
-    store.setState({ ...INITIAL_VOICE_STATE, phase: 'starting' });
+    const { lastEnd } = store.getState();
+    const startedBy: VoiceStartedBy = options.wake ? 'wake' : 'button';
+    store.setState({ ...INITIAL_VOICE_STATE, lastEnd, phase: 'starting', startedBy });
 
     let session: VoiceSessionResponse;
     try {
-      session = await deps.createSession();
+      session = await deps.createSession(options.wake ? { wake: options.wake } : {});
     } catch (error) {
-      store.setState({ ...INITIAL_VOICE_STATE, error: startErrorMessage(error) });
+      store.setState({
+        ...INITIAL_VOICE_STATE,
+        error: startErrorMessage(error),
+        lastEnd: { reason: 'failed', at: now() },
+      });
       return;
     }
-    set({ callId: session.callId, mode: session.mode });
+    set({ callId: session.callId, mode: session.mode, expiresAt: session.expiresAt });
     remember(session.callId);
     if (abortRequested) {
-      await finish(null, { disconnect: false });
+      await finish(null, { disconnect: false, reason: 'owner' });
       return;
     }
 
@@ -179,8 +237,9 @@ export function createVoiceController(
           }
           // A chamada acabou por fora (a Ultravox encerrou, a rede caiu): fecha também o registro no servidor.
           const { phase } = store.getState();
-          if (phase === 'active') void finish('A conversa terminou.', { disconnect: false });
-          else if (phase === 'starting' && seenLive) lostWhileStarting = true;
+          if (phase === 'active') {
+            void finish('A conversa terminou.', { disconnect: false, reason: dropReason() });
+          } else if (phase === 'starting' && seenLive) lostWhileStarting = true;
         },
         onTranscripts: (list) => {
           set({ transcripts: list.slice(-MAX_TRANSCRIPTS) });
@@ -194,42 +253,57 @@ export function createVoiceController(
           }
         },
         onClientTool: (name, args) => {
-          if (name !== 'show_card') throw new Error('ferramenta desconhecida');
-          const code = Number(args.code);
-          if (!Number.isInteger(code) || code <= 0) return 'Código de cartão inválido.';
-          set({ shownCard: code });
-          return `Cartão ${code} na tela do dono.`;
+          if (name === 'show_card') {
+            const parsed = VoiceClientToolInputs.show_card.safeParse(args);
+            if (!parsed.success) return 'Código de cartão inválido.';
+            set({ shownCard: parsed.data.code });
+            return `Cartão ${parsed.data.code} na tela do dono.`;
+          }
+          if (name === 'show_department') {
+            const parsed = VoiceClientToolInputs.show_department.safeParse(args);
+            if (!parsed.success) return 'Departamento desconhecido.';
+            set({ shownDepartment: parsed.data.department });
+            deps.navigate?.(departmentHref(parsed.data.department));
+            return `Departamento ${parsed.data.department} na tela do dono.`;
+          }
+          throw new Error('ferramenta desconhecida');
         },
         onError: () => {
           const { phase } = store.getState();
-          if (phase === 'active') void finish('A conversa caiu.', { disconnect: true });
-          else if (phase === 'starting') lostWhileStarting = true;
+          if (phase === 'active') {
+            void finish('A conversa caiu.', { disconnect: true, reason: dropReason() });
+          } else if (phase === 'starting') lostWhileStarting = true;
         },
       });
     } catch (error) {
       // Não conectou: a chamada já foi criada (e contada no teto), então se fecha agora para não ficar aberta até o prazo.
-      await finish(startErrorMessage(error), { disconnect: true });
+      await finish(startErrorMessage(error), { disconnect: true, reason: 'failed' });
       return;
     }
     if (abortRequested) {
-      await finish(null, { disconnect: true });
+      await finish(null, { disconnect: true, reason: 'owner' });
       return;
     }
     if (lostWhileStarting) {
-      await finish('A conversa caiu.', { disconnect: true });
+      await finish('A conversa caiu.', { disconnect: true, reason: 'dropped' });
       return;
     }
     set({ phase: 'active' });
+    // Chamada pela palavra: o dono já está falando, então o microfone fica aberto a conversa toda (o botão continua segurar-para-falar).
+    if (startedBy === 'wake') {
+      set({ talking: true });
+      transport?.setTalking(true);
+    }
   }
 
-  async function end(): Promise<void> {
+  async function end(reason: VoiceEndReason = 'owner'): Promise<void> {
     const { phase } = store.getState();
     if (phase === 'idle' || phase === 'ending') return;
     if (phase === 'starting') {
       abortRequested = true; // o `start` fecha assim que a criação terminar
       return;
     }
-    await finish(null, { disconnect: true });
+    await finish(null, { disconnect: true, reason });
   }
 
   return {
@@ -255,7 +329,7 @@ export function createVoiceController(
       transport = null;
       reported = new Set();
       remember(null);
-      store.setState({ ...INITIAL_VOICE_STATE });
+      store.setState({ ...INITIAL_VOICE_STATE, lastEnd: { reason: 'owner', at: now() } });
       void current?.disconnect().catch(() => undefined);
       void deps.endSession(callId, { keepalive: true }).catch(() => undefined);
     },

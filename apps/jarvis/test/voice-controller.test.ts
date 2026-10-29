@@ -124,6 +124,7 @@ describe('começar a conversa', () => {
     expect(state()).toEqual({
       ...INITIAL_VOICE_STATE,
       error: 'Defina o teto diário de minutos de voz.',
+      lastEnd: { reason: 'failed', at: expect.any(Number) },
     });
     expect(deps.createTransport).not.toHaveBeenCalled();
     expect(memory.size).toBe(0);
@@ -214,7 +215,10 @@ describe('começar a conversa', () => {
 
     expect(deps.createTransport).not.toHaveBeenCalled();
     expect(ended).toEqual([{ callId: CALL, keepalive: false }]);
-    expect(state()).toEqual(INITIAL_VOICE_STATE);
+    expect(state()).toEqual({
+      ...INITIAL_VOICE_STATE,
+      lastEnd: { reason: 'owner', at: expect.any(Number) },
+    });
   });
 });
 
@@ -356,7 +360,10 @@ describe('encerrar e cair', () => {
 
     expect(ended).toEqual([{ callId: CALL, keepalive: false }]);
     expect(memory.size).toBe(0);
-    expect(state()).toEqual(INITIAL_VOICE_STATE);
+    expect(state()).toEqual({
+      ...INITIAL_VOICE_STATE,
+      lastEnd: { reason: 'owner', at: expect.any(Number) },
+    });
     expect(globalThis.__homefyVoiceFake).toBeUndefined();
   });
 
@@ -469,5 +476,63 @@ describe('sair da aba e recarregar', () => {
     await controller.adoptStale('0197a5c0-0000-7000-8000-0000000000c2');
     await controller.end();
     expect(state().phase).toBe('idle');
+  });
+});
+
+describe('M12 · a palavra de ativação e o departamento na tela (ADR-054)', () => {
+  it('começar pela palavra manda `wake` ao servidor, marca `startedBy` e abre o microfone a conversa toda', async () => {
+    const { controller, deps, state } = setup();
+    await controller.start({ wake: { model: 'hey_jarvis_v0.1', score: 0.91 } });
+    expect(deps.createSession).toHaveBeenCalledWith({
+      wake: { model: 'hey_jarvis_v0.1', score: 0.91 },
+    });
+    expect(state()).toMatchObject({ phase: 'active', startedBy: 'wake', talking: true });
+    expect(globalThis.__homefyVoiceFake?.talking()).toBe(true);
+    await controller.end('idle');
+    expect(state().lastEnd).toEqual({ reason: 'idle', at: expect.any(Number) });
+  });
+
+  it('pelo botão o corpo é vazio e o microfone começa fechado (segurar para falar)', async () => {
+    const { controller, deps, state } = setup();
+    await controller.start();
+    expect(deps.createSession).toHaveBeenCalledWith({});
+    expect(state()).toMatchObject({ startedBy: 'button', talking: false });
+  });
+
+  it('`show_department` valida o departamento, guarda-o e navega; um id desconhecido não navega', async () => {
+    const navigate = vi.fn();
+    const { controller, state } = setup({ navigate });
+    await controller.start();
+    const control = globalThis.__homefyVoiceFake as NonNullable<
+      typeof globalThis.__homefyVoiceFake
+    >;
+    await expect(
+      control.callClientTool('show_department', { department: 'ads_test' }),
+    ).resolves.toContain('ads_test');
+    expect(state().shownDepartment).toBe('ads_test');
+    expect(navigate).toHaveBeenCalledWith('/system-control/ads_test');
+    await expect(control.callClientTool('show_department', { department: 'ads' })).resolves.toBe(
+      'Departamento desconhecido.',
+    );
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('a queda perto do prazo da chamada vale como `expired` (a escuta redisca); longe dele, `dropped`', async () => {
+    const soon = { ...SESSION, expiresAt: new Date(Date.now() + 5_000).toISOString() };
+    const near = setup({ createSession: vi.fn(async () => soon) });
+    await near.controller.start();
+    (globalThis.__homefyVoiceFake as NonNullable<typeof globalThis.__homefyVoiceFake>).drop();
+    await vi.waitFor(() => expect(near.state().phase).toBe('idle'));
+    expect(near.state().lastEnd?.reason).toBe('expired');
+    const far = setup({
+      createSession: vi.fn(async () => ({
+        ...SESSION,
+        expiresAt: new Date(Date.now() + 600_000).toISOString(),
+      })),
+    });
+    await far.controller.start();
+    (globalThis.__homefyVoiceFake as NonNullable<typeof globalThis.__homefyVoiceFake>).drop();
+    await vi.waitFor(() => expect(far.state().phase).toBe('idle'));
+    expect(far.state().lastEnd?.reason).toBe('dropped');
   });
 });

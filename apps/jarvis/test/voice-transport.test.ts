@@ -234,7 +234,7 @@ describe('transporte da Ultravox', () => {
   it('entra na chamada com o endereço que o servidor deu e registra a ferramenta de cliente', async () => {
     const { session, tools } = await connected();
     expect(session.calls).toEqual([`join ${JOIN}`]);
-    expect([...session.tools.keys()]).toEqual(['show_card']);
+    expect([...session.tools.keys()]).toEqual(['show_card', 'show_department']);
     expect(await session.tools.get('show_card')?.({ code: 214 })).toBe('feito: show_card');
     expect(tools).toEqual([{ name: 'show_card', args: { code: 214 } }]);
   });

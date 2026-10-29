@@ -108,6 +108,8 @@ describe('OverviewResponse e LedgerPage', () => {
         usedSeconds: 0,
         remainingSeconds: null,
         openCall: null,
+        idleCloseSeconds: 30,
+        wakeWordDefault: false,
       },
     },
   };

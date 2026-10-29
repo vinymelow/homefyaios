@@ -2,11 +2,12 @@
 
 import { OverviewResponse } from '@homefy/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { AudioLines, Mic } from 'lucide-react';
+import { AudioLines, Ear, EarOff, Mic } from 'lucide-react';
 import { useId, useRef } from 'react';
 import { apiGet } from '@/lib/api';
-import { useVoice } from '@/lib/voice/provider';
+import { useVoice, useWake } from '@/lib/voice/provider';
 import { voiceStatusText } from '@/lib/voice/status';
+import { wakeIndicator } from '@/lib/voice/wake/status';
 import { Button } from '../ui/button';
 import { VoicePanel } from './VoicePanel';
 
@@ -19,6 +20,7 @@ export function VoiceButton() {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const voice = useVoice();
+  const wake = useWake();
   const overview = useQuery({
     queryKey: ['overview'],
     queryFn: () => apiGet('/api/overview', OverviewResponse),
@@ -27,11 +29,13 @@ export function VoiceButton() {
   if (!channel) return null;
 
   const conversing = voice.phase !== 'idle';
+  // Com a escuta ligada (M12), o botão é o indicador do microfone, sempre à vista: ouvindo a palavra, pausada, ou na conversa.
+  const indicator = wakeIndicator(wake, voice.phase);
   const label = conversing
     ? voice.phase === 'active'
       ? voiceStatusText(voice.status, voice.talking)
       : 'Voz…'
-    : 'Voz';
+    : (indicator?.label ?? 'Voz');
 
   return (
     <>
@@ -39,12 +43,17 @@ export function VoiceButton() {
         data-testid="voice-trigger"
         className="max-lg:w-10 max-lg:px-0"
         data-phase={voice.phase}
+        data-wake={indicator?.state ?? 'off'}
         variant={conversing ? 'primary' : 'secondary'}
         aria-haspopup="dialog"
         onClick={() => dialog.current?.showModal()}
       >
         {conversing ? (
           <AudioLines aria-hidden className="size-4" />
+        ) : indicator?.state === 'listening' ? (
+          <Ear aria-hidden className="size-4 text-ok" />
+        ) : indicator?.state === 'paused' ? (
+          <EarOff aria-hidden className="size-4 text-dim" />
         ) : (
           <Mic aria-hidden className="size-4" />
         )}

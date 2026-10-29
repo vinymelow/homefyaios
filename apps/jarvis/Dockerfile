@@ -64,6 +64,8 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=build /repo/apps/jarvis/.next/standalone ./
 COPY --from=build /repo/apps/jarvis/.next/static ./apps/jarvis/.next/static
+# Os estáticos da escuta local (modelos ONNX versionados e o runtime WASM copiado no build): o `standalone` não os leva sozinho.
+COPY --from=build /repo/apps/jarvis/public ./apps/jarvis/public
 USER node
 EXPOSE 3000
 CMD ["node", "apps/jarvis/server.js"]

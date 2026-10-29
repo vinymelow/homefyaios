@@ -16,10 +16,16 @@ import {
   type VoiceController,
   type VoiceState,
 } from './controller';
+import { createWakeController, type WakeController, type WakeUiState } from './wake/controller';
 
-const VoiceContext = createContext<VoiceController | null>(null);
+interface VoiceShell {
+  voice: VoiceController;
+  wake: WakeController;
+}
 
-const INERT: VoiceController = {
+const VoiceContext = createContext<VoiceShell | null>(null);
+
+const INERT_VOICE: VoiceController = {
   store: createVoiceController({
     createSession: () => Promise.reject(new Error('a voz não está montada')),
     endSession: () => Promise.resolve(),
@@ -34,17 +40,38 @@ const INERT: VoiceController = {
   endOnPageHide: () => undefined,
   adoptStale: () => Promise.resolve(),
 };
+const INERT_WAKE: WakeController = {
+  store: createWakeController({ voice: INERT_VOICE, hints: null, storage: null }).store,
+  configure: () => undefined,
+  setEnabled: () => undefined,
+  pause: () => undefined,
+  resume: () => undefined,
+  dispose: () => undefined,
+};
 
-function VoiceLifecycle({ controller }: { controller: VoiceController }): null {
+function VoiceLifecycle({ shell }: { shell: VoiceShell }): null {
+  const { voice: controller, wake } = shell;
   const overview = useQuery({
     queryKey: ['overview'],
     queryFn: () => apiGet('/api/overview', OverviewResponse),
   });
-  const openCallId = overview.data?.channels.voice.openCall?.callId ?? null;
+  const channel = overview.data?.channels.voice;
+  const openCallId = channel?.openCall?.callId ?? null;
 
   useEffect(() => {
     void controller.adoptStale(openCallId);
   }, [controller, openCallId]);
+
+  // A escuta em dois estágios (M12) lê os seus parâmetros do servidor: o modo (de verdade ou falso), o silêncio que fecha e o padrão.
+  useEffect(() => {
+    if (!channel || channel.mode === null) return;
+    wake.configure({
+      mode: channel.mode,
+      idleCloseSeconds: channel.idleCloseSeconds,
+      serverDefault: channel.wakeWordDefault,
+      voiceReady: channel.state === 'ready',
+    });
+  }, [wake, channel]);
 
   useEffect(() => {
     const leave = (): void => controller.endOnPageHide();
@@ -52,30 +79,44 @@ function VoiceLifecycle({ controller }: { controller: VoiceController }): null {
     return () => {
       window.removeEventListener('pagehide', leave);
       controller.endOnPageHide();
+      wake.dispose();
     };
-  }, [controller]);
+  }, [controller, wake]);
   return null;
 }
 
 export function VoiceProvider({
   controller,
+  wake,
   children,
 }: {
   /** Os testes passam o seu; em produção o provedor cria um com o cliente de verdade. */
   controller?: VoiceController;
+  wake?: WakeController;
   children: ReactNode;
 }): ReactNode {
-  const [own] = useState(() => controller ?? createVoiceController());
+  // A navegação do `show_department` fica em `components/voice/VoiceNavigation.tsx` (precisa do roteador do Next, que o provedor não tem).
+  const [shell] = useState<VoiceShell>(() => {
+    const voice = controller ?? createVoiceController();
+    return { voice, wake: wake ?? createWakeController({ voice }) };
+  });
   return (
-    <VoiceContext.Provider value={own}>
-      <VoiceLifecycle controller={own} />
+    <VoiceContext.Provider value={shell}>
+      <VoiceLifecycle shell={shell} />
       {children}
     </VoiceContext.Provider>
   );
 }
 
 export function useVoiceController(): VoiceController {
-  return useContext(VoiceContext) ?? INERT;
+  return useContext(VoiceContext)?.voice ?? INERT_VOICE;
+}
+
+/** A escuta em dois estágios (M12): o estado e o controlador (inertes sem provedor). */
+export function useWake(): WakeUiState & { controller: WakeController } {
+  const controller = useContext(VoiceContext)?.wake ?? INERT_WAKE;
+  const state = useStore(controller.store);
+  return { ...state, controller };
 }
 
 /** O estado da conversa por voz (em repouso, sem provedor). */

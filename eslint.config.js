@@ -57,6 +57,8 @@ export default tseslint.config(
       '**/coverage/**',
       '**/playwright-report/**',
       '**/test-results/**',
+      // O runtime WASM do onnxruntime-web, copiado de node_modules no build do Jarvis (M12): código de terceiros, não se lintam.
+      'apps/jarvis/public/wake-word/ort/**',
       'docs/**',
       'knowledge/**',
       '.claude/**',

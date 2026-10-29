@@ -8,6 +8,7 @@
  * Conferido contra os tipos do `ultravox-client` 0.6.0: eventos `status`, `transcripts` e `error`; `registerToolImplementation`;
  * `muteMic`/`unmuteMic`; `joinCall`/`leaveCall`. A primeira conversa de verdade é um portão do dono (ADR-040).
  */
+import { VOICE_CLIENT_TOOL_NAMES } from '@homefy/contracts';
 import type * as UltravoxSdk from 'ultravox-client';
 import type { UltravoxSession } from 'ultravox-client';
 import { UserFacingError } from '../api';
@@ -68,9 +69,11 @@ export function createUltravoxTransport(
       const { UltravoxSession: Session } = await load();
       const next = new Session();
       session = next;
-      next.registerToolImplementation('show_card', (parameters) =>
-        handlers.onClientTool('show_card', parameters),
-      );
+      for (const name of VOICE_CLIENT_TOOL_NAMES) {
+        next.registerToolImplementation(name, (parameters) =>
+          handlers.onClientTool(name, parameters),
+        );
+      }
       next.addEventListener('status', () => {
         const status = mapStatus(next.status);
         connected = status !== 'disconnected' && status !== 'connecting';

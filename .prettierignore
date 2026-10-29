@@ -14,6 +14,9 @@ pnpm-lock.yaml
 **/.turbo/
 packages/ui-tokens/tokens.css
 
+# O runtime WASM do onnxruntime-web, copiado de node_modules no build do Jarvis (M12)
+apps/jarvis/public/wake-word/ort/
+
 # Reescritos pelo Next a cada build/dev, com a formatação dele
 apps/jarvis/next-env.d.ts
 apps/jarvis/tsconfig.json

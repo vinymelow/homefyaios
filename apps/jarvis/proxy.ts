@@ -10,7 +10,10 @@ export function proxy(request: NextRequest): NextResponse {
   const isProduction = process.env.NODE_ENV === 'production';
   const csp = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isProduction ? '' : " 'unsafe-eval'"}`,
+    // 'wasm-unsafe-eval': o detector local da palavra de ativação (onnxruntime-web em WASM, servido pela própria app; ADR-054 ponto 3).
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${isProduction ? '' : " 'unsafe-eval'"}`,
+    // O onnxruntime-web roda o WASM num Worker dele, carregado da própria origem (às vezes por blob:).
+    "worker-src 'self' blob:",
     `style-src 'self' 'nonce-${nonce}'`,
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' blob: data:",

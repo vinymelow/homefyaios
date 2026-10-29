@@ -13,6 +13,8 @@ work/*
 
 # Node / build
 node_modules/
+# O runtime WASM do onnxruntime-web, copiado de node_modules no build do Jarvis (apps/jarvis/scripts/sync-ort-wasm.mjs)
+apps/jarvis/public/wake-word/ort/
 dist/
 build/
 .next/

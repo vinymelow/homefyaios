@@ -97,6 +97,8 @@ describe('OverviewResponse.channels', () => {
         usedSeconds: 120,
         remainingSeconds: 1680,
         openCall: { callId: uuid, expiresAt: '2026-10-16T12:10:00.000Z' },
+        idleCloseSeconds: 30,
+        wakeWordDefault: false,
       },
     },
   };

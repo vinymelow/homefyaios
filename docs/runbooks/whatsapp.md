@@ -19,7 +19,7 @@ primeira conversa de verdade. **Nenhuma mensagem de verdade jamais foi enviada o
 - **Uma mensagem não é uma instrução** (INV-004). O que você escreve só vira ação se a mensagem **inteira** for um comando da
   gramática (`1`, `aprovar 214`, `PARAR`...). "1 obrigado" não aprova nada; "vou parar de olhar" não derruba o sistema.
 - **Pelo WhatsApp só se sobe o kill switch** (INV-015), e só se aprova até o valor que dispensa a passkey
-  (`APPROVAL_STRONG_ABOVE_CENTS`, padrão US$ 100). `RETOMAR` responde onde baixar (no Jarvis, com passkey) e nunca baixa.
+  (`approval.passkey_above_usd` em `knowledge/ops/channels.yaml`, padrão US$ 100; a mesma regra da voz e do Jarvis, ADR-054). `RETOMAR` responde onde baixar (no Jarvis, com passkey) e nunca baixa.
 - **Credencial de escrita só no executor** (INV-001): a chave da instância (`EVOLUTION_API_KEY_WRITE`) existe só no
   `executor.env`. O `alfred-api` recebe apenas o segredo do webhook de entrada.
 - **O padrão é parar** (INV-011): sem resposta no prazo, o cartão vence e nada acontece; com o WhatsApp fora do ar, o aviso

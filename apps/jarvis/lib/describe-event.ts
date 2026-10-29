@@ -340,6 +340,8 @@ const DESCRIBERS: Describers = {
     neutral(`Briefing ${p.kind === 'morning' ? 'da manhã' : 'da noite'} enviado (${p.period})`),
   'voice.session.started': (p) =>
     neutral(`Conversa por voz iniciada${p.mode === 'fake' ? ' (simulada)' : ''}`),
+  'voice.wake': (p) =>
+    neutral(`Chamado pela palavra «Jarvis» (${p.model}, ${Math.round(p.score * 100)}%)`),
   'voice.session.ended': (p) =>
     neutral(
       `Conversa por voz encerrada${p.endedBy === 'expired' ? ' pelo prazo' : ''}: ${spoken(p.seconds)} · custo estimado ${formatMicroUsd(p.costUsdMicros)}`,
