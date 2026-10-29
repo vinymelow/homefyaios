@@ -7,8 +7,17 @@
  */
 import { OverviewResponse } from '@homefy/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useStore } from 'zustand';
+import { createStore } from 'zustand/vanilla';
 import { apiGet } from '../api';
 import {
   createVoiceController,
@@ -16,7 +25,13 @@ import {
   type VoiceController,
   type VoiceState,
 } from './controller';
-import { createWakeController, type WakeController, type WakeUiState } from './wake/controller';
+import { createLazyWakeController } from './wake/lazy';
+import { INITIAL_WAKE_UI, type WakeController, type WakeUiState } from './wake/types';
+
+// A navegação do `show_department` só desce quando o modelo pede um departamento (o roteador do Next vive dentro dele).
+const VoiceNavigation = lazy(() =>
+  import('@/components/voice/VoiceNavigation').then((m) => ({ default: m.VoiceNavigation })),
+);
 
 interface VoiceShell {
   voice: VoiceController;
@@ -41,7 +56,8 @@ const INERT_VOICE: VoiceController = {
   adoptStale: () => Promise.resolve(),
 };
 const INERT_WAKE: WakeController = {
-  store: createWakeController({ voice: INERT_VOICE, hints: null, storage: null }).store,
+  store: createStore<WakeUiState>(() => ({ ...INITIAL_WAKE_UI })),
+  load: () => Promise.resolve(),
   configure: () => undefined,
   setEnabled: () => undefined,
   pause: () => undefined,
@@ -49,13 +65,14 @@ const INERT_WAKE: WakeController = {
   dispose: () => undefined,
 };
 
-function VoiceLifecycle({ shell }: { shell: VoiceShell }): null {
+function VoiceLifecycle({ shell }: { shell: VoiceShell }): ReactNode {
   const { voice: controller, wake } = shell;
   const overview = useQuery({
     queryKey: ['overview'],
     queryFn: () => apiGet('/api/overview', OverviewResponse),
   });
   const channel = overview.data?.channels.voice;
+  const { shownDepartment } = useVoice();
   const openCallId = channel?.openCall?.callId ?? null;
 
   useEffect(() => {
@@ -82,7 +99,11 @@ function VoiceLifecycle({ shell }: { shell: VoiceShell }): null {
       wake.dispose();
     };
   }, [controller, wake]);
-  return null;
+  return shownDepartment === null ? null : (
+    <Suspense fallback={null}>
+      <VoiceNavigation />
+    </Suspense>
+  );
 }
 
 export function VoiceProvider({
@@ -98,7 +119,7 @@ export function VoiceProvider({
   // A navegação do `show_department` fica em `components/voice/VoiceNavigation.tsx` (precisa do roteador do Next, que o provedor não tem).
   const [shell] = useState<VoiceShell>(() => {
     const voice = controller ?? createVoiceController();
-    return { voice, wake: wake ?? createWakeController({ voice }) };
+    return { voice, wake: wake ?? createLazyWakeController({ voice }) };
   });
   return (
     <VoiceContext.Provider value={shell}>

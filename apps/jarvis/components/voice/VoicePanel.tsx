@@ -1,16 +1,19 @@
 'use client';
 
 import type { OverviewResponse } from '@homefy/contracts';
-import { Ear, EarOff, Info, Mic, MicOff, Pause, PhoneOff, Play } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { Info, Mic, MicOff, PhoneOff } from 'lucide-react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { initialPress, pressCancel, pressDown, pressUp, type PressState } from '@/lib/voice/press';
 import { useVoice, useWake } from '@/lib/voice/provider';
 import { voiceStatusText } from '@/lib/voice/status';
-import { wakeStatusText } from '@/lib/voice/wake/status';
 import { Button } from '../ui/button';
 import { ShownCard } from './ShownCard';
 import { VoiceCapForm } from './VoiceCapForm';
+
+const WakeSettings = lazy(() =>
+  import('./WakeSettings').then((m) => ({ default: m.WakeSettings })),
+);
 
 type VoiceChannel = OverviewResponse['channels']['voice'];
 
@@ -74,7 +77,7 @@ export function VoicePanel({ channel }: { channel: VoiceChannel }) {
       ) : null}
 
       {channel.state === 'ready' || channel.state === 'cap_reached' ? (
-        <WakeSettings idleCloseSeconds={channel.idleCloseSeconds} />
+        <WakeSection idleCloseSeconds={channel.idleCloseSeconds} />
       ) : null}
 
       {voice.error ? (
@@ -102,82 +105,30 @@ function ChangeCap({ current }: { current: number | null }) {
 }
 
 /**
- * A escuta em dois estágios (M12; ADR-054 ponto 3), só no computador: a palavra "Jarvis" é detectada LOCALMENTE (sem rede, sem custo) e só
- * então a conversa abre; ela fecha depois do silêncio configurado. A escolha é deste aparelho e começa desligada. "Pausar escuta" fecha o
- * microfone local sem mexer na escolha.
+ * A escuta em dois estágios (M12; ADR-054 ponto 3): uma seção recolhida. O conteúdo (a escolha, o estado, "Pausar escuta") é um pedaço à parte,
+ * baixado só quando o dono abre a seção ou quando a escuta já está ligada neste aparelho (INV-023: nada dela na primeira carga).
  */
-function WakeSettings({ idleCloseSeconds }: { idleCloseSeconds: number }) {
-  const wake = useWake();
-  const { controller } = wake;
-  const toggleId = useId();
-  if (!wake.capable) {
-    return (
-      <p data-testid="wake-unavailable" className="text-xs text-dim">
-        Neste aparelho a voz é pelo botão: a escuta sempre ligada existe só no computador.
-      </p>
-    );
-  }
+function WakeSection({ idleCloseSeconds }: { idleCloseSeconds: number }) {
+  const { enabled } = useWake();
+  const [opened, setOpened] = useState(false);
   return (
-    <section
-      data-testid="wake-settings"
-      className="flex flex-col gap-2 rounded-(--radius-control) border border-border bg-bg p-3"
+    <details
+      data-testid="wake-details"
+      className="text-sm"
+      onToggle={(event) => event.currentTarget.open && setOpened(true)}
     >
-      <label htmlFor={toggleId} className="flex items-start gap-2">
-        <input
-          id={toggleId}
-          data-testid="wake-toggle"
-          type="checkbox"
-          className="mt-0.5"
-          checked={wake.enabled}
-          onChange={(event) => controller.setEnabled(event.currentTarget.checked)}
-        />
-        <span>
-          <span className="font-medium">Escuta sempre ligada neste computador</span>
-          <span className="block text-xs text-dim">
-            Diga «Jarvis» para falar. A palavra é reconhecida aqui, no navegador, sem rede; a
-            conversa abre só depois e fecha após {idleCloseSeconds} s de silêncio. Nenhum áudio é
-            guardado.
-          </span>
-        </span>
-      </label>
-      {wake.enabled ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <p
-            data-testid="wake-status"
-            role="status"
-            data-wake={wake.phase}
-            className="flex items-center gap-1.5"
-          >
-            {wake.listening ? (
-              <Ear aria-hidden className="size-4 text-ok" />
-            ) : (
-              <EarOff aria-hidden className="size-4 text-dim" />
-            )}
-            {wakeStatusText(wake)}
-          </p>
-          {wake.phase === 'listening' || wake.phase === 'paused' ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              data-testid="wake-pause"
-              onClick={() => (wake.phase === 'paused' ? controller.resume() : controller.pause())}
-            >
-              {wake.phase === 'paused' ? (
-                <Play aria-hidden className="size-4" />
-              ) : (
-                <Pause aria-hidden className="size-4" />
-              )}
-              {wake.phase === 'paused' ? 'Retomar escuta' : 'Pausar escuta'}
-            </Button>
-          ) : null}
-        </div>
+      <summary
+        data-testid="wake-summary"
+        className="w-fit cursor-pointer text-dim underline-offset-2 hover:underline"
+      >
+        Escuta sempre ligada (só no computador)
+      </summary>
+      {opened || enabled ? (
+        <Suspense fallback={<p className="mt-2 text-xs text-dim">Carregando…</p>}>
+          <WakeSettings idleCloseSeconds={idleCloseSeconds} />
+        </Suspense>
       ) : null}
-      {wake.error ? (
-        <p role="alert" data-testid="wake-error" className="text-xs text-attention">
-          {wake.error}
-        </p>
-      ) : null}
-    </section>
+    </details>
   );
 }
 

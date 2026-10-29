@@ -698,6 +698,14 @@ test('a voz: sem teto não há conversa; com o teto, a chamada nasce, o modelo c
       'get_status',
       'list_pending_decisions',
       'show_card',
+      // M12 (ADR-054 ponto 4): só leitura ou proposta via E3, e a de cliente que abre o departamento.
+      'submit_product',
+      'report_failure',
+      'request_creatives',
+      'request_ad_plan',
+      'department_metrics',
+      'undo_last',
+      'show_department',
     ].sort(),
   );
   expect(call?.tools.find((t) => t.name === 'show_card')?.kind).toBe('cliente');

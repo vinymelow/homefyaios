@@ -82,7 +82,7 @@ afterEach(() => {
   globalThis.__homefyWakeFake = undefined;
 });
 
-async function open(channel: OverviewResponse, hints: DeviceHints = DESKTOP) {
+async function open(channel: OverviewResponse, hints: DeviceHints = DESKTOP, openSection = true) {
   const api = mockApi({
     'GET /api/overview': () => json(200, channel),
     'POST /api/voice/session': () => json(200, SESSION),
@@ -105,6 +105,12 @@ async function open(channel: OverviewResponse, hints: DeviceHints = DESKTOP) {
   );
   await user.click(await screen.findByTestId('voice-trigger'));
   const dialog = within(screen.getByTestId('voice-dialog'));
+  // O painel e a seção da escuta descem sob demanda (INV-023): espera o "Carregando…" sumir e abre a seção.
+  await waitFor(() => expect(dialog.queryByText('Carregando…')).toBeNull());
+  if (openSection) {
+    await user.click(await dialog.findByTestId('wake-summary'));
+    await waitFor(() => expect(dialog.queryByText('Carregando…')).toBeNull());
+  }
   return { api, user, dialog, voice, wake };
 }
 

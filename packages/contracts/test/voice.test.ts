@@ -6,12 +6,11 @@ import { describe, expect, it } from 'vitest';
 import {
   EVENTS,
   VOICE_CLIENT_TOOL_NAMES,
-  VOICE_DEPARTMENT_IDS,
+  DEPARTMENT_IDS,
   VOICE_PROPOSAL_TOOL_NAMES,
   VOICE_READ_TOOL_NAMES,
   VOICE_TOOL_NAMES,
   VoiceClientToolInputs,
-  VoiceDepartmentView,
   VoiceEndResponse,
   VoiceHeardRequest,
   VoiceHeardResponse,
@@ -151,7 +150,7 @@ describe('ferramentas do modelo', () => {
   });
 
   it('`department_metrics` e `show_department` só aceitam um dos sete departamentos; `undo_last` não tem parâmetros', () => {
-    expect(VOICE_DEPARTMENT_IDS).toEqual([
+    expect([...DEPARTMENT_IDS]).toEqual([
       'research',
       'generate_1',
       'page_builder',
@@ -169,22 +168,6 @@ describe('ferramentas do modelo', () => {
     );
     expect(VoiceToolInputs.undo_last.parse({})).toEqual({});
     expect(VoiceToolInputs.undo_last.safeParse({ what: 'tudo' }).success).toBe(false);
-  });
-
-  it('o que a voz lê de um departamento: números já formatados, `null` para "sem dados" (nunca zero inventado), cartões abertos', () => {
-    const view = {
-      id: 'research',
-      name: 'Pesquisa',
-      metrics: [
-        { label: 'Candidatos esta semana', value: '12', comparison: '+3 vs semana passada' },
-        { label: 'Crédito do WinningHunter', value: null },
-      ],
-      openCards: 2,
-      extra: 'a rota pode crescer',
-    };
-    expect(VoiceDepartmentView.parse(view)).toMatchObject({ id: 'research', openCards: 2 });
-    expect(VoiceDepartmentView.safeParse({ ...view, id: 'ads' }).success).toBe(false);
-    expect(VoiceDepartmentView.safeParse({ ...view, openCards: -1 }).success).toBe(false);
   });
 
   it('o número do cartão vale como inteiro ou como texto de dígitos, nada além', () => {

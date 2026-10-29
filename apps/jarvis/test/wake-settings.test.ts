@@ -10,7 +10,8 @@ import {
   writeWakeSetting,
   type DeviceHints,
 } from '@/lib/voice/wake/settings';
-import { wakeIndicator, wakeStatusText } from '@/lib/voice/wake/status';
+import { wakeIndicator } from '@/lib/voice/wake/status';
+import { wakeStatusText } from '@/lib/voice/wake/status-text';
 
 const memory = () => {
   const map = new Map<string, string>();

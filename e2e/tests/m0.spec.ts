@@ -79,7 +79,11 @@ test('quem não tem sessão cai no login, com CSP de nonce e sem vazar o endere�
   expect(scriptSrc).toMatch(/'nonce-[^']+'/);
   expect(scriptSrc).toContain("'strict-dynamic'");
   expect(scriptSrc).not.toContain('unsafe-inline');
-  expect(scriptSrc).not.toContain('unsafe-eval');
+  // `'wasm-unsafe-eval'` (M12, ADR-054 ponto 3) só deixa COMPILAR WebAssembly (o detector local da palavra de ativação); o `eval` de texto
+  // continua proibido: nenhum token `'unsafe-eval'` (sozinho) pode existir.
+  const scriptTokens = scriptSrc.trim().split(/\s+/);
+  expect(scriptTokens).not.toContain("'unsafe-eval'");
+  expect(scriptTokens).toContain("'wasm-unsafe-eval'");
   expect(csp).toContain("frame-ancestors 'none'");
   expect(response?.headers()['x-frame-options']).toBe('DENY');
 

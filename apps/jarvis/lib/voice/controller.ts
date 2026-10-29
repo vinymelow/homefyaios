@@ -7,11 +7,11 @@
  * O servidor é o dono do teto de minutos e do prazo; aqui só se conduz a interação e se mostra o motivo quando ele recusa.
  */
 import {
-  VoiceClientToolInputs,
   VoiceEndResponse,
   VoiceHeardResponse,
   VoiceSessionResponse,
-  type VoiceDepartmentId,
+  isDepartmentId,
+  type DepartmentId,
   type VoiceMode,
   type VoiceSessionRequest,
   type VoiceWake,
@@ -37,7 +37,7 @@ export type VoiceEndReason = 'owner' | 'idle' | 'expired' | 'dropped' | 'failed'
  * Para onde a tela abre um departamento (`show_department`): o System Control (T-1206) é uma página só, com um bloco por departamento
  * (`data-department`); a query diz qual bloco a voz pediu, para a página rolar até ele e destacá-lo.
  */
-export const departmentHref = (id: VoiceDepartmentId): string => `/system-control?department=${id}`;
+export const departmentHref = (id: DepartmentId): string => `/system-control?department=${id}`;
 
 export interface VoiceState {
   phase: VoicePhase;
@@ -57,7 +57,7 @@ export interface VoiceState {
   /** O cartão que o modelo pediu para mostrar (`show_card`). */
   shownCard: number | null;
   /** O departamento que o modelo pediu para abrir (`show_department`, M12). */
-  shownDepartment: VoiceDepartmentId | null;
+  shownDepartment: DepartmentId | null;
   /** Texto para o dono ler quando a conversa não começou ou caiu. */
   error: string | null;
 }
@@ -257,17 +257,19 @@ export function createVoiceController(
         },
         onClientTool: (name, args) => {
           if (name === 'show_card') {
-            const parsed = VoiceClientToolInputs.show_card.safeParse(args);
-            if (!parsed.success) return 'Código de cartão inválido.';
-            set({ shownCard: parsed.data.code });
-            return `Cartão ${parsed.data.code} na tela do dono.`;
+            const code = Number(args.code);
+            if (!Number.isInteger(code) || code <= 0) return 'Código de cartão inválido.';
+            set({ shownCard: code });
+            return `Cartão ${code} na tela do dono.`;
           }
           if (name === 'show_department') {
-            const parsed = VoiceClientToolInputs.show_department.safeParse(args);
-            if (!parsed.success) return 'Departamento desconhecido.';
-            set({ shownDepartment: parsed.data.department });
-            deps.navigate?.(departmentHref(parsed.data.department));
-            return `Departamento ${parsed.data.department} na tela do dono.`;
+            const department = args.department;
+            if (typeof department !== 'string' || !isDepartmentId(department)) {
+              return 'Departamento desconhecido.';
+            }
+            set({ shownDepartment: department });
+            deps.navigate?.(departmentHref(department));
+            return `Departamento ${department} na tela do dono.`;
           }
           throw new Error('ferramenta desconhecida');
         },

@@ -10,7 +10,6 @@ import { ApiError, setUnauthorizedHandler } from './api';
 import { connectEventStream } from './event-stream';
 import { invalidationsFor } from './invalidate';
 import { useJarvisStore } from './store';
-import { VoiceNavigation } from '@/components/voice/VoiceNavigation';
 import { VoiceProvider } from './voice/provider';
 import { fetchAuthState } from './webauthn';
 
@@ -70,10 +69,7 @@ export function Providers({ children }: { children: ReactNode }): ReactNode {
   return (
     <QueryClientProvider client={queryClient}>
       <RealtimeBridge />
-      <VoiceProvider>
-        <VoiceNavigation />
-        {children}
-      </VoiceProvider>
+      <VoiceProvider>{children}</VoiceProvider>
     </QueryClientProvider>
   );
 }

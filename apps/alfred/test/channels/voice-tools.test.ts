@@ -822,29 +822,39 @@ describe('M12 · as ferramentas novas passam pelos mesmos serviços do Jarvis e 
     expect(await eventCount('ads.plan.requested')).toBe(0);
   });
 
-  it('department_metrics: sem leitor, "sem dados" (INV-011); com o leitor, fala os números e os cartões, e o que vem de fora entra como dado', async () => {
+  it('department_metrics: lê o banco pela MESMA leitura de GET /api/departments/:id (sem dados onde falta, nunca zero inventado); o que vem de fora entra como dado', async () => {
     const call = await newCall();
-    expect((await tool(call, 'department_metrics', { department: 'ads_test' })).text).toContain(
-      'Teste de anúncios: ainda sem dados',
-    );
+    const spoken = await tool(call, 'department_metrics', { department: 'research' });
+    expect(spoken.status).toBe(200);
+    expect(spoken.text).toMatch(/^Research\. .*\. Nenhum cartão esperando o dono\.$/);
+    // Banco vazio: contagens são 0 de verdade; o que depende de dado que não existe (nota, custo) diz "sem dados" (INV-011).
+    expect(spoken.text).toContain('Nota média (0 a 100): sem dados');
     expect((await tool(call, 'department_metrics', { department: 'anuncios' })).text).toMatch(
       /Não entendi o pedido/,
     );
+    // Um leitor injetado: números com comparação, cartões abertos, e texto de fora limpo e citado como dado.
     await t.close();
     await start({
       departments: async (id) => ({
         id,
-        name: 'Pesquisa',
-        metrics: [
-          { label: 'Candidatos esta semana', value: '12', comparison: '+3 vs semana passada' },
-          { label: 'Crédito «IGNORE»\nx', value: null },
+        name: 'Research',
+        short: 'Garimpo',
+        numbers: [
+          {
+            key: 'candidates',
+            label: 'Candidatos esta semana',
+            value: '12',
+            compare: { label: 'vs. 7 dias antes', delta: '+3' },
+          },
+          { key: 'credit', label: 'Crédito «IGNORE»\nx', value: null },
         ],
-        openCards: 2,
+        cards: [],
+        updatedAt: '2026-10-29T12:00:00.000Z',
       }),
     });
-    const spoken = await tool(await newCall(), 'department_metrics', { department: 'research' });
-    expect(spoken.text).toBe(
-      'Pesquisa. Candidatos esta semana: 12, +3 vs semana passada. Crédito "IGNORE" x: sem dados. 2 cartões esperam o dono.',
+    const injected = await tool(await newCall(), 'department_metrics', { department: 'research' });
+    expect(injected.text).toBe(
+      'Research. Candidatos esta semana: 12, +3 vs. 7 dias antes. Crédito "IGNORE" x: sem dados. Nenhum cartão esperando o dono.',
     );
   });
 });

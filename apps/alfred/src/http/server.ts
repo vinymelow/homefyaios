@@ -12,6 +12,7 @@ import type { CredentialVault } from '../credentials/vault-store';
 import { loadChannelLimits, type ChannelLimits } from '../channels/limits';
 import type { VoiceSessionDeps } from '../channels/voice/session';
 import type { VoiceDepartmentReader } from '../channels/voice/tools';
+import { readDepartment } from '../departments/view';
 import type { ApiConfig } from '../config';
 import { createUltravoxFor, type UltravoxClient } from '../connectors/ultravox';
 import { createApiMedia } from '../connectors/storage/reader-access';
@@ -138,8 +139,8 @@ export interface ServerDeps {
    */
   engine?: PolicyEngine;
   /**
-   * Quem lê um departamento para a voz (`department_metrics`, M12): a MESMA leitura de `GET /api/departments/:id` (T-1202), reduzida à
-   * forma `VoiceDepartmentView`. Ausente: a voz diz "sem dados" (INV-011). Quando a rota dos departamentos existir, ligue-a aqui.
+   * Quem lê um departamento para a voz (`department_metrics`, M12). Padrão: a MESMA leitura de `GET /api/departments/:id` (T-1202,
+   * `departments/view.ts`). Os testes injetam a deles.
    */
   departments?: VoiceDepartmentReader;
   /** Gancho para registrar rotas a mais antes de a aplicação ficar pronta (usado pelos testes). */
@@ -278,7 +279,10 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       },
       applier,
       revertTtlMinutes: deps.config.policy.revertTtlMinutes,
-      ...(deps.departments === undefined ? {} : { departments: deps.departments }),
+      // `department_metrics`: a MESMA leitura de `GET /api/departments/:id` (T-1202); os testes de rota podem injetar a deles.
+      departments:
+        deps.departments ??
+        ((id) => readDepartment(deps.pool, engine, id, (deps.clock ?? (() => new Date()))())),
       ...(deps.clock === undefined ? {} : { clock: deps.clock }),
     },
   });

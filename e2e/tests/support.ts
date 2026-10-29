@@ -124,15 +124,23 @@ export async function firstLoadScriptBytes(
     });
     const scripts = new Set<string>();
     const sizes: Promise<number>[] = [];
+    const urls = new Map<string, string>();
     cdp.on('Network.responseReceived', (e) => {
-      if (e.type === 'Script') scripts.add(e.requestId);
+      if (e.type === 'Script') {
+        scripts.add(e.requestId);
+        urls.set(e.requestId, e.response.url);
+      }
     });
     cdp.on('Network.loadingFinished', (e) => {
       if (!scripts.has(e.requestId)) return;
       sizes.push(
         cdp.send('Network.getResponseBody', { requestId: e.requestId }).then((body) => {
           const raw = Buffer.from(body.body, body.base64Encoded ? 'base64' : 'utf8');
-          return gzipSync(raw).length;
+          const gz = gzipSync(raw).length;
+          // `E2E_DEBUG_BUDGET=1`: lista cada script da primeira carga (para saber QUEM pesa quando o orçamento estoura).
+          if (process.env.E2E_DEBUG_BUDGET)
+            console.log(`  script ${gz} B ${urls.get(e.requestId) ?? '?'}`);
+          return gz;
         }),
       );
     });

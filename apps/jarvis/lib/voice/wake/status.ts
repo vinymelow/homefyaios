@@ -3,24 +3,7 @@
  * do controlador da escuta e a fase da conversa.
  */
 import type { VoicePhase } from '../controller';
-import type { WakeUiState } from './controller';
-
-export function wakeStatusText(
-  wake: Pick<WakeUiState, 'phase' | 'listening' | 'blocked' | 'error'>,
-): string {
-  if (wake.error) return 'Escuta parada';
-  if (wake.blocked) return 'Escuta à espera: a voz não pode começar agora (veja acima)';
-  switch (wake.phase) {
-    case 'off':
-      return 'Escuta desligada';
-    case 'paused':
-      return 'Escuta pausada';
-    case 'listening':
-      return wake.listening ? 'Ouvindo a palavra «Jarvis» (sem rede)' : 'Ligando a escuta…';
-    case 'calling':
-      return 'Na conversa';
-  }
-}
+import type { WakeUiState } from './types';
 
 export interface WakeIndicator {
   state: 'listening' | 'paused' | 'calling' | 'blocked';

@@ -2,14 +2,17 @@
 
 import { OverviewResponse } from '@homefy/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { AudioLines, Ear, EarOff, Mic } from 'lucide-react';
-import { useId, useRef } from 'react';
+import { AudioLines, Mic, MicOff } from 'lucide-react';
+import { lazy, Suspense, useId, useRef, useState } from 'react';
 import { apiGet } from '@/lib/api';
 import { useVoice, useWake } from '@/lib/voice/provider';
 import { voiceStatusText } from '@/lib/voice/status';
 import { wakeIndicator } from '@/lib/voice/wake/status';
 import { Button } from '../ui/button';
-import { VoicePanel } from './VoicePanel';
+
+// O painel (a conversa, o teto, a escuta) só desce na primeira vez que o dono abre o diálogo: o botão da barra é tudo o que a primeira
+// carga leva (INV-023). O estado da voz e da escuta vive nos controladores, não no painel, então abrir depois não perde nada.
+const VoicePanel = lazy(() => import('./VoicePanel').then((m) => ({ default: m.VoicePanel })));
 
 /**
  * O botão de voz da casca (§12.4): abre o painel da conversa. Em repouso diz "Voz"; com a conversa em andamento mostra o estado
@@ -18,6 +21,7 @@ import { VoicePanel } from './VoicePanel';
  */
 export function VoiceButton() {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [opened, setOpened] = useState(false);
   const titleId = useId();
   const voice = useVoice();
   const wake = useWake();
@@ -46,14 +50,17 @@ export function VoiceButton() {
         data-wake={indicator?.state ?? 'off'}
         variant={conversing ? 'primary' : 'secondary'}
         aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => {
+          setOpened(true);
+          dialog.current?.showModal();
+        }}
       >
         {conversing ? (
           <AudioLines aria-hidden className="size-4" />
         ) : indicator?.state === 'listening' ? (
-          <Ear aria-hidden className="size-4 text-ok" />
+          <Mic aria-hidden className="size-4 text-ok" />
         ) : indicator?.state === 'paused' ? (
-          <EarOff aria-hidden className="size-4 text-dim" />
+          <MicOff aria-hidden className="size-4 text-dim" />
         ) : (
           <Mic aria-hidden className="size-4" />
         )}
@@ -74,7 +81,11 @@ export function VoiceButton() {
             Fechar
           </Button>
         </div>
-        <VoicePanel channel={channel} />
+        {opened ? (
+          <Suspense fallback={<p className="mt-2 text-sm text-dim">Carregando…</p>}>
+            <VoicePanel channel={channel} />
+          </Suspense>
+        ) : null}
       </dialog>
     </>
   );

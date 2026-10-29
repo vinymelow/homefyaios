@@ -7,7 +7,7 @@
  * A máquina de estados é pura (`machine.ts`); aqui ficam os efeitos: o detector, o controlador da voz e o relógio.
  */
 import type { VoiceWake } from '@homefy/contracts';
-import { createStore, type StoreApi } from 'zustand/vanilla';
+import { createStore } from 'zustand/vanilla';
 import type { VoiceController, VoiceEndReason } from '../controller';
 import {
   createWakeDetector,
@@ -21,7 +21,6 @@ import {
   reduceWake,
   type WakeEffect,
   type WakeEvent,
-  type WakePhase,
 } from './machine';
 import {
   currentDeviceHints,
@@ -30,31 +29,9 @@ import {
   writeWakeSetting,
   type DeviceHints,
 } from './settings';
+import { INITIAL_WAKE_UI, type WakeConfig, type WakeController, type WakeUiState } from './types';
 
-export interface WakeConfig {
-  /** O modo do servidor (`channels.voice.mode`): escolhe o detector de verdade ou o falso (INV-013). */
-  mode: 'real' | 'fake';
-  /** `channels.voice.idleCloseSeconds`. */
-  idleCloseSeconds: number;
-  /** `channels.voice.wakeWordDefault`: o padrão de um aparelho que ainda não escolheu. */
-  serverDefault: boolean;
-  /** A voz pode começar (`ready`); fora disso a escuta não abre chamada nenhuma e fica parada. */
-  voiceReady: boolean;
-}
-
-export interface WakeUiState {
-  /** Este aparelho é um computador capaz da escuta local. */
-  capable: boolean;
-  /** A escolha deste aparelho ("escuta sempre ligada"). */
-  enabled: boolean;
-  /** A escuta está ligada mas o servidor não deixa começar (sem teto, sem chave, teto do dia gasto). */
-  blocked: boolean;
-  phase: WakePhase;
-  /** O detector está com o microfone aberto, ouvindo a palavra (nenhuma rede). */
-  listening: boolean;
-  lastHit: WakeHit | null;
-  error: string | null;
-}
+export type { WakeConfig, WakeController, WakeUiState } from './types';
 
 export interface WakeControllerDeps {
   voice: VoiceController;
@@ -68,34 +45,13 @@ export interface WakeControllerDeps {
   redialAfterExpiry?: boolean;
 }
 
-export interface WakeController {
-  readonly store: StoreApi<WakeUiState>;
-  /** O provedor chama com o que a visão geral do servidor diz; antes disso nada ouve. */
-  configure(config: WakeConfig): void;
-  setEnabled(enabled: boolean): void;
-  pause(): void;
-  resume(): void;
-  /** Para tudo (a casca está saindo). */
-  dispose(): void;
-}
-
-const INITIAL_UI: WakeUiState = {
-  capable: false,
-  enabled: false,
-  blocked: false,
-  phase: 'off',
-  listening: false,
-  lastHit: null,
-  error: null,
-};
-
 export const WAKE_ERROR_TEXT = {
   mic: 'Não consegui usar o microfone. Permita o microfone para este site e ligue a escuta de novo.',
   model: 'Não consegui carregar o detector local da palavra. A escuta ficou desligada.',
 } as const;
 
 export function createWakeController(deps: WakeControllerDeps): WakeController {
-  const store = createStore<WakeUiState>(() => ({ ...INITIAL_UI }));
+  const store = createStore<WakeUiState>(() => ({ ...INITIAL_WAKE_UI }));
   const now = deps.now ?? (() => Date.now());
   const setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
   const clearTimer = deps.clearTimer ?? ((h) => clearTimeout(h as ReturnType<typeof setTimeout>));
@@ -241,6 +197,7 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
 
   return {
     store,
+    load: () => Promise.resolve(),
     configure(next) {
       const first = config === null;
       config = next;

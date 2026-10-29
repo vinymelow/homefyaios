@@ -4,7 +4,9 @@
  * ouvir em segundo plano, e no celular o botão de falar continua. Funções puras sobre o armazenamento e o `navigator`, para testar sem tela.
  */
 
-export const WAKE_SETTING_KEY = 'hfy.voice.wake_word';
+import { WAKE_SETTING_KEY } from './types';
+
+export { WAKE_SETTING_KEY };
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 

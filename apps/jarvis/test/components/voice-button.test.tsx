@@ -96,6 +96,10 @@ async function open(channel: OverviewResponse, extra: Parameters<typeof mockApi>
   );
   await user.click(await screen.findByTestId('voice-trigger'));
   expect(screen.getByTestId('voice-dialog')).toHaveAttribute('open');
+  // O painel desce na primeira abertura (INV-023): espera o "Carregando…" sumir.
+  await waitFor(() =>
+    expect(within(screen.getByTestId('voice-dialog')).queryByText('Carregando…')).toBeNull(),
+  );
   return { api, user, ...view };
 }
 

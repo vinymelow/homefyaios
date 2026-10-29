@@ -20,12 +20,13 @@
  */
 import {
   ProductSubmitRequest,
+  DEPARTMENT_IDS,
+  DEPARTMENT_LABEL,
+  DepartmentView,
   VOICE_PROPOSAL_TOOL_NAMES,
-  VOICE_DEPARTMENT_IDS,
-  VoiceDepartmentView,
   VoiceToolInputs,
   type ApprovalCard,
-  type VoiceDepartmentId,
+  type DepartmentId,
   type VoiceToolName,
 } from '@homefy/contracts';
 import type { AppError } from '@homefy/core';
@@ -84,7 +85,7 @@ const DEPARTMENT_PARAMETER = {
   description:
     'One of: research (pesquisa), generate_1 (ativos da página), page_builder (página), generate_2 (criativos de anúncio), ads_test (teste de anúncios), ads_scale (escala), retention (retenção).',
   required: true,
-  schema: { type: 'string', enum: [...VOICE_DEPARTMENT_IDS] },
+  schema: { type: 'string', enum: [...DEPARTMENT_IDS] },
 } as const;
 
 export const VOICE_TOOL_DEFINITIONS: Record<VoiceToolName, ToolDefinition> = {
@@ -238,11 +239,11 @@ export function voiceToolSpecs(publicUrl: string): VoiceToolSpec[] {
 // --- O que cada ferramenta faz ----------------------------------------------------------------------------------------
 
 /**
- * Quem lê um departamento para a voz: a MESMA leitura de `GET /api/departments/:id` (T-1202, construído em paralelo), reduzida à forma
- * `VoiceDepartmentView` (`{ id, name, metrics: [{ label, value, comparison }], openCards }`; `value: null` = sem dados). `null`: o
- * departamento não existe. Ausente: a voz responde "sem dados" para todos (INV-011), nunca um número inventado.
+ * Quem lê um departamento para a voz: a MESMA leitura de `GET /api/departments/:id` (T-1202, `departments/view.ts`), com o contrato
+ * `DepartmentView` (números já formatados, `value: null` = "sem dados", cartões abertos). `null`: o departamento não existe. Ausente
+ * (testes de rota sem o motor): a voz responde "sem dados" para todos (INV-011), nunca um número inventado.
  */
-export type VoiceDepartmentReader = (id: VoiceDepartmentId) => Promise<unknown | null>;
+export type VoiceDepartmentReader = (id: DepartmentId) => Promise<DepartmentView | null>;
 
 export interface VoiceToolsDeps {
   /** Pool do papel `api_rw`. */
@@ -275,17 +276,6 @@ const DECISION_WORD: Record<VoiceDecision, { done: string; verb: string }> = {
   approve: { done: 'Aprovado', verb: 'aprovar' },
   reject: { done: 'Rejeitado', verb: 'rejeitar' },
   defer: { done: 'Adiado', verb: 'adiar' },
-};
-
-/** Os nomes falados dos departamentos (a tela tem os seus em `apps/jarvis/lib/departments.ts`; aqui é só para a voz). */
-export const DEPARTMENT_SPOKEN: Record<VoiceDepartmentId, string> = {
-  research: 'Pesquisa',
-  generate_1: 'Ativos da página',
-  page_builder: 'Página',
-  generate_2: 'Criativos de anúncio',
-  ads_test: 'Teste de anúncios',
-  ads_scale: 'Escala de anúncios',
-  retention: 'Retenção',
 };
 
 /** O que o motor recusou e o dono entende (cartão já decidido, prazo vencido...) vira texto para falar, não erro. */
@@ -349,7 +339,7 @@ export async function runVoiceTool(
     case 'request_ad_plan':
       return requestAdPlanTool(deps, args.product as string, args.note as string | undefined);
     case 'department_metrics':
-      return departmentMetrics(deps, args.department as VoiceDepartmentId);
+      return departmentMetrics(deps, args.department as DepartmentId);
     case 'undo_last':
       return undoLast(deps, call);
   }
@@ -640,30 +630,32 @@ async function requestAdPlanTool(
 
 // --- M12: os números de um departamento (só leitura; "sem dados" quando falta, INV-011) ---------------------------------------------
 
-async function departmentMetrics(deps: VoiceToolsDeps, id: VoiceDepartmentId): Promise<string> {
-  const spoken = DEPARTMENT_SPOKEN[id];
+async function departmentMetrics(deps: VoiceToolsDeps, id: DepartmentId): Promise<string> {
+  const spoken = DEPARTMENT_LABEL[id].name;
   const raw = deps.departments ? await deps.departments(id) : null;
-  const view = raw === null ? null : VoiceDepartmentView.safeParse(raw);
+  const view = raw === null ? null : DepartmentView.safeParse(raw);
   if (view === null || !view.success) {
     return `${spoken}: ainda sem dados. Nenhum número para falar.`;
   }
-  const { metrics, openCards } = view.data;
+  const { numbers, cards } = view.data;
   const figures =
-    metrics.length === 0
+    numbers.length === 0
       ? 'sem números ainda'
-      : metrics
+      : numbers
           .slice(0, 4)
-          .map((m) => {
-            const value = m.value === null ? 'sem dados' : asData(m.value, 40).slice(1, -1);
-            const comparison = m.comparison ? `, ${asData(m.comparison, 60).slice(1, -1)}` : '';
-            return `${asData(m.label, 50).slice(1, -1)}: ${value}${comparison}`;
+          .map((n) => {
+            const value = n.value === null ? 'sem dados' : asData(n.value, 40).slice(1, -1);
+            const compare = n.compare
+              ? `, ${asData(n.compare.delta, 30).slice(1, -1)} ${asData(n.compare.label, 40).slice(1, -1)}`
+              : '';
+            return `${asData(n.label, 50).slice(1, -1)}: ${value}${compare}`;
           })
           .join('. ');
-  const cards =
-    openCards === 0
+  const waiting =
+    cards.length === 0
       ? 'Nenhum cartão esperando o dono.'
-      : `${openCards} ${openCards === 1 ? 'cartão espera' : 'cartões esperam'} o dono.`;
-  return `${spoken}. ${figures}. ${cards}`;
+      : `${cards.length} ${cards.length === 1 ? 'cartão espera' : 'cartões esperam'} o dono.`;
+  return `${spoken}. ${figures}. ${waiting}`;
 }
 
 // --- M12: desfazer a última ação com reversão (duas fases com prova de fala; só caminhos que já existem) --------------------------
