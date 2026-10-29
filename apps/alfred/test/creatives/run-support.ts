@@ -150,8 +150,28 @@ export async function decideRound(
   return { proposalId, shortCode, outcome: decided.outcome };
 }
 
-/** O dono aprova a rodada: depois disto o passo `produce` pode começar. */
+/**
+ * A rodada é LIBERADA: desde a ADR-055 §1 (T-1209), dentro dos tetos ela é AUTOMÁTICA (a política dá ALLOW, status `allowed`, sem cartão);
+ * só volta ao cartão do dono se o Auditor não aprovou. Este ajudante cobre os dois caminhos, para o passo `produce` começar.
+ */
 export const approveRound = async (rig: Rig, runId: string): Promise<void> => {
+  const found = await rig.admin.query<{ id: string; status: string }>(
+    `SELECT id, status FROM proposals WHERE run_id = $1 AND action_type = 'creatives.approve_round'
+      ORDER BY created_at DESC, id DESC LIMIT 1`,
+    [runId],
+  );
+  const proposal = found.rows[0];
+  if (!proposal) throw new Error('a execução não abriu a rodada');
+  if (proposal.status === 'pending_policy') await policyEngine(rig).evaluateProposal(proposal.id);
+  const after = await rig.admin.query<{ status: string }>(
+    'SELECT status FROM proposals WHERE id = $1',
+    [proposal.id],
+  );
+  // Liberação automática dentro dos tetos: nenhum cartão a decidir, só deixar o orquestrador andar.
+  if (after.rows[0]?.status === 'allowed') {
+    await rig.orchestrator.advance(runId);
+    return;
+  }
   await decideRound(rig, runId, 'approve');
 };
 

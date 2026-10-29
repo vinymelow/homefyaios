@@ -41,7 +41,7 @@ export function ReportFailure({
         }}
       >
         <Flag aria-hidden className="size-4" />
-        Reportar falha
+        Ajustar
       </Button>
       {result ? (
         <p role="status" className="text-sm text-dim" data-testid={`report-result-${testId}`}>

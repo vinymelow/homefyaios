@@ -6,9 +6,11 @@
 #
 # brief         o Diretor de Criação (A6) planeja a rodada: conceitos distintos, três ganchos de tipos diferentes, roteiro com tempo
 # script_audit  o Auditor (A5) lê o ROTEIRO antes de se gastar um centavo de vídeo; REWORK volta ao brief até 2 vezes
-# approve_round motor: a porta 4 (D-10, ADR-043). Abre UM cartão por rodada, com os conceitos e os roteiros que o Auditor aprovou, e
-#               espera o dono ANTES de gerar qualquer vídeo. Sem resposta no prazo, ou rejeitada, nada é gerado (INV-011); a aprovação
-#               vale para a versão do brief (um brief novo é outra rodada e outro cartão)
+# approve_round motor: a porta 4 (D-10, ADR-043; revertida em parte pela ADR-055 §1, T-1209). Desde a ADR-055, a rodada é AUTOMÁTICA dentro dos
+#               tetos de IA e de vídeo: a POL-ROUND-001 LIBERA sozinha (status `allowed`) quando o Auditor aprovou os roteiros, avisa o dono e
+#               deixa "Desfazer" enquanto nenhum vídeo foi gerado; o motor segue direto para `produce`. Se o Auditor NÃO aprovou, volta ao cartão
+#               do dono. A aprovação (ou liberação) vale para a versão do brief (um brief novo é outra rodada); cada vídeo ainda passa pelos três
+#               tetos, pela checagem e pelo Auditor (INV-011)
 # produce       motor: uma linha de `creatives` e uma proposta `video.generate` por vídeo; espera a produção (o dono não decide cada um:
 #               os três tetos de IA e vídeo, definidos por ele, são a autorização do gasto; sem eles o motor recusa e nada é gasto)
 # review        motor: espera a revisão do dono (checagens, Auditor e amostragem já rodaram); fecha em AD_TEST_READY se há aprovados

@@ -26,11 +26,13 @@ export interface ApproveCompetitorsEngineOptions {
 
 /** Os estados em que o cartão desta lista ainda vale: um passo repetido continua nele em vez de abrir outro. */
 const LIVE_STATUSES = ['pending_policy', 'allowed', 'awaiting_approval', 'approved'] as const;
-const APPROVED_STATUSES = ['approved', 'executing', 'executed'] as const;
+/** Os estados em que a lista está liberada: `allowed` é a liberação automática (T-1209), sem cartão; os demais, a aprovação do dono. */
+const APPROVED_STATUSES = ['allowed', 'approved', 'executing', 'executed'] as const;
 
 /**
- * Os endereços que o dono marcou na aprovação desta execução, ou `null` se ainda não aprovou. `approvals.selection` guarda os números do
- * cartão (1, 2, …); sem escolha, valem todos os listados. É a ÚNICA fonte da lista que o A2 pode ler na extração (D-20).
+ * Os endereços liberados para extração nesta execução, ou `null` se ainda não liberou. Liberação automática (T-1209, `allowed`, sem cartão) ou
+ * do dono: `approvals.selection` guarda os números que ele marcou (1, 2, …); sem escolha (ou liberação automática), valem TODOS os listados. É a
+ * ÚNICA fonte da lista que o A2 pode ler na extração (D-20).
  */
 export async function approvedCompetitorUrls(
   db: Queryable,
@@ -38,7 +40,7 @@ export async function approvedCompetitorUrls(
 ): Promise<string[] | null> {
   const { rows } = await db.query<{ payload: unknown; selection: unknown }>(
     `SELECT p.payload, a.selection
-       FROM proposals p JOIN approvals a ON a.proposal_id = p.id
+       FROM proposals p LEFT JOIN approvals a ON a.proposal_id = p.id
       WHERE p.run_id = $1 AND p.action_type = $2 AND p.status::text = ANY($3::text[])
       ORDER BY p.created_at DESC, p.id DESC LIMIT 1`,
     [runId, ACTION_APPROVE_COMPETITORS, [...APPROVED_STATUSES]],
@@ -131,14 +133,19 @@ export function createApproveCompetitorsEngine(
         return { state: 'failed', message: 'A proposta dos concorrentes não existe mais.' };
 
       switch (proposal.status) {
+        // `allowed` é a liberação automática dentro dos limites (T-1209, ADR-055 §1); os demais, a aprovação do dono.
+        case 'allowed':
         case 'approved':
         case 'executing':
         case 'executed': {
           const urls = await approvedCompetitorUrls(ctx.tx, ctx.run.id);
+          const auto = proposal.status === 'allowed';
           return {
             state: 'done',
             outcome: {
-              message: `Você marcou ${urls?.length ?? 0} ${urls?.length === 1 ? 'concorrente' : 'concorrentes'}: só nesses eu leio a página.`,
+              message: auto
+                ? `Escolha automática: ${urls?.length ?? 0} ${urls?.length === 1 ? 'concorrente' : 'concorrentes'} dentro dos limites. Só neles eu leio a página; você pode desfazer enquanto nada foi lido.`
+                : `Você marcou ${urls?.length ?? 0} ${urls?.length === 1 ? 'concorrente' : 'concorrentes'}: só nesses eu leio a página.`,
               proposalId: proposal.id,
             },
           };

@@ -20,4 +20,20 @@ export interface InsightRound {
   current: WeekMarginOk;
   /** A semana anterior, ou `null` quando ela não fecha (faltou dado): a retro diz que não há linha de base. */
   baseline: WeekMarginOk | null;
+  /** "Certo de primeira" (M12; ADR-055 §3): a entrada do A8 sobre "Ajustar" — os agentes acima da meta e as lições aplicadas na semana. */
+  quality: QualityInput;
+}
+
+export interface QualityInput {
+  /** A meta `quality.target_adjust_rounds` (0 = certo de primeira). */
+  targetAdjustRounds: number;
+  /** Os agentes cuja média de "Ajustar" por entrega passou da meta na semana, do pior para o melhor. */
+  agentsAboveTarget: {
+    agent: string;
+    department: string;
+    adjustments: number;
+    avgAdjustRoundsMilli: number;
+  }[];
+  /** Quantas lições o dono aplicou na semana (desde o começo da janela). */
+  lessonsAppliedSince: number;
 }

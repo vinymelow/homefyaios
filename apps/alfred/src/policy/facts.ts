@@ -58,6 +58,8 @@ export interface FactsDeps {
   ownerTimeZone?: string | undefined;
   /** O fuso da loja (M6): o dia do envelope sazonal do CPM e o de "mudanças de orçamento hoje" (padrão America/Denver). */
   storeTimeZone?: string | undefined;
+  /** Os limites da escolha automática de concorrentes (T-1209; ADR-055 §1). Sem eles, `research.competitors_within_limits` fica ausente e o dono decide. */
+  competitorLimits?: { maxCompetitors: number; minAdDays: number } | undefined;
 }
 
 type ProposalFacts = (

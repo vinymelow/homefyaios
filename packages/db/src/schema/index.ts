@@ -1047,6 +1047,38 @@ export const retentionDraftPastes = pgTable('retention_draft_pastes', {
   pastedAt: tstz('pasted_at').notNull().defaultNow(),
 });
 
+/** "Aprovar ou Ajustar" (M12; ADR-055 §3; migração 0038): cada "Ajustar" de uma entrega, para a média de "certo de primeira". Só-acréscimo. */
+export const deliveryAdjustments = pgTable(
+  'delivery_adjustments',
+  {
+    id: uuid('id').primaryKey(),
+    line: text('line').notNull(),
+    agent: text('agent'),
+    department: text('department')
+      .notNull()
+      .$type<
+        | 'research'
+        | 'generate_1'
+        | 'page_builder'
+        | 'generate_2'
+        | 'ads_test'
+        | 'ads_scale'
+        | 'retention'
+      >(),
+    productId: uuid('product_id').references(() => products.id),
+    round: integer('round').notNull(),
+    feedbackId: uuid('feedback_id')
+      .notNull()
+      .references(() => ownerFeedback.id),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('delivery_adjustments_dept_idx').on(t.department, t.createdAt),
+    index('delivery_adjustments_line_idx').on(t.line, t.createdAt),
+    index('delivery_adjustments_feedback_idx').on(t.feedbackId),
+  ],
+);
+
 // --- Aprendizado e estúdio de agentes (M11; ADR-049; migração 0029) ----------------------------------------------
 
 /** "Reportar falha": o que o dono disse sobre uma entrega. Só-acréscimo. */
@@ -1297,6 +1329,7 @@ export const allTables = {
   insightReports,
   retentionDrafts,
   retentionDraftPastes,
+  deliveryAdjustments,
   ownerFeedback,
   agentRevisions,
   agentRevisionDecisions,

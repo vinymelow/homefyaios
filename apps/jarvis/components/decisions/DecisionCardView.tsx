@@ -18,6 +18,7 @@ import { SECTION_LABEL } from '@/lib/artifacts';
 import {
   actionLabel,
   AUDIT_VERDICT_LABEL,
+  cardOffersAdjust,
   DECISION_LABEL,
   decisionErrorMessage,
   formatBytes,
@@ -464,10 +465,13 @@ function deliveryOf(summary: ApprovalCard['summary']): string | null {
 
 function Summary({ card, choice }: { card: ApprovalCard; choice: CompetitorChoice }) {
   const delivery = deliveryOf(card.summary);
+  // Num cartão de entrega aberto (ADR-055 §2), o "Ajustar" vive junto de Aprovar/Adiar (no painel de resposta); aqui ele só aparece no cartão já
+  // decidido ou numa seleção (concorrentes, imagens), para não duplicar.
+  const inAnswerPanel = isOpen(card) && cardOffersAdjust(card.actionType);
   return (
     <>
       <SummaryBody card={card} choice={choice} />
-      {delivery ? (
+      {delivery && !inAnswerPanel ? (
         <ReportFailure
           kind="artifact"
           id={delivery}
@@ -759,6 +763,10 @@ function AnswerPanel({
   const decide = useDecideApproval(card.shortCode);
   const canDefer = card.defersLeft > 0;
   const canApprove = choice.approveHint === null;
+  // "Aprovar ou Ajustar" (ADR-055 §2): numa entrega, não há "Rejeitar" — o dono aprova, ajusta (o agente refaz) ou adia.
+  const adjust = cardOffersAdjust(card.actionType);
+  const canReject = !adjust;
+  const adjustDelivery = adjust ? deliveryOf(card.summary) : null;
   const hintId = useId();
   // Se a paleta pediu esta resposta ("aprovar 214"), a tela já abre com ela ARMADA, esperando a confirmação (G-98). Com os dados
   // possivelmente atrasados nada é armado (§12.2), e "adiar" sem adiamentos sobrando também não.
@@ -799,12 +807,13 @@ function AnswerPanel({
       const decision = KEYS[event.key.toLowerCase()];
       if (!decision || (decision === 'defer' && !canDefer)) return;
       if (decision === 'approve' && !canApprove) return;
+      if (decision === 'reject' && !canReject) return; // numa entrega não há Rejeitar (ADR-055 §2)
       event.preventDefault();
       setArmed(decision);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [locked, canDefer, canApprove]);
+  }, [locked, canDefer, canApprove, canReject]);
 
   useEffect(() => {
     if (armed) confirm.current?.focus();
@@ -865,15 +874,25 @@ function AnswerPanel({
         >
           Aprovar <kbd className="num text-xs">A</kbd>
         </Button>
-        <Button
-          data-testid="decision-reject"
-          aria-keyshortcuts="R"
-          aria-pressed={armed === 'reject'}
-          disabled={locked}
-          onClick={() => setArmed('reject')}
-        >
-          Rejeitar <kbd className="num text-xs opacity-70">R</kbd>
-        </Button>
+        {canReject ? (
+          <Button
+            data-testid="decision-reject"
+            aria-keyshortcuts="R"
+            aria-pressed={armed === 'reject'}
+            disabled={locked}
+            onClick={() => setArmed('reject')}
+          >
+            Rejeitar <kbd className="num text-xs opacity-70">R</kbd>
+          </Button>
+        ) : adjustDelivery ? (
+          // "Ajustar" segue o caminho de "Reportar falha" (ADR-049/ADR-055): o agente refaz com a sua observação.
+          <ReportFailure
+            kind="artifact"
+            id={adjustDelivery}
+            label="Esta entrega"
+            testId="decision-adjust"
+          />
+        ) : null}
         <Button
           data-testid="decision-defer"
           aria-keyshortcuts="D"

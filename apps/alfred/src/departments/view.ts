@@ -472,6 +472,63 @@ export const readDepartmentNumbers = (
   id: DepartmentId,
 ): Promise<DepartmentNumber[]> => READERS[id](db);
 
+/** Quantos dias a média de "Ajustar" olha para trás (ADR-055 §3). */
+const ADJUST_WINDOW_DAYS = 30;
+
+/** Uma razão em milésimos (1234 = 1,2): uma casa decimal, com vírgula (pt-BR). */
+const ratioText = (milli: number): string =>
+  `${Math.trunc(milli / 1000)},${Math.round((milli % 1000) / 100)}`;
+const ratioDelta = (nowMilli: number, targetMilli: number): string =>
+  signed(nowMilli - targetMilli, ratioText(Math.abs(nowMilli - targetMilli)));
+
+/**
+ * "Ajustes por entrega (30 dias)" (M12; ADR-055 §3): a média de "Ajustar" por entrega que chegou ao dono no departamento, contra a meta
+ * `quality.target_adjust_rounds` (0 = certo de primeira). O numerador são os rounds de `delivery.adjusted`; o denominador, as entregas que o
+ * dono aprovou (um cartão aprovado de entrega, um "colei no Klaviyo"). Sem entrega aprovada na janela, "sem dados" (INV-011): nunca um número
+ * inventado. Esta é uma decisão de implementação além da letra da ADR-055 (RECONCILIATION G-191).
+ */
+async function adjustRoundsNumber(
+  db: Queryable,
+  id: DepartmentId,
+  targetAdjustRounds: number,
+): Promise<DepartmentNumber> {
+  const { rows } = await db.query<{ adjustments: string; deliveries: string }>(
+    `WITH adj AS (
+       SELECT count(*)::int AS n FROM delivery_adjustments
+        WHERE department = $1 AND created_at > now() - make_interval(days => $2)
+     ), den AS (
+       SELECT count(*)::int AS n FROM (
+         SELECT 1 FROM approvals a JOIN proposals p ON p.id = a.proposal_id
+          WHERE a.decision = 'approve' AND a.decided_at > now() - make_interval(days => $2)
+            AND (CASE p.action_type
+                   WHEN 'shopify.publish_page' THEN 'page_builder'
+                   WHEN 'shopify.update_description' THEN 'page_builder'
+                   WHEN 'creatives.approve_round' THEN 'generate_2'
+                   WHEN 'ads.create_paused' THEN 'ads_test'
+                 END) = $1
+         UNION ALL
+         SELECT 1 FROM retention_draft_pastes
+          WHERE $1 = 'retention' AND pasted_at > now() - make_interval(days => $2)
+       ) d
+     )
+     SELECT adj.n::text AS adjustments, den.n::text AS deliveries FROM adj, den`,
+    [id, ADJUST_WINDOW_DAYS],
+  );
+  const adjustments = toInt(rows[0]?.adjustments) ?? 0;
+  const deliveries = toInt(rows[0]?.deliveries) ?? 0;
+  const targetMilli = Math.round(targetAdjustRounds * 1000);
+  if (deliveries === 0) {
+    return number({ key: 'adjust_rounds', label: 'Ajustes por entrega (30 dias)', value: null });
+  }
+  const avgMilli = Math.round((adjustments * 1000) / deliveries);
+  return number({
+    key: 'adjust_rounds',
+    label: 'Ajustes por entrega (30 dias)',
+    value: ratioText(avgMilli),
+    compare: { label: `meta ${ratioText(targetMilli)}`, delta: ratioDelta(avgMilli, targetMilli) },
+  });
+}
+
 /** Os cartões abertos, pelo prazo que vence primeiro, agrupados por departamento (o que a tabela não conhece não entra em bloco nenhum). */
 export async function openCardsByDepartment(
   db: Queryable,
@@ -492,13 +549,17 @@ export async function readDepartment(
   id: DepartmentId,
   now: Date,
   cards?: Map<DepartmentId, ApprovalCard[]>,
+  targetAdjustRounds = 0,
 ): Promise<DepartmentView> {
   const grouped = cards ?? (await openCardsByDepartment(db, engine));
+  const numbers = await readDepartmentNumbers(db, id);
+  // "Certo de primeira" (ADR-055 §3): a média de "Ajustar" entra depois dos números da área, em todo departamento.
+  numbers.push(await adjustRoundsNumber(db, id, targetAdjustRounds));
   return {
     id,
     name: DEPARTMENT_LABEL[id].name,
     short: DEPARTMENT_LABEL[id].short,
-    numbers: await readDepartmentNumbers(db, id),
+    numbers,
     cards: grouped.get(id) ?? [],
     updatedAt: now.toISOString(),
   };
@@ -508,10 +569,12 @@ export async function readDepartments(
   db: Queryable,
   engine: PolicyEngine,
   now: Date,
+  targetAdjustRounds = 0,
 ): Promise<DepartmentView[]> {
   const cards = await openCardsByDepartment(db, engine);
   const views: DepartmentView[] = [];
   // Em sequência: `db` pode ser a conexão de uma transação, que não aceita consultas simultâneas.
-  for (const id of DEPARTMENT_IDS) views.push(await readDepartment(db, engine, id, now, cards));
+  for (const id of DEPARTMENT_IDS)
+    views.push(await readDepartment(db, engine, id, now, cards, targetAdjustRounds));
   return views;
 }

@@ -51,6 +51,7 @@ const round = (key: string, over: Partial<InsightRound> = {}): InsightRound => (
   timezone: 'America/Denver',
   current: week(),
   baseline: week({ contributionCents: 5_000, contributionBps: 1_000, revenueCents: 30_000 }),
+  quality: { targetAdjustRounds: 0, agentsAboveTarget: [], lessonsAppliedSince: 0 },
   ...over,
 });
 

@@ -78,6 +78,8 @@ export const FACT_CATALOG = {
   // Pesquisa (M5a)
   /** A lista de concorrentes que o dono vai ver existe, é deste produto e tem concorrentes (POL-COMPETITORS-001, D-20). */
   'research.candidates_ready': 'boolean',
+  /** A lista cabe nos limites da escolha automática (T-1209; ADR-055 §1): até `research.max_competitors`, todos anunciando há `research.min_ad_days`+. Fora deles, o dono decide. */
+  'research.competitors_within_limits': 'boolean',
   // Aprendizado (M11; ADR-049 §3)
   /** A revisão do cartão "Aprender isto?" existe, é do agente da proposta e ninguém a decidiu ainda (POL-LEARN-001). */
   'revision.pending': 'boolean',

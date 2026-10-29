@@ -13,6 +13,8 @@ export async function registerInsightPrepareWorker(options: {
   timeZone: string;
   logger?: Logger;
   pollingIntervalSeconds?: number;
+  /** A meta de "certo de primeira" (`quality.target_adjust_rounds`; ADR-055 §3), para a entrada do A8. */
+  targetAdjustRounds?: number;
 }): Promise<void> {
   const log = options.logger ?? noopLogger;
   await defineWorker<object>({
@@ -26,7 +28,15 @@ export async function registerInsightPrepareWorker(options: {
       : { pollingIntervalSeconds: options.pollingIntervalSeconds }),
     handler: async (queued) => {
       const outcome = await prepareWeeklyRetro(
-        { pool: options.db, jobs: options.jobs, timeZone: options.timeZone, logger: log },
+        {
+          pool: options.db,
+          jobs: options.jobs,
+          timeZone: options.timeZone,
+          logger: log,
+          ...(options.targetAdjustRounds === undefined
+            ? {}
+            : { targetAdjustRounds: options.targetAdjustRounds }),
+        },
         queued.data,
       );
       log.info({ jobId: queued.id, outcome }, 'retro semanal preparada');

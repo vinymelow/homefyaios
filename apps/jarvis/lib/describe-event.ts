@@ -288,6 +288,11 @@ const DESCRIBERS: Describers = {
   'retention.draft.created': (p) =>
     neutral(`Rascunho de e-mail pronto: ${p.flow} v${p.version} (${p.emails} e-mails)`),
   'retention.draft.pasted': (p) => neutral(`Você colou no Klaviyo: ${p.flow} v${p.version}`),
+  // M12 (ADR-055 §2 e §3): "Ajustar" uma entrega.
+  'delivery.adjusted': (p) =>
+    warn(
+      `Você pediu um ajuste${p.agent === null ? '' : ` ao ${p.agent}`} (round ${p.round}): volta para refazer`,
+    ),
   // M11 (ADR-049): o aprendizado e o estúdio de agentes.
   'feedback.reported': (p) =>
     warn(`Você reportou uma falha${p.agent === null ? '' : ` do ${p.agent}`}: volta para refazer`),

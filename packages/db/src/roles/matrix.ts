@@ -340,6 +340,12 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     agents_rw: ['SELECT'],
     scheduler_rw: ['SELECT'],
   },
+  // "Aprovar ou Ajustar" (M12; ADR-055 §3): cada "Ajustar" é um ato do dono, gravado pela API. O agendador (retro do A8) e o Instrutor leem.
+  delivery_adjustments: {
+    api_rw: ['SELECT', 'INSERT'],
+    agents_rw: ['SELECT'],
+    scheduler_rw: ['SELECT'],
+  },
   agent_revisions: {
     api_rw: ['SELECT', 'INSERT'],
     agents_rw: ['SELECT', 'INSERT'],

@@ -71,6 +71,7 @@ export const EVENT_TYPE_NAMES = [
   'insight.report.created',
   'retention.draft.created',
   'retention.draft.pasted',
+  'delivery.adjusted',
   'feedback.reported',
   'lesson.proposed',
   'agent.revision.proposed',

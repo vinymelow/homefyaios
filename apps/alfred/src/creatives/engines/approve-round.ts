@@ -96,13 +96,18 @@ export function createApproveRoundEngine(options: ApproveRoundEngineOptions): St
       if (!proposal) return { state: 'failed', message: 'A proposta da rodada não existe mais.' };
 
       switch (proposal.status) {
+        // `allowed` é a liberação automática dentro dos tetos (T-1209, ADR-055 §1); os demais, a aprovação do dono.
+        case 'allowed':
         case 'approved':
         case 'executing':
         case 'executed':
           return {
             state: 'done',
             outcome: {
-              message: 'Você aprovou a rodada: os vídeos começam agora.',
+              message:
+                proposal.status === 'allowed'
+                  ? 'Rodada liberada automaticamente dentro dos tetos: os vídeos começam agora (você pode desfazer enquanto nenhum foi gerado).'
+                  : 'Você aprovou a rodada: os vídeos começam agora.',
               proposalId: proposal.id,
             },
           };
@@ -133,7 +138,7 @@ export function createApproveRoundEngine(options: ApproveRoundEngineOptions): St
             message: 'A proposta da rodada falhou: nenhum vídeo foi gerado.',
           };
         default:
-          return { state: 'waiting' }; // pending_policy, allowed, awaiting_approval: o dono ainda não respondeu (INV-011)
+          return { state: 'waiting' }; // pending_policy, awaiting_approval: a política ainda não decidiu ou o dono ainda não respondeu (INV-011)
       }
     },
   };

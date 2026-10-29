@@ -86,6 +86,8 @@ export interface PolicyEngineOptions {
   ownerTimeZone?: string;
   /** O fuso da loja (M6): o dia do multiplicador sazonal do CPM e o de "mudanças de orçamento hoje". */
   storeTimeZone?: string;
+  /** Os limites da escolha automática de concorrentes (T-1209; ADR-055 §1). Sem eles, a escolha nunca é automática (o dono decide). */
+  competitorLimits?: { maxCompetitors: number; minAdDays: number };
   /** Os efeitos das ações só de aprovação que a própria API escreve (M11: `agent.apply_revision`). Sem efeito registrado, a ação é recusada. */
   effects?: Readonly<Record<string, ApprovalEffect>>;
 }
@@ -159,6 +161,7 @@ export class PolicyEngine {
   readonly #imageProviders: ImageProviderCatalog | undefined;
   readonly #ownerTimeZone: string | undefined;
   readonly #storeTimeZone: string | undefined;
+  readonly #competitorLimits: { maxCompetitors: number; minAdDays: number } | undefined;
   readonly #effects: Readonly<Record<string, ApprovalEffect>>;
 
   constructor(options: PolicyEngineOptions) {
@@ -174,6 +177,7 @@ export class PolicyEngine {
     this.#imageProviders = options.imageProviders;
     this.#ownerTimeZone = options.ownerTimeZone;
     this.#storeTimeZone = options.storeTimeZone;
+    this.#competitorLimits = options.competitorLimits;
     // M12 (ADR-054 ponto 6): o cartão de um resultado terminal já nasce com o seu efeito (pedir a repetição da execução); quem monta o motor pode trocá-lo.
     this.#effects = { ...DEFAULT_EFFECTS, ...(options.effects ?? {}) };
   }
@@ -215,6 +219,7 @@ export class PolicyEngine {
       imageProviders: this.#imageProviders,
       ownerTimeZone: this.#ownerTimeZone,
       storeTimeZone: this.#storeTimeZone,
+      competitorLimits: this.#competitorLimits,
     };
   }
 

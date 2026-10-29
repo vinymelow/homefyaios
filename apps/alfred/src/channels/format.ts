@@ -9,7 +9,7 @@
  *    única, nunca como instrução (INV-004). Quem lê é o dono, não um modelo.
  */
 import type { ApprovalCard } from '@homefy/contracts';
-import { isApprovalOnlyAction } from '@homefy/contracts/proposals';
+import { cardOffersAdjust, isApprovalOnlyAction } from '@homefy/contracts/proposals';
 import { addDays, localDate, zonedParts } from '@homefy/core';
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
@@ -335,7 +335,12 @@ export function formatCard(card: ApprovalCard, ctx: CardTextContext): string {
   } else {
     answers.push('1 Aprovar');
   }
-  answers.push('2 Rejeitar');
+  // "Aprovar ou Ajustar" (M12; ADR-055 §2): numa entrega, o 2 é Ajustar (o agente refaz), não Rejeitar.
+  if (cardOffersAdjust(card.actionType)) {
+    answers.push(`2 Ajustar (escreva AJUSTAR ${card.shortCode} <o que mudar>)`);
+  } else {
+    answers.push('2 Rejeitar');
+  }
   if (card.defersLeft > 0) answers.push(`3 Adiar ${ctx.deferHours} h`);
   lines.push(answers.join(' · '));
   return fitMessage(lines.join('\n'));
@@ -350,7 +355,7 @@ export const HELP_TEXT = [
   'CUSTOS — custo de IA de hoje e do mês',
   'PRODUTO <link> <notas> — envia um produto novo',
   'FALHA 214 <o que está errado> — reporta a falha da entrega do cartão; o agente refaz',
-  'AJUSTAR 214 <o que mudar> — no cartão de uma lição: o Instrutor propõe outra',
+  'AJUSTAR 214 <o que mudar> — numa entrega (página, rodada, plano): o agente refaz; numa lição: o Instrutor propõe outra',
   'SEM ESCALA · PAUSAR ANUNCIOS · PARAR — kill switch nos níveis 1, 2 e 3',
   'RETOMAR — voltar de um kill switch é no Jarvis',
 ].join('\n');

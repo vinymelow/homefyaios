@@ -85,8 +85,8 @@ export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
     'get_calendar',
     'get_active_offers',
   ],
-  // O Analista de Insights (M7): só a margem da semana, já calculada pelo motor. Sem produto, sem web, sem escrita (INV-001).
-  A8: ['query_metrics'],
+  // O Analista de Insights (M7): a margem da semana e, no M12 (ADR-055 §3), o "certo de primeira" da semana. Sem produto, sem web, sem escrita (INV-001).
+  A8: ['query_metrics', 'query_first_right'],
   // O Redator de Retenção (M7; G-179): lê a forma do fluxo pedido, as ofertas ativas, o calendário e a devolução. Só e-mail; sem produto, sem web, sem escrita (INV-001).
   A9: ['get_flow_spec', 'get_active_offers', 'get_calendar', 'get_returns_policy'],
   // O Instrutor (M11; ADR-049): só o caso preparado pelo runtime e o texto de hoje do agente-alvo. Sem produto, sem web, sem escrita (INV-001).
@@ -154,6 +154,7 @@ export const TOOL_LABELS: Readonly<Record<string, string>> = {
   list_audited_creatives: 'Lê os criativos aprovados e auditados',
   get_account_constraints: 'Lê as contas de anúncio e os tetos delas',
   query_metrics: 'Lê a margem da semana calculada pelo motor',
+  query_first_right: 'Lê o "certo de primeira" da semana (ajustes por agente e lições aplicadas)',
   get_flow_spec: 'Lê a forma do fluxo de e-mail pedido',
   get_learning_case: 'Lê a queixa, as versões e o pedido do caso',
   get_agent_files: 'Lê o texto de hoje do agente a mudar',

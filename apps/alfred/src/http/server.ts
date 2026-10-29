@@ -22,6 +22,8 @@ import { loadCreativesConfig, type CreativesConfig } from '../creatives/config';
 import { loadVideoProviders, type VideoProviderCatalog } from '../creatives/video-providers';
 import { loadImageProviders, type ImageProviderCatalog } from '../page-assets/image-providers';
 import { loadLimitReferences, type LimitReferences } from '../lib/limit-references';
+import { loadQualityConfig } from '../lib/quality';
+import { loadCompetitorPolicyLimits } from '../discovery/config';
 import { PolicyEngine } from '../policy/engine';
 import { loadPolicyConfig } from '../policy/loader';
 import { EventHub } from '../stream/hub';
@@ -128,6 +130,8 @@ export interface ServerDeps {
   mediaWindowBytes?: number;
   /** Os números de referência dos tetos (`knowledge/ops/limits.yaml`, G-115). Padrão: o arquivo; os testes injetam os deles. */
   limitReferences?: LimitReferences;
+  /** A meta de "certo de primeira" (`quality.target_adjust_rounds`, ADR-055 §3). Padrão: o arquivo; os testes injetam a deles. */
+  qualityTargetAdjustRounds?: number;
   /**
    * Monta e enfileira o briefing AGORA (`POST /api/test/briefing`, G-90). O processo (`main.api.ts`) o liga; a rota só é registrada
    * com `ALLOW_TEST_INJECTION=1` (INV-017).
@@ -193,6 +197,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
         ? null
         : createApiMedia(deps.config.media);
   const limitReferences = deps.limitReferences ?? loadLimitReferences();
+  const qualityTargetAdjustRounds =
+    deps.qualityTargetAdjustRounds ?? loadQualityConfig().targetAdjustRounds;
   // M11 (ADR-049 §3): quem aplica uma revisão de agente aprovada (a regressão e a decisão). O mesmo objeto é o efeito do motor e o "desfazer".
   const studio = deps.studio ?? loadStudioDeps();
   const applier =
@@ -212,6 +218,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       imageProviders: deps.imageProviders ?? loadImageProviders(),
       ownerTimeZone: deps.config.timeZones.operator,
       storeTimeZone: deps.config.timeZones.store,
+      competitorLimits: loadCompetitorPolicyLimits(),
     });
 
   const sessions = new SessionStore(deps.pool, deps.config.sessionSecret);
@@ -282,7 +289,15 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       // `department_metrics`: a MESMA leitura de `GET /api/departments/:id` (T-1202); os testes de rota podem injetar a deles.
       departments:
         deps.departments ??
-        ((id) => readDepartment(deps.pool, engine, id, (deps.clock ?? (() => new Date()))())),
+        ((id) =>
+          readDepartment(
+            deps.pool,
+            engine,
+            id,
+            (deps.clock ?? (() => new Date()))(),
+            undefined,
+            qualityTargetAdjustRounds,
+          )),
       ...(deps.clock === undefined ? {} : { clock: deps.clock }),
     },
   });
@@ -338,7 +353,11 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
         hooks,
         revertTtlMinutes: deps.config.policy.revertTtlMinutes,
       });
-      registerApprovalRoutes(api, { pool: deps.pool, engine });
+      registerApprovalRoutes(api, {
+        pool: deps.pool,
+        engine,
+        targetAdjustRounds: qualityTargetAdjustRounds,
+      });
       registerVoiceRoutes(api, { pool: deps.pool, session: voiceSession });
       registerRunRoutes(api, { pool: deps.pool });
       registerCreativeRoutes(api, {

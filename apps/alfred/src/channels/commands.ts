@@ -12,6 +12,7 @@
  * ou não valem. Uma recusa que o dono pode entender (cartão já decidido, prazo vencido...) vira resposta, não erro do job.
  */
 import { ProductSubmitRequest, type ApprovalCard, type ParsedCommand } from '@homefy/contracts';
+import { cardOffersAdjust } from '@homefy/contracts/proposals';
 import { AppError } from '@homefy/core';
 import { getKillswitch, raiseKillswitch, type PoolClient } from '@homefy/db';
 import { getApprovalCard } from '../policy/cards';
@@ -142,6 +143,14 @@ async function decideCard(
     return {
       ...base,
       reply: `Para ajustar a lição ${tag}, escreva: AJUSTAR ${code} <o que mudar>.`,
+      note: `adjust_hint:${code}`,
+    };
+  }
+  // Numa entrega (M12; ADR-055 §2), o 2 é "Ajustar" (não Rejeitar): o dono diz o que mudar e o agente refaz.
+  if (cardOffersAdjust(card.actionType) && command.decision === 'reject') {
+    return {
+      ...base,
+      reply: `Entregas não se rejeitam. Para ajustar ${tag}, escreva: AJUSTAR ${code} <o que mudar>.`,
       note: `adjust_hint:${code}`,
     };
   }
@@ -329,7 +338,10 @@ async function reportFailureCommand(
   };
 }
 
-/** `AJUSTAR <cartão> <texto>` (M11; ADR-049 §3): rejeita a lição pelo cartão e pede outra ao Instrutor com o ajuste do dono. */
+/**
+ * `AJUSTAR <cartão> <texto>`: no cartão de uma lição (M11; ADR-049 §3) rejeita e pede outra ao Instrutor; numa ENTREGA (M12; ADR-055 §2) segue o
+ * caminho de "Reportar falha" — o agente dono refaz com a queixa do dono e, quando ele aprovar a versão nova, o Instrutor propõe a lição.
+ */
 async function adjustCardCommand(
   ctx: CommandContext,
   command: Extract<ParsedCommand, { kind: 'adjust_card' }>,
@@ -338,10 +350,13 @@ async function adjustCardCommand(
   if (card === null) {
     return { reply: `Não existe o cartão #${command.code}.`, note: `no_card:${command.code}` };
   }
+  if (cardOffersAdjust(card.actionType)) {
+    return adjustDeliveryCommand(ctx, card, command);
+  }
   if (card.summary.kind !== 'agent_revision') {
     return {
       approvalId: card.approvalId,
-      reply: `O cartão #${command.code} não é de lição: responda 1, 2 ou 3.`,
+      reply: `O cartão #${command.code} não é de lição nem de entrega: responda 1, 2 ou 3.`,
       note: `adjust_not_lesson:${command.code}`,
     };
   }
@@ -364,6 +379,43 @@ async function adjustCardCommand(
     approvalId: card.approvalId,
     reply: `Ajuste anotado (#${command.code}). O Instrutor propõe outra lição; ela chega como cartão novo.`,
     note: `adjust:${command.code}`,
+  };
+}
+
+/** `AJUSTAR` numa entrega (M12; ADR-055 §2): o mesmo serviço do "Reportar falha", sobre a entrega por trás do cartão (a página, a rodada, o plano). */
+async function adjustDeliveryCommand(
+  ctx: CommandContext,
+  card: ApprovalCard,
+  command: Extract<ParsedCommand, { kind: 'adjust_card' }>,
+): Promise<CommandResult> {
+  const { rows } = await ctx.tx.query<{ action_type: string; payload: unknown }>(
+    `SELECT p.action_type, p.payload
+       FROM approvals a JOIN proposals p ON p.id = a.proposal_id WHERE a.short_code = $1`,
+    [command.code],
+  );
+  const row = rows[0];
+  const target = row ? deliveriesOfProposal(row.action_type, row.payload)[0] : undefined;
+  if (!target) {
+    return {
+      approvalId: card.approvalId,
+      reply: `O cartão #${command.code} não tem entrega de agente para ajustar.`,
+      note: `adjust_no_delivery:${command.code}`,
+    };
+  }
+  const result = await attempt(ctx.tx, () =>
+    reportFailure(ctx.tx, { target, text: command.text, channel: 'whatsapp' }, ctx.redo ?? null),
+  );
+  if (!result.ok) {
+    return {
+      approvalId: card.approvalId,
+      reply: result.error.message,
+      note: `refused:${result.error.code}:${command.code}`,
+    };
+  }
+  return {
+    approvalId: card.approvalId,
+    reply: `Ajuste anotado (#${command.code}). ${result.value.redo.detail}`,
+    note: `adjust_delivery:${command.code}`,
   };
 }
 

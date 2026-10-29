@@ -25,6 +25,8 @@ max_candidates_per_batch: 25
 page_timeout_ms: 15000
 competitors:
   proposal_ttl_hours: 48
+  max_competitors: 8
+  min_ad_days: 30
 `;
 
 describe('o carregador dos parâmetros do lote', () => {

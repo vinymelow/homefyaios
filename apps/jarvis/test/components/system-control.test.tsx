@@ -71,7 +71,7 @@ describe('System Control', () => {
     expect(within(ads).getByTestId('sc-no-cards')).toBeInTheDocument();
   });
 
-  it('um cartão aberto aparece no bloco do seu departamento com Aprovar, Rejeitar e Adiar; aprovar arma, confirma e envia a MESMA rota das Decisões', async () => {
+  it('um cartão de entrega aparece no bloco do departamento com Aprovar, Ajustar e Adiar (nunca Rejeitar, ADR-055 §2); aprovar arma, confirma e envia a MESMA rota das Decisões', async () => {
     const card = approvalCard({ actionType: 'shopify.publish_page', shortCode: 214 });
     const api = serve(departments({ page_builder: [card] }), {
       'POST /api/approvals/214/decision': () =>
@@ -94,6 +94,9 @@ describe('System Control', () => {
     expect(row).toHaveAttribute('data-code', '214');
     expect(row).toHaveTextContent('Publicar a página do produto');
     expect(within(row).getByTestId('sc-defer')).toBeEnabled();
+    // Entrega: não há Rejeitar; no lugar dele, "Ajustar" (o caminho de "Reportar falha").
+    expect(within(row).queryByTestId('sc-reject')).toBeNull();
+    expect(within(row).getByTestId('report-sc-214')).toBeInTheDocument();
 
     await user.click(within(row).getByTestId('sc-approve'));
     expect(api.to('POST /api/approvals/214/decision')).toHaveLength(0); // armar não decide

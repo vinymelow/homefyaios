@@ -48,6 +48,22 @@ export const InsightRetroJob = z.strictObject({
     timezone: z.string().min(1).max(64),
     current: WeekOk,
     baseline: WeekOk.nullable(),
+    /** "Certo de primeira" (M12; ADR-055 §3): quem passou da meta de "Ajustar" nesta semana e quantas lições foram aplicadas desde o começo dela. */
+    quality: z.strictObject({
+      targetAdjustRounds: z.number().min(0).max(20),
+      agentsAboveTarget: z
+        .array(
+          z.strictObject({
+            agent: z.string().regex(/^(A([0-9]|10)|U(0[1-9]|[1-9][0-9]))$/),
+            department: z.string().min(1).max(40),
+            adjustments: z.number().int().min(1).safe(),
+            /** A média de "Ajustar" por entrega ajustada do agente, em milésimos (1500 = 1,5). */
+            avgAdjustRoundsMilli: z.number().int().min(0).safe(),
+          }),
+        )
+        .max(20),
+      lessonsAppliedSince: z.number().int().min(0).safe(),
+    }),
   }),
 });
 export type InsightRetroJob = z.infer<typeof InsightRetroJob>;

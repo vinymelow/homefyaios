@@ -69,47 +69,58 @@ describe('knowledge/policies compila', () => {
   });
 });
 
-describe('os concorrentes (M5a, POL-COMPETITORS-001, ADR-044 §5, D-20): quem seguir é do dono, sempre', () => {
-  const ready = { 'research.candidates_ready': true } as const;
+describe('os concorrentes (POL-COMPETITORS-001, ADR-055 §1, T-1209): automático dentro dos limites, cartão do dono fora', () => {
+  const within = {
+    'research.candidates_ready': true,
+    'research.competitors_within_limits': true,
+  } as const;
   const competitors = (f: Partial<FactSnapshot> = {}) =>
     evaluate(
       { actionType: 'research.approve_competitors', risk: 'low', moneyAtRiskCents: 0 },
-      snapshot({ facts: { 'proposal.money_at_risk_cents': 0, ...ready }, ...f }),
+      snapshot({ facts: { 'proposal.money_at_risk_cents': 0, ...within }, ...f }),
       config,
     );
 
-  it('pede o dono mesmo no maior nível de autonomia (nunca é liberada sozinha)', () => {
-    for (const level of [0, 1, 2, 3]) {
-      expect(
-        competitors({ autonomy: { 'research.approve_competitors': level } }),
-        `nível ${level}`,
-      ).toMatchObject({ decision: 'REQUIRE_APPROVAL', ruleIds: ['POL-COMPETITORS-001'] });
+  it('dentro dos limites libera sozinha (ALLOW) e a regra pede aviso ao dono (auto_notice)', () => {
+    expect(competitors()).toMatchObject({ decision: 'ALLOW', ruleIds: ['POL-COMPETITORS-001'] });
+    expect(config.rules.find((r) => r.id === 'POL-COMPETITORS-001')?.autoNotice).toBe(true);
+  });
+
+  it('fora dos limites (mais que o teto, ou algum anunciando há menos, ou sem o dado) volta ao cartão do dono (INV-011)', () => {
+    for (const facts of [
+      { 'research.candidates_ready': true, 'research.competitors_within_limits': false },
+      { 'research.candidates_ready': true }, // sem o dado: nunca se inventa um valor para liberar
+    ]) {
+      const d = competitors({ facts: { 'proposal.money_at_risk_cents': 0, ...facts } });
+      expect(d.decision).toBe('REQUIRE_APPROVAL');
+      expect(d.ruleIds).toEqual(['POL-COMPETITORS-001']);
+      expect(d.failed?.map((c) => c.fact)).toContain('research.competitors_within_limits');
     }
   });
 
-  it('o cartão tem prazo de 2 dias, 2 adiamentos e vai pelo WhatsApp', () => {
+  it('sem a lista a condição candidates_ready falha e o cartão do dono volta', () => {
+    const d = competitors({
+      facts: { 'proposal.money_at_risk_cents': 0, 'research.candidates_ready': false },
+    });
+    expect(d.decision).toBe('REQUIRE_APPROVAL');
+    expect(d.failed?.map((c) => c.fact)).toContain('research.candidates_ready');
+  });
+
+  it('o cartão (fora dos limites) tem prazo de 2 dias, 2 adiamentos e vai pelo WhatsApp', () => {
     const rule = config.rules.find((r) => r.id === 'POL-COMPETITORS-001');
     expect(rule?.approval).toEqual({ expiresInMs: 2 * 86_400_000, maxDefers: 2, push: 'whatsapp' });
   });
 
-  it('sem a lista (ou com a lista vazia, ou de outro produto) a condição falha e o cartão mostra qual (INV-011)', () => {
-    for (const facts of [{ 'research.candidates_ready': false }, {} as Record<string, never>]) {
-      const d = competitors({ facts: { 'proposal.money_at_risk_cents': 0, ...facts } });
-      expect(d.decision).toBe('REQUIRE_APPROVAL');
-      expect(d.failed?.map((c) => c.fact)).toEqual(['research.candidates_ready']);
-    }
-  });
-
-  it('o kill switch no nível 3 nega; no nível 1 ela segue pedindo o dono', () => {
+  it('o kill switch no nível 3 nega; no nível 1 (não é anúncio) dentro dos limites ainda libera', () => {
     expect(competitors({ killswitch: { level: 3 } })).toMatchObject({
       decision: 'DENY',
       ruleIds: ['KILL-3'],
     });
-    expect(competitors({ killswitch: { level: 1 } }).decision).toBe('REQUIRE_APPROVAL');
+    expect(competitors({ killswitch: { level: 1 } }).decision).toBe('ALLOW');
   });
 });
 
-describe('a rodada de criativos (M5, POL-ROUND-001, ADR-043): a porta 4 é do dono, sempre', () => {
+describe('a rodada de criativos (POL-ROUND-001, ADR-055 §1, T-1209): automática dentro dos tetos, cartão do dono se o Auditor não passou', () => {
   const ROUND = { 'creative.audit_passed': true } as const;
   const round = (f: Partial<FactSnapshot> = {}) =>
     evaluate(
@@ -118,29 +129,21 @@ describe('a rodada de criativos (M5, POL-ROUND-001, ADR-043): a porta 4 é do do
       config,
     );
 
-  it('pede o dono mesmo no maior nível de autonomia (a ação nunca é liberada sozinha) e com todas as condições valendo', () => {
-    for (const level of [0, 1, 2, 3]) {
-      expect(
-        round({ autonomy: { 'creatives.approve_round': level } }),
-        `nível ${level}`,
-      ).toMatchObject({
-        decision: 'REQUIRE_APPROVAL',
-        ruleIds: ['POL-ROUND-001'],
-      });
-    }
+  it('o Auditor aprovou os roteiros: libera sozinha (ALLOW) e a regra pede aviso ao dono (auto_notice)', () => {
+    expect(round()).toMatchObject({ decision: 'ALLOW', ruleIds: ['POL-ROUND-001'] });
+    expect(config.rules.find((r) => r.id === 'POL-ROUND-001')?.autoNotice).toBe(true);
   });
 
-  it('o cartão tem prazo de 2 dias, 2 adiamentos e vai pelo WhatsApp (dentro da cota de cartões do dia)', () => {
+  it('o cartão (se precisar do dono) tem prazo de 2 dias, 2 adiamentos e vai pelo WhatsApp', () => {
     const rule = config.rules.find((r) => r.id === 'POL-ROUND-001');
     expect(rule?.approval).toEqual({ expiresInMs: 2 * 86_400_000, maxDefers: 2, push: 'whatsapp' });
   });
 
-  it('os três tetos de dinheiro NÃO se aplicam: aprovar a rodada não gasta nada (eles medem vídeo, vídeo a vídeo)', () => {
-    // sem nenhum teto definido o vídeo é negado; a rodada segue pedindo o dono
-    expect(round({ limits: {} }).decision).toBe('REQUIRE_APPROVAL');
+  it('os três tetos de dinheiro NÃO se aplicam à rodada (medem vídeo, vídeo a vídeo): sem teto a rodada ainda libera', () => {
+    expect(round({ limits: {} }).decision).toBe('ALLOW');
   });
 
-  it('o Auditor não aprovou os roteiros deste brief (ou não há veredicto): a condição falha e o cartão mostra qual (INV-011)', () => {
+  it('o Auditor não aprovou os roteiros deste brief (ou não há veredicto): a condição falha e o cartão do dono volta (INV-011)', () => {
     for (const facts of [
       { 'creative.audit_passed': false },
       {} as Record<string, never>, // sem o fato: nunca se inventa um valor para liberar
@@ -151,12 +154,12 @@ describe('a rodada de criativos (M5, POL-ROUND-001, ADR-043): a porta 4 é do do
     }
   });
 
-  it('o kill switch no nível 3 nega a rodada; no nível 1 (sem escalada) ela segue pedindo o dono', () => {
+  it('o kill switch no nível 3 nega a rodada; no nível 1 (não é escalada) com o Auditor aprovado ainda libera', () => {
     expect(round({ killswitch: { level: 3 } })).toMatchObject({
       decision: 'DENY',
       ruleIds: ['KILL-3'],
     });
-    expect(round({ killswitch: { level: 1 } }).decision).toBe('REQUIRE_APPROVAL');
+    expect(round({ killswitch: { level: 1 } }).decision).toBe('ALLOW');
   });
 });
 

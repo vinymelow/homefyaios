@@ -1,15 +1,19 @@
-# Aprovar os concorrentes a seguir (research.approve_competitors, motor research.approve_competitors). IMPLEMENTATION.md §10.8, ADR-044 §5, D-20.
-# O A2 lista quem anuncia o produto (nada é extraído); o dono marca QUAIS seguir, e só nesses a página é lida. A ação NUNCA é liberada
-# sozinha (min_level_for_auto 4, acima do maior nível de autonomia): quem decide é você, e sem resposta no prazo nada é extraído (INV-011).
-# A condição vale de novo no instante em que você aprova (§9.4): se a lista que você viu deixou de existir, a aprovação não vale.
-# Aprovar não gasta nada e não escreve em lugar nenhum; as imagens e os textos dos concorrentes entram só como REFERÊNCIA (G-146).
+# Escolher os concorrentes a seguir (research.approve_competitors, motor research.approve_competitors). IMPLEMENTATION.md §10.8, ADR-044 §5, ADR-055 §1.
+# O A2 lista quem anuncia o produto (nada é extraído). Desde a ADR-055 (T-1209, desfaz a D-20): a escolha passa a AUTOMÁTICA dentro dos limites —
+# até `research.max_competitors` concorrentes, todos anunciando há `research.min_ad_days`+ dias (fatos `research.candidates_ready` e
+# `research.competitors_within_limits`, de `knowledge/ops/discovery.yaml`). Dentro deles a regra LIBERA sozinha (`min_level_for_auto` 0) e avisa o
+# dono (`auto_notice`), que pode "Desfazer" enquanto nenhuma página foi lida. FORA deles (mais que o teto, ou algum anunciando há menos — ou sem o
+# dado, INV-011), uma condição falha e o cartão do dono volta a valer, com a escolha manual. Aprovar/liberar não gasta nada e não escreve em
+# lugar nenhum; as imagens e os textos dos concorrentes entram só como REFERÊNCIA (G-146). A condição vale de novo no instante da aprovação (§9.4).
 id: POL-COMPETITORS-001
-version: 1.0.0
+version: 2.0.0
 action: research.approve_competitors
-min_level_for_auto: 4
+min_level_for_auto: 0
 allow_if:
   - { fact: research.candidates_ready, op: eq, value: true } # a lista que o dono vê existe, é deste produto e tem concorrentes
+  - { fact: research.competitors_within_limits, op: eq, value: true } # cabe nos limites da escolha automática (T-1209)
 approval:
   expires_in: 2d
   max_defers: 2
-  push: whatsapp # vai na janela do briefing, dentro da cota de 5 cartões por dia (ADR-039)
+  push: whatsapp # fora dos limites, vai na janela do briefing, dentro da cota de 5 cartões por dia (ADR-039)
+auto_notice: true

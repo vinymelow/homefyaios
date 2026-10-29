@@ -155,7 +155,7 @@ export const VOICE_TOOL_DEFINITIONS: Record<VoiceToolName, ToolDefinition> = {
   },
   report_failure: {
     description:
-      'Report that the delivery behind a decision card is wrong (the page, the brief, the plan, the video), in the owner words. The owning agent redoes it; nothing is published.',
+      'Adjust or report the delivery behind a decision card (the page, the brief, the plan, the video), in the owner words ("ajustar o 214: …"). This is the "Ajustar" path: the owning agent redoes it; nothing is published.',
     parameters: [
       CODE_PARAMETER,
       {

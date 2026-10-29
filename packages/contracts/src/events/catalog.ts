@@ -849,6 +849,31 @@ export const EVENTS = {
     consumers: ['Jarvis'],
   }),
 
+  // --- "Aprovar ou Ajustar" (M12; ADR-055 §3) -----------------------------------------------------
+  /** O dono clicou "Ajustar" numa entrega (o mesmo caminho de "Reportar falha"): mais um round até "certo de primeira". `delivery_adjustments` guarda a linha. */
+  'delivery.adjusted': defineEvent({
+    payload: strict({
+      feedbackId: Uuid,
+      /** A linha da entrega (o mesmo `Delivery.line`). */
+      line: z.string().min(1).max(200),
+      agent: LearningAgent.nullable(),
+      department: z.enum([
+        'research',
+        'generate_1',
+        'page_builder',
+        'generate_2',
+        'ads_test',
+        'ads_scale',
+        'retention',
+      ]),
+      /** Qual "Ajustar" desta linha (1 = o primeiro). */
+      round: z.number().int().min(1),
+    }),
+    subjects: ['owner_feedback'],
+    actors: ['operator'],
+    consumers: ['Jarvis', 'orquestrador'],
+  }),
+
   // --- Aprendizado e estúdio de agentes (M11; ADR-049; IMPLEMENTATION §8.8) -----------------------
   /** O dono reportou uma falha numa entrega ("Reportar falha"). O texto está em `owner_feedback`; a entrega volta ao agente dono com a queixa. */
   'feedback.reported': defineEvent({

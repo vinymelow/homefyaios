@@ -144,19 +144,45 @@ describe('o cartão de decisão (Anexo E)', () => {
         'Recomendação: Publicar a página do escorredor.',
         'Risco: baixo',
         'Prazo: responda até hoje às 18:00; sem resposta, nada muda',
-        '1 Aprovar · 2 Rejeitar · 3 Adiar 4 h',
+        // Entrega (ADR-055 §2): o 2 é "Ajustar" (o agente refaz), não "Rejeitar".
+        '1 Aprovar · 2 Ajustar (escreva AJUSTAR 214 <o que mudar>) · 3 Adiar 4 h',
       ].join('\n'),
     );
   });
 
+  it('numa decisão de dinheiro (ativar anúncio) o 2 continua "Rejeitar" (ADR-055 §2)', () => {
+    const text = formatCard(
+      card({ actionType: 'ads.activate', summary: { kind: 'generic' } }),
+      ctx,
+    );
+    expect(text.endsWith('1 Aprovar · 2 Rejeitar · 3 Adiar 4 h')).toBe(true);
+  });
+
   it('com dinheiro em risco mostra o valor; sem adiamentos restantes tira o "3"', () => {
-    const text = formatCard(card({ risk: 'high', moneyAtRiskCents: 4_550, defersLeft: 0 }), ctx);
+    const text = formatCard(
+      card({
+        actionType: 'ads.activate',
+        summary: { kind: 'generic' },
+        risk: 'high',
+        moneyAtRiskCents: 4_550,
+        defersLeft: 0,
+      }),
+      ctx,
+    );
     expect(text).toContain('Risco: alto · US$ 45,50 em risco');
     expect(text.endsWith('1 Aprovar · 2 Rejeitar')).toBe(true);
   });
 
   it('acima do valor que dispensa a passkey: não oferece o "1", manda para o Jarvis e diz o limite', () => {
-    const text = formatCard(card({ strongRequired: true, moneyAtRiskCents: 25_000 }), ctx);
+    const text = formatCard(
+      card({
+        actionType: 'ads.activate',
+        summary: { kind: 'generic' },
+        strongRequired: true,
+        moneyAtRiskCents: 25_000,
+      }),
+      ctx,
+    );
     expect(text).toContain(
       'Valor em risco acima de US$ 100,00: para aprovar, use o Jarvis (passkey).',
     );
@@ -294,7 +320,8 @@ describe('a rodada de criativos no WhatsApp e por voz (ADR-043): a aprovação �
         'Recomendação: Aprovar a rodada: nenhum vídeo é gerado antes da sua resposta.',
         'Risco: baixo · US$ 12,60 em risco',
         'Prazo: responda até hoje às 18:00; sem resposta, nada muda',
-        '1 Aprovar · 2 Rejeitar · 3 Adiar 4 h',
+        // A rodada é uma entrega (ADR-055 §2): o 2 é "Ajustar".
+        '1 Aprovar · 2 Ajustar (escreva AJUSTAR 214 <o que mudar>) · 3 Adiar 4 h',
       ].join('\n'),
     );
   });

@@ -66,6 +66,30 @@ const BY_PREFIX: readonly (readonly [prefix: string, id: DepartmentId])[] = [
   ['retention.', 'retention'],
 ];
 
+/**
+ * De um agente ao seu departamento (M12; ADR-055 §3). Serve ao "Ajustar": uma entrega vive no departamento do agente que a fez, para a média
+ * de "certo de primeira". A0 (Alfred) e A10 (Instrutor) são da operação (como `departmentOfCard` para `agent.apply_revision`): `research`.
+ * Um agente criado pela tela (`U…`) também cai em `research`. É a MESMA fonte de ambos os lados (API e testes).
+ */
+const BY_AGENT: Readonly<Record<string, DepartmentId>> = {
+  A0: 'research',
+  A1: 'research',
+  A2: 'research',
+  A3: 'generate_1',
+  A4: 'page_builder',
+  A5: 'page_builder',
+  A6: 'generate_2',
+  A7: 'ads_test',
+  A8: 'ads_scale',
+  A9: 'retention',
+  A10: 'research',
+};
+
+export function departmentOfAgent(agent: string | null): DepartmentId | null {
+  if (agent === null) return null;
+  return BY_AGENT[agent] ?? (agent.startsWith('U') ? 'research' : null);
+}
+
 export function departmentOf(actionType: string): DepartmentId | null {
   return (
     BY_ACTION[actionType] ??

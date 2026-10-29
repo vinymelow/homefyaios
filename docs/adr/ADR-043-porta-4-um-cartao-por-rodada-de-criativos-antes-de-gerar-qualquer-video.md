@@ -1,6 +1,7 @@
 # ADR-043 — Porta 4: um cartão por rodada de criativos, antes de gerar qualquer vídeo
 
-- **Status:** Proposta
+- **Status:** Substituída por ADR-055
+- **Nota (ADR-055 §1, T-1209):** a D-10 foi revertida. A rodada de criativos passa a AUTOMÁTICA dentro dos tetos de IA e de vídeo (P8): a POL-ROUND-001 virou `ALLOW` + `auto_notice` quando o Auditor aprovou os roteiros, com "Desfazer" enquanto nenhum vídeo foi gerado. O cartão da porta 4 só volta ao dono quando o Auditor não aprovou. A amostra de revisão da ADR-041 continua, e cada vídeo segue passando pelos três tetos e pelo Auditor.
 - **Origem:** D-10 (as cinco portas de aprovação; aprovada pelo dono em 19/10/2026); ROADMAP T-515; ADR-041 pontos 1, 2, 3, 8 e 9; ADR-039 (cartões e cota); Especificação §9, §10.6 e §13.3; INV-002, INV-006, INV-010 e INV-011; RECONCILIATION G-148 e G-149
 - **Data:** 2026-10-20
 

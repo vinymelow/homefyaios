@@ -66,6 +66,26 @@ const APPROVAL_ONLY: ReadonlySet<string> = new Set([
 ]);
 export const isApprovalOnly = (actionType: string): boolean => APPROVAL_ONLY.has(actionType);
 
+/**
+ * "Aprovar ou Ajustar" (M12; ADR-055 §2): as entregas que o dono aprova ou AJUSTA, nunca rejeita. "Rejeitar" fica só para a escolha de produto
+ * (porta 1) e para dinheiro (ativar anúncio, orçamento). É o mesmo `ADJUST_DELIVERY_ACTIONS` do contrato (um teste confere); fica aqui para o
+ * Jarvis não carregar os schemas de proposta.
+ */
+const ADJUST_DELIVERY: ReadonlySet<string> = new Set([
+  'shopify.publish_page',
+  'shopify.update_description',
+  'creatives.approve_round',
+  'ads.create_paused',
+]);
+export const cardOffersAdjust = (actionType: string): boolean => ADJUST_DELIVERY.has(actionType);
+
+/** O id do artefato da entrega que o "Ajustar" reporta (a página ou o brief da rodada); `null` quando o cartão não tem uma visível na tela. */
+export function adjustDeliveryId(summary: ApprovalCard['summary']): string | null {
+  if (summary.kind === 'publish_page') return summary.htmlArtifactId;
+  if (summary.kind === 'creative_round') return summary.briefArtifactId;
+  return null;
+}
+
 /** O estado do cartão para o dono: "aprovada" de uma ação só de aprovação é "liberada", não "espera a execução". */
 export function proposalStatusLabel(card: Pick<ApprovalCard, 'status' | 'actionType'>): string {
   if (card.status === 'approved' && isApprovalOnly(card.actionType))

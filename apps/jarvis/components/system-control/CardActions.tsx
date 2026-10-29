@@ -2,8 +2,9 @@
 
 import type { ApprovalCard, ApprovalDecision } from '@homefy/contracts';
 import { useState } from 'react';
-import { decisionErrorMessage } from '@/lib/decisions';
+import { adjustDeliveryId, cardOffersAdjust, decisionErrorMessage } from '@/lib/decisions';
 import { Button } from '../ui/button';
+import { ReportFailure } from '../learning/ReportFailure';
 import { useDecideApproval } from '../decisions/queries';
 
 const CONFIRM: Record<ApprovalDecision, string> = {
@@ -22,6 +23,9 @@ export function CardActions({ card, disabled }: { card: ApprovalCard; disabled: 
   const [armed, setArmed] = useState<ApprovalDecision | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const locked = disabled || decide.isPending;
+  // "Aprovar ou Ajustar" (ADR-055 §2): numa entrega, no lugar de Rejeitar vai o "Ajustar" (o agente refaz com a observação do dono).
+  const adjust = cardOffersAdjust(card.actionType);
+  const adjustDelivery = adjust ? adjustDeliveryId(card.summary) : null;
 
   const send = () => {
     if (!armed) return;
@@ -56,14 +60,25 @@ export function CardActions({ card, disabled }: { card: ApprovalCard; disabled: 
           >
             Aprovar
           </Button>
-          <Button
-            size="sm"
-            data-testid="sc-reject"
-            disabled={locked}
-            onClick={() => setArmed('reject')}
-          >
-            Rejeitar
-          </Button>
+          {adjust ? (
+            adjustDelivery ? (
+              <ReportFailure
+                kind="artifact"
+                id={adjustDelivery}
+                label="Esta entrega"
+                testId={`sc-${card.shortCode}`}
+              />
+            ) : null
+          ) : (
+            <Button
+              size="sm"
+              data-testid="sc-reject"
+              disabled={locked}
+              onClick={() => setArmed('reject')}
+            >
+              Rejeitar
+            </Button>
+          )}
           <Button
             size="sm"
             variant="ghost"

@@ -12,7 +12,7 @@ import type { FactsDeps, StoredProposal } from './facts';
 export async function competitorsFacts(
   db: Queryable,
   proposal: StoredProposal,
-  _deps: FactsDeps,
+  deps: FactsDeps,
 ): Promise<Record<string, FactValue>> {
   const facts: Record<string, FactValue> = {};
   const payload = ApproveCompetitorsPayload.safeParse(proposal.payload);
@@ -26,7 +26,16 @@ export async function competitorsFacts(
   // A lista é do produto que a proposta diz (a de outro produto não prova nada sobre este).
   if (!row || row.product_id === null || proposal.target.productId !== row.product_id) return facts;
   const pack = EvidencePack.safeParse(row.content);
-  facts['research.candidates_ready'] =
-    pack.success && pack.data.phase === 'candidates' && pack.data.candidates.length > 0;
+  const ready = pack.success && pack.data.phase === 'candidates' && pack.data.candidates.length > 0;
+  facts['research.candidates_ready'] = ready;
+  // T-1209 (ADR-055 §1): a lista cabe na escolha automática? Até `maxCompetitors`, todos anunciando há `minAdDays`+ (um `days_running`
+  // ausente NÃO cabe: sem o dado, o dono decide, INV-011). Sem os limites carregados, o fato fica ausente e a regra pede o dono.
+  if (ready && pack.success && deps.competitorLimits) {
+    const { maxCompetitors, minAdDays } = deps.competitorLimits;
+    const candidates = pack.data.candidates;
+    facts['research.competitors_within_limits'] =
+      candidates.length <= maxCompetitors &&
+      candidates.every((c) => c.days_running !== null && c.days_running >= minAdDays);
+  }
   return facts;
 }

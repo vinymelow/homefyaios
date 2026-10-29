@@ -4,9 +4,11 @@
 #
 # O hash do conteúdo é gravado em cada execução: mudar este arquivo nunca altera uma execução em andamento.
 #
-# A pesquisa de mercado tem DUAS fases e uma porta no meio (D-20, ADR-044 §5): `competitors` (A2) só LISTA quem anuncia o produto, sem ler
-# nenhuma página; `approve_competitors` (motor) abre o cartão e espera o dono MARCAR quais concorrentes seguir; `research` (A2) extrai só
-# os marcados (a ferramenta `fetch_page` recusa qualquer outra página). Sem resposta no prazo, ou rejeitada, nada é extraído (INV-011).
+# A pesquisa de mercado tem DUAS fases e uma porta no meio (D-20, ADR-044 §5; revertida em parte pela ADR-055 §1, T-1209): `competitors` (A2) só
+# LISTA quem anuncia o produto, sem ler nenhuma página; `approve_competitors` (motor) escolhe os concorrentes a seguir. Desde a ADR-055, a escolha
+# é AUTOMÁTICA dentro dos limites (POL-COMPETITORS-001: até `research.max_competitors`, todos há `research.min_ad_days`+ dias) — a política LIBERA
+# sozinha, avisa o dono e deixa "Desfazer" enquanto nada foi lido; FORA deles o cartão do dono volta a valer e ele MARCA quais seguir. `research`
+# (A2) extrai só os liberados (a ferramenta `fetch_page` recusa qualquer outra página). Sem resposta no prazo, ou rejeitada, nada é extraído (INV-011).
 #
 # Os ativos da página (M5b, ADR-046) têm UMA porta no meio: `assets` (motor) transforma o roteiro visual da cópia em imagens, que o executor gera de uma
 # foto REAL do produto; `approve_assets` (motor) abre o cartão e espera o dono MARCAR quais entram. Imagem é reforço, não requisito: sem provedor, sem

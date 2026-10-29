@@ -16,6 +16,7 @@
 import { createProposeTestEngine } from './ads/engines/propose-test';
 import { loadDiscoveryConfig, WEEKDAYS } from './discovery/config';
 import { loadInsightsConfig } from './insights/config';
+import { loadQualityConfig } from './lib/quality';
 import { INSIGHT_QUEUES } from './insights/queues';
 import { registerInsightPrepareWorker } from './insights/workers';
 import { DISCOVERY_QUEUES } from './discovery/queues';
@@ -244,6 +245,7 @@ async function boot(context: BootContext): Promise<Running> {
       timeZone: config.timeZones.store,
       logger,
       pollingIntervalSeconds: queuePollSeconds(process.env),
+      targetAdjustRounds: loadQualityConfig().targetAdjustRounds,
     });
     // O "testar conexão" do cofre (T-707): o agendador lê o cofre na hora do teste e faz só uma chamada de leitura (Shopify, Meta).
     await registerCredentialTestWorker({

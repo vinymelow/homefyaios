@@ -1,0 +1,5 @@
+# "Certo de primeira" (M12; ADR-055 §3). O dono quer que toda entrega seja aprovada de primeira: cada "Ajustar" é um round.
+# target_adjust_rounds: a meta da média de "Ajustar" por entrega, por departamento. 0 = certo de primeira (ideal).
+# O System Control mostra a média dos últimos 30 dias contra esta meta; a retro do A8 lista os agentes acima dela.
+# Parâmetro, nunca fixo no código: mudar aqui muda a meta que o Jarvis e a retro usam.
+target_adjust_rounds: 0

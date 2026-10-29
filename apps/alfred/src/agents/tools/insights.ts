@@ -61,5 +61,26 @@ export function insightTools(ctx: ToolContext): AgentTool[] {
         };
       },
     }),
+    defineTool({
+      name: 'query_first_right',
+      description:
+        'Certo de primeira (ADR-055 §3): quantos "Ajustar" cada agente levou nesta semana, contra a meta `target_adjust_rounds`, e quantas lições o dono aplicou desde o começo da semana. Use para listar na retro os agentes acima da meta e as lições já aplicadas. `avg_adjust_rounds` é a média de "Ajustar" por entrega ajustada do agente. Sem agente acima da meta, a lista é vazia.',
+      shape: {},
+      run: async () => {
+        const round = ctx.insight;
+        if (!round) return { ok: false, reason: 'esta tarefa não tem uma semana para explicar' };
+        return {
+          ok: true,
+          target_adjust_rounds: round.quality.targetAdjustRounds,
+          agents_above_target: round.quality.agentsAboveTarget.map((a) => ({
+            agent: a.agent,
+            department: a.department,
+            adjustments: a.adjustments,
+            avg_adjust_rounds: a.avgAdjustRoundsMilli / 1000,
+          })),
+          lessons_applied_since: round.quality.lessonsAppliedSince,
+        };
+      },
+    }),
   ];
 }

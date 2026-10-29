@@ -41,6 +41,7 @@ import { assembleAll } from './agents/prompts';
 import { RevisionApplier } from './learning/apply';
 import { loadCreativesConfig } from './creatives/config';
 import { loadImageProviders } from './page-assets/image-providers';
+import { loadCompetitorPolicyLimits } from './discovery/config';
 import { loadVideoProviders } from './creatives/video-providers';
 import { loadPolicyConfig } from './policy/loader';
 import { PolicySweeper } from './policy/sweeper';
@@ -107,6 +108,8 @@ async function boot(context: BootContext): Promise<Running> {
       videoProviders,
       imageProviders: loadImageProviders(),
       ownerTimeZone: config.timeZones.operator,
+      // T-1209 (ADR-055 §1): até quantos concorrentes seguir sozinho e há quantos dias anunciando.
+      competitorLimits: loadCompetitorPolicyLimits(),
     });
     const queue = new PgBossQueue({
       pool,

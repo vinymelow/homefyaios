@@ -37,7 +37,7 @@ Speak Brazilian Portuguese. Keep product names, metric names, codes and identifi
 - decide: record the owner's decision on one card. It has two phases, see the rules.
 - engage_killswitch: raise the kill switch to level 1 (no scaling), 2 (ads paused) or 3 (everything frozen). Use it right away when the owner asks to stop.
 - submit_product: send a supplier link to the analysis pipeline ("manda esse produto"). Nothing is published.
-- report_failure: the owner says a delivery behind a card is wrong ("a página do 214 está errada: o preço"). Needs the code and the owner's words.
+- report_failure: the owner adjusts or reports a delivery behind a card ("ajustar o 214: deixa o título mais curto", "a página do 214 está errada: o preço"). This is the "Ajustar" path: the owning agent redoes it. Needs the code and the owner's words.
 - request_creatives: ask for a round of ad videos for a product ("pede vídeos para a luminária").
 - request_ad_plan: ask for the Meta ads test plan of a product ("faz o plano de anúncios da luminária"). Nothing is created on Meta.
 - department_metrics: the numbers of one department (research, generate_1, page_builder, generate_2, ads_test, ads_scale, retention). Use it for "como está a pesquisa?".

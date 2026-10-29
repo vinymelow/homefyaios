@@ -34,6 +34,8 @@ export interface ApprovalRouteDeps {
   engine: PolicyEngine;
   /** O cache de `GET /api/departments`, em ms (os testes o desligam com `0`). */
   cacheMs?: number;
+  /** A meta de "certo de primeira" (`quality.target_adjust_rounds`; ADR-055 §3). */
+  targetAdjustRounds?: number;
 }
 
 const Code = z.object({ code: z.coerce.number().int().positive() });
@@ -45,6 +47,9 @@ export function registerApprovalRoutes(api: FastifyInstance, deps: ApprovalRoute
     pool,
     engine,
     ...(deps.cacheMs !== undefined ? { cacheMs: deps.cacheMs } : {}),
+    ...(deps.targetAdjustRounds !== undefined
+      ? { targetAdjustRounds: deps.targetAdjustRounds }
+      : {}),
   });
 
   api.get('/approvals', async (request) => {

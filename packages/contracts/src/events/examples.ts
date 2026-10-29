@@ -223,6 +223,13 @@ export const EVENT_EXAMPLES: { [T in EventType]: z.input<(typeof EVENTS)[T]['pay
     flow: 'abandoned_checkout',
     version: 1,
   },
+  'delivery.adjusted': {
+    feedbackId: '0197a5c0-0000-7000-8000-0000000000c1',
+    line: 'artifact:0197a5c0-0000-7000-8000-0000000000c2:html',
+    agent: 'A4',
+    department: 'page_builder',
+    round: 1,
+  },
   'feedback.reported': {
     feedbackId: '0197a5c0-0000-7000-8000-0000000000c1',
     targetKind: 'artifact',

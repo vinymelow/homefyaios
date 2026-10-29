@@ -361,6 +361,21 @@ export const APPROVAL_ONLY_ACTIONS: readonly ProposalActionType[] = PROPOSAL_ACT
 export const isApprovalOnlyAction = (action: string): boolean =>
   APPROVAL_ONLY_ACTIONS.some((known) => known === action);
 
+/**
+ * "Aprovar ou Ajustar" (M12; ADR-055 §2): os cartões de ENTREGA de agente que o dono aprova ou ajusta (nunca rejeita) — a página, a rodada de
+ * criativos e o plano de anúncio. "Rejeitar" fica só para a escolha de produto (porta 1) e para dinheiro (ativar anúncio, orçamento). Nestes, o
+ * cartão mostra Aprovar / Ajustar / Adiar, e "Ajustar" segue o caminho de "Reportar falha" (ADR-049): o agente refaz com a queixa do dono.
+ */
+export const ADJUST_DELIVERY_ACTIONS: readonly ProposalActionType[] = [
+  'shopify.publish_page',
+  'shopify.update_description',
+  'creatives.approve_round',
+  'ads.create_paused',
+];
+
+export const cardOffersAdjust = (action: string): boolean =>
+  ADJUST_DELIVERY_ACTIONS.some((known) => known === action);
+
 /** Valida alvo e payload contra o contrato do tipo. Lança `ZodError` se não bater. */
 export function parseProposalParts<A extends ProposalActionType>(
   action: A,

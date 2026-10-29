@@ -22,6 +22,8 @@ export interface DepartmentRouteDeps {
   clock?: () => Date;
   /** Por quanto tempo, no máximo, a resposta vale sem reler o banco (padrão 30 s; `0` desliga). Um evento novo no Ledger a invalida antes. */
   cacheMs?: number;
+  /** A meta de "certo de primeira" (`quality.target_adjust_rounds`; ADR-055 §3), para a média de "Ajustar" por departamento. */
+  targetAdjustRounds?: number;
 }
 
 const Params = z.object({ id: z.string().min(1).max(40) });
@@ -46,7 +48,7 @@ export function registerDepartmentRoutes(api: FastifyInstance, deps: DepartmentR
     }
     const value = DepartmentsResponse.parse({
       generatedAt: now.toISOString(),
-      departments: await readDepartments(deps.pool, deps.engine, now),
+      departments: await readDepartments(deps.pool, deps.engine, now, deps.targetAdjustRounds ?? 0),
     });
     cached = { at: now.getTime(), head, value };
     return value;

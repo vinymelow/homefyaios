@@ -17,8 +17,14 @@ terms:
   - gift
 # Quantos candidatos o lote analisa, no máximo, por lote (cada análise é uma chamada de IA; o teto segura o custo, INV-011).
 max_candidates_per_batch: 25
-# A porta dos concorrentes (D-20): quanto o cartão espera o dono marcar quais seguir (sem resposta, nada é extraído, INV-011).
+# Os concorrentes (D-20, revertido em parte pela ADR-055 §1): a escolha passa a AUTOMÁTICA dentro dos limites abaixo, com aviso e "Desfazer"
+# enquanto nada foi lido; fora deles, o cartão do dono ainda vale (T-1209).
 competitors:
+  # Quanto o cartão espera o dono quando ele é preciso (fora dos limites); sem resposta, nada é extraído (INV-011).
   proposal_ttl_hours: 48
+  # Segue sozinho até este número de concorrentes (o teto do EvidencePack é 8); acima disso, o dono decide.
+  max_competitors: 8
+  # Só segue sozinho concorrentes que anunciam há pelo menos tantos dias; algum anunciando há menos → o dono decide.
+  min_ad_days: 30
 # Tempo, em ms, que o lote espera por cada página de concorrente.
 page_timeout_ms: 15000

@@ -36,8 +36,20 @@ const DiscoveryFile = z.strictObject({
   batch_at: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   max_candidates_per_batch: z.number().int().min(1).max(200),
   page_timeout_ms: z.number().int().min(1_000).max(120_000),
-  competitors: z.strictObject({ proposal_ttl_hours: z.number().int().min(1).max(720) }),
+  competitors: z.strictObject({
+    proposal_ttl_hours: z.number().int().min(1).max(720),
+    /** T-1209 (ADR-055 §1): até quantos concorrentes seguir sozinho; acima disso, o dono decide. Até 8 (o teto do `EvidencePack`). */
+    max_competitors: z.number().int().min(1).max(8),
+    /** Só segue sozinho concorrentes que anunciam há pelo menos tantos dias; algum anunciando há menos → o dono decide. */
+    min_ad_days: z.number().int().min(0).max(365),
+  }),
 });
+
+/** Os limites da escolha automática de concorrentes (T-1209; ADR-055 §1): o motor de políticas os usa para liberar sozinho dentro deles. */
+export interface CompetitorPolicyLimits {
+  maxCompetitors: number;
+  minAdDays: number;
+}
 
 export interface DiscoveryConfig {
   weeklyTarget: number;
@@ -54,6 +66,8 @@ export interface DiscoveryConfig {
   pageTimeoutMs: number;
   /** Quanto o cartão dos concorrentes espera o dono (D-20). */
   competitorsTtlHours: number;
+  /** Os limites da escolha automática de concorrentes (T-1209; ADR-055 §1). */
+  competitorLimits: CompetitorPolicyLimits;
 }
 
 export class DiscoveryConfigError extends Error {}
@@ -92,7 +106,42 @@ export function parseDiscoveryConfig(limitsText: string, discoveryText: string):
     maxCandidatesPerBatch: where.max_candidates_per_batch,
     pageTimeoutMs: where.page_timeout_ms,
     competitorsTtlHours: where.competitors.proposal_ttl_hours,
+    competitorLimits: {
+      maxCompetitors: where.competitors.max_competitors,
+      minAdDays: where.competitors.min_ad_days,
+    },
   });
+}
+
+/**
+ * Só os limites da escolha automática de concorrentes (T-1209), de `discovery.yaml`. O motor de políticas (que não lê o resto da descoberta)
+ * os carrega no boot; arquivo inválido impede o boot, com o motivo.
+ */
+export function loadCompetitorPolicyLimits(
+  discoveryFile = knowledgePath('ops', 'discovery.yaml'),
+): CompetitorPolicyLimits {
+  let text: string;
+  try {
+    text = readFileSync(discoveryFile, 'utf8');
+  } catch (error) {
+    throw new DiscoveryConfigError(
+      `${discoveryFile}: não consegui ler (${error instanceof Error ? error.message.split('\n')[0] : 'erro'})`,
+    );
+  }
+  let document: unknown;
+  try {
+    document = parse(text);
+  } catch (error) {
+    throw new DiscoveryConfigError(
+      `${discoveryFile}: YAML inválido (${error instanceof Error ? error.message.split('\n')[0] : 'erro'})`,
+    );
+  }
+  const parsed = DiscoveryFile.safeParse(document);
+  if (!parsed.success) throw new DiscoveryConfigError(`discovery.yaml: ${issues(parsed.error)}`);
+  return {
+    maxCompetitors: parsed.data.competitors.max_competitors,
+    minAdDays: parsed.data.competitors.min_ad_days,
+  };
 }
 
 export function loadDiscoveryConfig(

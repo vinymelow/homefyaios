@@ -71,10 +71,11 @@ export function ReportDialog({
         }}
       >
         <h2 id={titleId} className="text-lg font-semibold">
-          Reportar falha
+          Ajustar
         </h2>
         <p className="text-sm text-dim">
-          {label}: diga o que está errado. O agente refaz com a sua queixa.
+          {label}: diga o que mudar. O agente refaz com a sua observação e, quando você aprovar a
+          versão nova, o sistema aprende para a próxima vir certa.
         </p>
         <label htmlFor={fieldId} className="text-sm font-medium">
           O que está errado

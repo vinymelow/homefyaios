@@ -79,6 +79,15 @@ function serve(
   });
   return { api, card };
 }
+/** Um cartão de DINHEIRO (ativar anúncio): mantém "Rejeitar" (ADR-055 §2); a entrega padrão (`publish_page`) troca-o por "Ajustar". */
+const rejectCard = (over: Partial<ApprovalCard> = {}): ApprovalCard =>
+  approvalCard({
+    shortCode: CODE,
+    actionType: 'ads.activate',
+    summary: { kind: 'generic' },
+    moneyAtRiskCents: 2_000,
+    ...over,
+  });
 const post = (api: ReturnType<typeof mockApi>) => api.to(`POST /api/approvals/${CODE}/decision`);
 const setup = () => {
   const user = userEvent.setup();
@@ -239,7 +248,7 @@ describe('responder (A, R e D no teclado)', () => {
 
   it('R rejeita, com a observação escrita (aparada) indo para o Ledger', async () => {
     const { api } = serve(
-      approvalCard({ shortCode: CODE }),
+      rejectCard(),
       json(200, response({ outcome: 'rejected', proposalStatus: 'rejected' })),
       {
         status: 'rejected',
@@ -288,8 +297,19 @@ describe('responder (A, R e D no teclado)', () => {
     expect(screen.getByTestId('decision-approve')).toBeInTheDocument();
   });
 
+  it('numa entrega (página), o dono Aprova ou AJUSTA, nunca Rejeita (ADR-055 §2)', async () => {
+    serve();
+    setup();
+    await loaded();
+    expect(screen.getByTestId('decision-approve')).toBeInTheDocument();
+    expect(screen.getByTestId('decision-defer')).toBeInTheDocument();
+    expect(screen.queryByTestId('decision-reject')).toBeNull();
+    // "Ajustar" (o botão de "Reportar falha" da entrega) fica junto de Aprovar/Adiar.
+    expect(screen.getByTestId('report-decision-adjust')).toBeInTheDocument();
+  });
+
   it('Esc desarma; cancelar também; e nada foi enviado', async () => {
-    const { api } = serve();
+    const { api } = serve(rejectCard());
     const { user } = setup();
     await loaded();
 
@@ -305,7 +325,7 @@ describe('responder (A, R e D no teclado)', () => {
   });
 
   it('digitando a observação, as letras A, R e D são do campo: não trocam a resposta armada', async () => {
-    serve();
+    serve(rejectCard());
     const { user } = setup();
     await loaded();
 
@@ -386,7 +406,7 @@ describe('responder (A, R e D no teclado)', () => {
 
   it('uma nova tentativa limpa o aviso da anterior', async () => {
     let attempts = 0;
-    const card = approvalCard({ shortCode: CODE });
+    const card = rejectCard();
     mockApi({
       [`GET /api/approvals/${CODE}`]: () => json(200, card),
       [`POST /api/approvals/${CODE}/decision`]: () => {
@@ -520,7 +540,7 @@ describe('valor alto: confirmação forte (passkey)', () => {
 
   it('rejeitar e adiar nunca pedem a passkey', async () => {
     const api = serve(
-      approvalCard({ shortCode: CODE, strongRequired: true }),
+      rejectCard({ strongRequired: true }),
       json(200, response({ outcome: 'rejected', proposalStatus: 'rejected' })),
       { status: 'rejected', decision: 'reject' },
     ).api;
@@ -537,7 +557,7 @@ describe('valor alto: confirmação forte (passkey)', () => {
 
 describe('dados possivelmente atrasados (a conexão em tempo real caiu)', () => {
   it('as respostas ficam desativadas e as teclas não armam nada', async () => {
-    serve();
+    serve(rejectCard());
     useJarvisStore.setState({ connection: 'stale' });
     const { user } = setup();
     await loaded();
@@ -906,10 +926,11 @@ describe('o cartão da rodada de criativos (a porta 4, ADR-043): o dono lê a ro
       'href',
       `/pipeline/${card.product?.id}?aba=artefatos`,
     );
-    // o cartão responde como qualquer outro: Aprovar, Rejeitar e Adiar
+    // Entrega (ADR-055 §2): Aprovar, Ajustar (o caminho de "Reportar falha") e Adiar — nunca Rejeitar.
     expect(screen.getByTestId('decision-approve')).toBeInTheDocument();
-    expect(screen.getByTestId('decision-reject')).toBeInTheDocument();
     expect(screen.getByTestId('decision-defer')).toBeInTheDocument();
+    expect(screen.queryByTestId('decision-reject')).toBeNull();
+    expect(screen.getByTestId('report-decision-adjust')).toBeInTheDocument();
   });
 
   it('o que o A6 escreveu entra como TEXTO: marcação e instrução no briefing não viram elemento nem comando (INV-004)', async () => {

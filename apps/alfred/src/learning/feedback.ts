@@ -4,11 +4,12 @@
  * `feedback.reported` no Ledger (INV-009) e o pedido da versão seguinte ao agente dono (`redo.ts`). Nada aqui chama modelo nem aplica lição:
  * a lição só nasce quando o dono aprovar uma versão posterior (T-1106), e só vale quando ele a aplicar.
  */
+import { departmentOfAgent } from '@homefy/contracts';
 import type { FeedbackAccepted, OwnerFeedback } from '@homefy/contracts/learning';
 import { NotFoundError, uuidv7 } from '@homefy/core';
 import type { PoolClient } from '@homefy/db';
 import { emit } from '../ledger/emit';
-import { readDelivery } from './deliveries';
+import { readDelivery, type Delivery } from './deliveries';
 import { redoDelivery, type RedoDeps } from './redo';
 
 export async function reportFailure(
@@ -48,8 +49,41 @@ export async function reportFailure(
     },
     idempotencyKey: `feedback-reported:${feedbackId}`,
   });
+  // "Aprovar ou Ajustar" (M12; ADR-055 §3): toda queixa é um "Ajustar". Grava o round e o `delivery.adjusted` para a média de "certo de primeira".
+  await recordAdjustment(tx, delivery, feedbackId);
   const redo = deps
     ? await redoDelivery(tx, delivery, deps)
     : { status: 'not_available' as const, detail: 'A próxima versão já leva a sua queixa.' };
   return { feedbackId, agent: delivery.agent, redo };
+}
+
+/**
+ * Grava o "Ajustar" desta entrega (M12; ADR-055 §2 e §3): a linha, o departamento do agente dono, o produto e o round (o N-ésimo "Ajustar" da
+ * mesma linha), e emite `delivery.adjusted`. Sem agente não há departamento (então não há a quem ensinar nem onde mostrar a média): não grava.
+ */
+async function recordAdjustment(
+  tx: PoolClient,
+  delivery: Delivery,
+  feedbackId: string,
+): Promise<void> {
+  const department = departmentOfAgent(delivery.agent);
+  if (department === null) return;
+  const { rows } = await tx.query<{ count: string }>(
+    'SELECT count(*)::text AS count FROM delivery_adjustments WHERE line = $1',
+    [delivery.line],
+  );
+  const round = Number(rows[0]?.count ?? 0) + 1;
+  const id = uuidv7();
+  await tx.query(
+    `INSERT INTO delivery_adjustments (id, line, agent, department, product_id, round, feedback_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [id, delivery.line, delivery.agent, department, delivery.productId, round, feedbackId],
+  );
+  await emit(tx, {
+    type: 'delivery.adjusted',
+    subject: { type: 'owner_feedback', id: feedbackId },
+    actor: 'operator',
+    payload: { feedbackId, line: delivery.line, agent: delivery.agent, department, round },
+    idempotencyKey: `delivery-adjusted:${feedbackId}`,
+  });
 }

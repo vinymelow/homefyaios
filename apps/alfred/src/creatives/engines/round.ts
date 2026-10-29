@@ -133,9 +133,10 @@ export async function roundApprovedFor(
   runId: string,
   briefArtifactId: string,
 ): Promise<boolean> {
+  // `allowed` é a liberação automática dentro dos tetos (T-1209, ADR-055 §1); `approved`, a aprovação do dono fora deles. As duas liberam a produção.
   const { rows } = await tx.query(
     `SELECT 1 FROM proposals
-      WHERE run_id = $1 AND action_type = $2 AND status = 'approved'
+      WHERE run_id = $1 AND action_type = $2 AND status IN ('allowed', 'approved', 'executing', 'executed')
         AND payload ->> 'briefArtifactId' = $3
       LIMIT 1`,
     [runId, ACTION_APPROVE_ROUND, briefArtifactId],

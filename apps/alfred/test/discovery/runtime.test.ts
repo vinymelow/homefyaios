@@ -51,6 +51,7 @@ const CONFIG: DiscoveryConfig = {
   maxCandidatesPerBatch: 10,
   pageTimeoutMs: 5_000,
   competitorsTtlHours: 48,
+  competitorLimits: { maxCompetitors: 8, minAdDays: 30 },
 };
 
 const evidence = DiscoveryEvidence.parse({
