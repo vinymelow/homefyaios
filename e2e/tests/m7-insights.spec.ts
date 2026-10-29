@@ -248,9 +248,9 @@ test('a tela mostra o que o motor calculou: dólares a partir dos centavos, as t
   );
   await expect(page.getByTestId('retro-note').getByRole('listitem')).toHaveCount(3);
   await expect(page.getByTestId('retro-gaps')).toContainText('Faltou ver');
-  // A Meta falsa não recebeu escrita, e a tela não tem botão que execute nada a partir da retro: o único é "Reportar falha" (M11), que só
-  // grava a queixa do dono para a próxima retro.
-  await expect(page.getByTestId('retro').getByRole('button')).toHaveText(['Reportar falha']);
+  // A Meta falsa não recebeu escrita, e a tela não tem botão que execute nada a partir da retro: o único é "Ajustar" (o caminho de
+  // "Reportar falha", M11/ADR-055 §2), que só grava a queixa do dono para a próxima retro.
+  await expect(page.getByTestId('retro').getByRole('button')).toHaveText(['Ajustar']);
 });
 
 test('repetir a janela não roda de novo: continua UM relatório e UMA tarefa do A8', async () => {

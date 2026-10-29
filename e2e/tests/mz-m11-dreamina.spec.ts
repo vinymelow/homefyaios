@@ -22,18 +22,13 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { ApprovalPage, CreativesSummaryResponse, type ApprovalCard } from '@homefy/contracts';
+import { CreativesSummaryResponse } from '@homefy/contracts';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { bootstrapCode } from '../stack/cli';
 import { latestRun, ledgerHead, ledgerSince, withAdminDb } from '../stack/db';
 import { COMPOSE, JARVIS_ORIGIN } from '../stack/env';
 import { DREAMINA_HOME, startExecutor, stopExecutor } from '../stack/executor';
-import {
-  approveCompetitorCards,
-  expectAccessible,
-  isSandboxedFrameNoise,
-  registerNewDevice,
-} from './support';
+import { expectAccessible, isSandboxedFrameNoise, registerNewDevice } from './support';
 
 /** Do pedido ao cartão da rodada (o Diretor escreve, o Auditor confere). */
 const PIPELINE_BUDGET_MS = 240_000;
@@ -223,49 +218,50 @@ test('uma rodada pela Dreamina: cada vídeo é orçado, confirmado com o teto ap
   expect(accepted, `nenhum produto pronto para uma rodada (${refusals.join('; ')})`).not.toBeNull();
   const productId = accepted as string;
 
-  // O cartão da rodada (a porta 4): nada é gerado antes do dono aprovar.
-  let card: ApprovalCard | undefined;
+  // A rodada (ADR-055 §1, T-1209): dentro dos tetos a política LIBERA sozinha (status `allowed`, sem cartão) e a produção começa.
+  // A rodada DA DREAMINA (o produto pode ter uma rodada antiga de outro provedor): a política a LIBERA sozinha (status `allowed`, sem cartão).
+  const dreaminaRound = (): Promise<{ status: string } | undefined> =>
+    withAdminDb(
+      async (db) =>
+        (
+          await db.query<{ status: string }>(
+            `SELECT status FROM proposals
+              WHERE run_id = (SELECT id FROM workflow_runs WHERE subject_id = $1 ORDER BY started_at DESC LIMIT 1)
+                AND action_type = 'creatives.approve_round' AND payload -> 'providers' = '["dreamina"]'::jsonb
+              ORDER BY created_at DESC LIMIT 1`,
+            [productId],
+          )
+        ).rows[0],
+    );
   await expect
     .poll(
       async () => {
-        const open = await approveCompetitorCards(
-          page,
-          ApprovalPage.parse(
-            await (await page.request.get('/api/approvals?status=open&limit=100')).json(),
-          ).items,
-          JARVIS_ORIGIN,
-        );
-        card = open.find(
-          (c) => c.product?.id === productId && c.actionType === 'creatives.approve_round',
-        );
-        if (card) return true;
         const run = await latestRun(productId);
         if (run?.state === 'blocked' || run?.state === 'failed') {
           throw new Error(`a rodada parou (${run.state}, ${run.blockReason}): ${run.blockMessage}`);
         }
-        return false;
+        return (await dreaminaRound())?.status ?? null;
       },
-      { timeout: PIPELINE_BUDGET_MS, intervals: [1_000], message: 'o cartão da rodada não abriu' },
+      {
+        timeout: PIPELINE_BUDGET_MS,
+        intervals: [1_000],
+        message: 'a rodada da Dreamina não foi liberada',
+      },
     )
-    .toBe(true);
-  const round = card as ApprovalCard;
-  expect(round.summary.kind).toBe('creative_round');
-  expect((round.summary as { providers: string[] }).providers).toEqual(['dreamina']);
-  const generatedBefore = await withAdminDb(async (db) =>
-    Number(
+    .toBe('allowed');
+  // A liberação automática não abre cartão: a rodada da Dreamina não tem linha em `approvals`.
+  const roundCards = await withAdminDb(
+    async (db) =>
       (
         await db.query<{ n: string }>(
-          `SELECT count(*)::text AS n FROM cost_ledger WHERE provider = 'dreamina'`,
+          `SELECT count(*)::text AS n FROM approvals a JOIN proposals p ON p.id = a.proposal_id
+            WHERE p.action_type = 'creatives.approve_round' AND p.payload -> 'providers' = '["dreamina"]'::jsonb
+              AND p.run_id = (SELECT id FROM workflow_runs WHERE subject_id = $1 ORDER BY started_at DESC LIMIT 1)`,
+          [productId],
         )
       ).rows[0]?.n,
-    ),
   );
-  expect(generatedBefore).toBe(0);
-  const decided = await page.request.post(`/api/approvals/${round.shortCode}/decision`, {
-    ...sameApi(),
-    data: { decision: 'approve', note: '' },
-  });
-  expect(decided.status(), await decided.text()).toBe(200);
+  expect(roundCards).toBe('0');
 
   // Os vídeos: cada um pedido UMA vez à Dreamina e guardado.
   interface Row {

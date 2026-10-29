@@ -484,34 +484,32 @@ test('A, Enter: aprovar com o teclado. A política confere de novo; a proposta f
   ).toHaveAttribute('data-status', 'approved');
 });
 
-test('R rejeita com uma observação: a execução para (BLOCKED), diz por quê, e o produto vai para a coluna Bloqueado', async () => {
+test('a página é uma ENTREGA: o dono aprova ou AJUSTA, nunca rejeita (ADR-055 §2); ajustar manda a queixa ao agente e grava delivery.adjusted', async () => {
   test.setTimeout(PIPELINE_BUDGET_MS + 60_000);
   const card = await waitForCard(product.rejected.id);
   await page.goto(`/decisions/${card.shortCode}`);
-  // As teclas só valem depois de o cartão carregar (o painel de resposta é quem escuta o teclado).
-  await expect(page.getByTestId('decision-reject')).toBeEnabled();
-  await page.keyboard.press('r');
-  await expect(page.getByTestId('decision-confirm-panel')).toBeVisible();
-  await page.getByTestId('decision-note').fill('sem prova visual suficiente');
-  await page.getByTestId('decision-confirm').click();
-  await expect(page.getByTestId('decision-outcome')).toHaveAttribute('data-outcome', 'rejected');
+  // Entrega: Aprovar e Adiar sim, Rejeitar não; no lugar dele, "Ajustar" (o caminho de "Reportar falha").
+  await expect(page.getByTestId('decision-approve')).toBeEnabled();
+  await expect(page.getByTestId('decision-defer')).toBeVisible();
+  await expect(page.getByTestId('decision-reject')).toHaveCount(0);
+  const ajustar = page.getByTestId('report-decision-adjust');
+  await expect(ajustar).toContainText('Ajustar');
+  await ajustar.click();
+  await page.getByTestId('report-text-decision-adjust').fill('sem prova visual suficiente');
+  await page.getByTestId('report-send-decision-adjust').click();
+  await expect(page.getByTestId('report-result-decision-adjust')).toContainText('Anotado');
 
-  await expect
-    .poll(async () => (await latestRun(product.rejected.id))?.state, { timeout: 60_000 })
-    .toBe('blocked');
-  const run = await latestRun(product.rejected.id);
-  expect(run?.blockReason).toBe('proposal_rejected');
-  const decided = (await ledgerSince(ledgerBefore, 'approval.decided')).find(
-    (e) => e.payload.shortCode === card.shortCode,
+  // A queixa e o round ficam no Ledger (INV-009); nada foi rejeitado nem executado.
+  const reported = await ledgerSince(ledgerBefore, 'feedback.reported');
+  expect(reported.some((e) => e.payload.agent === 'A4')).toBe(true);
+  const adjusted = (await ledgerSince(ledgerBefore, 'delivery.adjusted')).filter(
+    (e) => (e.payload as { department?: string }).department === 'page_builder',
   );
-  expect(decided?.payload).toMatchObject({ decision: 'reject', via: 'jarvis' });
-
-  await page.goto('/pipeline');
-  await expect(
-    column(page, 'BLOCKED').locator(`[data-product-id="${product.rejected.id}"]`),
-  ).toBeVisible({ timeout: 30_000 });
-  await page.goto(`/pipeline/${product.rejected.id}?aba=execucoes`);
-  await expect(page.getByTestId('run-block-message')).toContainText('Você rejeitou a proposta');
+  expect(adjusted.length).toBeGreaterThanOrEqual(1);
+  expect(adjusted[0]?.payload).toMatchObject({ agent: 'A4', round: 1 });
+  // A página não foi rejeitada: a execução não parou como "proposta rejeitada".
+  const run = await latestRun(product.rejected.id);
+  expect(run?.blockReason).not.toBe('proposal_rejected');
 });
 
 test('uma correção do Auditor: o texto é reescrito e o produto chega ao cartão na segunda rodada', async () => {

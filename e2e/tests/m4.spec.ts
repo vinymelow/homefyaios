@@ -435,11 +435,12 @@ test('dez decisões só por mensagem: os cartões esperam a janela, saem na jane
     { code: deferB as number, text: `3 ${deferB}`, decision: 'defer' },
     { code: at(0), text: `aprovar ${at(0)}`, decision: 'approve' },
     { code: at(1), text: `APROVAR #${at(1)}`, decision: 'approve' },
-    { code: at(2), text: `rejeitar ${at(2)}`, decision: 'reject' },
-    { code: at(3), text: `2 ${at(3)}`, decision: 'reject' },
+    // Os cartões do lote são páginas (entregas): não se rejeitam, se adiam ou se ajustam (ADR-055 §2). O "Ajustar" por WhatsApp é AJUSTAR <code> <texto>.
+    { code: at(2), text: `adiar ${at(2)}`, decision: 'defer' },
+    { code: at(3), text: `3 ${at(3)}`, decision: 'defer' },
     { code: at(4), text: `1 ${at(4)}`, decision: 'approve' },
     { code: at(5), text: `aprovar ${at(5)}`, decision: 'approve' },
-    { code: at(6), text: `REJEITAR #${at(6)}`, decision: 'reject' },
+    { code: at(6), text: `ADIAR #${at(6)}`, decision: 'defer' },
   ];
   expect(steps).toHaveLength(10);
   expect(new Set([...steps.map((s) => s.code), spare]).size).toBe(BATCH);
@@ -534,18 +535,19 @@ test('uma decisão no Jarvis aparece como decidida no WhatsApp (paridade), e o A
     'data-status',
     'awaiting_approval',
   );
-  await page.keyboard.press('r'); // R arma a rejeição; só o Enter no botão confirma
+  // Páginas são entregas: não se rejeitam (ADR-055 §2). A paridade vale igual com "Aprovar": A arma, o Enter no botão confirma.
+  await page.keyboard.press('a');
   await expect(page.getByTestId('decision-confirm-panel')).toBeVisible();
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('decision-outcome')).toHaveAttribute('data-outcome', 'rejected');
+  await expect(page.getByTestId('decision-outcome')).toHaveAttribute('data-outcome', 'approved');
 
   const [row] = await approvalsByCode([code]);
-  expect(row).toMatchObject({ decision: 'reject', decidedVia: 'jarvis' });
+  expect(row).toMatchObject({ decision: 'approve', decidedVia: 'jarvis' });
   const decided = await ledgerSince(head, 'approval.decided');
   expect(decided.map((e) => e.payload.via)).toEqual(['jarvis']);
 
-  // O cartão que o WhatsApp mostrou ganha "Decidido no Jarvis: rejeitado #N": o dono vê nos dois lugares a mesma verdade.
-  const notice = await waitForReply(new RegExp(`Decidido no Jarvis: rejeitado #${code}\\b`));
+  // O cartão que o WhatsApp mostrou ganha "Decidido no Jarvis: aprovado #N": o dono vê nos dois lugares a mesma verdade.
+  const notice = await waitForReply(new RegExp(`Decidido no Jarvis: aprovado #${code}\\b`));
   expect(notice.number).toBe(message?.number);
   deferredCodes = deferredCodes.slice(1);
 });

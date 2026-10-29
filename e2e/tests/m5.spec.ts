@@ -158,9 +158,6 @@ async function approveViaApi(code: number): Promise<void> {
   expect((await response.json()) as { outcome: string }).toMatchObject({ outcome: 'approved' });
 }
 
-const dollars = (cents: number): string =>
-  `US$ ${(cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
-
 test.beforeAll(async ({ browser }) => {
   context = await browser.newContext({ reducedMotion: 'reduce' });
   page = await context.newPage();
@@ -303,8 +300,8 @@ test('o dono define os três tetos com a passkey, e o painel passa a dizer que e
   }
 });
 
-test('pedir criativos (o primeiro pela tela, o segundo pela API): os roteiros são escritos e auditados, e a execução PARA no cartão da rodada sem gerar nada', async () => {
-  test.setTimeout(PIPELINE_BUDGET_MS + 60_000);
+test('pedir criativos (o primeiro pela tela, o segundo pela API): os roteiros são escritos e auditados e a RODADA é liberada sozinha dentro dos tetos (ADR-055 §1), sem cartão nem aprovação do dono', async () => {
+  test.setTimeout(PIPELINE_BUDGET_MS + 120_000);
   const head = await ledgerHead();
   // O comportamento do provedor falso: um pedido em cada cinco sai com defeito de formato (6 de 30 reprovam as checagens).
   await configureVideo({ defectEvery: DEFECT_EVERY, pollsToSucceed: 1 });
@@ -348,102 +345,45 @@ test('pedir criativos (o primeiro pela tela, o segundo pela API): os roteiros s�
   });
   expect(response.status(), await response.text()).toBe(202);
 
-  // O Diretor escreve, o Auditor confere, e o cartão da rodada abre para os dois.
-  const cards = await Promise.all(
-    batch.map((entry) => waitForCard(entry.product.id, { actionType: 'creatives.approve_round' })),
-  );
-  batch.forEach((entry, index) => (entry.roundCard = cards[index] as ApprovalCard));
-
+  // ADR-055 §1: o Auditor aprova os roteiros e a política LIBERA a rodada sozinha (dentro dos tetos). Nenhum cartão espera o dono: a rodada
+  // `creatives.approve_round` fica `allowed` (não `awaiting_approval`) e a produção começa na mesma execução (propostas `video.generate`).
   for (const entry of batch) {
-    const run = await latestRun(entry.product.id);
-    expect(run, entry.product.title).toMatchObject({
-      state: 'waiting',
-      currentStep: 'approve_round',
-    });
-    // A porta 4: a única proposta da execução é a da rodada, esperando o dono. Nenhum vídeo foi proposto.
-    const proposals = (await proposalsOf(entry.product.id)).filter(
-      (p) => p.actionType.startsWith('creatives.') || p.actionType === 'video.generate',
-    );
+    await expect
+      .poll(
+        async () => {
+          const round = (await proposalsOf(entry.product.id)).find(
+            (p) => p.actionType === 'creatives.approve_round',
+          );
+          return round?.status ?? null;
+        },
+        {
+          timeout: PIPELINE_BUDGET_MS,
+          intervals: [1_000],
+          message: `a rodada de ${entry.product.title} não foi liberada sozinha`,
+        },
+      )
+      .toBe('allowed');
+    // Nenhum cartão aberto para a rodada (ela não pede o dono dentro dos tetos).
     expect(
-      proposals.map((p) => p.actionType),
+      await openCardOf(entry.product.id, 'creatives.approve_round'),
       entry.product.title,
-    ).toEqual(['creatives.approve_round']);
-    expect(await creativesOf(entry.product.id), entry.product.title).toEqual([]);
+    ).toBeUndefined();
   }
-  // E nada foi pedido ao provedor nem gravado no R2, nem cobrado.
-  expect(await videoCounts()).toMatchObject({ accepted: 0, chargedSeconds: 0, requests: 0 });
-  expect(await storedObjects()).toEqual([]);
-  expect((await costSummary()).filter((c) => c.kind === 'video')).toEqual([]);
+
   const events = await ledgerSince(head);
-  expect(events.filter((e) => e.type === 'creative.planned')).toEqual([]);
   expect(events.filter((e) => e.type === 'creatives.requested')).toHaveLength(PRODUCTS);
+  // A política decidiu ALLOW a rodada (liberação automática, ADR-055 §1), não REQUIRE_APPROVAL.
+  const roundAllow = events.filter(
+    (e) =>
+      e.type === 'policy.decided' &&
+      e.payload.decision === 'ALLOW' &&
+      Array.isArray(e.payload.ruleIds) &&
+      (e.payload.ruleIds as string[]).includes('POL-ROUND-001'),
+  );
+  expect(roundAllow.length).toBeGreaterThanOrEqual(PRODUCTS);
   // Os roteiros foram escritos pelo Diretor e conferidos pelo Auditor (agentes em modo falso, INV-013).
   const verdicts = events.filter((e) => e.type === 'audit.verdict');
   expect(verdicts.length).toBeGreaterThanOrEqual(PRODUCTS);
-});
-
-test('a porta 4: o cartão da rodada mostra os conceitos, o custo no pior caso e os tetos; o dono aprova (um pelo teclado) e só então os vídeos começam', async () => {
-  test.setTimeout(120_000);
-  const head = await ledgerHead();
-
-  // Em Decisões, o cartão cai no bloco do departamento Criativos.
-  await page.goto('/decisions');
-  const block = page.locator('[data-testid="department-block"][data-department="generate_2"]');
-  await expect(block).toBeVisible();
-  for (const entry of batch) {
-    await expect(
-      block.locator(
-        `[data-testid="decision-row"][data-code="${(entry.roundCard as ApprovalCard).shortCode}"]`,
-      ),
-    ).toBeVisible();
-  }
-
-  // O cartão: 5 conceitos com 3 ganchos, os 15 vídeos, o pior caso como conta exata, e os três tetos que o dono definiu.
-  const card = first().roundCard as ApprovalCard;
-  expect(card.summary.kind).toBe('creative_round');
-  const summary = card.summary as Extract<ApprovalCard['summary'], { kind: 'creative_round' }>;
-  expect(summary.videos).toBe(VIDEOS_PER_PRODUCT);
-  expect(summary.providers).toEqual(['kling']);
-  // O pior caso é UMA conta de inteiros: segundos × preço por segundo, em micro-dólares, arredondada PARA CIMA para centavos (INV-010).
-  expect(summary.worstCaseCents).toBe(
-    Math.ceil((summary.totalSeconds * KLING_MICROS_PER_SECOND) / 10_000),
-  );
-  expect(summary.caps).toMatchObject({
-    perVideoCents: CAPS.perVideoCents,
-    dailyCents: CAPS.dailyCents,
-    perProductMicros: CAPS.perProductMicros,
-  });
-  await page.goto(`/decisions/${card.shortCode}`);
-  await expect(page.getByTestId('round-summary')).toBeVisible();
-  await expect(page.getByTestId('round-concept')).toHaveCount(5);
-  await expect(page.getByTestId('round-hook')).toHaveCount(VIDEOS_PER_PRODUCT);
-  await expect(page.getByTestId('round-worst-case')).toContainText(dollars(summary.worstCaseCents));
-  await expect(page.getByTestId('round-caps')).toContainText(dollars(CAPS.perVideoCents));
-  await expect(page.getByTestId('round-released')).toHaveCount(0);
-  await expectAccessible(page, 'o cartão da rodada (porta 4)');
-
-  // Aprovar uma rodada de até US$ 100 não pede a passkey; o primeiro, pelo teclado (A arma, Enter confirma).
-  await page.keyboard.press('a');
-  await expect(page.getByTestId('decision-confirm')).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.getByTestId('decision-outcome')).toHaveAttribute('data-outcome', 'approved');
-  await expect(page.getByTestId('round-released')).toBeVisible();
-  await expect(page.getByTestId('round-creatives-link')).toHaveAttribute(
-    'href',
-    `/creatives/${first().product.id}`,
-  );
-  // O segundo, pela API.
-  await approveViaApi((second().roundCard as ApprovalCard).shortCode);
-
-  // A aprovação É o efeito: não há executor nem ação para a rodada (ADR-043), e a proposta fica `approved`.
-  for (const entry of batch) {
-    const round = (await proposalsOf(entry.product.id)).find(
-      (p) => p.actionType === 'creatives.approve_round',
-    );
-    expect(round?.status, entry.product.title).toBe('approved');
-  }
-  const decided = await ledgerSince(head);
-  expect(decided.filter((e) => e.type.startsWith('action.'))).toEqual([]);
 });
 
 /** Os estados em que um vídeo já não depende de ninguém para andar: o dono (revisão), a política ou o provedor. */
