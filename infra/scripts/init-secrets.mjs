@@ -3,10 +3,12 @@
  * Gera segredos ALEATÓRIOS. Dois perfis:
  *
  *  - `local` (padrão): desenvolvimento e testes, conectores falsos. Não sobrescreve nada (`--force` recria tudo).
- *  - `vps` (M11; ADR-051): a VPS do dono, gerado NA PRÓPRIA VPS pelo `infra/install.sh` (e pelo updater a cada versão nova, sem rede): produção,
- *    conectores reais, sem nenhuma credencial de plataforma (o dono as conecta pela tela Conexões). É IDEMPOTENTE: o que já existe fica (senhas,
- *    chaves do cofre, segredo de sessão), o que falta nasce, o que o instalador passa por opção é atualizado e o que o dono acrescentou à mão
- *    é preservado. Assim rodar de novo nunca troca uma senha nem derruba sessão.
+ *  - `vps` (M11; ADR-051, ADR-053): a VPS do dono, gerado NA PRÓPRIA VPS pelo `infra/install.sh` (e pelo updater a cada versão nova, sem rede):
+ *    produção, conectores reais e SÓ os segredos de instalação (senhas do banco, sessão, chaves do cofre, segredo do webhook da Evolution) e os
+ *    endereços da própria instalação. Nenhuma credencial NEM configuração de plataforma (loja, WhatsApp, R2, Meta, healthchecks.io): o dono as
+ *    conecta pela tela Conexões e cada processo recarrega sozinho. É IDEMPOTENTE: o que já existe fica (senhas, chaves do cofre, segredo de
+ *    sessão), o que falta nasce, o que o instalador passa por opção é atualizado e o que o dono acrescentou à mão é preservado. Assim rodar de
+ *    novo nunca troca uma senha nem derruba sessão.
  *
  * Homologação com sops/age continua possível (infra/secrets/README.md). Cria um arquivo .env por processo, cada um com SÓ o que aquele processo recebe
  * (IMPLEMENTATION.md §4.2): o api não vê a senha do administrador, o scheduler não vê a do api, e nenhum deles
@@ -18,8 +20,7 @@
  *   node infra/scripts/init-secrets.mjs --dir /tmp/x       # em outra pasta
  *   node infra/scripts/init-secrets.mjs --force            # recria tudo (troca as senhas: apague o volume do banco)
  *   node init-secrets.mjs --profile vps --dir /opt/homefy/secrets --public-host alfred.exemplo.com --hq-host vps.tailnet.ts.net \
- *        --operator-whatsapp +351912345678 --shop-domain loja.myshopify.com [--tailscale-ip 100.x.y.z] [--acme-email e@x]
- *        [--healthchecks-url https://hc-ping.com/…] [--homefy-dir /opt/homefy] [--image-repo ghcr.io/dono] [--group-id 999]
+ *        [--tailscale-ip 100.x.y.z] [--acme-email e@x] [--homefy-dir /opt/homefy] [--image-repo ghcr.io/dono] [--group-id 999]
  */
 import { createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes } from 'node:crypto';
 import {
@@ -43,9 +44,6 @@ const { values } = parseArgs({
     'hq-host': { type: 'string' },
     'tailscale-ip': { type: 'string' },
     'acme-email': { type: 'string' },
-    'operator-whatsapp': { type: 'string' },
-    'shop-domain': { type: 'string' },
-    'healthchecks-url': { type: 'string' },
     'homefy-dir': { type: 'string' },
     'image-repo': { type: 'string' },
     'group-id': { type: 'string' },
@@ -383,23 +381,8 @@ function writeVps() {
   const HOST = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
   const publicHost = need('public-host', 'caddy.env', 'PUBLIC_HOST', HOST);
   const hqHost = need('hq-host', 'caddy.env', 'INTERNAL_HOST', HOST);
-  const operator = need(
-    'operator-whatsapp',
-    'api.env',
-    'OPERATOR_WHATSAPP',
-    /^\+[1-9][0-9]{7,14}$/,
-  );
-  const shop = need(
-    'shop-domain',
-    'api.env',
-    'SHOPIFY_SHOP_DOMAIN',
-    /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/,
-  );
   const tailscaleIp = opt('tailscale-ip') ?? get('caddy.env', 'TAILSCALE_IP') ?? '';
   const acme = opt('acme-email') ?? get('caddy.env', 'ACME_EMAIL') ?? '';
-  const healthchecks = opt('healthchecks-url') ?? get('scheduler.env', 'HEALTHCHECKS_PING_URL');
-  if (healthchecks !== undefined && !/^https:\/\/[^\s]+$/.test(healthchecks))
-    problems.push('--healthchecks-url inválida');
   const homefyDir = opt('homefy-dir') ?? get('updater.env', 'HOMEFY_DIR') ?? '/opt/homefy';
   const imageRepo = opt('image-repo') ?? get('updater.env', 'UPDATER_IMAGE_REPO') ?? '';
   if (imageRepo !== '' && !/^ghcr\.io\/[a-z0-9][a-z0-9-]{0,38}$/.test(imageRepo))
@@ -442,10 +425,8 @@ function writeVps() {
     api: pair('api', 'api.env'),
   };
   const session = get('api.env', 'SESSION_SECRET') ?? secret(48);
+  // O segredo do cabeçalho do webhook da Evolution é de INSTALAÇÃO (ADR-053 ponto 5): a API confere, o executor o registra na instância.
   const evolutionSecret = get('api.env', 'EVOLUTION_WEBHOOK_SECRET') ?? secret(32);
-  // O client secret da Shopify é do app do dono (G-173, fica no ambiente da API). Enquanto ele não existe, um valor aleatório: os webhooks
-  // são recusados (nada entra sem assinatura válida) e a reconciliação noturna cobre o catálogo (INV-011).
-  const shopifyClientSecret = get('api.env', 'SHOPIFY_CLIENT_SECRET') ?? `pendente-${secret(24)}`;
 
   const prodUrl = (role) => `postgres://${role}:${pw[role]}@postgres:5432/${database}`;
   const prod = [
@@ -454,7 +435,11 @@ function writeVps() {
     'CONNECTORS_MODE=real',
     'LOG_LEVEL=info',
   ];
-  const shopify = [`SHOPIFY_SHOP_DOMAIN=${shop}`, 'SHOPIFY_API_VERSION=2026-10'];
+  // A plataforma (loja, WhatsApp, R2, Meta, healthchecks.io) NÃO entra aqui: vem de Conexões (ADR-053). O valor provisório do client secret que
+  // o instalador antigo gravava (`pendente-…`) sai; o resto que já existia fica como reserva (o cofre vence).
+  const DROP = new Map([
+    ['api.env', (k, v) => k === 'SHOPIFY_CLIENT_SECRET' && v.startsWith('pendente-')],
+  ]);
   const managed = {
     'postgres.env': [
       'POSTGRES_USER=postgres',
@@ -477,40 +462,36 @@ function writeVps() {
       `JARVIS_ORIGIN=https://${hqHost}`,
       `WEBAUTHN_RP_ID=${hqHost}`,
       `SESSION_SECRET=${session}`,
-      ...shopify,
-      `SHOPIFY_CLIENT_SECRET=${shopifyClientSecret}`,
-      `OPERATOR_WHATSAPP=${operator}`,
       `EVOLUTION_WEBHOOK_SECRET=${evolutionSecret}`,
       `VAULT_PUBLIC_KEY_EXECUTOR=${keys.executor.publicKey}`,
       `VAULT_PUBLIC_KEY_AGENTS=${keys.agents.publicKey}`,
       `VAULT_PUBLIC_KEY_SCHEDULER=${keys.scheduler.publicKey}`,
       `VAULT_PUBLIC_KEY_API=${keys.api.publicKey}`,
       `VAULT_PRIVATE_KEY_API=${keys.api.privateKey}`,
-      'VAULT_ON_CHANGE=exit',
+      'VAULT_ON_CHANGE=reload',
     ],
     'scheduler.env': [
       ...prod,
       `DATABASE_URL=${prodUrl('scheduler_rw')}`,
-      ...shopify,
-      ...(healthchecks === undefined ? [] : [`HEALTHCHECKS_PING_URL=${healthchecks}`]),
       `VAULT_PRIVATE_KEY_SCHEDULER=${keys.scheduler.privateKey}`,
-      'VAULT_ON_CHANGE=exit',
+      'VAULT_ON_CHANGE=reload',
     ],
     'agents.env': [
       ...prod,
       `DATABASE_URL=${prodUrl('agents_rw')}`,
       `VAULT_PRIVATE_KEY_AGENTS=${keys.agents.privateKey}`,
-      'VAULT_ON_CHANGE=exit',
+      'VAULT_ON_CHANGE=reload',
     ],
     'executor.env': [
       ...prod,
       `DATABASE_URL=${prodUrl('executor_rw')}`,
-      ...shopify,
-      `OPERATOR_WHATSAPP=${operator}`,
+      // O endereço público e o segredo do webhook: para o executor registrar o webhook na instância da Evolution (ADR-053 ponto 5).
+      `ALFRED_PUBLIC_URL=https://${publicHost}`,
+      `EVOLUTION_WEBHOOK_SECRET=${evolutionSecret}`,
       'DREAMINA_CLI=/usr/local/bin/dreamina-canvas',
       'DREAMINA_HOME=/var/lib/dreamina',
       `VAULT_PRIVATE_KEY_EXECUTOR=${keys.executor.privateKey}`,
-      'VAULT_ON_CHANGE=exit',
+      'VAULT_ON_CHANGE=reload',
     ],
     'jarvis.env': ['ALFRED_INTERNAL_URL=http://alfred-api:3001'],
     'caddy.env': [
@@ -541,8 +522,9 @@ function writeVps() {
       lines.map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
     );
     // O que o dono (ou o agente de código) acrescentou à mão fica, no fim do arquivo.
+    const drop = DROP.get(name) ?? (() => false);
     const extra = [...(old[name] ?? new Map())]
-      .filter(([k]) => !ours.has(k))
+      .filter(([k, v]) => !ours.has(k) && !drop(k, v))
       .map(([k, v]) => `${k}=${v}`);
     const text = `${[...lines, ...extra].join('\n')}\n`;
     const path = join(dir, name);

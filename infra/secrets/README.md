@@ -10,6 +10,10 @@ Nenhum segredo vive no repositório em texto puro (INV-008). Aqui há três tipo
 
 ## O que cada processo recebe (IMPLEMENTATION.md §4.2)
 
+> **Na VPS (M11; ADR-053):** os `.env` têm só os segredos de instalação (senhas, sessão, chaves do cofre, segredo do webhook da Evolution) e os
+> endereços da própria instalação. Tudo o que é de plataforma abaixo (loja, WhatsApp, R2, Meta, Anthropic, healthchecks.io…) entra pela tela
+> **Conexões** e chega ao processo pelo cofre; as variáveis seguem valendo como reserva (o cofre vence). Sem elas, nenhum processo deixa de subir.
+
 | Arquivo         | Processo           | Recebe                                                                                                                                                                                                                                                                               | Nunca recebe                                                                                  |
 | --------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
 | `postgres.env`  | Postgres           | senha do administrador                                                                                                                                                                                                                                                               |                                                                                               |

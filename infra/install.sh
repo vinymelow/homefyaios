@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Homefy AI OS — instalação na VPS do dono (M11; ADR-051 ponto 1; IMPLEMENTATION.md §17.6; docs/runbooks/vps-install.md).
+# Homefy AI OS — instalação na VPS do dono (M11; ADR-051 ponto 1, ADR-053 ponto 6; IMPLEMENTATION.md §17.6; docs/runbooks/vps-install.md).
 #
 # Roda UMA vez, como root, numa VPS Ubuntu (22.04 ou 24.04; o plano mínimo é o KVM 2: 2 vCPU, 8 GB, 100 GB). Rodar de novo é seguro:
 # nada que existe é trocado (senhas, chaves do cofre, sessões, banco), só o que falta é feito.
@@ -8,15 +8,18 @@
 #   2. instala o Docker (repositório oficial) e a Tailscale, se faltarem; entra na Tailscale (o Jarvis só abre dentro dela, ADR-016);
 #   3. entra no GHCR com um token SÓ de leitura de pacotes (nunca gravado no repositório; fica em $DIR/docker, 0640);
 #   4. baixa as imagens da versão (nada é compilado na VPS) e tira delas o pacote de infraestrutura;
-#   5. gera na própria máquina a senha de cada papel do banco, o segredo de sessão e o par de chaves de cada processo do cofre;
+#   5. gera na própria máquina a senha de cada papel do banco, o segredo de sessão, o segredo do webhook da Evolution e o par de chaves de
+#      cada processo do cofre. NADA de loja, WhatsApp, R2, Meta ou healthchecks.io: isso é na tela Conexões (ADR-053);
 #   6. escreve os limites de memória e CPU desta máquina (compose.resources.yml);
 #   7. sobe a pilha com HTTPS no domínio (Caddy) e espera a saúde;
 #   8. imprime o link de convite do primeiro acesso (uso único) — só se ainda não há passkey.
 #
 # Uso (o agente de código monta o comando com você):
-#   sudo bash install.sh --domain alfred.homefyshop.online --email voce@exemplo.com --whatsapp +351912345678 \
-#        --shop homefy.myshopify.com --ghcr-user vinymelow [--version 2026.10.29.57] [--healthchecks-url https://hc-ping.com/…]
+#   sudo bash install.sh --domain alfred.homefyshop.online --ghcr-user vinymelow [--email voce@exemplo.com] [--version 2026.10.29.57]
 #        [--tailscale-authkey tskey-…] [--dir /opt/homefy] [--registry ghcr.io/vinymelow] [--dry-run]
+#
+# Só o que sobe a interface: o domínio (webhooks e voz), a Tailscale (o Jarvis) e o token de leitura do GHCR (as imagens). O e-mail é opcional
+# (o Let's Encrypt avisa por ele quando um certificado está para vencer). Loja, WhatsApp, R2, Meta, Anthropic… vão na tela Conexões.
 #
 # O token do GHCR (classic, só `read:packages`): reaproveita o `docker login ghcr.io` do comando do runbook; senão pela entrada
 # (`--token-stdin`), pela variável HOMEFY_GHCR_TOKEN ou digitado quando o script pede (sem eco). Nunca por argumento (ficaria no
@@ -35,10 +38,7 @@ REGISTRY=ghcr.io/vinymelow
 GHCR_USER=""
 DOMAIN=""
 EMAIL=""
-WHATSAPP=""
-SHOP=""
 VERSION=""
-HEALTHCHECKS=""
 TS_AUTHKEY=""
 HQ_HOST=""
 TOKEN_STDIN=0
@@ -63,7 +63,7 @@ run() {
 }
 
 usage() {
-  sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 parse_args() {
@@ -71,11 +71,10 @@ parse_args() {
     case "$1" in
       --domain) DOMAIN="${2:-}"; shift 2 ;;
       --email) EMAIL="${2:-}"; shift 2 ;;
-      --whatsapp) WHATSAPP="${2:-}"; shift 2 ;;
-      --shop) SHOP="${2:-}"; shift 2 ;;
+      --whatsapp | --shop | --healthchecks-url)
+        die "$1 não é mais do instalador: conecte na tela Conexões depois de instalar (ADR-053)" ;;
       --ghcr-user) GHCR_USER="${2:-}"; shift 2 ;;
       --version) VERSION="${2:-}"; shift 2 ;;
-      --healthchecks-url) HEALTHCHECKS="${2:-}"; shift 2 ;;
       --tailscale-authkey) TS_AUTHKEY="${2:-}"; shift 2 ;;
       --hq-host) HQ_HOST="${2:-}"; shift 2 ;;
       --dir) DIR="${2:-}"; shift 2 ;;
@@ -90,12 +89,9 @@ parse_args() {
   local problems=()
   [[ $DOMAIN =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] ||
     problems+=("--domain (ex.: alfred.homefyshop.online)")
-  [[ $EMAIL =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] || problems+=("--email (contato do certificado HTTPS)")
-  [[ $WHATSAPP =~ ^\+[1-9][0-9]{7,14}$ ]] || problems+=("--whatsapp (o seu número, ex.: +351912345678)")
-  [[ $SHOP =~ ^[a-z0-9][a-z0-9-]*\.myshopify\.com$ ]] || problems+=("--shop (ex.: homefy.myshopify.com)")
+  [[ -z $EMAIL || $EMAIL =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] || problems+=("--email (contato do certificado HTTPS)")
   [[ $REGISTRY =~ ^ghcr\.io/[a-z0-9][a-z0-9-]{0,38}$ ]] || problems+=("--registry (só ghcr.io/<dono>, em minúsculas)")
   [[ -z $VERSION || $VERSION =~ $VERSION_RE ]] || problems+=("--version (AAAA.MM.DD.N)")
-  [[ -z $HEALTHCHECKS || $HEALTHCHECKS =~ ^https://[^[:space:]]+$ ]] || problems+=("--healthchecks-url (https://…)")
   [[ $DIR =~ ^/[A-Za-z0-9._/-]+$ && $DIR != *..* ]] || problems+=("--dir (caminho absoluto simples)")
   [[ -z $GHCR_USER || $GHCR_USER =~ ^[A-Za-z0-9-]{1,39}$ ]] || problems+=("--ghcr-user")
   if [[ ${#problems[@]} -gt 0 ]]; then
@@ -339,12 +335,11 @@ pull_release() {
 generate_secrets() {
   step "Segredos (gerados aqui, nunca saem da máquina)"
   local args=(
-    --profile vps --dir "$DIR/secrets" --public-host "$DOMAIN" --hq-host "$HQ_HOST" --acme-email "$EMAIL"
-    --operator-whatsapp "$WHATSAPP" --shop-domain "$SHOP" --homefy-dir "$DIR" --image-repo "$REGISTRY"
-    --group-id "$DOCKER_GID"
+    --profile vps --dir "$DIR/secrets" --public-host "$DOMAIN" --hq-host "$HQ_HOST"
+    --homefy-dir "$DIR" --image-repo "$REGISTRY" --group-id "$DOCKER_GID"
   )
+  [[ -n $EMAIL ]] && args+=(--acme-email "$EMAIL")
   [[ -n ${TS_IP:-} ]] && args+=(--tailscale-ip "$TS_IP")
-  [[ -n $HEALTHCHECKS ]] && args+=(--healthchecks-url "$HEALTHCHECKS")
   run dk run --rm --network none --user 0:0 -v "$DIR:$DIR" --entrypoint node "$REGISTRY/alfred:$VERSION" \
     /app/infra/scripts/init-secrets.mjs "${args[@]}"
   if [[ $DRY_RUN == 1 ]]; then
@@ -453,13 +448,14 @@ summary() {
   Jarvis:   https://$HQ_HOST   (só dentro da Tailscale)
   Público:  https://$DOMAIN     (só webhooks e voz)
 
-Próximos passos (no celular, com a Tailscale ligada):
+Próximos passos (no celular, com a Tailscale ligada). Daqui em diante, nada de terminal:
   1. Abra o link de convite acima e crie a passkey.
   2. Configurações → Convidar outro aparelho → abra no notebook.
-  3. Conexões → cole as chaves (Shopify, Anthropic, Meta, Ultravox, Apify…).
-  4. Configurações → Saúde: confira CPU, memória e disco.
+  3. Conexões → cole as chaves e os endereços (loja, WhatsApp, R2, Meta, Anthropic…).
+     Cada processo recarrega sozinho em segundos, sem reiniciar.
+  4. Configurações → Saúde: o que já está conectado, CPU, memória e disco.
 
-Atualizar depois: Jarvis → Configurações → Atualizar (sem terminal).
+Atualizar depois: Jarvis → Configurações → Atualizar.
 EOF
 }
 

@@ -69,22 +69,14 @@ a implanta) e não há conta, chip nem bot nesta construção. Faça nesta ordem
    de conferir a versão. Anote a URL (`EVOLUTION_URL`) e crie a chave da instância.
 3. **Criar a instância** (`EVOLUTION_INSTANCE`, por exemplo `homefy`) e **parear** o número dedicado lendo o QR code no WhatsApp
    do chip. Confira: `GET {EVOLUTION_URL}/instance/connectionState/homefy` com o cabeçalho `apikey` devolve `open`.
-4. **Segredos.** Em `infra/secrets/api.env`: `OPERATOR_WHATSAPP` e `EVOLUTION_WEBHOOK_SECRET` (`openssl rand -base64 24`). Em
-   `infra/secrets/executor.env`: `EVOLUTION_URL`, `EVOLUTION_INSTANCE`, `EVOLUTION_API_KEY_WRITE` e o **mesmo**
-   `OPERATOR_WHATSAPP`. Cifre com sops (`infra/secrets/README.md`). O boot recusa o número de desenvolvimento e o segredo de
-   desenvolvimento fora de `ALFRED_ENV=local`.
-5. **Registrar o webhook** na instância, apontando para o domínio público do Caddy (o único prefixo público de WhatsApp é
-   `/webhooks/evolution/*`):
-
-   ```bash
-   curl -sS -X POST "$EVOLUTION_URL/webhook/set/homefy" \
-     -H "apikey: $EVOLUTION_API_KEY" -H 'content-type: application/json' \
-     -d '{"webhook":{"enabled":true,"url":"https://alfred.homefyshop.online/webhooks/evolution","headers":{"X-Evolution-Secret":"<o EVOLUTION_WEBHOOK_SECRET>"},"byEvents":true,"events":["MESSAGES_UPSERT"]}}'
-   ```
-
-   Com `byEvents`, o evento chega em `/webhooks/evolution/messages-upsert`. A forma exata do corpo e das respostas da Evolution
-   foi escrita a partir da documentação (G-85); **a primeira conferência contra a de verdade é sua**: se o formato divergir, o
-   conector recusa a resposta e o Jarvis mostra `health.degraded` no componente `evolution-contract`, em vez de agir às cegas.
+4. **Conexões (sem terminal; ADR-053).** No Jarvis → Conexões → WhatsApp: o endereço da Evolution, a instância, a chave e **o
+   seu número** (`+351…`). Toque **Testar conexão**: diz se a instância está conectada ao WhatsApp. O executor recarrega sozinho.
+5. **O webhook é registrado sozinho.** Com a Evolution conectada, o executor aponta o webhook da instância para
+   `https://<domínio>/webhooks/evolution` com o segredo gerado na instalação (evento `channel.webhook_registered`). Se a instância
+   já manda o webhook para **outro** endereço, ele não troca: a tela Saúde diz o endereço certo para você pôr no Evolution Manager.
+   A forma exata do corpo e das respostas da Evolution foi escrita a partir da documentação (G-85); **a primeira conferência contra
+   a de verdade é sua**: se o formato divergir, o conector recusa a resposta e o Jarvis mostra `health.degraded` no componente
+   `evolution-contract`, em vez de agir às cegas.
 6. **O teste de fumaça.** Mande `STATUS` do seu número. O Alfred responde com o estado; a gaveta "Conversa" do Jarvis mostra a
    mensagem entrando e a resposta saindo. Depois `PARAR` e, no Jarvis, baixe o kill switch com a passkey (o WhatsApp nunca baixa).
 7. **Os três canais do kill switch** (portão do M0): `PARAR` por WhatsApp, o botão do Jarvis e a voz. Registre o resultado.

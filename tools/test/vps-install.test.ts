@@ -155,10 +155,6 @@ const base = (dir: string, version = V1): string[] => [
   'alfred.homefyshop.online',
   '--email',
   'dono@exemplo.com',
-  '--whatsapp',
-  '+351912345678',
-  '--shop',
-  'homefy.myshopify.com',
   '--ghcr-user',
   'vinymelow',
   '--version',
@@ -192,8 +188,17 @@ describe('infra/install.sh', () => {
   it('lista tudo o que falta de uma vez e sai com 2; não aceita o token em argumento', () => {
     const missing = sh(INSTALL, ['--dry-run'], { bin: fakeBin() });
     expect(missing.status).toBe(2);
-    for (const flag of ['--domain', '--email', '--whatsapp', '--shop']) {
-      expect(missing.out).toContain(flag);
+    expect(missing.out).toContain('--domain');
+    // ADR-053: só o que sobe a interface. Loja, WhatsApp e o alerta de VPS são na tela Conexões; o e-mail é opcional.
+    for (const flag of ['--email', '--whatsapp', '--shop', '--healthchecks-url']) {
+      expect(missing.out).not.toContain(flag);
+    }
+    for (const flag of ['--whatsapp', '--shop', '--healthchecks-url']) {
+      const refused = sh(INSTALL, ['--domain', 'alfred.homefyshop.online', flag, 'x'], {
+        bin: fakeBin(),
+      });
+      expect(refused.status, flag).not.toBe(0);
+      expect(refused.out, flag).toContain('Conexões');
     }
     const token = sh(INSTALL, ['--token', TOKEN], { bin: fakeBin() });
     expect(token.status).not.toBe(0);

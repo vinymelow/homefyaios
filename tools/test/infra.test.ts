@@ -1163,10 +1163,6 @@ describe('M11 · o alfred-updater: Docker sim, credencial de plataforma não, re
         'alfred.homefyshop.online',
         '--hq-host',
         'homefy.tail1234.ts.net',
-        '--operator-whatsapp',
-        '+351912345678',
-        '--shop-domain',
-        'homefy.myshopify.com',
         '--image-repo',
         'ghcr.io/vinymelow',
       ]);
