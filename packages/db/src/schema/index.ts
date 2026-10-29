@@ -1047,6 +1047,61 @@ export const retentionDraftPastes = pgTable('retention_draft_pastes', {
   pastedAt: tstz('pasted_at').notNull().defaultNow(),
 });
 
+/**
+ * Sinais da loja na Retenção (M12; ADR-055 §6; migração 0039): cadastro, carrinho abandonado, dúvida pré-venda, pagamento recusado, rastreio,
+ * cancelamento. Sem PII crua (`subjectRef` é opaco). Só-acréscimo.
+ */
+export const storeSignals = pgTable(
+  'store_signals',
+  {
+    id: uuid('id').primaryKey(),
+    kind: text('kind')
+      .notNull()
+      .$type<
+        | 'newsletter_signup'
+        | 'checkout_abandoned'
+        | 'presale_question'
+        | 'payment_declined'
+        | 'fulfillment_update'
+        | 'order_cancelled'
+      >(),
+    source: text('source').notNull().$type<'shopify' | 'klaviyo' | 'helpdesk'>(),
+    subjectRef: text('subject_ref').notNull(),
+    payload: jsonb('payload')
+      .notNull()
+      .default(sql`'{}'`)
+      .$type<Record<string, unknown>>(),
+    eventSeq: bigint('event_seq', { mode: 'number' }),
+    receivedAt: tstz('received_at').notNull().defaultNow(),
+  },
+  (t) => [index('store_signals_kind_idx').on(t.kind, t.receivedAt)],
+);
+
+/** O rascunho de resposta a uma dúvida pré-venda (M12; ADR-055 §6). Um por sinal; nada é enviado sem a aprovação do dono. Só-acréscimo. */
+export const retentionReplyDrafts = pgTable('retention_reply_drafts', {
+  id: uuid('id').primaryKey(),
+  signalId: uuid('signal_id')
+    .notNull()
+    .unique()
+    .references(() => storeSignals.id),
+  market: text('market').notNull().$type<'US' | 'CA' | 'GB' | 'NZ' | 'AU'>(),
+  content: jsonb('content').notNull().$type<Record<string, unknown>>(),
+  contentHash: text('content_hash').notNull(),
+  producedByTask: uuid('produced_by_task').references(() => agentTasks.id),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+});
+
+/** O envio (FALSO, CONNECTORS_MODE=fake) de uma resposta, depois da aprovação do dono. Um por rascunho; só-acréscimo. */
+export const retentionReplySends = pgTable('retention_reply_sends', {
+  id: uuid('id').primaryKey(),
+  replyId: uuid('reply_id')
+    .notNull()
+    .unique()
+    .references(() => retentionReplyDrafts.id),
+  rollbackRef: text('rollback_ref').notNull(),
+  sentAt: tstz('sent_at').notNull().defaultNow(),
+});
+
 /** "Aprovar ou Ajustar" (M12; ADR-055 §3; migração 0038): cada "Ajustar" de uma entrega, para a média de "certo de primeira". Só-acréscimo. */
 export const deliveryAdjustments = pgTable(
   'delivery_adjustments',
@@ -1329,6 +1384,9 @@ export const allTables = {
   insightReports,
   retentionDrafts,
   retentionDraftPastes,
+  storeSignals,
+  retentionReplyDrafts,
+  retentionReplySends,
   deliveryAdjustments,
   ownerFeedback,
   agentRevisions,

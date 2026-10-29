@@ -16,6 +16,7 @@ import { EXECUTOR_QUEUES } from './queues';
 import type { X1Executor } from './x1';
 import type { X2Executor } from './x2';
 import { X2_ACTIONS } from './x2-actions';
+import { ACTION_SEND_REPLY, type RetentionReplyExecutor } from './retention-reply';
 import { ACTION_VIDEO } from './x5';
 import { ACTION_IMAGE } from './x5-images';
 import { enqueueX5 } from './x5-worker';
@@ -43,6 +44,8 @@ export interface ExecutorWorkerOptions {
   videoEnabled?: boolean;
   /** O X2 (anúncios, M6): sem ele (sem conta Meta conectada) a proposta de anúncio liberada espera, e a varredura a retoma quando houver (INV-011). */
   ads?: X2Executor;
+  /** A resposta pré-venda (M12; ADR-055 §6): só em modo FALSO; em modo real nem é ligada e a proposta espera (nunca a resposta de verdade). */
+  retention?: RetentionReplyExecutor;
   logger?: Logger;
   /** De quanto em quanto tempo olhar a fila quando está vazia, em segundos. Os testes encurtam. */
   pollingIntervalSeconds?: number;
@@ -88,6 +91,18 @@ export async function registerExecutorWorker(options: ExecutorWorkerOptions): Pr
       if (options.videoEnabled && (actionType === ACTION_VIDEO || actionType === ACTION_IMAGE)) {
         await enqueueX5(jobs, { proposalId, trigger: 'event' });
         log.info({ proposalId }, 'proposta de vídeo ou imagem liberada passada à fila do X5');
+        return;
+      }
+      if (actionType === ACTION_SEND_REPLY) {
+        if (!options.retention) {
+          log.warn(
+            { proposalId },
+            'resposta pré-venda aprovada, mas o envio só existe em modo falso (CONNECTORS_MODE=fake): ela espera',
+          );
+          return;
+        }
+        const outcome = await options.retention.run(proposalId, eventId);
+        log.info({ proposalId, ...outcome }, 'resposta pré-venda tratada (modo falso)');
         return;
       }
       if (X2_ACTIONS.includes(actionType)) {

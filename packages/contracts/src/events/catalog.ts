@@ -35,6 +35,7 @@ import {
   VideoProviderId,
 } from '../creatives';
 import { BackupRef, ReleaseVersion, RunningVersion, SYSTEM_UPDATE_PHASES } from '../system';
+import { StoreSignalKind, StoreSignalSource } from '../store-signals';
 
 export { SUBJECT_TYPES, SubjectType, RUN_CONTROL_REFUSALS, type RunControlRefusal } from './types';
 import { RUN_CONTROL_REFUSALS, type EventTypeName, type SubjectType } from './types';
@@ -467,19 +468,19 @@ export const EVENTS = {
   'action.started': defineEvent({
     payload: strict({ actionId: Uuid, proposalId: Uuid, executor: Executor }),
     subjects: ['action'],
-    actors: ['executor:X1', 'executor:X2', 'executor:X5'],
+    actors: ['executor:X1', 'executor:X2', 'executor:X5', 'executor:X3'],
     consumers: ['Jarvis'],
   }),
   'action.succeeded': defineEvent({
     payload: strict({ actionId: Uuid, externalRef: z.string().nullable() }),
     subjects: ['action'],
-    actors: ['executor:X1', 'executor:X2', 'executor:X5'],
+    actors: ['executor:X1', 'executor:X2', 'executor:X5', 'executor:X3'],
     consumers: ['orquestrador', 'Jarvis'],
   }),
   'action.failed': defineEvent({
     payload: strict({ actionId: Uuid, error: z.string().min(1).max(1000) }),
     subjects: ['action'],
-    actors: ['executor:X1', 'executor:X2', 'executor:X5'],
+    actors: ['executor:X1', 'executor:X2', 'executor:X5', 'executor:X3'],
     consumers: ['orquestrador', 'Jarvis'],
   }),
   'action.rolled_back': defineEvent({
@@ -846,6 +847,47 @@ export const EVENTS = {
     }),
     subjects: ['retention_draft'],
     actors: ['operator'],
+    consumers: ['Jarvis'],
+  }),
+
+  // --- Sinais da loja na Retenção (M12; ADR-055 §6; T-1211) ---------------------------------------
+  /** Um sinal da loja chegou (webhook da Shopify, ou a fonte falsa do Klaviyo/helpdesk). Sem PII: `subjectRef` é opaco (e-mail hasheado); o payload é mínimo. */
+  'store.signal.received': defineEvent({
+    payload: strict({
+      signalId: Uuid,
+      kind: StoreSignalKind,
+      source: StoreSignalSource,
+      /** E-mail hasheado ou referência opaca do cliente/pedido; nunca PII crua (INV-004). */
+      subjectRef: z.string().min(1).max(200),
+    }),
+    subjects: ['store_signal'],
+    actors: ['shopify', 'system'],
+    consumers: ['Retenção', 'Jarvis'],
+  }),
+  /**
+   * O A9 escreveu um rascunho de resposta a uma dúvida pré-venda. NADA é enviado (INV-001): o dono aprova antes. No M12 o rascunho é FALSO e vem
+   * do agendador (`system`); a versão com modelo (A9) fica para quando a Retenção ligar de verdade.
+   */
+  'retention.reply.drafted': defineEvent({
+    payload: strict({
+      replyId: Uuid,
+      signalId: Uuid,
+      market: z.enum(['US', 'CA', 'GB', 'NZ', 'AU']),
+    }),
+    subjects: ['retention_reply'],
+    actors: ['agent:A9', 'system'],
+    consumers: ['Jarvis'],
+  }),
+  /** A resposta foi "enviada" pelo executor em modo FALSO (CONNECTORS_MODE=fake), depois da aprovação do dono. Nunca a de verdade (ADR-055 §6). */
+  'retention.reply.sent': defineEvent({
+    payload: strict({
+      replyId: Uuid,
+      signalId: Uuid,
+      /** O destino falso onde a resposta "saiu" (helpdesk/Klaviyo falso), para o rollback_ref. */
+      rollbackRef: z.string().min(1).max(200),
+    }),
+    subjects: ['retention_reply'],
+    actors: ['executor:X3'],
     consumers: ['Jarvis'],
   }),
 

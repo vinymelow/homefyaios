@@ -8,11 +8,17 @@
  *  - o evento de produto carrega o GID, não o conteúdo: o sincronizador relê o produto na Shopify, com o token de leitura
  *    (`jobs/catalog`). O corpo do webhook nunca é gravado no espelho.
  */
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { IsoDateTime, ShopifyGid, type EventType, type SubjectType } from '@homefy/contracts';
+import type { StoreSignalKind } from '@homefy/contracts';
 import { parseUsd, sumCents } from '@homefy/core';
 import { z } from 'zod';
 import type { WebhookSlug } from './version';
+
+/** Referência opaca de um e-mail: `h:<sha256 hex>`. Nunca o e-mail cru vai para o Ledger nem para o banco (INV-004, §16.2). */
+export function hashSubjectRef(email: string): string {
+  return `h:${createHash('sha256').update(email.trim().toLowerCase()).digest('hex')}`;
+}
 
 /** `base64(HMAC-SHA256(corpo bruto, client secret))`: o valor do cabeçalho `X-Shopify-Hmac-SHA256`. */
 export function signWebhookBody(rawBody: Uint8Array | string, secret: string): string {
@@ -84,10 +90,42 @@ export type MappedWebhook =
       payload: Record<string, unknown>;
     }
   | {
+      /** Um sinal da loja (M12; ADR-055 §6): a rota gera o id, insere em `store_signals` e emite `store.signal.received`. */
+      kind: 'signal';
+      signalKind: StoreSignalKind;
+      /** E-mail hasheado ou referência opaca; nunca PII crua. */
+      subjectRef: string;
+      /** O mínimo (token, id, status, pergunta); DADO não confiável (INV-004). */
+      payload: Record<string, unknown>;
+    }
+  | {
       /** Assinado e válido, mas sem o que um evento precisa (ex.: pedido só de itens avulsos). */
       kind: 'ignored';
       reason: string;
     };
+
+const CheckoutBody = z.object({
+  token: z.string().min(1).max(200).optional(),
+  email: z.string().max(320).nullable().optional(),
+});
+const CustomerBody = z.object({
+  admin_graphql_api_id: ShopifyGid('Customer'),
+  email: z.string().max(320).nullable().optional(),
+  email_marketing_consent: z
+    .object({ state: z.string().max(40) })
+    .nullable()
+    .optional(),
+});
+const OrderCancelledBody = z.object({
+  admin_graphql_api_id: ShopifyGid('Order'),
+  cancel_reason: z.string().max(80).nullable().optional(),
+});
+const FulfillmentBody = z.object({
+  admin_graphql_api_id: ShopifyGid('Fulfillment'),
+  order_id: NumericId,
+  status: z.string().max(40).nullable().optional(),
+  shipment_status: z.string().max(60).nullable().optional(),
+});
 
 /**
  * Traduz o corpo (JSON já lido) no evento do Ledger. Lança `ZodError` (ou `ValidationError`, de `parseUsd`) se o
@@ -155,6 +193,51 @@ export function mapWebhook(slug: WebhookSlug, body: unknown, webhookId: string):
         type: 'shopify.refund.created',
         subject: { type: 'order', id: orderGid },
         payload: { orderGid, amountCents: refunded },
+      };
+    }
+    case 'checkouts-create':
+    case 'checkouts-update': {
+      const b = CheckoutBody.parse(body);
+      if (!b.email) return { kind: 'ignored', reason: 'checkout sem e-mail para referência' };
+      return {
+        kind: 'signal',
+        signalKind: 'checkout_abandoned',
+        subjectRef: hashSubjectRef(b.email),
+        payload: b.token === undefined ? {} : { token: b.token },
+      };
+    }
+    case 'customers-create': {
+      const b = CustomerBody.parse(body);
+      // Só vira sinal de cadastro quem consentiu em marketing (um cliente comum não é "cadastro na newsletter").
+      if (b.email_marketing_consent?.state !== 'subscribed')
+        return { kind: 'ignored', reason: 'cliente sem consentimento de marketing' };
+      return {
+        kind: 'signal',
+        signalKind: 'newsletter_signup',
+        subjectRef: b.email ? hashSubjectRef(b.email) : b.admin_graphql_api_id,
+        payload: {},
+      };
+    }
+    case 'orders-cancelled': {
+      const b = OrderCancelledBody.parse(body);
+      return {
+        kind: 'signal',
+        signalKind: 'order_cancelled',
+        subjectRef: b.admin_graphql_api_id,
+        payload: b.cancel_reason ? { cancelReason: b.cancel_reason } : {},
+      };
+    }
+    case 'fulfillments-create':
+    case 'fulfillments-update': {
+      const b = FulfillmentBody.parse(body);
+      return {
+        kind: 'signal',
+        signalKind: 'fulfillment_update',
+        subjectRef: `gid://shopify/Order/${b.order_id}`,
+        payload: {
+          ...(b.status ? { status: b.status } : {}),
+          ...(b.shipment_status ? { shipmentStatus: b.shipment_status } : {}),
+        },
       };
     }
   }

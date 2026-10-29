@@ -20,12 +20,14 @@ import { PROPOSAL_COLUMNS, toStored, type ProposalSql } from '../policy/stored';
  * `actions.executor`, o ator dos eventos e o prefixo da chave de idempotência (uma proposta, uma ação, ADR-036 ponto 3).
  */
 export interface ExecutorIdentity {
-  id: 'X1' | 'X2' | 'X5';
+  id: 'X1' | 'X2' | 'X3' | 'X5';
   actor: string;
   keyPrefix: string;
 }
 export const X1_IDENTITY: ExecutorIdentity = { id: 'X1', actor: 'executor:X1', keyPrefix: 'x1' };
 export const X2_IDENTITY: ExecutorIdentity = { id: 'X2', actor: 'executor:X2', keyPrefix: 'x2' };
+/** X3 é o executor de mensagens de saída (WhatsApp do dono e, no M12, a resposta FALSA a cliente): mesma família, chaves por `proposalId` distintas. */
+export const X3_IDENTITY: ExecutorIdentity = { id: 'X3', actor: 'executor:X3', keyPrefix: 'x3' };
 export const X5_IDENTITY: ExecutorIdentity = { id: 'X5', actor: 'executor:X5', keyPrefix: 'x5' };
 
 export const EXECUTOR_ACTOR = X1_IDENTITY.actor;

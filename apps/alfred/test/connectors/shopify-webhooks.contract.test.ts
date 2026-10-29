@@ -171,9 +171,15 @@ describe('corpos da Shopify → eventos do Ledger', () => {
 });
 
 describe('os tópicos e os caminhos', () => {
-  it('são os cinco da Especificação §10.2, cada um com o seu caminho público', () => {
+  it('são os da Especificação §10.2 mais os sinais da loja (M12, ADR-055 §6), cada um com o seu caminho público', () => {
     expect([...WEBHOOK_SLUGS].sort()).toEqual([
+      'checkouts-create',
+      'checkouts-update',
+      'customers-create',
+      'fulfillments-create',
+      'fulfillments-update',
       'inventory-levels-update',
+      'orders-cancelled',
       'orders-paid',
       'products-create',
       'products-update',
@@ -182,6 +188,83 @@ describe('os tópicos e os caminhos', () => {
     expect(webhookPath('products-update')).toBe('/webhooks/shopify/products-update');
     expect(WEBHOOK_TOPICS['inventory-levels-update'].header).toBe('inventory_levels/update');
     expect(WEBHOOK_TOPICS['inventory-levels-update'].graphql).toBe('INVENTORY_LEVELS_UPDATE');
+    // Os tópicos dos sinais (INV-007): o cabeçalho e o nome GraphQL fixados.
+    expect(WEBHOOK_TOPICS['checkouts-update'].header).toBe('checkouts/update');
+    expect(WEBHOOK_TOPICS['customers-create'].header).toBe('customers/create');
+    expect(WEBHOOK_TOPICS['orders-cancelled'].header).toBe('orders/cancelled');
+    expect(WEBHOOK_TOPICS['fulfillments-create'].header).toBe('fulfillments/create');
+  });
+});
+
+describe('sinais da loja (M12; ADR-055 §6): corpos da Shopify → store.signal.received, sem PII', () => {
+  it('checkouts/update vira checkout_abandoned, com o e-mail HASHEADO (nunca cru)', () => {
+    const mapped = mapWebhook(
+      'checkouts-update',
+      { token: 'chk_123', email: 'Jane@Example.com' },
+      'wh-ck',
+    );
+    if (mapped.kind !== 'signal') throw new Error('deveria virar sinal');
+    expect(mapped.signalKind).toBe('checkout_abandoned');
+    expect(mapped.subjectRef).toMatch(/^h:[0-9a-f]{64}$/);
+    expect(mapped.payload).toEqual({ token: 'chk_123' });
+    // O e-mail cru não aparece em lugar nenhum.
+    expect(JSON.stringify(mapped)).not.toMatch(/jane|Jane|example\.com/i);
+  });
+
+  it('checkouts/update sem e-mail é ignorado (sem referência)', () => {
+    expect(mapWebhook('checkouts-update', { token: 'x' }, 'w')).toMatchObject({ kind: 'ignored' });
+  });
+
+  it('customers/create só vira newsletter_signup com consentimento de marketing', () => {
+    const subscribed = mapWebhook(
+      'customers-create',
+      {
+        admin_graphql_api_id: 'gid://shopify/Customer/900',
+        email: 'a@b.com',
+        email_marketing_consent: { state: 'subscribed' },
+      },
+      'w',
+    );
+    expect(subscribed).toMatchObject({ kind: 'signal', signalKind: 'newsletter_signup' });
+    const notSubscribed = mapWebhook(
+      'customers-create',
+      { admin_graphql_api_id: 'gid://shopify/Customer/900', email: 'a@b.com' },
+      'w',
+    );
+    expect(notSubscribed).toMatchObject({ kind: 'ignored' });
+  });
+
+  it('orders/cancelled vira order_cancelled (referência = o GID do pedido, sem PII)', () => {
+    const mapped = mapWebhook(
+      'orders-cancelled',
+      { admin_graphql_api_id: 'gid://shopify/Order/700', cancel_reason: 'customer' },
+      'w',
+    );
+    expect(mapped).toMatchObject({
+      kind: 'signal',
+      signalKind: 'order_cancelled',
+      subjectRef: 'gid://shopify/Order/700',
+      payload: { cancelReason: 'customer' },
+    });
+  });
+
+  it('fulfillments/update vira fulfillment_update com o status, sem PII', () => {
+    const mapped = mapWebhook(
+      'fulfillments-update',
+      {
+        admin_graphql_api_id: 'gid://shopify/Fulfillment/1',
+        order_id: 700,
+        status: 'success',
+        shipment_status: 'in_transit',
+      },
+      'w',
+    );
+    expect(mapped).toMatchObject({
+      kind: 'signal',
+      signalKind: 'fulfillment_update',
+      subjectRef: 'gid://shopify/Order/700',
+      payload: { status: 'success', shipmentStatus: 'in_transit' },
+    });
   });
 });
 

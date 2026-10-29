@@ -210,6 +210,8 @@ describe('GET /api/limits: os tetos como a tela dos tetos os mostra (M5, ADR-041
       'ai.site.per_product_cap_cents',
       // M6 (ADR-047): tetos, economia e limiares dos anúncios, todos sem valor inicial (D-18)
       ...LIMIT_KEYS.filter((key) => key.startsWith('ads.')),
+      // M12 (ADR-055 §6): a resposta pré-venda automática, sem valor inicial (nada automático)
+      'retention.auto_reply_after_approved',
     ]);
     expect(items.find((item) => item.key === 'ai.video_max_cents')).toMatchObject({
       label: 'Teto por vídeo',

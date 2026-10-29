@@ -223,6 +223,22 @@ export const EVENT_EXAMPLES: { [T in EventType]: z.input<(typeof EVENTS)[T]['pay
     flow: 'abandoned_checkout',
     version: 1,
   },
+  'store.signal.received': {
+    signalId: '0197a5c0-0000-7000-8000-0000000000d1',
+    kind: 'presale_question',
+    source: 'helpdesk',
+    subjectRef: 'h:0000000000000000000000000000000000000000000000000000000000000000',
+  },
+  'retention.reply.drafted': {
+    replyId: '0197a5c0-0000-7000-8000-0000000000d2',
+    signalId: '0197a5c0-0000-7000-8000-0000000000d1',
+    market: 'US',
+  },
+  'retention.reply.sent': {
+    replyId: '0197a5c0-0000-7000-8000-0000000000d2',
+    signalId: '0197a5c0-0000-7000-8000-0000000000d1',
+    rollbackRef: 'fake:helpdesk:reply:0197a5c0-0000-7000-8000-0000000000d2',
+  },
   'delivery.adjusted': {
     feedbackId: '0197a5c0-0000-7000-8000-0000000000c1',
     line: 'artifact:0197a5c0-0000-7000-8000-0000000000c2:html',

@@ -343,7 +343,13 @@ describe('produto e estoque', () => {
     const rig = makeFake();
     const subs = await rig.reader.webhookSubscriptions();
     expect(subs.map((s) => s.topic).sort()).toEqual([
+      'CHECKOUTS_CREATE',
+      'CHECKOUTS_UPDATE',
+      'CUSTOMERS_CREATE',
+      'FULFILLMENTS_CREATE',
+      'FULFILLMENTS_UPDATE',
       'INVENTORY_LEVELS_UPDATE',
+      'ORDERS_CANCELLED',
       'ORDERS_PAID',
       'PRODUCTS_CREATE',
       'PRODUCTS_UPDATE',

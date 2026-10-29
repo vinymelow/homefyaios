@@ -332,6 +332,27 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     agents_rw: ['SELECT'],
     scheduler_rw: ['SELECT'],
   },
+  // Sinais da loja (M12; ADR-055 §6): a API grava (o webhook da Shopify e a fonte falsa chegam por ela); todos leem; ninguém apaga (INV-006, INV-009).
+  store_signals: {
+    api_rw: ['SELECT', 'INSERT'],
+    agents_rw: ['SELECT'],
+    executor_rw: ['SELECT'],
+    scheduler_rw: ['SELECT'],
+  },
+  // O rascunho de resposta pré-venda: o agendador o escreve (fake, M12) e o A9 (processo dos agentes) o escreverá com modelo; a API e o executor leem.
+  retention_reply_drafts: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT', 'INSERT'],
+    executor_rw: ['SELECT'],
+    scheduler_rw: ['SELECT', 'INSERT'],
+  },
+  // O envio (falso) da resposta: só o executor grava, na aprovação do dono; a API lê.
+  retention_reply_sends: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT'],
+    executor_rw: ['SELECT', 'INSERT'],
+    scheduler_rw: ['SELECT'],
+  },
   // Aprendizado e estúdio de agentes (M11; ADR-049): tudo só-acréscimo. A queixa, a decisão sobre uma revisão, o caso de regressão e o registro de
   // agentes são atos do DONO, gravados pela API. O Instrutor (processo dos agentes) só propõe: grava revisões e pedidos de construção, nunca as
   // decisões (aplicar é do dono, ADR-049 §3). O carregador de prompts, no processo dos agentes, lê as revisões aplicadas. O executor não toca.

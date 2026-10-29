@@ -27,6 +27,7 @@ import { assetsFacts, imageFacts } from './image-facts';
 import { outcomeFacts } from './outcome-facts';
 import { revisionFacts } from './revision-facts';
 import { testCutoffFacts } from './test-cutoff-facts';
+import { retentionReplyFacts } from './retention-reply-facts';
 import { roundFacts } from './round-facts';
 import { videoFacts } from './video-facts';
 
@@ -86,6 +87,7 @@ const ACTION_FACTS: Readonly<Record<string, ProposalFacts>> = {
   'agent.apply_revision': revisionFacts,
   'product.resolve_outcome': outcomeFacts,
   'product.define_test_cutoff': testCutoffFacts,
+  'retention.send_reply': retentionReplyFacts,
 };
 
 /** A chave de `limits` que o dono liga (1) ao declarar passado o portão dos 14 dias de sombra (ADR-047; ADR-054 ponto 6). */

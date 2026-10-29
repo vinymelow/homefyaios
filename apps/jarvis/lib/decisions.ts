@@ -27,6 +27,7 @@ const ACTION_LABEL: Record<string, string> = {
   'agent.owner_decision': 'Decidir o que um agente seu propôs',
   'product.resolve_outcome': 'Resolver o que travou o produto',
   'product.define_test_cutoff': 'Definir o corte do teste',
+  'retention.send_reply': 'Responder à dúvida pré-venda',
 };
 
 /** O que a ação faz, na voz do cartão. Ação que o Jarvis ainda não conhece aparece pelo nome técnico, nunca escondida. */

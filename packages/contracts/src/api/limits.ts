@@ -279,6 +279,18 @@ export const LIMIT_DEFINITIONS = {
     max: 10_000,
     integer: true,
   },
+  /**
+   * M12 (ADR-055 §6; T-1211): quantas aprovações SEM ajuste liberam, mais tarde, uma resposta pré-venda de um mesmo tipo. Vazio (a chave nem existe)
+   * = nada é automático: toda resposta espera a sua aprovação. Fica em `limits` (tabela do dono, passkey), NÃO em `knowledge/ops/limits.yaml`, que
+   * os agentes A0/A7/A8 citam (G-93): mexer no arquivo mudaria os prompts deles. Lê-lo fica para quando a resposta automática existir.
+   */
+  'retention.auto_reply_after_approved': {
+    label: 'Resposta pré-venda automática depois de',
+    unit: 'aprovações sem ajuste (vazio = nunca)',
+    min: 1,
+    max: 100,
+    integer: true,
+  },
 } as const satisfies Record<string, LimitDefinition>;
 
 export type LimitKey = keyof typeof LIMIT_DEFINITIONS;

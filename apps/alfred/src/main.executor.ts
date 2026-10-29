@@ -46,6 +46,7 @@ import { loadExecutorConfig } from './executors/config';
 import { EXECUTOR_QUEUES } from './executors/queues';
 import { ExecutorSweeper } from './executors/sweeper';
 import { registerExecutorWorker } from './executors/worker';
+import { RetentionReplyExecutor } from './executors/retention-reply';
 import { X1Executor } from './executors/x1';
 import { X2Executor } from './executors/x2';
 import { createMetaWriterFor } from './connectors/meta/writer-access';
@@ -199,12 +200,16 @@ async function boot(context: BootContext): Promise<Running> {
           maxResumes: config.executor.maxResumes,
         })
       : null;
+    // A resposta pré-venda (M12; ADR-055 §6): SÓ em modo falso. Em modo real nem é ligada, então a proposta aprovada espera e nunca sai de verdade.
+    const retention =
+      config.connectorsMode === 'fake' ? new RetentionReplyExecutor({ pool, logger }) : undefined;
     await registerExecutorWorker({
       jobs: queue,
       db: pool,
       executor,
       videoEnabled: true,
       ...(x2 ? { ads: x2 } : {}),
+      ...(retention ? { retention } : {}),
       logger,
     });
     const sweeper = new ExecutorSweeper({

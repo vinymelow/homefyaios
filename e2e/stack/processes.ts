@@ -27,8 +27,14 @@ export function start(
     env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
-  child.stdout?.pipe(log);
-  child.stderr?.pipe(log);
+  // stdout E stderr vão para o MESMO arquivo, mas nenhum dos dois o encerra: se stdout terminasse o stream, um último
+  // pedaço vindo do stderr (ou o contrário) estouraria com "write after end" e derrubaria o runner. O stream é fechado
+  // uma vez, quando o processo sai. Um erro de escrita no log não pode matar a pilha.
+  log.on('error', () => undefined);
+  child.stdout?.pipe(log, { end: false });
+  child.stderr?.pipe(log, { end: false });
+  // Fecha o log só quando os dois fluxos já fecharam (`close`), não no `exit`, para não escrever depois do fim.
+  child.once('close', () => log.end());
   const exited = new Promise<number | null>((resolve) =>
     child.once('exit', (code) => resolve(code)),
   );

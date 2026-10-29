@@ -32,6 +32,7 @@ export * from './instructor';
 export * from './intel-brief';
 export * from './jobs';
 export * from './retention-draft';
+export * from './retention-reply';
 export * from './visual-blueprint';
 
 /** Os rótulos de saída do A3: a copy sai pronta (`OK`) ou faltam fatos para escrever sem inventar (`THIN_FACTS`). */

@@ -35,6 +35,7 @@ describe('assinaturas', () => {
       'learning.events',
       'orchestrator.events',
       'policy.evaluate',
+      'retention.signal',
     ]);
     const withConsumers = Object.entries(SUBSCRIPTIONS)
       .filter(([, subs]) => subs.length > 0)
@@ -69,6 +70,7 @@ describe('assinaturas', () => {
       'shopify.inventory.updated',
       'shopify.product.created',
       'shopify.product.updated',
+      'store.signal.received',
     ]);
   });
 

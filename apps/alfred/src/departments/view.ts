@@ -443,21 +443,38 @@ const retention: Reader = async (db) => {
     drafts: string;
     drafts_now: string;
     drafts_before: string;
-    pasted: string;
     pasted_now: string;
     pasted_before: string;
+    signals_now: string;
+    signals_before: string;
+    open_replies: string;
   }>(
     `SELECT
        (SELECT count(*) FROM retention_drafts) AS drafts,
        (SELECT count(*) FROM retention_drafts WHERE created_at > now() - make_interval(days => $1)) AS drafts_now,
        (SELECT count(*) FROM retention_drafts WHERE created_at <= now() - make_interval(days => $1) AND created_at > now() - make_interval(days => 2 * $1)) AS drafts_before,
-       (SELECT count(*) FROM retention_draft_pastes) AS pasted,
        (SELECT count(*) FROM retention_draft_pastes WHERE pasted_at > now() - make_interval(days => $1)) AS pasted_now,
-       (SELECT count(*) FROM retention_draft_pastes WHERE pasted_at <= now() - make_interval(days => $1) AND pasted_at > now() - make_interval(days => 2 * $1)) AS pasted_before`,
+       (SELECT count(*) FROM retention_draft_pastes WHERE pasted_at <= now() - make_interval(days => $1) AND pasted_at > now() - make_interval(days => 2 * $1)) AS pasted_before,
+       (SELECT count(*) FROM store_signals WHERE received_at > now() - make_interval(days => $1)) AS signals_now,
+       (SELECT count(*) FROM store_signals WHERE received_at <= now() - make_interval(days => $1) AND received_at > now() - make_interval(days => 2 * $1)) AS signals_before,
+       (SELECT count(*) FROM proposals WHERE action_type = 'retention.send_reply'
+         AND status IN ('pending_policy', 'allowed', 'awaiting_approval')) AS open_replies`,
     [WINDOW_DAYS],
   );
   const r = rows[0];
   return [
+    // Sinais da loja (M12; ADR-055 §6): o total dos últimos 7 dias (o detalhe por tipo fica na vista Retenção).
+    counted(
+      'signals_week',
+      'Sinais da loja (7 dias)',
+      toInt(r?.signals_now) ?? 0,
+      toInt(r?.signals_before) ?? 0,
+    ),
+    number({
+      key: 'open_replies',
+      label: 'Respostas a aprovar',
+      value: count(toInt(r?.open_replies) ?? 0),
+    }),
     number({ key: 'drafts', label: 'Rascunhos escritos', value: count(toInt(r?.drafts) ?? 0) }),
     counted(
       'drafts_week',

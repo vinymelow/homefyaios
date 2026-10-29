@@ -13,6 +13,7 @@ import { EXECUTOR_QUEUES } from '../executors/queues';
 import { LEARNING_QUEUES } from '../learning/queues';
 import { CATALOG_QUEUES } from '../jobs/catalog/queues';
 import { ORCHESTRATOR_QUEUES } from '../orchestrator/queues';
+import { RETENTION_QUEUES } from '../retention/queues';
 
 export interface Subscriber {
   /** Nome estável do consumidor: entra na `singletonKey` (`<id do evento>:<nome>`). */
@@ -50,6 +51,10 @@ const creativesJudge: Subscriber = { name: 'creatives-judge', queue: CREATIVE_QU
 const channelsInbound: Subscriber = { name: 'channels-inbound', queue: CHANNEL_QUEUES.inbound };
 const channelsOutbound: Subscriber = { name: 'channels-outbound', queue: CHANNEL_QUEUES.outbound };
 const learningWatcher: Subscriber = { name: 'learning-watcher', queue: LEARNING_QUEUES.events };
+const retentionSignalWatcher: Subscriber = {
+  name: 'retention-signal-watcher',
+  queue: RETENTION_QUEUES.signal,
+};
 
 export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   // M1: a Shopify avisou que um produto nasceu, mudou ou teve o estoque alterado. O worker relê o produto na loja.
@@ -99,4 +104,6 @@ export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   // M11 (ADR-049 §2): o vigia da lição lê cada aprovação de entrega (o rascunho colado, o cartão aprovado, o vídeo aprovado) e, se uma versão
   // anterior tinha queixa do dono, pede a lição ao Instrutor.
   'retention.draft.pasted': [learningWatcher],
+  // M12 (ADR-055 §6): cada sinal da loja acorda o agendador; só a dúvida pré-venda vira rascunho de resposta (os outros só ficam no painel).
+  'store.signal.received': [retentionSignalWatcher],
 });

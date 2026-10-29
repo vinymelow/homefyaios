@@ -27,6 +27,7 @@ import {
 } from '../../connectors/shopify/webhook';
 import { WEBHOOK_TOPICS, type WebhookSlug } from '../../connectors/shopify/version';
 import { emitDynamic } from '../../ledger/emit';
+import { recordStoreSignal } from '../../retention/signals';
 import { limitBy, type RateLimiter } from '../rate-limit';
 
 export interface ShopifyWebhookDeps {
@@ -128,6 +129,15 @@ export function registerShopifyWebhookRoutes(app: FastifyInstance, deps: Shopify
               idempotencyKey: `shopify:wh:${webhookId}`,
             });
             eventSeq = event.seq;
+          } else if (mapped.kind === 'signal') {
+            // Um sinal da loja (M12; ADR-055 §6): o evento + a linha em `store_signals`, na mesma transação. Reembolso e cancelamento nunca viram ação.
+            await recordStoreSignal(tx, {
+              kind: mapped.signalKind,
+              source: 'shopify',
+              subjectRef: mapped.subjectRef,
+              payload: mapped.payload,
+              idempotencyKey: `shopify:wh:${webhookId}`,
+            });
           } else if (drift !== null) {
             await emitDynamic(tx, {
               type: 'health.degraded',
@@ -157,7 +167,9 @@ export function registerShopifyWebhookRoutes(app: FastifyInstance, deps: Shopify
               ? 'repetida'
               : mapped.kind === 'event'
                 ? 'evento gravado'
-                : `ignorada (${mapped.reason})`,
+                : mapped.kind === 'signal'
+                  ? `sinal (${mapped.signalKind})`
+                  : `ignorada (${mapped.reason})`,
           },
           'webhook da Shopify recebido',
         );

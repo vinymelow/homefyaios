@@ -244,6 +244,16 @@ export const ApprovalSummary = z.discriminatedUnion('kind', [
     /** As chaves de `limits` a definir na tela Ajustes. */
     limitKeys: z.array(z.string()),
   }),
+  /**
+   * A resposta a uma dúvida pré-venda que o dono vai aprovar (M12; ADR-055 §6; T-1211): a pergunta do cliente (DADO, INV-004) e a resposta em
+   * inglês. Aprovar manda o executor enviar em modo FALSO; rejeitar deixa parado. Nada vai a cliente real no M12.
+   */
+  z.strictObject({
+    kind: z.literal('retention_reply'),
+    question: z.string(),
+    reply: z.string(),
+    market: z.string(),
+  }),
   z.strictObject({ kind: z.literal('generic') }),
 ]);
 export type ApprovalSummary = z.infer<typeof ApprovalSummary>;

@@ -1,0 +1,18 @@
+# Enviar (falso) a resposta a uma dúvida pré-venda (retention.send_reply; M12, ADR-055 §6, T-1211). O rascunho nasce do sinal `presale_question`
+# e NUNCA sai sozinho (min_level_for_auto 4): o dono aprova na app (ou por voz com prova falada). Aprovar manda o executor enviar em modo FALSO
+# (CONNECTORS_MODE=fake), nunca a resposta de verdade, e grava `retention.reply.sent` + o rollback_ref (INV-003). Sem resposta no prazo, nada sai
+# (INV-011). A condição confere que o rascunho existe e ainda não foi enviado (enviado por fora, o cartão é anulado). Reembolso e cancelamento
+# nunca viram ação (POL-DENY-001, INV-006).
+#
+# O parâmetro `retention.auto_reply_after_approved` (knowledge/ops/limits.yaml, padrão vazio) permitirá, mais tarde, liberar respostas de um mesmo
+# tipo depois de N aprovações sem ajuste; enquanto estiver vazio, NADA é automático e esta regra permanece no nível 4.
+id: POL-REPLY-001
+version: 1.0.0
+action: retention.send_reply
+min_level_for_auto: 4
+allow_if:
+  - { fact: retention_reply.pending, op: eq, value: true }
+approval:
+  expires_in: 7d
+  max_defers: 2
+  push: jarvis

@@ -7,10 +7,16 @@ import { RetentionFlow } from '@homefy/contracts/agents';
 import type { QueueSpec } from '@homefy/db';
 import { z } from 'zod';
 
-export const RETENTION_QUEUES = { draft: 'retention.draft' } as const;
+export const RETENTION_QUEUES = {
+  draft: 'retention.draft',
+  /** Sinais da loja (M12; ADR-055 §6; T-1211): o agendador consome cada `store.signal.received` e, se é dúvida pré-venda, escreve o rascunho de resposta. */
+  signal: 'retention.signal',
+} as const;
 
 export const RETENTION_QUEUE_SPECS: readonly QueueSpec[] = [
   { name: RETENTION_QUEUES.draft, policy: 'short', retryLimit: 0, expireInSeconds: 1_800 },
+  // Como as outras filas de evento do despachante: tenta de novo (o evento existe no Ledger), sem duplicar (um rascunho por sinal).
+  { name: RETENTION_QUEUES.signal, retryLimit: 5, retryDelaySeconds: 10, expireInSeconds: 600 },
 ];
 
 export const RetentionDraftJob = z.strictObject({

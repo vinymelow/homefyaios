@@ -28,6 +28,13 @@ export const WEBHOOK_TOPICS = {
     header: 'inventory_levels/update',
     graphql: 'INVENTORY_LEVELS_UPDATE',
   },
+  // Sinais da loja na Retenção (M12; ADR-055 §6; T-1211): carrinho abandonado, cadastro, cancelamento e rastreio. Viram `store.signal.received`.
+  'checkouts-create': { header: 'checkouts/create', graphql: 'CHECKOUTS_CREATE' },
+  'checkouts-update': { header: 'checkouts/update', graphql: 'CHECKOUTS_UPDATE' },
+  'customers-create': { header: 'customers/create', graphql: 'CUSTOMERS_CREATE' },
+  'orders-cancelled': { header: 'orders/cancelled', graphql: 'ORDERS_CANCELLED' },
+  'fulfillments-create': { header: 'fulfillments/create', graphql: 'FULFILLMENTS_CREATE' },
+  'fulfillments-update': { header: 'fulfillments/update', graphql: 'FULFILLMENTS_UPDATE' },
 } as const;
 
 export type WebhookSlug = keyof typeof WEBHOOK_TOPICS;

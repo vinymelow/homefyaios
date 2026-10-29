@@ -6,6 +6,8 @@
  * banco continua conferindo a identidade do emissor: `api_rw` não consegue injetar eventos como `agent:*`.
  */
 import {
+  StoreSignalKind,
+  StoreSignalSource,
   TestBriefingRequest,
   TestBriefingResponse,
   TestEventRequest,
@@ -13,8 +15,21 @@ import {
 } from '@homefy/contracts';
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from '@homefy/db';
+import { z } from 'zod';
 import { emitDynamic } from '../../ledger/emit';
+import { recordStoreSignal } from '../../retention/signals';
 import { runIdempotent } from '../idempotency';
+
+/**
+ * A FONTE FALSA de sinais da loja (M12; ADR-055 §6; T-1211): imita o Klaviyo e o helpdesk (cadastro, dúvida pré-venda, pagamento recusado) para o
+ * e2e cobrir a Retenção sem conta real. Como a rota de injeção, só existe com `ALLOW_TEST_INJECTION=1` (nunca em produção, INV-017).
+ */
+const TestSignalRequest = z.strictObject({
+  kind: StoreSignalKind,
+  source: StoreSignalSource.default('helpdesk'),
+  subjectRef: z.string().min(1).max(200).default('h:fake'),
+  payload: z.record(z.string(), z.unknown()).default({}),
+});
 
 /** Quem monta o briefing agora: `main.api.ts` liga ao compositor de verdade (`channels/briefing.ts`). */
 export type BriefingTrigger = (
@@ -46,6 +61,31 @@ export function registerTestEventRoutes(
       );
       return { status: 201, body: TestEventResponse.parse(result) };
     });
+  });
+
+  // A fonte falsa de sinais da loja (M12; ADR-055 §6): grava o sinal como o webhook da Shopify faria (evento + linha em `store_signals`).
+  api.post('/test/store-signal', async (request, reply) => {
+    const body = TestSignalRequest.parse(request.body);
+    return runIdempotent(
+      deps.pool,
+      request,
+      reply,
+      'POST /api/test/store-signal',
+      body,
+      async (tx) => {
+        const result = await recordStoreSignal(tx, {
+          kind: body.kind,
+          source: body.source,
+          subjectRef: body.subjectRef,
+          payload: body.payload,
+        });
+        request.log.warn(
+          { kind: body.kind, signalId: result.signalId },
+          'sinal da loja falso injetado',
+        );
+        return { status: 201, body: { signalId: result.signalId } };
+      },
+    );
   });
 
   // G-90: o briefing AGORA, para o e2e não esperar 08:30 nem 20:00. Sem o compositor ligado (testes de rota), a rota não existe.

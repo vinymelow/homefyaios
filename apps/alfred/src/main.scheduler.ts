@@ -68,6 +68,7 @@ import { loadPlaybooks } from './orchestrator/playbook-loader';
 import { Sweeper } from './orchestrator/sweeper';
 import { registerOrchestratorWorkers } from './orchestrator/workers';
 import { registerLearningWatcher } from './learning/watcher';
+import { registerSignalWatcher } from './retention/signal-watcher';
 import { allQueueSpecs } from './queues';
 
 const SHUTDOWN_GRACE_MS = 20_000;
@@ -247,6 +248,14 @@ async function boot(context: BootContext): Promise<Running> {
     await registerOrchestratorWorkers({ jobs: queue, db: pool, orchestrator, logger });
     // M11 (ADR-049 §2): uma versão aprovada depois de uma queixa do dono pede a lição ao Instrutor (que roda no alfred-agents).
     await registerLearningWatcher({ pool, jobs: queue, logger });
+    // M12 (ADR-055 §6): cada sinal da loja; só a dúvida pré-venda vira rascunho de resposta + o cartão `retention.send_reply` para o dono aprovar.
+    await registerSignalWatcher({
+      pool,
+      jobs: queue,
+      cardTtlHours: config.orchestrator.proposalTtlHours,
+      logger,
+      pollingIntervalSeconds: queuePollSeconds(process.env),
+    });
     await registerInsightPrepareWorker({
       jobs: queue,
       db: pool,

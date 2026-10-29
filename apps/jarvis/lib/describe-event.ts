@@ -288,6 +288,11 @@ const DESCRIBERS: Describers = {
   'retention.draft.created': (p) =>
     neutral(`Rascunho de e-mail pronto: ${p.flow} v${p.version} (${p.emails} e-mails)`),
   'retention.draft.pasted': (p) => neutral(`Você colou no Klaviyo: ${p.flow} v${p.version}`),
+  // M12 (ADR-055 §6; T-1211): sinais da loja e a resposta pré-venda (envio sempre falso).
+  'store.signal.received': (p) => neutral(`Sinal da loja: ${p.kind} (${p.source})`),
+  'retention.reply.drafted': () =>
+    neutral('Rascunho de resposta pré-venda pronto: aprove para enviar'),
+  'retention.reply.sent': () => neutral('Resposta pré-venda enviada (modo falso)'),
   // M12 (ADR-055 §2 e §3): "Ajustar" uma entrega.
   'delivery.adjusted': (p) =>
     warn(

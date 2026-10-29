@@ -256,6 +256,19 @@ export const DefineTestCutoffPayload = strict({
 });
 
 /**
+ * Enviar a resposta a uma dúvida pré-venda (M12; ADR-055 §6; T-1211). SEMPRE falso no M12 (CONNECTORS_MODE=fake), nunca a de verdade: o executor
+ * registra o envio falso e grava `retention.reply.sent`. Nasce só depois da aprovação do dono (POL-RETENTION-REPLY-001, nível 4).
+ */
+export const SendReplyTarget = strict({
+  type: z.literal('retention_reply'),
+  replyId: Uuid,
+  signalId: Uuid,
+});
+export const SendReplyPayload = strict({
+  market: z.enum(['US', 'CA', 'GB', 'NZ', 'AU']),
+});
+
+/**
  * Como cada tipo de ação se cumpre. `executor`: um executor (X1 a X5) escreve no mundo e grava o `rollback_ref` (INV-003). `approval`:
  * a própria aprovação é o efeito e ninguém executa nada (ADR-043); a proposta fica em `approved` e o varredor de prazos não a vence,
  * porque vencer uma proposta cujo efeito já aconteceu faria o cartão decidido mudar para "venceu sem resposta".
@@ -372,6 +385,13 @@ export const PROPOSAL_CONTRACTS = {
     target: AdEntityTarget,
     payload: BudgetChangePayload,
     risk: 'high' satisfies z.infer<typeof Risk>,
+    execution: 'executor' satisfies ProposalExecution,
+  },
+  /** Enviar (falso) a resposta a uma dúvida pré-venda, depois da aprovação do dono (M12; ADR-055 §6; POL-RETENTION-REPLY-001). */
+  'retention.send_reply': {
+    target: SendReplyTarget,
+    payload: SendReplyPayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
     execution: 'executor' satisfies ProposalExecution,
   },
 } as const;

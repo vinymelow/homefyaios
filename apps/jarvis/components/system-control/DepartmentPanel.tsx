@@ -110,6 +110,11 @@ export function DepartmentPanel({
                   {card.summary.message}
                 </p>
               ) : null}
+              {card.summary.kind === 'retention_reply' ? (
+                <p data-testid="sc-reply" className="text-sm text-dim">
+                  Dúvida: {card.summary.question.slice(0, 120)} · Aprovar envia (modo falso).
+                </p>
+              ) : null}
               {card.summary.kind === 'test_cutoff' ? (
                 <p data-testid="sc-test-cutoff" className="text-sm text-dim">
                   Gasto {formatCents(card.summary.spendCents)} · {card.summary.purchases} compras ·

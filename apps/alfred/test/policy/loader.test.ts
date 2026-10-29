@@ -46,6 +46,7 @@ describe('knowledge/policies compila', () => {
       'POL-PAGE-001',
       'POL-PAGE-002',
       'POL-PAUSE-001',
+      'POL-REPLY-001',
       'POL-REVERT-001',
       'POL-ROUND-001',
       'POL-TESTCUTOFF-001',

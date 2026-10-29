@@ -11,6 +11,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { X1_ACTIONS } from '../../src/executors/x1';
 import { X2_ACTIONS } from '../../src/executors/x2-actions';
+import { RETENTION_ACTIONS } from '../../src/executors/retention-reply';
 import { ACTION_IMAGE } from '../../src/policy/image-facts';
 import { ACTION_VIDEO } from '../../src/policy/video-facts';
 
@@ -20,6 +21,7 @@ describe('quem cumpre cada ação', () => {
       const hasExecutor =
         X1_ACTIONS.includes(action) ||
         X2_ACTIONS.includes(action) ||
+        RETENTION_ACTIONS.includes(action) ||
         action === ACTION_VIDEO ||
         action === ACTION_IMAGE;
       expect(hasExecutor, action).toBe(PROPOSAL_CONTRACTS[action].execution === 'executor');

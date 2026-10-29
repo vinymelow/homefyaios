@@ -14,7 +14,12 @@ import type {
   ProposalDetail,
 } from '@homefy/contracts';
 import { GENERATED_PRODUCTION_MODES, microsToCentsCeil, ProductStage } from '@homefy/contracts';
-import { AgentRevision, CreativeBrief, EvidencePack } from '@homefy/contracts/agents';
+import {
+  AgentRevision,
+  CreativeBrief,
+  EvidencePack,
+  RetentionReply,
+} from '@homefy/contracts/agents';
 import {
   ApplyRevisionPayload,
   OwnerDecisionPayload,
@@ -24,6 +29,7 @@ import {
   DefineTestCutoffPayload,
   ResolveOutcomePayload,
   ResolveOutcomeTarget,
+  SendReplyTarget,
 } from '@homefy/contracts/proposals';
 import { dayBoundsUtc, localDate } from '@homefy/core';
 import type { Queryable } from '@homefy/db';
@@ -467,6 +473,25 @@ function testCutoffSummaryOf(row: CardRow): ApprovalCard['summary'] {
   };
 }
 
+/** O resumo da resposta pré-venda (`retention.send_reply`; M12, ADR-055 §6): a pergunta e a resposta, lidas do rascunho. */
+async function replySummaryOf(db: Queryable, row: CardRow): Promise<ApprovalCard['summary']> {
+  const target = SendReplyTarget.safeParse(row.target);
+  if (!target.success) return { kind: 'generic' };
+  const { rows } = await db.query<{ content: unknown; market: string }>(
+    `SELECT content, market FROM retention_reply_drafts WHERE id = $1`,
+    [target.data.replyId],
+  );
+  const draft = rows[0];
+  const parsed = draft ? RetentionReply.safeParse(draft.content) : null;
+  if (!parsed?.success) return { kind: 'generic' };
+  return {
+    kind: 'retention_reply',
+    question: parsed.data.question,
+    reply: parsed.data.reply,
+    market: parsed.data.market,
+  };
+}
+
 /** O resumo do que está em jogo, por tipo de ação. Ação sem resumo próprio aparece como `generic`. */
 async function summaryOf(
   db: Queryable,
@@ -476,6 +501,7 @@ async function summaryOf(
   if (row.action_type === 'creatives.approve_round') return roundSummaryOf(db, row, engine);
   if (row.action_type === 'product.resolve_outcome') return outcomeSummaryOf(row);
   if (row.action_type === 'product.define_test_cutoff') return testCutoffSummaryOf(row);
+  if (row.action_type === 'retention.send_reply') return replySummaryOf(db, row);
   if (row.action_type === 'research.approve_competitors') return competitorSetSummaryOf(db, row);
   if (row.action_type === 'page.approve_assets') return assetSetSummaryOf(db, row);
   if (row.action_type === 'agent.apply_revision') return revisionSummaryOf(db, row);

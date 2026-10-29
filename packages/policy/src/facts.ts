@@ -95,6 +95,9 @@ export const FACT_CATALOG = {
   // Regra teste→escala (M12; ADR-055 §5; T-1210)
   /** Falta ao menos um dos quatro parâmetros do corte do teste: o cartão "Defina o corte" ainda vale (POL-TESTCUTOFF-001). */
   'test_cutoff.pending': 'boolean',
+  // Resposta pré-venda (M12; ADR-055 §6; T-1211)
+  /** O rascunho de resposta existe e ainda não foi enviado: o cartão de aprovação ainda vale (POL-RETENTION-REPLY-001). */
+  'retention_reply.pending': 'boolean',
 } as const satisfies Record<string, FactType>;
 
 export type FactPath = keyof typeof FACT_CATALOG;

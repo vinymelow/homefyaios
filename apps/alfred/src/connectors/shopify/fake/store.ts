@@ -4,6 +4,7 @@
  * é assim que se prova que a reconciliação noturna pega o que o webhook perdeu.
  */
 import { buildFixtureProducts, type FixtureProduct, type FixtureVariant } from './fixture';
+import { WEBHOOK_SLUGS, WEBHOOK_TOPICS } from '../version';
 
 export const FAKE_SHOP_DOMAIN = 'homefy-fixture.myshopify.com';
 export const FAKE_ACCESS_TOKEN = 'shpat_fixture_read_token_not_a_secret';
@@ -69,15 +70,10 @@ export class FakeShopifyStore {
   constructor(products: readonly FixtureProduct[] = buildFixtureProducts()) {
     for (const p of products) this.#products.set(p.numericId, structuredClone(p));
     const base = 'https://alfred.example.test/webhooks/shopify';
-    this.webhooks = [
-      ['PRODUCTS_CREATE', 'products-create'],
-      ['PRODUCTS_UPDATE', 'products-update'],
-      ['ORDERS_PAID', 'orders-paid'],
-      ['REFUNDS_CREATE', 'refunds-create'],
-      ['INVENTORY_LEVELS_UPDATE', 'inventory-levels-update'],
-    ].map(([topic, slug], i) => ({
+    // Assina TODOS os tópicos fixados (M12: os sinais da loja entraram, ADR-055 §6): a loja de verdade também os assina.
+    this.webhooks = WEBHOOK_SLUGS.map((slug, i) => ({
       id: `gid://shopify/WebhookSubscription/${9_000 + i}`,
-      topic: topic as string,
+      topic: WEBHOOK_TOPICS[slug].graphql,
       callbackUrl: `${base}/${slug}`,
     }));
   }
