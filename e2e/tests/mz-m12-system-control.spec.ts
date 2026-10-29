@@ -94,7 +94,8 @@ test('a home Jarvis: o anel diz o estado em texto, só as exceções aparecem, e
   await expect(page.getByTestId('jarvis-transcript')).toContainText('Nada dito ainda');
   await expect(page.getByRole('heading', { name: 'O que os agentes estão fazendo' })).toBeVisible();
   // A voz é a de sempre (ADR-040): o painel está na home, com o estado que a Alfred informa.
-  await expect(page.getByTestId('voice-fake-badge')).toBeVisible();
+  // (O botão de voz da faixa de status monta outro painel no seu diálogo: aqui conta o da home, o primeiro na página.)
+  await expect(page.getByTestId('voice-fake-badge').first()).toBeVisible();
   await shot('jarvis-home.png');
   await expectAccessible(page, '/ (Jarvis)');
 });

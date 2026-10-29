@@ -398,8 +398,12 @@ test('sem custo posto o produto para (NEEDS_DATA no A1) e nada avança para anú
   // O desfecho NEEDS_DATA do A1 é um ramo `block` do playbook: a execução para, com o motivo, e o produto fica em Bloqueado.
   expect(await productStage(withoutCost.productId)).toBe('BLOCKED');
   expect((await latestRun(withoutCost.productId))?.blockReason).toBeTruthy();
-  // Nenhuma proposta, nenhum cartão de concorrentes, nenhum pacote do A2: o fluxo não chegou à pesquisa nem à página.
-  expect(await proposalsOf(withoutCost.productId, { withCompetitors: true })).toEqual([]);
+  // Nenhum cartão de concorrentes, nenhum pacote do A2: o fluxo não chegou à pesquisa nem à página. A única proposta é o CARTÃO do
+  // resultado terminal (M12; ADR-054 ponto 6): NEEDS_DATA vira cartão em vez de travar em silêncio, e ele é só de aprovação.
+  expect((await latestRun(withoutCost.productId))?.blockReason).toBe('decision_needs_data');
+  const outcomeCards = await proposalsOf(withoutCost.productId, { withCompetitors: true });
+  expect(outcomeCards.map((p) => p.actionType)).toEqual(['product.resolve_outcome']);
+  expect(['pending_policy', 'awaiting_approval']).toContain(outcomeCards[0]?.status);
   expect(await evidencePacksOf(withoutCost.productId)).toEqual([]);
   expect((await agentTasksOf(withoutCost.productId)).map((t) => t.agent)).toEqual(['A1']);
 });
