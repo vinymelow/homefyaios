@@ -6,13 +6,12 @@
  * banco continua conferindo a identidade do emissor: `api_rw` não consegue injetar eventos como `agent:*`.
  */
 import {
-  StoreSignalKind,
-  StoreSignalSource,
   TestBriefingRequest,
   TestBriefingResponse,
   TestEventRequest,
   TestEventResponse,
 } from '@homefy/contracts';
+import { StoreSignalKind, StoreSignalSource } from '@homefy/contracts/store-signals';
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from '@homefy/db';
 import { z } from 'zod';

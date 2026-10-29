@@ -4,7 +4,7 @@
  * mínimo. Devolve o id do sinal (ou o existente, se a chave de idempotência repetiu).
  */
 import { uuidv7 } from '@homefy/core';
-import type { StoreSignalKind, StoreSignalSource } from '@homefy/contracts';
+import type { StoreSignalKind, StoreSignalSource } from '@homefy/contracts/store-signals';
 import type { Queryable } from '@homefy/db';
 import { emit } from '../ledger/emit';
 

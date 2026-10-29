@@ -10,7 +10,7 @@
  */
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { IsoDateTime, ShopifyGid, type EventType, type SubjectType } from '@homefy/contracts';
-import type { StoreSignalKind } from '@homefy/contracts';
+import type { StoreSignalKind } from '@homefy/contracts/store-signals';
 import { parseUsd, sumCents } from '@homefy/core';
 import { z } from 'zod';
 import type { WebhookSlug } from './version';

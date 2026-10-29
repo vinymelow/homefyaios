@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./ads": "./src/ads.ts",
+    "./store-signals": "./src/store-signals.ts",
     "./insights": "./src/insights.ts",
     "./retention": "./src/retention.ts",
     "./learning": "./src/learning.ts",

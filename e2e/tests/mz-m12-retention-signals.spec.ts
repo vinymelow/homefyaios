@@ -15,6 +15,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { bootstrapCode } from '../stack/cli';
 import { ledgerHead, ledgerSince, withAdminDb } from '../stack/db';
 import { ALFRED_URL, JARVIS_ORIGIN } from '../stack/env';
+import { startExecutor } from '../stack/executor';
 import { isSandboxedFrameNoise, registerNewDevice } from './support';
 
 test.describe.configure({ mode: 'serial' });
@@ -87,6 +88,8 @@ test.beforeAll(async ({ browser }) => {
     }
   });
   await registerNewDevice(context, page, bootstrapCode);
+  // O envio (falso) é do executor, que a pilha sobe sob demanda (e2e/stack/executor.ts). Idempotente: se já estiver no ar, não reinicia.
+  await startExecutor();
 });
 
 test.afterAll(async () => {

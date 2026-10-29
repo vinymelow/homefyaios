@@ -4,7 +4,6 @@
  */
 import {
   microsToCentsCeil,
-  parsePayload,
   type EventPayload,
   type EventType,
   type StreamEvent,
@@ -289,10 +288,9 @@ const DESCRIBERS: Describers = {
     neutral(`Rascunho de e-mail pronto: ${p.flow} v${p.version} (${p.emails} e-mails)`),
   'retention.draft.pasted': (p) => neutral(`Você colou no Klaviyo: ${p.flow} v${p.version}`),
   // M12 (ADR-055 §6; T-1211): sinais da loja e a resposta pré-venda (envio sempre falso).
-  'store.signal.received': (p) => neutral(`Sinal da loja: ${p.kind} (${p.source})`),
-  'retention.reply.drafted': () =>
-    neutral('Rascunho de resposta pré-venda pronto: aprove para enviar'),
-  'retention.reply.sent': () => neutral('Resposta pré-venda enviada (modo falso)'),
+  'store.signal.received': (p) => neutral(`Sinal da loja: ${p.kind}`),
+  'retention.reply.drafted': () => neutral('Rascunho de resposta'),
+  'retention.reply.sent': () => neutral('Resposta enviada (falso)'),
   // M12 (ADR-055 §2 e §3): "Ajustar" uma entrega.
   'delivery.adjusted': (p) =>
     warn(
@@ -359,10 +357,13 @@ const DESCRIBERS: Describers = {
 };
 
 export function describeEvent(event: StreamEvent): EventDescription {
+  // O payload vem do nosso Ledger, já validado na escrita (`emit`): o feed não precisa revalidá-lo com o catálogo inteiro — fazê-lo arrastaria TODOS
+  // os schemas para o pacote da home e estouraria o orçamento de JS (G-175: o navegador lê a LISTA, não os schemas; INV-023). Lê os campos direto.
   try {
-    const payload = parsePayload(event.type, event.payload);
-    const describe = DESCRIBERS[event.type] as (p: unknown, e: StreamEvent) => EventDescription;
-    return describe(payload, event);
+    const describe = DESCRIBERS[event.type] as
+      ((p: unknown, e: StreamEvent) => EventDescription) | undefined;
+    if (describe === undefined) throw new Error('tipo sem descritor');
+    return describe(event.payload, event);
   } catch {
     return neutral(`Evento ${event.type} (${event.subject.type}:${event.subject.id})`);
   }

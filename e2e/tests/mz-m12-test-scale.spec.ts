@@ -179,17 +179,19 @@ test('sem o corte definido: nenhum veredicto, o cartão "Defina o corte" abre e 
   // Nenhum veredicto foi emitido (o corte não existe).
   expect(await verdictEvents(head)).toEqual([]);
 
-  // No System Control, o bloco "Ads teste" mostra o cartão com os números medidos e o veredicto pendente.
+  // No System Control, o bloco "Ads teste" mostra o cartão DESTE produto (a pilha pode ter outros em teste) com os números medidos.
   await page.goto('/system-control');
   const ads = page.locator('[data-testid="sc-department"][data-department="ads_test"]');
   const card = ads
     .locator('[data-testid="sc-card"]')
-    .filter({ hasText: 'Definir o corte do teste' });
+    .filter({ hasText: 'Definir o corte do teste' })
+    .filter({ hasText: 'Produto em teste' });
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card.getByTestId('sc-test-cutoff')).toContainText('US$ 50,00'); // gasto
   await expect(card.getByTestId('sc-test-cutoff')).toContainText('dias em teste');
+  // "Veredicto pendente" mostra um número (ao menos este produto; a pilha pode ter mais).
   await expect(ads.locator('[data-testid="sc-number"][data-key="verdict_pending"]')).toContainText(
-    '1',
+    /[1-9]/,
   );
 });
 
@@ -210,9 +212,12 @@ test('definido o corte por CPA, a rodada decide SCALE_CANDIDATE: o produto vai a
     })
     .toBe('LEARN');
 
-  const events = await verdictEvents(head);
-  expect(events).toHaveLength(1);
-  expect((events[0]?.payload as { facts: { verdict: string } }).facts.verdict).toBe(
+  // O veredicto DESTE produto (a pilha pode ter outros em teste que também recebem veredicto quando o corte existe).
+  const mine = (await verdictEvents(head)).filter(
+    (e) => (e.payload as { entity: string }).entity === productId,
+  );
+  expect(mine).toHaveLength(1);
+  expect((mine[0]?.payload as { facts: { verdict: string } }).facts.verdict).toBe(
     'SCALE_CANDIDATE',
   );
   // O estágio mudou no Ledger (INV-009).

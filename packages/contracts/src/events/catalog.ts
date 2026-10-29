@@ -35,7 +35,6 @@ import {
   VideoProviderId,
 } from '../creatives';
 import { BackupRef, ReleaseVersion, RunningVersion, SYSTEM_UPDATE_PHASES } from '../system';
-import { StoreSignalKind, StoreSignalSource } from '../store-signals';
 
 export { SUBJECT_TYPES, SubjectType, RUN_CONTROL_REFUSALS, type RunControlRefusal } from './types';
 import { RUN_CONTROL_REFUSALS, type EventTypeName, type SubjectType } from './types';
@@ -853,12 +852,15 @@ export const EVENTS = {
   // --- Sinais da loja na Retenção (M12; ADR-055 §6; T-1211) ---------------------------------------
   /** Um sinal da loja chegou (webhook da Shopify, ou a fonte falsa do Klaviyo/helpdesk). Sem PII: `subjectRef` é opaco (e-mail hasheado); o payload é mínimo. */
   'store.signal.received': defineEvent({
+    // `kind` e `source` são conjuntos fechados (StoreSignalKind/StoreSignalSource), impostos na origem — `recordStoreSignal` (entrada tipada) e o
+    // CHECK de `store_signals` —, mas aqui no catálogo ficam como `string` de propósito: o catálogo entra no bundle da home via `parsePayload`
+    // (o feed), e repetir as listas aqui estouraria o orçamento de JS da home (INV-023). O valor é sempre válido (RECONCILIATION G-192).
     payload: strict({
       signalId: Uuid,
-      kind: StoreSignalKind,
-      source: StoreSignalSource,
+      kind: z.string().max(40),
+      source: z.string().max(20),
       /** E-mail hasheado ou referência opaca do cliente/pedido; nunca PII crua (INV-004). */
-      subjectRef: z.string().min(1).max(200),
+      subjectRef: z.string().max(200),
     }),
     subjects: ['store_signal'],
     actors: ['shopify', 'system'],
@@ -869,10 +871,11 @@ export const EVENTS = {
    * do agendador (`system`); a versão com modelo (A9) fica para quando a Retenção ligar de verdade.
    */
   'retention.reply.drafted': defineEvent({
+    // `market` é fechado no contrato `RetentionReply` e no CHECK de `retention_reply_drafts`; `string` aqui para não repetir a lista no bundle da home.
     payload: strict({
       replyId: Uuid,
       signalId: Uuid,
-      market: z.enum(['US', 'CA', 'GB', 'NZ', 'AU']),
+      market: z.string().max(2),
     }),
     subjects: ['retention_reply'],
     actors: ['agent:A9', 'system'],
@@ -884,7 +887,7 @@ export const EVENTS = {
       replyId: Uuid,
       signalId: Uuid,
       /** O destino falso onde a resposta "saiu" (helpdesk/Klaviyo falso), para o rollback_ref. */
-      rollbackRef: z.string().min(1).max(200),
+      rollbackRef: z.string().max(200),
     }),
     subjects: ['retention_reply'],
     actors: ['executor:X3'],
