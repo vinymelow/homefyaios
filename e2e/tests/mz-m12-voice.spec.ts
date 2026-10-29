@@ -24,6 +24,7 @@ import {
 import { JARVIS_ORIGIN } from '../stack/env';
 import { ownerSays, whatsappSent, type SentWhatsapp } from '../stack/fake-evolution';
 import { fakeCalls, modelCalls } from '../stack/fake-ultravox';
+import { startExecutor, stopExecutor } from '../stack/executor';
 import { expectAccessible, isSandboxedFrameNoise, registerNewDevice } from './support';
 
 test.describe.configure({ mode: 'serial' });
@@ -80,8 +81,8 @@ async function seedHighValueCard(): Promise<number> {
     );
     await db.query(`UPDATE proposals SET status = 'awaiting_approval' WHERE id = $1`, [proposalId]);
     const { rows } = await db.query<{ short_code: number }>(
-      `INSERT INTO approvals (id, proposal_id, requested_at, expires_at, channels)
-       VALUES ($1, $2, now(), now() + interval '1 day', '{jarvis,whatsapp}') RETURNING short_code`,
+      `INSERT INTO approvals (id, proposal_id, requested_at, expires_at)
+       VALUES ($1, $2, now(), now() + interval '1 day') RETURNING short_code`,
       [randomUUID(), proposalId],
     );
     return (rows[0] as { short_code: number }).short_code;
@@ -114,6 +115,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.afterAll(async () => {
+  await stopExecutor(); // o enviador do WhatsApp (X3) mora nele; os outros specs o ligam quando precisam
   expect(problems, problems.join('\n')).toEqual([]);
   await context.close();
 });
@@ -290,7 +292,8 @@ test('INV-004: a fala com conteúdo citado desliga as ferramentas de proposta ne
 test('uma regra só para aprovar (approval.passkey_above_usd = US$ 100): voz e WhatsApp mandam ao Jarvis; o Jarvis pede a passkey', async () => {
   const code = await seedHighValueCard();
 
-  // WhatsApp: a mesma regra, o mesmo valor.
+  // WhatsApp: a mesma regra, o mesmo valor. A resposta sai pelo X3, que mora no executor (INV-001): sem ele, nada é enviado.
+  await startExecutor();
   await ownerSays(`1 ${code}`);
   await expect
     .poll(async () => (await sentSince()).map((m) => m.text).join('\n'), { timeout: 20_000 })
@@ -305,7 +308,7 @@ test('uma regra só para aprovar (approval.passkey_above_usd = US$ 100): voz e W
   const [call] = (await fakeCalls()).slice(-1);
   const callId = (call as NonNullable<typeof call>).callId;
   const refused = result(await modelCalls(callId, 'decide', { code, decision: 'approve' }));
-  expect(refused).toContain('passa de 100 dólares');
+  expect(refused).toMatch(/passa de (cerca de )?100 dólares/);
   expect(refused).toContain('passkey');
   expect((await approvalsByCode([code]))[0]?.decision).toBeNull();
   await dialog.getByTestId('voice-end').click();

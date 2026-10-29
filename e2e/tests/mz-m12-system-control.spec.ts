@@ -224,7 +224,9 @@ test('um produto que o Analista para (KIT_ONLY) vira cartão no Research, em vez
   const research = page.locator('[data-testid="sc-department"][data-department="research"]');
   const card = research
     .locator('[data-testid="sc-card"]')
-    .filter({ hasText: 'Resolver o que travou o produto' });
+    .filter({ hasText: 'Resolver o que travou o produto' })
+    // Numa execução completa o cartão do NEEDS_DATA do m5a ainda está aberto no Research: este é o do piso de preço (KIT_ONLY).
+    .filter({ hasText: 'Piso de preço' });
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card.getByTestId('sc-outcome')).toContainText('Piso de preço');
   outcomeCode = Number(await card.getAttribute('data-code'));
