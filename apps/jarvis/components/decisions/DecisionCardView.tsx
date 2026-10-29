@@ -46,6 +46,7 @@ import { OutcomeSummary } from './OutcomeSummary';
 import { PolicyPanel } from './PolicyPanel';
 import { useApprovalCard, useDecideApproval, useProposalDetail } from './queries';
 import { RoundSummary } from './RoundSummary';
+import { TestCutoffSummary } from './TestCutoffSummary';
 
 /** A tela de uma decisão (§13.3): o cartão inteiro e a resposta, com A, R e D no teclado. */
 export function DecisionCardView({ code }: { code: number }) {
@@ -489,6 +490,9 @@ function SummaryBody({ card, choice }: { card: ApprovalCard; choice: CompetitorC
   if (summary.kind === 'agent_proposal') return <AgentProposalSummary summary={summary} />;
   if (summary.kind === 'outcome') {
     return <OutcomeSummary summary={summary} productId={card.product?.id ?? null} />;
+  }
+  if (summary.kind === 'test_cutoff') {
+    return <TestCutoffSummary summary={summary} />;
   }
   if (summary.kind === 'creative_round') {
     return <RoundSummary summary={summary} productId={card.product?.id ?? null} />;

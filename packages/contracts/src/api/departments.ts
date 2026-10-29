@@ -46,6 +46,8 @@ const BY_ACTION: Readonly<Record<string, DepartmentId>> = {
   'ads.budget_change': 'ads_scale',
   'ads.create_paused': 'ads_test',
   'ads.activate': 'ads_test',
+  // "Defina o corte do teste" (M12; ADR-055 §5): o cartão da regra teste→escala é do departamento de teste.
+  'product.define_test_cutoff': 'ads_test',
   // As imagens da página são o Generate 1; a página em si (publicar, atualizar, reverter) é o Page Builder.
   'page.approve_assets': 'generate_1',
   'image.generate': 'generate_1',
@@ -129,8 +131,8 @@ export const DepartmentView = z.strictObject({
   id: DepartmentId,
   name: z.string().min(1),
   short: z.string().min(1),
-  /** 3 a 4 números com comparação (ADR-054 ponto 1). */
-  numbers: z.array(DepartmentNumber).max(6),
+  /** 3 a 4 números com comparação (ADR-054 ponto 1); até 7 em "Ads teste", que soma a regra teste→escala (M12; ADR-055 §5). */
+  numbers: z.array(DepartmentNumber).max(7),
   /** Os cartões ABERTOS (esperando o dono) deste departamento, pelo prazo que vence primeiro. */
   cards: z.array(ApprovalCard),
   updatedAt: IsoDateTime,

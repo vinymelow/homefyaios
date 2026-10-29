@@ -26,6 +26,7 @@ const ACTION_LABEL: Record<string, string> = {
   'agent.apply_revision': 'Aprender isto?',
   'agent.owner_decision': 'Decidir o que um agente seu propôs',
   'product.resolve_outcome': 'Resolver o que travou o produto',
+  'product.define_test_cutoff': 'Definir o corte do teste',
 };
 
 /** O que a ação faz, na voz do cartão. Ação que o Jarvis ainda não conhece aparece pelo nome técnico, nunca escondida. */
@@ -63,6 +64,7 @@ const APPROVAL_ONLY: ReadonlySet<string> = new Set([
   'agent.apply_revision',
   'agent.owner_decision',
   'product.resolve_outcome',
+  'product.define_test_cutoff',
 ]);
 export const isApprovalOnly = (actionType: string): boolean => APPROVAL_ONLY.has(actionType);
 
@@ -99,7 +101,9 @@ export function proposalStatusLabel(card: Pick<ApprovalCard, 'status' | 'actionT
             ? 'Aprovada: a sua decisão ficou registrada'
             : card.actionType === 'product.resolve_outcome'
               ? 'Aprovada: a execução vai rodar de novo'
-              : 'Aprovada: a rodada está liberada';
+              : card.actionType === 'product.define_test_cutoff'
+                ? 'Reconhecida: defina o corte em Ajustes'
+                : 'Aprovada: a rodada está liberada';
   return PROPOSAL_STATUS_LABEL[card.status];
 }
 

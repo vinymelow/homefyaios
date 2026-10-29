@@ -24,7 +24,13 @@ import { createPool } from '@homefy/db';
 import { loadAdsConfig } from './ads/config';
 import { E1Shadow } from './ads/e1-shadow';
 import { AdsIngest } from './ads/ingest';
-import { adsSchedules, registerAdsWorkers } from './ads/workers';
+import {
+  adsSchedules,
+  registerAdsWorkers,
+  registerTestVerdictWorker,
+  testVerdictSchedule,
+} from './ads/workers';
+import { TestScaleEngine } from './ads/test-scale';
 import { briefingSchedules } from './channels/briefing';
 import { loadChannelLimits } from './channels/limits';
 import { ConfigError, loadSchedulerConfig } from './config';
@@ -200,6 +206,8 @@ async function boot(context: BootContext): Promise<Running> {
           queue: INSIGHT_QUEUES.weekly,
           data: {},
         },
+        // A regra teste→escala (M12; ADR-055 §5; T-1210): todo dia, no relógio da loja. O scheduler lê `limits` e as métricas e ele mesmo consome.
+        testVerdictSchedule(adsConfig, config.timeZones.store),
       ],
     });
     daily.start();
@@ -246,6 +254,18 @@ async function boot(context: BootContext): Promise<Running> {
       logger,
       pollingIntervalSeconds: queuePollSeconds(process.env),
       targetAdjustRounds: loadQualityConfig().targetAdjustRounds,
+    });
+    // A regra teste→escala (M12; ADR-055 §5; T-1210): o motor roda aqui, sem modelo e sem credencial, e escreve o estágio e os cartões.
+    await registerTestVerdictWorker({
+      jobs: queue,
+      db: pool,
+      engine: new TestScaleEngine({
+        pool,
+        cardTtlHours: config.orchestrator.proposalTtlHours,
+        logger,
+      }),
+      logger,
+      pollingIntervalSeconds: queuePollSeconds(process.env),
     });
     // O "testar conexão" do cofre (T-707): o agendador lê o cofre na hora do teste e faz só uma chamada de leitura (Shopify, Meta).
     await registerCredentialTestWorker({

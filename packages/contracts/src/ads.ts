@@ -132,6 +132,43 @@ export type ShadowAnswer = z.infer<typeof ShadowAnswer>;
 /** O limiar que faltou: a regra inativa diz qual parâmetro de `limits` a destrava (chave do `limits.yaml`). */
 export const AdLimitKey = z.string().regex(/^[a-z][a-z0-9_.]*$/);
 
+/**
+ * A regra teste→escala (M12; ADR-055 §5; T-1210): o veredicto de um produto EM TESTE, lido da janela de métricas contra o corte do dono.
+ * `SCALE_CANDIDATE` passou (vira `LEARN`), `PAUSE_AND_NEXT` falhou (vira `KILLED` e propõe o próximo candidato da descoberta), `KEEP_TESTING`
+ * ainda não decide (prazo aberto ou dado insuficiente). Sem os três parâmetros do corte NENHUM veredicto sai e o dono recebe o cartão.
+ */
+export const TEST_VERDICTS = ['SCALE_CANDIDATE', 'PAUSE_AND_NEXT', 'KEEP_TESTING'] as const;
+export const TestVerdict = z.enum(TEST_VERDICTS);
+export type TestVerdict = z.infer<typeof TestVerdict>;
+
+/** Por que o motor não decidiu (`KEEP_TESTING`) ou não emitiu veredicto. */
+export const TEST_VERDICT_REASONS = [
+  'params_missing', // os três parâmetros do corte não estão definidos (nenhum veredicto; abre o cartão)
+  'window_open', // a janela de teste ainda não passou
+  'insufficient_data', // sem ao menos um dia fechado com gasto
+] as const;
+export const TestVerdictReason = z.enum(TEST_VERDICT_REASONS);
+export type TestVerdictReason = z.infer<typeof TestVerdictReason>;
+
+/** O corte do teste decide por CPA (alvo máximo, em centavos) ou por ROAS (razão mínima). */
+export const TEST_CUTOFF_METRICS = ['cpa', 'roas'] as const;
+export const TestCutoffMetric = z.enum(TEST_CUTOFF_METRICS);
+export type TestCutoffMetric = z.infer<typeof TestCutoffMetric>;
+
+/**
+ * As chaves de `limits` da regra teste→escala, definidas pelo dono com a passkey (ADR-055 §5; RECONCILIATION G-192). Nenhuma tem valor inicial:
+ * sem as TRÊS (`ads.test_cutoff` é o par metric+value), nenhum veredicto sai. O corte, conceitualmente um objeto `{metric, value}`, mora em DUAS
+ * chaves numéricas porque a tabela `limits` guarda um número por chave: `ads.test_cutoff_metric` (0 = CPA, 1 = ROAS) e `ads.test_cutoff_value`
+ * (centavos quando CPA; razão em milésimos quando ROAS, 2000 = 2,0×).
+ */
+export const TEST_SCALE_LIMIT_KEYS = [
+  'ads.test_window_days',
+  'ads.test_daily_budget_cents',
+  'ads.test_cutoff_metric',
+  'ads.test_cutoff_value',
+] as const;
+export type TestScaleLimitKey = (typeof TEST_SCALE_LIMIT_KEYS)[number];
+
 export const ShadowRecord = strict({
   id: Uuid,
   rule: E1Rule,

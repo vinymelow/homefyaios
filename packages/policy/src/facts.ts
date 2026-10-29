@@ -92,6 +92,9 @@ export const FACT_CATALOG = {
   // Resultados terminais do fluxo (M12; ADR-054 ponto 6)
   /** A execução que o cartão do resultado cita ainda está parada (BLOCKED) neste resultado: há o que resolver (POL-OUTCOME-001). */
   'outcome.open': 'boolean',
+  // Regra teste→escala (M12; ADR-055 §5; T-1210)
+  /** Falta ao menos um dos quatro parâmetros do corte do teste: o cartão "Defina o corte" ainda vale (POL-TESTCUTOFF-001). */
+  'test_cutoff.pending': 'boolean',
 } as const satisfies Record<string, FactType>;
 
 export type FactPath = keyof typeof FACT_CATALOG;

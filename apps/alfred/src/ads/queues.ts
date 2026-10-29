@@ -8,6 +8,8 @@ import type { QueueSpec } from '@homefy/db';
 
 export const ADS_QUEUES = {
   ingest: 'ads.ingest',
+  /** A rodada da regra teste→escala (M12; ADR-055 §5; T-1210): o agendador a enfileira todo dia e ele mesmo a consome (lê `limits` e as métricas). */
+  testVerdict: 'ads.test_verdict',
 } as const;
 
 export const ADS_QUEUE_SPECS: readonly QueueSpec[] = [
@@ -19,4 +21,7 @@ export const ADS_QUEUE_SPECS: readonly QueueSpec[] = [
     retryBackoff: true,
     expireInSeconds: 900,
   },
+  // SEM tentativa automática (como a retro semanal, INV-011): a rodada escreve estágio e cartões; repetir sozinha seria barulho. A ocorrência
+  // diária não duplica (`short` + idempotência por produto). A próxima ocorrência refaz o que ficou.
+  { name: ADS_QUEUES.testVerdict, policy: 'short', retryLimit: 0, expireInSeconds: 1_800 },
 ];

@@ -10,3 +10,9 @@ ingest:
   lookback_days: 7
   # A collection older than this marks the data stale and the E1 proposes no scale (INV-011). 3 h cadence + 1 h of grace, so one slow pass does not flap it.
   stale_after_minutes: 240
+
+# The test→scale rule (M12; ADR-055 §5; T-1210): once a day the scheduler enqueues a verdict pass over the products in test. The cutoff numbers
+# (window, daily budget, CPA/ROAS) are NOT here: they live in `limits`, set by you with the passkey, and start empty (no verdict until they exist).
+test_verdict:
+  # 05:40 store wall clock (America/Denver): after the 03:20 ingestion pass closed the day, clear of the hour when everything runs.
+  at: "05:40"

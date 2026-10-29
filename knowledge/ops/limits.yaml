@@ -14,6 +14,11 @@ ads:
   max_test_budget_per_concept_cents: 7500 # TODO(owner)
   min_daily_budget_per_adset_cents: 1000
   test_window_days: 5
+  # Test→scale rule (M12; ADR-055 §5; T-1210). Reference hints only: the live values live in the `limits` DB table, set by you with the passkey
+  # (PUT /api/limits), and start EMPTY — no verdict until all three exist (INV-011; RECONCILIATION G-192). `test_cutoff` is one object conceptually,
+  # stored as two numeric keys (`ads.test_cutoff_metric` 0=CPA/1=ROAS, `ads.test_cutoff_value`) because `limits` holds one number per key.
+  test_daily_budget_cents: null           # TODO(owner), set with passkey
+  test_cutoff: { metric: null, value_cents_or_ratio: null }  # CPA cents, or ROAS ratio in thousandths (2000 = 2.0x)
   target_cpa_ratio: 0.7                   # target CPA = 0.7 x break-even CPA
   kill_fast_spend_x_breakeven: 1.5        # spend >= 1.5x BE CPA with 0 purchases
   kill_cpa_x_breakeven: 1.3               # after >= 3 purchases, CPA > 1.3x BE for 3 days

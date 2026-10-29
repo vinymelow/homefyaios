@@ -11,6 +11,7 @@ import type { DailySchedule } from '../jobs/daily';
 import type { AdsConfig } from './config';
 import type { AdsIngest, IngestSummary } from './ingest';
 import { ADS_QUEUES } from './queues';
+import type { TestScaleEngine } from './test-scale';
 
 /** O que o agendador enfileira em `ads.ingest`. */
 export interface IngestJob {
@@ -27,6 +28,46 @@ export function adsSchedules(config: AdsConfig, timeZone: string): DailySchedule
     queue: ADS_QUEUES.ingest,
     data: { trigger: 'schedule' } satisfies IngestJob,
   }));
+}
+
+/**
+ * A rodada diária da regra teste→escala (M12; ADR-055 §5; T-1210), como a retro semanal: o agendador a enfileira no horário de `knowledge/ops/ads.yaml`,
+ * no relógio da loja, e ele mesmo a consome (lê `limits` e as métricas). Independe da Meta estar ligada: em modo falso o e2e semeia as métricas.
+ */
+export function testVerdictSchedule(config: AdsConfig, timeZone: string): DailySchedule {
+  return {
+    name: 'ads.test_verdict',
+    at: config.test_verdict.at,
+    timeZone,
+    queue: ADS_QUEUES.testVerdict,
+    data: {},
+  };
+}
+
+/** O worker da rodada teste→escala: roda no agendador (`scheduler_rw`), sem tentativa automática (fila `retryLimit: 0`). */
+export async function registerTestVerdictWorker(options: {
+  jobs: JobQueue;
+  db: Pool;
+  engine: TestScaleEngine;
+  logger?: Logger;
+  pollingIntervalSeconds?: number;
+}): Promise<void> {
+  const log = options.logger ?? noopLogger;
+  await defineWorker<object>({
+    name: 'ads-test-verdict',
+    queue: ADS_QUEUES.testVerdict,
+    jobs: options.jobs,
+    db: options.db,
+    logger: log,
+    concurrency: 1,
+    ...(options.pollingIntervalSeconds === undefined
+      ? {}
+      : { pollingIntervalSeconds: options.pollingIntervalSeconds }),
+    handler: async (queued) => {
+      const report = await options.engine.run();
+      log.info({ jobId: queued.id, report }, 'rodada teste→escala concluída');
+    },
+  });
 }
 
 export interface AdsWorkersOptions {

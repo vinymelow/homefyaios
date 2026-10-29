@@ -9,7 +9,8 @@ import { emit } from '../ledger/emit';
 
 export interface SystemProposal {
   id: string;
-  runId: string;
+  /** A execução a que a proposta pertence; `null` quando a proposta não nasce de um fluxo (ex.: o cartão do corte do teste, M12). */
+  runId: string | null;
   actionType: string;
   target: unknown;
   payload: unknown;

@@ -5,6 +5,7 @@ import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import type { Department } from '@/lib/departments';
 import { actionLabel, formatRisk, isApprovalOnly } from '@/lib/decisions';
+import { formatCents } from '@/lib/format';
 import { RiskBadge } from '../ui/badges';
 import { Countdown } from '../decisions/Countdown';
 import { CardActions } from './CardActions';
@@ -107,6 +108,16 @@ export function DepartmentPanel({
               {card.summary.kind === 'outcome' ? (
                 <p data-testid="sc-outcome" className="text-sm">
                   {card.summary.message}
+                </p>
+              ) : null}
+              {card.summary.kind === 'test_cutoff' ? (
+                <p data-testid="sc-test-cutoff" className="text-sm text-dim">
+                  Gasto {formatCents(card.summary.spendCents)} · {card.summary.purchases} compras ·
+                  CPA{' '}
+                  {card.summary.cpaCents === null
+                    ? 'sem compras'
+                    : formatCents(card.summary.cpaCents)}{' '}
+                  · {card.summary.daysInTest} dias em teste. Defina o corte em Ajustes.
                 </p>
               ) : null}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">

@@ -30,6 +30,10 @@ export const AdsConfig = z.strictObject({
       .min(15)
       .max(24 * 60),
   }),
+  /** A rodada diária da regra teste→escala (M12; ADR-055 §5; T-1210): a hora, no relógio da loja, em que o agendador a enfileira. */
+  test_verdict: z.strictObject({
+    at: HM,
+  }),
 });
 export type AdsConfig = z.infer<typeof AdsConfig>;
 

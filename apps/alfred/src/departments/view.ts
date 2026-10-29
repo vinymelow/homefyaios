@@ -328,8 +328,21 @@ async function adsSums(db: Queryable, scale: boolean): Promise<AdsSums | undefin
   return rows[0];
 }
 
+/** Produtos em teste e veredictos pendentes (M12; ADR-055 §5; T-1210): os que o motor teste→escala ainda avalia, e os cartões "Defina o corte" abertos. */
+async function testScaleCounts(db: Queryable): Promise<{ inTest: number; pending: number }> {
+  const { rows } = await db.query<{ in_test: string; pending: string }>(
+    `SELECT
+       (SELECT count(*) FROM products WHERE removed_at IS NULL AND stage IN ('AD_TEST_READY', 'TESTING')) AS in_test,
+       (SELECT count(*) FROM proposals
+         WHERE action_type = 'product.define_test_cutoff'
+           AND status IN ('pending_policy', 'allowed', 'awaiting_approval')) AS pending`,
+  );
+  return { inTest: toInt(rows[0]?.in_test) ?? 0, pending: toInt(rows[0]?.pending) ?? 0 };
+}
+
 const adsTest: Reader = async (db) => {
   const r = await adsSums(db, false);
+  const counts = await testScaleCounts(db);
   const spendNow = toInt(r?.spend_now);
   const spendBefore = toInt(r?.spend_before);
   const purchasesNow = toInt(r?.purchases_now);
@@ -377,6 +390,12 @@ const adsTest: Reader = async (db) => {
       key: 'test_days',
       label: 'Dias de teste com gasto',
       value: spendNow === null ? null : count(toInt(r?.days_now) ?? 0),
+    }),
+    // A regra teste→escala (ADR-055 §5): produtos em teste e, quando o corte ainda não existe, o veredicto pendente (o cartão "Defina o corte").
+    number({
+      key: 'verdict_pending',
+      label: 'Veredicto pendente',
+      value: counts.inTest === 0 ? null : count(counts.pending),
     }),
   ];
 };

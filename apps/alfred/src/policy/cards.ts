@@ -21,6 +21,7 @@ import {
   ApproveAssetsPayload,
   ApproveCompetitorsPayload,
   ApproveRoundPayload,
+  DefineTestCutoffPayload,
   ResolveOutcomePayload,
   ResolveOutcomeTarget,
 } from '@homefy/contracts/proposals';
@@ -448,6 +449,24 @@ function outcomeSummaryOf(row: CardRow): ApprovalCard['summary'] {
   };
 }
 
+/**
+ * O cartão "Defina o corte do teste" (`product.define_test_cutoff`; M12, ADR-055 §5): os números medidos para o dono escolher o corte. A tela os
+ * mostra e aponta para Ajustes, onde ele define os parâmetros (`limitKeys`) com a passkey.
+ */
+function testCutoffSummaryOf(row: CardRow): ApprovalCard['summary'] {
+  const payload = DefineTestCutoffPayload.safeParse(row.payload);
+  if (!payload.success) return { kind: 'generic' };
+  return {
+    kind: 'test_cutoff',
+    spendCents: payload.data.spendCents,
+    purchases: payload.data.purchases,
+    cpaCents: payload.data.cpaCents,
+    roasMilli: payload.data.roasMilli,
+    daysInTest: payload.data.daysInTest,
+    limitKeys: payload.data.limitKeys,
+  };
+}
+
 /** O resumo do que está em jogo, por tipo de ação. Ação sem resumo próprio aparece como `generic`. */
 async function summaryOf(
   db: Queryable,
@@ -456,6 +475,7 @@ async function summaryOf(
 ): Promise<ApprovalCard['summary']> {
   if (row.action_type === 'creatives.approve_round') return roundSummaryOf(db, row, engine);
   if (row.action_type === 'product.resolve_outcome') return outcomeSummaryOf(row);
+  if (row.action_type === 'product.define_test_cutoff') return testCutoffSummaryOf(row);
   if (row.action_type === 'research.approve_competitors') return competitorSetSummaryOf(db, row);
   if (row.action_type === 'page.approve_assets') return assetSetSummaryOf(db, row);
   if (row.action_type === 'agent.apply_revision') return revisionSummaryOf(db, row);

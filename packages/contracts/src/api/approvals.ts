@@ -228,6 +228,22 @@ export const ApprovalSummary = z.discriminatedUnion('kind', [
     evidence: z.array(z.string()),
     assumptions: z.array(z.string()),
   }),
+  /**
+   * "Defina o corte do teste" (M12; ADR-055 §5; T-1210): os números medidos de um produto em teste para o dono escolher o corte. A tela mostra
+   * os valores e aponta para Ajustes, onde ele define os três parâmetros com a passkey. Aprovar só reconhece; nada é gasto (INV-011).
+   */
+  z.strictObject({
+    kind: z.literal('test_cutoff'),
+    spendCents: NonNegativeCents,
+    purchases: z.number().int().min(0),
+    /** CPA em centavos; `null` sem compra. */
+    cpaCents: NonNegativeCents.nullable(),
+    /** ROAS em milésimos (3330 = 3,33×); `null` sem gasto. */
+    roasMilli: z.number().int().min(0).nullable(),
+    daysInTest: z.number().int().min(0),
+    /** As chaves de `limits` a definir na tela Ajustes. */
+    limitKeys: z.array(z.string()),
+  }),
   z.strictObject({ kind: z.literal('generic') }),
 ]);
 export type ApprovalSummary = z.infer<typeof ApprovalSummary>;

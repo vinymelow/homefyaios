@@ -123,6 +123,32 @@ export const LIMIT_DEFINITIONS = {
     max: 30,
     integer: true,
   },
+  /**
+   * M12 (ADR-055 §5; T-1210): os parâmetros da regra teste→escala, definidos por você com a passkey. SEM os três (a janela, a verba e o par do
+   * corte) nenhum veredicto sai e, no primeiro produto com dados reais, você recebe o cartão "Defina o corte do teste" com os números medidos
+   * (INV-011). `ads.test_cutoff` é o par `metric`+`value`: o objeto da ADR mora em duas chaves porque `limits` guarda um número por chave (G-192).
+   */
+  'ads.test_daily_budget_cents': {
+    label: 'Verba diária do teste',
+    unit: 'centavos de dólar por dia',
+    min: 0,
+    max: 1_000_000,
+    integer: true,
+  },
+  'ads.test_cutoff_metric': {
+    label: 'Corte do teste: métrica',
+    unit: '0 = CPA, 1 = ROAS',
+    min: 0,
+    max: 1,
+    integer: true,
+  },
+  'ads.test_cutoff_value': {
+    label: 'Corte do teste: valor',
+    unit: 'centavos (se CPA) ou razão em milésimos (se ROAS: 2000 = 2,0×)',
+    min: 1,
+    max: 10_000_000,
+    integer: true,
+  },
   'ads.test_budget_breakeven_multiple': {
     label: 'Verba de teste em múltiplos do CPA de equilíbrio',
     unit: 'vezes o CPA de equilíbrio',

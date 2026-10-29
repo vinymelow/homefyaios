@@ -1,0 +1,14 @@
+# "Defina o corte do teste" (product.define_test_cutoff; M12, ADR-055 §5, T-1210): quando um produto em teste já tem dados reais mas os três
+# parâmetros do corte (janela, verba e CPA/ROAS) ainda estão vazios, o motor teste→escala abre ESTE cartão com os números medidos. NUNCA é
+# liberado sozinho (min_level_for_auto 4): quem define o corte é você, na tela Ajustes, com a passkey (PUT /api/limits). Aprovar só reconhece;
+# nada é publicado nem gasto (INV-011). A condição confere que algum parâmetro ainda falta: definidos os quatro, o cartão é anulado.
+id: POL-TESTCUTOFF-001
+version: 1.0.0
+action: product.define_test_cutoff
+min_level_for_auto: 4
+allow_if:
+  - { fact: test_cutoff.pending, op: eq, value: true }
+approval:
+  expires_in: 7d
+  max_defers: 2
+  push: jarvis

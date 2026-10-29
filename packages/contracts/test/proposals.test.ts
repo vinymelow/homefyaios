@@ -134,6 +134,7 @@ describe('registro de ações', () => {
       'agent.owner_decision',
       'creatives.approve_round',
       'page.approve_assets',
+      'product.define_test_cutoff',
       'product.resolve_outcome',
       'research.approve_competitors',
     ]);

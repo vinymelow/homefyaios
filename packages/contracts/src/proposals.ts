@@ -234,6 +234,28 @@ export const ResolveOutcomePayload = strict({
 });
 
 /**
+ * "Defina o corte do teste" (M12; ADR-055 §5; T-1210): o cartão que o motor teste→escala abre no PRIMEIRO produto com dados reais quando os três
+ * parâmetros do corte ainda estão vazios. Mostra os números medidos (gasto, compras, CPA, ROAS, dias em teste) para você escolher, e aponta para a
+ * tela Ajustes, onde você define os parâmetros com a passkey (PUT /api/limits; a escolha mais simples: nenhum executor novo, G-192). Aprovar só
+ * reconhece; nada é publicado nem gasto. Enquanto o corte não existir, nenhum veredicto sai (INV-011).
+ */
+export const DefineTestCutoffTarget = strict({
+  type: z.literal('product'),
+  productId: Uuid,
+});
+export const DefineTestCutoffPayload = strict({
+  /** Os números medidos da janela de teste, já inteiros (INV-010). */
+  spendCents: NonNegativeCents,
+  purchases: z.number().int().min(0).safe(),
+  /** CPA em centavos; `null` sem compra. ROAS em milésimos (3330 = 3,33×); `null` sem gasto. */
+  cpaCents: NonNegativeCents.nullable(),
+  roasMilli: z.number().int().min(0).safe().nullable(),
+  daysInTest: z.number().int().min(0).safe(),
+  /** As chaves de `limits` que o dono precisa definir (a tela Ajustes as mostra). */
+  limitKeys: z.array(z.string().min(1).max(60)).min(1).max(8),
+});
+
+/**
  * Como cada tipo de ação se cumpre. `executor`: um executor (X1 a X5) escreve no mundo e grava o `rollback_ref` (INV-003). `approval`:
  * a própria aprovação é o efeito e ninguém executa nada (ADR-043); a proposta fica em `approved` e o varredor de prazos não a vence,
  * porque vencer uma proposta cujo efeito já aconteceu faria o cartão decidido mudar para "venceu sem resposta".
@@ -315,6 +337,13 @@ export const PROPOSAL_CONTRACTS = {
   'product.resolve_outcome': {
     target: ResolveOutcomeTarget,
     payload: ResolveOutcomePayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'approval' satisfies ProposalExecution,
+  },
+  /** "Defina o corte do teste" (M12; ADR-055 §5): aprovar só reconhece; o dono define os parâmetros na tela Ajustes. Nada é gasto (POL-TESTCUTOFF-001). */
+  'product.define_test_cutoff': {
+    target: DefineTestCutoffTarget,
+    payload: DefineTestCutoffPayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
     execution: 'approval' satisfies ProposalExecution,
   },

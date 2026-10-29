@@ -48,6 +48,7 @@ describe('knowledge/policies compila', () => {
       'POL-PAUSE-001',
       'POL-REVERT-001',
       'POL-ROUND-001',
+      'POL-TESTCUTOFF-001',
       'POL-VIDEO-001',
     ]);
     expect(config.denyRules.map((r) => r.id)).toContain('DENY-DELETE');

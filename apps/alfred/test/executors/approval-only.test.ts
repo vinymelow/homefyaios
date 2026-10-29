@@ -32,6 +32,7 @@ describe('quem cumpre cada ação', () => {
       'agent.owner_decision',
       'creatives.approve_round',
       'page.approve_assets',
+      'product.define_test_cutoff',
       'product.resolve_outcome',
       'research.approve_competitors',
     ]);
