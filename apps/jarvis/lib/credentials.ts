@@ -112,7 +112,41 @@ export const SERVICE_LABEL: Record<string, string> = {
   winninghunter: 'WinningHunter',
   ultravox: 'Ultravox (voz)',
   apify: 'Apify (pesquisa)',
+  healthchecks: 'Alerta de VPS fora do ar (healthchecks.io)',
 };
+
+/** Quem usa cada campo, como o dono lê (ADR-053: o processo recarrega sozinho ao salvar, sem reiniciar). */
+export const READER_LABEL: Record<string, string> = {
+  api: 'a API',
+  scheduler: 'o agendador',
+  agents: 'os agentes',
+  executor: 'o executor',
+};
+
+/** "o agendador e o executor": quem recarrega ao salvar este campo. */
+export const readersText = (readers: readonly string[]): string => {
+  const names = readers.map((r) => READER_LABEL[r] ?? r);
+  return names.length <= 1
+    ? (names[0] ?? '')
+    : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1] ?? ''}`;
+};
+
+/** A mesma conferência da API (`validateCredentialValue`), antes de pedir a passkey. `null` quando vale. */
+export function localProblem(
+  item: Pick<CredentialState, 'minLength' | 'pattern' | 'example'>,
+  value: string,
+): string | null {
+  if (value === '') return null;
+  if (value.trim().length < item.minLength)
+    return `Precisa de pelo menos ${item.minLength} caracteres.`;
+  if (value.trim() !== value) return 'Tire os espaços do começo e do fim.';
+  if (item.pattern !== null && !new RegExp(item.pattern).test(value)) {
+    return item.example === null
+      ? 'O formato não confere.'
+      : `O formato não confere (exemplo: ${item.example}).`;
+  }
+  return null;
+}
 
 export const serviceLabel = (service: string): string => SERVICE_LABEL[service] ?? service;
 

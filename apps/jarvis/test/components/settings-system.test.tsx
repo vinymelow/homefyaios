@@ -33,6 +33,7 @@ const status = (over: Partial<SystemStatus> = {}): SystemStatus => ({
     },
   },
   warnings: [],
+  integrations: [],
   thresholds: { cpuPct: 80, diskPct: 80, minutes: 60 },
   ...over,
 });
@@ -131,5 +132,53 @@ describe('HealthPanel', () => {
   it('sem leitura ainda', () => {
     renderWithQuery(<HealthPanel status={status({ health: null })} />);
     expect(screen.getByTestId('health-empty')).toBeInTheDocument();
+  });
+
+  it('ADR-053: cada processo diz o que ligou e o que falta, com o caminho para Conexões, mesmo sem leitura da máquina', () => {
+    renderWithQuery(
+      <HealthPanel
+        status={status({
+          health: null,
+          integrations: [
+            {
+              process: 'alfred-executor',
+              startedAt: '2026-10-29T10:00:00Z',
+              loadedAt: '2026-10-29T10:05:00Z',
+              reloads: 1,
+              integrations: [
+                {
+                  integration: 'shopify',
+                  state: 'off',
+                  simulated: false,
+                  missing: ['shopify.token_write', 'shopify.shop_domain'],
+                  detail: 'Falta conectar em Conexões.',
+                },
+                {
+                  integration: 'whatsapp',
+                  state: 'on',
+                  simulated: false,
+                  missing: [],
+                  detail: null,
+                },
+              ],
+            },
+          ],
+        })}
+      />,
+    );
+    const executor = screen.getByTestId('integrations-alfred-executor');
+    expect(executor).toHaveTextContent('Executor');
+    expect(executor).toHaveTextContent('recarregou 1 vez');
+    expect(executor).toHaveTextContent('sem reiniciar');
+    expect(screen.getByTestId('integration-alfred-executor-shopify')).toHaveTextContent(
+      'Loja (Shopify) · não conectado',
+    );
+    expect(screen.getByTestId('integration-alfred-executor-shopify')).toHaveTextContent(
+      'Falta em Conexões: Shopify.',
+    );
+    expect(screen.getByRole('link', { name: 'Conexões' })).toHaveAttribute('href', '/conexoes');
+    expect(screen.getByTestId('integration-alfred-executor-whatsapp')).toHaveTextContent(
+      'WhatsApp (envio) · conectado',
+    );
   });
 });

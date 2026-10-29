@@ -6,7 +6,9 @@ import { useId, useState } from 'react';
 import { errorMessage } from '@/lib/api';
 import {
   groupByService,
+  localProblem,
   maskedTail,
+  readersText,
   serviceLabel,
   useCredentials,
   useRevokeCredential,
@@ -35,8 +37,12 @@ export function ConnectionsHome() {
       <PageHead
         eyebrow="Sistema"
         title="Conexões"
-        description="Cole aqui as chaves das suas contas. Elas são guardadas cifradas, vão só para o processo que as usa e nunca voltam para esta tela."
+        description="Cole aqui as chaves e os endereços das suas contas. Ficam cifrados, vão só para o processo que os usa e nunca voltam para esta tela."
       />
+      <p className="text-sm text-dim" data-testid="connections-reload-note">
+        Ao salvar, o processo que usa o campo recarrega sozinho em segundos, sem reiniciar. Veja em
+        Configurações → Saúde o que já está ligado.
+      </p>
       {stale ? <StaleBanner /> : null}
       <DreaminaCard />
       {credentials.isPending ? (
@@ -59,9 +65,10 @@ export function ConnectionsHome() {
                 O cofre ainda não está ligado: a Alfred não tem a chave pública de nenhum processo.
                 Configure
                 <code className="mx-1">VAULT_PUBLIC_KEY_EXECUTOR</code>,{' '}
-                <code className="mx-1">VAULT_PUBLIC_KEY_AGENTS</code> e{' '}
-                <code className="mx-1">VAULT_PUBLIC_KEY_SCHEDULER</code> no ambiente da API para
-                poder gravar.
+                <code className="mx-1">VAULT_PUBLIC_KEY_AGENTS</code>,{' '}
+                <code className="mx-1">VAULT_PUBLIC_KEY_SCHEDULER</code> e{' '}
+                <code className="mx-1">VAULT_PUBLIC_KEY_API</code> no ambiente da API para poder
+                gravar (o instalador gera as quatro).
               </span>
             </p>
           )}
@@ -100,7 +107,7 @@ function FieldRow({ item }: { item: CredentialState }) {
   const set = useSetCredential();
   const revoke = useRevokeCredential();
   const test = useTestCredential();
-  const tooShort = value !== '' && value.trim().length < 8;
+  const problem = localProblem(item, value);
 
   return (
     <div data-testid={`field-${testId}`} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
@@ -133,6 +140,9 @@ function FieldRow({ item }: { item: CredentialState }) {
         ) : null}
       </div>
       <p className="text-xs text-dim">{item.help}</p>
+      <p className="text-xs text-dim" data-testid={`readers-${testId}`}>
+        Usado por {readersText(item.readers)}. Ao salvar, recarrega sozinho, sem reiniciar.
+      </p>
       {item.connected && item.connectedAt ? (
         <p className="text-xs text-dim">Conectada em {formatDateTime(item.connectedAt)}.</p>
       ) : null}
@@ -146,7 +156,7 @@ function FieldRow({ item }: { item: CredentialState }) {
         className="flex flex-wrap items-start gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          if (value.trim().length < 8) return;
+          if (value === '' || localProblem(item, value) !== null) return;
           const sent = value;
           // O campo é apagado já: se a passkey falhar, o dono cola de novo. O valor não fica em nenhum outro lugar.
           setValue('');
@@ -167,26 +177,40 @@ function FieldRow({ item }: { item: CredentialState }) {
           id={inputId}
           data-testid={`input-${testId}`}
           name="credential"
-          type="password"
-          autoComplete="new-password"
+          type={item.kind === 'secret' ? 'password' : 'text'}
+          autoComplete={item.kind === 'secret' ? 'new-password' : 'off'}
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
           value={value}
           onChange={(event) => setValue(event.target.value)}
           disabled={!item.writable}
-          aria-invalid={tooShort}
-          placeholder={item.connected ? 'Colar a chave nova para girar' : 'Colar a chave'}
+          aria-invalid={problem !== null}
+          placeholder={
+            item.kind === 'secret'
+              ? item.connected
+                ? 'Colar a chave nova para girar'
+                : 'Colar a chave'
+              : `Ex.: ${item.example ?? ''}`
+          }
           className="num h-10 min-w-0 flex-1 basis-64 rounded-(--radius-control) border border-border bg-bg px-3 text-sm disabled:opacity-50"
         />
         <Button
           type="submit"
           variant="primary"
           data-testid={`save-${testId}`}
-          disabled={!item.writable || value.trim().length < 8 || set.isPending}
+          disabled={!item.writable || value === '' || problem !== null || set.isPending}
         >
           <Fingerprint aria-hidden className="size-4" />
-          {set.isPending ? 'Confirmando…' : item.connected ? 'Girar' : 'Conectar'}
+          {set.isPending
+            ? 'Confirmando…'
+            : item.connected
+              ? item.kind === 'secret'
+                ? 'Girar'
+                : 'Trocar'
+              : item.kind === 'secret'
+                ? 'Conectar'
+                : 'Salvar'}
         </Button>
         {item.connected && item.testable ? (
           <Button
@@ -231,8 +255,10 @@ function FieldRow({ item }: { item: CredentialState }) {
           Falta a chave pública do processo que usa esta credencial no ambiente da Alfred.
         </p>
       ) : null}
-      {tooShort ? (
-        <p className="text-xs text-attention">A chave tem pelo menos 8 caracteres.</p>
+      {problem !== null ? (
+        <p className="text-xs text-attention" data-testid={`invalid-${testId}`}>
+          {problem}
+        </p>
       ) : null}
       {set.isError ? (
         <p role="alert" data-testid={`error-${testId}`} className="text-sm text-attention">

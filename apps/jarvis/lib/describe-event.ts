@@ -334,6 +334,8 @@ const DESCRIBERS: Describers = {
   'message.sent': (p) => neutral(`Mensagem enviada (${p.channel})`),
   'health.degraded': (p) => warn(`${p.component} degradado: ${p.detail}`),
   'health.recovered': (p) => neutral(`${p.component} recuperado: ${p.detail}`),
+  'channel.webhook_registered': (p) =>
+    neutral(`Webhook do WhatsApp registrado na instância ${p.instance}`),
   'briefing.sent': (p) =>
     neutral(`Briefing ${p.kind === 'morning' ? 'da manhã' : 'da noite'} enviado (${p.period})`),
   'voice.session.started': (p) =>

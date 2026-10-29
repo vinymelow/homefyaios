@@ -16,7 +16,12 @@ export function useSystemStatus() {
     queryFn: () => apiGet('/api/system', SystemStatus),
     refetchInterval: (query) => {
       const status = query.state.data?.update?.status;
-      return status === 'queued' || status === 'running' ? 2_000 : 60_000;
+      if (status === 'queued' || status === 'running') return 2_000;
+      // Integração desligada (ADR-053): o dono pode estar conectando agora em Conexões; a recarga do processo aparece em segundos.
+      const waiting = query.state.data?.integrations.some((p) =>
+        p.integrations.some((i) => i.state === 'off'),
+      );
+      return waiting ? 10_000 : 60_000;
     },
   });
 }

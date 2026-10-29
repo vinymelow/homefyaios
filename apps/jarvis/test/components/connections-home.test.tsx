@@ -34,6 +34,10 @@ const item = (
   label: `${over.service} ${over.field}`,
   help: 'Onde achar esta chave na conta.',
   write: false,
+  kind: 'secret',
+  pattern: null,
+  minLength: 8,
+  example: null,
   readers: ['executor'],
   connected: false,
   testable: false,
@@ -171,6 +175,42 @@ describe('conectar', () => {
     const puts = api.to('PUT /api/credentials/shopify/token_write');
     expect(puts).toHaveLength(1);
     expect(puts[0]?.body).toEqual({ value: SECRET });
+  });
+
+  it('ADR-053: configuração (não segredo) é campo de texto com exemplo, o formato é conferido antes da passkey e diz quem recarrega', async () => {
+    const domain = item({
+      service: 'shopify',
+      field: 'shop_domain',
+      label: 'Shopify — endereço da loja',
+      kind: 'setting',
+      pattern: '^[a-z0-9][a-z0-9-]*\\.myshopify\\.com$',
+      minLength: 14,
+      example: 'homefy.myshopify.com',
+      readers: ['api', 'scheduler', 'executor'],
+    });
+    const { api, user } = setup([domain], {
+      'PUT /api/credentials/shopify/shop_domain': () =>
+        json(200, { ...saved, field: 'shop_domain' }),
+    });
+    const input = await screen.findByTestId('input-shopify.shop_domain');
+    expect(input).toHaveAttribute('type', 'text');
+    expect(input).toHaveAttribute('placeholder', 'Ex.: homefy.myshopify.com');
+    expect(screen.getByTestId('readers-shopify.shop_domain')).toHaveTextContent(
+      'Usado por a API, o agendador e o executor. Ao salvar, recarrega sozinho, sem reiniciar.',
+    );
+    await user.type(input, 'minha-loja.com.br');
+    expect(screen.getByTestId('invalid-shopify.shop_domain')).toHaveTextContent(
+      'O formato não confere (exemplo: homefy.myshopify.com)',
+    );
+    expect(screen.getByTestId('save-shopify.shop_domain')).toBeDisabled();
+    await user.clear(input);
+    await user.type(input, 'minha-loja.myshopify.com');
+    expect(screen.getByTestId('save-shopify.shop_domain')).toHaveTextContent('Salvar');
+    await user.click(screen.getByTestId('save-shopify.shop_domain'));
+    await screen.findByTestId('saved-shopify.shop_domain');
+    expect(api.to('PUT /api/credentials/shopify/shop_domain')[0]?.body).toEqual({
+      value: 'minha-loja.myshopify.com',
+    });
   });
 
   it('INV-008: depois de gravar o campo está vazio e o valor não está na tela, no cache de consultas nem no armazenamento', async () => {

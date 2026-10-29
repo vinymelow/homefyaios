@@ -1,8 +1,15 @@
 'use client';
 
-import type { ProcessState, SystemStatus } from '@homefy/contracts/system';
-import { CircleAlert, Cpu, Database, HardDrive, MemoryStick } from 'lucide-react';
+import {
+  INTEGRATION_LABELS,
+  type ProcessIntegrations,
+  type ProcessState,
+  type SystemStatus,
+} from '@homefy/contracts/system';
+import { CircleAlert, Cpu, Database, HardDrive, MemoryStick, Plug } from 'lucide-react';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { serviceLabel } from '@/lib/credentials';
 import { formatDateTime } from '@/lib/format';
 import { formatBytes, percent } from '@/lib/system';
 import { pillClass, type Tone } from '../ui/badges';
@@ -97,7 +104,89 @@ export function HealthPanel({ status }: { status: SystemStatus }) {
           </p>
         </>
       )}
+      <Integrations processes={status.integrations} />
     </section>
+  );
+}
+
+const PROCESS_LABEL: Record<ProcessIntegrations['process'], string> = {
+  'alfred-api': 'API',
+  'alfred-scheduler': 'Agendador',
+  'alfred-agents': 'Agentes',
+  'alfred-executor': 'Executor',
+};
+
+/**
+ * O que cada processo ligou (ADR-053): sem credencial o processo sobe e a integração fica "não conectado", com o que falta e o caminho para
+ * Conexões. Ao salvar lá, o processo recarrega sozinho (o contador de recargas sobe; o horário de subida não muda: não reiniciou).
+ */
+function Integrations({ processes }: { processes: SystemStatus['integrations'] }) {
+  if (processes.length === 0) return null;
+  return (
+    <div className="mt-4 flex flex-col gap-3" data-testid="health-integrations">
+      <h3 className="flex items-center gap-2 text-sm font-medium">
+        <Plug aria-hidden className="size-4 text-dim" />
+        Integrações
+      </h3>
+      {processes.map((p) => (
+        <div
+          key={p.process}
+          className="rounded-(--radius-control) border border-border p-3"
+          data-testid={`integrations-${p.process}`}
+          data-reloads={p.reloads}
+          data-started-at={p.startedAt}
+        >
+          <p className="text-sm font-medium">
+            {PROCESS_LABEL[p.process]}{' '}
+            <span className="text-xs font-normal text-dim">
+              · no ar desde {formatDateTime(p.startedAt)}
+              {p.reloads > 0
+                ? ` · recarregou ${p.reloads} ${p.reloads === 1 ? 'vez' : 'vezes'} (última ${formatDateTime(p.loadedAt)}), sem reiniciar`
+                : ''}
+            </span>
+          </p>
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {p.integrations.map((i) => (
+              <li
+                key={i.integration}
+                className="flex flex-wrap items-center gap-2 text-sm"
+                data-testid={`integration-${p.process}-${i.integration}`}
+                data-state={i.state}
+              >
+                <span className={pillClass(i.state === 'on' ? 'ok' : 'warn')}>
+                  {INTEGRATION_LABELS[i.integration]} ·{' '}
+                  {i.state === 'on'
+                    ? i.simulated
+                      ? 'conectado (falso)'
+                      : 'conectado'
+                    : 'não conectado'}
+                </span>
+                {i.state === 'off' ? (
+                  <span className="text-xs text-dim">
+                    {i.missing.length > 0 ? (
+                      <>
+                        Falta em{' '}
+                        <Link href="/conexoes" className="underline">
+                          Conexões
+                        </Link>
+                        :{' '}
+                        {[
+                          ...new Set(i.missing.map((m) => serviceLabel(m.split('.')[0] ?? m))),
+                        ].join(', ')}
+                        .
+                      </>
+                    ) : null}{' '}
+                    {i.detail}
+                  </span>
+                ) : i.detail !== null && !i.simulated ? (
+                  <span className="text-xs text-dim">{i.detail}</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }
 
