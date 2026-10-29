@@ -26,10 +26,11 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   'artifact.created': ['products', 'product:*', 'library'],
   'audit.verdict': ['products', 'product:*'],
   'proposal.created': ['product:*'],
-  'policy.decided': ['approvals', 'product:*'],
-  'approval.requested': ['approvals', 'product:*'],
-  'approval.decided': ['approvals', 'products', 'product:*'],
-  'approval.expired': ['approvals', 'products', 'product:*'],
+  // A tela Agentes (M11) mostra o cartão de cada revisão quando a política o abre, e o que aconteceu com ele.
+  'policy.decided': ['approvals', 'product:*', 'agents'],
+  'approval.requested': ['approvals', 'product:*', 'agents'],
+  'approval.decided': ['approvals', 'products', 'product:*', 'agents'],
+  'approval.expired': ['approvals', 'products', 'product:*', 'agents'],
   // A ação e o anúncio também têm assunto próprio (`action`, `ad_entity`): o cartão da decisão mostra o andamento da execução.
   'action.started': ['approvals', 'ads', 'product:*'],
   'action.succeeded': ['approvals', 'ads', 'product:*'],
@@ -46,7 +47,8 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   'ad.activated': ['ads', 'product:*'],
   'ad.paused': ['ads', 'product:*'],
   'metrics.ingested': ['ads'],
-  'agent.task.finished': ['costs', 'product:*'],
+  // A tela Agentes (M11) mostra as últimas entregas e o custo de cada agente.
+  'agent.task.finished': ['costs', 'product:*', 'agents'],
   'killswitch.changed': ['governance'],
   'limit.breached': ['governance'],
   // O Pipeline mostra o estado da última sincronização: uma queda ou recuperação dela chega como `health.*`.
@@ -80,10 +82,16 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   'retention.draft.pasted': ['retention'],
   // M11 (ADR-049): a queixa, a lição e as revisões. O cartão "Aprender isto?" nasce como proposta (`approvals`); aplicar ou rejeitar muda o
   // cartão; a queixa e o pedido de construção só entram no feed (o Ledger e o Núcleo, sempre relidos).
-  'lesson.proposed': ['approvals'],
-  'agent.revision.proposed': ['approvals'],
-  'agent.revision.applied': ['approvals'],
-  'agent.revision.rejected': ['approvals'],
+  // A tela Agentes (T-1108, T-1109) mostra os cartões, o histórico, os agentes criados e os pedidos de construção.
+  'lesson.proposed': ['approvals', 'agents'],
+  'agent.revision.proposed': ['approvals', 'agents'],
+  'agent.revision.applied': ['approvals', 'agents'],
+  'agent.revision.rejected': ['approvals', 'agents'],
+  'agent.created': ['agents'],
+  'agent.disabled': ['agents'],
+  'agent.enabled': ['agents'],
+  'agent.requested': ['agents'],
+  'build.requested': ['agents'],
   // M4: a conversa com o Alfred no WhatsApp (a gaveta) e os briefings. O bloco `channels` do Núcleo já vem de `overview`.
   'message.received': ['messages'],
   'message.sent': ['messages'],

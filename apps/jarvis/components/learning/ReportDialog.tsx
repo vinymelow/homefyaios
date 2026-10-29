@@ -3,6 +3,7 @@
 import { Mic } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { errorMessage } from '@/lib/api';
+import { useDictation } from '@/lib/dictation';
 import {
   FEEDBACK_TEXT_MAX,
   FEEDBACK_TEXT_MIN,
@@ -10,25 +11,6 @@ import {
   type FeedbackTargetKind,
 } from '@/lib/learning';
 import { Button } from '../ui/button';
-
-/** O reconhecimento de fala do navegador, quando existe (Chrome, Safari). Sem ele, o botão de ditar não aparece. */
-interface Recognition {
-  lang: string;
-  interimResults: boolean;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onend: (() => void) | null;
-  onerror: (() => void) | null;
-  start(): void;
-  stop(): void;
-}
-function speechRecognition(): (new () => Recognition) | null {
-  if (typeof window === 'undefined') return null;
-  const w = window as unknown as {
-    SpeechRecognition?: new () => Recognition;
-    webkitSpeechRecognition?: new () => Recognition;
-  };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
 
 /** O diálogo do "Reportar falha": o texto do dono (digitado ou ditado) e o envio. Carregado só no clique. */
 export function ReportDialog({
@@ -51,44 +33,20 @@ export function ReportDialog({
   const fieldId = useId();
   const [text, setText] = useState('');
   const [dictated, setDictated] = useState(false);
-  const [listening, setListening] = useState(false);
-  const recognition = useRef<Recognition | null>(null);
   const report = useReportFailure();
-  // O diálogo só existe depois do clique (nunca no servidor): ler o navegador aqui é seguro.
-  const [canDictate] = useState(() => speechRecognition() !== null);
+  const {
+    canDictate,
+    listening,
+    toggle: dictate,
+  } = useDictation((said) => {
+    setText((current) => (current ? `${current} ${said}` : said).slice(0, FEEDBACK_TEXT_MAX));
+    setDictated(true);
+  });
 
   useEffect(() => {
     const element = dialog.current;
     if (element && !element.open) element.showModal();
-    return () => recognition.current?.stop();
   }, []);
-
-  const dictate = () => {
-    const Ctor = speechRecognition();
-    if (!Ctor) return;
-    if (listening) {
-      recognition.current?.stop();
-      return;
-    }
-    const r = new Ctor();
-    r.lang = 'pt-BR';
-    r.interimResults = false;
-    r.onresult = (event) => {
-      const said = Array.from(event.results)
-        .map((result) => result[0]?.transcript ?? '')
-        .join(' ')
-        .trim();
-      if (said) {
-        setText((current) => (current ? `${current} ${said}` : said).slice(0, FEEDBACK_TEXT_MAX));
-        setDictated(true);
-      }
-    };
-    r.onend = () => setListening(false);
-    r.onerror = () => setListening(false);
-    recognition.current = r;
-    setListening(true);
-    r.start();
-  };
 
   const trimmed = text.trim();
   const valid = trimmed.length >= FEEDBACK_TEXT_MIN && trimmed.length <= FEEDBACK_TEXT_MAX;

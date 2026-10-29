@@ -3,6 +3,7 @@
  * roteiro já nomeia e ainda não existem. Uma lista só serve à barra lateral e à barra inferior, então as duas nunca divergem.
  */
 import {
+  Bot,
   Clapperboard,
   Columns3,
   Gauge,
@@ -27,6 +28,7 @@ export type NavId =
   | 'ads'
   | 'email'
   | 'library'
+  | 'agents'
   | 'connections'
   | 'settings';
 
@@ -63,6 +65,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     id: 'sistema',
     label: 'Sistema',
     items: [
+      // M11 (ADR-049 §6): a ficha de cada agente, pedir mudança, criar e desativar.
+      { id: 'agents', href: '/agentes', label: 'Agentes', icon: Bot },
       { id: 'connections', href: '/conexoes', label: 'Conexões', icon: Plug },
       { id: 'settings', href: '/settings', label: 'Configurações', icon: Settings },
     ],

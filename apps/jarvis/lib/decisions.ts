@@ -24,6 +24,7 @@ const ACTION_LABEL: Record<string, string> = {
   'page.approve_assets': 'Escolher as imagens da página',
   'image.generate': 'Gerar uma imagem da página',
   'agent.apply_revision': 'Aprender isto?',
+  'agent.owner_decision': 'Decidir o que um agente seu propôs',
 };
 
 /** O que a ação faz, na voz do cartão. Ação que o Jarvis ainda não conhece aparece pelo nome técnico, nunca escondida. */
@@ -59,6 +60,7 @@ const APPROVAL_ONLY: ReadonlySet<string> = new Set([
   'research.approve_competitors',
   'page.approve_assets',
   'agent.apply_revision',
+  'agent.owner_decision',
 ]);
 export const isApprovalOnly = (actionType: string): boolean => APPROVAL_ONLY.has(actionType);
 
@@ -70,8 +72,10 @@ export function proposalStatusLabel(card: Pick<ApprovalCard, 'status' | 'actionT
       : card.actionType === 'page.approve_assets'
         ? 'Aprovada: as imagens estão liberadas'
         : card.actionType === 'agent.apply_revision'
-          ? 'Aprovada: a lição foi aplicada'
-          : 'Aprovada: a rodada está liberada';
+          ? 'Aprovada: a mudança foi aplicada'
+          : card.actionType === 'agent.owner_decision'
+            ? 'Aprovada: a sua decisão ficou registrada'
+            : 'Aprovada: a rodada está liberada';
   return PROPOSAL_STATUS_LABEL[card.status];
 }
 

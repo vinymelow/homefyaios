@@ -11,6 +11,7 @@ import {
   type RevisionDecisionResponse,
 } from '@/lib/learning';
 import { formatDateTime } from '@/lib/format';
+import { REVISION_QUESTION } from '@/lib/revision-labels';
 import { Button } from '../ui/button';
 
 type RevisionSummary = Extract<ApprovalSummary, { kind: 'agent_revision' }>;
@@ -132,6 +133,7 @@ export function LessonAnswer({
   const [adjusting, setAdjusting] = useState(false);
   const [text, setText] = useState('');
   const fieldId = useId();
+  const headingId = useId();
   const busy = approve.isPending || reject.isPending;
   const handlers = {
     onSuccess: (result: RevisionDecisionResponse) => {
@@ -142,13 +144,15 @@ export function LessonAnswer({
     onError: (error: unknown) => onFailure(errorMessage(error)),
   };
   return (
-    <section aria-labelledby="aprender" className="flex flex-col gap-3">
-      <h2 id="aprender" className="text-base font-medium">
-        Aprender isto?
+    <section aria-labelledby={headingId} className="flex flex-col gap-3">
+      <h2 id={headingId} data-testid="lesson-question" className="text-base font-medium">
+        {REVISION_QUESTION[summary.revisionKind]}
       </h2>
       <p className="flex items-start gap-2 text-sm text-dim">
         <Fingerprint aria-hidden className="mt-0.5 size-4 shrink-0" />
-        Aplicar pede a sua passkey. Antes, os casos de teste do agente rodam com a lição nova.
+        {summary.revisionKind === 'lesson' || summary.revisionKind === 'edit'
+          ? 'Aplicar pede a sua passkey. Antes, os casos de teste do agente rodam com o texto novo.'
+          : 'Aplicar pede a sua passkey. Nada se apaga.'}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -186,7 +190,7 @@ export function LessonAnswer({
           }}
         >
           <label htmlFor={fieldId} className="text-sm">
-            O que mudar na lição
+            {summary.revisionKind === 'lesson' ? 'O que mudar na lição' : 'O que mudar na proposta'}
           </label>
           <textarea
             id={fieldId}
@@ -229,6 +233,8 @@ export function LessonDecided({
   const decision = summary.decision;
   if (!decision) return null;
   const applied = decision.decision === 'applied';
+  const noun = summary.revisionKind === 'lesson' ? 'Lição' : 'Mudança';
+  const undoable = summary.revisionKind === 'lesson' || summary.revisionKind === 'edit';
   return (
     <section
       aria-labelledby="licao-decidida"
@@ -237,7 +243,7 @@ export function LessonDecided({
       className="flex flex-col gap-2"
     >
       <h2 id="licao-decidida" className="text-base font-medium">
-        {applied ? 'Lição aplicada' : 'Lição não aplicada'}
+        {applied ? `${noun} aplicada` : `${noun} não aplicada`}
       </h2>
       <p role="status" className="flex items-start gap-2 text-sm">
         {applied ? (
@@ -253,7 +259,7 @@ export function LessonDecided({
               : 'Você disse não: nada mudou no agente.'}
         </span>
       </p>
-      {applied && card.status === 'approved' ? (
+      {applied && undoable && card.status === 'approved' ? (
         <Button
           size="sm"
           variant="secondary"

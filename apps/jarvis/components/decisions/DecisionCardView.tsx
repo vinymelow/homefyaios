@@ -36,6 +36,7 @@ import { Button } from '../ui/button';
 import { EmptyState, ErrorState, Skeleton, StaleBanner } from '../ui/states';
 import type { RevisionDecisionResponse } from '@/lib/learning';
 import { LessonAnswer, LessonDecided, LessonOutcome, LessonSummary } from '../learning/LessonCard';
+import { REVISION_QUESTION } from '@/lib/revision-labels';
 import { ReportFailure } from '../learning/ReportFailure';
 import { AssetSummary } from './AssetSummary';
 import { CompetitorSummary } from './CompetitorSummary';
@@ -138,7 +139,10 @@ function Loaded({
     <>
       <header className="flex flex-col gap-2">
         <h1 data-testid="decision-title" className="text-xl font-semibold">
-          <span className="num text-dim">#{card.shortCode}</span> {actionLabel(card.actionType)}
+          <span className="num text-dim">#{card.shortCode}</span>{' '}
+          {card.summary.kind === 'agent_revision'
+            ? REVISION_QUESTION[card.summary.revisionKind]
+            : actionLabel(card.actionType)}
         </h1>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-dim">
           <span data-testid="decision-status" data-status={card.status}>
@@ -319,6 +323,18 @@ function ExecutionProgress({ card }: { card: ApprovalCard }) {
  */
 function ApprovalOnlyReleased({ card }: { card: ApprovalCard }) {
   if (card.status !== 'approved') return null;
+  if (card.actionType === 'agent.owner_decision') {
+    return (
+      <p
+        role="status"
+        data-testid="owner-decision-recorded"
+        className="flex items-start gap-2 text-sm"
+      >
+        <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-ok" />
+        <span>Decisão registrada. Nada foi executado: o agente só propôs.</span>
+      </p>
+    );
+  }
   if (card.actionType === 'research.approve_competitors') {
     return (
       <section
@@ -436,6 +452,7 @@ function Summary({ card, choice }: { card: ApprovalCard; choice: CompetitorChoic
 function SummaryBody({ card, choice }: { card: ApprovalCard; choice: CompetitorChoice }) {
   const { summary } = card;
   if (summary.kind === 'agent_revision') return <LessonSummary summary={summary} />;
+  if (summary.kind === 'agent_proposal') return <AgentProposalSummary summary={summary} />;
   if (summary.kind === 'creative_round') {
     return <RoundSummary summary={summary} productId={card.product?.id ?? null} />;
   }
@@ -909,4 +926,35 @@ function Outcome({ result }: { result: ApprovalDecisionResponse }) {
         </div>
       );
   }
+}
+
+/**
+ * A decisão que um agente criado na tela Agentes pede (T-1109): o que ele propõe, as três linhas para você, a evidência e as premissas. Texto de
+ * agente: aparece como texto, nunca como HTML. Aprovar só registra a sua decisão; nada é executado (INV-001).
+ */
+function AgentProposalSummary({
+  summary,
+}: {
+  summary: Extract<ApprovalCard['summary'], { kind: 'agent_proposal' }>;
+}) {
+  return (
+    <div data-testid="agent-proposal" className="flex flex-col gap-2 text-sm">
+      <p className="font-semibold break-words">{summary.title}</p>
+      <p className="break-words">{summary.proposal}</p>
+      <ul className="flex flex-col gap-1 text-dim">
+        {summary.ownerNote.map((line, i) => (
+          <li key={i} className="break-words">
+            {line}
+          </li>
+        ))}
+      </ul>
+      {summary.evidence.length > 0 ? (
+        <p className="text-xs text-dim break-words">Evidência: {summary.evidence.join(', ')}</p>
+      ) : null}
+      <p className="text-xs text-dim">
+        Proposto por {summary.agentName} ({summary.agent}). Aprovar só registra a sua decisão: nada
+        é executado.
+      </p>
+    </div>
+  );
 }
