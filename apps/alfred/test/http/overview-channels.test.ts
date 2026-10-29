@@ -18,6 +18,8 @@ const LIMITS = {
   ownerTimeZone: 'Europe/Lisbon',
   cardsPerDayMax: 5,
   quietHours: { from: '23:00', to: '08:00' },
+  voiceIdleCloseSeconds: 30,
+  voiceWakeWordDefault: false,
 };
 
 let t: TestApp;
@@ -200,6 +202,8 @@ describe('a voz', () => {
       usedSeconds: 0,
       remainingSeconds: null,
       openCall: null,
+      idleCloseSeconds: 30,
+      wakeWordDefault: false,
     });
   });
 

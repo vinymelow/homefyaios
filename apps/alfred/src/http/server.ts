@@ -11,6 +11,7 @@ import { SessionStore } from '../auth/sessions';
 import type { CredentialVault } from '../credentials/vault-store';
 import { loadChannelLimits, type ChannelLimits } from '../channels/limits';
 import type { VoiceSessionDeps } from '../channels/voice/session';
+import type { VoiceDepartmentReader } from '../channels/voice/tools';
 import type { ApiConfig } from '../config';
 import { createUltravoxFor, type UltravoxClient } from '../connectors/ultravox';
 import { createApiMedia } from '../connectors/storage/reader-access';
@@ -136,6 +137,11 @@ export interface ServerDeps {
    * varredura; sem ele, o servidor monta o seu a partir das regras de `knowledge/policies` (os testes).
    */
   engine?: PolicyEngine;
+  /**
+   * Quem lê um departamento para a voz (`department_metrics`, M12): a MESMA leitura de `GET /api/departments/:id` (T-1202), reduzida à
+   * forma `VoiceDepartmentView`. Ausente: a voz diz "sem dados" (INV-011). Quando a rota dos departamentos existir, ligue-a aqui.
+   */
+  departments?: VoiceDepartmentReader;
   /** Gancho para registrar rotas a mais antes de a aplicação ficar pronta (usado pelos testes). */
   configure?: (app: FastifyInstance) => void | Promise<void>;
 }
@@ -190,6 +196,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   const studio = deps.studio ?? loadStudioDeps();
   const applier =
     deps.applier ?? new RevisionApplier({ prompts: assembleAll(), dependents: studio.dependents });
+  // M12 (ADR-054 ponto 5): a regra única de aprovação (`approval.passkey_above_usd`) e os números da voz vêm do arquivo dos canais.
+  const channelLimits = deps.channelLimits ?? loadChannelLimits(deps.config.timeZones.operator);
   const engine =
     deps.engine ??
     new PolicyEngine({
@@ -198,7 +206,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       config: loadPolicyConfig(),
       logger: deps.logger,
       deferHours: deps.config.policy.deferHours,
-      strongAboveCents: deps.config.policy.strongAboveCents,
+      strongAboveCents: channelLimits.passkeyAboveCents,
       videoProviders,
       imageProviders: deps.imageProviders ?? loadImageProviders(),
       ownerTimeZone: deps.config.timeZones.operator,
@@ -239,7 +247,6 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   // A voz (M4; ADR-040): a sessão nasce no servidor, e as ferramentas do modelo entram por uma porta pública protegida pelo token da
   // chamada, FORA de /api (sem sessão nem CSRF).
-  const channelLimits = deps.channelLimits ?? loadChannelLimits(deps.config.timeZones.operator);
   const voiceSession: VoiceSessionDeps = {
     pool: deps.pool,
     ultravox: deps.ultravox !== undefined ? deps.ultravox : createUltravoxFor(deps.config.voice),
@@ -260,6 +267,18 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       limits: channelLimits,
       confirmSeconds: deps.config.voice.confirmSeconds,
       deferHours: deps.config.policy.deferHours,
+      // M12 (ADR-054 ponto 4): os mesmos deps da rota `POST /api/feedback`; nenhum executor.
+      redo: {
+        jobs: deps.jobs ?? null,
+        creatives,
+        videoProviders,
+        fakeConnectors: deps.config.connectorsMode === 'fake',
+        storeTimeZone: deps.config.timeZones.store,
+        clock: deps.clock ?? (() => new Date()),
+      },
+      applier,
+      revertTtlMinutes: deps.config.policy.revertTtlMinutes,
+      ...(deps.departments === undefined ? {} : { departments: deps.departments }),
       ...(deps.clock === undefined ? {} : { clock: deps.clock }),
     },
   });

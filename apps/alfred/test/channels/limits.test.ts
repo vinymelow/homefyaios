@@ -26,6 +26,11 @@ ai_costs:
 const GOOD_CHANNELS = `
 briefing_times_owner: ["20:00", "08:30", "20:00"]
 card_windows_owner: ["20:00", "18:30", "20:00"]
+voice:
+  idle_close_seconds: 30
+  wake_word_enabled: false
+approval:
+  passkey_above_usd: 100
 `;
 
 function file(text: string): string {
@@ -40,13 +45,25 @@ const filesOf = (limits: string, channels: string = GOOD_CHANNELS) => ({
   channels: file(channels),
 });
 
+/** O bloco do M12 (voz e aprovação), para os casos que só olham os horários. */
+const M12_BLOCK = `
+voice:
+  idle_close_seconds: 30
+  wake_word_enabled: false
+approval:
+  passkey_above_usd: 100
+`;
+
 const problemsOf = (
   limits: string,
   tz = 'Europe/Lisbon',
   channels: string = GOOD_CHANNELS,
 ): string[] => {
   try {
-    loadChannelLimits(tz, filesOf(limits, channels));
+    loadChannelLimits(
+      tz,
+      filesOf(limits, channels.includes('voice:') ? channels : `${channels}${M12_BLOCK}`),
+    );
   } catch (error) {
     if (error instanceof ChannelLimitsError) return error.problems;
     throw error;
@@ -63,7 +80,81 @@ describe('o arquivo do repositório', () => {
       briefingTimes: ['08:30', '20:00'],
       cardWindows: ['18:30', '20:00'],
       aiDailyCapCents: 4000,
+      voiceIdleCloseSeconds: 30,
+      voiceWakeWordDefault: false,
+      passkeyAboveCents: 10_000,
     });
+  });
+
+  it('M12 (ADR-054): a voz e a regra única de aprovação vêm do arquivo, nunca do código; faixas e tipos são conferidos', () => {
+    const channels = (voice: string, approval: string) => `
+briefing_times_owner: ["08:30", "20:00"]
+card_windows_owner: ["18:30", "20:00"]
+voice:
+${voice}
+approval:
+${approval}
+`;
+    const ok = loadChannelLimits(
+      'Europe/Lisbon',
+      filesOf(
+        GOOD_LIMITS,
+        channels('  idle_close_seconds: 45\n  wake_word_enabled: true', '  passkey_above_usd: 250'),
+      ),
+    );
+    expect(ok).toMatchObject({
+      voiceIdleCloseSeconds: 45,
+      voiceWakeWordDefault: true,
+      passkeyAboveCents: 25_000,
+    });
+    // Zero: toda aprovação pede passkey (o dono pode querer isso); negativo e fração não.
+    expect(
+      loadChannelLimits(
+        'Europe/Lisbon',
+        filesOf(
+          GOOD_LIMITS,
+          channels('  idle_close_seconds: 5\n  wake_word_enabled: false', '  passkey_above_usd: 0'),
+        ),
+      ).passkeyAboveCents,
+    ).toBe(0);
+    for (const [voice, approval, field] of [
+      [
+        '  idle_close_seconds: 4\n  wake_word_enabled: false',
+        '  passkey_above_usd: 100',
+        'idle_close_seconds',
+      ],
+      [
+        '  idle_close_seconds: 601\n  wake_word_enabled: false',
+        '  passkey_above_usd: 100',
+        'idle_close_seconds',
+      ],
+      [
+        '  idle_close_seconds: 30\n  wake_word_enabled: "sim"',
+        '  passkey_above_usd: 100',
+        'wake_word_enabled',
+      ],
+      [
+        '  idle_close_seconds: 30\n  wake_word_enabled: false',
+        '  passkey_above_usd: -1',
+        'passkey_above_usd',
+      ],
+      [
+        '  idle_close_seconds: 30\n  wake_word_enabled: false',
+        '  passkey_above_usd: 99.5',
+        'passkey_above_usd',
+      ],
+      ['  idle_close_seconds: 30', '  passkey_above_usd: 100', 'wake_word_enabled'],
+    ] as const) {
+      const problems = problemsOf(GOOD_LIMITS, 'Europe/Lisbon', channels(voice, approval));
+      expect(problems.join('\n'), `${voice} / ${approval}`).toContain(field);
+    }
+    // Sem o bloco inteiro, o boot recusa: nada fica fixo no código.
+    expect(() =>
+      loadChannelLimits(
+        'Europe/Lisbon',
+        filesOf(GOOD_LIMITS, 'briefing_times_owner: ["08:30"]\ncard_windows_owner: ["18:30"]'),
+      ),
+    ).toThrow(/voice|approval/);
   });
 
   it('o briefing da manhã só informa: nenhuma janela de cartão cai antes do meio-dia, e a manhã não é janela de cartão (D-12)', () => {

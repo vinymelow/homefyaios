@@ -37,7 +37,14 @@ export function registerOverviewRoutes(
   deps: {
     pool: Pool;
     config: Pick<ApiConfig, 'env' | 'connectorsMode' | 'voice' | 'channels'>;
-    limits: Pick<ChannelLimits, 'ownerTimeZone' | 'cardsPerDayMax' | 'quietHours'>;
+    limits: Pick<
+      ChannelLimits,
+      | 'ownerTimeZone'
+      | 'cardsPerDayMax'
+      | 'quietHours'
+      | 'voiceIdleCloseSeconds'
+      | 'voiceWakeWordDefault'
+    >;
     clock?: () => Date;
   },
 ): void {

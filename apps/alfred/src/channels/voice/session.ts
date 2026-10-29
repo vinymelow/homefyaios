@@ -16,7 +16,12 @@
  * Tudo roda na transação de quem chama (a rota guarda a resposta idempotente na mesma): o efeito e o registro valem juntos.
  */
 import { randomBytes } from 'node:crypto';
-import type { VoiceEndResponse, VoiceSessionResponse } from '@homefy/contracts';
+import type {
+  VoiceEndResponse,
+  VoiceHeardResponse,
+  VoiceSessionRequest,
+  VoiceSessionResponse,
+} from '@homefy/contracts';
 import { ConflictError, NotFoundError, dayBoundsUtc, localDate, uuidv7 } from '@homefy/core';
 import type { Pool, PoolClient, Queryable } from '@homefy/db';
 import { withTransaction } from '@homefy/db';
@@ -34,6 +39,7 @@ import { noopLogger, type Logger } from '../../lib/logger';
 import type { ChannelLimits } from '../limits';
 import { matchesPhrase } from './phrase';
 import { buildVoicePrompt } from './prompt';
+import { hasQuotedContent } from './quoted';
 import { voiceToolSpecs, type VoiceToolCall } from './tools';
 
 export interface VoiceSessionDeps {
@@ -45,7 +51,7 @@ export interface VoiceSessionDeps {
     VoiceConfig,
     'model' | 'voice' | 'maxCallSeconds' | 'confirmSeconds' | 'costPerMinuteMicros'
   >;
-  limits: Pick<ChannelLimits, 'ownerTimeZone'>;
+  limits: Pick<ChannelLimits, 'ownerTimeZone' | 'voiceIdleCloseSeconds'>;
   /** `SESSION_SECRET`: a chave do HMAC do token de voz. Contém segredo. */
   sessionSecret: string;
   /** O endereço público do Alfred (`ALFRED_PUBLIC_URL`), onde a Ultravox chama as ferramentas. */
@@ -81,9 +87,15 @@ export async function usedVoiceSeconds(
   return rows[0]?.used ?? 0;
 }
 
+/**
+ * `request.wake` (M12; ADR-054 ponto 3): a palavra de ativação chamou no computador do dono. A chamada nasce igual, com duas diferenças: a
+ * Ultravox recebe o encerramento por silêncio (`voice.idle_close_seconds`) e o Ledger recebe `voice.wake` (o modelo e a pontuação; nunca
+ * áudio). O botão continua sem nenhuma das duas.
+ */
 export async function createVoiceSession(
   deps: VoiceSessionDeps,
   tx: PoolClient,
+  input: VoiceSessionRequest = {},
 ): Promise<VoiceSessionResponse> {
   if (deps.ultravox === null) {
     throw new ConflictError(
@@ -122,6 +134,7 @@ export async function createVoiceSession(
     maxDurationSeconds: seconds,
     model: deps.voice.model,
     voice: deps.voice.voice,
+    ...(input.wake === undefined ? {} : { idleCloseSeconds: deps.limits.voiceIdleCloseSeconds }),
   });
   const created = await deps.ultravox.createCall(request);
 
@@ -150,8 +163,16 @@ export async function createVoiceSession(
       mode: deps.ultravox.mode,
     },
   });
+  if (input.wake !== undefined) {
+    await emit(tx, {
+      type: 'voice.wake',
+      subject: { type: 'voice_call', id: callId },
+      actor: 'operator',
+      payload: { callId, model: input.wake.model, score: input.wake.score },
+    });
+  }
   (deps.logger ?? noopLogger).info(
-    { callId, seconds, mode: deps.ultravox.mode },
+    { callId, seconds, mode: deps.ultravox.mode, wake: input.wake !== undefined },
     'conversa por voz iniciada',
   );
   return {
@@ -225,20 +246,29 @@ export async function endVoiceCall(
 
 /**
  * O Jarvis do dono relata a fala final do usuário. Se ela é a frase de uma confirmação pendente desta chamada (e só se for a frase
- * inteira: `matchesPhrase`), a confirmação fica marcada como ouvida e a segunda fase do `decide` pode valer. A fala não é guardada.
+ * inteira: `matchesPhrase`), a confirmação fica marcada como ouvida e a segunda fase do `decide` (ou do `undo_last`) pode valer. A fala
+ * não é guardada. Se ela traz conteúdo citado de fora (`hasQuotedContent`, INV-004; ADR-054 ponto 4), a chamada fica marcada
+ * (`untrusted_turn_at`) e as ferramentas de proposta recusam até a próxima fala sem citação, que limpa a marca.
  */
 export async function reportHeard(
   tx: PoolClient,
   callId: string,
   utterance: string,
-): Promise<{ matched: boolean }> {
+): Promise<VoiceHeardResponse> {
   const { rows: calls } = await tx.query(
-    `SELECT 1 FROM voice_calls WHERE id = $1 AND ended_at IS NULL AND expires_at > now()`,
+    `SELECT 1 FROM voice_calls WHERE id = $1 AND ended_at IS NULL AND expires_at > now() FOR UPDATE`,
     [callId],
   );
   if (calls.length === 0) {
     throw new NotFoundError('voice.call_not_found', 'Essa conversa por voz não está aberta.');
   }
+  const untrusted = hasQuotedContent(utterance);
+  await tx.query(
+    `UPDATE voice_calls SET untrusted_turn_at = CASE WHEN $2::boolean THEN now() ELSE NULL END WHERE id = $1`,
+    [callId, untrusted],
+  );
+  // Uma fala com citação nunca é a frase de confirmação (a frase é só o verbo e o número).
+  if (untrusted) return { matched: false, untrusted };
   const { rows } = await tx.query<{ id: string; phrase: string }>(
     `SELECT id, phrase FROM voice_confirmations
       WHERE call_id = $1 AND heard_at IS NULL AND consumed_at IS NULL AND expires_at > now()
@@ -249,10 +279,10 @@ export async function reportHeard(
   for (const pending of rows) {
     if (matchesPhrase(utterance, pending.phrase)) {
       await tx.query('UPDATE voice_confirmations SET heard_at = now() WHERE id = $1', [pending.id]);
-      return { matched: true };
+      return { matched: true, untrusted };
     }
   }
-  return { matched: false };
+  return { matched: false, untrusted };
 }
 
 /**

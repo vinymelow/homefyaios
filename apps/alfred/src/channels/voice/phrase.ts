@@ -21,6 +21,9 @@ const VERB: Record<VoiceDecision, string> = {
 export const confirmationPhrase = (decision: VoiceDecision, code: number): string =>
   `${VERB[decision]} ${code}`;
 
+/** A frase do `undo_last` (M12; ADR-054 ponto 4): `desfaço 537`, com um número de três dígitos que não é código de cartão. */
+export const undoPhrase = (code: number): string => `desfaco ${code}`;
+
 // --- Números por extenso (pt-BR), de 0 a 999 999 --------------------------------------------------------------------------
 
 const UNITS: Readonly<Record<string, number>> = {

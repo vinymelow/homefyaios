@@ -62,6 +62,7 @@ export const EVENT_TYPE_NAMES = [
   'channel.webhook_registered',
   'briefing.sent',
   'voice.session.started',
+  'voice.wake',
   'voice.session.ended',
   'credential.connected',
   'credential.rotated',

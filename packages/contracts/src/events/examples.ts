@@ -179,6 +179,7 @@ export const EVENT_EXAMPLES: { [T in EventType]: z.input<(typeof EVENTS)[T]['pay
     expiresAt: '2026-10-10T12:10:00Z',
     mode: 'real',
   },
+  'voice.wake': { callId: ids.corr, model: 'hey_jarvis_v0.1', score: 0.91 },
   'voice.session.ended': {
     callId: ids.corr,
     seconds: 184,

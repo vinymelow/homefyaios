@@ -213,7 +213,7 @@ describe('criar a sessão', () => {
     });
   });
 
-  it('o corpo que vai à Ultravox: prompt da voz, duração, as cinco ferramentas de servidor no endereço público e a de cliente', async () => {
+  it('o corpo que vai à Ultravox: prompt da voz, duração, as onze ferramentas de servidor no endereço público e as duas de cliente', async () => {
     await setCap(30);
     const { callId } = (await create()).json<SessionBody>();
     const sent = fake.calls.get((await callRow(callId)).external_call_id)?.request;
@@ -228,15 +228,53 @@ describe('criar a sessão', () => {
       'explain',
       'decide',
       'engage_killswitch',
+      'submit_product',
+      'report_failure',
+      'request_creatives',
+      'request_ad_plan',
+      'department_metrics',
+      'undo_last',
       'show_card',
+      'show_department',
     ]);
     for (const tool of sent?.selectedTools ?? []) {
       if ('http' in tool.temporaryTool) {
         expect(tool.temporaryTool.http.baseUrlPattern).toBe(
           `${t.config.publicUrl}/voice/tools/${tool.temporaryTool.modelToolName}`,
         );
-      } else expect(tool.temporaryTool.modelToolName).toBe('show_card');
+      } else expect(['show_card', 'show_department']).toContain(tool.temporaryTool.modelToolName);
     }
+    // A chamada do botão não fecha sozinha por silêncio (o dono fica mudo enquanto lê).
+    expect(sent?.inactivityMessages).toBeUndefined();
+  });
+
+  it('M12 (ADR-054 ponto 3) · a chamada aberta pela palavra de ativação: `voice.wake` no Ledger (modelo e pontuação, nunca áudio) e fecho por silêncio na Ultravox', async () => {
+    await setCap(30);
+    const res = await apiPost(
+      t,
+      '/api/voice/session',
+      { wake: { model: 'hey_jarvis_v0.1', score: 0.93 } },
+      { cookie },
+    );
+    expect(res.statusCode).toBe(201);
+    const { callId } = res.json<SessionBody>();
+    const sent = fake.calls.get((await callRow(callId)).external_call_id)?.request;
+    expect(sent?.inactivityMessages).toEqual([
+      { duration: '30s', message: expect.any(String), endBehavior: 'END_BEHAVIOR_HANG_UP_SOFT' },
+    ]);
+    const events = await t.db.admin.query<{ type: string; payload: Record<string, unknown> }>(
+      `SELECT type, payload FROM events WHERE subject_type = 'voice_call' AND subject_id = $1 ORDER BY seq`,
+      [callId],
+    );
+    expect(events.rows.map((e) => e.type)).toEqual(['voice.session.started', 'voice.wake']);
+    expect(events.rows[1]?.payload).toEqual({ callId, model: 'hey_jarvis_v0.1', score: 0.93 });
+    // O pedido com campo a mais ou pontuação fora de 0 a 1 é recusado antes de qualquer chamada.
+    const before = fake.calls.size;
+    expect(
+      (await apiPost(t, '/api/voice/session', { wake: { model: 'x', score: 2 } }, { cookie }))
+        .statusCode,
+    ).toBe(400);
+    expect(fake.calls.size).toBe(before);
   });
 
   it('INV-026 · o token: 32 bytes aleatórios, só o HMAC no banco, nunca na resposta, no Ledger nem no log', async () => {
@@ -583,7 +621,7 @@ describe('o dono relata a fala (rota do Jarvis; só o resultado, nunca o texto)'
     );
 
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ matched: false });
+    expect(res.json()).toEqual({ matched: false, untrusted: false });
     expect(t.log.text()).not.toContain(spoken);
     const stored = JSON.stringify([
       ...(await rows('SELECT * FROM voice_confirmations')),

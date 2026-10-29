@@ -2,7 +2,8 @@
  * As rotas da voz que o Jarvis do dono chama (`/api/voice/session*`; ADR-040; INV-026): cookie de sessão, CSRF e, onde criar custa
  * dinheiro, `Idempotency-Key`. A chamada nasce aqui, no servidor, e o navegador só recebe o endereço para entrar nela.
  *
- *  - `POST /api/voice/session`            cria a chamada (teto diário de minutos definido, ou não há voz); devolve o `joinUrl`;
+ *  - `POST /api/voice/session`            cria a chamada (teto diário de minutos definido, ou não há voz); devolve o `joinUrl`. Com
+ *                                         `{ wake }` (M12), a palavra de ativação chamou: `voice.wake` no Ledger e fecho por silêncio;
  *  - `POST /api/voice/session/:id/heard`  o Jarvis relata a fala final do dono. É o que marca a confirmação do `decide` como
  *                                         ouvida (a prova de fala, G-86). A fala NÃO é guardada nem entra no Ledger, e repetir o
  *                                         relato é inofensivo, por isso a rota não usa `Idempotency-Key`;
@@ -46,7 +47,7 @@ export function registerVoiceRoutes(api: FastifyInstance, deps: VoiceRouteDeps):
   api.post('/voice/session', async (request, reply) => {
     const body = VoiceSessionRequest.parse(request.body ?? {});
     return runIdempotent(deps.pool, request, reply, 'POST /api/voice/session', body, async (tx) => {
-      const session = await createVoiceSession(deps.session, tx);
+      const session = await createVoiceSession(deps.session, tx, body);
       return { status: 201, body: VoiceSessionResponse.parse(session) };
     });
   });
@@ -55,8 +56,11 @@ export function registerVoiceRoutes(api: FastifyInstance, deps: VoiceRouteDeps):
     const callId = callIdOf(request.params);
     const { utterance } = VoiceHeardRequest.parse(request.body);
     const result = await withTransaction(deps.pool, (tx) => reportHeard(tx, callId, utterance));
-    // Nunca o texto da fala: só se ela valeu.
-    request.log.info({ callId, matched: result.matched }, 'fala do dono relatada');
+    // Nunca o texto da fala: só se ela valeu, e se trazia citação (INV-004).
+    request.log.info(
+      { callId, matched: result.matched, untrusted: result.untrusted },
+      'fala do dono relatada',
+    );
     return VoiceHeardResponse.parse(result);
   });
 

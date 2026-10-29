@@ -38,6 +38,9 @@ const LIMITS: ChannelLimits = {
   briefingTimes: ['08:30', '20:00'],
   cardWindows: ['18:30', '20:00'],
   aiDailyCapCents: 4000,
+  voiceIdleCloseSeconds: 30,
+  voiceWakeWordDefault: false,
+  passkeyAboveCents: 10_000,
 };
 
 let rig: Rig;

@@ -95,13 +95,15 @@ async function boot(context: BootContext): Promise<Running> {
     // T-1108/T-1109: a tela Agentes lê as fichas e os playbooks no boot; desativar um agente de que um playbook depende é recusado.
     const studio = loadStudioDeps();
     const applier = new RevisionApplier({ prompts: assembleAll(), dependents: studio.dependents });
+    // M12 (ADR-054 ponto 5): a regra única de aprovação (`approval.passkey_above_usd`) vem do mesmo arquivo dos canais; inválido impede o boot.
+    const limits = loadChannelLimits(config.timeZones.operator); // cota, silêncio, horários e a passkey: arquivo inválido impede o boot
     const engine = new PolicyEngine({
       effects: { 'agent.apply_revision': applier },
       pool,
       config: policyConfig,
       logger,
       deferHours: config.policy.deferHours,
-      strongAboveCents: config.policy.strongAboveCents,
+      strongAboveCents: limits.passkeyAboveCents,
       videoProviders,
       imageProviders: loadImageProviders(),
       ownerTimeZone: config.timeZones.operator,
@@ -141,7 +143,6 @@ async function boot(context: BootContext): Promise<Running> {
     });
 
     // --- Canais com o dono (M4; ADR-039): a mensagem que o webhook gravou vira comando aqui -----------------
-    const limits = loadChannelLimits(config.timeZones.operator); // cota, silêncio e horários: arquivo inválido impede o boot
     await registerInboundWorker({
       pool,
       jobs: queue,

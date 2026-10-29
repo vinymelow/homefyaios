@@ -610,16 +610,18 @@ export const voiceCalls = pgTable('voice_calls', {
   endedBy: text('ended_by').$type<'client' | 'expired'>(),
   seconds: integer('seconds'),
   costUsdMicros: bigint('cost_usd_micros', { mode: 'number' }),
+  /** A última fala do dono trazia conteúdo citado de fora: as ferramentas de proposta recusam nesta vez (0037; INV-004). */
+  untrustedTurnAt: tstz('untrusted_turn_at'),
 });
 
-/** A segunda fase do `decide` por voz: só vale o que o dono foi ouvido dizendo (G-86). */
+/** A segunda fase do `decide` (e do `undo_last`, 0037) por voz: só vale o que o dono foi ouvido dizendo (G-86). */
 export const voiceConfirmations = pgTable('voice_confirmations', {
   id: uuid('id').primaryKey(),
   callId: uuid('call_id')
     .notNull()
     .references(() => voiceCalls.id),
   shortCode: integer('short_code').notNull(),
-  decision: text('decision').notNull().$type<'approve' | 'reject' | 'defer'>(),
+  decision: text('decision').notNull().$type<'approve' | 'reject' | 'defer' | 'undo'>(),
   phrase: text('phrase').notNull(),
   createdAt: tstz('created_at').notNull().defaultNow(),
   expiresAt: tstz('expires_at').notNull(),

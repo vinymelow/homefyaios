@@ -3,7 +3,9 @@
  * horário silencioso e o teto de custo de IA vêm de `knowledge/ops/limits.yaml`; os briefings e as janelas dos cartões, de
  * `knowledge/ops/channels.yaml` (um arquivo que nenhum agente cita: mexer em `limits.yaml` obriga a reavaliar os agentes que o citam,
  * G-31). Os briefings e as janelas dos cartões são listas DIFERENTES: o da manhã só informa (D-12), e o cartão que pede decisão
- * só vai nas janelas dos cartões. Parâmetro vive em
+ * só vai nas janelas dos cartões. No M12 (ADR-054) o mesmo arquivo traz o silêncio que fecha a chamada aberta pela palavra de ativação
+ * (`voice.idle_close_seconds`), o padrão da escuta por aparelho (`voice.wake_word_enabled`) e a regra única de aprovação
+ * (`approval.passkey_above_usd`), que o motor de políticas usa para a voz, o Jarvis e o WhatsApp. Parâmetro vive em
  * configuração, nunca fixo no código; arquivo inválido derruba o boot com a lista completa (como a política): um horário
  * silencioso errado acordaria o dono de madrugada.
  *
@@ -57,6 +59,14 @@ const LimitsFile = z.object({
 const ChannelsFile = z.object({
   briefing_times_owner: z.array(Hm).min(1).max(6),
   card_windows_owner: z.array(Hm).min(1).max(6),
+  // M12 (ADR-054 pontos 3 e 5): a voz e a regra única de aprovação. Obrigatórios: sem eles, nada fica fixo no código.
+  voice: z.object({
+    idle_close_seconds: z.number().int().min(5).max(600),
+    wake_word_enabled: z.boolean(),
+  }),
+  approval: z.object({
+    passkey_above_usd: z.number().int().min(0).max(1_000_000),
+  }),
 });
 
 export interface ChannelLimits {
@@ -71,6 +81,12 @@ export interface ChannelLimits {
   cardWindows: readonly string[];
   /** O teto diário de custo de IA e vídeo, em centavos de USD (`null`: ainda não definido pelo dono). */
   aiDailyCapCents: number | null;
+  /** `voice.idle_close_seconds`: a chamada aberta pela palavra de ativação fecha depois deste silêncio (ADR-054 ponto 3). */
+  voiceIdleCloseSeconds: number;
+  /** `voice.wake_word_enabled`: o padrão de um computador novo; a escolha de cada aparelho fica no navegador dele. */
+  voiceWakeWordDefault: boolean;
+  /** `approval.passkey_above_usd` em centavos (INV-010): acima disto aprovar exige a passkey, em qualquer canal (ADR-054 ponto 5). */
+  passkeyAboveCents: number;
 }
 
 export interface ChannelLimitsFiles {
@@ -145,5 +161,8 @@ export function loadChannelLimits(
     briefingTimes: Object.freeze(sorted(channels.briefing_times_owner)),
     cardWindows: Object.freeze(sorted(channels.card_windows_owner)),
     aiDailyCapCents: limits.ai_costs?.daily_cap_cents ?? null,
+    voiceIdleCloseSeconds: channels.voice.idle_close_seconds,
+    voiceWakeWordDefault: channels.voice.wake_word_enabled,
+    passkeyAboveCents: channels.approval.passkey_above_usd * 100,
   });
 }

@@ -60,6 +60,10 @@ export const OverviewResponse = z.strictObject({
       remainingSeconds: z.number().int().nullable(),
       /** A chamada ainda aberta (a mais recente), para o Jarvis encerrar a que a aba anterior deixou. */
       openCall: z.strictObject({ callId: Uuid, expiresAt: IsoDateTime }).nullable(),
+      /** `voice.idle_close_seconds` (`knowledge/ops/channels.yaml`; ADR-054 ponto 3): a chamada aberta pela palavra fecha após este silêncio. */
+      idleCloseSeconds: z.number().int().min(5).max(600),
+      /** `voice.wake_word_enabled` do arquivo: o padrão de um computador NOVO; a escolha de cada aparelho fica no navegador dele. */
+      wakeWordDefault: z.boolean(),
     }),
   }),
 });

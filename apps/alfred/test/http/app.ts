@@ -70,6 +70,7 @@ export interface TestAppOptions {
     | 'limitReferences'
     | 'jobs'
     | 'vault'
+    | 'departments'
   >;
 }
 

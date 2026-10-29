@@ -55,7 +55,11 @@ describe('as definições das ferramentas', () => {
     expect(specs.filter((s) => s.url !== null).map((s) => s.url)).toEqual(
       VOICE_TOOL_NAMES.map((name) => `https://alfred.example.com/voice/tools/${name}`),
     );
-    expect(specs.at(-1)?.name).toBe('show_card');
+    // As duas de cliente fecham a lista: a tela as executa, o servidor não tem rota para elas.
+    expect(specs.filter((s) => s.url === null).map((s) => s.name)).toEqual([
+      'show_card',
+      'show_department',
+    ]);
   });
 
   it('o `decide` explica as duas fases ao modelo', () => {

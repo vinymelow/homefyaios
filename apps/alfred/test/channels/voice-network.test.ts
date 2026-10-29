@@ -90,7 +90,7 @@ describe('pela rede, como na pilha de ponta a ponta', () => {
     }>;
     expect(calls.map((c) => c.callId)).toEqual([externalId]);
     expect(calls[0]?.maxDuration).toBe('600s');
-    expect(calls[0]?.tools).toHaveLength(6);
+    expect(calls[0]?.tools).toHaveLength(13); // onze de servidor e duas de cliente (M12)
     const [row] = (
       await t.db.admin.query<{ mode: string }>('SELECT mode FROM voice_calls WHERE id = $1', [
         callId,
@@ -142,7 +142,7 @@ describe('pela rede, como na pilha de ponta a ponta', () => {
       { utterance: `confirmo ${code}` },
       { cookie },
     );
-    expect(heard.json()).toEqual({ matched: true });
+    expect(heard.json()).toEqual({ matched: true, untrusted: false });
     const done = await invoke(externalId, { tool: 'decide', args: { code, decision: 'approve' } });
     expect(done.body?.result).toContain(`Aprovado o cartão ${code}`);
     const { rows } = await t.db.admin.query<{ decision: string; decided_via: string }>(

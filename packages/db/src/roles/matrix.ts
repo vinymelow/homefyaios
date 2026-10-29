@@ -391,8 +391,13 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     scheduler_rw: ['SELECT'],
   },
   // A voz é da API: a chave da Ultravox só existe nela (INV-026), então só ela guarda a chamada e a confirmação.
+  // `untrusted_turn_at` (0037, M12): a marca da fala com conteúdo citado, que a API liga e desliga a cada fala do dono (INV-004).
   voice_calls: {
-    api_rw: ['SELECT', 'INSERT', 'UPDATE(ended_at,ended_by,seconds,cost_usd_micros)'],
+    api_rw: [
+      'SELECT',
+      'INSERT',
+      'UPDATE(ended_at,ended_by,seconds,cost_usd_micros,untrusted_turn_at)',
+    ],
   },
   voice_confirmations: {
     api_rw: ['SELECT', 'INSERT', 'UPDATE(heard_at,consumed_at)'],

@@ -706,6 +706,17 @@ export const EVENTS = {
     actors: ['operator'],
     consumers: ['Jarvis', 'custos'],
   }),
+  /** A chamada nasceu pela palavra de ativação detectada no computador do dono (M12; ADR-054 ponto 3). Nunca áudio: o modelo e a pontuação. */
+  'voice.wake': defineEvent({
+    payload: strict({
+      callId: Uuid,
+      model: z.string().min(1).max(60),
+      score: z.number().min(0).max(1),
+    }),
+    subjects: ['voice_call'],
+    actors: ['operator'],
+    consumers: ['Jarvis'],
+  }),
   'voice.session.ended': defineEvent({
     payload: strict({
       callId: Uuid,

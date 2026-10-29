@@ -491,12 +491,14 @@ export const maskNumber = (digits: string): string =>
 /** Quem recebe as variáveis dos canais: o `alfred-api` recebe a chave da Ultravox; nenhum outro processo (INV-026). */
 const ULTRAVOX_KEY = 'ULTRAVOX_API_KEY';
 
-/** Parâmetros do §9.4 e do §11.2: vivem em configuração, nunca fixos no código. */
+/**
+ * Parâmetros do §9.4 e do §11.2: vivem em configuração, nunca fixos no código. O valor em risco acima do qual aprovar exige a passkey
+ * NÃO está aqui: é parâmetro do dono em `knowledge/ops/channels.yaml` (`approval.passkey_above_usd`; M12, ADR-054 ponto 5), lido por
+ * `channels/limits.ts`, uma regra só para a voz, o Jarvis e o WhatsApp.
+ */
 export interface PolicySettings {
   /** Quanto "adiar" um cartão empurra o prazo, em horas (§9.4: 4). */
   deferHours: number;
-  /** Valor em risco acima do qual aprovar exige a passkey recente, em centavos de USD (§11.2: US$ 100). */
-  strongAboveCents: number;
   /** De quanto em quanto tempo a varredura vence as propostas sem resposta, em segundos. */
   sweepIntervalSeconds: number;
   /** Quanto a proposta de reversão criada por "Reverter" espera pelo executor, em minutos (M3, G-65). */
@@ -505,7 +507,6 @@ export interface PolicySettings {
 
 export const DEFAULT_POLICY_SETTINGS: PolicySettings = Object.freeze({
   deferHours: 4,
-  strongAboveCents: 10_000,
   sweepIntervalSeconds: 60,
   revertTtlMinutes: 60,
 });
@@ -523,12 +524,6 @@ function readPolicySettings(base: EnvironmentBase, problems: string[]): PolicySe
   };
   return {
     deferHours: integer('APPROVAL_DEFER_HOURS', DEFAULT_POLICY_SETTINGS.deferHours, 1, 48),
-    strongAboveCents: integer(
-      'APPROVAL_STRONG_ABOVE_CENTS',
-      DEFAULT_POLICY_SETTINGS.strongAboveCents,
-      0,
-      100_000_000,
-    ),
     sweepIntervalSeconds: integer(
       'POLICY_SWEEP_SECONDS',
       DEFAULT_POLICY_SETTINGS.sweepIntervalSeconds,

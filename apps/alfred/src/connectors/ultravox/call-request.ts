@@ -71,6 +71,17 @@ const SelectedHttpTool = z.strictObject({
 const SelectedClientTool = z.strictObject({ temporaryTool: ClientTool });
 const SelectedTool = z.union([SelectedHttpTool, SelectedClientTool]);
 
+/**
+ * O encerramento por silêncio (M12; ADR-054 ponto 3), como a Ultravox o lê: depois de `duration` sem fala do dono, o modelo diz `message` e
+ * desliga (`END_BEHAVIOR_HANG_UP_SOFT`: espera a frase terminar). Só vai na chamada aberta pela palavra de ativação; a de botão não fecha
+ * sozinha (o dono fica mudo enquanto lê). O Jarvis tem o próprio relógio como reserva: a segurança não depende da Ultravox.
+ */
+const InactivityMessage = z.strictObject({
+  duration: z.string().regex(/^\d{1,3}s$/),
+  message: z.string().min(1).max(200),
+  endBehavior: z.literal('END_BEHAVIOR_HANG_UP_SOFT'),
+});
+
 export const UltravoxCallRequest = z.strictObject({
   systemPrompt: z.string().min(1).max(20_000),
   model: z.string().min(1).max(100).optional(),
@@ -80,6 +91,7 @@ export const UltravoxCallRequest = z.strictObject({
   /** Duração máxima como a Ultravox a lê: segundos com o sufixo `s`. */
   maxDuration: z.string().regex(/^\d{2,4}s$/),
   selectedTools: z.array(SelectedTool).max(20),
+  inactivityMessages: z.array(InactivityMessage).length(1).optional(),
 });
 export type UltravoxCallRequest = z.infer<typeof UltravoxCallRequest>;
 export type UltravoxSelectedTool = z.infer<typeof SelectedTool>;
@@ -111,7 +123,12 @@ export interface CallRequestInput {
   temperature?: number;
   model?: string | null;
   voice?: string | null;
+  /** Encerrar após este silêncio do dono, em segundos (5 a 600); ausente: a chamada só termina pelo dono ou pelo prazo. */
+  idleCloseSeconds?: number;
 }
+
+/** O que o modelo diz antes de desligar por silêncio. */
+export const IDLE_CLOSE_MESSAGE = 'Fico por aqui. É só me chamar.';
 
 export function buildCallRequest(input: CallRequestInput): UltravoxCallRequest {
   if (
@@ -131,6 +148,17 @@ export function buildCallRequest(input: CallRequestInput): UltravoxCallRequest {
     languageHint: input.languageHint ?? 'pt-BR',
     temperature: input.temperature ?? 0.2,
     maxDuration: `${input.maxDurationSeconds}s`,
+    ...(input.idleCloseSeconds === undefined
+      ? {}
+      : {
+          inactivityMessages: [
+            {
+              duration: `${input.idleCloseSeconds}s`,
+              message: IDLE_CLOSE_MESSAGE,
+              endBehavior: 'END_BEHAVIOR_HANG_UP_SOFT' as const,
+            },
+          ],
+        }),
     selectedTools: input.tools.map((tool) => {
       const common = {
         modelToolName: tool.name,

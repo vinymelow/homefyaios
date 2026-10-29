@@ -24,7 +24,14 @@ const MIN_CALL_SECONDS = 30;
 
 export interface ChannelsOverviewOptions {
   voice: Pick<VoiceConfig, 'mode'>;
-  limits: Pick<ChannelLimits, 'ownerTimeZone' | 'cardsPerDayMax' | 'quietHours'>;
+  limits: Pick<
+    ChannelLimits,
+    | 'ownerTimeZone'
+    | 'cardsPerDayMax'
+    | 'quietHours'
+    | 'voiceIdleCloseSeconds'
+    | 'voiceWakeWordDefault'
+  >;
   /** `CHANNELS_QUIET_HOURS_OVERRIDE=off` (só em desenvolvimento e teste). */
   quietHoursOff?: boolean;
   now: Date;
@@ -113,5 +120,8 @@ async function readVoiceOverview(
     remainingSeconds,
     openCall:
       row === undefined ? null : { callId: row.id, expiresAt: row.expires_at.toISOString() },
+    // M12 (ADR-054 ponto 3): o navegador lê os parâmetros daqui; nada fica fixo nele.
+    idleCloseSeconds: options.limits.voiceIdleCloseSeconds,
+    wakeWordDefault: options.limits.voiceWakeWordDefault,
   };
 }

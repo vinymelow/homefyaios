@@ -13,3 +13,16 @@ briefing_times_owner: ["08:30", "20:00"]
 # hours is refused at boot. A card that expires before the next window still goes CHANNELS_EXPIRY_LEAD_MINUTES before it expires, if it
 # fits the quota and the quiet hours; otherwise it stays only in Jarvis.
 card_windows_owner: ["18:30", "20:00"]
+
+# A voz (M12; ADR-054 ponto 3). `idle_close_seconds`: a chamada aberta pela palavra de ativação fecha depois deste silêncio (5 a 600 s;
+# a Ultravox encerra, e o Jarvis tem o próprio relógio como reserva). `wake_word_enabled`: o PADRÃO de um computador novo; a escolha
+# de cada aparelho vive no navegador dele (o dono liga uma vez, no computador que quiser) e começa desligada.
+voice:
+  idle_close_seconds: 30
+  wake_word_enabled: false
+
+# Uma regra só para aprovar (M12; ADR-054 ponto 5; Especificação §11.2). Acima deste valor em risco, em dólares inteiros, aprovar exige a
+# passkey na tela: vale igual para a voz, o Jarvis e o WhatsApp (os dois primeiros só rejeitam e adiam acima dele). Rejeitar e adiar nunca
+# pedem passkey. Zero: toda aprovação pede passkey.
+approval:
+  passkey_above_usd: 100
