@@ -29,6 +29,8 @@ import {
   FAKE_EVOLUTION_URL,
   FAKE_R2_PORT,
   FAKE_R2_URL,
+  FAKE_GOOGLE_PORT,
+  FAKE_GOOGLE_URL,
   FAKE_META_ACCOUNT,
   FAKE_META_PORT,
   FAKE_META_URL,
@@ -41,7 +43,10 @@ import {
   FAKE_VIDEO_PORT,
   FAKE_VIDEO_URL,
   FAKE_UPDATER_CURRENT,
+  GOOGLE_CLIENT_ID,
+  GOOGLE_CLIENT_SECRET,
   JARVIS_PORT,
+  JARVIS_PUBLIC_ORIGIN,
   RESOURCES_DIR,
   SHOPIFY_CLIENT_SECRET,
   UPDATER_CONTROL,
@@ -208,6 +213,25 @@ export async function setupNative(): Promise<() => Promise<void>> {
       PORT: String(FAKE_META_PORT),
     },
   );
+  // O Google falso do login do domínio do Jarvis (M13; ADR-056): a API troca o código e busca as chaves nele; o navegador do teste é redirecionado a ele.
+  const fakeGoogle = start(
+    'fake-google',
+    NODE,
+    ['--import', 'tsx', 'apps/alfred/src/main.fake-google.ts'],
+    {
+      NODE_ENV: 'development',
+      ALFRED_ENV: 'local',
+      LOG_LEVEL: 'info',
+      CONNECTORS_MODE: 'fake',
+      HOST: '127.0.0.1',
+      PORT: String(FAKE_GOOGLE_PORT),
+      FAKE_GOOGLE_ORIGIN: FAKE_GOOGLE_URL,
+      FAKE_GOOGLE_CLIENT_ID: GOOGLE_CLIENT_ID,
+      FAKE_GOOGLE_CLIENT_SECRET: GOOGLE_CLIENT_SECRET,
+      // O que está cadastrado no "Google Cloud" falso: SÓ a URI do domínio com credencial (o do 503 nunca chega a pedir o Google).
+      FAKE_GOOGLE_REDIRECT_URIS: `${JARVIS_PUBLIC_ORIGIN}/auth/google/callback`,
+    },
+  );
   const fakes = [
     fakeShopify,
     fakeEvolution,
@@ -216,6 +240,7 @@ export async function setupNative(): Promise<() => Promise<void>> {
     fakeR2,
     fakeWinningHunter,
     fakeMeta,
+    fakeGoogle,
   ];
   try {
     await waitForUrl('fake-shopify', `${FAKE_SHOPIFY_URL}/healthz`, fakeShopify);
@@ -225,6 +250,7 @@ export async function setupNative(): Promise<() => Promise<void>> {
     await waitForUrl('fake-r2', `${FAKE_R2_URL}/healthz`, fakeR2);
     await waitForUrl('fake-winninghunter', `${FAKE_WINNINGHUNTER_URL}/healthz`, fakeWinningHunter);
     await waitForUrl('fake-meta', `${FAKE_META_URL}/healthz`, fakeMeta);
+    await waitForUrl('fake-google', `${FAKE_GOOGLE_URL}/healthz`, fakeGoogle);
   } catch (error) {
     await Promise.all(fakes.map((p) => stop(p)));
     throw error;

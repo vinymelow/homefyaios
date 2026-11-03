@@ -48,6 +48,24 @@ export const FAKE_META_PORT = Number(process.env.E2E_FAKE_META_PORT ?? 4170);
 export const FAKE_META_URL = `http://127.0.0.1:${FAKE_META_PORT}`;
 /** A conta de fábrica da Meta falsa (em dólar), a única que a pilha de teste liga. */
 export const FAKE_META_ACCOUNT = 'act_1000000000001';
+/**
+ * O Google FALSO do login do domínio do Jarvis (M13; ADR-056), só na pilha nativa: a API troca o código e busca as chaves nele, e o navegador é
+ * redirecionado ao `/authorize` dele. O "app do Google Cloud" falso (client id e chave de teste, claramente falsos) é o que o `alfred-api` recebe.
+ */
+export const FAKE_GOOGLE_PORT = Number(process.env.E2E_FAKE_GOOGLE_PORT ?? 4180);
+export const FAKE_GOOGLE_URL = `http://127.0.0.1:${FAKE_GOOGLE_PORT}`;
+export const GOOGLE_CLIENT_ID = '1234567890-e2efakeclient.apps.googleusercontent.com';
+export const GOOGLE_CLIENT_SECRET = 'e2e-fake-google-client-secret-not-real';
+/**
+ * O Jarvis no domínio (M13): o Caddy de teste (o MESMO `jarvis_gate_site` de produção, `infra/caddy/routes.caddy`) escuta nesta porta e leva a API e o
+ * Jarvis da pilha. `*.localhost` resolve para o próprio computador no Chromium, e a passkey tem o RP ID `jarvis.localhost`, diferente do `localhost`.
+ * `GATE_OFF_*` é o mesmo domínio SEM a credencial do Google (outra API, outro Caddy): prova o 503 de "sem credencial".
+ */
+export const GATE_SITE_PORT = Number(process.env.E2E_GATE_SITE_PORT ?? 3200);
+export const JARVIS_PUBLIC_ORIGIN = `http://jarvis.localhost:${GATE_SITE_PORT}`;
+export const GATE_OFF_SITE_PORT = Number(process.env.E2E_GATE_OFF_SITE_PORT ?? 3210);
+export const GATE_OFF_ALFRED_PORT = Number(process.env.E2E_GATE_OFF_ALFRED_PORT ?? 3105);
+export const JARVIS_OFF_ORIGIN = `http://jarvis-off.localhost:${GATE_OFF_SITE_PORT}`;
 /** O navegador usa `localhost` (e não 127.0.0.1): é o que a passkey (RP ID `localhost`) e o cookie `Secure` aceitam. */
 export const JARVIS_ORIGIN = `http://localhost:${JARVIS_PORT}`;
 export const ALFRED_URL = `http://127.0.0.1:${ALFRED_PORT}`;
@@ -131,6 +149,11 @@ export const apiEnv = (databaseUrl: string): Record<string, string> => ({
   ALFRED_PUBLIC_URL: ALFRED_URL,
   JARVIS_ORIGIN,
   WEBAUTHN_RP_ID: 'localhost',
+  // O Jarvis no domínio, atrás do login Google (M13; ADR-056): a segunda origem da passkey e o Google FALSO (só com conectores falsos, INV-013).
+  JARVIS_PUBLIC_ORIGIN,
+  GOOGLE_LOGIN_CLIENT_ID: GOOGLE_CLIENT_ID,
+  GOOGLE_LOGIN_CLIENT_SECRET: GOOGLE_CLIENT_SECRET,
+  GOOGLE_LOGIN_FAKE_URL: FAKE_GOOGLE_URL,
   ALLOW_TEST_INJECTION: '1',
   SHOPIFY_CLIENT_SECRET: SHOPIFY_CLIENT_SECRET(),
   // O WhatsApp e a voz falsos (M4): o webhook que a Evolution falsa assina, a Ultravox falsa onde as chamadas nascem e o horário

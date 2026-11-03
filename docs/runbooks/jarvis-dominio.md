@@ -54,13 +54,13 @@ Conexões → ficha **Login Google** → cole o **ID do cliente** e a **chave se
 
 ## 5. Ajustes (pela Tailscale)
 
-Configurações → **Acesso pelo domínio** → e-mail permitido: `vinycius.m.melo@gmail.com` → **Salvar** (pede a passkey). Sem e-mail na lista, **ninguém entra**.
+Configurações → **Acesso pelo domínio** → digite `vinycius.m.melo@gmail.com` → **Pôr na lista** → **Salvar (passkey)**. Sem e-mail na lista, **ninguém entra**. Ali também aparecem a URI para o Google Cloud (com **Copiar**) e onde cada passkey vale.
 
 ## 6. Convite da passkey do domínio (pela Tailscale)
 
 A passkey do domínio é **outra** (a da Tailscale não vale lá).
 
-1. Configurações → **Convidar outro aparelho** → **Onde usar: Domínio** → **Gerar** (pede a passkey).
+1. Configurações → **Convidar outro aparelho**: em **Onde usar**, escolha **Domínio** e toque no botão (pede a passkey).
 2. Copie o link (vale 24 h, uso único) e abra no computador que não tem Tailscale.
 3. **Entrar com Google** → o convite abre → **Criar passkey**.
 
@@ -68,7 +68,7 @@ A passkey do domínio é **outra** (a da Tailscale não vale lá).
 
 `https://jarvis.homefyshop.online` → **Entrar com Google** → **Entrar com a passkey**. O Google vale `access.gate_session_minutes` (padrão 8 h, em Ajustes → Limites); a passkey, como sempre.
 
-Sair: botão **Sair** no Jarvis (encerra a passkey e o Google).
+Sair: Configurações → **Sair deste aparelho** (encerra a passkey e o Google).
 
 ## Se algo der errado
 

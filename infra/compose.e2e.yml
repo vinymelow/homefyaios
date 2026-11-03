@@ -22,6 +22,9 @@ services:
     environment:
       ALLOW_TEST_INJECTION: '1'
       JARVIS_ORIGIN: http://localhost:${E2E_JARVIS_PORT:-3100}
+      # O Jarvis no domínio (M13; ADR-056): a imagem sobe com a segunda origem e SEM a credencial do Google, então todo pedido que chega com o Host do
+      # domínio é recusado (503) e a Tailscale segue normal. O Caddy e o Google falso do fluxo completo só existem na pilha nativa.
+      JARVIS_PUBLIC_ORIGIN: http://jarvis.localhost:${E2E_GATE_SITE_PORT:-3200}
       # O horário silencioso (23:00 a 08:00 no fuso do dono) protege o dono de verdade; no e2e ele não pode fazer o resultado
       # depender da hora em que o teste roda. Só vale em ALFRED_ENV=local (o boot recusa em outro ambiente).
       CHANNELS_QUIET_HOURS_OVERRIDE: 'off'
