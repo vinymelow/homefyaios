@@ -263,7 +263,7 @@ describe('filas e política de tentativas', () => {
       retry_delay: number;
       retry_backoff: boolean;
     }>(
-      `SELECT name, retry_limit, retry_delay, retry_backoff FROM pgboss.queue WHERE name = ANY($1) ORDER BY name`,
+      `SELECT name, retry_limit, retry_delay, retry_backoff FROM pgboss.queue WHERE name = ANY($1) ORDER BY name COLLATE "C"`,
       [Object.values(CATALOG_QUEUES)],
     );
     expect(rows).toHaveLength(3);

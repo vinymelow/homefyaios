@@ -36,7 +36,7 @@ async function roleFor(actor: string): Promise<RoleName | undefined> {
 describe('INV-005 — catálogo de eventos: código × banco', () => {
   it('event_types no banco é exatamente o catálogo do código', async () => {
     const { rows } = await db.admin.query<{ type: string }>(
-      'SELECT type FROM event_types ORDER BY type',
+      'SELECT type FROM event_types ORDER BY type COLLATE "C"',
     );
     expect(rows.map((r) => r.type)).toEqual([...EVENT_TYPES].sort());
   });

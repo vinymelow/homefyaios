@@ -71,7 +71,7 @@ describe('deriva entre o esquema Drizzle e o banco real', () => {
 
   it('toda tabela do banco tem uma definição Drizzle (exceto o controle de migrações)', async () => {
     const { rows } = await db.admin.query<{ tablename: string }>(
-      `SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1`,
+      `SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename COLLATE "C"`,
     );
     const real = rows.map((r) => r.tablename).filter((t) => t !== 'schema_migrations');
     expect(tables.map((t) => t.name).sort()).toEqual(real);
