@@ -3,6 +3,7 @@
 import { Copy, Send } from 'lucide-react';
 import { useState } from 'react';
 import { errorMessage } from '@/lib/api';
+import { originLabel, useAccess } from '@/lib/access';
 import { formatDateTime } from '@/lib/format';
 import { useInviteDevice } from '@/lib/system';
 import { Button } from '../ui/button';
@@ -13,16 +14,43 @@ import { Button } from '../ui/button';
  */
 export function InviteDevice() {
   const invite = useInviteDevice();
+  const access = useAccess();
   const [copied, setCopied] = useState(false);
+  // M13 (ADR-056): com mais de um endereço, "Onde usar" diz em qual a passkey nasce (cada endereço tem as suas).
+  const origins = access.data?.origins ?? [];
+  const [where, setWhere] = useState<string | undefined>(undefined);
   return (
     <div className="mt-3 border-t border-border pt-3">
+      {origins.length > 1 ? (
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+          <label htmlFor="invite-origin" className="text-dim">
+            Onde usar
+          </label>
+          <select
+            id="invite-origin"
+            data-testid="invite-origin"
+            value={where ?? ''}
+            onChange={(event) =>
+              setWhere(event.target.value === '' ? undefined : event.target.value)
+            }
+            className="h-9 rounded-(--radius-control) border border-border bg-bg px-2 text-sm"
+          >
+            <option value="">Este endereço</option>
+            {origins.map((origin) => (
+              <option key={origin.origin} value={origin.origin}>
+                {originLabel(origin)}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
       <Button
         size="sm"
         data-testid="invite-device"
         disabled={invite.isPending}
         onClick={() => {
           setCopied(false);
-          invite.mutate();
+          invite.mutate(where);
         }}
       >
         <Send aria-hidden className="size-4" />

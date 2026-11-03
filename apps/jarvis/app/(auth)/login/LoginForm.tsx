@@ -10,7 +10,14 @@ import { loginWithPasskey, passkeysSupported, registerFirstPasskey } from '@/lib
  * `alfred bootstrap` no servidor autoriza registrar a primeira (§11.4). Quem perdeu o aparelho gera outro código no
  * servidor e o usa no bloco "Perdeu o acesso?": é o mesmo mecanismo, e só quem tem o servidor consegue emitir o código.
  */
-export function LoginForm({ bootstrapRequired }: { bootstrapRequired: boolean }) {
+export function LoginForm({
+  bootstrapRequired,
+  passkeysElsewhere = false,
+}: {
+  bootstrapRequired: boolean;
+  /** M13 (ADR-056): não há passkey NESTE endereço, mas há em outro (o domínio sem passkey, com a Tailscale já configurada). */
+  passkeysElsewhere?: boolean;
+}) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,6 +53,16 @@ export function LoginForm({ bootstrapRequired }: { bootstrapRequired: boolean })
   if (bootstrapRequired) {
     return (
       <div className="rounded-(--radius-card) border border-border bg-surface shadow-card p-5">
+        {passkeysElsewhere ? (
+          <p
+            role="status"
+            data-testid="passkeys-elsewhere"
+            className="mb-4 rounded-(--radius-control) border border-border bg-bg p-3 text-sm"
+          >
+            Neste endereço ainda não há passkey. Pela Tailscale: Configurações → Convidar outro
+            aparelho → Onde usar: Domínio. Abra o link aqui.
+          </p>
+        ) : null}
         <CodeForm
           title="Primeiro acesso"
           hint={

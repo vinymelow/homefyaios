@@ -25,7 +25,10 @@ export default async function LoginPage() {
           A Alfred não responde agora. Confira se o serviço está no ar e recarregue a página.
         </p>
       ) : (
-        <LoginForm bootstrapRequired={check.bootstrapRequired} />
+        <LoginForm
+          bootstrapRequired={check.bootstrapRequired}
+          passkeysElsewhere={check.passkeysElsewhere}
+        />
       )}
     </main>
   );

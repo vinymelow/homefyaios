@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { apiGet, apiPostVoid } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { addPasskey, withStrongConfirmation } from '@/lib/webauthn';
+import { AccessPanel } from '@/components/settings/AccessPanel';
 import { HealthPanel } from '@/components/settings/HealthPanel';
 import { InviteDevice } from '@/components/settings/InviteDevice';
 import { UpdatePanel } from '@/components/settings/UpdatePanel';
@@ -58,7 +59,7 @@ export function Settings() {
       <PageHead
         eyebrow="Sistema"
         title="Configurações"
-        description="Atualizar o sistema, a saúde da VPS e os aparelhos que entram no Jarvis."
+        description="Atualizar o sistema, a saúde da VPS, o acesso pelo domínio e os aparelhos que entram no Jarvis."
       />
 
       {system.isPending ? (
@@ -71,6 +72,8 @@ export function Settings() {
           <HealthPanel status={system.data} />
         </>
       )}
+
+      <AccessPanel />
 
       <section
         aria-labelledby="passkeys-title"
@@ -104,8 +107,9 @@ export function Settings() {
                 <span className="flex-1">
                   {p.label ?? 'Sem nome'}{' '}
                   <span className="text-dim">
-                    · {p.deviceType === 'multiDevice' ? 'sincronizada' : 'neste aparelho'} · último
-                    uso {p.lastUsedAt ? formatDateTime(p.lastUsedAt) : 'nunca'}
+                    · {p.deviceType === 'multiDevice' ? 'sincronizada' : 'neste aparelho'}
+                    {p.rpId === undefined ? '' : ` · vale em ${p.rpId}`} · último uso{' '}
+                    {p.lastUsedAt ? formatDateTime(p.lastUsedAt) : 'nunca'}
                   </span>
                 </span>
                 <Button

@@ -40,10 +40,16 @@ export function useRequestUpdate() {
   });
 }
 
-/** "Convidar outro aparelho": o link de uso único volta só nesta resposta (passkey recente). */
+/**
+ * "Convidar outro aparelho": o link de uso único volta só nesta resposta (passkey recente). `origin` é "Onde usar" (M13; ADR-056): a passkey nasce
+ * presa à origem do link, então o convite do domínio é gerado na Tailscale com a origem do domínio. Sem `origin`, a de quem pediu.
+ */
 export function useInviteDevice() {
   return useMutation({
-    mutationFn: () => withStrongConfirmation(() => apiPost('/auth/invites', {}, AccessInvite)),
+    mutationFn: (origin?: string) =>
+      withStrongConfirmation(() =>
+        apiPost('/auth/invites', origin === undefined ? {} : { origin }, AccessInvite),
+      ),
   });
 }
 
