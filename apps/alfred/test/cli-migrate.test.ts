@@ -97,7 +97,7 @@ describe('alfred migrate', () => {
 
     expect(run.code).toBe(0);
     expect(run.out).toContain('Migrações aplicadas: 0001_foundation');
-    expect(run.out).toContain('Papéis prontos: api_rw, agents_rw, executor_rw, scheduler_rw.');
+    expect(run.out).toContain(`Papéis prontos: ${ROLE_NAMES.join(', ')}.`);
     for (const role of ROLE_NAMES)
       expect(await loginAs(adminUrl, role, passwords[role])).toBe(role);
 
