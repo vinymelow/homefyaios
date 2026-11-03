@@ -251,7 +251,7 @@ describe('catálogos', () => {
     expect(isLimitKey('constructor')).toBe(false);
     expect(
       Object.keys(FACT_CATALOG).every((k) =>
-        /^(proposal|entity|product|account|data|audit|creative|research|asset|plan|revision|regression|gate|outcome)\./.test(
+        /^(proposal|entity|product|account|data|audit|creative|research|asset|plan|revision|regression|gate|outcome|test_cutoff|retention_reply)\./.test(
           k,
         ),
       ),
