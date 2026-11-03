@@ -24,5 +24,10 @@ import caddy/routes.caddy
 
 {$INTERNAL_HOST} {
 	bind {$TAILSCALE_IP}
+	# O nome *.ts.net só existe dentro da Tailscale: o Let's Encrypt não o enxerga (NXDOMAIN). O certificado vem da própria Tailscale,
+	# pedido ao tailscaled pelo socket (compose.prod.yml). Sem esta linha o Caddy tenta o Let's Encrypt e o HTTPS falha (G-193).
+	tls {
+		get_certificate tailscale
+	}
 	import internal_site
 }

@@ -16,10 +16,10 @@ Loja, WhatsApp, R2, Meta e chaves **não** entram aqui: são na tela Conexões (
 O agente de código monta com os seus dados. Formato:
 
 ```bash
-curl -fsSL https://get.docker.com | sh && docker login ghcr.io -u vinymelow && docker run --rm --entrypoint cat ghcr.io/vinymelow/alfred:stable /app/infra/install.sh > /root/homefy-install.sh && bash /root/homefy-install.sh --domain alfred.homefyshop.online --ghcr-user vinymelow
+curl -fsSL https://get.docker.com | sh && docker login ghcr.io -u vinymelow && docker run --rm --entrypoint cat ghcr.io/vinymelow/alfred:stable /app/infra/install.sh > /root/homefy-install.sh && bash /root/homefy-install.sh --domain alfred.homefyshop.online --ghcr-user vinymelow --email SEU@EMAIL
 ```
 
-Opcional no fim: `--email SEU@EMAIL` (o Let's Encrypt avisa por ele se um certificado for vencer).
+Inclua `--email SEU@EMAIL` (o Let's Encrypt avisa por ele se um certificado for vencer). Sem ele, o Caddy não sobe: ver RECONCILIATION Q-24.
 
 ## 3. O que aparece
 

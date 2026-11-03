@@ -666,6 +666,10 @@ describe('Caddyfile', () => {
 
   it('o site interno escuta só no IP da Tailscale e só atende origens da faixa da Tailscale', () => {
     expect(read('infra/Caddyfile')).toMatch(/\{\$INTERNAL_HOST\} \{\s+bind \{\$TAILSCALE_IP\}/);
+    // G-193: o certificado do nome *.ts.net vem da Tailscale, nunca do Let's Encrypt (que não resolve o nome privado).
+    expect(read('infra/Caddyfile')).toMatch(
+      /\{\$INTERNAL_HOST\} \{[\s\S]*?tls \{\s+get_certificate tailscale\s+\}/,
+    );
     expect(read('infra/caddy/routes.caddy')).toContain(
       '{$TAILNET_RANGES:100.64.0.0/10 fd7a:115c:a1e0::/48}',
     );
