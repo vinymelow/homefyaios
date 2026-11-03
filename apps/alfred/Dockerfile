@@ -8,8 +8,8 @@
 #
 # A base fica fixada por digest (cadeia de suprimentos, §16.1): trocá-la é um pull request revisado.
 ARG NODE_IMAGE=node:24-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
-# A arquitetura de destino (o BuildKit a preenche): escolhe o binário da CLI da Dreamina do estágio `executor`.
-ARG TARGETARCH
+# A arquitetura de destino (`TARGETARCH`) escolhe o binário da CLI da Dreamina do estágio `executor`. O BuildKit a oferece sozinha no
+# escopo global; declarar `ARG TARGETARCH` aqui a esvaziaria e o nome do estágio (`dreamina-${TARGETARCH}`) viraria `dreamina-`.
 
 # ---------------------------------------------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS build
