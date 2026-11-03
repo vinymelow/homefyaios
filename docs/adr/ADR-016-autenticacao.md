@@ -3,6 +3,7 @@
 - **Status:** Aceita (travada)
 - **Origem:** `docs/IMPLEMENTATION.md` §2
 - **Data:** 2026-10-08
+- **Emenda (03/11/2026):** a parte "rede via Tailscale" ganhou uma exceção, decidida pelo dono: o Jarvis também abre em `jarvis.homefyshop.online`, atrás de um login Google de uma conta e depois da passkey (ADR-056, G-194). Passkey, sessão e confirmação forte não mudam. RECONCILIATION Q-25 pede a confirmação do dono.
 
 ## Decisão
 

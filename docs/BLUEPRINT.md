@@ -155,7 +155,7 @@ O MVP são as telas 1 a 3 mais um painel mínimo de governança (kill switch e l
 ### 4.4 Segurança do HUD
 
 - O navegador nunca recebe chaves; só conversa com o gateway do Alfred (padrão do jarvis-hermes-hud).
-- Login por passkey ou link mágico, mais rede privada (Tailscale) ou Cloudflare Access. Nenhum painel público.
+- Login por passkey ou link mágico, mais rede privada (Tailscale) ou Cloudflare Access. Nenhum painel público. _Emenda de 03/11/2026 (ADR-056, G-194): por decisão do dono o Jarvis também abre em `jarvis.homefyshop.online`, mas atrás de um login Google no nosso servidor, só da conta dele, e depois da passkey; a Tailscale segue como reserva._
 - Sessões curtas; ações sensíveis pedem reautenticação.
 
 ### 4.5 Visual

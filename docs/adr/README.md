@@ -21,7 +21,7 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [013](ADR-013-estado-no-cliente.md) | Estado no cliente | Aceita (travada) |
 | [014](ADR-014-tempo-real.md) | Tempo real | Aceita (travada) |
 | [015](ADR-015-3d-e-graficos.md) | 3D e gráficos | Aceita (travada) |
-| [016](ADR-016-autenticacao.md) | Autenticação | Aceita (travada) |
+| [016](ADR-016-autenticacao.md) | Autenticação | Aceita (travada; a parte "rede" emendada pela ADR-056) |
 | [017](ADR-017-voz.md) | Voz | Aceita (travada) |
 | [018](ADR-018-whatsapp.md) | WhatsApp | Aceita (travada) |
 | [019](ADR-019-arquivos-de-midia.md) | Arquivos de mídia | Aceita (travada) |
@@ -61,3 +61,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [053](ADR-053-tudo-pelo-conexoes-boot-degradado-e-recarga-sem-reiniciar.md) | Tudo pelo Conexões: configurações no cofre, boot degradado e recarga sem reiniciar | Aceita |
 | [054](ADR-054-jarvis-voz-sempre-ligada-e-system-control-por-departamento.md) | Jarvis "voz primeiro" (escuta sempre ligada) e System Control por departamento | Aceita (P1–P3; P4–P6 em Q-23) |
 | [055](ADR-055-aprovar-ou-ajustar-automacao-dentro-dos-limites-e-certo-de-primeira.md) | "Aprovar ou Ajustar": automação dentro dos limites, certo de primeira e retenção com o dono | Aceita |
+| [056](ADR-056-jarvis-no-dominio-proprio-atras-de-login-google-de-uma-conta.md) | Jarvis no domínio próprio, atrás de login Google de UMA conta | Aceita (emenda a rede da ADR-016) |
