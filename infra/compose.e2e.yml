@@ -39,6 +39,9 @@ services:
       X5_POLL_SECONDS: '1'
       X5_SWEEP_SECONDS: '5'
       QUEUE_POLL_SECONDS: '0.5'
+      # O "dono" da Dreamina falsa autoriza o login 8 s depois de o código aparecer, como na pilha nativa (e2e/stack/executor.ts): o padrão da
+      # CLI falsa são 3 s, pouco para a tela (que consulta de tempos em tempos) mostrar o código antes de ele virar "conectada".
+      DREAMINA_FAKE_APPROVE_MS: '8000'
       RESOURCES_DIR: /resources
     volumes: *resources
   alfred-scheduler:

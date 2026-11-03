@@ -187,6 +187,20 @@ test('a ocorrência semanal: o agendador calcula a semana e o A8 grava UM relat�
 
   const [report] = await reports();
   expect(report?.window_key).toBe(window.windowKey);
+  // O gasto que OUTROS arquivos deste mesmo banco deixaram nos dias da semana explicada (o m6 semeia um dia fechado de 2 dias atrás, que,
+  // numa segunda ou terça-feira, cai na semana anterior): lido do banco, só os conjuntos (G-177), última revisão de cada dia fechado.
+  const otherSpendCents = await withAdminDb(async (db) => {
+    const { rows } = await db.query<{ cents: string }>(
+      `SELECT COALESCE(SUM(m.spend_cents), 0)::text AS cents
+         FROM metrics_daily m JOIN ad_entities e ON e.id = m.entity_id
+        WHERE e.level = 'adset' AND e.external_id <> $1 AND m.day_closed
+          AND m.day_label BETWEEN $2 AND $3
+          AND m.revision = (SELECT max(x.revision) FROM metrics_daily x WHERE x.entity_id = m.entity_id AND x.day_start = m.day_start)`,
+      [ids.adset, window.from, window.to],
+    );
+    return Number(rows[0]?.cents ?? 0);
+  });
+  expectedSpendCents += otherSpendCents; // daqui em diante vale o gasto TOTAL da semana, o que o motor, o evento e a tela mostram
   // A margem é a do motor: sem pedido na semana, receita zero e a contribuição é só o gasto, com sinal negativo (centavos inteiros).
   expect(report?.content.margin_view).toMatchObject({
     revenue_cents: 0,
