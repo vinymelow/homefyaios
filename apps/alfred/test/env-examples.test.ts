@@ -57,6 +57,12 @@ describe('modelos de produção (infra/secrets/*.env.example)', () => {
     expect(new URL(config.databaseUrl).username).toBe('api_rw');
     expect(config.jarvisOrigin).toMatch(/^https:\/\/hq\./);
     expect(config.publicUrl).toBe('https://alfred.homefyshop.online');
+    // M13 (ADR-056): o domínio do Jarvis é a segunda origem da passkey; sem credencial do Google (que vem de Conexões) o portão fica desligado.
+    expect(config.webauthn.origins.map((o) => o.kind)).toEqual(['primary', 'public']);
+    expect(config.accessGate).toMatchObject({
+      publicOrigin: 'https://jarvis.homefyshop.online',
+      credentials: null,
+    });
     // O WhatsApp (M4): o número do dono e o segredo do webhook; nunca a chave de escrita da Evolution.
     expect(config.whatsapp).toMatchObject({
       operatorDigits: '351912345678',
@@ -246,7 +252,13 @@ describe('segredos locais gerados por init-secrets.mjs', () => {
       whatsapp_inbound: ['evolution.owner_number'],
       voice: ['ultravox.api_key'],
       media_read: ['r2.endpoint', 'r2.bucket', 'r2.access_key_read', 'r2.secret_key_read'],
+      // M13 (ADR-056): o domínio do Jarvis existe desde a instalação; o portão fica desligado até o dono conectar o Google em Conexões.
+      access_gate: ['google_login.client_id', 'google_login.client_secret'],
     });
+    expect(api.webauthn.origins.map((o) => o.origin)).toEqual([
+      'https://homefy.tail1234.ts.net',
+      'https://jarvis.homefyshop.online',
+    ]);
     expect(off(loadSchedulerConfig(load('scheduler')).integrations)).toEqual({
       shopify: ['shopify.shop_domain', 'shopify.token_read'],
       meta: ['meta.token_read', 'meta.ad_account_id'],

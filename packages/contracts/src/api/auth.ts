@@ -106,6 +106,8 @@ export type SessionInfo = z.infer<typeof SessionInfo>;
 
 export const PasskeyInfo = z.strictObject({
   id: Uuid,
+  /** M13 (ADR-056): o RP ID em que a passkey nasceu (a Tailscale ou o domínio); só ali ela vale. */
+  rpId: z.string().optional(),
   label: z.string().nullable(),
   deviceType: z.enum(['singleDevice', 'multiDevice']),
   backedUp: z.boolean(),

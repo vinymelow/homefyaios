@@ -17,6 +17,12 @@ import { API_PROBES } from '../../src/credentials/probes-api';
 import { SCHEDULER_PROBES } from '../../src/credentials/probes';
 import type { Probe } from '../../src/credentials/tester';
 import { EXECUTOR_PROBES } from '../../src/executors/probes';
+import {
+  CLIENT_ID,
+  CLIENT_SECRET,
+  GATE_ORIGIN,
+  startFakeGoogleForTest,
+} from '../access/fake-google';
 
 const PROBES: Record<CredentialReader, Readonly<Record<string, Probe>>> = {
   api: API_PROBES,
@@ -58,7 +64,10 @@ beforeAll(async () => {
   const meta = await startFakeMetaService({ port: 0 });
   const video = await startFakeVideoService({ port: 0 });
   const wh = await startFakeWinningHunterService({ port: 0 });
-  for (const s of [shop, evolution, r2, meta, video, wh]) closers.push(() => s.close());
+  const google = await startFakeGoogleForTest();
+  for (const s of [shop, evolution, r2, meta, video, wh, google.service]) {
+    closers.push(() => s.close());
+  }
   // O que o dono colou em Conexões (valores de mentira) e onde estão os serviços falsos.
   env = {
     ALFRED_ENV: 'local',
@@ -94,6 +103,11 @@ beforeAll(async () => {
     WINNINGHUNTER_FAKE_URL: wh.url,
     WINNINGHUNTER_API_KEY: 'wh-0123456789abcdefghijk',
     APIFY_TOKEN_READ: 'apify_api_0123456789abcdef',
+    // M13 (ADR-056): o login Google do domínio do Jarvis, contra o Google falso.
+    JARVIS_PUBLIC_ORIGIN: GATE_ORIGIN,
+    GOOGLE_LOGIN_FAKE_URL: google.origin,
+    GOOGLE_LOGIN_CLIENT_ID: CLIENT_ID,
+    GOOGLE_LOGIN_CLIENT_SECRET: CLIENT_SECRET,
   };
 });
 afterAll(async () => {

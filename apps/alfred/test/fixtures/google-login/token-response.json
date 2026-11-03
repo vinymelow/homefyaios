@@ -1,0 +1,7 @@
+{
+  "access_token": "exemplo-sem-valor",
+  "expires_in": 3599,
+  "scope": "openid https://www.googleapis.com/auth/userinfo.email",
+  "token_type": "Bearer",
+  "id_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.exemplo-sem-valor.exemplo-sem-valor"
+}

@@ -212,6 +212,8 @@ describe('GET /api/limits: os tetos como a tela dos tetos os mostra (M5, ADR-041
       ...LIMIT_KEYS.filter((key) => key.startsWith('ads.')),
       // M12 (ADR-055 §6): a resposta pré-venda automática, sem valor inicial (nada automático)
       'retention.auto_reply_after_approved',
+      // M13 (ADR-056): a validade do login Google do domínio do Jarvis (sem valor: vale o padrão de configuração)
+      'access.gate_session_minutes',
     ]);
     expect(items.find((item) => item.key === 'ai.video_max_cents')).toMatchObject({
       label: 'Teto por vídeo',

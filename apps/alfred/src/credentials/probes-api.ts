@@ -5,6 +5,7 @@
 import { MediaStoreError } from '../connectors/storage/errors';
 import { PROBE_MEDIA_KEY } from '../connectors/storage/key';
 import { createApiMedia } from '../connectors/storage/reader-access';
+import { checkGoogleLogin } from '../auth/access-gate/probe';
 import { checkUltravoxKey } from '../connectors/ultravox/account';
 import { offMessage } from '../system/integrations';
 import { ConfigError, loadApiConfig } from '../config';
@@ -51,7 +52,43 @@ const mediaRead: Probe = async (env) => {
   }
 };
 
+/**
+ * O login Google do domínio do Jarvis (M13; ADR-056): descoberta, chaves públicas e o ID e a chave do cliente contra o endpoint de token (com um
+ * código falso). Só leitura; sem login. Falta a credencial ou o domínio: diz o que falta, em Conexões.
+ */
+const googleLogin: Probe = async (env) => {
+  let config;
+  try {
+    config = loadApiConfig(env);
+  } catch (error) {
+    if (error instanceof ConfigError)
+      return { ok: false, message: 'A configuração da API não fecha com esta credencial.' };
+    throw error;
+  }
+  const { accessGate } = config;
+  if (accessGate.publicOrigin === null) {
+    return { ok: false, message: 'O domínio do Jarvis não está configurado nesta instalação.' };
+  }
+  const off = offMessage(config.integrations.find((i) => i.integration === 'access_gate'));
+  if (
+    off !== null ||
+    accessGate.credentials === null ||
+    accessGate.idp === null ||
+    accessGate.redirectUri === null
+  ) {
+    return { ok: false, message: off ?? 'O login Google não está conectado.' };
+  }
+  return checkGoogleLogin({
+    idp: accessGate.idp,
+    clientId: accessGate.credentials.clientId,
+    clientSecret: accessGate.credentials.clientSecret,
+    redirectUri: accessGate.redirectUri,
+  });
+};
+
 export const API_PROBES: Readonly<Record<string, Probe>> = {
+  'google_login.client_id': googleLogin,
+  'google_login.client_secret': googleLogin,
   'ultravox.api_key': ultravoxAccount,
   'r2.access_key_read': mediaRead,
 };

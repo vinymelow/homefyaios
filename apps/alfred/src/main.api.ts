@@ -14,6 +14,7 @@
  */
 import { createPool } from '@homefy/db';
 import { handleBriefing, registerBriefingWorker, type BriefingKind } from './channels/briefing';
+import { backfillPasskeyRpId } from './auth/passkeys';
 import { ChannelHealthSweeper } from './channels/health';
 import { registerInboundWorker } from './channels/inbound';
 import { loadChannelLimits } from './channels/limits';
@@ -62,6 +63,8 @@ async function boot(context: BootContext): Promise<Running> {
       config.whatsapp.webhookSecret,
       // A chave da Ultravox (só existe aqui, INV-026): vazia fora do modo real, e o filtro ignora o que é vazio.
       config.voice.apiKey,
+      // O client secret do login Google do domínio (M13; ADR-056): só existe aqui e nunca vai a log nem ao navegador (INV-008).
+      config.accessGate.credentials?.clientSecret ?? '',
       ...(config.media?.mode === 'real'
         ? [config.media.accessKeyRead, config.media.secretKeyRead]
         : []),
@@ -86,6 +89,11 @@ async function boot(context: BootContext): Promise<Running> {
         `o alfred-api precisa conectar como "api_rw" (privilégio mínimo), mas conectou como "${rows[0]?.role ?? '?'}"`,
       );
     }
+
+    // M13 (ADR-056 ponto 6): as passkeys de antes da migração 0040 nasceram na origem primária; passam a dizer isso na própria linha.
+    const filled = await backfillPasskeyRpId(pool, config.webauthn.rpId);
+    if (filled > 0)
+      logger.info({ passkeys: filled }, 'passkeys antigas ganharam o RP ID da origem primária');
 
     // --- Motor de políticas (E3; M2): decide cada proposta e vence o que ninguém respondeu --------------------
     // A política vem primeiro: é o arquivo que o dono mais edita, então é o erro que ele precisa ler antes dos outros (INV-011).

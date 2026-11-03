@@ -104,3 +104,23 @@ export const InviteRequest = z.strictObject({
   origin: z.url().optional(),
 });
 export type InviteRequest = z.infer<typeof InviteRequest>;
+
+/**
+ * O Google como provedor OIDC, FIXADO (INV-007): os endereços do documento de descoberta de `accounts.google.com`. O "Testar conexão" busca o
+ * documento de verdade e confere que ele ainda diz o mesmo; se o Google mudar, o teste acusa em vez de o login seguir para um endereço novo.
+ */
+export const GOOGLE_OIDC = {
+  issuer: 'https://accounts.google.com',
+  /** O Google também emite tokens com o `iss` sem o esquema; os dois valem. */
+  issuerAlt: 'accounts.google.com',
+  discovery: 'https://accounts.google.com/.well-known/openid-configuration',
+  authorization: 'https://accounts.google.com/o/oauth2/v2/auth',
+  token: 'https://oauth2.googleapis.com/token',
+  jwks: 'https://www.googleapis.com/oauth2/v3/certs',
+  /** Só o que o portão precisa: quem é e o e-mail. Nenhum acesso a dados da conta. */
+  scope: 'openid email',
+} as const;
+
+/** A URI de redirecionamento que o Google Cloud precisa ter, a partir da origem pública do Jarvis (fixa: nunca montada a partir da requisição). */
+export const accessRedirectUri = (publicOrigin: string): string =>
+  `${publicOrigin.replace(/\/+$/, '')}/auth/google/callback`;

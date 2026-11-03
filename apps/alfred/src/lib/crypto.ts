@@ -11,7 +11,7 @@ export const randomToken = (bytes = 32): string => randomBytes(bytes).toString('
  */
 export const keyedHash = (
   secret: string,
-  domain: 'session' | 'bootstrap' | 'voice-token',
+  domain: 'session' | 'bootstrap' | 'voice-token' | 'access-email',
   value: string,
 ): Buffer => createHmac('sha256', secret).update(`${domain}:${value}`).digest();
 

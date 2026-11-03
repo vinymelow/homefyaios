@@ -16,6 +16,7 @@ import {
   DEFAULT_STORE_TZ,
   ValidationError,
 } from '@homefy/core';
+import { GOOGLE_OIDC, accessRedirectUri } from '@homefy/contracts/access';
 import type { OutputAgentId } from '@homefy/contracts/agents';
 import { ROLE_NAMES, type RoleName } from '@homefy/db';
 import {
@@ -76,6 +77,47 @@ export const LOCAL_EVOLUTION_WEBHOOK_SECRET =
 /** A loja da Shopify FALSA (68 produtos sintéticos): de quem os webhooks locais dizem vir. */
 export const FAKE_SHOP_DOMAIN_DEFAULT = 'homefy-fixture.myshopify.com';
 
+/** Um par (origem, RP ID) em que o Jarvis abre e a passkey vale (ADR-056 ponto 6). */
+export interface WebauthnOrigin {
+  /** `https://host[:porta]`, sem caminho. */
+  origin: string;
+  /** O host da origem (o RP ID mais estreito possível: uma passkey nunca vale em mais de um site). */
+  rpId: string;
+  /** `primary`: a Tailscale (reserva e administração, sem portão). `public`: o domínio, atrás do login Google. */
+  kind: 'primary' | 'public';
+}
+
+/**
+ * O portão Google (M13; ADR-056). `publicOrigin` nulo = o domínio não existe (só a Tailscale). `credentials` nulo = falta o client id ou o client
+ * secret em Conexões: o domínio responde 503 e nada entra (INV-011). `idp` diz a que endereços o fluxo fala: o Google real (constantes
+ * fixadas, `GOOGLE_OIDC`) ou, só com conectores falsos, o Google FALSO de teste (`GOOGLE_LOGIN_FAKE_URL`).
+ */
+export interface AccessGateConfig {
+  publicOrigin: string | null;
+  /**
+   * O NOME do host do domínio, sem porta: a defesa em profundidade da API recusa o que chega com este Host sem o cookie do portão. Sem porta de
+   * propósito: o Caddy repassa o host sem ela (`X-Forwarded-Host`), e o mesmo nome em outra porta é o mesmo site.
+   */
+  host: string | null;
+  /** A URI de redirecionamento FIXA (`<origem pública>/auth/google/callback`). */
+  redirectUri: string | null;
+  credentials: { clientId: string; clientSecret: string } | null;
+  idp: GoogleIdpEndpoints | null;
+  /** A validade do cookie do portão quando o dono não definiu `access.gate_session_minutes`, em minutos. Padrão: 480 (15 a 1440). */
+  sessionMinutesDefault: number;
+}
+
+export interface GoogleIdpEndpoints {
+  /** O `iss` esperado (o Google aceita também `issuerAlt`). */
+  issuers: readonly string[];
+  discovery: string;
+  authorization: string;
+  token: string;
+  jwks: string;
+  /** `true`: o Google falso de teste (INV-013). */
+  simulated: boolean;
+}
+
 export interface ApiConfig {
   env: AlfredEnv;
   nodeEnv: NodeEnv;
@@ -85,9 +127,15 @@ export interface ApiConfig {
   databaseUrl: string;
   /** `ALFRED_PUBLIC_URL`, sem barra final. */
   publicUrl: string;
-  /** Única origem aceita pelo CSRF e pelo WebAuthn (`https://hq.<tailnet>.ts.net`). */
+  /** A origem PRIMÁRIA do Jarvis (a Tailscale: reserva e administração): `JARVIS_ORIGIN`. Aceita pelo CSRF e pelo WebAuthn. */
   jarvisOrigin: string;
-  webauthn: { rpId: string; rpName: string };
+  /**
+   * WebAuthn (ADR-056 ponto 6): `rpId` é o da origem primária; `origins` é a lista FECHADA de pares (origem, RP ID) em que a cerimônia pode
+   * acontecer (a primária primeiro e, se `JARVIS_PUBLIC_ORIGIN` existir, o domínio). Uma passkey só vale no RP ID em que nasceu.
+   */
+  webauthn: { rpId: string; rpName: string; origins: readonly WebauthnOrigin[] };
+  /** O portão Google do domínio do Jarvis (M13; ADR-056): credenciais, endereços do provedor e validade padrão. */
+  accessGate: AccessGateConfig;
   sessionSecret: string;
   timeZones: { store: string; operator: string };
   connectorsMode: ConnectorsMode;
@@ -135,6 +183,133 @@ export const DEFAULT_SYSTEM_OPS: Readonly<SystemOpsConfig> = Object.freeze({
   warnMinutes: 60,
   updaterStaleSeconds: 180,
 });
+
+/**
+ * O login Google do domínio do Jarvis (M13; ADR-056). `JARVIS_PUBLIC_ORIGIN` ausente = o domínio não existe e nada disto roda. Com ele, o client
+ * id e o client secret vêm de Conexões (o cofre os funde ao ambiente, ADR-052/053; `GOOGLE_LOGIN_CLIENT_ID`/`_SECRET` são a reserva): sem eles a
+ * integração fica DESLIGADA e o domínio responde 503, mas a API sobe (INV-011; ADR-053 ponto 3). Os endereços do Google são fixos (`GOOGLE_OIDC`,
+ * INV-007); só com conectores falsos o fluxo fala com o Google FALSO (`GOOGLE_LOGIN_FAKE_URL`, INV-013) e, sem ele, fica desligado.
+ */
+const GOOGLE_CLIENT_ID_PATTERN = /^[0-9]{6,}-[a-z0-9_]{6,}\.apps\.googleusercontent\.com$/;
+
+function readAccessGate(
+  base: EnvironmentBase,
+  wiring: Wiring,
+  publicOrigin: string | undefined,
+  problems: string[],
+): AccessGateConfig {
+  const sessionMinutesDefault = ((): number => {
+    const raw = base.get('ACCESS_GATE_SESSION_MINUTES');
+    if (raw === undefined) return 480;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 15 || n > 1440) {
+      problems.push('ACCESS_GATE_SESSION_MINUTES deve ser um inteiro entre 15 e 1440');
+      return 480;
+    }
+    return n;
+  })();
+  const off: AccessGateConfig = {
+    publicOrigin: null,
+    host: null,
+    redirectUri: null,
+    credentials: null,
+    idp: null,
+    sessionMinutesDefault,
+  };
+  const fakeRaw = base.get('GOOGLE_LOGIN_FAKE_URL');
+  if (
+    (fakeRaw !== undefined || base.get('GOOGLE_LOGIN_FAKE_BROWSER_URL') !== undefined) &&
+    wiring.real
+  ) {
+    problems.push('GOOGLE_LOGIN_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)');
+  }
+  if (publicOrigin === undefined) return off;
+
+  const clientId = base.get('GOOGLE_LOGIN_CLIENT_ID');
+  const clientSecret = base.get('GOOGLE_LOGIN_CLIENT_SECRET');
+  const common = {
+    publicOrigin,
+    host: new URL(publicOrigin).hostname,
+    redirectUri: accessRedirectUri(publicOrigin),
+    sessionMinutesDefault,
+  };
+  const missing = missingSlots(base.get, ['GOOGLE_LOGIN_CLIENT_ID', 'GOOGLE_LOGIN_CLIENT_SECRET']);
+  const disabled = (detail?: string): AccessGateConfig => {
+    wiring.integrations.off('access_gate', {
+      missing,
+      ...(detail === undefined ? {} : { detail }),
+    });
+    return { ...common, credentials: null, idp: null };
+  };
+  if (clientId === undefined || clientSecret === undefined) {
+    return disabled(
+      'Sem o ID e a chave do cliente Google, o domínio do Jarvis responde 503 e ninguém entra.',
+    );
+  }
+  if (!GOOGLE_CLIENT_ID_PATTERN.test(clientId)) {
+    return disabled(
+      'O ID do cliente Google não está no formato (termina em .apps.googleusercontent.com).',
+    );
+  }
+  if (clientSecret.length < 16) {
+    return disabled('A chave secreta do cliente Google parece incompleta.');
+  }
+
+  let idp: GoogleIdpEndpoints;
+  if (wiring.real) {
+    idp = {
+      issuers: [GOOGLE_OIDC.issuer, GOOGLE_OIDC.issuerAlt],
+      discovery: GOOGLE_OIDC.discovery,
+      authorization: GOOGLE_OIDC.authorization,
+      token: GOOGLE_OIDC.token,
+      jwks: GOOGLE_OIDC.jwks,
+      simulated: false,
+    };
+  } else {
+    if (fakeRaw === undefined) return disabled('Falta o Google falso (GOOGLE_LOGIN_FAKE_URL).');
+    let fake: URL;
+    try {
+      fake = new URL(fakeRaw);
+      if (
+        (fake.protocol !== 'http:' && fake.protocol !== 'https:') ||
+        fake.username ||
+        fake.password ||
+        fake.pathname !== '/' ||
+        fake.search ||
+        fake.hash
+      ) {
+        throw new Error('forma');
+      }
+    } catch {
+      problems.push(
+        'GOOGLE_LOGIN_FAKE_URL deve ser http://host:porta, sem caminho, parâmetros ou credencial',
+      );
+      return disabled();
+    }
+    // O navegador pode enxergar o provedor falso em outro endereço (a pilha de imagens: ele está fora da rede do Compose).
+    const browserRaw = base.get('GOOGLE_LOGIN_FAKE_BROWSER_URL');
+    let browser = fake.origin;
+    if (browserRaw !== undefined) {
+      try {
+        const parsed = new URL(browserRaw);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('esquema');
+        browser = parsed.origin;
+      } catch {
+        problems.push('GOOGLE_LOGIN_FAKE_BROWSER_URL deve ser http://host:porta');
+      }
+    }
+    idp = {
+      issuers: [fake.origin],
+      discovery: `${fake.origin}/.well-known/openid-configuration`,
+      authorization: `${browser}/authorize`,
+      token: `${fake.origin}/token`,
+      jwks: `${fake.origin}/jwks`,
+      simulated: true,
+    };
+  }
+  wiring.integrations.on('access_gate', { simulated: idp.simulated });
+  return { ...common, credentials: { clientId, clientSecret }, idp };
+}
 
 function readSystemOps(base: EnvironmentBase, problems: string[]): SystemOpsConfig {
   const integer = (name: string, fallback: number, min: number, max: number): number => {
@@ -944,6 +1119,27 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     return value;
   })();
 
+  // O domínio do Jarvis (M13; ADR-056): a segunda origem da lista fechada. O RP ID dela é o próprio host (a passkey não vale em nenhum outro).
+  const publicOrigin = parseOrigin('JARVIS_PUBLIC_ORIGIN', get('JARVIS_PUBLIC_ORIGIN'), false);
+  if (publicOrigin !== undefined) {
+    const publicHost = new URL(publicOrigin).hostname;
+    if (!HOSTNAME.test(publicHost) || IPV4.test(publicHost)) {
+      problems.push('JARVIS_PUBLIC_ORIGIN deve ter um nome de domínio, não um endereço IP');
+    } else if (jarvisOrigin !== undefined && new URL(jarvisOrigin).hostname === publicHost) {
+      problems.push(
+        'JARVIS_PUBLIC_ORIGIN precisa de um host diferente do de JARVIS_ORIGIN (o RP ID da passkey é o host)',
+      );
+    }
+  }
+  const webauthnOrigins: WebauthnOrigin[] = [
+    ...(jarvisOrigin === undefined || rpId === undefined
+      ? []
+      : [{ origin: jarvisOrigin, rpId, kind: 'primary' as const }]),
+    ...(publicOrigin === undefined
+      ? []
+      : [{ origin: publicOrigin, rpId: new URL(publicOrigin).hostname, kind: 'public' as const }]),
+  ];
+
   const sessionSecret = ((): string | undefined => {
     const value = required('SESSION_SECRET', LOCAL_SESSION_SECRET);
     if (value === undefined) return undefined;
@@ -998,6 +1194,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
   const voice = readVoice(base, connectorsMode, wiring, problems);
   const media = readMediaRead(base, wiring, problems);
   const system = readSystemOps(base, problems);
+  const accessGate = readAccessGate(base, wiring, publicOrigin, problems);
 
   if (problems.length > 0) throw new ConfigError(problems);
 
@@ -1012,7 +1209,9 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     webauthn: Object.freeze({
       rpId: rpId as string,
       rpName: get('WEBAUTHN_RP_NAME') ?? 'Homefy HQ',
+      origins: Object.freeze(webauthnOrigins.map((o) => Object.freeze(o))),
     }),
+    accessGate: Object.freeze(accessGate),
     sessionSecret: sessionSecret as string,
     timeZones: Object.freeze(timeZones),
     connectorsMode,
@@ -2234,6 +2433,90 @@ export function loadFakeWinningHunterConfig(env: Env = process.env): FakeWinning
  * A Meta FALSA de rede (ADR-047 ponto 3; mesmo desenho do `fake-winninghunter`, ADR-037): só em desenvolvimento e teste (INV-013). Não fala
  * com o banco e recusa um token de verdade no ambiente: os tokens que confere são constantes e claramente falsos.
  */
+export interface FakeGoogleConfig {
+  env: AlfredEnv;
+  nodeEnv: NodeEnv;
+  host: string;
+  port: number;
+  /** A origem do provedor (o `iss`) vista pela API. */
+  origin: string;
+  /** A origem vista pelo navegador, quando difere (a pilha de imagens). */
+  browserOrigin: string;
+  app: { clientId: string; clientSecret: string; redirectUris: readonly string[] };
+  logLevel: LogLevel;
+}
+
+/**
+ * O Google falso do login do domínio (M13; ADR-056): só com `CONNECTORS_MODE=fake` e `ALFRED_ENV=local` (INV-013). Os valores do "app" cadastrado nele
+ * (client id, client secret e redirecionamentos) são de teste, claramente falsos, e o teste digita os mesmos em Conexões: nada de credencial de verdade.
+ */
+export function loadFakeGoogleConfig(env: Env = process.env): FakeGoogleConfig {
+  const problems: string[] = [];
+  const base = readEnvironment(env, 'fake-google', problems);
+  const mode = base.oneOf('CONNECTORS_MODE', CONNECTORS_MODES) ?? 'fake';
+  if (mode !== 'fake') problems.push('o Google falso só roda com CONNECTORS_MODE=fake (INV-013)');
+  if (!base.isLocal) {
+    problems.push(
+      'o Google falso só roda com ALFRED_ENV=local (INV-013): produção usa o Google de verdade',
+    );
+  }
+  if (base.get('GOOGLE_LOGIN_CLIENT_SECRET') !== undefined) {
+    problems.push(
+      'GOOGLE_LOGIN_CLIENT_SECRET no ambiente do fake-google: o app falso tem o client secret de teste (FAKE_GOOGLE_CLIENT_SECRET); um segredo de verdade aqui é erro de montagem',
+    );
+  }
+  const port = ((): number => {
+    const raw = base.get('PORT');
+    if (raw === undefined) return 4080;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 65_535) {
+      problems.push('PORT deve ser um inteiro entre 1 e 65535');
+      return 4080;
+    }
+    return n;
+  })();
+  const httpOrigin = (name: string, fallback: string): string => {
+    const raw = base.get(name) ?? fallback;
+    try {
+      const url = new URL(raw);
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('esquema');
+      return url.origin;
+    } catch {
+      problems.push(`${name} deve ser http://host:porta`);
+      return fallback;
+    }
+  };
+  const origin = httpOrigin('FAKE_GOOGLE_ORIGIN', `http://127.0.0.1:${port}`);
+  const browserOrigin = httpOrigin('FAKE_GOOGLE_BROWSER_ORIGIN', origin);
+  const clientId =
+    base.get('FAKE_GOOGLE_CLIENT_ID') ?? '1234567890-fakeclient.apps.googleusercontent.com';
+  const clientSecret =
+    base.get('FAKE_GOOGLE_CLIENT_SECRET') ?? 'fake-google-client-secret-not-real';
+  const redirectUris = (base.get('FAKE_GOOGLE_REDIRECT_URIS') ?? '')
+    .split(',')
+    .map((v) => v.trim())
+    .filter((v) => v !== '');
+  for (const uri of redirectUris) {
+    try {
+      new URL(uri);
+    } catch {
+      problems.push('FAKE_GOOGLE_REDIRECT_URIS deve ser uma lista de URLs separadas por vírgula');
+      break;
+    }
+  }
+  if (problems.length > 0) throw new ConfigError(problems);
+  return Object.freeze({
+    env: base.env,
+    nodeEnv: base.nodeEnv,
+    host: base.get('HOST') ?? '127.0.0.1',
+    port,
+    origin,
+    browserOrigin,
+    app: Object.freeze({ clientId, clientSecret, redirectUris: Object.freeze(redirectUris) }),
+    logLevel: base.logLevel,
+  });
+}
+
 export interface FakeMetaConfig {
   env: AlfredEnv;
   nodeEnv: NodeEnv;
@@ -2290,6 +2573,15 @@ export function describeConfig(config: ApiConfig): Record<string, unknown> {
     publicUrl: config.publicUrl,
     jarvisOrigin: config.jarvisOrigin,
     rpId: config.webauthn.rpId,
+    // Nunca o client id nem o client secret: só se o domínio existe e em que estado (ADR-056, INV-008).
+    dominioDoJarvis:
+      config.accessGate.publicOrigin === null
+        ? 'não configurado (só a Tailscale)'
+        : {
+            origem: config.accessGate.publicOrigin,
+            loginGoogle:
+              config.accessGate.credentials === null ? 'falta conectar (Conexões)' : 'conectado',
+          },
     timeZones: config.timeZones,
     connectorsMode: config.connectorsMode,
     shopifyShop: config.shopify.enabled ? config.shopify.shopDomain : 'não conectada (Conexões)',

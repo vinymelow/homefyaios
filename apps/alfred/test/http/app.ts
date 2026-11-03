@@ -53,6 +53,8 @@ export interface TestAppOptions {
     | 'grantsCacheMs'
     | 'configure'
     | 'authLimiter'
+    | 'gateLimiter'
+    | 'accessGate'
     | 'webhookLimiter'
     | 'evolutionLimiter'
     | 'stream'
@@ -96,6 +98,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
       config.shopify.clientSecret,
       config.whatsapp.webhookSecret,
       config.voice.apiKey,
+      config.accessGate.credentials?.clientSecret ?? '',
       ...passwordsOf(config.databaseUrl),
     ],
     service: 'api-test',

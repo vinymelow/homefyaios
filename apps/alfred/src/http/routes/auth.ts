@@ -12,6 +12,7 @@
  *
  * Toda rota sem sessão passa pelo limitador de ritmo. Falhas de login e de registro nunca dizem POR QUE falharam.
  */
+import { InviteRequest } from '@homefy/contracts/access';
 import { AccessInvite } from '@homefy/contracts/system';
 import {
   AuthVerifyRequest,
@@ -46,14 +47,18 @@ import {
   issueAccessCode,
 } from '../../auth/bootstrap';
 import { emit } from '../../ledger/emit';
+import { GATE_COOKIE } from '../../auth/access-gate/cookies';
 import {
   activePasskeys,
   authenticationOptions,
+  passkeyBelongsTo,
   recordPasskeyUse,
   registrationOptions,
   verifyAuthentication,
   verifyRegistration,
   type PasskeyRow,
+  type PasskeyScope,
+  type WebAuthnDirectory,
   type WebAuthnSettings,
 } from '../../auth/passkeys';
 import {
@@ -69,7 +74,10 @@ export interface AuthRouteDeps {
   pool: Pool;
   sessions: SessionStore;
   hooks: AuthHooks;
-  webauthn: WebAuthnSettings;
+  /** A lista fechada de pares (origem, RP ID) em que a passkey vale (ADR-056). */
+  webauthn: WebAuthnDirectory;
+  /** O nome do host do domínio atrás do portão Google (ADR-056), ou `null`: o "sair" do Jarvis apaga também o cookie do portão nele. */
+  gateHost?: string | null;
   sessionSecret: string;
   /** Validade do convite emitido pelos Ajustes, em minutos (`AUTH_INVITE_TTL_MINUTES`). */
   inviteTtlMinutes: number;
@@ -94,8 +102,9 @@ export function toSessionInfo(s: SessionContext, currentId: string | null): Sess
   };
 }
 
-const toPasskeyInfo = (p: PasskeyRow): PasskeyInfo => ({
+const toPasskeyInfo = (p: PasskeyRow, primaryRpId: string): PasskeyInfo => ({
   id: p.id,
+  rpId: p.rpId ?? primaryRpId,
   label: p.label,
   deviceType: p.deviceType,
   backedUp: p.backedUp,
@@ -128,8 +137,20 @@ const userAgentOf = (request: FastifyRequest): string | undefined => {
 };
 
 export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): void {
-  const { pool, sessions, hooks, webauthn, limiter } = deps;
+  const { pool, sessions, hooks, limiter } = deps;
+  const directory = deps.webauthn;
   const anonymous = [limitBy(limiter, 'auth')];
+
+  /**
+   * O par (origem, RP ID) desta requisição: o `Origin` conferido contra a lista fechada (o CSRF já recusou o que não está nela) ou, nas leituras
+   * que não levam `Origin`, o host. Nunca texto livre do cliente (ADR-056 ponto 6).
+   */
+  const webauthnOf = (request: FastifyRequest): WebAuthnSettings =>
+    directory.resolve({ origin: request.headers.origin, host: request.hostname });
+  const scopeOf = (settings: WebAuthnSettings): PasskeyScope => ({
+    rpId: settings.rpId,
+    primaryRpId: directory.primaryRpId,
+  });
 
   app.register(
     (auth, _options, done) => {
@@ -146,9 +167,13 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): v
             session: toSessionInfo(request.auth, request.auth.id),
           });
         }
+        const here = (await activePasskeys(pool, scopeOf(webauthnOf(request)))).length;
+        // Sem passkey NESTA origem (cada origem tem o seu RP ID), mas com passkey em outra: a tela manda pedir o convite em vez do código de bootstrap.
+        const elsewhere = here === 0 && (await activePasskeys(pool)).length > 0;
         return AuthSessionResponse.parse({
           authenticated: false,
-          bootstrapRequired: (await activePasskeys(pool)).length === 0,
+          bootstrapRequired: here === 0,
+          ...(elsewhere ? { passkeysElsewhere: true } : {}),
         });
       });
 
@@ -177,10 +202,11 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): v
           owner = { bootstrapCodeId: code.id };
         }
 
+        const webauthn = webauthnOf(request);
         const options = await registrationOptions(
           webauthn,
           OPERATOR_NAME,
-          await activePasskeys(pool),
+          await activePasskeys(pool, scopeOf(webauthn)),
         );
         const challengeId = await createChallenge(pool, {
           purpose: 'register',
@@ -217,6 +243,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): v
           );
         }
 
+        const webauthn = webauthnOf(request);
         const verified = await verifyRegistration(webauthn, body.response, challenge.challenge);
 
         const result = await withTransaction(pool, async (tx) => {
@@ -241,8 +268,8 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): v
           const passkeyId = uuidv7();
           try {
             await tx.query(
-              `INSERT INTO passkeys (id, operator_id, credential_id, public_key, counter, transports, device_type, backed_up, label)
-               VALUES ($1, 1, $2, $3, $4, $5, $6, $7, $8)`,
+              `INSERT INTO passkeys (id, operator_id, credential_id, public_key, counter, transports, device_type, backed_up, label, rp_id)
+               VALUES ($1, 1, $2, $3, $4, $5, $6, $7, $8, $9)`,
               [
                 passkeyId,
                 verified.credentialId,
@@ -252,6 +279,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): v
                 verified.deviceType,
                 verified.backedUp,
                 body.label ?? null,
+                webauthn.rpId,
               ],
             );
           } catch (error) {
@@ -289,7 +317,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): v
         );
         if (result.opened) setSessionCookie(reply, result.opened.token);
         return RegisterVerifyResponse.parse({
-          passkey: toPasskeyInfo(result.created),
+          passkey: toPasskeyInfo(result.created, directory.primaryRpId),
           session: result.opened
             ? toSessionInfo(result.opened.session, result.opened.session.id)
             : null,
@@ -302,26 +330,44 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): v
         '/invites',
         { onRequest: [hooks.requireSession, hooks.requireStrong] },
         async (request, reply) => {
+          // Onde o convite vale: uma origem da lista fechada (a que o dono escolheu, ou a de quem pediu). A passkey nasce presa ao RP ID dela.
+          const body = InviteRequest.parse(request.body ?? {});
+          const target =
+            body.origin === undefined
+              ? webauthnOf(request)
+              : directory.settingsForOrigin(new URL(body.origin).origin);
+          if (target === null) {
+            throw new ValidationError(
+              'auth.invite_origin',
+              'Este endereço não é um dos endereços do Jarvis.',
+            );
+          }
           const issued = await issueAccessCode(pool, deps.sessionSecret, {
             kind: 'invite',
             ttlMinutes: deps.inviteTtlMinutes,
             via: 'session',
           });
-          request.log.warn({ inviteId: issued.id }, 'convite de acesso emitido pelo dono');
+          request.log.warn(
+            { inviteId: issued.id, rpId: target.rpId },
+            'convite de acesso emitido pelo dono',
+          );
           void reply.header('cache-control', 'no-store');
           return AccessInvite.parse({
-            url: inviteUrl(webauthn.origin, issued.secret),
+            url: inviteUrl(target.origin, issued.secret),
             expiresAt: issued.expiresAt.toISOString(),
           });
         },
       );
 
       // --- Entrar ------------------------------------------------------------------------------
-      auth.post('/login/options', { onRequest: anonymous }, async () => {
-        if ((await activePasskeys(pool)).length === 0) {
+      auth.post('/login/options', { onRequest: anonymous }, async (request) => {
+        const webauthn = webauthnOf(request);
+        if ((await activePasskeys(pool, scopeOf(webauthn))).length === 0) {
           throw new ConflictError(
             'auth.bootstrap_required',
-            'Ainda não há passkey. Rode "alfred bootstrap" no servidor para o primeiro registro.',
+            (await activePasskeys(pool)).length > 0
+              ? 'Ainda não há passkey neste endereço. Pela Tailscale: Configurações → Convidar outro aparelho → Onde usar.'
+              : 'Ainda não há passkey. Rode "alfred bootstrap" no servidor para o primeiro registro.',
           );
         }
         const options = await authenticationOptions(webauthn);
@@ -340,10 +386,11 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): v
 
         const verified = await verifyAuthentication(
           pool,
-          webauthn,
+          webauthnOf(request),
           body.response,
           challenge.challenge,
           'auth.login_failed',
+          directory.primaryRpId,
         );
         const opened = await withTransaction(pool, async (tx) => {
           await recordPasskeyUse(tx, verified.passkey, verified.newCounter, verified.backedUp);
@@ -365,7 +412,11 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): v
       // --- Confirmação forte -------------------------------------------------------------------
       auth.post('/reauth/options', { onRequest: [hooks.requireSession] }, async (request) => {
         const session = request.auth as SessionContext;
-        const options = await authenticationOptions(webauthn, await activePasskeys(pool));
+        const webauthn = webauthnOf(request);
+        const options = await authenticationOptions(
+          webauthn,
+          await activePasskeys(pool, scopeOf(webauthn)),
+        );
         const challengeId = await createChallenge(pool, {
           purpose: 'reauth',
           challenge: options.challenge,
@@ -386,10 +437,11 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): v
         }
         const verified = await verifyAuthentication(
           pool,
-          webauthn,
+          webauthnOf(request),
           body.response,
           challenge.challenge,
           'auth.reauth_failed',
+          directory.primaryRpId,
         );
         const strongUntil = await withTransaction(pool, async (tx) => {
           await recordPasskeyUse(tx, verified.passkey, verified.newCounter, verified.backedUp);
@@ -405,6 +457,15 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): v
       auth.post('/logout', { onRequest: [hooks.requireSession] }, async (request, reply) => {
         await sessions.revoke((request.auth as SessionContext).id);
         clearSessionCookie(reply);
+        // No domínio, "sair" encerra as duas camadas: a passkey e o login Google (ADR-056).
+        if (deps.gateHost && request.hostname.toLowerCase() === deps.gateHost.toLowerCase()) {
+          void reply.clearCookie(GATE_COOKIE, {
+            httpOnly: true,
+            secure: true,
+            sameSite: 'lax',
+            path: '/',
+          });
+        }
         return reply.code(204).send();
       });
 
@@ -429,7 +490,11 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): v
 
       // --- Passkeys ----------------------------------------------------------------------------
       auth.get('/passkeys', { onRequest: [hooks.requireSession] }, async () =>
-        PasskeyListResponse.parse({ passkeys: (await activePasskeys(pool)).map(toPasskeyInfo) }),
+        PasskeyListResponse.parse({
+          passkeys: (await activePasskeys(pool)).map((p) =>
+            toPasskeyInfo(p, directory.primaryRpId),
+          ),
+        }),
       );
 
       auth.post(
@@ -442,6 +507,14 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRouteDeps): v
             const target = active.find((p) => p.id === id);
             if (!target) return 'missing' as const;
             if (active.length === 1) return 'last' as const; // nunca se tranca para fora do próprio sistema
+            // A reserva (a Tailscale) nunca fica sem passkey: o domínio depende dela para gerar convites (ADR-056 ponto 7).
+            const primary = { rpId: directory.primaryRpId, primaryRpId: directory.primaryRpId };
+            if (
+              passkeyBelongsTo(target, primary) &&
+              active.filter((p) => passkeyBelongsTo(p, primary)).length === 1
+            ) {
+              return 'last' as const;
+            }
             await tx.query('UPDATE passkeys SET revoked_at = now() WHERE id = $1', [id]);
             return 'revoked' as const;
           });

@@ -1316,3 +1316,138 @@ describe('alfred migrate', () => {
     ]);
   });
 });
+
+describe('o portão Google do domínio do Jarvis (M13, ADR-056; INV-007, INV-011, INV-013)', () => {
+  const staging = { NODE_ENV: 'production', ALFRED_ENV: 'staging', DATABASE_URL: DB };
+  const stagingReal = { ...staging, ...stagingBits, CONNECTORS_MODE: 'real' };
+  const PUBLIC = 'https://jarvis-staging.example.com';
+  const ID = '1234567890-abcdefghij.apps.googleusercontent.com';
+  const SECRET_VALUE = ['GOCSPX', 'x'.repeat(28)].join('-');
+  const withGate = { ...stagingReal, JARVIS_PUBLIC_ORIGIN: PUBLIC };
+
+  it('sem JARVIS_PUBLIC_ORIGIN o domínio não existe: nada de portão, nenhuma integração no relatório', () => {
+    const { accessGate, integrations } = loadApiConfig(stagingReal);
+    expect(accessGate).toMatchObject({
+      publicOrigin: null,
+      host: null,
+      credentials: null,
+      idp: null,
+    });
+    expect(integrations.some((i) => i.integration === 'access_gate')).toBe(false);
+  });
+
+  it('com o domínio e sem credencial a integração fica DESLIGADA e a API sobe (boot degradado)', () => {
+    const { accessGate, integrations } = loadApiConfig(withGate);
+    expect(accessGate).toMatchObject({
+      publicOrigin: PUBLIC,
+      host: 'jarvis-staging.example.com',
+      redirectUri: `${PUBLIC}/auth/google/callback`,
+      credentials: null,
+    });
+    expect(integrations.find((i) => i.integration === 'access_gate')).toMatchObject({
+      state: 'off',
+      missing: ['google_login.client_id', 'google_login.client_secret'],
+    });
+  });
+
+  it('com o ID e a chave e conectores reais, os endereços são os FIXADOS do Google (nunca os do ambiente)', () => {
+    const { accessGate, integrations } = loadApiConfig({
+      ...withGate,
+      GOOGLE_LOGIN_CLIENT_ID: ID,
+      GOOGLE_LOGIN_CLIENT_SECRET: SECRET_VALUE,
+    });
+    expect(accessGate.credentials).toEqual({ clientId: ID, clientSecret: SECRET_VALUE });
+    expect(accessGate.idp).toEqual({
+      issuers: ['https://accounts.google.com', 'accounts.google.com'],
+      discovery: 'https://accounts.google.com/.well-known/openid-configuration',
+      authorization: 'https://accounts.google.com/o/oauth2/v2/auth',
+      token: 'https://oauth2.googleapis.com/token',
+      jwks: 'https://www.googleapis.com/oauth2/v3/certs',
+      simulated: false,
+    });
+    expect(integrations.find((i) => i.integration === 'access_gate')).toMatchObject({
+      state: 'on',
+      simulated: false,
+    });
+  });
+
+  it('INV-013 · o Google falso só existe com conectores falsos: com `real` o boot recusa a variável', () => {
+    expect(
+      problemsOf({
+        ...withGate,
+        GOOGLE_LOGIN_CLIENT_ID: ID,
+        GOOGLE_LOGIN_CLIENT_SECRET: SECRET_VALUE,
+        GOOGLE_LOGIN_FAKE_URL: 'http://127.0.0.1:4180',
+      }),
+    ).toEqual(['GOOGLE_LOGIN_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)']);
+  });
+
+  it('em desenvolvimento, sem o Google falso o login fica desligado (nunca fala com o Google de verdade)', () => {
+    const { accessGate, integrations } = loadApiConfig({
+      DATABASE_URL: DB,
+      JARVIS_PUBLIC_ORIGIN: 'https://jarvis.exemplo.test',
+      GOOGLE_LOGIN_CLIENT_ID: ID,
+      GOOGLE_LOGIN_CLIENT_SECRET: SECRET_VALUE,
+    });
+    expect(accessGate.idp).toBeNull();
+    expect(accessGate.credentials).toBeNull();
+    expect(integrations.find((i) => i.integration === 'access_gate')?.detail).toContain(
+      'GOOGLE_LOGIN_FAKE_URL',
+    );
+  });
+
+  it('o Google falso recusa endereço com caminho ou credencial', () => {
+    for (const bad of ['http://127.0.0.1:4180/x', 'http://u:p@127.0.0.1:4180', 'ftp://x']) {
+      expect(
+        problemsOf({
+          DATABASE_URL: DB,
+          JARVIS_PUBLIC_ORIGIN: 'https://jarvis.exemplo.test',
+          GOOGLE_LOGIN_CLIENT_ID: ID,
+          GOOGLE_LOGIN_CLIENT_SECRET: SECRET_VALUE,
+          GOOGLE_LOGIN_FAKE_URL: bad,
+        }),
+        bad,
+      ).toHaveLength(1);
+    }
+  });
+
+  it('um ID fora do formato ou uma chave curta desligam a integração, com a frase certa', () => {
+    const base = {
+      ...withGate,
+      GOOGLE_LOGIN_CLIENT_ID: ID,
+      GOOGLE_LOGIN_CLIENT_SECRET: SECRET_VALUE,
+    };
+    const badId = loadApiConfig({ ...base, GOOGLE_LOGIN_CLIENT_ID: 'https://evil.example/x' });
+    expect(badId.accessGate.credentials).toBeNull();
+    expect(badId.integrations.find((i) => i.integration === 'access_gate')?.detail).toContain(
+      'apps.googleusercontent.com',
+    );
+    const shortSecret = loadApiConfig({ ...base, GOOGLE_LOGIN_CLIENT_SECRET: 'curta' });
+    expect(shortSecret.accessGate.credentials).toBeNull();
+  });
+
+  it('a validade padrão do cookie é 480 min e aceita de 15 a 1440', () => {
+    expect(loadApiConfig(stagingReal).accessGate.sessionMinutesDefault).toBe(480);
+    expect(
+      loadApiConfig({ ...stagingReal, ACCESS_GATE_SESSION_MINUTES: '60' }).accessGate
+        .sessionMinutesDefault,
+    ).toBe(60);
+    for (const bad of ['14', '1441', 'x', '1.5']) {
+      expect(problemsOf({ ...stagingReal, ACCESS_GATE_SESSION_MINUTES: bad }), bad).toEqual([
+        'ACCESS_GATE_SESSION_MINUTES deve ser um inteiro entre 15 e 1440',
+      ]);
+    }
+  });
+
+  it('o resumo do boot nunca traz o ID nem a chave (INV-008)', () => {
+    const config = loadApiConfig({
+      ...withGate,
+      GOOGLE_LOGIN_CLIENT_ID: ID,
+      GOOGLE_LOGIN_CLIENT_SECRET: SECRET_VALUE,
+    });
+    const text = JSON.stringify(describeConfig(config));
+    expect(text).not.toContain(SECRET_VALUE);
+    expect(text).not.toContain(ID);
+    expect(text).toContain('conectado');
+  });
+});

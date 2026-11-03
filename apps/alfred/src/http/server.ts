@@ -7,6 +7,8 @@ import { InvariantError, uuidv7 } from '@homefy/core';
 import type { Pool } from '@homefy/db';
 import cookie from '@fastify/cookie';
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify';
+import { AccessGate } from '../auth/access-gate/gate';
+import { WebAuthnDirectory } from '../auth/passkeys';
 import { SessionStore } from '../auth/sessions';
 import type { CredentialVault } from '../credentials/vault-store';
 import { loadChannelLimits, type ChannelLimits } from '../channels/limits';
@@ -34,6 +36,8 @@ import { registerProblemHandlers } from './problem';
 import { createRateLimiter, type RateLimiter } from './rate-limit';
 import { registerActionRoutes } from './routes/actions';
 import { registerApprovalRoutes } from './routes/approvals';
+import { registerAccessGateRoutes, registerGateHostHook } from './routes/access-gate';
+import { registerAccessRoutes } from './routes/access';
 import { registerAuthRoutes } from './routes/auth';
 import { registerAdsRoutes } from './routes/ads';
 import { registerCredentialRoutes } from './routes/credentials';
@@ -91,6 +95,10 @@ export interface ServerDeps {
   grantsCacheMs?: number;
   /** Limitador das rotas de autenticação sem sessão (padrão: 20 por minuto por IP). Os testes injetam o seu. */
   authLimiter?: RateLimiter;
+  /** O portão Google do domínio (M13; ADR-056). Padrão: o que a configuração manda (`config.accessGate`); os testes injetam o deles. */
+  accessGate?: AccessGate;
+  /** Limitador das rotas abertas do portão (`/auth/google/*`; padrão: 20 por minuto por IP). Os testes injetam o seu. */
+  gateLimiter?: RateLimiter;
   /** Ajustes do SSE (os testes encurtam os tempos; em produção valem os padrões da Especificação). */
   stream?: Pick<
     StreamRouteDeps,
@@ -185,7 +193,23 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   registerProblemHandlers(app);
   await app.register(cookie);
   app.decorateRequest('auth', null);
-  registerCsrfGuard(app, deps.config.jarvisOrigin);
+  const directory = new WebAuthnDirectory(deps.config.webauthn);
+  // As origens do Jarvis são uma lista fechada (ADR-056): a Tailscale e, se existir, o domínio.
+  registerCsrfGuard(
+    app,
+    directory.origins.map((o) => o.origin),
+  );
+  // O portão Google (M13): o que chega com o Host do domínio exige o cookie do portão, em qualquer rota (defesa em profundidade da borda).
+  const gate =
+    deps.accessGate ??
+    new AccessGate({
+      config: deps.config.accessGate,
+      pool: deps.pool,
+      sessionSecret: deps.config.sessionSecret,
+      logger: deps.logger,
+      ...(deps.clock === undefined ? {} : { clock: deps.clock }),
+    });
+  registerGateHostHook(app, gate);
 
   const videoProviders = deps.videoProviders ?? loadVideoProviders();
   const creatives = deps.creatives ?? loadCreativesConfig();
@@ -229,12 +253,13 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     hooks,
     sessionSecret: deps.config.sessionSecret,
     inviteTtlMinutes: deps.config.system.inviteTtlMinutes,
-    webauthn: {
-      rpId: deps.config.webauthn.rpId,
-      rpName: deps.config.webauthn.rpName,
-      origin: deps.config.jarvisOrigin,
-    },
+    webauthn: directory,
+    gateHost: gate.host,
     limiter: deps.authLimiter ?? createRateLimiter({ windowMs: 60_000, max: 20 }),
+  });
+  registerAccessGateRoutes(app, {
+    gate,
+    limiter: deps.gateLimiter ?? createRateLimiter({ windowMs: 60_000, max: 20 }),
   });
 
   // Webhooks da Shopify (T-103): públicos pela borda, autenticados pela assinatura, FORA de /api (sem sessão nem CSRF).
@@ -319,6 +344,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       api.addHook('onRequest', hooks.requireSession);
       registerKillswitchRoutes(api, { pool: deps.pool, hooks });
       registerLimitRoutes(api, { pool: deps.pool, hooks, references: limitReferences });
+      registerAccessRoutes(api, { pool: deps.pool, hooks, gate, directory });
       if (deps.vault)
         registerCredentialRoutes(api, {
           hooks,

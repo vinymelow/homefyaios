@@ -117,6 +117,9 @@ describe('POST /api/credentials/:service/:field/test', () => {
       'apify.token_read',
       'evolution.api_key',
       'evolution.url',
+      // M13 (ADR-056): o login Google testa a descoberta, as chaves públicas e o ID e a chave do cliente (só leitura).
+      'google_login.client_id',
+      'google_login.client_secret',
       'klaviyo.api_key',
       'kling.api_key',
       'meta.ad_account_id',

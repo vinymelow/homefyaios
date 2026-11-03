@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import { createPool, migrateAll, provisionRoles, ROLE_NAMES, verifyGrants } from '@homefy/db';
 import {
   BOOTSTRAP_TTL_MINUTES,
+  inviteOrigin,
   inviteUrl,
   issueAccessCode,
   issueBootstrapCode,
@@ -35,7 +36,7 @@ import { allQueueSpecs } from './queues';
 const USAGE = [
   'uso: alfred <comando>',
   '  bootstrap   imprime o código de uso único para registrar a primeira passkey',
-  '  invite      imprime o link de convite de primeiro acesso (--if-none: só se ainda não há passkey)',
+  '  invite      imprime o link de convite de primeiro acesso (--if-none: só se ainda não há passkey; --origin primary|public|<endereço>: onde o convite vale)',
   '  migrate     sobe as migrações e as filas, reaplica os privilégios e define as senhas dos papéis',
   '  prompts     confere os prompts dos agentes com .claude/prompts.lock.json (--write atualiza o lock)',
   '  eval <A#>   roda os casos de regressão do agente com o prompt de hoje e o modelo de verdade (M11; nunca na CI)',
@@ -69,9 +70,15 @@ async function bootstrap(): Promise<void> {
   }
 }
 
+const optionOf = (name: string): string | undefined => {
+  const at = process.argv.indexOf(name);
+  return at === -1 ? undefined : process.argv[at + 1];
+};
+
 /** O link de convite (M11, T-1115): uso único, com prazo; o segredo vai no fragmento do link, só para a saída padrão. */
 async function invite(): Promise<void> {
   const config = loadApiConfig();
+  const origin = inviteOrigin(config.webauthn.origins, optionOf('--origin'));
   const pool = createPool(config.databaseUrl, { max: 2, applicationName: 'alfred-cli' });
   try {
     const hasPasskeys = (await activePasskeys(pool)).length > 0;
@@ -91,7 +98,7 @@ async function invite(): Promise<void> {
       '',
       `Convite de acesso (uso único, vale até ${issued.expiresAt.toISOString()}):`,
       '',
-      `    ${inviteUrl(config.jarvisOrigin, issued.secret)}`,
+      `    ${inviteUrl(origin, issued.secret)}`,
       '',
       'Abra no celular e toque em "Criar passkey". Depois, no notebook: Configurações → "Convidar outro aparelho".',
     ];

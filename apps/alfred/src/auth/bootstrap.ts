@@ -84,6 +84,26 @@ export function inviteUrl(jarvisOrigin: string, token: string): string {
   return `${jarvisOrigin.replace(/\/+$/, '')}/convite#${token}`;
 }
 
+/**
+ * A origem do convite (ADR-056 ponto 7): `--origin primary` (a padrão, a Tailscale), `--origin public` (o domínio, atrás do login Google) ou um
+ * endereço exato da lista fechada. A passkey que o convite cria fica presa ao RP ID dessa origem.
+ */
+export function inviteOrigin(
+  origins: readonly { origin: string; kind: 'primary' | 'public' }[],
+  argument: string | undefined,
+): string {
+  const wanted = argument ?? 'primary';
+  const found =
+    origins.find((o) => o.kind === wanted) ??
+    origins.find((o) => o.origin === wanted.replace(/\/+$/, ''));
+  if (found === undefined) {
+    throw new Error(
+      `--origin "${wanted}" não é um endereço do Jarvis (use primary, public ou um destes: ${origins.map((o) => o.origin).join(', ')})`,
+    );
+  }
+  return found.origin;
+}
+
 /** Tolera o que a pessoa digita: minúsculas, espaços, hífens e os erros clássicos O→0 e I/L→1. */
 export function normalizeBootstrapCode(input: string): string {
   return input
