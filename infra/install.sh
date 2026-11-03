@@ -16,7 +16,10 @@
 #
 # Uso (o agente de código monta o comando com você):
 #   sudo bash install.sh --domain alfred.homefyshop.online --ghcr-user vinymelow [--email voce@exemplo.com] [--version 2026.10.29.57]
-#        [--tailscale-authkey tskey-…] [--dir /opt/homefy] [--registry ghcr.io/vinymelow] [--dry-run]
+#        [--jarvis-host jarvis.homefyshop.online | off] [--tailscale-authkey tskey-…] [--dir /opt/homefy] [--registry ghcr.io/vinymelow] [--dry-run]
+#
+# --jarvis-host (M13; ADR-056): o endereço do Jarvis no domínio, atrás do login Google. Sem a opção, `jarvis.<domínio-pai>` (de alfred.homefyshop.online:
+# jarvis.homefyshop.online); `off` desliga. Crie o DNS A dele (o mesmo IP do --domain) antes de usar; docs/runbooks/jarvis-dominio.md.
 #
 # Só o que sobe a interface: o domínio (webhooks e voz), a Tailscale (o Jarvis) e o token de leitura do GHCR (as imagens). O e-mail é opcional
 # (o Let's Encrypt avisa por ele quando um certificado está para vencer). Loja, WhatsApp, R2, Meta, Anthropic… vão na tela Conexões.
@@ -38,6 +41,7 @@ REGISTRY=ghcr.io/vinymelow
 GHCR_USER=""
 DOMAIN=""
 EMAIL=""
+JARVIS_HOST=""
 VERSION=""
 TS_AUTHKEY=""
 HQ_HOST=""
@@ -63,7 +67,7 @@ run() {
 }
 
 usage() {
-  sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 parse_args() {
@@ -71,6 +75,7 @@ parse_args() {
     case "$1" in
       --domain) DOMAIN="${2:-}"; shift 2 ;;
       --email) EMAIL="${2:-}"; shift 2 ;;
+      --jarvis-host) JARVIS_HOST="${2:-}"; shift 2 ;;
       --whatsapp | --shop | --healthchecks-url)
         die "$1 não é mais do instalador: conecte na tela Conexões depois de instalar (ADR-053)" ;;
       --ghcr-user) GHCR_USER="${2:-}"; shift 2 ;;
@@ -89,6 +94,8 @@ parse_args() {
   local problems=()
   [[ $DOMAIN =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] ||
     problems+=("--domain (ex.: alfred.homefyshop.online)")
+  [[ -z $JARVIS_HOST || $JARVIS_HOST == off || $JARVIS_HOST =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] ||
+    problems+=("--jarvis-host (um domínio, ex.: jarvis.homefyshop.online, ou off)")
   [[ -z $EMAIL || $EMAIL =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] || problems+=("--email (contato do certificado HTTPS)")
   [[ $REGISTRY =~ ^ghcr\.io/[a-z0-9][a-z0-9-]{0,38}$ ]] || problems+=("--registry (só ghcr.io/<dono>, em minúsculas)")
   [[ -z $VERSION || $VERSION =~ $VERSION_RE ]] || problems+=("--version (AAAA.MM.DD.N)")
@@ -339,6 +346,7 @@ generate_secrets() {
     --homefy-dir "$DIR" --image-repo "$REGISTRY" --group-id "$DOCKER_GID"
   )
   [[ -n $EMAIL ]] && args+=(--acme-email "$EMAIL")
+  [[ -n $JARVIS_HOST ]] && args+=(--jarvis-host "$JARVIS_HOST")
   [[ -n ${TS_IP:-} ]] && args+=(--tailscale-ip "$TS_IP")
   run dk run --rm --network none --user 0:0 -v "$DIR:$DIR" --entrypoint node "$REGISTRY/alfred:$VERSION" \
     /app/infra/scripts/init-secrets.mjs "${args[@]}"
@@ -354,6 +362,8 @@ generate_secrets() {
   } >"$DIR/homefy.env"
   chgrp "$DOCKER_GID" "$DIR/homefy.env"
   chmod 0640 "$DIR/homefy.env"
+  # O endereço do Jarvis no domínio que o gerador escolheu (o pedido, o que já havia ou o padrão): para o resumo. Inerte = desligado.
+  JARVIS_DOMAIN="$(grep -E '^JARVIS_PUBLIC_HOST=' "$DIR/secrets/caddy.env" 2>/dev/null | cut -d= -f2- || true)"
 }
 
 # --- 6. Limites desta máquina ------------------------------------------------------------------------------------------------------
@@ -441,11 +451,16 @@ first_access() {
 }
 
 summary() {
+  local domain_line=""
+  if [[ -n ${JARVIS_DOMAIN:-} && $JARVIS_DOMAIN != jarvis.localhost ]]; then
+    domain_line="  Domínio:  https://$JARVIS_DOMAIN   (atrás do login Google; crie o DNS A dele antes: docs/runbooks/jarvis-dominio.md)"
+  fi
   cat <<EOF
 
 ✔ Pronto. Homefy AI OS $VERSION no ar.
 
-  Jarvis:   https://$HQ_HOST   (só dentro da Tailscale)
+  Jarvis:   https://$HQ_HOST   (pela Tailscale: reserva e administração)
+${domain_line}
   Público:  https://$DOMAIN     (só webhooks e voz)
 
 Próximos passos (no celular, com a Tailscale ligada). Daqui em diante, nada de terminal:

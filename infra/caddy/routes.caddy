@@ -19,6 +19,16 @@
 	}
 }
 
+# Cabeçalhos do domínio do Jarvis: além do HSTS, nada de MIME adivinhado, de quadro de outro site e de Referer (o Jarvis e a API põem os próprios, e estes não os contradizem).
+(gate_security_headers) {
+	import security_headers
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+	}
+}
+
 # PÚBLICO (internet): SÓ os três prefixos que as plataformas precisam alcançar. Todo o resto é 404, sem chegar à Alfred.
 #   /webhooks/shopify/*    Shopify  (HMAC + deduplicação)
 #   /webhooks/evolution/*  Evolution API / WhatsApp (cabeçalho secreto + remetente único)
@@ -53,5 +63,36 @@
 	}
 	handle {
 		respond "Forbidden" 403
+	}
+}
+
+# O JARVIS NO DOMÍNIO (internet; ADR-056): o mesmo roteamento do site interno (`/api/*` e `/auth/*` para a Alfred, o resto para o Jarvis), mas atrás do
+# portão Google e SEM a restrição da faixa da Tailscale. Quatro regras:
+#   1. SÓ as quatro rotas abertas do portão chegam à Alfred sem cookie: a tela de entrada, o começo e o retorno do login, e o sair;
+#   2. todo o resto passa antes por `forward_auth` → `GET /auth/google/check` na Alfred: sem cookie válido a requisição NUNCA chega ao Jarvis nem à
+#      API (a Alfred responde 302 para a entrada, 401 ou 503 e é essa resposta que o navegador recebe). `forward_auth` ordena ANTES de `handle`
+#      na mesma camada, por isso fica DENTRO do `handle` geral e as rotas abertas ficam num `handle` irmão (os `handle` são exclusivos);
+#   3. a própria Alfred repete a conferência para o Host do domínio (defesa em profundidade: se este arquivo errar, a API ainda segura);
+#   4. corpo limitado a 2 MB; o limite de tentativas por IP das rotas de login é da Alfred (a imagem oficial do Caddy não traz módulo de taxa).
+(jarvis_gate_site) {
+	import gate_security_headers
+	request_body {
+		max_size 2MB
+	}
+	@gate_open path /auth/google/entrar /auth/google/start /auth/google/callback /auth/google/logout
+	handle @gate_open {
+		import to_alfred
+	}
+	handle {
+		forward_auth {$ALFRED_UPSTREAM:127.0.0.1:3001} {
+			uri /auth/google/check
+		}
+		@alfred path /api/* /auth/*
+		handle @alfred {
+			import to_alfred
+		}
+		handle {
+			import to_jarvis
+		}
 	}
 }

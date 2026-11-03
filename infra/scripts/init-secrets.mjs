@@ -20,7 +20,12 @@
  *   node infra/scripts/init-secrets.mjs --dir /tmp/x       # em outra pasta
  *   node infra/scripts/init-secrets.mjs --force            # recria tudo (troca as senhas: apague o volume do banco)
  *   node init-secrets.mjs --profile vps --dir /opt/homefy/secrets --public-host alfred.exemplo.com --hq-host vps.tailnet.ts.net \
- *        [--tailscale-ip 100.x.y.z] [--acme-email e@x] [--homefy-dir /opt/homefy] [--image-repo ghcr.io/dono] [--group-id 999]
+ *        [--tailscale-ip 100.x.y.z] [--acme-email e@x] [--homefy-dir /opt/homefy] [--image-repo ghcr.io/dono] [--group-id 999] \
+ *        [--jarvis-host jarvis.exemplo.com | off]
+ *
+ * O Jarvis no domínio (M13; ADR-056): `--jarvis-host` é o endereço público do Jarvis atrás do login Google. Sem a opção vale o que já está no
+ * `caddy.env` e, numa instalação ANTIGA que ainda não o tem, o padrão `jarvis.<domínio-pai do --public-host>` (assim a atualização pela tela acrescenta o
+ * host novo sem reinstalar). `off` desliga o domínio (o Caddy fica com um nome local inerte e a API sem `JARVIS_PUBLIC_ORIGIN`).
  */
 import { createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes } from 'node:crypto';
 import {
@@ -30,6 +35,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -47,6 +53,7 @@ const { values } = parseArgs({
     'homefy-dir': { type: 'string' },
     'image-repo': { type: 'string' },
     'group-id': { type: 'string' },
+    'jarvis-host': { type: 'string' },
   },
 });
 
@@ -383,6 +390,23 @@ function writeVps() {
   const hqHost = need('hq-host', 'caddy.env', 'INTERNAL_HOST', HOST);
   const tailscaleIp = opt('tailscale-ip') ?? get('caddy.env', 'TAILSCALE_IP') ?? '';
   const acme = opt('acme-email') ?? get('caddy.env', 'ACME_EMAIL') ?? '';
+  // O Jarvis no domínio (M13; ADR-056). O nome inerte é o valor de reserva do Caddyfile: o site existe, sem certificado de ninguém, e a API não o conhece.
+  const INERT_JARVIS_HOST = 'jarvis.localhost';
+  const defaultJarvisHost = (host) => {
+    const labels = host.split('.');
+    return labels.length >= 3 ? `jarvis.${labels.slice(1).join('.')}` : `jarvis.${host}`;
+  };
+  const requestedJarvis = opt('jarvis-host');
+  const jarvisHost =
+    requestedJarvis === 'off'
+      ? INERT_JARVIS_HOST
+      : (requestedJarvis ??
+        get('caddy.env', 'JARVIS_PUBLIC_HOST') ??
+        defaultJarvisHost(publicHost));
+  if (!HOST.test(jarvisHost)) problems.push('--jarvis-host inválido (um domínio, ou "off")');
+  else if (jarvisHost === publicHost || jarvisHost === hqHost)
+    problems.push('--jarvis-host precisa ser diferente do --public-host e do --hq-host');
+  const jarvisOn = jarvisHost !== INERT_JARVIS_HOST;
   const homefyDir = opt('homefy-dir') ?? get('updater.env', 'HOMEFY_DIR') ?? '/opt/homefy';
   const imageRepo = opt('image-repo') ?? get('updater.env', 'UPDATER_IMAGE_REPO') ?? '';
   if (imageRepo !== '' && !/^ghcr\.io\/[a-z0-9][a-z0-9-]{0,38}$/.test(imageRepo))
@@ -440,6 +464,11 @@ function writeVps() {
   const DROP = new Map([
     ['api.env', (k, v) => k === 'SHOPIFY_CLIENT_SECRET' && v.startsWith('pendente-')],
   ]);
+  // Com o domínio desligado (`--jarvis-host off`) a origem antiga sai do api.env em vez de sobreviver como "linha acrescentada à mão".
+  if (!jarvisOn) {
+    const keep = DROP.get('api.env');
+    DROP.set('api.env', (k, v) => keep(k, v) || k === 'JARVIS_PUBLIC_ORIGIN');
+  }
   const managed = {
     'postgres.env': [
       'POSTGRES_USER=postgres',
@@ -461,6 +490,8 @@ function writeVps() {
       `ALFRED_PUBLIC_URL=https://${publicHost}`,
       `JARVIS_ORIGIN=https://${hqHost}`,
       `WEBAUTHN_RP_ID=${hqHost}`,
+      // O Jarvis no domínio, atrás do login Google (M13; ADR-056): a segunda origem da passkey. O client id e o client secret do Google vêm de Conexões.
+      ...(jarvisOn ? [`JARVIS_PUBLIC_ORIGIN=https://${jarvisHost}`] : []),
       `SESSION_SECRET=${session}`,
       `EVOLUTION_WEBHOOK_SECRET=${evolutionSecret}`,
       `VAULT_PUBLIC_KEY_EXECUTOR=${keys.executor.publicKey}`,
@@ -497,6 +528,7 @@ function writeVps() {
     'caddy.env': [
       `PUBLIC_HOST=${publicHost}`,
       `INTERNAL_HOST=${hqHost}`,
+      `JARVIS_PUBLIC_HOST=${jarvisHost}`,
       `TAILSCALE_IP=${tailscaleIp}`,
       `ACME_EMAIL=${acme}`,
     ],
@@ -511,11 +543,17 @@ function writeVps() {
     ],
   };
 
-  const group = values['group-id'] === undefined ? undefined : Number(values['group-id']);
-  if (group !== undefined && !Number.isInteger(group)) {
+  const explicitGroup = values['group-id'] === undefined ? undefined : Number(values['group-id']);
+  if (explicitGroup !== undefined && !Number.isInteger(explicitGroup)) {
     process.stderr.write('--group-id deve ser um número\n');
     process.exit(2);
   }
+  // Sem `--group-id` (o `alfred-updater` e o `update.sh` antigo não o passam) vale o grupo da PASTA de segredos, que o instalador pôs no do Docker
+  // (setgid, 2750). Sem isto os `*.env` voltavam a 0600 sem o grupo e o Compose do próprio updater (que roda com o grupo do Docker) deixava de os ler
+  // na atualização seguinte (G-194, ponto 11). Uma pasta do próprio usuário (testes, desenvolvimento) não tem grupo especial: segue 0600.
+  const dirGroup = statSync(dir).gid;
+  const group =
+    explicitGroup ?? (dirGroup !== 0 && dirGroup !== process.getgid?.() ? dirGroup : undefined);
   const written = [];
   for (const [name, lines] of Object.entries(managed)) {
     const ours = new Map(

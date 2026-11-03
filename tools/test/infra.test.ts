@@ -676,6 +676,67 @@ describe('Caddyfile', () => {
   });
 });
 
+describe('o Jarvis no domínio (M13; ADR-056)', () => {
+  const caddyfile = (): string => read('infra/Caddyfile');
+  const routes = (): string => read('infra/caddy/routes.caddy');
+  const gateSite = (): string =>
+    /\(jarvis_gate_site\) \{([\s\S]*?)\n\}\n/.exec(routes())?.[1] ?? '';
+
+  it('o Caddyfile tem o site do domínio, com valor de reserva: sem a variável a borda NÃO cai (G-193, Q-24)', () => {
+    expect(caddyfile()).toMatch(
+      /\{\$JARVIS_PUBLIC_HOST:jarvis\.localhost\} \{\s+import jarvis_gate_site\s+\}/,
+    );
+    // O site do domínio não tem `bind` (escuta em todas as interfaces, como o público) e o certificado é o do Let's Encrypt, sem `tls` especial.
+    const block = /\{\$JARVIS_PUBLIC_HOST[^}]*\} \{([\s\S]*?)\n\}/.exec(caddyfile())?.[1] ?? '';
+    expect(block).not.toMatch(/\bbind\b|get_certificate|\btls\b/);
+  });
+
+  it('o portão: as quatro rotas abertas, a conferência antes de rotear, o limite de corpo e os cabeçalhos', () => {
+    const site = gateSite();
+    expect(site).toContain(
+      '@gate_open path /auth/google/entrar /auth/google/start /auth/google/callback /auth/google/logout',
+    );
+    expect(site).toMatch(
+      /forward_auth \{\$ALFRED_UPSTREAM:127\.0\.0\.1:3001\} \{\s+uri \/auth\/google\/check\s+\}/,
+    );
+    expect(site).toContain('max_size 2MB');
+    expect(site).toContain('import gate_security_headers');
+    // O roteamento é o do site interno: /api e /auth para a Alfred, o resto para o Jarvis; os webhooks NÃO são roteados por aqui.
+    expect(site).toContain('@alfred path /api/* /auth/*');
+    expect(site).not.toMatch(/webhooks|voice/);
+    // Sem a restrição da faixa da Tailscale (o domínio é para qualquer computador; o portão é o Google).
+    expect(site).not.toContain('remote_ip');
+    expect(site).not.toContain('TAILNET_RANGES');
+    // O `forward_auth` ordena ANTES de `handle`: por isso vem DENTRO do `handle` geral, nunca solto no nível do site (senão barraria as rotas abertas).
+    expect(site.indexOf('forward_auth')).toBeGreaterThan(site.indexOf('handle {'));
+  });
+
+  it('o site interno (Tailscale) continua sem portão e o público continua com os três prefixos', () => {
+    const internal = /\(internal_site\) \{([\s\S]*?)\n\}\n/.exec(routes())?.[1] ?? '';
+    expect(internal).not.toContain('forward_auth');
+    expect(internal).not.toContain('/auth/google');
+    expect(routes()).toContain(
+      '@public path /webhooks/shopify/* /webhooks/evolution/* /voice/tools/*',
+    );
+  });
+
+  it('cabeçalhos do domínio: nada de MIME adivinhado, de quadro e de Referer', () => {
+    const headers = /\(gate_security_headers\) \{([\s\S]*?)\n\}\n/.exec(routes())?.[1] ?? '';
+    for (const line of [
+      'X-Content-Type-Options "nosniff"',
+      'X-Frame-Options "DENY"',
+      'Referrer-Policy "no-referrer"',
+    ]) {
+      expect(headers).toContain(line);
+    }
+  });
+
+  it('o exemplo do caddy.env e do api.env documentam as variáveis novas', () => {
+    expect(read('infra/secrets/caddy.env.example')).toContain('JARVIS_PUBLIC_HOST=');
+    expect(read('infra/secrets/api.env.example')).toContain('JARVIS_PUBLIC_ORIGIN');
+  });
+});
+
 describe('infra/scripts/init-secrets.mjs', () => {
   const dirs: string[] = [];
   const fresh = (): string => {

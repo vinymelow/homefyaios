@@ -310,6 +310,210 @@ describe('infra/install.sh', () => {
   });
 });
 
+describe('o Jarvis no domínio na instalação e na atualização (M13; ADR-056)', () => {
+  const envOf = (dir: string, file: string): Map<string, string> =>
+    new Map(
+      readFileSync(join(dir, 'secrets', file), 'utf8')
+        .split('\n')
+        .filter((l) => /^[A-Z][A-Z0-9_]*=/.test(l))
+        .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)] as [string, string]),
+    );
+
+  it('o padrão é jarvis.<domínio-pai>: o host vai ao caddy.env e a origem ao api.env; o resumo lembra do DNS', () => {
+    const dir = join(temp('homefy-jarvis-'), 'homefy');
+    const r = sh(INSTALL, base(dir), { bin: fakeBin(), input: TOKEN });
+    expect(r.status, r.out).toBe(0);
+    expect(envOf(dir, 'caddy.env').get('JARVIS_PUBLIC_HOST')).toBe('jarvis.homefyshop.online');
+    expect(envOf(dir, 'api.env').get('JARVIS_PUBLIC_ORIGIN')).toBe(
+      'https://jarvis.homefyshop.online',
+    );
+    // A origem primária (a Tailscale) continua sendo a do RP ID da passkey que já existe.
+    expect(envOf(dir, 'api.env').get('WEBAUTHN_RP_ID')).toBe('homefy.tail1234.ts.net');
+    expect(r.out).toContain('https://jarvis.homefyshop.online');
+    expect(r.out).toContain('jarvis-dominio.md');
+  });
+
+  it('--jarvis-host troca o endereço; "off" desliga (nome inerte no Caddy e nenhuma origem na API); inválido sai com 2', () => {
+    const dir = join(temp('homefy-jarvis-host-'), 'homefy');
+    const own = sh(INSTALL, [...base(dir), '--jarvis-host', 'painel.exemplo.com'], {
+      bin: fakeBin(),
+      input: TOKEN,
+    });
+    expect(own.status, own.out).toBe(0);
+    expect(envOf(dir, 'caddy.env').get('JARVIS_PUBLIC_HOST')).toBe('painel.exemplo.com');
+    expect(envOf(dir, 'api.env').get('JARVIS_PUBLIC_ORIGIN')).toBe('https://painel.exemplo.com');
+
+    const offDir = join(temp('homefy-jarvis-off-'), 'homefy');
+    const off = sh(INSTALL, [...base(offDir), '--jarvis-host', 'off'], {
+      bin: fakeBin(),
+      input: TOKEN,
+    });
+    expect(off.status, off.out).toBe(0);
+    expect(envOf(offDir, 'caddy.env').get('JARVIS_PUBLIC_HOST')).toBe('jarvis.localhost');
+    expect(envOf(offDir, 'api.env').has('JARVIS_PUBLIC_ORIGIN')).toBe(false);
+    expect(off.out).not.toContain('atrás do login Google');
+
+    for (const bad of ['http://x.com', 'sem ponto', 'ABC.com']) {
+      const refused = sh(INSTALL, [...base(dir), '--jarvis-host', bad, '--dry-run'], {
+        bin: fakeBin(),
+      });
+      expect(refused.status, bad).toBe(2);
+      expect(refused.out, bad).toContain('--jarvis-host');
+    }
+  });
+
+  /**
+   * O caminho que o dono vai usar: uma VPS JÁ INSTALADA (sem as variáveis novas) é atualizada pelo Jarvis (o `alfred-updater`) ou pelo `update.sh`, SEM
+   * reinstalar. Ambos rodam o gerador de segredos da versão nova com `--profile vps --dir <segredos>` e sem os endereços: o host novo tem de nascer
+   * dos valores que já existem, e nada mais pode mudar.
+   */
+  describe('atualizar uma instalação antiga (sem JARVIS_PUBLIC_HOST) acrescenta o host sem reinstalar', () => {
+    /** Uma instalação que nasceu ANTES da M13: instala e tira as duas variáveis novas, como estava a VPS na versão 2026.11.03.130. */
+    function legacy(): { dir: string; bin: string; before: Map<string, Map<string, string>> } {
+      const dir = join(temp('homefy-legacy-'), 'homefy');
+      const bin = fakeBin();
+      const r = sh(INSTALL, base(dir), { bin, input: TOKEN });
+      expect(r.status, r.out).toBe(0);
+      const strip = (file: string, key: string) => {
+        const path = join(dir, 'secrets', file);
+        writeFileSync(
+          path,
+          readFileSync(path, 'utf8')
+            .split('\n')
+            .filter((l) => !l.startsWith(`${key}=`))
+            .join('\n'),
+        );
+      };
+      strip('caddy.env', 'JARVIS_PUBLIC_HOST');
+      strip('api.env', 'JARVIS_PUBLIC_ORIGIN');
+      // Algo que o dono (ou o agente de código) acrescentou à mão na VPS.
+      writeFileSync(
+        join(dir, 'secrets', 'api.env'),
+        `${readFileSync(join(dir, 'secrets', 'api.env'), 'utf8')}NOTA_DO_DONO=fica\n`,
+      );
+      mkdirSync(join(dir, 'backups'), { recursive: true });
+      const before = new Map(
+        readdirSync(join(dir, 'secrets'))
+          .filter((f) => f.endsWith('.env'))
+          .map((f) => [f, envOf(dir, f)] as const),
+      );
+      expect(before.get('caddy.env')?.has('JARVIS_PUBLIC_HOST')).toBe(false);
+      return { dir, bin, before };
+    }
+
+    it('update.sh: o host novo aparece, TUDO mais fica igual (senhas, sessão, chaves do cofre, e-mail do certificado, linha do dono)', () => {
+      const { dir, bin, before } = legacy();
+      const r = sh(UPDATE, ['--version', V2, '--dir', dir], { bin });
+      expect(r.status, r.out).toBe(0);
+      expect(r.out).toContain('Jarvis no domínio: https://jarvis.homefyshop.online');
+      const after = (file: string) => envOf(dir, file);
+      expect(after('caddy.env').get('JARVIS_PUBLIC_HOST')).toBe('jarvis.homefyshop.online');
+      expect(after('api.env').get('JARVIS_PUBLIC_ORIGIN')).toBe('https://jarvis.homefyshop.online');
+      // Só estas duas chaves nasceram; nenhuma outra de nenhum arquivo mudou de valor.
+      for (const [file, was] of before) {
+        const now = after(file);
+        for (const [key, value] of was) expect(now.get(key), `${file} ${key}`).toBe(value);
+        const added = [...now.keys()].filter((k) => !was.has(k));
+        expect(added, file).toEqual(
+          file === 'caddy.env'
+            ? ['JARVIS_PUBLIC_HOST']
+            : file === 'api.env'
+              ? ['JARVIS_PUBLIC_ORIGIN']
+              : [],
+        );
+      }
+      expect(after('caddy.env').get('ACME_EMAIL')).toBe('dono@exemplo.com');
+      expect(after('api.env').get('NOTA_DO_DONO')).toBe('fica');
+      // O Caddy e a API sobem com o que mudou: o Compose da versão nova recria os dois (a mudança de ambiente muda a configuração deles).
+      expect(r.log).toContain('run --rm migrate');
+    });
+
+    it('o gerador rodado como o alfred-updater (só --profile vps --dir, SEM --group-id) faz o mesmo e é idempotente', () => {
+      const { dir, before } = legacy();
+      const generator = join(REPO_ROOT, 'infra', 'scripts', 'init-secrets.mjs');
+      const secrets = join(dir, 'secrets');
+      const run = () =>
+        spawnSync(process.execPath, [generator, '--profile', 'vps', '--dir', secrets], {
+          encoding: 'utf8',
+        });
+      const first = run();
+      expect(first.status, first.stderr).toBe(0);
+      expect(envOf(dir, 'caddy.env').get('JARVIS_PUBLIC_HOST')).toBe('jarvis.homefyshop.online');
+      expect(envOf(dir, 'api.env').get('JARVIS_PUBLIC_ORIGIN')).toBe(
+        'https://jarvis.homefyshop.online',
+      );
+      for (const [file, was] of before) {
+        for (const [key, value] of was)
+          expect(envOf(dir, file).get(key), `${file} ${key}`).toBe(value);
+      }
+      const settled = hashDir(secrets);
+      expect(run().status).toBe(0);
+      expect(hashDir(secrets)).toBe(settled);
+      // Os valores gerados não vão ao terminal.
+      expect(first.stdout).not.toMatch(/postgres:\/\/|SESSION_SECRET|VAULT_/);
+    });
+
+    it('o domínio escolhido na instalação não é trocado por uma atualização (o que já existe fica)', () => {
+      const dir = join(temp('homefy-kept-'), 'homefy');
+      const bin = fakeBin();
+      expect(
+        sh(INSTALL, [...base(dir), '--jarvis-host', 'painel.exemplo.com'], { bin, input: TOKEN })
+          .status,
+      ).toBe(0);
+      mkdirSync(join(dir, 'backups'), { recursive: true });
+      expect(sh(UPDATE, ['--version', V2, '--dir', dir], { bin }).status).toBe(0);
+      expect(envOf(dir, 'caddy.env').get('JARVIS_PUBLIC_HOST')).toBe('painel.exemplo.com');
+      expect(envOf(dir, 'api.env').get('JARVIS_PUBLIC_ORIGIN')).toBe('https://painel.exemplo.com');
+    });
+
+    it('o domínio desligado ("off") continua desligado depois de atualizar', () => {
+      const dir = join(temp('homefy-stays-off-'), 'homefy');
+      const bin = fakeBin();
+      expect(
+        sh(INSTALL, [...base(dir), '--jarvis-host', 'off'], { bin, input: TOKEN }).status,
+      ).toBe(0);
+      mkdirSync(join(dir, 'backups'), { recursive: true });
+      const r = sh(UPDATE, ['--version', V2, '--dir', dir], { bin });
+      expect(r.status, r.out).toBe(0);
+      expect(envOf(dir, 'caddy.env').get('JARVIS_PUBLIC_HOST')).toBe('jarvis.localhost');
+      expect(envOf(dir, 'api.env').has('JARVIS_PUBLIC_ORIGIN')).toBe(false);
+      expect(r.out).not.toContain('Jarvis no domínio');
+    });
+
+    // Só com root dá para dar à pasta de segredos um grupo que não é o do processo (é o que o instalador faz com o grupo do Docker).
+    it.skipIf(process.getuid?.() !== 0)(
+      'sem --group-id o gerador PRESERVA o grupo da pasta de segredos (0640): o updater lê os arquivos na atualização seguinte (achado da G-194)',
+      () => {
+        const { dir } = legacy();
+        const secrets = join(dir, 'secrets');
+        const GROUP = 4321;
+        spawnSync('chgrp', [String(GROUP), secrets]);
+        for (const file of readdirSync(secrets)) {
+          spawnSync('chgrp', [String(GROUP), join(secrets, file)]);
+          chmodSync(join(secrets, file), 0o640);
+        }
+        const run = spawnSync(
+          process.execPath,
+          [
+            join(REPO_ROOT, 'infra', 'scripts', 'init-secrets.mjs'),
+            '--profile',
+            'vps',
+            '--dir',
+            secrets,
+          ],
+          { encoding: 'utf8' },
+        );
+        expect(run.status, run.stderr).toBe(0);
+        for (const file of readdirSync(secrets).filter((f) => f.endsWith('.env'))) {
+          const st = statSync(join(secrets, file));
+          expect(st.gid, file).toBe(GROUP);
+          expect(st.mode & 0o777, file).toBe(0o640);
+        }
+      },
+    );
+  });
+});
+
 describe('infra/update.sh', () => {
   const installed = (): { dir: string; bin: string } => {
     const dir = join(temp('homefy-update-'), 'homefy');

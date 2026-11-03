@@ -154,6 +154,11 @@ main() {
     [[ $DRY_RUN == 1 ]] || commit
     say ""
     say "✔ Versão $VERSION no ar. Cópia do banco em $DIR/backups."
+    local jarvis_domain
+    jarvis_domain="$(grep -E '^JARVIS_PUBLIC_HOST=' "$DIR/secrets/caddy.env" 2>/dev/null | cut -d= -f2- || true)"
+    if [[ -n $jarvis_domain && $jarvis_domain != jarvis.localhost ]]; then
+      say "  Jarvis no domínio: https://$jarvis_domain (atrás do login Google; crie o DNS A antes e depois siga docs/runbooks/jarvis-dominio.md)"
+    fi
     return 0
   fi
   step "A versão $VERSION não ficou saudável: voltando para a $CURRENT"

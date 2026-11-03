@@ -3,6 +3,7 @@
 # Variáveis (infra/secrets/caddy.env; não são segredos, mas mudam por ambiente):
 #   PUBLIC_HOST     alfred.homefyshop.online   (DNS público; só os 3 prefixos de webhook e voz)
 #   INTERNAL_HOST   hq.<sua-tailnet>.ts.net    (só resolve DENTRO da Tailscale; certificado vem da própria Tailscale)
+#   JARVIS_PUBLIC_HOST jarvis.homefyshop.online (DNS público; o Jarvis atrás do login Google, ADR-056; certificado do Let's Encrypt)
 #   TAILSCALE_IP    100.x.y.z                  (o site interno escuta apenas nesse endereço)
 #   ACME_EMAIL      contato para o Let's Encrypt do site público
 {
@@ -20,6 +21,13 @@ import caddy/routes.caddy
 
 {$PUBLIC_HOST} {
 	import public_site
+}
+
+# O Jarvis no domínio (M13; ADR-056): o mesmo roteamento do site interno, ATRÁS do portão Google (`forward_auth` para a API antes de rotear). O valor de
+# reserva (`jarvis.localhost`, sem certificado de ninguém) existe para uma instalação antiga, cujo caddy.env ainda não tem a variável, NUNCA derrubar a
+# borda inteira (o laço de reinício do G-193 e da Q-24): sem a variável o site é um nome local que ninguém usa, e o resto segue de pé.
+{$JARVIS_PUBLIC_HOST:jarvis.localhost} {
+	import jarvis_gate_site
 }
 
 {$INTERNAL_HOST} {
