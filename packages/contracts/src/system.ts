@@ -174,6 +174,7 @@ export const INTEGRATION_LABELS = {
   dreamina: 'Dreamina',
   images: 'Imagens da página',
   klaviyo: 'Klaviyo',
+  access_gate: 'Login Google (domínio do Jarvis)',
 } as const;
 export type IntegrationId = keyof typeof INTEGRATION_LABELS;
 export const INTEGRATION_IDS = Object.keys(INTEGRATION_LABELS) as [

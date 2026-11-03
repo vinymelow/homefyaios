@@ -7,6 +7,7 @@
   "description": "Contratos zod: eventos, propostas, pol\u00edticas e DTOs. Uma fonte de verdade para validar e para gerar JSON Schema (ADR-009)",
   "exports": {
     ".": "./src/index.ts",
+    "./access": "./src/access.ts",
     "./ads": "./src/ads.ts",
     "./store-signals": "./src/store-signals.ts",
     "./insights": "./src/insights.ts",

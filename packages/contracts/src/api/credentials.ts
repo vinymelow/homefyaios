@@ -7,8 +7,9 @@
  *  - o segredo VAI da tela ao servidor e NUNCA volta: nenhum esquema de resposta tem campo para o valor (INV-008). Só o estado
  *    (conectado, versão, últimos 4 caracteres, quando).
  *
- * O navegador não decifra nada. O `alfred-api` decifra uma lista FECHADA (`API_READABLE_SLOTS`, ADR-052 ampliada pela ADR-053): a chave da
- * Ultravox, o que ele usa para CONFERIR o que chega (client secret e domínio da Shopify, o número do dono) e a LEITURA do R2. Nunca escrita.
+ * O navegador não decifra nada. O `alfred-api` decifra uma lista FECHADA (`API_READABLE_SLOTS`, ADR-052 ampliada pela ADR-053 e pela ADR-056): a chave da
+ * Ultravox, o que ele usa para CONFERIR o que chega (client secret e domínio da Shopify, o número do dono), a LEITURA do R2 e o login Google do
+ * domínio do Jarvis (client id e client secret). Nunca escrita.
  *
  * Desde a ADR-053 (M11, T-1118) o catálogo também guarda CONFIGURAÇÃO que não é segredo (`secret: false`: domínio da loja, endereço da
  * Evolution, bucket…), para nada depender do terminal. O formato é conferido na gravação (`validateCredentialValue`), então o processo
@@ -323,6 +324,34 @@ export const CREDENTIAL_SLOTS = [
     pattern: '^act_[0-9]{5,20}(,act_[0-9]{5,20})*$',
     example: 'act_1234567890',
   }),
+  // M13 (T-1302; ADR-056): o login Google do domínio do Jarvis. Quem lê é só a API (é ela que faz o fluxo OIDC); não é credencial de escrita de loja,
+  // anúncio nem dinheiro (INV-001). O client id não é segredo (`secret: false`); o client secret nunca volta à tela (INV-008).
+  slot({
+    service: 'google_login',
+    field: 'client_id',
+    label: 'Login Google — ID do cliente',
+    help: 'Google Cloud Console → APIs e serviços → Credenciais → ID do cliente OAuth (Aplicativo da Web). Termina em .apps.googleusercontent.com.',
+    readers: ['api'],
+    write: false,
+    envVar: 'GOOGLE_LOGIN_CLIENT_ID',
+    testReader: 'api',
+    secret: false,
+    pattern: '^[0-9]{6,}-[a-z0-9_]{6,}\\.apps\\.googleusercontent\\.com$',
+    minLength: 30,
+    example: '1234567890-abc123def456.apps.googleusercontent.com',
+  }),
+  slot({
+    service: 'google_login',
+    field: 'client_secret',
+    label: 'Login Google — chave secreta do cliente',
+    help: 'A chave secreta do mesmo ID do cliente (começa com GOCSPX-). Só a API a usa, para trocar o código do login pelo ID do Google; nunca vai à tela.',
+    readers: ['api'],
+    write: false,
+    envVar: 'GOOGLE_LOGIN_CLIENT_SECRET',
+    testReader: 'api',
+    pattern: '^[A-Za-z0-9_-]{16,128}$',
+    minLength: 16,
+  }),
   slot({
     service: 'healthchecks',
     field: 'ping_url',
@@ -349,6 +378,9 @@ export const API_READABLE_SLOTS = [
   'r2.access_key_read',
   'r2.secret_key_read',
   'ultravox.api_key',
+  // M13 (ADR-056): o login Google do domínio do Jarvis.
+  'google_login.client_id',
+  'google_login.client_secret',
 ] as const;
 
 export type CredentialSlot = (typeof CREDENTIAL_SLOTS)[number];

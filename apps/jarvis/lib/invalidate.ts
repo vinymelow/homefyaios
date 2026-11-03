@@ -98,6 +98,10 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   'system.updated': ['system'],
   'system.update_rolled_back': ['system'],
   'auth.passkey_registered': ['auth'],
+  // M13 (ADR-056): a lista de e-mails do domínio e o estado do portão (tela Ajustes → Acesso pelo domínio).
+  'access.gate.allowed': ['access'],
+  'access.gate.denied': ['access'],
+  'access.allowlist_changed': ['access'],
   // M4: a conversa com o Alfred no WhatsApp (a gaveta) e os briefings. O bloco `channels` do Núcleo já vem de `overview`.
   'message.received': ['messages'],
   'message.sent': ['messages'],

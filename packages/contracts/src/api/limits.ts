@@ -291,6 +291,17 @@ export const LIMIT_DEFINITIONS = {
     max: 100,
     integer: true,
   },
+  /**
+   * M13 (ADR-056 ponto 3; G-194): por quanto tempo vale o cookie do login Google do domínio do Jarvis. Sem valor, vale o padrão de configuração
+   * (`ACCESS_GATE_SESSION_MINUTES`, 480). O limite de cima é curto de propósito: o portão é a primeira de duas camadas.
+   */
+  'access.gate_session_minutes': {
+    label: 'Validade do login Google (domínio)',
+    unit: 'minutos',
+    min: 15,
+    max: 1440,
+    integer: true,
+  },
 } as const satisfies Record<string, LimitDefinition>;
 
 export type LimitKey = keyof typeof LIMIT_DEFINITIONS;

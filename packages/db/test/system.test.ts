@@ -237,6 +237,10 @@ describe('cofre: a API lê só a lista fechada (ADR-052, ADR-053)', () => {
     expect((await dbError(insert('api', 'r2', 'access_key', true))).sqlstate).toBe('23514');
     expect((await dbError(insert('api', 'ultravox', 'api_key', true))).sqlstate).toBe('23514');
     expect((await dbError(insert('api', 'r2', 'access_key_read', true))).sqlstate).toBe('23514');
+    expect((await dbError(insert('api', 'google_login', 'client_secret', true))).sqlstate).toBe(
+      '23514',
+    );
+    expect((await dbError(insert('api', 'google_login', 'refresh_token'))).sqlstate).toBe('23514');
     await insert('api', 'ultravox', 'api_key');
     // ADR-053: o que a API usa para conferir o que chega e para ler o vídeo.
     for (const [service, field] of [
@@ -247,6 +251,9 @@ describe('cofre: a API lê só a lista fechada (ADR-052, ADR-053)', () => {
       ['r2', 'bucket'],
       ['r2', 'access_key_read'],
       ['r2', 'secret_key_read'],
+      // ADR-056 (0040): o login Google do domínio do Jarvis.
+      ['google_login', 'client_id'],
+      ['google_login', 'client_secret'],
     ] as const) {
       await insert('api', service, field);
     }

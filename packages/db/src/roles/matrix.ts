@@ -433,6 +433,8 @@ export const TABLE_GRANTS: Record<string, Grants> = {
   // --- Identidade (só a API toca) ---------------------------------------------------------------
   operator: { api_rw: ['SELECT', 'INSERT', 'UPDATE'] },
   passkeys: { api_rw: ['SELECT', 'INSERT', 'UPDATE'] },
+  // O portão Google do domínio (M13; ADR-056): só a API lê e muda a lista de e-mails permitidos (o dono, com a passkey recente).
+  access_allowed_emails: { api_rw: ['SELECT', 'INSERT', 'UPDATE(added_at,removed_at)'] },
   sessions: { api_rw: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
   bootstrap_codes: { api_rw: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
   webauthn_challenges: { api_rw: ['SELECT', 'INSERT', 'DELETE'] },
@@ -494,6 +496,7 @@ export const FUNCTION_GRANTS: Record<string, readonly RoleName[]> = {
   discovery_batches_guard: [],
   dreamina_requests_guard: [],
   system_update_requests_guard: [],
+  access_allowed_emails_cap: [], // gatilho do teto de e-mails do portão Google (0040)
   // O updater confere que a ordem do dono está no Ledger sem ler o Ledger (M11; ADR-051).
   system_update_order_recorded: ['updater_rw'],
   // A API abre só as linhas do cofre endereçadas a ela, a chave da Ultravox (ADR-052), sem privilégio no texto cifrado da tabela.

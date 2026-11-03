@@ -8,6 +8,7 @@ import {
   type EventType,
   type StreamEvent,
 } from '@homefy/contracts';
+import type { AccessGateDenialReason } from '@homefy/contracts/access';
 import { formatCents, formatMicroUsd } from './format';
 import { CONTROL_COMMAND_LABEL, CONTROL_REFUSAL_TEXT } from './product-engine';
 import { LEVEL_LABEL } from './killswitch';
@@ -57,6 +58,19 @@ const REVISION_KIND: Record<string, string> = {
   disable: 'desativação',
   enable: 'reativação',
 };
+/** Por que o portão recusou (a lista fechada de `@homefy/contracts/access`), em português. */
+const GATE_DENIAL: Record<AccessGateDenialReason, string> = {
+  no_allowlist: 'nenhum e-mail permitido em Ajustes',
+  email_not_allowed: 'e-mail fora da lista',
+  email_not_verified: 'e-mail não verificado pelo Google',
+  state_invalid: 'o pedido de entrada não conferiu',
+  state_expired: 'o pedido de entrada venceu',
+  provider_error: 'o Google não concluiu a entrada',
+  token_exchange_failed: 'a troca do código falhou',
+  token_invalid: 'a resposta do Google não passou na conferência',
+  nonce_mismatch: 'a resposta do Google não conferiu',
+};
+
 const REQUEST_KIND: Record<string, string> = {
   change: 'uma mudança',
   create: 'um agente novo',
@@ -337,6 +351,18 @@ const DESCRIBERS: Describers = {
   'auth.passkey_registered': (p) =>
     neutral(
       `Aparelho novo com passkey (${p.via === 'invite' ? 'pelo convite' : p.via === 'session' ? 'pelos Ajustes' : 'pelo código'})`,
+    ),
+  // M13 (ADR-056): o portão Google do domínio. Nunca o e-mail inteiro (o Ledger só leva o mascarado).
+  'access.gate.allowed': (p) => neutral(`Entrada pelo domínio liberada (${p.emailMasked})`),
+  'access.gate.denied': (p) =>
+    warn(
+      `Entrada pelo domínio recusada${p.emailMasked === null ? '' : ` (${p.emailMasked})`}: ${GATE_DENIAL[p.reason]}`,
+    ),
+  'access.allowlist_changed': (p) =>
+    neutral(
+      p.count === 0
+        ? 'Lista de e-mails do domínio esvaziada: ninguém entra pelo domínio'
+        : `Lista de e-mails do domínio mudou (${p.count})`,
     ),
   'message.received': (p) => neutral(`Mensagem recebida (${p.channel})`),
   'message.sent': (p) => neutral(`Mensagem enviada (${p.channel})`),

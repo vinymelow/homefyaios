@@ -215,6 +215,16 @@ export const passkeys = pgTable('passkeys', {
   createdAt: tstz('created_at').notNull().defaultNow(),
   lastUsedAt: tstz('last_used_at'),
   revokedAt: tstz('revoked_at'),
+  /** M13 (ADR-056): o RP ID da origem em que a passkey nasceu. `null` = de antes da migração 0040: vale na origem primária. */
+  rpId: text('rp_id'),
+});
+
+/** M13 (ADR-056; migração 0040): os e-mails que podem passar pelo portão Google do domínio. Vazia de origem: ninguém entra (INV-011). */
+export const accessAllowedEmails = pgTable('access_allowed_emails', {
+  email: text('email').primaryKey(),
+  addedAt: tstz('added_at').notNull().defaultNow(),
+  /** Remover é marcar (nada se apaga). Ativo = `removedAt` nulo. */
+  removedAt: tstz('removed_at'),
 });
 
 export const sessions = pgTable('sessions', {
@@ -1346,6 +1356,7 @@ export const allTables = {
   killswitch,
   operator,
   passkeys,
+  accessAllowedEmails,
   sessions,
   bootstrapCodes,
   webauthnChallenges,

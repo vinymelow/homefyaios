@@ -34,6 +34,7 @@ import {
   ReviewRequiredReason,
   VideoProviderId,
 } from '../creatives';
+import { ACCESS_GATE_DENIAL_REASONS, EmailHash, MaskedEmail } from '../access';
 import { BackupRef, ReleaseVersion, RunningVersion, SYSTEM_UPDATE_PHASES } from '../system';
 
 export { SUBJECT_TYPES, SubjectType, RUN_CONTROL_REFUSALS, type RunControlRefusal } from './types';
@@ -1122,6 +1123,50 @@ export const EVENTS = {
       deviceType: z.enum(['singleDevice', 'multiDevice']),
     }),
     subjects: ['passkey'],
+    actors: ['operator'],
+    consumers: ['Jarvis'],
+  }),
+
+  // --- O portão Google do domínio do Jarvis (M13; ADR-056 ponto 8) ---------------------------------
+  /**
+   * Alguém passou pelo login Google do domínio e o e-mail estava na lista permitida: o cookie do portão foi emitido. Nunca o e-mail em claro nem
+   * qualquer token (INV-008): só o endereço MASCARADO (`v***@gmail.com`) e um hash curto para correlacionar. Só o callback grava (a cada
+   * requisição o Ledger não cresce).
+   */
+  'access.gate.allowed': defineEvent({
+    payload: strict({
+      emailMasked: MaskedEmail,
+      emailHash: EmailHash,
+      /** Por quanto tempo vale o cookie emitido. */
+      sessionMinutes: z.number().int().min(1).max(10_080),
+    }),
+    subjects: ['access_gate'],
+    actors: ['operator'],
+    consumers: ['Jarvis'],
+  }),
+  /**
+   * O portão recusou uma tentativa de login no callback. O motivo é um código fechado; o e-mail, quando o Google chegou a informar um, vai
+   * mascarado. Nunca o que o Google respondeu (INV-004) e nunca token (INV-008).
+   */
+  'access.gate.denied': defineEvent({
+    payload: strict({
+      reason: z.enum(ACCESS_GATE_DENIAL_REASONS),
+      emailMasked: MaskedEmail.nullable(),
+      emailHash: EmailHash.nullable(),
+    }),
+    subjects: ['access_gate'],
+    actors: ['system'],
+    consumers: ['Jarvis'],
+  }),
+  /** O dono mudou a lista de e-mails que podem passar pelo portão (passkey recente). Só endereços mascarados. */
+  'access.allowlist_changed': defineEvent({
+    payload: strict({
+      count: z.number().int().min(0).max(5),
+      added: z.number().int().min(0).max(5),
+      removed: z.number().int().min(0).max(5),
+      emailsMasked: z.array(MaskedEmail).max(5),
+    }),
+    subjects: ['access_gate'],
     actors: ['operator'],
     consumers: ['Jarvis'],
   }),

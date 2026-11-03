@@ -332,6 +332,22 @@ export const EVENT_EXAMPLES: { [T in EventType]: z.input<(typeof EVENTS)[T]['pay
     inviteId: '0197a5c0-0000-7000-8000-0000000000d2',
     deviceType: 'multiDevice',
   },
+  'access.gate.allowed': {
+    emailMasked: 'v***@gmail.com',
+    emailHash: '0123456789abcdef',
+    sessionMinutes: 480,
+  },
+  'access.gate.denied': {
+    reason: 'email_not_allowed',
+    emailMasked: 'x***@example.com',
+    emailHash: 'fedcba9876543210',
+  },
+  'access.allowlist_changed': {
+    count: 1,
+    added: 1,
+    removed: 0,
+    emailsMasked: ['v***@gmail.com'],
+  },
   'ads.plan.requested': { source: 'owner', note: null },
   'ads.plan.proposed': {
     planArtifactId: ids.corr,

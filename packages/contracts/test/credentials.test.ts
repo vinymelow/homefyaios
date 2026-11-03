@@ -47,6 +47,8 @@ describe('catálogo de credenciais', () => {
     expect(apiReads).toEqual([...API_READABLE_SLOTS].sort());
     expect(apiReads).toEqual([
       'evolution.owner_number',
+      'google_login.client_id',
+      'google_login.client_secret',
       'r2.access_key_read',
       'r2.bucket',
       'r2.endpoint',

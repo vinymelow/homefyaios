@@ -122,8 +122,10 @@ export const AuthSessionResponse = z.discriminatedUnion('authenticated', [
   }),
   z.strictObject({
     authenticated: z.literal(false),
-    /** Ainda não há nenhuma passkey: o primeiro registro precisa do código de `alfred bootstrap`. */
+    /** Ainda não há nenhuma passkey NESTA origem (cada origem tem o seu RP ID, ADR-056): o primeiro registro precisa de um convite ou do código de `alfred bootstrap`. */
     bootstrapRequired: z.boolean(),
+    /** M13: não há passkey nesta origem, mas há em outra (o domínio ainda sem passkey, com a Tailscale já configurada): a tela manda pedir o convite. */
+    passkeysElsewhere: z.boolean().optional(),
   }),
 ]);
 export type AuthSessionResponse = z.infer<typeof AuthSessionResponse>;
