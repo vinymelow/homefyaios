@@ -1187,6 +1187,20 @@ describe('M11 · o alfred-updater: Docker sim, credencial de plataforma não, re
     expect(networks.updater_db?.internal).toBe(true);
   });
 
+  it('a imagem do executor grava o pacote de CAs do sistema para a CLI da Dreamina, antes de voltar ao usuário `node` (G-196)', () => {
+    const dockerfile = read('apps/alfred/Dockerfile');
+    const stage = dockerfile.slice(dockerfile.indexOf('FROM runtime AS executor'));
+    const end = stage.indexOf('\nFROM ', 10);
+    const executor = end === -1 ? stage : stage.slice(0, end);
+    expect(executor).toMatch(/tls\.rootCertificates/);
+    expect(executor).toMatch(/\/etc\/ssl\/certs\/ca-certificates\.crt/);
+    // Escreve como root e depois volta ao usuário sem privilégio.
+    expect(executor.indexOf('USER root')).toBeGreaterThanOrEqual(0);
+    expect(executor.indexOf('USER root')).toBeLessThan(executor.lastIndexOf('USER node'));
+    // Sem apt nem rede: o pacote sai do Node fixado pelo digest da base (INV-007).
+    expect(executor).not.toMatch(/apt-get|apk add/);
+  });
+
   it('a imagem dele é o estágio `updater` (a CLI do Docker fixada por digest), e o modelo de segredo não tem credencial de plataforma', () => {
     const service = base['alfred-updater'] as Service & { build?: { target?: string } };
     expect(service.build?.target).toBe('updater');

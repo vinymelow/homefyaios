@@ -15,6 +15,7 @@
  */
 import type { DreaminaAccount } from '@homefy/contracts/dreamina';
 import { withTransaction, type Pool, type Queryable } from '@homefy/db';
+import { DreaminaCliFailure } from '../connectors/video/dreamina/writer-cli';
 import type { DreaminaSession } from '../connectors/video/dreamina/writer-session';
 import {
   DREAMINA_PICKUP_SECONDS,
@@ -118,12 +119,14 @@ export class DreaminaSessionWorker {
     try {
       outcome = await this.#run(row);
     } catch (error) {
-      // Só o tipo do erro vai para o log: a mensagem pode carregar texto da CLI (INV-004).
+      // Só o tipo do erro vai para o log: a mensagem pode carregar texto da CLI (INV-004). Para a CLI, também o tipo da falha (`spawn`, `timeout`
+      // ou `bad_output`, um conjunto fechado do Alfred), que é o que separa "não está instalada" de "passou do tempo" de "respondeu outra coisa" (G-196).
       this.#log.warn(
         {
           requestId: row.id,
           action: row.action,
           errorType: error instanceof Error ? error.name : typeof error,
+          ...(error instanceof DreaminaCliFailure ? { failureKind: error.kind } : {}),
         },
         'a CLI da Dreamina falhou no pedido do dono',
       );

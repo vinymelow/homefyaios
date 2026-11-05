@@ -89,6 +89,11 @@ RUN mkdir -p /out/home && chmod 0700 /out/home
 # A imagem do `alfred-executor`: a mesma do runtime, mais a CLI fixada (o único processo que fala com a Dreamina, INV-001).
 #   docker build -f apps/alfred/Dockerfile --target executor -t alfred-executor:local .
 FROM runtime AS executor
+# Os certificados HTTPS do sistema (G-196). A base `node:*-slim` não os traz (`/etc/ssl/certs` nem existe) e a CLI da Dreamina é um programa à
+# parte, que lê o pacote do SISTEMA, não o do Node: sem ele o login falha em `cli.passport_request_failed`, sem dizer a causa. O pacote sai do
+# próprio Node (as CAs da Mozilla que ele traz, fixadas pelo digest da base, INV-007), sem apt e sem rede no build. Falha o build se vier vazio.
+USER root
+RUN ["node", "-e", "const fs=require('node:fs'),tls=require('node:tls');const list=tls.rootCertificates;if(list.length<100)throw new Error('pacote de CAs vazio');fs.mkdirSync('/etc/ssl/certs',{recursive:true});fs.writeFileSync('/etc/ssl/certs/ca-certificates.crt',list.join('\\n')+'\\n')"]
 COPY --from=dreamina-cli --chmod=0755 /out/dreamina-canvas /usr/local/bin/dreamina-canvas
 COPY --from=dreamina-cli --chown=node:node /out/home /var/lib/dreamina
 # A versão instalada é a fixada (o boot do executor confere de novo, INV-007).
