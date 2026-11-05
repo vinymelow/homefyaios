@@ -363,7 +363,7 @@ Fonte: Especificação §1.2, §1.3, §19 e a lista de pendências P1 a P9.
 
 ## 5. O que não construir agora
 
-Lista do Blueprint §11: os 16 agentes como LLMs separados; várias lojas; ligações telefônicas; mudança de preço ou reembolso automáticos; edição autônoma de tema; escrita no Google Ads; um clone do Paperclip. **Pipeline de tema e de homepage** (a D-14 foi rejeitada em 19/10/2026): nada é feito no tema da loja. **Anúncios fora do Meta** (G-181, 28/10/2026): nenhum conector, ingestão ou ação de executor para o TikTok Ads ou o Google Ads antes de o Meta rodar com a conta real; cada um é um marco do tamanho do M6.
+Lista do Blueprint §11: os 16 agentes como LLMs separados; várias lojas; ligações telefônicas (o dono quer, no futuro, que o Jarvis ligue para o número dele em alertas e converse por telefone: **Q-26**, sem marco, sem código e sem ADR até a voz da web ter rodado de verdade); mudança de preço ou reembolso automáticos; edição autônoma de tema; escrita no Google Ads; um clone do Paperclip. **Pipeline de tema e de homepage** (a D-14 foi rejeitada em 19/10/2026): nada é feito no tema da loja. **Anúncios fora do Meta** (G-181, 28/10/2026): nenhum conector, ingestão ou ação de executor para o TikTok Ads ou o Google Ads antes de o Meta rodar com a conta real; cada um é um marco do tamanho do M6. **Alternativas à Ultravox** (G-195, 05/11/2026): VoiceStudio, OpenWhispr e Fish Audio foram avaliados e descartados; a voz segue na Ultravox (ADR-017). Reabre só se a fatura real de voz, depois da primeira conversa de verdade, passar do valor que o dono definir.
 
 ## 6. Pendências do dono
 
