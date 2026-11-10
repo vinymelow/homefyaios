@@ -268,7 +268,8 @@ describe('o que o Google devolve é dado não confiável (INV-004)', () => {
   it('sem o cookie do fluxo (login CSRF: o link de um atacante aberto no navegador da vítima) é recusado', async () => {
     const r = await t.signIn({ email: OWNER_EMAIL }, { dropFlowCookie: true });
     expect(r.gateCookie).toBeUndefined();
-    expect((await events('access.gate.denied'))[0]?.payload.reason).toBe('state_invalid');
+    // Recusado, mas SEM linha no Ledger: um pedido solto ao callback (sem ter começado o login) não pode encher um registro que nunca se apaga (G-199).
+    expect(await events('access.gate.denied')).toHaveLength(0);
   });
 
   it('o fluxo que passou de 10 minutos venceu (state_expired)', async () => {

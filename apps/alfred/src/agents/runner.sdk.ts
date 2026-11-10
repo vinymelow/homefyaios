@@ -104,14 +104,14 @@ export interface SdkAgentRunnerOptions {
   onToolCall?: (call: ToolCallRecord) => void;
 }
 
-/** O módulo real do SDK. Só a imagem do `alfred-agents` o tem instalado. */
+/** O módulo real do SDK. Vem em `node_modules` da imagem do Alfred (G-200); o build da imagem falha se ele não carregar. */
 export async function loadSdk(): Promise<SdkModule> {
   const specifier = '@anthropic-ai/claude-agent-sdk';
   try {
     return (await import(/* @vite-ignore */ specifier)) as SdkModule;
   } catch (error) {
     throw new Error(
-      `o Claude Agent SDK não está instalado neste processo (${specifier}); ele existe só na imagem do alfred-agents`,
+      `o Claude Agent SDK não está instalado neste processo (${specifier}); reconstrua a imagem do Alfred`,
       { cause: error },
     );
   }

@@ -226,7 +226,11 @@ export class AccessGate {
           'o portão Google falhou ao concluir o login',
         );
       }
-      await this.#recordDenied(reason, email);
+      // Só vai ao Ledger a recusa de quem chegou a COMEÇAR o login (tem o cookie do fluxo) ou já tem e-mail conferido. Um pedido solto ao
+      // callback, sem cookie, é ruído da internet: gravá-lo deixaria qualquer um encher o Ledger, que nunca se apaga (G-199; INV-009).
+      if (email !== null || input.flowCookie !== undefined) await this.#recordDenied(reason, email);
+      else
+        this.#d.logger.info({ reason }, 'callback do portão Google sem fluxo: recusado sem Ledger');
       return { ok: false, reason };
     }
   }

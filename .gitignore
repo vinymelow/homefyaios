@@ -39,3 +39,6 @@ docs/painel/painel.script.js
 
 # A prévia do Jarvis (fotos geradas por `pnpm --filter @homefy/e2e preview`)
 docs/preview/
+
+# Árvores de trabalho temporárias dos agentes de código (cada uma é um checkout; nunca entram no repositório)
+.claude/worktrees/

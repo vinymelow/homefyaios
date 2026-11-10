@@ -24,3 +24,4 @@ infra/secrets/*.env
 infra/secrets/*.key
 *.age-key
 keys.txt
+.claude/worktrees
