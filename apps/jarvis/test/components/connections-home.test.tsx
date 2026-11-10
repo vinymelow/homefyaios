@@ -98,6 +98,79 @@ const SHOPIFY_READ = item({
   label: 'Shopify — token de leitura',
 });
 
+describe('ADR-058: a ficha da Shopify se explica sozinha', () => {
+  const field = (name: string, over: Partial<CredentialState> = {}) =>
+    item({ service: 'shopify', field: name, ...over });
+  const ALL = [
+    field('shop_domain', { kind: 'setting', example: 'homefy.myshopify.com' }),
+    field('client_id', { kind: 'setting', example: '0123456789abcdef0123456789abcdef' }),
+    field('client_secret', { connected: true, version: 2, last4: 'z9y8' }),
+    field('token_read'),
+    field('write_client_id', { kind: 'setting', example: 'fedcba9876543210fedcba9876543210' }),
+    field('write_client_secret', { write: true }),
+    field('token_write', { write: true }),
+  ];
+
+  it('diz que são DOIS apps, os escopos de cada um, onde achar cada valor e os dois modos de colar', async () => {
+    setup(ALL);
+    const guide = await screen.findByTestId('guide-shopify');
+    expect(guide).toHaveTextContent(
+      'São DOIS apps na Shopify: leitura agora, escrita só mais tarde.',
+    );
+    expect(guide).toHaveTextContent('read_products, read_inventory, read_orders, read_themes');
+    expect(guide).toHaveTextContent('só write_products');
+    expect(guide).toHaveTextContent(
+      'Dev Dashboard → o app → Configurações: Client ID e Client secret',
+    );
+    expect(guide).toHaveTextContent('Shopify → Configurações → Domínios');
+    expect(guide).toHaveTextContent(
+      'cole UM dos dois: Client ID + Client secret (app novo) OU o token fixo (app antigo)',
+    );
+    expect(guide).toHaveTextContent('write_themes não serve');
+  });
+
+  it('separa a loja, o app de leitura e o app de escrita, na ordem do catálogo', async () => {
+    setup(ALL);
+    const shopify = await screen.findByTestId('service-shopify');
+    expect(
+      within(shopify)
+        .getAllByRole('heading', { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual(['A loja', 'App de leitura (agora)', 'App de escrita (só mais tarde)']);
+    const read = within(screen.getByTestId('group-shopify-1'));
+    expect(read.getByTestId('field-shopify.client_id')).toBeInTheDocument();
+    expect(read.getByTestId('field-shopify.client_secret')).toBeInTheDocument();
+    expect(read.getByTestId('field-shopify.token_read')).toBeInTheDocument();
+    const write = within(screen.getByTestId('group-shopify-2'));
+    expect(write.getByTestId('field-shopify.write_client_id')).toBeInTheDocument();
+    expect(write.getByTestId('field-shopify.write_client_secret')).toBeInTheDocument();
+    expect(write.getByTestId('field-shopify.token_write')).toBeInTheDocument();
+  });
+
+  it('continua só de escrita: o campo conectado mostra o estado e nunca um valor guardado (INV-008)', async () => {
+    setup(ALL);
+    await screen.findByTestId('service-shopify');
+    expect(screen.getByTestId('status-shopify.client_secret')).toHaveTextContent('••••z9y8');
+    for (const f of ALL) {
+      expect(screen.getByTestId(`input-shopify.${f.field}`)).toHaveValue('');
+    }
+    // O Client ID não é segredo (campo de texto); os secrets e os tokens são campos de senha.
+    expect(screen.getByTestId('input-shopify.client_id')).toHaveAttribute('type', 'text');
+    expect(screen.getByTestId('input-shopify.client_secret')).toHaveAttribute('type', 'password');
+    expect(screen.getByTestId('input-shopify.write_client_secret')).toHaveAttribute(
+      'type',
+      'password',
+    );
+  });
+
+  it('um serviço sem guia nem subtítulo segue como era', async () => {
+    setup([item({ service: 'meta', field: 'token_read' })]);
+    const meta = await screen.findByTestId('service-meta');
+    expect(screen.queryByTestId('guide-meta')).toBeNull();
+    expect(within(meta).queryAllByRole('heading', { level: 3 })).toEqual([]);
+  });
+});
+
 describe('o que a tela mostra', () => {
   it('agrupa por serviço, avisa que a chave de escrita mexe numa conta e começa sem nada conectado', async () => {
     setup([SHOPIFY_READ, SHOPIFY_WRITE, item({ service: 'meta', field: 'token_read' })]);

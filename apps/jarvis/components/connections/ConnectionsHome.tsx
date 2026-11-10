@@ -6,9 +6,11 @@ import { useId, useState } from 'react';
 import { errorMessage } from '@/lib/api';
 import {
   groupByService,
+  groupWithinService,
   localProblem,
   maskedTail,
   readersText,
+  serviceGuide,
   serviceLabel,
   useCredentials,
   useRevokeCredential,
@@ -86,15 +88,48 @@ export function ConnectionsHome() {
                 <KeyRound aria-hidden className="size-4 text-dim" />
                 {serviceLabel(group.service)}
               </h2>
-              <div className="flex flex-col divide-y divide-border">
-                {group.items.map((item) => (
-                  <FieldRow key={`${item.service}.${item.field}`} item={item} />
-                ))}
-              </div>
+              <ServiceGuide service={group.service} />
+              {groupWithinService(group.items).map((block, index) => (
+                <div
+                  key={block.title ?? `bloco-${index}`}
+                  className="flex flex-col gap-2"
+                  data-testid={block.title === null ? undefined : `group-${group.service}-${index}`}
+                >
+                  {block.title === null ? null : (
+                    <h3 className="border-t border-border pt-3 text-sm font-medium text-dim">
+                      {block.title}
+                    </h3>
+                  )}
+                  <div className="flex flex-col divide-y divide-border">
+                    {block.items.map((item) => (
+                      <FieldRow key={`${item.service}.${item.field}`} item={item} />
+                    ))}
+                  </div>
+                </div>
+              ))}
             </section>
           ))}
         </>
       )}
+    </div>
+  );
+}
+
+/** O guia do serviço (ADR-058): o que colar e onde achar, em frases curtas. Texto fixo do catálogo; nunca um valor guardado. */
+function ServiceGuide({ service }: { service: string }) {
+  const guide = serviceGuide(service);
+  if (guide === null) return null;
+  return (
+    <div
+      data-testid={`guide-${service}`}
+      className="flex flex-col gap-1 rounded-(--radius-control) border border-border bg-bg p-3 text-sm"
+    >
+      <p className="font-medium">{guide.title}</p>
+      <ul className="list-disc pl-5 text-dim">
+        {guide.lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
     </div>
   );
 }

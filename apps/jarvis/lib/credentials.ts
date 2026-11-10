@@ -7,10 +7,13 @@
  * consultas, no armazenamento do navegador nem em log (INV-008). Gravar e revogar mexem numa conta de verdade, então pedem a passkey recente.
  */
 import {
+  CREDENTIAL_SERVICE_GUIDES,
   CredentialRevokeResponse,
   CredentialSetResponse,
   CredentialTestResponse,
   CredentialsResponse,
+  findCredentialSlot,
+  type CredentialServiceGuide,
   type CredentialState,
 } from '@homefy/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -98,6 +101,27 @@ export function groupByService(
   for (const item of items) groups.set(item.service, [...(groups.get(item.service) ?? []), item]);
   return [...groups].map(([service, fields]) => ({ service, items: fields }));
 }
+
+/**
+ * Os campos de um serviço juntos pelo subtítulo do catálogo (ADR-058: "App de leitura", "App de escrita"), na ordem do catálogo. Campo sem
+ * subtítulo fica num bloco sem título. O subtítulo vem do catálogo de `@homefy/contracts`, não da resposta: é texto fixo, sem valor nenhum.
+ */
+export function groupWithinService(
+  items: readonly CredentialState[],
+): { title: string | null; items: CredentialState[] }[] {
+  const blocks: { title: string | null; items: CredentialState[] }[] = [];
+  for (const item of items) {
+    const title = findCredentialSlot(item.service, item.field)?.group ?? null;
+    const last = blocks[blocks.length - 1];
+    if (last !== undefined && last.title === title) last.items.push(item);
+    else blocks.push({ title, items: [item] });
+  }
+  return blocks;
+}
+
+/** O guia curto do serviço (o que colar e onde achar), ou `null` (ADR-058). */
+export const serviceGuide = (service: string): CredentialServiceGuide | null =>
+  CREDENTIAL_SERVICE_GUIDES[service] ?? null;
 
 /** O nome que o dono lê para cada serviço. */
 export const SERVICE_LABEL: Record<string, string> = {
