@@ -385,7 +385,10 @@ describe('a ferramenta embrulhada para o SDK', () => {
 });
 
 describe('carregar o SDK', () => {
-  it('fora da imagem do alfred-agents o SDK não existe, e o erro diz onde ele vive', async () => {
-    await expect(loadSdk()).rejects.toThrow(/existe só na imagem do alfred-agents/);
+  // Até a G-200 este teste afirmava o contrário ("o SDK não existe aqui"): era o defeito escrito como regra, e por isso nenhuma imagem o tinha.
+  it('o SDK é dependência fixada do Alfred: carrega e traz o que o runner usa (G-200)', async () => {
+    const sdk = await loadSdk();
+    expect(typeof sdk.query).toBe('function');
+    expect(typeof sdk.createSdkMcpServer).toBe('function');
   });
 });
