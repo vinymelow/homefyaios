@@ -106,7 +106,7 @@ describe('boot do alfred-scheduler', () => {
       {
         integration: 'shopify',
         state: 'off',
-        missing: ['shopify.shop_domain', 'shopify.token_read'],
+        missing: ['shopify.shop_domain', 'shopify.client_id', 'shopify.client_secret'],
       },
     ]);
     r.child.kill('SIGTERM');

@@ -1,0 +1,7 @@
+{
+  "status": 400,
+  "body": {
+    "error": "shop_not_permitted",
+    "error_description": "fixture: texto de exemplo, nunca repetido pelo Alfred"
+  }
+}

@@ -145,7 +145,13 @@ describe('boot do alfred-executor', () => {
     const state = Object.fromEntries(rows.map((x) => [x.integration, x]));
     expect(state.shopify).toMatchObject({
       state: 'off',
-      missing: ['shopify.shop_domain', 'shopify.token_read', 'shopify.token_write'],
+      missing: [
+        'shopify.shop_domain',
+        'shopify.client_id',
+        'shopify.client_secret',
+        'shopify.write_client_id',
+        'shopify.write_client_secret',
+      ],
     });
     expect(state.whatsapp).toMatchObject({ state: 'off' });
     expect(state.storage).toMatchObject({ state: 'off' });

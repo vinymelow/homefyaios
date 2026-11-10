@@ -1131,7 +1131,117 @@ describe('alfred-scheduler', () => {
       mode: 'real',
       shopDomain: 'homefy.myshopify.com',
       apiVersion: '2026-10',
-      tokenRead: REAL_SHOPIFY.SHOPIFY_TOKEN_READ,
+      auth: { kind: 'static', token: REAL_SHOPIFY.SHOPIFY_TOKEN_READ },
+    });
+  });
+
+  describe('ADR-058: o app de leitura por Client ID + Client secret ou por token fixo', () => {
+    const staging = { NODE_ENV: 'production', ALFRED_ENV: 'staging', DATABASE_URL: SCHED_DB };
+    const { SHOPIFY_TOKEN_READ: FIXED, ...NO_TOKEN } = REAL_SHOPIFY;
+    const PAIR = {
+      SHOPIFY_CLIENT_ID: 'id-do-app-de-leitura-0123',
+      SHOPIFY_CLIENT_SECRET: 'secret-do-app-de-leitura-0123456789',
+    };
+    const shopifyOf = (env: Record<string, string>) => {
+      const config = loadSchedulerConfig({ ...staging, ...env });
+      return {
+        shopify: config.shopify,
+        integration: config.integrations.find((i) => i.integration === 'shopify'),
+      };
+    };
+
+    it('só o par: troca por token (client_credentials)', () => {
+      const { shopify, integration } = shopifyOf({ ...NO_TOKEN, ...PAIR });
+      expect(shopify).toEqual({
+        mode: 'real',
+        shopDomain: 'homefy.myshopify.com',
+        apiVersion: '2026-10',
+        auth: {
+          kind: 'client_credentials',
+          clientId: PAIR.SHOPIFY_CLIENT_ID,
+          clientSecret: PAIR.SHOPIFY_CLIENT_SECRET,
+        },
+      });
+      expect(integration).toMatchObject({ state: 'on', simulated: false, detail: null });
+    });
+
+    it('os dois modos no cofre: vence o par (renova sozinho) e a ficha diz isso', () => {
+      const { shopify, integration } = shopifyOf({ ...REAL_SHOPIFY, ...PAIR });
+      expect(shopify).toMatchObject({ mode: 'real', auth: { kind: 'client_credentials' } });
+      expect(integration).toMatchObject({
+        state: 'on',
+        detail: 'Há Client ID + secret e token fixo: vale o Client ID + secret (renova sozinho).',
+      });
+    });
+
+    it('só o Client secret (o que a API já usava para os webhooks) não liga nada: falta o Client ID', () => {
+      const { shopify, integration } = shopifyOf({
+        ...NO_TOKEN,
+        SHOPIFY_CLIENT_SECRET: PAIR.SHOPIFY_CLIENT_SECRET,
+      });
+      expect(shopify).toEqual({ mode: 'off', missing: ['shopify.client_id'] });
+      expect(integration).toMatchObject({ state: 'off', missing: ['shopify.client_id'] });
+    });
+
+    it('só o Client ID: falta o secret, e a frase lembra de salvar de novo o que já estava salvo', () => {
+      const { shopify, integration } = shopifyOf({
+        ...NO_TOKEN,
+        SHOPIFY_CLIENT_ID: PAIR.SHOPIFY_CLIENT_ID,
+      });
+      expect(shopify).toEqual({ mode: 'off', missing: ['shopify.client_secret'] });
+      expect(integration?.detail).toMatch(/salve de novo/);
+      // Com o token fixo presente, o par incompleto não atrapalha: vale o token.
+      expect(
+        shopifyOf({ ...REAL_SHOPIFY, SHOPIFY_CLIENT_ID: PAIR.SHOPIFY_CLIENT_ID }).shopify,
+      ).toMatchObject({ mode: 'real', auth: { kind: 'static', token: FIXED } });
+    });
+
+    it('o valor provisório do instalador antigo (pendente-…) vale como ausente', () => {
+      expect(
+        shopifyOf({ ...NO_TOKEN, ...PAIR, SHOPIFY_CLIENT_SECRET: 'pendente-client-secret' })
+          .shopify,
+      ).toEqual({ mode: 'off', missing: ['shopify.client_secret'] });
+    });
+
+    it('nada do app: lista o par (o caminho dos apps novos) e a frase cita os dois modos', () => {
+      const { shopify, integration } = shopifyOf(NO_TOKEN);
+      expect(shopify).toEqual({
+        mode: 'off',
+        missing: ['shopify.client_id', 'shopify.client_secret'],
+      });
+      expect(integration?.detail).toBe(
+        'Falta o app de leitura: cole o Client ID + Client secret (app novo) ou o token fixo (app antigo).',
+      );
+    });
+
+    it('nenhuma frase nem problema repete o secret', () => {
+      const { integration } = shopifyOf({ ...REAL_SHOPIFY, ...PAIR });
+      expect(JSON.stringify(integration)).not.toContain(PAIR.SHOPIFY_CLIENT_SECRET);
+    });
+
+    it('com conectores falsos e CONNECTIONS_REQUIRED=1, o par conecta e a troca roda contra a Shopify falsa de rede', () => {
+      const gated = {
+        DATABASE_URL: SCHED_DB,
+        CONNECTIONS_REQUIRED: '1',
+        SHOPIFY_SHOP_DOMAIN: 'homefy.myshopify.com',
+      };
+      expect(loadSchedulerConfig({ ...gated, ...PAIR }).shopify).toEqual({ mode: 'fake' });
+      expect(
+        loadSchedulerConfig({ ...gated, ...PAIR, SHOPIFY_FAKE_URL: 'http://127.0.0.1:4010' })
+          .shopify,
+      ).toEqual({
+        mode: 'fake',
+        fakeUrl: 'http://127.0.0.1:4010',
+        grant: {
+          kind: 'client_credentials',
+          clientId: PAIR.SHOPIFY_CLIENT_ID,
+          clientSecret: PAIR.SHOPIFY_CLIENT_SECRET,
+        },
+      });
+      expect(loadSchedulerConfig(gated).shopify).toEqual({
+        mode: 'off',
+        missing: ['shopify.client_id', 'shopify.client_secret'],
+      });
     });
   });
 
@@ -1141,7 +1251,7 @@ describe('alfred-scheduler', () => {
     expect(schedulerProblems({ ...staging, CONNECTORS_MODE: 'real' })).toEqual([]);
     expect(loadSchedulerConfig({ ...staging, CONNECTORS_MODE: 'real' }).shopify).toEqual({
       mode: 'off',
-      missing: ['shopify.shop_domain', 'shopify.token_read'],
+      missing: ['shopify.shop_domain', 'shopify.client_id', 'shopify.client_secret'],
     });
     expect(
       schedulerProblems({ ...staging, ...REAL_SHOPIFY, SHOPIFY_API_VERSION: '2026-07' }),

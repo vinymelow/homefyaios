@@ -45,16 +45,75 @@ export interface CredentialSlotDefinition {
   minLength?: number;
   /** Um exemplo do formato, para a tela. Nunca um valor de verdade. */
   example?: string;
+  /** O subtítulo sob o qual a tela junta campos do mesmo serviço (ADR-058: "App de leitura", "App de escrita"). */
+  group?: string;
+}
+
+/** O guia curto que a tela mostra no alto da ficha de um serviço, para o dono saber o que colar e onde achar (ADR-058). */
+export interface CredentialServiceGuide {
+  title: string;
+  lines: readonly string[];
 }
 
 const slot = (definition: CredentialSlotDefinition): CredentialSlotDefinition => definition;
 
+/** Os grupos da ficha da Shopify (ADR-058): a tela separa a loja, o app de leitura e o app de escrita. */
+export const SHOPIFY_STORE_GROUP = 'A loja';
+export const SHOPIFY_READ_GROUP = 'App de leitura (agora)';
+export const SHOPIFY_WRITE_GROUP = 'App de escrita (só mais tarde)';
+
 export const CREDENTIAL_SLOTS = [
+  // A Shopify (ADR-058; G-198; Q-06): DOIS apps, cada um conectado por Client ID + Client secret (app do Dev Dashboard: o Alfred troca os
+  // dois por um token e o renova sozinho) OU por um token fixo (app personalizado antigo). O token obtido na troca vive só na memória do
+  // processo: não tem campo aqui. Nenhum processo com LLM lê campo da Shopify (INV-001).
+  slot({
+    service: 'shopify',
+    field: 'shop_domain',
+    label: 'Shopify — endereço da loja',
+    help: 'O endereço .myshopify.com (Shopify → Configurações → Domínios). Vale para os dois apps.',
+    group: SHOPIFY_STORE_GROUP,
+    readers: ['api', 'scheduler', 'executor'],
+    write: false,
+    envVar: 'SHOPIFY_SHOP_DOMAIN',
+    testReader: 'scheduler',
+    secret: false,
+    pattern: '^[a-z0-9][a-z0-9-]*\\.myshopify\\.com$',
+    minLength: 14,
+    example: 'homefy.myshopify.com',
+  }),
+  slot({
+    service: 'shopify',
+    field: 'client_id',
+    label: 'Shopify (leitura) — Client ID',
+    help: 'Dev Dashboard → o app de leitura → Configurações → Client ID. App novo: cole este e o Client secret; o Alfred gera o token e renova sozinho.',
+    group: SHOPIFY_READ_GROUP,
+    readers: ['scheduler', 'executor'],
+    write: false,
+    envVar: 'SHOPIFY_CLIENT_ID',
+    testReader: 'scheduler',
+    secret: false,
+    pattern: '^[A-Za-z0-9._-]{8,128}$',
+    minLength: 8,
+    example: '0123456789abcdef0123456789abcdef',
+  }),
+  slot({
+    service: 'shopify',
+    field: 'client_secret',
+    label: 'Shopify (leitura) — Client secret',
+    help: 'Dev Dashboard → o app de leitura → Configurações → Client secret. Confere os webhooks (sem ele, todo webhook é recusado) e, com o Client ID, gera o token.',
+    group: SHOPIFY_READ_GROUP,
+    readers: ['api', 'scheduler', 'executor'],
+    write: false,
+    envVar: 'SHOPIFY_CLIENT_SECRET',
+    testReader: 'scheduler',
+    minLength: 16,
+  }),
   slot({
     service: 'shopify',
     field: 'token_read',
-    label: 'Shopify — token de leitura',
-    help: 'Token da app personalizada da loja, só com os escopos de leitura.',
+    label: 'Shopify (leitura) — token fixo, só app antigo',
+    help: 'Só para app personalizado antigo, que mostra um token fixo. App novo do Dev Dashboard: deixe vazio e use Client ID + Client secret.',
+    group: SHOPIFY_READ_GROUP,
     readers: ['scheduler', 'executor'],
     write: false,
     envVar: 'SHOPIFY_TOKEN_READ',
@@ -62,9 +121,37 @@ export const CREDENTIAL_SLOTS = [
   }),
   slot({
     service: 'shopify',
+    field: 'write_client_id',
+    label: 'Shopify (escrita) — Client ID',
+    help: 'Dev Dashboard → o app de escrita (OUTRO app, só com write_products) → Configurações → Client ID. Tem de ser diferente do app de leitura.',
+    group: SHOPIFY_WRITE_GROUP,
+    readers: ['executor'],
+    write: false,
+    envVar: 'SHOPIFY_WRITE_CLIENT_ID',
+    testReader: 'executor',
+    secret: false,
+    pattern: '^[A-Za-z0-9._-]{8,128}$',
+    minLength: 8,
+    example: 'fedcba9876543210fedcba9876543210',
+  }),
+  slot({
+    service: 'shopify',
+    field: 'write_client_secret',
+    label: 'Shopify (escrita) — Client secret',
+    help: 'Dev Dashboard → o app de escrita → Configurações → Client secret. Só o executor o usa, para publicar páginas que você aprovou.',
+    group: SHOPIFY_WRITE_GROUP,
+    readers: ['executor'],
+    write: true,
+    envVar: 'SHOPIFY_CLIENT_SECRET_WRITE',
+    testReader: 'executor',
+    minLength: 16,
+  }),
+  slot({
+    service: 'shopify',
     field: 'token_write',
-    label: 'Shopify — token de escrita',
-    help: 'Token da mesma app com o escopo de escrever produtos. Só o executor o usa.',
+    label: 'Shopify (escrita) — token fixo, só app antigo',
+    help: 'Só para app personalizado antigo de escrita (outro app, só com write_products). Nunca o token do app de leitura. App novo: use Client ID + Client secret.',
+    group: SHOPIFY_WRITE_GROUP,
     readers: ['executor'],
     write: true,
     envVar: 'SHOPIFY_TOKEN_WRITE',
@@ -201,30 +288,6 @@ export const CREDENTIAL_SLOTS = [
   }),
   // M11 (T-1118; ADR-053): o que o instalador escrevia no ambiente e o que só o terminal mudava. Configuração (`secret: false`) e os segredos
   // que a API usa para CONFERIR o que chega. Nenhum é de escrita (INV-001).
-  slot({
-    service: 'shopify',
-    field: 'shop_domain',
-    label: 'Shopify — endereço da loja',
-    help: 'O endereço .myshopify.com da loja (Shopify → Configurações → Domínios).',
-    readers: ['api', 'scheduler', 'executor'],
-    write: false,
-    envVar: 'SHOPIFY_SHOP_DOMAIN',
-    testReader: 'scheduler',
-    secret: false,
-    pattern: '^[a-z0-9][a-z0-9-]*\\.myshopify\\.com$',
-    minLength: 14,
-    example: 'homefy.myshopify.com',
-  }),
-  slot({
-    service: 'shopify',
-    field: 'client_secret',
-    label: 'Shopify — client secret do app',
-    help: 'Do app da loja (Dev Dashboard → o app → Configurações → Client secret). Confere a assinatura dos webhooks; sem ele, todo webhook é recusado.',
-    readers: ['api'],
-    write: false,
-    envVar: 'SHOPIFY_CLIENT_SECRET',
-    minLength: 16,
-  }),
   slot({
     service: 'evolution',
     field: 'url',
@@ -370,6 +433,7 @@ export const CREDENTIAL_SLOTS = [
  * banco repete a lista (`credential_api_reads_only_listed`, migração 0036).
  */
 export const API_READABLE_SLOTS = [
+  // `shopify.client_secret` também vai ao agendador e ao executor desde a ADR-058 (gera o token do app de leitura); a API segue só conferindo webhooks.
   'shopify.shop_domain',
   'shopify.client_secret',
   'evolution.owner_number',
@@ -382,6 +446,24 @@ export const API_READABLE_SLOTS = [
   'google_login.client_id',
   'google_login.client_secret',
 ] as const;
+
+/**
+ * O guia de cada serviço (texto para o dono: curto e escaneável). Shopify (ADR-058; Q-06): dois apps, os escopos exatos de cada um, onde está
+ * cada valor e os dois modos de conectar. Os escopos repetem `REQUIRED_READ_SCOPES` e o `write_products` do conector (um teste confere).
+ */
+export const CREDENTIAL_SERVICE_GUIDES: Readonly<Record<string, CredentialServiceGuide>> = {
+  shopify: {
+    title: 'São DOIS apps na Shopify: leitura agora, escrita só mais tarde.',
+    lines: [
+      'App de leitura (agora) — escopos: read_products, read_inventory, read_orders, read_themes. Nenhum write_.',
+      'App de escrita (só quando o Alfred for publicar páginas) — escopo: só write_products.',
+      'Onde achar: Dev Dashboard → o app → Configurações: Client ID e Client secret.',
+      'Endereço da loja: Shopify → Configurações → Domínios (termina em .myshopify.com).',
+      'Em cada app, cole UM dos dois: Client ID + Client secret (app novo) OU o token fixo (app antigo).',
+      'O app que você já tem com write_themes não serve: crie um só de leitura.',
+    ],
+  },
+};
 
 export type CredentialSlot = (typeof CREDENTIAL_SLOTS)[number];
 export type CredentialService = CredentialSlot['service'];

@@ -5,6 +5,7 @@
  * Só existe em desenvolvimento e teste (INV-013): nunca roda com `CONNECTORS_MODE=real`, não está em `compose.prod.yml`, e só
  * atende conexões da rede interna. Rotas:
  *  - `POST /admin/api/<versão>/graphql.json`  o mesmo protocolo da loja (token no cabeçalho, custo, `ACCESS_DENIED`...);
+ *  - `POST /admin/oauth/access_token`         a troca de Client ID + secret por token (ADR-058);
  *  - `GET  /__fake/requests`                  tudo o que a loja recebeu (tipo, app, campos de raiz; nunca o token);
  *  - `GET  /__fake/products/:id`              o produto como está agora;
  *  - `POST /__fake/products/:id`              alguém edita "no admin da loja" (prova a deriva, ADR-036 ponto 7);
@@ -195,6 +196,18 @@ export async function startFakeShopifyService(
       response.writeHead(answer.status, {
         'content-type': answer.headers.get('content-type') ?? 'application/json',
       });
+      response.end(await answer.text());
+      return;
+    }
+
+    if (method === 'POST' && url.pathname === '/admin/oauth/access_token') {
+      const body = await readBody(request);
+      const answer = await server.fetch(`https://${FAKE_SHOP_DOMAIN}${url.pathname}`, {
+        method,
+        headers: { 'content-type': String(request.headers['content-type'] ?? '') },
+        body,
+      });
+      response.writeHead(answer.status, { 'content-type': 'application/json' });
       response.end(await answer.text());
       return;
     }

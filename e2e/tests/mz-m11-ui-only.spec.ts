@@ -133,7 +133,7 @@ test('pilha nova sem credencial: todos os processos de pé e cada integração "
   expect(ready.status).toBe(200);
   const body = (await ready.json()) as { integrations: Record<string, Record<string, string>> };
   expect(body.integrations['alfred-scheduler']?.shopify).toBe(
-    'não conectado (falta shopify.shop_domain, shopify.token_read)',
+    'não conectado (falta shopify.shop_domain, shopify.client_id, shopify.client_secret)',
   );
   await expectAccessible(page, '/settings (integrações desligadas)');
 });

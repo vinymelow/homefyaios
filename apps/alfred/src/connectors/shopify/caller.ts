@@ -8,6 +8,7 @@
  * (idempotente por construção). Uma resposta com erro de NEGÓCIO (`userErrors`) não é falha de transporte e não passa por
  * aqui: quem chama a lê no dado já validado.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createAdminApiClient, type ClientResponse } from '@shopify/admin-api-client';
 import type { z } from 'zod';
 import { ValidationError } from '@homefy/core';
@@ -15,14 +16,20 @@ import { noopLogger, type Logger } from '../../lib/logger';
 import { CostBudget, realSleep, type Sleep, type ThrottleStatus } from './budget';
 import { ShopifyCostExceededError, ShopifyError } from './errors';
 import { CostExtensionsSchema } from './schema';
-import { guardedFetch, type FetchApi } from './transport';
+import { staticShopifyToken, type ShopifyTokenProvider } from './token';
+import { guardedFetch, type FetchApi, type FetchInit } from './transport';
 import { SHOP_DOMAIN_PATTERN, SHOPIFY_API_VERSION } from './version';
 
 export interface ShopifyCallerOptions {
   /** `<loja>.myshopify.com`. */
   shopDomain: string;
-  /** O token deste lado (leitura ou escrita). Nunca vai ao log. */
-  accessToken: string;
+  /** O token FIXO deste lado (leitura ou escrita). Nunca vai ao log. Um de `accessToken` ou `tokens` é obrigatório. */
+  accessToken?: string;
+  /**
+   * De onde vem o token a cada chamada (ADR-058): o fixo ou o obtido por client credentials, que se renova sozinho. Vence
+   * `accessToken` quando os dois são passados.
+   */
+  tokens?: ShopifyTokenProvider;
   /** Tem de ser a versão fixada. Existe só para a configuração e os testes provarem que a conferência funciona. */
   apiVersion?: string;
   /** Troca o transporte (modo `fake` e testes). Sem isto, só o `https` da loja configurada é alcançável. */
@@ -41,6 +48,9 @@ export interface ShopifyCallerOptions {
   logger?: Logger;
 }
 
+/** O cabeçalho do token, com a grafia que o cliente da Shopify usa (para a troca por chamada substituir o dele). */
+const ACCESS_TOKEN_HEADER = 'X-Shopify-Access-Token';
+
 export interface CallOptions {
   signal?: AbortSignal;
 }
@@ -55,6 +65,9 @@ export class ShopifyCaller {
   readonly shopDomain: string;
   readonly #client: ReturnType<typeof createAdminApiClient>;
   readonly #budget: CostBudget;
+  readonly #tokens: ShopifyTokenProvider;
+  /** O token da chamada em curso: o transporte o põe no cabeçalho (o cliente da Shopify não deixa trocar o dele por chamada). */
+  readonly #tokenOfCall = new AsyncLocalStorage<string>();
   readonly #log: Logger;
   readonly #sleep: Sleep;
   readonly #maxAttempts: number;
@@ -75,6 +88,10 @@ export class ShopifyCaller {
         `a versão da API é fixada em ${SHOPIFY_API_VERSION} (ADR-010); recebi outra`,
       );
     }
+    if (options.tokens === undefined && options.accessToken === undefined) {
+      throw new ValidationError('shopify.no_token', 'o conector da Shopify precisa de um token');
+    }
+    this.#tokens = options.tokens ?? staticShopifyToken(options.accessToken as string);
     this.shopDomain = options.shopDomain;
     this.#log = options.logger ?? noopLogger;
     this.#sleep = options.sleep ?? realSleep;
@@ -97,10 +114,22 @@ export class ShopifyCaller {
     this.#client = createAdminApiClient({
       storeDomain: options.shopDomain,
       apiVersion,
-      accessToken: options.accessToken,
+      // O cabeçalho do token é posto A CADA chamada, a partir do provedor (ADR-058): este valor nunca viaja.
+      accessToken: 'set-per-request',
       userAgentPrefix: 'homefy-alfred',
       retries: 0, // as tentativas são nossas: o cliente da Shopify não conhece o custo
-      customFetchApi: transport,
+      customFetchApi: (url: string, init: FetchInit = {}) => {
+        const token = this.#tokenOfCall.getStore();
+        if (token === undefined) {
+          // Nunca sai uma chamada com o valor de enfeite do cliente no lugar do token.
+          return Promise.reject(
+            new ShopifyError('no_token', 'chamada à Shopify sem token: barrada antes de sair'),
+          );
+        }
+        const headers = new Headers(init.headers as ConstructorParameters<typeof Headers>[0]);
+        headers.set(ACCESS_TOKEN_HEADER, token);
+        return transport(url, { ...init, headers: Object.fromEntries(headers) });
+      },
       logger: (entry) => {
         if (entry.type === 'Unsupported_Api_Version') {
           this.#log.warn(
@@ -124,14 +153,34 @@ export class ShopifyCaller {
     options: CallOptions = {},
   ): Promise<z.infer<S>> {
     const { signal } = options;
+    let renewed = false;
     for (let attempt = 1; ; attempt += 1) {
       signal?.throwIfAborted();
+
+      // O token desta tentativa (ADR-058). Falha passageira na troca (rede, 5xx) entra na mesma espera das outras.
+      let token: string;
+      try {
+        token = await this.#tokens.get(signal);
+      } catch (error) {
+        if (!(error instanceof ShopifyError) || !error.retryable || attempt >= this.#maxAttempts) {
+          throw error;
+        }
+        const wait = Math.min(this.#maxBackoffMs, this.#backoffMs * 2 ** (attempt - 1));
+        this.#log.warn(
+          { consulta: name, tentativa: attempt, esperaMs: wait, codigo: error.code },
+          'falha transitória ao obter o token da Shopify; tentando de novo',
+        );
+        await this.#sleep(wait, signal);
+        continue;
+      }
       await this.#budget.reserve(estimatedCost, signal);
 
-      const response = await this.#client.request<unknown>(query, {
-        variables,
-        ...(signal === undefined ? {} : { signal }),
-      });
+      const response = await this.#tokenOfCall.run(token, () =>
+        this.#client.request<unknown>(query, {
+          variables,
+          ...(signal === undefined ? {} : { signal }),
+        }),
+      );
 
       const cost = CostExtensionsSchema.safeParse(response.extensions);
       if (cost.success) {
@@ -161,6 +210,16 @@ export class ShopifyCaller {
         );
       }
 
+      // HTTP 401 com um token renovável: ele venceu ou foi revogado antes da hora. Troca de novo e repete UMA vez (ADR-058).
+      if (
+        failure.error.code === 'shopify.unauthorized' &&
+        !renewed &&
+        this.#tokens.invalidate(token)
+      ) {
+        renewed = true;
+        this.#log.warn({ consulta: name }, 'a Shopify recusou o token; renovando uma vez');
+        continue;
+      }
       if (!failure.error.retryable || attempt >= this.#maxAttempts) throw failure.error;
       const wait =
         failure.waitMs ?? Math.min(this.#maxBackoffMs, this.#backoffMs * 2 ** (attempt - 1));

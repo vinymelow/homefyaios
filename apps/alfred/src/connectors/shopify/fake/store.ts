@@ -11,6 +11,17 @@ export const FAKE_ACCESS_TOKEN = 'shpat_fixture_read_token_not_a_secret';
 /** O token do app de ESCRITA (Q-06: dois apps). Só o executor o usa (INV-001); na loja falsa é um valor de fixture. */
 export const FAKE_WRITE_TOKEN = 'shpat_fixture_write_token_not_a_secret';
 
+/**
+ * Os dois apps do Dev Dashboard na loja falsa (ADR-058): Client ID e Client secret de fixture, que a troca
+ * `POST /admin/oauth/access_token` aceita. Não são segredos: só existem na Shopify falsa (INV-013).
+ */
+export const FAKE_READ_CLIENT_ID = 'fixture-read-app-client-id-not-a-secret';
+export const FAKE_READ_CLIENT_SECRET = 'fixture-read-app-client-secret-not-a-secret';
+export const FAKE_WRITE_CLIENT_ID = 'fixture-write-app-client-id-not-a-secret';
+export const FAKE_WRITE_CLIENT_SECRET = 'fixture-write-app-client-secret-not-a-secret';
+/** A validade documentada do token da concessão: 24 h menos um segundo. */
+export const FAKE_TOKEN_TTL_SECONDS = 86_399;
+
 export const READ_ONLY_SCOPES: readonly string[] = [
   'read_inventory',
   'read_orders',

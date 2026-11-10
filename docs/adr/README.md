@@ -63,3 +63,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [055](ADR-055-aprovar-ou-ajustar-automacao-dentro-dos-limites-e-certo-de-primeira.md) | "Aprovar ou Ajustar": automação dentro dos limites, certo de primeira e retenção com o dono | Aceita |
 | [056](ADR-056-jarvis-no-dominio-proprio-atras-de-login-google-de-uma-conta.md) | Jarvis no domínio próprio, atrás de login Google de UMA conta | Aceita (emenda a rede da ADR-016) |
 | [057](ADR-057-agente-research-a11.md) | Agente Research (A11): garimpa e tria antes do A1; o modelo relata, o código decide | Aceita (supera a D-04 em parte) |
+| [058](ADR-058-shopify-token-por-client-credentials.md) | Shopify: token por Client ID + Client secret (client credentials), renovado pelo Alfred | Aceita |

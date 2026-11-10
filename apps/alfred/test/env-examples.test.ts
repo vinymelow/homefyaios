@@ -260,7 +260,7 @@ describe('segredos locais gerados por init-secrets.mjs', () => {
       'https://jarvis.homefyshop.online',
     ]);
     expect(off(loadSchedulerConfig(load('scheduler')).integrations)).toEqual({
-      shopify: ['shopify.shop_domain', 'shopify.token_read'],
+      shopify: ['shopify.shop_domain', 'shopify.client_id', 'shopify.client_secret'],
       meta: ['meta.token_read', 'meta.ad_account_id'],
       healthchecks: ['healthchecks.ping_url'],
     });
@@ -271,7 +271,13 @@ describe('segredos locais gerados por init-secrets.mjs', () => {
     });
     const executor = loadExecutorConfig(load('executor'));
     expect(off(executor.integrations)).toMatchObject({
-      shopify: ['shopify.shop_domain', 'shopify.token_read', 'shopify.token_write'],
+      shopify: [
+        'shopify.shop_domain',
+        'shopify.client_id',
+        'shopify.client_secret',
+        'shopify.write_client_id',
+        'shopify.write_client_secret',
+      ],
       whatsapp: [
         'evolution.url',
         'evolution.instance',

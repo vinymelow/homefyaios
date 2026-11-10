@@ -2,7 +2,7 @@
 
 Quando usar: ligar o Alfred à loja real pela primeira vez (portão do M1), girar segredos, ou investigar quando o catálogo do
 Jarvis diverge da loja. Fonte: `docs/IMPLEMENTATION.md` §1.2, §4.2 e §10.2, `docs/adr/ADR-010-shopify.md` e
-`docs/adr/ADR-032-ingestao-e-orquestracao-no-alfred-scheduler.md`.
+`docs/adr/ADR-032-ingestao-e-orquestracao-no-alfred-scheduler.md`. Conexão da loja: `docs/adr/ADR-058-shopify-token-por-client-credentials.md`.
 
 O que está pronto **em falso** (conectores falsos, 68 produtos sintéticos): o leitor, o sincronizador, os webhooks, a
 reconciliação noturna e a tela Pipeline. O que **só você** consegue fazer está marcado com **[dono]**. Nada abaixo é
@@ -15,27 +15,58 @@ executado pelo Alfred em modo `fake`.
 
 ## 1. Dois apps, não um (INV-001) **[dono]**
 
-O token de um app da Shopify carrega **todos os escopos do app**. Se o mesmo app ganhar `write_products` no M3, o token de
-leitura que o `alfred-scheduler` usa passaria a poder escrever na loja. O leitor percebe e **para**: a cada sincronização
-ele consulta os escopos do token e recusa qualquer `write_*` (`shopify.token_can_write`). Por isso:
+O token de um app da Shopify carrega **todos os escopos do app**. Um app só, com `write_products`, daria escrita ao
+`alfred-scheduler`. O leitor percebe e **para** (`shopify.token_can_write`). Por isso são dois apps (Q-06, decidida):
 
-| App | Escopos | Quem usa | Variável |
+| App | Escopos (exatos) | Quem usa | Quando |
 | --- | --- | --- | --- |
-| **Homefy Alfred, leitura** (M1) | `read_products`, `read_inventory`, `read_orders`, `read_themes` | `alfred-scheduler` (token), `alfred-api` (client secret, para os webhooks) | `SHOPIFY_TOKEN_READ`, `SHOPIFY_CLIENT_SECRET` |
-| **Homefy Alfred, escrita** (M3) | `write_products` e o que o X1 precisar | só o `alfred-executor` | `SHOPIFY_TOKEN_WRITE` |
+| **Leitura** | `read_products`, `read_inventory`, `read_orders`, `read_themes`. Nenhum `write_` | `alfred-scheduler` e `alfred-executor` (ler); `alfred-api` (só o Client secret, para os webhooks) | Agora (M1) |
+| **Escrita** | só `write_products` | só o `alfred-executor` | Só mais tarde, quando o Alfred for publicar páginas (M3) |
 
-Pergunta aberta para você (`docs/RECONCILIATION.md`, Q-06): confirmar que são dois apps. O desenho antigo (um app, com o
-escopo de escrita "só no M3") não separa os tokens de verdade.
+- O app que já existe com `write_themes` **não serve** para nenhum dos dois: crie um só de leitura.
+- Os dois apps precisam estar na **mesma organização** da loja (ver o limite na seção 2).
+- As assinaturas de webhook ficam no app de **leitura** (seção 3).
 
-## 2. Segredos **[dono]**
+## 2. Conectar pela tela Conexões **[dono]**
 
-1. No app de **leitura**, instale-o na loja Homefy e copie o token de acesso (Admin API) e o **client secret**.
-2. Coloque em `infra/secrets/scheduler.env`: `SHOPIFY_TOKEN_READ`, `SHOPIFY_SHOP_DOMAIN=<loja>.myshopify.com`,
-   `SHOPIFY_API_VERSION=2026-10`, `CONNECTORS_MODE=real`; e em `infra/secrets/api.env`: `SHOPIFY_CLIENT_SECRET` (e as mesmas
-   `SHOPIFY_SHOP_DOMAIN` e `SHOPIFY_API_VERSION`). Cifre com sops (`infra/secrets/README.md`). **Nunca** coloque uma
-   variável terminada em `_WRITE` nesses dois arquivos: o boot recusa (INV-001).
-3. A versão é **fixada** em `2026-10`; qualquer outro valor derruba o boot (INV-007). Trocar a versão é um pull request
-   (ADR + teste de contrato), não uma variável.
+Tudo em **Jarvis → Conexões → Shopify**. Nada de terminal (ADR-053). A tela só grava: o valor nunca volta.
+
+**Passo a passo (app novo, do Dev Dashboard):**
+
+1. **Endereço da loja:** Shopify → Configurações → Domínios. Cole o que termina em `.myshopify.com`.
+2. **App de leitura:** Dev Dashboard → o app → Configurações. Cole o **Client ID** e o **Client secret**.
+3. Clique **Testar conexão**. Certo: "Conectada: `<loja>`, escopos de leitura conferidos."
+4. **App de escrita (só mais tarde):** o mesmo, com o Client ID e o Client secret do **outro** app.
+
+**Dois modos por app. Cole UM:**
+
+| Modo | Quando | O que colar | O que o Alfred faz |
+| --- | --- | --- | --- |
+| **Client ID + Client secret** | App novo (Dev Dashboard; o único tipo desde 01/01/2026) | Os dois campos do app | Troca os dois por um token, guarda só em memória e renova sozinho (o token vale 24 h) |
+| **Token fixo** | App personalizado antigo, que mostra um token | Só o campo "token fixo" | Usa o token como está. Girar é com você |
+
+- Com os dois modos preenchidos, **vale o Client ID + secret**. A tela Saúde avisa.
+- O token obtido **não é gravado** em lugar nenhum (nem banco, nem log). Não há o que copiar.
+- **Se o Client secret de leitura já estava salvo** antes desta versão: salve de novo. Só assim ele chega ao agendador.
+- A versão da API é **fixada** em `2026-10` (INV-007). Trocar é um pull request (ADR + teste de contrato).
+
+**O que o teste pode dizer:**
+
+| Frase | O que fazer |
+| --- | --- |
+| "A Shopify recusou o Client ID ou o secret. Copie de novo do Dev Dashboard." | Copie os dois de novo, do app certo |
+| "Este app não pode gerar token para esta loja: o app e a loja precisam estar na mesma organização." | Crie o app na organização da loja. Se não der, use um app antigo com token fixo |
+| "O app de leitura tem escopo de escrita (write_…). Crie um app só de leitura." | Tire o escopo ou crie outro app |
+| "O app de escrita tem escopo além de write_products (…)." | Deixe só `write_products` |
+| "A Shopify não respondeu. Tente de novo em alguns minutos." | Espere e teste de novo |
+
+> **Limite (não provado).** Nenhuma chamada real foi feita daqui: a troca de Client ID + secret por token
+> (`POST /admin/oauth/access_token`, `grant_type=client_credentials`) segue a **documentação** da Shopify, e as telas do
+> Dev Dashboard **não puderam ser conferidas**. A primeira conexão real é o teste. Se a frase for outra, anote-a
+> (ADR-058, "O que NÃO está provado").
+
+**Reserva (bootstrap):** as variáveis `SHOPIFY_*` em `infra/secrets/*.env` continuam valendo enquanto o campo não está
+no cofre (ADR-045 ponto 7). Variável terminada em `_WRITE` só no executor: nos outros processos o boot recusa (INV-001).
 
 ## 3. Assinaturas de webhook (declarativas, sem escrita pelo Alfred) **[dono]**
 
@@ -109,9 +140,9 @@ alguma faltar (esquecimento no deploy) ou apontar para o caminho errado, o Jarvi
 | Jarvis mostra `catalog-sync` degradado: "o token de LEITURA tem escopo de escrita" | O app de leitura ganhou `write_*` (INV-001) | Use o app só de leitura (seção 1). O Alfred não sincroniza enquanto o token puder escrever |
 | "a moeda da loja é XXX; o Alfred só opera em USD" | Loja em outra moeda (INV-010) | Não use esta loja com o Alfred sem decidir (ADR) como tratar a moeda |
 | "a Shopify deixou de listar N de M produtos (…%)" | Proteção contra lista truncada (INV-011): nenhuma remoção foi marcada | Veja se a loja realmente perdeu os produtos. Se foi de propósito, ajuste `CATALOG_MAX_REMOVED_RATIO` e rode de novo |
-| "o token foi recusado (401)" | Token revogado ou trocado | Gere outro no app de leitura, atualize `scheduler.env.enc`, redeploy |
+| "o token foi recusado (401)" | Token fixo revogado ou trocado (com Client ID + secret o Alfred renova sozinho, uma vez) | Conexões → Shopify: cole de novo e use Testar conexão |
 | `shopify.cost_exceeded` / `THROTTLED` nos logs | Limite de custo da Admin API | Normal e tratado (o leitor espera e encolhe a página). Persistindo, reduza `CATALOG_PAGE_SIZE` |
-| Webhook 401 nos logs da borda | Assinatura inválida: client secret errado ou entrega forjada | Confira `SHOPIFY_CLIENT_SECRET` do app de **leitura**; a Shopify refaz as entregas |
+| Webhook 401 nos logs da borda | Assinatura inválida: client secret errado ou entrega forjada | Confira o Client secret do app de **leitura** em Conexões; a Shopify refaz as entregas |
 | Produto aparece como "removido" no Pipeline | Sumiu da Shopify (`removed_at`); nada foi apagado | Se voltar à loja, volta sozinho na próxima reconciliação |
 
 ## 6. Reverter
