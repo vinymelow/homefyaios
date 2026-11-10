@@ -258,18 +258,27 @@ test('o dono pede um lote pela tela: busca sob o teto, deduplica e deixa tudo no
   const state = await winningHunterState();
   expect(state.queries.length).toBeGreaterThan(0);
   expect(state.queries.length).toBeLessThanOrEqual(60);
-  expect(state.queries.every((q) => q.terms === QUERY && q.kind === 'product')).toBe(true);
+  // As buscas do LOTE são só de produto, com o termo pedido. M14 (ADR-057): o Research (A11) acrescenta até 3 buscas de anunciantes,
+  // também só de leitura (`facebook_ad`); toda busca gasta uma unidade do plano.
+  const batchQueries = state.queries.filter((q) => q.kind === 'product');
+  expect(batchQueries.length).toBeGreaterThan(0);
+  expect(batchQueries.every((q) => q.terms === QUERY)).toBe(true);
+  const researchQueries = state.queries.filter((q) => q.kind !== 'product');
+  expect(researchQueries.length).toBeLessThanOrEqual(3);
+  expect(researchQueries.every((q) => q.kind === 'facebook_ad')).toBe(true);
   expect(state.credits).toBe(1000 - state.queries.length);
 
-  // Tudo no Ledger, como o A1 em modo de descoberta (INV-009).
+  // Tudo no Ledger, como o A1 em modo de descoberta (INV-009). M14 (ADR-057): o Research (A11) tria o lote uma vez, antes do A1.
   const events = await ledgerSince(ledgerBefore);
   const mine = events.filter((e) => e.type.startsWith('discovery.'));
   expect(mine.map((e) => e.type)).toEqual([
     'discovery.batch.opened',
+    'discovery.research.completed',
     ...Array.from({ length: EXPECTED_FOUND }, () => 'discovery.candidate.found'),
     'discovery.batch.closed',
   ]);
-  expect(new Set(mine.map((e) => e.actor))).toEqual(new Set(['agent:A1']));
+  expect(new Set(mine.map((e) => e.actor))).toEqual(new Set(['agent:A1', 'agent:A11']));
+  expect(mine.find((e) => e.type === 'discovery.research.completed')?.actor).toBe('agent:A11');
   expect(events.some((e) => e.type === 'proposal.created')).toBe(false);
   expect(events.some((e) => e.type === 'product.submitted')).toBe(false);
 });

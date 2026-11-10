@@ -62,3 +62,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [054](ADR-054-jarvis-voz-sempre-ligada-e-system-control-por-departamento.md) | Jarvis "voz primeiro" (escuta sempre ligada) e System Control por departamento | Aceita (P1–P3; P4–P6 em Q-23) |
 | [055](ADR-055-aprovar-ou-ajustar-automacao-dentro-dos-limites-e-certo-de-primeira.md) | "Aprovar ou Ajustar": automação dentro dos limites, certo de primeira e retenção com o dono | Aceita |
 | [056](ADR-056-jarvis-no-dominio-proprio-atras-de-login-google-de-uma-conta.md) | Jarvis no domínio próprio, atrás de login Google de UMA conta | Aceita (emenda a rede da ADR-016) |
+| [057](ADR-057-agente-research-a11.md) | Agente Research (A11): garimpa e tria antes do A1; o modelo relata, o código decide | Aceita (supera a D-04 em parte) |
