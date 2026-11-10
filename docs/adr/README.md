@@ -62,3 +62,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [054](ADR-054-jarvis-voz-sempre-ligada-e-system-control-por-departamento.md) | Jarvis "voz primeiro" (escuta sempre ligada) e System Control por departamento | Aceita (P1–P3; P4–P6 em Q-23) |
 | [055](ADR-055-aprovar-ou-ajustar-automacao-dentro-dos-limites-e-certo-de-primeira.md) | "Aprovar ou Ajustar": automação dentro dos limites, certo de primeira e retenção com o dono | Aceita |
 | [056](ADR-056-jarvis-no-dominio-proprio-atras-de-login-google-de-uma-conta.md) | Jarvis no domínio próprio, atrás de login Google de UMA conta | Aceita (emenda a rede da ADR-016) |
+| [058](ADR-058-shopify-token-por-client-credentials.md) | Shopify: token por Client ID + Client secret (client credentials), renovado pelo Alfred | Aceita |
