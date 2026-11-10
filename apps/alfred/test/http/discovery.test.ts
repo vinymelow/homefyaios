@@ -175,6 +175,123 @@ describe('GET /api/discovery/batches/latest', () => {
     });
     expect(view?.candidates.map((c) => c.title)).toEqual(['a-90', 'b-70', 'espera', 'fora']);
   });
+
+  it('com o Research (A11): os melhores primeiro pela nota dele, o resumo de cada candidato e o descartado com o motivo (ADR-057)', async () => {
+    const batchId = uuidv7();
+    await db.admin.query(
+      `INSERT INTO discovery_batches (id, source, trigger_kind, status, closed_at, target, found, recommended, correlation_id)
+       VALUES ($1, 'winninghunter', 'manual', 'closed', now(), 10, 5, 0, $2)`,
+      [batchId, uuidv7()],
+    );
+    const evidence = JSON.stringify({
+      ad: {
+        platform: 'shopify',
+        profile: null,
+        creativeKind: 'unknown',
+        summary: 's',
+        landingUrl: null,
+        daysRunning: 30,
+      },
+      offer: { text: 'o', priceCents: 4900 },
+      page: {
+        hasVideo: false,
+        imageCount: 0,
+        structure: [],
+        triggers: [],
+        hasReviews: false,
+        reviewCount: null,
+        hasUpsell: false,
+        hasCrossSell: false,
+        copySnapshot: '',
+      },
+      confidence: 'low',
+      limitations: [],
+    });
+    const record = (decision: string, score: number | null, knockouts: string[] = []) => ({
+      source: score === null ? 'triage' : 'gates',
+      score,
+      decision,
+      problem: score === null ? null : 'Os potes somem no fundo da geladeira.',
+      gapHypotheses:
+        score === null
+          ? []
+          : [
+              {
+                person: 'Quem mora em apartamento pequeno',
+                moment: 'No dia da feira',
+                evidence: '0 de 6 anúncios',
+              },
+            ],
+      knockouts,
+      openQuestions: score === null ? [] : ['Cotação do fornecedor: dono'],
+      gates: null,
+      economics: null,
+      model: null,
+      diverged: false,
+      candidateId: null,
+      taskId: 'tarefa',
+      contractVersion: '1.0.0',
+    });
+    const add = (
+      title: string,
+      status: string,
+      research: ReturnType<typeof record> | null,
+    ): Promise<unknown> =>
+      db.admin.query(
+        `INSERT INTO discovery_candidates
+           (id, batch_id, source, source_urls, retrieved_at, title, evidence, score, status, reason, research, research_score, research_decision)
+         VALUES ($1, $2, 'winninghunter', ARRAY['https://y.example/'||$3], now(), $3, $4::jsonb, NULL, $5, 'r', $6::jsonb, $7, $8)`,
+        [
+          uuidv7(),
+          batchId,
+          title,
+          evidence,
+          status,
+          research ? JSON.stringify(research) : null,
+          research?.score ?? null,
+          research?.decision ?? null,
+        ],
+      );
+    // Todos esperam o custo (o caso de hoje): quem ordena é o Research.
+    await add('sem-research', 'needs_data', null);
+    await add('investigar-76', 'needs_data', record('INVESTIGATE', 76));
+    await add('parou', 'dismissed', record('STOP', null, ['Triagem: só um anunciante ativo']));
+    await add('investigar-92', 'needs_data', record('INVESTIGATE', 92));
+    await add('vale-testar-80', 'needs_data', record('PROCEED', 80));
+
+    const { view } = DiscoveryLatestResponse.parse(
+      (await get(t, '/api/discovery/batches/latest', cookie)).json(),
+    );
+    expect(view?.batch.id).toBe(batchId);
+    expect(view?.candidates.map((c) => c.title)).toEqual([
+      'vale-testar-80',
+      'investigar-92',
+      'investigar-76',
+      'sem-research',
+      'parou',
+    ]);
+    const byTitle = Object.fromEntries((view?.candidates ?? []).map((c) => [c.title, c]));
+    expect(byTitle['investigar-92']?.research).toEqual({
+      score: 92,
+      decision: 'INVESTIGATE',
+      problem: 'Os potes somem no fundo da geladeira.',
+      gapHypotheses: [
+        {
+          person: 'Quem mora em apartamento pequeno',
+          moment: 'No dia da feira',
+          evidence: '0 de 6 anúncios',
+        },
+      ],
+      knockouts: [],
+      openQuestions: ['Cotação do fornecedor: dono'],
+    });
+    expect(byTitle['parou']?.research).toMatchObject({
+      score: null,
+      decision: 'STOP',
+      knockouts: ['Triagem: só um anunciante ativo'],
+    });
+    expect(byTitle['sem-research']?.research).toBeNull();
+  });
 });
 
 describe('POST /api/discovery/candidates/select (a porta 1, G-161)', () => {

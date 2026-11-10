@@ -97,12 +97,12 @@ const CUSTOM_AGENT_ACTORS = Array.from(
 );
 const TASK_ACTORS = [...AGENT_ACTORS, ...CUSTOM_AGENT_ACTORS];
 /**
- * Um agente nos eventos do aprendizado (M11): os do pacote (`A0` a `A9`), o Instrutor (`A10`) e os criados pela tela (`U01` a `U99`). Mesma
+ * Um agente nos eventos do aprendizado (M11): os do pacote (`A0` a `A9`), o Instrutor (`A10`), o Research (`A11`, M14) e os criados pela tela (`U01` a `U99`). Mesma
  * forma de `RevisableAgentId` (`agents/agent-revision.ts`), repetida aqui para o índice principal não carregar os contratos de agente (INV-023).
  */
-const LearningAgent = z.string().regex(/^(A([0-9]|10)|U(0[1-9]|[1-9][0-9]))$/);
+const LearningAgent = z.string().regex(/^(A([0-9]|1[01])|U(0[1-9]|[1-9][0-9]))$/);
 const RevisionKind = z.enum(['lesson', 'edit', 'create', 'disable', 'enable']);
-/** Quem roda uma tarefa: um agente do pacote (`A0`–`A10`) ou um criado pela tela (`U01`–`U99`, T-1109). */
+/** Quem roda uma tarefa: um agente do pacote (`A0`–`A11`) ou um criado pela tela (`U01`–`U99`, T-1109). */
 const TaskAgent = z.union([AgentId, z.string().regex(/^U(0[1-9]|[1-9][0-9])$/)]);
 const RevisionScope = z.enum(['product', 'category', 'agent', 'all']);
 const ProposalAction = z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/);
@@ -254,6 +254,28 @@ export const EVENTS = {
     }),
     subjects: ['discovery_batch'],
     actors: ['agent:A1'],
+    consumers: ['Jarvis'],
+  }),
+  // O Research (A11; M14; ADR-057 §8; G-197): UMA vez por lote, antes do A1. O evento diz se ele rodou e as contagens; nenhum texto de fora
+  // viaja aqui (INV-004). `ran = false` é a falha segura (INV-011): o lote seguiu como antes, e `reason` diz por quê, em português.
+  'discovery.research.completed': defineEvent({
+    payload: strict({
+      ran: z.boolean(),
+      /** Quantos candidatos do lote foram entregues ao Research. */
+      pool: z.number().int().min(0),
+      /** Quantos tiveram dossiê e conta do código. */
+      scored: z.number().int().min(0),
+      proceed: z.number().int().min(0),
+      investigate: z.number().int().min(0),
+      /** Quantos pararam (eliminatório, nota baixa ou corte da triagem): não gastam chamada do A1. */
+      stopped: z.number().int().min(0),
+      /** Em quantos a conta do modelo divergiu da do código (o código vence). */
+      diverged: z.number().int().min(0),
+      /** Por que não rodou; `null` quando rodou. */
+      reason: z.string().min(1).max(300).nullable(),
+    }),
+    subjects: ['discovery_batch'],
+    actors: ['agent:A11'],
     consumers: ['Jarvis'],
   }),
   'discovery.batch.closed': defineEvent({

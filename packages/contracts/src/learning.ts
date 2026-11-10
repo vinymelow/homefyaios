@@ -50,7 +50,7 @@ export const FeedbackAccepted = strict({
   /** O agente que fez a entrega, ou `null` se não deu para saber (então não há a quem ensinar). */
   agent: z
     .string()
-    .regex(/^(A([0-9]|10)|U(0[1-9]|[1-9][0-9]))$/)
+    .regex(/^(A([0-9]|1[01])|U(0[1-9]|[1-9][0-9]))$/)
     .nullable(),
   redo: FeedbackRedo,
 });

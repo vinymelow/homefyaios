@@ -475,7 +475,19 @@ describe('parâmetros dos agentes', () => {
   });
 
   it('a soma dos tetos de A1 a A5 é o pior caso do lançamento da Especificação: US$ 2,70 (o A6 e o A7 são de outros playbooks)', () => {
-    expect(OUTPUT_AGENT_IDS).toEqual(['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10']);
+    expect(OUTPUT_AGENT_IDS).toEqual([
+      'A1',
+      'A2',
+      'A3',
+      'A4',
+      'A5',
+      'A6',
+      'A7',
+      'A8',
+      'A9',
+      'A10',
+      'A11',
+    ]);
     expect(sumBudgetMicros(DEFAULT_AGENT_SETTINGS)).toBe(2_700_000);
     // o A6 e o A7 têm teto próprio e não entram na conta do lançamento da página
     expect(DEFAULT_AGENT_SETTINGS.A7).toMatchObject({ model: 'opus', maxBudgetMicros: 600_000 });
@@ -526,6 +538,7 @@ describe('rótulos de saída (ramificação do playbook)', () => {
       'A8',
       'A9',
       'A10',
+      'A11',
     ]);
   });
 });

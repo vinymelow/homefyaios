@@ -279,7 +279,7 @@ describe('o Instrutor no Ledger', () => {
     await appendEvent(agents(), event);
     await expectDenied(appendEvent(api(), { ...event, id: uuidv7() }));
     await expect(
-      appendEvent(agents(), { ...event, id: uuidv7(), actor: 'agent:A11' }),
+      appendEvent(agents(), { ...event, id: uuidv7(), actor: 'agent:A12' }),
     ).rejects.toThrow();
   });
 
@@ -330,7 +330,7 @@ describe('só-acréscimo (INV-009)', () => {
 });
 
 describe('o Instrutor (A10) roda tarefa e propõe o cartão (0030; T-1104)', () => {
-  it('o processo dos agentes grava a tarefa do A10 e a proposta assinada por ele; A11 não existe', async () => {
+  it('o processo dos agentes grava a tarefa do A10 e a proposta assinada por ele; A12 não existe (o A11 é o Research, 0041)', async () => {
     const task = uuidv7();
     await agents().query(
       `INSERT INTO agent_tasks (id, agent, model, prompt_version, input, status)
@@ -345,7 +345,7 @@ describe('o Instrutor (A10) roda tarefa e propõe o cartão (0030; T-1104)', () 
     await expect(
       agents().query(
         `INSERT INTO agent_tasks (id, agent, model, prompt_version, input, status)
-         VALUES ($1, 'A11', 'sonnet', 'h', '{}'::jsonb, 'running')`,
+         VALUES ($1, 'A12', 'sonnet', 'h', '{}'::jsonb, 'running')`,
         [uuidv7()],
       ),
     ).rejects.toThrow(/check constraint/);

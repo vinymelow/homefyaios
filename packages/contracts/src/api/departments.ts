@@ -85,6 +85,8 @@ const BY_AGENT: Readonly<Record<string, DepartmentId>> = {
   A8: 'ads_scale',
   A9: 'retention',
   A10: 'research',
+  // O Research (M14; ADR-057): garimpa e tria candidatos antes do A1.
+  A11: 'research',
 };
 
 export function departmentOfAgent(agent: string | null): DepartmentId | null {

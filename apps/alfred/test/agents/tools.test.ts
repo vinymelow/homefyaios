@@ -57,16 +57,21 @@ describe('registro de ferramentas', () => {
     }
   });
 
-  it('só o A1 e o A2 leem páginas de fora; só o A2 chama o Apify; só o A4 e o A5 validam HTML', () => {
+  it('só o A1, o A2 e o A11 leem páginas de fora; só o A2 chama o Apify; só o A4 e o A5 validam HTML', () => {
     const who = (tool: string): string[] =>
       Object.entries(AGENT_TOOLS)
         .filter(([, names]) => names.includes(tool))
         .map(([agent]) => agent);
-    expect(who('fetch_page')).toEqual(['A1', 'A2']);
+    expect(who('fetch_page')).toEqual(['A1', 'A2', 'A11']);
     expect(who('apify_run')).toEqual(['A2']);
-    // O WinningHunter só de leitura (D-05) é do A2; nenhum agente tem outra ferramenta dele.
-    expect(who('wh_search')).toEqual(['A2']);
-    expect(who('wh_check_credits')).toEqual(['A2']);
+    // O WinningHunter só de leitura (D-05) é do A2 e do Research (A11; ADR-057 §2); nenhum agente tem outra ferramenta dele.
+    expect(who('wh_search')).toEqual(['A2', 'A11']);
+    expect(who('wh_check_credits')).toEqual(['A2', 'A11']);
+    // O A11 só tem estas três: crédito, busca e leitura de página. Nada de escrita do Winning Hunter (seguir, salvar, favoritar).
+    expect(AGENT_TOOLS.A11).toEqual(['wh_check_credits', 'wh_search', 'fetch_page']);
+    for (const names of Object.values(AGENT_TOOLS)) {
+      for (const name of names) expect(name).not.toMatch(/track|save_ad|favorite|toggle/);
+    }
     expect(who('validate_html')).toEqual(['A4', 'A5']);
     expect(who('get_html')).toEqual(['A5']);
   });
@@ -89,7 +94,7 @@ describe('registro de ferramentas', () => {
     );
   });
 
-  it('o A4 ao A10 não têm internet; só o A2 recebe uma ferramenta nativa (WebSearch)', async () => {
+  it('o A4 ao A11 não têm internet nativa; só o A2 recebe uma ferramenta nativa (WebSearch)', async () => {
     const { AGENT_BUILTIN_TOOLS } = await import('../../src/agents/tools/registry');
     expect(AGENT_BUILTIN_TOOLS).toEqual({
       A1: [],
@@ -102,6 +107,7 @@ describe('registro de ferramentas', () => {
       A8: [],
       A9: [],
       A10: [],
+      A11: [],
     });
   });
 });

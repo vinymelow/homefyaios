@@ -1,5 +1,5 @@
 /**
- * Ponto de entrada do processo `alfred-agents` (IMPLEMENTATION.md §4.1, §8; ADR-034). Roda os agentes com LLM (A1 a A10) e mais
+ * Ponto de entrada do processo `alfred-agents` (IMPLEMENTATION.md §4.1, §8; ADR-034). Roda os agentes com LLM (A1 a A11) e mais
  * nada:
  *  - conecta como `agents_rw`: lê o catálogo e insere o que os agentes produzem (artefatos, fatos, evidências, custos, eventos).
  *    Não toca política, aprovação, limite, execução nem kill switch (só lê o nível);
@@ -32,6 +32,7 @@ import { registerCustomAgentWorker, registerInstructorWorker } from './learning/
 import { agentsOfPlaybooks, playbookDependents } from './agents/dependencies';
 import { loadPlaybooks } from './orchestrator/playbook-loader';
 import { LEARNING_QUEUES } from './learning/queues';
+import { discoveryDepsOf } from './discovery/wiring';
 import { registerDiscoveryWorker } from './discovery/worker';
 import { CREATIVE_QUEUES } from './creatives/queues';
 import { loadVideoProviders } from './creatives/video-providers';
@@ -121,10 +122,14 @@ async function boot(context: BootContext): Promise<Running> {
       runner = new FakeAgentRunner();
       fetcher = new FixturePageFetcher();
     }
+    // O Winning Hunter só de leitura (D-05): UM leitor para o lote de descoberta E para as ferramentas `wh_*` do A2 e do A11. Sem passá-lo ao
+    // runtime, `wh_search` respondia "não conectado" mesmo com a conta ligada. `null` = conta não conectada (P-05).
+    const winningHunter = createWinningHunterReaderFor(config.winningHunter);
     const runtime = new AgentRuntime({
       pool,
       runner,
       fetcher,
+      winningHunter,
       prompts,
       // M11 (ADR-049 §4): a camada de revisões aprovadas pelo dono sobre a base; `AGENT_OVERLAY=off` volta só aos arquivos.
       overlay: new PromptOverlay({ mode: config.agentOverlay }),
@@ -149,14 +154,15 @@ async function boot(context: BootContext): Promise<Running> {
         jobs: queue,
         db: pool,
         logger,
-        deps: {
+        // M14 (ADR-057): o Research (A11) tria o lote uma vez, antes do A1; se não rodar, o lote segue como antes e diz por quê.
+        deps: discoveryDepsOf({
           pool,
-          reader: createWinningHunterReaderFor(config.winningHunter),
+          reader: winningHunter,
           fetcher,
-          analyzer: { analyze: (input) => runtime.analyzeDiscoveryCandidate(input) },
+          runtime,
           config: discoveryConfig,
           timeZone: config.timeZones.store,
-        },
+        }),
       });
     }
 

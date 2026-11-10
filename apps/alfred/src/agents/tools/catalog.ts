@@ -91,6 +91,9 @@ export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
   A9: ['get_flow_spec', 'get_active_offers', 'get_calendar', 'get_returns_policy'],
   // O Instrutor (M11; ADR-049): só o caso preparado pelo runtime e o texto de hoje do agente-alvo. Sem produto, sem web, sem escrita (INV-001).
   A10: ['get_learning_case', 'get_agent_files'],
+  // O Research (M14; ADR-057 §2; D-05): Winning Hunter SÓ de leitura (crédito e busca) e a leitura de página pública. Nenhuma ferramenta de escrita
+  // do Winning Hunter existe aqui (seguir marca ou loja, salvar anúncio, favoritar): INV-001.
+  A11: ['wh_check_credits', 'wh_search', 'fetch_page'],
 };
 
 /** Ferramentas NATIVAS do SDK liberadas (`[]` para quase todos: nada de arquivo, terminal ou internet aberta). */
@@ -105,6 +108,7 @@ export const AGENT_BUILTIN_TOOLS: Readonly<Record<OutputAgentId, readonly string
   A8: [],
   A9: [],
   A10: [],
+  A11: [],
 };
 
 /**
@@ -131,7 +135,7 @@ export const TOOL_LABELS: Readonly<Record<string, string>> = {
   get_intel_brief: 'Lê o relatório do Analista de Produto',
   apify_run: 'Roda um ator do Apify da lista permitida (só dados públicos)',
   wh_check_credits: 'Confere os créditos do WinningHunter',
-  wh_search: 'Busca anúncios e lojas no WinningHunter (só leitura)',
+  wh_search: 'Busca produtos, anúncios e lojas no WinningHunter (só leitura)',
   get_evidence_pack: 'Lê o pacote de evidências do Pesquisador',
   get_active_offers: 'Lê as ofertas ativas agora',
   get_calendar: 'Lê o calendário do trimestre e a fase de hoje',

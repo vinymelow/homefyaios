@@ -25,6 +25,7 @@ import { selectCandidates } from '../../discovery/select';
 import type { JobQueue } from '../../lib/queue';
 import { runIdempotent } from '../idempotency';
 import { problemFor, sendProblem } from '../problem';
+import { researchView } from '../../discovery/research';
 
 export interface DiscoveryRouteDeps {
   pool: Pool;
@@ -58,13 +59,15 @@ interface CandidateRow {
   reason: string;
   brief_artifact_id: string | null;
   product_id: string | null;
+  research: unknown;
 }
 
 export function registerDiscoveryRoutes(api: FastifyInstance, deps: DiscoveryRouteDeps): void {
   const { pool, jobs } = deps;
 
-  // O lote mais recente, com os candidatos na ordem que o dono lê: recomendados (maior nota primeiro), depois os que esperam um dado,
-  // depois os descartados. Só leitura (`api_rw` só tem SELECT nas tabelas do lote); tudo é dado não confiável, já saneado na escrita.
+  // O lote mais recente, com os candidatos na ordem que o dono lê: recomendados, depois os que esperam um dado, depois os descartados.
+  // Dentro de cada grupo, os melhores primeiro pela conta do Research (A11; M14; ADR-057): "vale testar" antes de "investigar", e a nota do
+  // Research (maior primeiro) antes da nota do A1. Sem resultado do Research, vale a ordem de antes. Só leitura (`api_rw` só tem SELECT nas tabelas do lote); tudo é dado não confiável, já saneado na escrita.
   api.get('/discovery/batches/latest', async () => {
     const { rows: batches } = await pool.query<BatchRow>(
       `SELECT id, source, trigger_kind, status, opened_at, closed_at, target, found, recommended, short_reason
@@ -74,10 +77,12 @@ export function registerDiscoveryRoutes(api: FastifyInstance, deps: DiscoveryRou
     if (!batch) return DiscoveryLatestResponse.parse({ view: null });
     const { rows } = await pool.query<CandidateRow>(
       `SELECT c.id, c.source, c.source_urls, c.retrieved_at, c.title, c.evidence, c.score, c.status, c.reason, c.brief_artifact_id,
-              s.product_id
+              c.research, s.product_id
          FROM discovery_candidates c LEFT JOIN discovery_selections s ON s.candidate_id = c.id
         WHERE c.batch_id = $1
-        ORDER BY CASE c.status WHEN 'recommended' THEN 0 WHEN 'needs_data' THEN 1 ELSE 2 END, c.score DESC NULLS LAST, c.created_at, c.id`,
+        ORDER BY CASE c.status WHEN 'recommended' THEN 0 WHEN 'needs_data' THEN 1 ELSE 2 END,
+                 CASE c.research_decision WHEN 'PROCEED' THEN 0 WHEN 'INVESTIGATE' THEN 1 WHEN 'STOP' THEN 3 ELSE 2 END,
+                 c.research_score DESC NULLS LAST, c.score DESC NULLS LAST, c.created_at, c.id`,
       [batch.id],
     );
     return DiscoveryLatestResponse.parse({
@@ -106,6 +111,8 @@ export function registerDiscoveryRoutes(api: FastifyInstance, deps: DiscoveryRou
           reason: c.reason,
           briefArtifactId: c.brief_artifact_id,
           productId: c.product_id,
+          // O registro gravado pelo lote vira o resumo da tela; linha sem resultado (ou de antes do M14) sai como `null`.
+          research: researchView(c.research),
         })),
       },
     });

@@ -15,9 +15,9 @@ import { Channel, IsoDateTime, MicroUsd, Uuid } from './primitives';
 
 const strict = z.strictObject;
 
-/** Um agente do pacote (`A0`–`A10`) ou criado pela tela (`U01`–`U99`). */
-export const STUDIO_AGENT_ID = /^(A([0-9]|10)|U(0[1-9]|[1-9][0-9]))$/;
-export const StudioAgentId = z.string().regex(STUDIO_AGENT_ID, 'agente: A0 a A10 ou U01 a U99');
+/** Um agente do pacote (`A0`–`A11`) ou criado pela tela (`U01`–`U99`). */
+export const STUDIO_AGENT_ID = /^(A([0-9]|1[01])|U(0[1-9]|[1-9][0-9]))$/;
+export const StudioAgentId = z.string().regex(STUDIO_AGENT_ID, 'agente: A0 a A11 ou U01 a U99');
 export type StudioAgentId = z.infer<typeof StudioAgentId>;
 
 export const AGENT_STATUSES = ['active', 'disabled'] as const;

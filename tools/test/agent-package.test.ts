@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkAgentPackage, ROSTER } from '../lib/agent-package';
@@ -128,7 +129,7 @@ describe('INV-018 — pacote de agentes somente-leitura', () => {
     expect(out).toContain('knowledge/brand/nao-existe.md');
   });
 
-  it('exige o elenco A0–A10 (ADR-023, ADR-049): nem falta, nem sobra', () => {
+  it('exige o elenco A0–A11 (ADR-023, ADR-049, ADR-057): nem falta, nem sobra', () => {
     const root = build((f) => {
       delete f['.claude/agents/auditor.md'];
       f['.claude/agents/intruso.md'] = agentFile('intruso');
@@ -180,6 +181,70 @@ describe('INV-018 — pacote de agentes somente-leitura', () => {
     });
     const warnings = checkAgentPackage(root).problems.filter((p) => p.level === 'warning');
     expect(warnings.map((w) => w.message).join()).toContain('orfa');
+  });
+});
+
+describe('o Research (A11; ADR-057; G-197) no pacote de verdade', () => {
+  const WH_WRITES = ['track_brand', 'track_store', 'save_ad', 'toggle_lander_favorite'];
+  const RESEARCH_SKILLS = [
+    'wh-product-hunting',
+    'wh-candidate-validation',
+    'evidence-gate-scoring',
+    'angle-gap-mapping',
+  ];
+  const agent = readFileSync(join(REPO_ROOT, '.claude/agents/a11-research.md'), 'utf8');
+  const skill = (name: string): string =>
+    readFileSync(join(REPO_ROOT, '.claude/skills', name, 'SKILL.md'), 'utf8');
+
+  it('o elenco tem o `research`, e sem a ficha dele o pacote não passa', () => {
+    expect(ROSTER).toContain('research');
+    expect(ROSTER).toHaveLength(12);
+    const root = build((f) => {
+      delete f['.claude/agents/research.md'];
+    });
+    expect(messages(root)).toContain('falta o agente "research"');
+  });
+
+  it('a ficha: opus, as quatro skills, sem ferramenta de arquivo, e as escritas do Winning Hunter negadas (D-05)', () => {
+    const front = /^---\n([\s\S]*?)\n---/.exec(agent)?.[1] ?? '';
+    expect(front).toMatch(/^name: research$/m);
+    expect(front).toMatch(/^model: opus$/m);
+    for (const name of RESEARCH_SKILLS) expect(front).toContain(`  - ${name}`);
+    const denied = /^disallowedTools: (.*)$/m.exec(front)?.[1] ?? '';
+    for (const tool of ['Write', 'Edit', 'NotebookEdit', 'Bash', 'Agent', 'Skill']) {
+      expect(denied.split(/,\s*/)).toContain(tool);
+    }
+    for (const write of WH_WRITES) expect(denied).toContain(write);
+    // Fora da lista de negadas, a ficha não cita nenhuma ferramenta de escrita do Winning Hunter.
+    const body = agent.replace(/^disallowedTools: .*$/m, '');
+    for (const write of WH_WRITES) expect(body).not.toContain(write);
+    for (const block of ['role', 'skills', 'knowledge', 'rules', 'output']) {
+      expect(agent).toContain(`<${block}>`);
+    }
+    expect(agent).toMatch(/the code wins/i);
+  });
+
+  it('as quatro skills: nome = diretório, checklist, só leitura, e a de nota diz que o código decide', () => {
+    for (const name of RESEARCH_SKILLS) {
+      const text = skill(name);
+      expect(text).toMatch(new RegExp(`^name: ${name}$`, 'm'));
+      expect(text).toMatch(/^## Checklist$/m);
+      for (const write of WH_WRITES) expect(text, `${name} cita ${write}`).not.toContain(write);
+      // Dinheiro em centavos: nenhum campo em dólar do pacote original.
+      expect(text).not.toMatch(/price_usd|cost_usd|margin_usd|cpa_max_usd/);
+      // Os caminhos da casa: `knowledge/categories/`, nunca `knowledge/catalog/`.
+      expect(text).not.toContain('knowledge/catalog');
+    }
+    expect(skill('evidence-gate-scoring')).toMatch(/You report, the code decides/);
+    expect(skill('wh-product-hunting')).toMatch(/Never guess a name/);
+    expect(skill('wh-product-hunting')).toContain('knowledge/categories/');
+  });
+
+  it('os 10 casos do pacote estão nas avaliações da casa', () => {
+    const cases = readFileSync(join(REPO_ROOT, 'evals/a11-research/cases.yaml'), 'utf8');
+    for (let n = 1; n <= 10; n += 1)
+      expect(cases).toMatch(new RegExp(`^  - id: case-${n}\\b`, 'm'));
+    expect(readFileSync(join(REPO_ROOT, 'evals/cases.md'), 'utf8')).toContain('## A11 research');
   });
 });
 

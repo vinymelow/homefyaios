@@ -37,8 +37,11 @@ import {
   IntelBrief as IntelBriefSchema,
   type IntelBrief,
   type OutputAgentId,
+  ResearchReport as ResearchReportSchema,
+  researchReportProblems,
+  type ResearchReport,
 } from '@homefy/contracts/agents';
-import { uuidv7 } from '@homefy/core';
+import { localDate, uuidv7 } from '@homefy/core';
 import { withTransaction, type Pool, type PoolClient } from '@homefy/db';
 import { validateHtml } from '@homefy/html';
 import { z } from 'zod';
@@ -76,6 +79,7 @@ import {
   buildDiscoveryTaskInput,
   buildInsightTaskInput,
   buildInstructorTaskInput,
+  buildResearchTaskInput,
   buildRetentionTaskInput,
   buildCustomTaskInput,
   buildTaskInput,
@@ -107,6 +111,7 @@ import { CUSTOM_AGENT_TOOLS, toolLabel } from './tools/catalog';
 import { agentState, GENERIC_CONTRACTS, readCustomAgent, type GenericContract } from './custom';
 import { disableProblem } from './dependencies';
 import type { CandidateAnalysis, CandidateInput } from '../discovery/analyzer';
+import { ResearchNotRunError, type ResearchRequest, type ResearchRun } from '../discovery/research';
 import type { WinningHunterReader } from '../connectors/winninghunter';
 import {
   creativeBriefProblems,
@@ -233,6 +238,8 @@ interface TaskPlan {
   insight?: InsightRound;
   /** O fluxo de e-mail do A9: da loja, sem produto, sem passo de playbook e sem artefato; a saída vai para `retention_drafts` (G-179). */
   retention?: RetentionRound;
+  /** O garimpo do Research (A11; M14; ADR-057): do lote, sem produto, sem passo e sem artefato; o relatório fica na tarefa e o lote faz a conta. */
+  research?: boolean;
   /** O caso do Instrutor (A10; M11): sem produto, sem passo e sem artefato; a saída vai para `agent_revisions` ou `build_requests`. */
   instructor?: { job: InstructorJob; learning: LearningToolContext };
   /** Um agente criado pela tela (T-1109): só ferramentas de leitura do catálogo e um contrato genérico; a saída fica na tarefa. */
@@ -506,6 +513,82 @@ export class AgentRuntime {
   }
 
   /**
+   * O garimpo do Research (A11; M14; ADR-057 §8; G-197): UMA tarefa por lote de descoberta, antes do A1. Recebe os candidatos do lote como dado
+   * não confiável (INV-004) e devolve o `ResearchReport`, que fica na tarefa (`agent_tasks.output`). Do lote, sem produto, sem passo e sem
+   * artefato; o custo de IA vai ao livro como o de qualquer agente. Quem calcula a nota e decide é o lote, em código.
+   * Falha do trabalho (desativado, teto de custo, saída inválida, erro do modelo) lança `ResearchNotRunError`: o lote segue como antes (INV-011).
+   */
+  async runResearch(request: ResearchRequest): Promise<ResearchRun> {
+    const agent = 'A11' as const;
+    const prompt = this.#prompts.get(agent);
+    if (!prompt) throw new ResearchNotRunError('error');
+    const settings = this.#settings[agent];
+    const { config } = request;
+    const productId = uuidv7(); // sem linha no catálogo: só identifica a tarefa para as ferramentas
+    const input = buildResearchTaskInput(productId, {
+      market: config.market,
+      niches: [...config.niches],
+      priceBandCents: {
+        min: config.thresholds.priceBandMinCents,
+        max: config.thresholds.priceBandMaxCents,
+      },
+      sessionDate: localDate(this.#clock(), this.#timeZone),
+      shortlistMax: config.shortlist.shortlistSize.max,
+      credits: { ...config.credits },
+      pool: untrusted('discovery_pool', {
+        candidates: request.candidates.map((c) => ({
+          ref: c.ref,
+          title: c.title,
+          url: c.url,
+          platform: c.platform,
+          daysRunning: c.daysRunning,
+          priceCents: c.priceCents,
+          offerText: c.offerText,
+          triggers: [...c.triggers],
+          hasReviews: c.hasReviews,
+        })),
+      }),
+    });
+    const result = await this.#execute({
+      agent,
+      prompt,
+      settings,
+      productId,
+      correlationId: request.correlationId,
+      stepId: null,
+      intake: {
+        sourceUrl: 'urn:homefy:store',
+        supplier: 'store',
+        market: config.market,
+        notes: '',
+        unitCostCents: null,
+        sourceMode: 'owner_submission',
+        discovery: null,
+      },
+      inputs: [],
+      creativeId: null,
+      input,
+      record: {
+        kind: 'discovery_research',
+        batchId: request.batchId,
+        candidates: request.candidates.length,
+      },
+      research: true,
+    });
+    if (result.kind !== 'finished') {
+      throw new ResearchNotRunError(result.reason === 'disabled' ? 'disabled' : 'busy');
+    }
+    if (result.status !== 'succeeded') throw new ResearchNotRunError(result.status);
+    const { rows } = await this.#pool.query<{ output: unknown }>(
+      'SELECT output FROM agent_tasks WHERE id = $1',
+      [result.taskId],
+    );
+    const parsed = ResearchReportSchema.safeParse(rows[0]?.output);
+    if (!parsed.success) throw new ResearchNotRunError('invalid_output');
+    return { taskId: result.taskId, report: parsed.data };
+  }
+
+  /**
    * O Instrutor (A10; M11; ADR-049 §2; T-1104): transforma a queixa do dono (com a versão reprovada e a aprovada) numa lição, ou o pedido de
    * mudança numa edição, ou qualquer dos dois num pedido de construção. Da loja, sem produto nas ferramentas, sem passo e sem artefato. Um pedido
    * roda uma vez: a chave (`lesson:<queixa>:<ajuste>` ou `change:<pedido>`) não repete a tarefa que já terminou. Falha do trabalho fica na tarefa e
@@ -689,7 +772,12 @@ export class AgentRuntime {
     const taskId = uuidv7();
     const actor = `agent:${agent}`;
     const storeTask = Boolean(
-      plan.discovery || plan.insight || plan.retention || plan.instructor || plan.custom,
+      plan.discovery ||
+      plan.insight ||
+      plan.retention ||
+      plan.instructor ||
+      plan.custom ||
+      plan.research,
     );
     // A camada (M11): só texto. Tarefa da loja não tem produto, então só valem as revisões de escopo `agent` e `all`.
     const prompt = this.#overlay
@@ -837,7 +925,7 @@ export class AgentRuntime {
    * as citações dele ficam em `untrusted` (INV-004). O Instrutor e a análise da descoberta não refazem entrega nenhuma.
    */
   async #pendingFeedback(plan: TaskPlan): Promise<OwnerFeedbackInput[]> {
-    if (plan.discovery || plan.instructor || plan.custom) return [];
+    if (plan.discovery || plan.instructor || plan.custom || plan.research) return [];
     let rows: { id: string; target_kind: string; target_id: string; text: string }[];
     if (plan.retention) {
       ({ rows } = await this.#pool.query(
@@ -1169,6 +1257,13 @@ export class AgentRuntime {
         if (problems.length > 0) return fail('invalid_output', joinProblems(problems));
         return { status: 'succeeded', message: null, output, extras: {} };
       }
+      case 'A11': {
+        // Só a forma e a coerência interna (evidência única, portão que aponta evidência que existe). A nota e a decisão NÃO são julgadas aqui:
+        // o lote as recalcula do zero (`discovery/research.ts`, `@homefy/core`), e a conta do modelo serve só para medir a divergência.
+        const problems = researchReportProblems(output as ResearchReport);
+        if (problems.length > 0) return fail('invalid_output', joinProblems(problems));
+        return { status: 'succeeded', message: null, output, extras: {} };
+      }
       case 'A7': {
         // O envelope é o que o orquestrador calculou ao abrir o passo (o E2 com os tetos do dono); os criativos são relidos AGORA, do banco.
         const creatives = await readPlanCreatives(ctx.db, ctx.productId);
@@ -1285,7 +1380,12 @@ export class AgentRuntime {
           uuidv7(),
           usage.inputTokens + usage.outputTokens,
           usage.costUsdMicros,
-          plan.discovery || plan.insight || plan.retention || plan.instructor || plan.custom
+          plan.discovery ||
+          plan.insight ||
+          plan.retention ||
+          plan.instructor ||
+          plan.custom ||
+          plan.research
             ? null
             : plan.productId,
           taskId,

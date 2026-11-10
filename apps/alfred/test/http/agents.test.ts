@@ -93,7 +93,7 @@ describe('GET /api/agents e a ficha', () => {
     expect((await get(t, '/api/agents/A1')).statusCode).toBe(401);
   });
 
-  it('um cartão por agente do pacote (A0 a A10), em português, todos ativos', async () => {
+  it('um cartão por agente do pacote (A0 a A11), em português, todos ativos', async () => {
     const res = await get(t, '/api/agents', cookie);
     expect(res.statusCode, res.body).toBe(200);
     const list = StudioAgentsResponse.parse(res.json());
@@ -109,6 +109,7 @@ describe('GET /api/agents e a ficha', () => {
       'A8',
       'A9',
       'A10',
+      'A11',
     ]);
     expect(list.items.find((a) => a.id === 'A1')).toMatchObject({
       origin: 'package',

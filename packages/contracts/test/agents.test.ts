@@ -461,6 +461,7 @@ describe('JSON Schema para o modelo', () => {
       A8: null,
       A9: null,
       A10: null,
+      A11: null,
     });
   });
 });
@@ -520,7 +521,7 @@ describe('AgentJob: o que o orquestrador entrega ao runtime de agentes', () => {
   });
 
   it('recusa agente, passo, tentativa e artefato inválidos', () => {
-    expect(() => AgentJob.parse({ ...job, agent: 'A11' })).toThrow();
+    expect(() => AgentJob.parse({ ...job, agent: 'A12' })).toThrow();
     expect(() => AgentJob.parse({ ...job, stepKey: 'Copy Final' })).toThrow();
     expect(() => AgentJob.parse({ ...job, attempt: 0 })).toThrow();
     expect(() =>

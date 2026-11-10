@@ -138,7 +138,7 @@ describe('playbook (§7.1)', () => {
   it.each([
     [
       'agente que não existe',
-      (d: Record<string, unknown>) => (steps(d)[0] = { ...steps(d)[0], agent: 'A11' }),
+      (d: Record<string, unknown>) => (steps(d)[0] = { ...steps(d)[0], agent: 'A12' }),
     ],
     [
       'estágio que não existe',

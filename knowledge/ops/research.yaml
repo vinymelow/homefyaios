@@ -1,0 +1,52 @@
+# Os números do Research (A11; ADR-057; RECONCILIATION G-197).
+# Valores iniciais do pacote do dono de 06/11/2026; o dono edita. O agente lê e nunca muda. O código não tem nenhum destes números fixo.
+# Dinheiro em centavos de USD (INV-010); taxas em pontos-base (100 = 1%).
+
+# Liga e desliga o Research no lote de descoberta. Desligado, o lote roda como antes (A1 direto) e diz isso no motivo.
+enabled: true
+
+market: US
+niches:
+  - home
+  - beauty
+
+# A faixa do preço de venda dos concorrentes (aula: 29 a 59 dólares). Fora dela, só um kit com nome salva o candidato.
+price_band_cents:
+  min: 2900
+  max: 5900
+
+economics:
+  # cpa_max = esta razão × a margem (5000 = metade; exemplo da aula: margem de ~39 dólares, ~20 para adquirir o cliente).
+  cpa_ratio_bps: 5000
+  # Abaixo deste cpa_max o candidato para.
+  cpa_floor_cents: 1500
+  # TODO(dono): a sua taxa real de pagamento da Shopify. 300 = 3%.
+  payment_fee_bps: 300
+  # Reserva para devoluções, até haver histórico. 500 = 5%.
+  returns_reserve_bps: 500
+  # Regra de parada PROPOSTA para o teste (quem decide é o A7 e a política): parar depois de gastar tantas vezes o cpa_max sem compra.
+  test_stop_multiple: 2
+
+scoring:
+  # Abaixo desta nota, não vale gastar mais tempo.
+  proceed_min_score: 70
+  # Líder com mais anúncios ativos do que isto, em queda e sem lacuna viva = saturado.
+  saturation_leader_active_ads: 200
+
+shortlist:
+  raw_list_target:
+    min: 30
+    max: 60
+  shortlist_size:
+    min: 10
+    max: 15
+  # Quantos candidatos acima da nota mínima manter para testar.
+  proceed_list_goal: 10
+
+# Créditos do Winning Hunter por sessão de garimpo.
+credits:
+  session_ceiling: 180
+  hunting_budget: 25
+  per_candidate_validation: 15
+  # Com menos do que isto no plano, o agente entra em modo reduzido (3 rotas, no máximo 5 validações).
+  reduced_mode_below: 360

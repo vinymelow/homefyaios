@@ -55,6 +55,16 @@ export const EVENT_EXAMPLES: { [T in EventType]: z.input<(typeof EVENTS)[T]['pay
     score: 82,
     reason: 'Anúncio há 73 dias, página com prova social e garantia; nota 82.',
   },
+  'discovery.research.completed': {
+    ran: true,
+    pool: 12,
+    scored: 9,
+    proceed: 0,
+    investigate: 6,
+    stopped: 5,
+    diverged: 1,
+    reason: null,
+  },
   'discovery.batch.closed': { status: 'closed', found: 12, recommended: 10, shortReason: null },
   'discovery.candidate.selected': {
     candidateId: ids.corr,

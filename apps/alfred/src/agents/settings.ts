@@ -17,6 +17,7 @@ export const OUTPUT_AGENT_IDS: readonly OutputAgentId[] = [
   'A8',
   'A9',
   'A10',
+  'A11',
 ];
 /** Os agentes do lançamento de uma página (PLB-SALES-001): a soma dos tetos deles é o pior caso comparado ao teto do playbook. */
 export const SALES_AGENT_IDS: readonly OutputAgentId[] = ['A1', 'A2', 'A3', 'A4', 'A5'];
@@ -104,6 +105,15 @@ export const DEFAULT_AGENT_SETTINGS: Readonly<Record<OutputAgentId, AgentSetting
     maxBudgetMicros: 400_000,
     timeoutMs: 240_000,
     maxFetches: 0,
+  },
+  // O Research (M14; ADR-057; ficha: opus, até 40 turnos): UMA tarefa por lote de descoberta, sobre o lote inteiro. Teto duro por tarefa (INV-011):
+  // US$ 3,00, 15 minutos, 20 buscas no Winning Hunter e 20 páginas; estourou, a tarefa falha e o lote segue sem a triagem dele.
+  A11: {
+    model: 'opus',
+    maxTurns: 40,
+    maxBudgetMicros: 3_000_000,
+    timeoutMs: 900_000,
+    maxFetches: 20,
   },
 };
 

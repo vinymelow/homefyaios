@@ -23,10 +23,10 @@ describe('pedidos da tela Agentes', () => {
     expect(StudioRunRequest.safeParse({ question: 'ok' }).success).toBe(false);
   });
 
-  it('agente: A0 a A10 do pacote ou U01 a U99 criados pela tela', () => {
-    for (const ok of ['A0', 'A10', 'U01', 'U99'])
+  it('agente: A0 a A11 do pacote ou U01 a U99 criados pela tela', () => {
+    for (const ok of ['A0', 'A10', 'A11', 'U01', 'U99'])
       expect(StudioAgentId.safeParse(ok).success).toBe(true);
-    for (const bad of ['A11', 'U00', 'U100', 'B1', 'u01']) {
+    for (const bad of ['A12', 'A20', 'U00', 'U100', 'B1', 'u01']) {
       expect(StudioAgentId.safeParse(bad).success).toBe(false);
     }
   });

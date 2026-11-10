@@ -15,6 +15,7 @@ import { HtmlFragment } from './html-fragment';
 import { InstructorOutput } from './instructor';
 import { InsightReport } from './insight-report';
 import { IntelBrief, PRODUCT_DECISIONS } from './intel-brief';
+import { ResearchReport } from './research';
 import { RetentionDraft } from './retention-draft';
 
 export * from './ad-test-plan';
@@ -31,6 +32,7 @@ export * from './insight-report';
 export * from './instructor';
 export * from './intel-brief';
 export * from './jobs';
+export * from './research';
 export * from './retention-draft';
 export * from './retention-reply';
 export * from './visual-blueprint';
@@ -39,7 +41,7 @@ export * from './visual-blueprint';
 export const COPY_STATUSES = ['OK', 'THIN_FACTS'] as const;
 
 /**
- * O que cada agente devolve (A1 a A5 no M2, A6 no M5, A7 no M6, A8 e A9 no M7, A10 no M11), e em que tipo de artefato isso é guardado (`null`: o veredicto não vira artefato).
+ * O que cada agente devolve (A1 a A5 no M2, A6 no M5, A7 no M6, A8 e A9 no M7, A10 no M11, A11 no M14), e em que tipo de artefato isso é guardado (`null`: o veredicto não vira artefato).
  *
  * `labels` e `labelField` dizem qual campo da saída nomeia o DESFECHO do passo, e é por ele que o playbook ramifica
  * (`branches`): a decisão do A1, o status do A3 e o veredicto do A5. O A2 e o A4 não ramificam (`labels` vazio): sempre seguem
@@ -86,6 +88,12 @@ export const AGENT_OUTPUTS = {
    * um agente, não sobre um produto): o runtime grava em `agent_revisions` ou `build_requests`. Não ramifica: quem decide é o dono no cartão.
    */
   A10: { schema: InstructorOutput, artifact: null, labels: [], labelField: null },
+  /**
+   * O Research (M14; ADR-057; AGENTS-MANUAL §14B): o relatório de UM garimpo (resumo, um dossiê por candidato da lista curta, os cortes). Do lote,
+   * não de um produto: não vira artefato; fica na tarefa e o lote grava o resumo em `discovery_candidates.research`. Não ramifica: a nota e a
+   * decisão são do CÓDIGO (`@homefy/core`), nunca do campo que o modelo escreveu.
+   */
+  A11: { schema: ResearchReport, artifact: null, labels: [], labelField: null },
 } as const satisfies Partial<
   Record<
     z.infer<typeof AgentId>,

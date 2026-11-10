@@ -790,6 +790,10 @@ export const discoveryCandidates = pgTable(
     reason: text('reason').notNull(),
     briefArtifactId: uuid('brief_artifact_id').references(() => artifacts.id),
     createdAt: tstz('created_at').notNull().defaultNow(),
+    /** O que o Research (A11) concluiu (0041; ADR-057): resumo, nota e decisão calculadas pelo código. `null` = não avaliado. */
+    research: jsonb('research').$type<Record<string, unknown>>(),
+    researchScore: integer('research_score'),
+    researchDecision: text('research_decision').$type<'PROCEED' | 'INVESTIGATE' | 'STOP'>(),
   },
   (t) => [index('discovery_candidates_batch_idx').on(t.batchId, t.createdAt, t.id)],
 );

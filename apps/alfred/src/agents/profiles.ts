@@ -103,6 +103,13 @@ export const AGENT_PROFILES: Readonly<Record<AgentId, AgentProfile>> = {
     ],
     output: 'InstructorOutput',
   },
+  A11: {
+    name: 'Research (garimpo)',
+    summary:
+      'Garimpa e tria candidatos antes do Analista de Produto: relata fatos e portões de 1 a 5 com a fonte de cada um. A nota e a decisão são contas do código.',
+    triggers: ['O lote da Descoberta (semanal ou manual), uma vez por lote, antes do A1'],
+    output: 'ResearchReport',
+  },
 };
 
 /** O que nenhum agente com LLM tem (INV-001): vale para todos e abre a lista "O que não tem" da ficha. */

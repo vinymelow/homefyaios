@@ -17,6 +17,7 @@ export const EVENT_TYPE_NAMES = [
   'product.stage.changed',
   'discovery.batch.opened',
   'discovery.candidate.found',
+  'discovery.research.completed',
   'discovery.batch.closed',
   'discovery.candidate.selected',
   'page.asset.planned',

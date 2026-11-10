@@ -79,6 +79,37 @@ export const DISCOVERY_CANDIDATE_STATUSES = ['recommended', 'needs_data', 'dismi
 export const DiscoveryCandidateStatus = z.enum(DISCOVERY_CANDIDATE_STATUSES);
 export type DiscoveryCandidateStatus = z.infer<typeof DiscoveryCandidateStatus>;
 
+/** A decisão do Research (A11; ADR-057), calculada pelo CÓDIGO: vale testar, falta algo, ou descartado. */
+export const DISCOVERY_RESEARCH_DECISIONS = ['PROCEED', 'INVESTIGATE', 'STOP'] as const;
+export const DiscoveryResearchDecision = z.enum(DISCOVERY_RESEARCH_DECISIONS);
+export type DiscoveryResearchDecision = z.infer<typeof DiscoveryResearchDecision>;
+
+/**
+ * O que o Research (A11; M14; ADR-057; G-197) concluiu sobre o candidato, para a tela. A nota e a decisão são do código; o problema e as
+ * hipóteses vêm do agente (dado não confiável, INV-004: a tela mostra como texto). `score` é `null` quando o corte foi na triagem (sem portões).
+ */
+export const DiscoveryResearch = strict({
+  score: z.number().int().min(0).max(100).nullable(),
+  decision: DiscoveryResearchDecision,
+  /** O problema que o produto resolve, em uma frase. */
+  problem: z.string().max(300).nullable(),
+  /** As hipóteses de lacuna (a primeira é a que a tela mostra aberta). */
+  gapHypotheses: z
+    .array(
+      strict({
+        person: z.string().max(200),
+        moment: z.string().max(200),
+        evidence: z.string().max(300),
+      }),
+    )
+    .max(3),
+  /** Por que parou, em português, uma linha cada (vazio quando não parou). */
+  knockouts: z.array(z.string().min(1).max(200)).max(8),
+  /** O que falta e quem resolve. */
+  openQuestions: z.array(z.string().min(1).max(300)).max(12),
+});
+export type DiscoveryResearch = z.infer<typeof DiscoveryResearch>;
+
 export const DiscoveryCandidate = strict({
   id: Uuid,
   source: DiscoverySource,
@@ -96,6 +127,8 @@ export const DiscoveryCandidate = strict({
   briefArtifactId: Uuid.nullable(),
   /** O produto que o dono criou ao escolher este candidato (porta 1, G-161); `null` = ainda não escolhido. */
   productId: Uuid.nullable(),
+  /** O que o Research (A11) concluiu; ausente ou `null` = o Research não avaliou este candidato (ADR-057). */
+  research: DiscoveryResearch.nullable().optional(),
 });
 export type DiscoveryCandidate = z.infer<typeof DiscoveryCandidate>;
 

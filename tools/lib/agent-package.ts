@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { read } from './fs';
 import { error, warning, type CheckResult } from './problems';
 
-/** ADR-023: o elenco é A0 a A9, na ordem do Manual dos Agentes; o M11 acrescenta o Instrutor (A10; ADR-049). */
+/** ADR-023: o elenco é A0 a A9, na ordem do Manual dos Agentes; o M11 acrescenta o Instrutor (A10; ADR-049) e o M14, o Research (A11; ADR-057). */
 export const ROSTER = [
   'alfred',
   'product-analyst',
@@ -18,6 +18,7 @@ export const ROSTER = [
   'insights-analyst',
   'retention-writer',
   'instructor',
+  'research',
 ] as const;
 
 const AGENTS_DIR = '.claude/agents';
@@ -140,7 +141,9 @@ export function checkAgentPackage(root: string): CheckResult {
 
     if (!(ROSTER as readonly string[]).includes(a.name)) {
       add.push(
-        error(`${rel}: agente "${a.name}" não pertence ao elenco A0–A10 (ADR-023, ADR-049)`),
+        error(
+          `${rel}: agente "${a.name}" não pertence ao elenco A0–A11 (ADR-023, ADR-049, ADR-057)`,
+        ),
       );
     }
     if (!MODELS.has(a.model))
@@ -177,7 +180,9 @@ export function checkAgentPackage(root: string): CheckResult {
   for (const name of ROSTER) {
     if (!seen.has(name))
       add.push(
-        error(`${AGENTS_DIR}: falta o agente "${name}" do elenco A0–A10 (ADR-023, ADR-049)`),
+        error(
+          `${AGENTS_DIR}: falta o agente "${name}" do elenco A0–A11 (ADR-023, ADR-049, ADR-057)`,
+        ),
       );
   }
   for (const s of builderSkills) {
