@@ -9,6 +9,7 @@ import type {
   DiscoveryCandidate,
   DiscoveryCandidateStatus,
   DiscoveryEvidence,
+  DiscoveryResearch,
 } from '@homefy/contracts';
 import { ApiError, errorMessage } from './api';
 
@@ -28,6 +29,23 @@ export const CANDIDATE_STATUS_LABEL: Record<DiscoveryCandidateStatus, string> = 
   needs_data: 'Espera um dado',
   dismissed: 'Fora da lista',
 };
+
+/** A decisão do Research (A11; ADR-057), calculada pelo código, nas palavras do dono. */
+export const RESEARCH_DECISION_LABEL: Record<DiscoveryResearch['decision'], string> = {
+  PROCEED: 'Vale testar',
+  INVESTIGATE: 'Investigar',
+  STOP: 'Descartado',
+};
+
+export const RESEARCH_DISCARDED_LABEL = 'Descartados pelo Research';
+
+/** O candidato que o Research mandou parar: sai da lista "Fora da lista" e vai para a lista fechada dos descartados dele. */
+export const isResearchDiscard = (candidate: DiscoveryCandidate): boolean =>
+  candidate.status === 'dismissed' && candidate.research?.decision === 'STOP';
+
+/** O motivo em uma linha de um descartado pelo Research: o primeiro eliminatório; sem ele, a razão do candidato. */
+export const researchReasonLine = (candidate: DiscoveryCandidate): string =>
+  candidate.research?.knockouts[0] ?? candidate.reason;
 
 /** Os grupos da lista, na ordem em que o dono os lê (a mesma da API). */
 export const CANDIDATE_GROUPS: readonly { status: DiscoveryCandidateStatus; heading: string }[] = [
@@ -79,7 +97,8 @@ export function safeHttpUrl(value: string): string | null {
 export const candidatesOf = (
   candidates: readonly DiscoveryCandidate[],
   status: DiscoveryCandidateStatus,
-): DiscoveryCandidate[] => candidates.filter((candidate) => candidate.status === status);
+): DiscoveryCandidate[] =>
+  candidates.filter((candidate) => candidate.status === status && !isResearchDiscard(candidate));
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 

@@ -66,6 +66,8 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   // M5a: o lote da Descoberta abre, ganha um candidato e fecha; a tela relê o lote mais recente (as duas coisas vêm numa consulta só).
   'discovery.batch.opened': ['discovery'],
   'discovery.candidate.found': ['discovery'],
+  // M14 (ADR-057): o Research terminou a triagem do lote; a tela relê o lote (as notas e os descartados vêm com os candidatos).
+  'discovery.research.completed': ['discovery'],
   'discovery.batch.closed': ['discovery'],
   // A porta 1: o dono escolheu candidatos (de outra aba ou da conversa); o lote mostra "Em andamento" e o Pipeline ganha o produto.
   'discovery.candidate.selected': ['discovery', 'products'],

@@ -161,6 +161,12 @@ const DESCRIBERS: Describers = {
       : p.status === 'needs_data'
         ? warn(`Descoberta: ${p.title} precisa de um dado`)
         : neutral(`Descoberta descartou: ${p.title}`),
+  'discovery.research.completed': (p) =>
+    p.ran
+      ? neutral(
+          `Research triou ${p.pool} candidatos: ${p.proceed} valem testar, ${p.investigate} para investigar, ${p.stopped} descartados`,
+        )
+      : warn(`Descoberta: ${p.reason ?? 'o Research não rodou'}`),
   'discovery.batch.closed': (p) =>
     p.status === 'failed'
       ? alert(`Descoberta falhou${p.shortReason ? `: ${p.shortReason}` : ''}`)

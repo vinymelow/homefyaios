@@ -16,6 +16,7 @@ import { parseMoneyInput } from '@/lib/submit-form';
 import { pillClass, type Tone } from '../ui/badges';
 import { ReportFailure } from '../learning/ReportFailure';
 import { Dossier } from './Dossier';
+import { ResearchSummary } from './ResearchSummary';
 
 const STATUS_TONE: Record<DiscoveryCandidateStatus, Tone> = {
   recommended: 'ok',
@@ -86,6 +87,7 @@ export function CandidateRow({
         <p data-testid="candidate-reason" className="text-sm break-words">
           {candidate.reason}
         </p>
+        {candidate.research ? <ResearchSummary research={candidate.research} /> : null}
         {candidate.briefArtifactId ? (
           <ReportFailure
             kind="artifact"

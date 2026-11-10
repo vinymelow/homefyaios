@@ -2,7 +2,7 @@
 
 import type { DiscoveryBatchView } from '@homefy/contracts';
 import { useState } from 'react';
-import { CANDIDATE_GROUPS, candidatesOf, isSelectable } from '@/lib/discovery';
+import { CANDIDATE_GROUPS, candidatesOf, isResearchDiscard, isSelectable } from '@/lib/discovery';
 import { parseMoneyInput } from '@/lib/submit-form';
 import { selectIsStale, useJarvisStore } from '@/lib/store';
 import { PageHead } from '../ui/page-head';
@@ -11,6 +11,7 @@ import { BatchRequest } from './BatchRequest';
 import { BatchSummary } from './BatchSummary';
 import { CandidateRow } from './CandidateRow';
 import { useLatestDiscovery, useSelectCandidates } from './queries';
+import { ResearchDiscards } from './ResearchSummary';
 import { SelectBar } from './SelectBar';
 
 /**
@@ -132,6 +133,7 @@ function Batch({ view }: { view: DiscoveryBatchView }) {
               </section>
             );
           })}
+          <ResearchDiscards candidates={candidates.filter(isResearchDiscard)} />
           {candidates.some(isSelectable) || select.isSuccess || select.isError ? (
             <SelectBar
               count={chosen.length}
