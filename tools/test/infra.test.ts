@@ -1187,6 +1187,20 @@ describe('M11 · o alfred-updater: Docker sim, credencial de plataforma não, re
     expect(networks.updater_db?.internal).toBe(true);
   });
 
+  it('a imagem do Alfred leva o Claude Agent SDK fixado e falha o build se ele não carregar (G-200)', () => {
+    const dockerfile = read('apps/alfred/Dockerfile');
+    expect(dockerfile).toMatch(/^FROM build AS agent-sdk$/m);
+    expect(dockerfile).toMatch(
+      /COPY --from=agent-sdk \/out\/deploy\/node_modules \.\/node_modules/,
+    );
+    expect(dockerfile).toMatch(/import\('@anthropic-ai\/claude-agent-sdk'\)/);
+    const pkg = JSON.parse(read('apps/alfred/package.json')) as {
+      dependencies: Record<string, string>;
+    };
+    // Versão exata (INV-007): nada de ^ ou ~.
+    expect(pkg.dependencies['@anthropic-ai/claude-agent-sdk']).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
   it('a imagem do executor grava o pacote de CAs do sistema para a CLI da Dreamina, antes de voltar ao usuário `node` (G-196)', () => {
     const dockerfile = read('apps/alfred/Dockerfile');
     const stage = dockerfile.slice(dockerfile.indexOf('FROM runtime AS executor'));

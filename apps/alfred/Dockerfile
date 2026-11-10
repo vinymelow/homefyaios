@@ -49,6 +49,16 @@ COPY .claude/prompts.lock.json .claude/prompts.lock.json
 RUN pnpm --filter @homefy/alfred build
 
 # ---------------------------------------------------------------------------------------------------------------
+# O Claude Agent SDK (ADR-007; G-200). O `dist/` é um pacote só, mas o SDK não entra nele: é carregado em tempo de execução
+# (`agents/runner.sdk.ts`) e traz um binário próprio. Sem ele o `alfred-agents` em modo real não sobe (auditoria de 10/11/2026: nenhuma imagem
+# o tinha). A versão é a fixada no lockfile (INV-007). Só o binário da libc desta base (glibc) fica: o da musl é peso morto.
+FROM build AS agent-sdk
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    pnpm --filter @homefy/alfred deploy --legacy --prod /out/deploy \
+    && find /out/deploy/node_modules -maxdepth 6 -type d -name 'claude-agent-sdk-*-musl*' -prune -exec rm -rf {} + \
+    && test -f /out/deploy/node_modules/@anthropic-ai/claude-agent-sdk/package.json
+
+# ---------------------------------------------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS runtime
 ARG REVISION=local
 # A versão da publicação (M11; T-1113): `AAAA.MM.DD.N`, a tag que o CI dá à imagem. O updater lê este rótulo na imagem do canal `stable`.
@@ -63,6 +73,9 @@ ENV NODE_ENV=production \
 WORKDIR /app
 # O artefato é só o `dist/` (código empacotado, mapas de fonte e as migrações SQL): sem node_modules, sem código-fonte.
 COPY --from=build /repo/apps/alfred/dist ./dist
+# As dependências de execução que NÃO estão no pacote: hoje, o Claude Agent SDK. O build falha aqui se ele não carregar (G-200).
+COPY --from=agent-sdk /out/deploy/node_modules ./node_modules
+RUN ["node", "-e", "import('@anthropic-ai/claude-agent-sdk').then((m)=>{if(typeof m.query!=='function')throw new Error('SDK sem query()')}).catch((e)=>{console.error(e);process.exit(1)})"]
 # O pacote de infraestrutura desta versão (M11; ADR-051): a VPS não tem o repositório; o instalador e o updater o tiram daqui (Compose,
 # Caddy, o gerador de segredos e os scripts da VPS). Os segredos nunca entram (.dockerignore).
 COPY infra/ ./infra/
