@@ -42,13 +42,16 @@ import {
   WebhookSubscriptionsSchema,
   type VariantNode,
 } from './schema';
+import type { ShopifyTokenProvider } from './token';
 import { type FetchApi } from './transport';
 
 export interface ShopifyReaderOptions {
   /** `<loja>.myshopify.com`. */
   shopDomain: string;
-  /** Token de LEITURA. Nunca vai ao log. */
-  accessToken: string;
+  /** Token FIXO de LEITURA. Nunca vai ao log. Um de `accessToken` ou `tokens` é obrigatório. */
+  accessToken?: string;
+  /** O provedor do token de LEITURA (ADR-058): fixo ou por client credentials. */
+  tokens?: ShopifyTokenProvider;
   /** Tem de ser a versão fixada. Existe só para a configuração e os testes provarem que a conferência funciona. */
   apiVersion?: string;
   mode?: 'fake' | 'real';
@@ -102,7 +105,8 @@ class HttpShopifyReader implements ShopifyReader {
     this.#variantsPageSize = options.variantsPageSize ?? 50;
     this.#caller = new ShopifyCaller({
       shopDomain: options.shopDomain,
-      accessToken: options.accessToken,
+      ...(options.accessToken === undefined ? {} : { accessToken: options.accessToken }),
+      ...(options.tokens === undefined ? {} : { tokens: options.tokens }),
       ...(options.apiVersion === undefined ? {} : { apiVersion: options.apiVersion }),
       ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
       ...(options.maxAttempts === undefined ? {} : { maxAttempts: options.maxAttempts }),
@@ -137,6 +141,7 @@ class HttpShopifyReader implements ShopifyReader {
         'token_can_write',
         `o token de LEITURA tem escopo de escrita (${writeScopes.join(', ')}). ` +
           'Use um app da Shopify só de leitura para o Alfred que sincroniza (INV-001)',
+        { details: { scopes: writeScopes.slice(0, 10) } },
       );
     }
     if (info.domain !== this.#shopDomain) {

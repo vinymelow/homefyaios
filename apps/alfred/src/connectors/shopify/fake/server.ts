@@ -13,6 +13,11 @@
  *  - a ÚNICA mutação do M3, `productUpdate` (ADR-036): executada de verdade sobre a loja em memória, com `userErrors` para
  *    entrada inválida, o HTML reformatado como a Shopify faz (G-67) e o aviso de que o produto mudou (`onProductUpdated`).
  * Qualquer outra mutação é recusada na validação: o schema não a conhece.
+ *
+ * E a troca de token dos apps do Dev Dashboard (ADR-058): `POST /admin/oauth/access_token` com `grant_type=client_credentials`
+ * devolve `access_token`, `scope` e `expires_in` (sem refresh token) para o Client ID e o secret do app de leitura ou do de
+ * escrita; o token emitido vale pelo prazo configurado (`tokenTtlSeconds`) e depois a loja responde 401, como a de verdade.
+ * Os formatos de erro (`invalid_client`, `shop_not_permitted`) seguem a documentação, não uma captura.
  */
 import {
   buildSchema,
@@ -37,6 +42,11 @@ import { SHOPIFY_SDL } from './sdl';
 import { htmlToText, reformatHtml } from './html';
 import {
   FAKE_ACCESS_TOKEN,
+  FAKE_READ_CLIENT_ID,
+  FAKE_READ_CLIENT_SECRET,
+  FAKE_TOKEN_TTL_SECONDS,
+  FAKE_WRITE_CLIENT_ID,
+  FAKE_WRITE_CLIENT_SECRET,
   FAKE_WRITE_TOKEN,
   FakeShopifyStore,
   inventoryItemGid,
@@ -79,6 +89,13 @@ export interface FakeShopifyServerOptions {
   token?: string;
   /** O token do app de ESCRITA. */
   writeToken?: string;
+  /** O Client ID e o secret de cada app (ADR-058). Padrão: os de fixture. */
+  clientCredentials?: {
+    read?: { clientId: string; clientSecret: string };
+    write?: { clientId: string; clientSecret: string };
+  };
+  /** Quanto vale um token emitido pela troca, em segundos. Padrão: 86.399 (o documentado). Os testes encurtam para provar a renovação. */
+  tokenTtlSeconds?: number;
   /** Tamanho máximo do HTML de uma descrição, em caracteres, para a loja recusar com `userErrors`. Padrão: 524.288. */
   maxDescriptionChars?: number;
   /** Chamada depois de cada escrita bem-sucedida (o serviço de rede entrega o webhook com isto). */
@@ -113,7 +130,19 @@ export class FakeShopifyServer {
   /** Quantas chamadas chegaram, inclusive as que falharam por falha injetada. */
   calls = 0;
   /** Quantas vezes a loja respondeu `THROTTLED` (o balde estava curto) e `MAX_COST_EXCEEDED` (consulta grande demais). */
-  readonly stats = { throttled: 0, costExceeded: 0, unauthorized: 0 };
+  readonly stats = {
+    throttled: 0,
+    costExceeded: 0,
+    unauthorized: 0,
+    tokenGrants: 0,
+    tokenRefusals: 0,
+  };
+  /** `true`: a troca responde `shop_not_permitted` (o app e a loja em organizações diferentes). */
+  shopNotPermitted = false;
+  /** Falhas a aplicar nas próximas TROCAS de token, uma por troca, em ordem. */
+  readonly tokenFaults: (
+    { kind: 'http'; status: number } | { kind: 'network' } | { kind: 'body'; body: unknown }
+  )[] = [];
   /** Falhas a aplicar nas próximas chamadas, uma por chamada, em ordem. */
   readonly faults: Fault[] = [];
 
@@ -126,6 +155,11 @@ export class FakeShopifyServer {
   readonly #schema: GraphQLSchema;
   readonly #token: string;
   readonly #writeToken: string;
+  readonly #apps: Record<'read' | 'write', { clientId: string; clientSecret: string }>;
+  readonly #ttlSeconds: number;
+  /** Os tokens emitidos pela troca: de qual app são e quando vencem (ms). */
+  readonly #minted = new Map<string, { kind: 'read' | 'write'; expiresAt: number }>();
+  #mintedCount = 0;
   readonly #maxDescription: number;
   /** Uma vez só: a próxima escrita grava este HTML em vez do recebido (prova que a verificação do executor pega a diferença). */
   #mangleNext: ((html: string) => string) | null = null;
@@ -141,6 +175,17 @@ export class FakeShopifyServer {
     this.store = options.store ?? new FakeShopifyStore();
     this.#token = options.token ?? FAKE_ACCESS_TOKEN;
     this.#writeToken = options.writeToken ?? FAKE_WRITE_TOKEN;
+    this.#apps = {
+      read: options.clientCredentials?.read ?? {
+        clientId: FAKE_READ_CLIENT_ID,
+        clientSecret: FAKE_READ_CLIENT_SECRET,
+      },
+      write: options.clientCredentials?.write ?? {
+        clientId: FAKE_WRITE_CLIENT_ID,
+        clientSecret: FAKE_WRITE_CLIENT_SECRET,
+      },
+    };
+    this.#ttlSeconds = options.tokenTtlSeconds ?? FAKE_TOKEN_TTL_SECONDS;
     this.#maxDescription = options.maxDescriptionChars ?? 524_288;
     this.onProductUpdated = options.onProductUpdated;
     this.#now = options.now ?? Date.now;
@@ -169,6 +214,7 @@ export class FakeShopifyServer {
   // --- Protocolo ---------------------------------------------------------------------------------
 
   async #handle(url: string, init: FetchInit): Promise<Response> {
+    if (new URL(url).pathname === '/admin/oauth/access_token') return this.#tokenGrant(init);
     this.calls += 1;
     const headers = new Headers(init.headers as ConstructorParameters<typeof Headers>[0]);
     const fault = this.faults.shift();
@@ -187,8 +233,15 @@ export class FakeShopifyServer {
     }
 
     const given = headers.get('x-shopify-access-token');
+    const minted = given === null ? undefined : this.#minted.get(given);
     const tokenKind: 'read' | 'write' | null =
-      given === this.#token ? 'read' : given === this.#writeToken ? 'write' : null;
+      given === this.#token
+        ? 'read'
+        : given === this.#writeToken
+          ? 'write'
+          : minted !== undefined && minted.expiresAt > this.#now()
+            ? minted.kind
+            : null;
     const authorized = tokenKind !== null;
     if (!authorized) {
       this.stats.unauthorized += 1;
@@ -317,6 +370,62 @@ export class FakeShopifyServer {
         data: result.data,
         ...(result.errors ? { errors: result.errors.map((e) => e.toJSON()) } : {}),
         extensions: this.#costExtensions(requested, actual),
+      },
+      200,
+    );
+  }
+
+  /**
+   * A concessão `client_credentials` (ADR-058), como a documentação a descreve: corpo `application/x-www-form-urlencoded` (ou JSON)
+   * com `grant_type`, `client_id` e `client_secret`; resposta com `access_token`, `scope` e `expires_in`, sem refresh token.
+   */
+  #tokenGrant(init: FetchInit): Response {
+    const fault = this.tokenFaults.shift();
+    if (fault?.kind === 'network') throw new TypeError('fetch failed');
+    if (fault?.kind === 'http') return json({}, fault.status);
+    if (fault?.kind === 'body') return json(fault.body, 200);
+    if ((init.method ?? 'GET').toUpperCase() !== 'POST') return json({ errors: 'Not Found' }, 404);
+
+    const raw = init.body ?? '';
+    let fields: Record<string, unknown>;
+    try {
+      fields = raw.trimStart().startsWith('{')
+        ? (JSON.parse(raw) as Record<string, unknown>)
+        : Object.fromEntries(new URLSearchParams(raw));
+    } catch {
+      fields = {};
+    }
+    const refuse = (error: string, description: string, status: number): Response => {
+      this.stats.tokenRefusals += 1;
+      return json({ error, error_description: description }, status);
+    };
+    if (fields.grant_type !== 'client_credentials') {
+      return refuse('unsupported_grant_type', 'The grant type is not supported', 400);
+    }
+    const kind = (['read', 'write'] as const).find(
+      (k) =>
+        this.#apps[k].clientId === fields.client_id &&
+        this.#apps[k].clientSecret === fields.client_secret,
+    );
+    if (kind === undefined) {
+      return refuse('invalid_client', 'Client authentication failed', 401);
+    }
+    if (this.shopNotPermitted) {
+      return refuse(
+        'shop_not_permitted',
+        'Client credentials cannot be performed on this shop',
+        400,
+      );
+    }
+    this.#mintedCount += 1;
+    this.stats.tokenGrants += 1;
+    const token = `shpat_fixture_minted_${kind}_${this.#mintedCount}_not_a_secret`;
+    this.#minted.set(token, { kind, expiresAt: this.#now() + this.#ttlSeconds * 1000 });
+    return json(
+      {
+        access_token: token,
+        scope: (kind === 'write' ? this.store.writeScopes : this.store.scopes).join(','),
+        expires_in: this.#ttlSeconds,
       },
       200,
     );

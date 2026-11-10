@@ -113,6 +113,7 @@ class HttpShopifyWriter implements ShopifyWriter {
         'token_too_powerful',
         `o token de ESCRITA tem escopos além do necessário (${extra.join(', ')}). ` +
           `O X1 só precisa de ${WRITE_SCOPE}: crie um app só com ele (INV-001)`,
+        { details: { scopes: extra.slice(0, 10) } },
       );
     }
     return info;
