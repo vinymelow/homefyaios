@@ -27,7 +27,15 @@ const TABLE_KINDS = [
 ] as const;
 const COLUMN_KINDS = ['SELECT', 'INSERT', 'UPDATE'] as const;
 
-export async function verifyGrants(db: Db): Promise<string[]> {
+export interface VerifyGrantsOptions {
+  /**
+   * O banco está à frente deste código (a volta de uma atualização; `schemaAhead`, G-201): um objeto que a matriz não conhece é da versão mais nova
+   * e deixa de ser divergência. Ele fica SEM privilégio nenhum (a matriz desta versão foi reaplicada e não o cita), e isso continua conferido.
+   */
+  schemaAhead?: boolean;
+}
+
+export async function verifyGrants(db: Db, options: VerifyGrantsOptions = {}): Promise<string[]> {
   const problems: string[] = [];
   const roles = [...ROLE_NAMES];
 
@@ -51,8 +59,10 @@ export async function verifyGrants(db: Db): Promise<string[]> {
   ).rows.map((r) => r.name);
 
   const compare = (kind: string, actual: string[], declared: string[]) => {
-    for (const name of actual)
-      if (!declared.includes(name)) problems.push(`${kind} "${name}" existe sem decisão na matriz`);
+    if (options.schemaAhead !== true)
+      for (const name of actual)
+        if (!declared.includes(name))
+          problems.push(`${kind} "${name}" existe sem decisão na matriz`);
     for (const name of declared)
       if (!actual.includes(name)) problems.push(`a matriz cita ${kind} "${name}", que não existe`);
   };

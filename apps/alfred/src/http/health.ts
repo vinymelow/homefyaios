@@ -13,7 +13,7 @@
  * `/readyz` também diz o estado de cada integração de cada processo (ADR-053: `conectado` ou `não conectado`, e o que falta). Integração
  * desligada NÃO tira a API do ar: é o boot degradado (INV-011), não uma falha.
  */
-import { getKillswitch, verifyGrants, type Pool, type RoleName } from '@homefy/db';
+import { getKillswitch, schemaAhead, verifyGrants, type Pool, type RoleName } from '@homefy/db';
 import type { FastifyInstance } from 'fastify';
 import { processIntegrations } from '../system/status';
 
@@ -89,7 +89,11 @@ export function registerHealthRoutes(app: FastifyInstance, deps: HealthDeps): vo
         if (!grantsCache || Date.now() - grantsCache.at > cacheMs) {
           grantsCache = {
             at: Date.now(),
-            problems: await withTimeout(verifyGrants(deps.pool), timeoutMs * 3),
+            problems: await withTimeout(
+              // Na volta de uma atualização o banco está à frente desta versão: os objetos novos não são divergência (G-201).
+              verifyGrants(deps.pool, { schemaAhead: await schemaAhead(deps.pool) }),
+              timeoutMs * 3,
+            ),
           };
         }
         const problems = grantsCache.problems;

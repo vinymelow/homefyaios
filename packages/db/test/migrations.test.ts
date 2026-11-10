@@ -6,7 +6,14 @@ import { ConflictError, InvariantError } from '@homefy/core';
 import type pg from 'pg';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { createPool } from '../src/client';
-import { loadMigrations, migrate, migrateAll, MIGRATIONS_DIR, rollback } from '../src/migrate';
+import {
+  loadMigrations,
+  migrate,
+  migrateAll,
+  MIGRATIONS_DIR,
+  rollback,
+  schemaAhead,
+} from '../src/migrate';
 import { verifyGrants } from '../src/roles/verify';
 import { createTestDatabase, type TestDatabase } from '../src/testing/harness';
 
@@ -119,13 +126,35 @@ describe('runner de migrações: aplicação', () => {
     await expect(migrate(db.admin, { dir })).rejects.toThrow(/já foi aplicada e o arquivo mudou/);
   });
 
-  it('banco com migração que esta versão do código não conhece é erro', async () => {
+  it('banco com migração desconhecida NO MEIO da sequência é erro (o histórico divergiu)', async () => {
     const db = await blank();
-    const dir = copyOfMigrations();
-    await migrate(db.admin, { dir });
-    rmSync(join(dir, `${LAST.id}.up.sql`));
-    rmSync(join(dir, `${LAST.id}.down.sql`));
-    await expect(migrate(db.admin, { dir })).rejects.toThrow(/não existe nesta versão do código/);
+    await migrate(db.admin);
+    await db.admin.query(
+      `INSERT INTO schema_migrations (id, checksum) VALUES ('0001_fantasma', 'x')`,
+    );
+    await expect(migrate(db.admin)).rejects.toThrow(/não existe nesta versão do código/);
+  });
+
+  // A volta de uma atualização (G-201): a versão ANTERIOR sobe sobre o banco já migrado pela nova. Antes isto era erro, e a volta automática
+  // do atualizador nunca funcionava quando a versão nova trazia migração.
+  it('banco À FRENTE (só migrações mais novas que a última daqui) não é erro: nada é aplicado e a matriz desta versão vale', async () => {
+    const db = await blank();
+    await migrateAll(db.admin);
+    const older = copyOfMigrations();
+    rmSync(join(older, `${LAST.id}.up.sql`));
+    rmSync(join(older, `${LAST.id}.down.sql`));
+    expect(await schemaAhead(db.admin)).toBe(false);
+    expect(await schemaAhead(db.admin, older)).toBe(true);
+    expect(await migrate(db.admin, { dir: older })).toEqual([]);
+    // Um objeto que a matriz desta versão não conhece: divergência em modo estrito, tolerado quando o banco está à frente,
+    // e SEM privilégio para nenhum papel de aplicação.
+    await db.admin.query('CREATE TABLE da_versao_nova (id int)');
+    expect(await verifyGrants(db.admin)).toContain(
+      'tabela "da_versao_nova" existe sem decisão na matriz',
+    );
+    expect(await verifyGrants(db.admin, { schemaAhead: true })).toEqual([]);
+    await db.admin.query('GRANT SELECT ON da_versao_nova TO api_rw');
+    expect(await verifyGrants(db.admin, { schemaAhead: true })).not.toEqual([]);
   });
 
   it('uma migração que falha desfaz tudo dela e não é registrada; as anteriores permanecem', async () => {

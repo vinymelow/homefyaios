@@ -7,7 +7,7 @@
  * Produção só sobe (`migrate`); `rollback` serve a desenvolvimento e ao teste de ida e volta.
  */
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ConflictError, InvariantError } from '@homefy/core';
 import type { Pool, PoolClient } from 'pg';
@@ -25,6 +25,36 @@ export interface Migration {
   down: string;
   /** SHA-256 do `up`. */
   checksum: string;
+}
+
+/**
+ * Onde estão as migrações quando ninguém diz: `MIGRATIONS_DIR`, ou a pasta `migrations/` ao lado do código empacotado (a imagem), ou a do pacote.
+ */
+export function defaultMigrationsDir(): string {
+  const fromEnv = process.env.MIGRATIONS_DIR?.trim();
+  if (fromEnv) return fromEnv;
+  const bundled = join(import.meta.dirname, 'migrations');
+  return existsSync(bundled) ? bundled : MIGRATIONS_DIR;
+}
+
+/**
+ * O banco tem migração mais nova que a última que este código conhece? É o estado normal da VOLTA de uma atualização (G-201): a versão anterior
+ * roda sobre o banco já migrado. Na dúvida (sem a pasta, sem a tabela) responde `false`, e tudo segue estrito como antes.
+ */
+export async function schemaAhead(
+  db: { query: Pool['query'] },
+  dir: string = defaultMigrationsDir(),
+): Promise<boolean> {
+  try {
+    const newest = loadMigrations(dir).at(-1)?.id;
+    if (newest === undefined) return false;
+    const { rows } = await db.query<{ id: string }>(
+      'SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1',
+    );
+    return rows[0] !== undefined && rows[0].id > newest;
+  } catch {
+    return false;
+  }
 }
 
 export function loadMigrations(dir: string = MIGRATIONS_DIR): Migration[] {
@@ -121,8 +151,12 @@ export async function migrate(pool: Pool, options: { dir?: string } = {}): Promi
         );
       }
     }
+    // Migração aplicada que este código não conhece. Se TODAS são mais novas que a última daqui, o banco está À FRENTE: é a volta de uma
+    // atualização (a versão anterior sobe sobre o banco já migrado; G-201). Segue sem aplicar nada. Um id desconhecido NO MEIO da sequência
+    // continua sendo erro: aí o histórico divergiu.
+    const newest = all.at(-1)?.id ?? '';
     for (const id of applied.keys()) {
-      if (!all.some((m) => m.id === id)) {
+      if (!all.some((m) => m.id === id) && id <= newest) {
         throw new ConflictError(
           'migration.unknown_applied',
           `o banco tem a migração ${id}, que não existe nesta versão do código`,
