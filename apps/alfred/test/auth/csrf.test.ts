@@ -127,3 +127,19 @@ describe('o que a proteção cobre e o que deixa de fora', () => {
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
   });
 });
+
+describe('o caminho codificado não fura a conferência (G-199)', () => {
+  // O roteador decodifica o caminho antes de casar a rota: `/%61pi/...` É `/api/...`.
+  it.each(['/%61pi/t/mutate', '/%61%70%69/t/mutate', '/api/t/%6dutate'])(
+    'POST %s sem Origin: 403, como em /api',
+    async (url) => {
+      const res = await call('POST', url, { ...BODY, 'x-jarvis': '1' });
+      expect(res.statusCode).toBe(403);
+    },
+  );
+
+  it('com Origin e X-Jarvis certos o caminho codificado segue valendo', async () => {
+    const res = await call('POST', '/%61pi/t/mutate', VALID);
+    expect(res.statusCode).toBe(200);
+  });
+});
