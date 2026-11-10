@@ -172,7 +172,7 @@ test('"Testar conexão": só aparece onde há teste; o agendador lê o cofre, fa
     timeout: TEST_BUDGET_MS,
   });
   await expect(page.getByTestId(`test-${idOf(READ)}`)).toContainText(
-    'A loja respondeu à leitura, e o token não escreve.',
+    'Conectada: homefy-fixture.myshopify.com, escopos de leitura conferidos.',
   );
   const stored = await withAdminDb(async (db) => {
     const { rows } = await db.query<{ version: number; ok: boolean }>(

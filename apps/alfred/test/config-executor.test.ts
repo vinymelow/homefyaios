@@ -139,9 +139,10 @@ describe('conectores reais (INV-013) e os dois apps da Shopify (Q-06)', () => {
       shopDomain: 'homefy.myshopify.com',
       apiVersion: '2026-10',
     });
-    expect(config.shopifyWrite?.mode === 'real' && config.shopifyWrite.tokenWrite).toBe(
-      token('escrita'),
-    );
+    expect(config.shopifyWrite?.mode === 'real' && config.shopifyWrite.auth).toEqual({
+      kind: 'static',
+      token: token('escrita'),
+    });
   });
 
   it('sem o token de escrita, sem o de leitura ou sem a loja: não sobe, e a mensagem lista tudo de uma vez', () => {
@@ -157,7 +158,13 @@ describe('conectores reais (INV-013) e os dois apps da Shopify (Q-06)', () => {
     expect(config.shopifyWrite).toBeNull();
     expect(integ(config, 'shopify')).toMatchObject({
       state: 'off',
-      missing: ['shopify.shop_domain', 'shopify.token_read', 'shopify.token_write'],
+      missing: [
+        'shopify.shop_domain',
+        'shopify.client_id',
+        'shopify.client_secret',
+        'shopify.write_client_id',
+        'shopify.write_client_secret',
+      ],
     });
   });
 
@@ -167,6 +174,99 @@ describe('conectores reais (INV-013) e os dois apps da Shopify (Q-06)', () => {
     expect(integ(config, 'shopify')?.detail).toBe(
       'O token de escrita é igual ao de leitura: a escrita pede um app da Shopify só dela (Q-06, INV-001).',
     );
+  });
+
+  describe('ADR-058: cada app por Client ID + Client secret ou por token fixo', () => {
+    const { SHOPIFY_TOKEN_READ: _r, SHOPIFY_TOKEN_WRITE: _w, ...NO_TOKENS } = REAL;
+    const READ_PAIR = {
+      SHOPIFY_CLIENT_ID: 'id-do-app-de-leitura-0123',
+      SHOPIFY_CLIENT_SECRET: ['secret', 'leitura', '0123456789abcdef'].join('-'),
+    };
+    const WRITE_PAIR = {
+      SHOPIFY_WRITE_CLIENT_ID: 'id-do-app-de-escrita-0123',
+      SHOPIFY_CLIENT_SECRET_WRITE: ['secret', 'escrita', '0123456789abcdef'].join('-'),
+    };
+
+    it('os dois apps pelo par: leitura e escrita trocam por token, cada um com o seu', () => {
+      const config = loadExecutorConfig({ ...NO_TOKENS, ...READ_PAIR, ...WRITE_PAIR });
+      expect(config.shopifyRead).toMatchObject({
+        mode: 'real',
+        auth: { kind: 'client_credentials', clientId: READ_PAIR.SHOPIFY_CLIENT_ID },
+      });
+      expect(config.shopifyWrite).toMatchObject({
+        mode: 'real',
+        auth: {
+          kind: 'client_credentials',
+          clientId: WRITE_PAIR.SHOPIFY_WRITE_CLIENT_ID,
+          clientSecret: WRITE_PAIR.SHOPIFY_CLIENT_SECRET_WRITE,
+        },
+      });
+      expect(integ(config, 'shopify')).toMatchObject({ state: 'on' });
+    });
+
+    it('o MESMO app nos dois papéis é recusado (mesmo Client ID, ou mesmo secret)', () => {
+      for (const same of [
+        { ...WRITE_PAIR, SHOPIFY_WRITE_CLIENT_ID: READ_PAIR.SHOPIFY_CLIENT_ID },
+        { ...WRITE_PAIR, SHOPIFY_CLIENT_SECRET_WRITE: READ_PAIR.SHOPIFY_CLIENT_SECRET },
+      ]) {
+        const config = loadExecutorConfig({ ...NO_TOKENS, ...READ_PAIR, ...same });
+        expect(config.shopifyWrite).toBeNull();
+        expect(integ(config, 'shopify')).toMatchObject({
+          state: 'off',
+          detail:
+            'O app de escrita é o mesmo do de leitura (mesmo Client ID): a escrita pede um app da Shopify só dela (Q-06, INV-001).',
+        });
+      }
+    });
+
+    it('modos misturados valem (leitura pelo par, escrita por token fixo, e o contrário)', () => {
+      const a = loadExecutorConfig({
+        ...NO_TOKENS,
+        ...READ_PAIR,
+        SHOPIFY_TOKEN_WRITE: REAL.SHOPIFY_TOKEN_WRITE,
+      });
+      expect(a.shopifyWrite).toMatchObject({ mode: 'real', auth: { kind: 'static' } });
+      const b = loadExecutorConfig({
+        ...NO_TOKENS,
+        SHOPIFY_TOKEN_READ: REAL.SHOPIFY_TOKEN_READ,
+        ...WRITE_PAIR,
+      });
+      expect(b.shopifyRead).toMatchObject({ mode: 'real', auth: { kind: 'static' } });
+      expect(b.shopifyWrite).toMatchObject({ mode: 'real', auth: { kind: 'client_credentials' } });
+    });
+
+    it('os dois modos na escrita: vence o par e a ficha diz isso', () => {
+      const config = loadExecutorConfig({ ...REAL, ...WRITE_PAIR });
+      expect(config.shopifyWrite).toMatchObject({ auth: { kind: 'client_credentials' } });
+      expect(integ(config, 'shopify')?.detail).toBe(
+        'Há Client ID + secret e token fixo: vale o Client ID + secret (renova sozinho).',
+      );
+    });
+
+    it('falta metade do par de escrita: desligada, com o campo exato', () => {
+      const config = loadExecutorConfig({
+        ...NO_TOKENS,
+        ...READ_PAIR,
+        SHOPIFY_WRITE_CLIENT_ID: WRITE_PAIR.SHOPIFY_WRITE_CLIENT_ID,
+      });
+      expect(config.shopifyWrite).toBeNull();
+      expect(integ(config, 'shopify')).toMatchObject({
+        state: 'off',
+        missing: ['shopify.write_client_secret'],
+      });
+      const none = loadExecutorConfig({ ...NO_TOKENS, ...READ_PAIR });
+      expect(integ(none, 'shopify')).toMatchObject({
+        state: 'off',
+        missing: ['shopify.write_client_id', 'shopify.write_client_secret'],
+      });
+    });
+
+    it('nenhuma frase repete um secret', () => {
+      const config = loadExecutorConfig({ ...REAL, ...READ_PAIR, ...WRITE_PAIR });
+      const text = JSON.stringify(config.integrations);
+      expect(text).not.toContain(READ_PAIR.SHOPIFY_CLIENT_SECRET);
+      expect(text).not.toContain(WRITE_PAIR.SHOPIFY_CLIENT_SECRET_WRITE);
+    });
   });
 
   it('modo real fora de staging e produção, e a versão errada da API, não sobem; SHOPIFY_FAKE_URL com modo real, também não', () => {

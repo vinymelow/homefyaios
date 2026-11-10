@@ -15,6 +15,7 @@ import {
   readFakeMetaUrl,
   readMetaAccountIds,
   readOperatorWhatsapp,
+  readShopifyApp,
   readShopifyRead,
   readWiring,
   type AlfredEnv,
@@ -677,38 +678,74 @@ function readShopifyWrite(
   read: ShopifyReadConfig,
   wiring: Wiring,
 ): ShopifyWriteConfig | null {
+  // ADR-058: o app de ESCRITA também se conecta por Client ID + Client secret OU pelo token fixo (com os dois, vale o par).
+  const app = readShopifyApp(base.get, {
+    clientId: 'SHOPIFY_WRITE_CLIENT_ID',
+    clientSecret: 'SHOPIFY_CLIENT_SECRET_WRITE',
+    token: 'SHOPIFY_TOKEN_WRITE',
+  });
+  const writeMissing =
+    'Falta o app de escrita: cole o Client ID + Client secret (app novo) ou o token fixo (app antigo).';
   if (read.mode === 'off') {
     wiring.integrations.off('shopify', {
-      missing: [...read.missing, ...missingSlots(base.get, ['SHOPIFY_TOKEN_WRITE'])],
+      missing: [...read.missing, ...app.missing],
+      ...(read.missing.length > 0 ? {} : { detail: writeMissing }),
     });
+    return null;
+  }
+  if (app.auth === null) {
+    if (read.mode === 'fake' && !wiring.gated) {
+      return read.fakeUrl === undefined
+        ? { mode: 'fake' }
+        : { mode: 'fake', fakeUrl: read.fakeUrl };
+    }
+    wiring.integrations.off('shopify', { missing: app.missing, detail: writeMissing });
     return null;
   }
   if (read.mode === 'fake') {
-    if (wiring.gated && base.get('SHOPIFY_TOKEN_WRITE') === undefined) {
-      wiring.integrations.off('shopify', { missing: ['shopify.token_write'] });
-      return null;
+    if (read.fakeUrl === undefined) return { mode: 'fake' };
+    if (wiring.gated && read.grant !== undefined && app.auth.kind === 'client_credentials') {
+      const same = sameShopifyApp(read.grant, app.auth);
+      if (same !== null) {
+        wiring.integrations.off('shopify', { detail: same });
+        return null;
+      }
     }
-    return read.fakeUrl === undefined ? { mode: 'fake' } : { mode: 'fake', fakeUrl: read.fakeUrl };
+    return wiring.gated && app.auth.kind === 'client_credentials'
+      ? { mode: 'fake', fakeUrl: read.fakeUrl, grant: app.auth }
+      : { mode: 'fake', fakeUrl: read.fakeUrl };
   }
-  const tokenWrite = base.get('SHOPIFY_TOKEN_WRITE');
-  if (tokenWrite === undefined) {
-    wiring.integrations.off('shopify', { missing: ['shopify.token_write'] });
+  // Q-06 (INV-001): o token de um app carrega todos os escopos do app. Com um app só, a leitura do agendador passaria a escrever.
+  const sameApp = sameShopifyApp(read.auth, app.auth);
+  if (sameApp !== null) {
+    wiring.integrations.off('shopify', { detail: sameApp });
     return null;
   }
-  if (tokenWrite === read.tokenRead) {
-    // Q-06: o token de um app carrega todos os escopos do app. Com um app só, o token de leitura do scheduler passaria a escrever.
-    wiring.integrations.off('shopify', {
-      detail:
-        'O token de escrita é igual ao de leitura: a escrita pede um app da Shopify só dela (Q-06, INV-001).',
-    });
-    return null;
-  }
+  if (app.detail !== null)
+    wiring.integrations.on('shopify', { simulated: false, detail: app.detail });
   return {
     mode: 'real',
     shopDomain: read.shopDomain,
     apiVersion: read.apiVersion,
-    tokenWrite,
+    auth: app.auth,
   };
+}
+
+type ShopifyAppAuth = Extract<ShopifyWriteConfig, { mode: 'real' }>['auth'];
+
+/** A frase para o dono quando a leitura e a escrita vêm do MESMO app (Q-06; ADR-058); `null` quando são apps diferentes. */
+function sameShopifyApp(read: ShopifyAppAuth, write: ShopifyAppAuth): string | null {
+  if (read.kind === 'static' && write.kind === 'static') {
+    return read.token === write.token
+      ? 'O token de escrita é igual ao de leitura: a escrita pede um app da Shopify só dela (Q-06, INV-001).'
+      : null;
+  }
+  if (read.kind === 'client_credentials' && write.kind === 'client_credentials') {
+    return read.clientId === write.clientId || read.clientSecret === write.clientSecret
+      ? 'O app de escrita é o mesmo do de leitura (mesmo Client ID): a escrita pede um app da Shopify só dela (Q-06, INV-001).'
+      : null;
+  }
+  return null; // modos diferentes: não dá para comparar aqui; os escopos de cada token são conferidos na loja (leitor e escritor)
 }
 
 function readX3Settings(base: EnvironmentBase, problems: string[]): X3Settings {

@@ -9,6 +9,7 @@ import { createFakeShopify, FAKE_ACCESS_TOKEN, FAKE_SHOP_DOMAIN } from './fake';
 import { createRemoteFetch } from './fake/remote';
 import { FAKE_RUNTIME_BUCKET } from './fake/server';
 import type { ShopifyReader } from './reader';
+import { createShopifyTokenProvider } from './token';
 
 export type { ShopifyReader } from './reader';
 
@@ -25,11 +26,22 @@ export function createShopifyReaderFor(
   if (shopify.mode === 'fake') {
     // A falsa de rede (ADR-037): a mesma loja para todos os processos. O leitor é o de sempre; só o destino muda.
     if (shopify.fakeUrl !== undefined) {
+      const fetch = createRemoteFetch(shopify.fakeUrl);
       return createShopifyReader({
         shopDomain: FAKE_SHOP_DOMAIN,
-        accessToken: FAKE_ACCESS_TOKEN,
+        ...(shopify.grant === undefined
+          ? { accessToken: FAKE_ACCESS_TOKEN }
+          : {
+              // ADR-058: a mesma troca por token do modo real, contra a Shopify falsa.
+              tokens: createShopifyTokenProvider({
+                shopDomain: FAKE_SHOP_DOMAIN,
+                auth: shopify.grant,
+                fetch,
+                logger: options.logger,
+              }),
+            }),
         mode: 'fake',
-        fetch: createRemoteFetch(shopify.fakeUrl),
+        fetch,
         initialBucket: {
           ...FAKE_RUNTIME_BUCKET,
           currentlyAvailable: FAKE_RUNTIME_BUCKET.maximumAvailable,
@@ -46,12 +58,17 @@ export function createShopifyReaderFor(
   if (shopify.mode === 'off') {
     // Quem chama confere antes (ADR-053): loja não conectada não tem leitor, e nada é lido (INV-011).
     throw new Error(
-      'a loja não está conectada (falta o domínio ou o token de leitura em Conexões)',
+      'a loja não está conectada (falta o domínio ou a credencial do app de leitura em Conexões)',
     );
   }
   return createShopifyReader({
     shopDomain: shopify.shopDomain,
-    accessToken: shopify.tokenRead,
+    // ADR-058: token fixo, ou Client ID + secret trocados por um token que se renova (só em memória).
+    tokens: createShopifyTokenProvider({
+      shopDomain: shopify.shopDomain,
+      auth: shopify.auth,
+      logger: options.logger,
+    }),
     apiVersion: shopify.apiVersion,
     mode: 'real',
     pageSize: options.pageSize,

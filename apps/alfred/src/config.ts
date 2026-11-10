@@ -31,6 +31,7 @@ import {
 } from './agents/settings';
 import { FAKE_OPERATOR_DIGITS } from './connectors/evolution/fake/server';
 import { parseFakeShopifyUrl } from './connectors/shopify/fake/remote';
+import type { ShopifyAuth } from './connectors/shopify/token';
 import { SHOP_DOMAIN_PATTERN, SHOPIFY_API_VERSION } from './connectors/shopify/version';
 import { assertBucketName, parseMediaEndpoint } from './connectors/storage/endpoint';
 import { FAKE_R2_BUCKET } from './connectors/storage/fake/keys';
@@ -43,7 +44,12 @@ import type { MetaReadConfig } from './connectors/meta';
 import { parseFakeWinningHunterUrl } from './connectors/winninghunter/fake/remote';
 import type { LogLevel } from './lib/log';
 import { findWriteCredentials } from './security/write-credentials';
-import { Integrations, missingSlots, type IntegrationReport } from './system/integrations';
+import {
+  Integrations,
+  missingSlots,
+  slotOfEnv,
+  type IntegrationReport,
+} from './system/integrations';
 
 export const ALFRED_ENVS = ['local', 'staging', 'production'] as const;
 export type AlfredEnv = (typeof ALFRED_ENVS)[number];
@@ -1263,15 +1269,23 @@ export type ShopifyReadConfig =
        * próprio processo. Só existe em modo `fake` (INV-013).
        */
       fakeUrl?: string;
+      /**
+       * Só com `CONNECTIONS_REQUIRED=1` e a falsa de rede (ADR-058): o dono conectou o app por Client ID + Client secret, então o leitor faz a
+       * MESMA troca por token contra a Shopify falsa (que só aceita os valores de fixture). Sem isto, vale o token de fixture.
+       */
+      grant?: Extract<ShopifyAuth, { kind: 'client_credentials' }>;
     }
   | {
       mode: 'real';
       shopDomain: string;
       apiVersion: typeof SHOPIFY_API_VERSION;
-      /** Contém segredo: nunca registrar. */
-      tokenRead: string;
+      /**
+       * Como o app de LEITURA está conectado (ADR-058): o token fixo de um app antigo, ou Client ID + Client secret (o conector troca por um
+       * token e o renova sozinho; o token fica só em memória). Contém segredo: nunca registrar.
+       */
+      auth: ShopifyAuth;
     }
-  /** Loja ainda não conectada (ADR-053): falta o domínio ou o token de leitura em Conexões. Nada é lido (INV-011). */
+  /** Loja ainda não conectada (ADR-053): falta o domínio ou a credencial do app de leitura em Conexões. Nada é lido (INV-011). */
   | { mode: 'off'; missing: string[] };
 
 export interface CatalogConfig {
@@ -1364,28 +1378,41 @@ export function readShopifyRead(
 ): ShopifyReadConfig {
   const gated = wiring?.gated ?? false;
   const real = mode === 'real' && !base.isLocal && base.nodeEnv !== 'test';
-  const required = ['SHOPIFY_SHOP_DOMAIN', 'SHOPIFY_TOKEN_READ'];
+  // ADR-058: o app de leitura se conecta por Client ID + Client secret OU pelo token fixo. Com os dois, vale o par (renova sozinho).
+  const app = readShopifyApp(base.get, {
+    clientId: 'SHOPIFY_CLIENT_ID',
+    clientSecret: 'SHOPIFY_CLIENT_SECRET',
+    token: 'SHOPIFY_TOKEN_READ',
+  });
+  const missing = [...missingSlots(base.get, ['SHOPIFY_SHOP_DOMAIN']), ...app.missing];
+  const offDetail =
+    app.auth === null ? `${SHOPIFY_READ_APP_MISSING} ${app.detail ?? ''}`.trim() : undefined;
   if (!real) {
     const fakeUrl = readFakeShopifyUrl(base, mode, problems);
-    if (gated) {
-      const missing = missingSlots(base.get, required);
-      if (missing.length > 0) {
-        wiring?.integrations.off('shopify', { missing });
-        return { mode: 'off', missing };
-      }
+    if (gated && missing.length > 0) {
+      wiring?.integrations.off('shopify', {
+        missing,
+        ...(offDetail === undefined ? {} : { detail: offDetail }),
+      });
+      return { mode: 'off', missing };
     }
     wiring?.integrations.on('shopify', { simulated: true });
-    return fakeUrl === undefined ? { mode: 'fake' } : { mode: 'fake', fakeUrl };
+    if (fakeUrl === undefined) return { mode: 'fake' };
+    return gated && app.auth?.kind === 'client_credentials'
+      ? { mode: 'fake', fakeUrl, grant: app.auth }
+      : { mode: 'fake', fakeUrl };
   }
   readFakeShopifyUrl(base, mode, problems); // recusa a variável em modo real
   const version = base.get('SHOPIFY_API_VERSION');
   if (version !== undefined && version !== SHOPIFY_API_VERSION) {
     problems.push(`SHOPIFY_API_VERSION deve ser ${SHOPIFY_API_VERSION} (versão fixada, ADR-010)`);
   }
-  // Com conectores reais a loja vem de Conexões (ADR-053): sem o domínio ou o token, a integração fica desligada e o processo sobe.
-  const missing = missingSlots(base.get, required);
-  if (missing.length > 0) {
-    wiring?.integrations.off('shopify', { missing });
+  // Com conectores reais a loja vem de Conexões (ADR-053): sem o domínio ou a credencial do app, a integração fica desligada e o processo sobe.
+  if (missing.length > 0 || app.auth === null) {
+    wiring?.integrations.off('shopify', {
+      missing,
+      ...(offDetail === undefined ? {} : { detail: offDetail }),
+    });
     return { mode: 'off', missing };
   }
   const shopDomain = base.get('SHOPIFY_SHOP_DOMAIN') as string;
@@ -1395,12 +1422,60 @@ export function readShopifyRead(
     });
     return { mode: 'off', missing: [] };
   }
-  wiring?.integrations.on('shopify', { simulated: false });
+  wiring?.integrations.on('shopify', {
+    simulated: false,
+    ...(app.detail === null ? {} : { detail: app.detail }),
+  });
+  return { mode: 'real', shopDomain, apiVersion: SHOPIFY_API_VERSION, auth: app.auth };
+}
+
+const SHOPIFY_READ_APP_MISSING =
+  'Falta o app de leitura: cole o Client ID + Client secret (app novo) ou o token fixo (app antigo).';
+
+/** A frase da integração quando o cofre tem os dois modos de um app (ADR-058). */
+export const SHOPIFY_BOTH_MODES_DETAIL =
+  'Há Client ID + secret e token fixo: vale o Client ID + secret (renova sozinho).';
+
+/**
+ * Como UM app da Shopify está conectado (ADR-058), a partir de três variáveis: Client ID + Client secret (app do Dev Dashboard) ou token fixo
+ * (app antigo). Com os dois modos presentes vence o par, que se renova sozinho, e `detail` diz isso. Sem nenhum modo completo, `auth` é `null`
+ * e `missing` lista os campos de Conexões que faltam: a metade que falta do par, ou o par inteiro (o caminho dos apps novos).
+ */
+export function readShopifyApp(
+  get: (name: string) => string | undefined,
+  names: { clientId: string; clientSecret: string; token: string },
+): { auth: ShopifyAuth | null; missing: string[]; detail: string | null } {
+  const clientId = get(names.clientId);
+  const rawSecret = get(names.clientSecret);
+  const clientSecret = isPlaceholder(rawSecret) ? undefined : rawSecret;
+  const token = get(names.token);
+  if (clientId !== undefined && clientSecret !== undefined) {
+    return {
+      auth: { kind: 'client_credentials', clientId, clientSecret },
+      missing: [],
+      detail: token === undefined ? null : SHOPIFY_BOTH_MODES_DETAIL,
+    };
+  }
+  if (token !== undefined) return { auth: { kind: 'static', token }, missing: [], detail: null };
+  const slot = (name: string): string[] => {
+    const id = slotOfEnv(name);
+    return id === null ? [] : [id];
+  };
+  if (clientId !== undefined) {
+    return {
+      auth: null,
+      missing: slot(names.clientSecret),
+      detail:
+        'Se o Client secret já estava salvo, salve de novo: só assim ele chega a este processo.',
+    };
+  }
   return {
-    mode: 'real',
-    shopDomain,
-    apiVersion: SHOPIFY_API_VERSION,
-    tokenRead: base.get('SHOPIFY_TOKEN_READ') as string,
+    auth: null,
+    missing: [
+      ...slot(names.clientId),
+      ...(clientSecret === undefined ? slot(names.clientSecret) : []),
+    ],
+    detail: null,
   };
 }
 

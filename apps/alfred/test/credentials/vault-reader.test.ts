@@ -205,3 +205,65 @@ describe('o vigia', () => {
     expect(calls).toBe(0);
   });
 });
+
+describe('ADR-058: os campos da Shopify por Client ID + Client secret, processo a processo', () => {
+  const api = generateVaultKeyPair();
+  const withApi = () =>
+    new CredentialVault({
+      pool: db.pool('api_rw'),
+      publicKeys: { ...PUBLIC, api: api.publicKey },
+    });
+
+  it('o Client secret do app de leitura chega ao agendador e ao executor; o do app de escrita, só ao executor; aos agentes, nada', async () => {
+    const v = withApi();
+    const values = {
+      client_id: fake('id'),
+      client_secret: fake('cs'),
+      write_client_id: fake('wid'),
+      write_client_secret: fake('wcs'),
+    };
+    for (const [field, value] of Object.entries(values)) await v.put(slot('shopify', field), value);
+
+    const scheduler = await merge('scheduler');
+    expect(scheduler.env.SHOPIFY_CLIENT_ID).toBe(values.client_id);
+    expect(scheduler.env.SHOPIFY_CLIENT_SECRET).toBe(values.client_secret);
+    expect(scheduler.env.SHOPIFY_WRITE_CLIENT_ID).toBeUndefined();
+    expect(scheduler.env.SHOPIFY_CLIENT_SECRET_WRITE).toBeUndefined();
+    expect(scheduler.report.loaded).toEqual(['shopify.client_id', 'shopify.client_secret']);
+
+    const executor = await merge('executor');
+    expect(executor.env).toMatchObject({
+      SHOPIFY_CLIENT_ID: values.client_id,
+      SHOPIFY_CLIENT_SECRET: values.client_secret,
+      SHOPIFY_WRITE_CLIENT_ID: values.write_client_id,
+      SHOPIFY_CLIENT_SECRET_WRITE: values.write_client_secret,
+    });
+
+    const agents = await merge('agents');
+    expect(agents.report.loaded).toEqual([]);
+    expect(Object.keys(agents.env).filter((k) => k.startsWith('SHOPIFY_'))).toEqual([]);
+
+    // No banco: nenhuma linha da Shopify endereçada aos agentes, e o secret de escrita só para o executor.
+    const { rows } = await db.pool('api_rw').query<{ field: string; readers: string[] }>(
+      `SELECT field, array_agg(reader ORDER BY reader) AS readers FROM credential_versions
+          WHERE service = 'shopify' GROUP BY field ORDER BY field`,
+    );
+    expect(rows).toEqual([
+      { field: 'client_id', readers: ['executor', 'scheduler'] },
+      { field: 'client_secret', readers: ['api', 'executor', 'scheduler'] },
+      { field: 'write_client_id', readers: ['executor'] },
+      { field: 'write_client_secret', readers: ['executor'] },
+    ]);
+  });
+
+  it('um Client secret salvo ANTES (só para a API) não chega ao agendador: é preciso salvar de novo', async () => {
+    // A versão anterior do catálogo cifrava `shopify.client_secret` só para a API.
+    const old = { ...slot('shopify', 'client_secret'), readers: ['api'] as const };
+    const v = withApi();
+    await v.put(old, fake('cs'));
+    expect((await merge('scheduler')).env.SHOPIFY_CLIENT_SECRET).toBeUndefined();
+    const again = fake('cs');
+    await v.put(slot('shopify', 'client_secret'), again);
+    expect((await merge('scheduler')).env.SHOPIFY_CLIENT_SECRET).toBe(again);
+  });
+});

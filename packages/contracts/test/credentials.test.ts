@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   API_READABLE_SLOTS,
   CREDENTIAL_READERS,
+  CREDENTIAL_SERVICE_GUIDES,
   CREDENTIAL_SLOTS,
   CredentialRevokeResponse,
   CredentialSetRequest,
@@ -68,6 +69,73 @@ describe('catálogo de credenciais', () => {
       expect(slot.readers.length).toBeGreaterThan(0);
       for (const reader of slot.readers) expect(CREDENTIAL_READERS).toContain(reader);
     }
+  });
+
+  it('ADR-058: a Shopify por Client ID + Client secret, dois apps, nenhum campo para os agentes nem para o token obtido', () => {
+    const shopify = CREDENTIAL_SLOTS.filter((s) => s.service === 'shopify');
+    expect(shopify.map((s) => s.field)).toEqual([
+      'shop_domain',
+      'client_id',
+      'client_secret',
+      'token_read',
+      'write_client_id',
+      'write_client_secret',
+      'token_write',
+    ]);
+    // INV-001: quem roda um modelo de linguagem não recebe credencial NENHUMA da loja.
+    for (const slot of shopify) {
+      expect(slot.readers as readonly string[], slot.field).not.toContain('agents');
+      expect(slot.group, slot.field).toBeDefined();
+    }
+    expect(findCredentialSlot('shopify', 'client_secret')).toMatchObject({
+      readers: ['api', 'scheduler', 'executor'],
+      write: false,
+      envVar: 'SHOPIFY_CLIENT_SECRET',
+    });
+    expect(findCredentialSlot('shopify', 'client_id')).toMatchObject({
+      readers: ['scheduler', 'executor'],
+      write: false,
+      secret: false,
+      envVar: 'SHOPIFY_CLIENT_ID',
+    });
+    expect(findCredentialSlot('shopify', 'write_client_id')).toMatchObject({
+      readers: ['executor'],
+      write: false,
+      secret: false,
+      envVar: 'SHOPIFY_WRITE_CLIENT_ID',
+    });
+    expect(findCredentialSlot('shopify', 'write_client_secret')).toMatchObject({
+      readers: ['executor'],
+      write: true,
+      envVar: 'SHOPIFY_CLIENT_SECRET_WRITE',
+    });
+    // INV-008: o token obtido na troca vive só na memória do processo; o cofre não tem onde guardá-lo.
+    expect(shopify.map((s) => s.field)).not.toContain('access_token');
+    // A API continua abrindo, da Shopify, só o que confere os webhooks.
+    expect(API_READABLE_SLOTS.filter((s) => s.startsWith('shopify.'))).toEqual([
+      'shopify.shop_domain',
+      'shopify.client_secret',
+    ]);
+  });
+
+  it('ADR-058: o guia e os textos da Shopify dizem dois apps, os escopos exatos e os dois modos; nada de "mesma app"', () => {
+    const guide = CREDENTIAL_SERVICE_GUIDES.shopify;
+    const text = [guide?.title, ...(guide?.lines ?? [])].join('\n');
+    expect(text).toMatch(/DOIS apps/);
+    for (const scope of ['read_products', 'read_inventory', 'read_orders', 'read_themes']) {
+      expect(text).toContain(scope);
+    }
+    expect(text).toMatch(/só write_products/);
+    expect(text).toMatch(/Dev Dashboard → o app → Configurações/);
+    expect(text).toMatch(/Configurações → Domínios/);
+    expect(text).toMatch(/Client ID \+ Client secret \(app novo\) OU o token fixo \(app antigo\)/);
+    expect(text).toMatch(/write_themes não serve/);
+    for (const line of guide?.lines ?? []) expect(line.length).toBeLessThanOrEqual(110);
+    const helps = CREDENTIAL_SLOTS.filter((s) => s.service === 'shopify')
+      .map((s) => `${s.label} ${s.help}`)
+      .join('\n');
+    expect(helps).not.toMatch(/mesm[ao] app/i);
+    expect(findCredentialSlot('shopify', 'token_write')?.help).toMatch(/outro app/);
   });
 
   it('M11 (T-1116): Ultravox e Apify no cofre, só de leitura e com "testar conexão"', () => {

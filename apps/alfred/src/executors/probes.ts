@@ -25,6 +25,7 @@ import { ConfigError } from '../config';
 import { loadVideoProviders } from '../creatives/video-providers';
 import type { Probe, ProbeResult } from '../credentials/tester';
 import { noopLogger } from '../lib/logger';
+import { shopifyRefusalMessage } from '../credentials/probes';
 import { offMessage } from '../system/integrations';
 import { loadExecutorConfig, type ExecutorConfig } from './config';
 
@@ -58,13 +59,14 @@ const shopifyWrite = withConfig(async (config) => {
     const shopify = createExecutorShopify(config.shopifyRead, config.shopifyWrite, {
       logger: noopLogger,
     });
-    const store = await shopify.writer.shop(); // confere a loja e que o token só escreve produtos
+    // Com Client ID + secret, isto primeiro troca os dois por um token (ADR-058); depois confere a loja e que o token só escreve produtos.
+    const store = await shopify.writer.shop();
     return {
       ok: true,
-      message: `A loja respondeu; o token de escrita tem ${store.scopes.length} escopo(s), só de produtos.`,
+      message: `Conectada: ${store.domain}, o app de escrita só tem write_products.`,
     };
   } catch (error) {
-    if (isShopifyError(error)) return { ok: false, message: `A Shopify recusou (${error.code}).` };
+    if (isShopifyError(error)) return { ok: false, message: shopifyRefusalMessage(error, 'write') };
     throw error;
   }
 });
@@ -160,6 +162,8 @@ const klaviyo = withConfig(async (config) => {
 /** O que o executor sabe testar. Campo fora desta lista não tem botão "Testar" (`testReader` ausente no catálogo). */
 export const EXECUTOR_PROBES: Readonly<Record<string, Probe>> = {
   'shopify.token_write': shopifyWrite,
+  'shopify.write_client_id': shopifyWrite,
+  'shopify.write_client_secret': shopifyWrite,
   'evolution.api_key': evolution,
   'evolution.url': evolution,
   'r2.access_key': storage,

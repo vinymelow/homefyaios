@@ -31,6 +31,7 @@ import {
 } from './system/integrations';
 import { createExecutorEvolution } from './connectors/evolution/writer-access';
 import { createExecutorShopify } from './connectors/shopify/writer-access';
+import { shopifyAuthSecrets } from './connectors/shopify/token';
 import { createExecutorMedia } from './connectors/storage/writer-access';
 import { loadVideoProviders } from './creatives/video-providers';
 import {
@@ -84,8 +85,9 @@ async function boot(context: BootContext): Promise<Running> {
   // Tudo o que é segredo neste processo e não pode aparecer em nenhuma linha de log (INV-008).
   const secrets = [
     ...(password ? [decodeURIComponent(password)] : []),
-    ...(config.shopifyRead.mode === 'real' ? [config.shopifyRead.tokenRead] : []),
-    ...(config.shopifyWrite?.mode === 'real' ? [config.shopifyWrite.tokenWrite] : []),
+    // Os tokens fixos ou os Client secrets dos dois apps (ADR-058). O token obtido na troca nunca é registrado pelo conector.
+    ...(config.shopifyRead.mode === 'real' ? shopifyAuthSecrets(config.shopifyRead.auth) : []),
+    ...(config.shopifyWrite?.mode === 'real' ? shopifyAuthSecrets(config.shopifyWrite.auth) : []),
     ...(config.evolution?.mode === 'real' ? [config.evolution.apiKeyWrite] : []),
     ...(config.evolutionWebhook ? [config.evolutionWebhook.secret] : []),
     ...(config.meta.mode === 'real' ? [config.meta.tokenWrite] : []),

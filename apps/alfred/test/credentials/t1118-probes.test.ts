@@ -8,7 +8,16 @@ import { CREDENTIAL_SLOTS, type CredentialReader } from '@homefy/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startFakeEvolutionService } from '../../src/connectors/evolution/fake/service';
 import { startFakeMetaService } from '../../src/connectors/meta/fake';
-import { startFakeShopifyService } from '../../src/connectors/shopify/fake/service';
+import {
+  FAKE_READ_CLIENT_ID,
+  FAKE_READ_CLIENT_SECRET,
+  FAKE_WRITE_CLIENT_ID,
+  FAKE_WRITE_CLIENT_SECRET,
+} from '../../src/connectors/shopify/fake';
+import {
+  startFakeShopifyService,
+  type FakeShopifyService,
+} from '../../src/connectors/shopify/fake/service';
 import { FAKE_R2_BUCKET, startFakeR2Service } from '../../src/connectors/storage/fake';
 import { startFakeVideoService } from '../../src/connectors/video/fake';
 import { startFakeWinningHunterService } from '../../src/connectors/winninghunter/fake';
@@ -55,10 +64,12 @@ describe('cada campo testável tem a sonda no processo que o usa (ADR-053)', () 
 
 const R2_ACCOUNT = '0123456789abcdef0123456789abcdef';
 let env: Record<string, string>;
+let shopService: FakeShopifyService;
 const closers: (() => Promise<void>)[] = [];
 
 beforeAll(async () => {
   const shop = await startFakeShopifyService({ port: 0 });
+  shopService = shop;
   const evolution = await startFakeEvolutionService({ port: 0 });
   const r2 = await startFakeR2Service({ bucket: FAKE_R2_BUCKET, port: 0 });
   const meta = await startFakeMetaService({ port: 0 });
@@ -156,7 +167,11 @@ describe('as sondas contra os serviços falsos de rede (CONNECTIONS_REQUIRED=1)'
   it('sem a credencial, o teste diz o que falta pelo nome da tela', async () => {
     expect(
       await probe('executor', 'shopify.token_write', { SHOPIFY_TOKEN_WRITE: undefined }),
-    ).toEqual({ ok: false, message: 'Falta em Conexões: Shopify — token de escrita.' });
+    ).toEqual({
+      ok: false,
+      message:
+        'Falta em Conexões: Shopify (escrita) — Client ID; Shopify (escrita) — Client secret.',
+    });
     expect(await probe('executor', 'evolution.api_key', { OPERATOR_WHATSAPP: undefined })).toEqual({
       ok: false,
       message: 'Falta em Conexões: WhatsApp — o seu número.',
@@ -195,4 +210,113 @@ describe('as sondas contra os serviços falsos de rede (CONNECTIONS_REQUIRED=1)'
       message: expect.stringContaining('outro provedor'),
     });
   });
+});
+
+describe('ADR-058: "Testar conexão" da Shopify por Client ID + Client secret (troca na Shopify falsa de rede)', () => {
+  const READ_PAIR = {
+    SHOPIFY_TOKEN_READ: undefined,
+    SHOPIFY_CLIENT_ID: FAKE_READ_CLIENT_ID,
+    SHOPIFY_CLIENT_SECRET: FAKE_READ_CLIENT_SECRET,
+  };
+  const WRITE_PAIR = {
+    SHOPIFY_TOKEN_WRITE: undefined,
+    SHOPIFY_WRITE_CLIENT_ID: FAKE_WRITE_CLIENT_ID,
+    SHOPIFY_CLIENT_SECRET_WRITE: FAKE_WRITE_CLIENT_SECRET,
+  };
+
+  it('leitura: troca o par por um token e faz a mesma leitura de loja e escopos', async () => {
+    const before = shopService.server.stats.tokenGrants;
+    for (const slot of ['shopify.client_id', 'shopify.client_secret', 'shopify.shop_domain']) {
+      expect(await probe('scheduler', slot, READ_PAIR), slot).toEqual({
+        ok: true,
+        message: 'Conectada: homefy-fixture.myshopify.com, escopos de leitura conferidos.',
+      });
+    }
+    expect(shopService.server.stats.tokenGrants).toBe(before + 3);
+  });
+
+  it('escrita: os dois apps pelo par; o de escrita só tem write_products', async () => {
+    for (const slot of ['shopify.write_client_id', 'shopify.write_client_secret']) {
+      expect(await probe('executor', slot, { ...READ_PAIR, ...WRITE_PAIR }), slot).toEqual({
+        ok: true,
+        message: 'Conectada: homefy-fixture.myshopify.com, o app de escrita só tem write_products.',
+      });
+    }
+  });
+
+  it('Client ID ou secret errado: a frase diz o que fazer e não repete o valor', async () => {
+    const wrong = 'secret-errado-0123456789abcdef';
+    const result = await probe('scheduler', 'shopify.client_secret', {
+      ...READ_PAIR,
+      SHOPIFY_CLIENT_SECRET: wrong,
+    });
+    expect(result).toEqual({
+      ok: false,
+      message: 'A Shopify recusou o Client ID ou o secret. Copie de novo do Dev Dashboard.',
+    });
+    expect(result.message).not.toContain(wrong);
+  });
+
+  it('app e loja em organizações diferentes', async () => {
+    shopService.server.shopNotPermitted = true;
+    try {
+      expect(await probe('scheduler', 'shopify.client_id', READ_PAIR)).toEqual({
+        ok: false,
+        message:
+          'Este app não pode gerar token para esta loja: o app e a loja precisam estar na mesma organização.',
+      });
+    } finally {
+      shopService.server.shopNotPermitted = false;
+    }
+  });
+
+  it('o app de leitura com escopo de escrita é recusado, com o escopo na frase', async () => {
+    shopService.server.store.scopes.push('write_themes');
+    try {
+      expect(await probe('scheduler', 'shopify.client_id', READ_PAIR)).toEqual({
+        ok: false,
+        message:
+          'O app de leitura tem escopo de escrita (write_themes). Crie um app só de leitura.',
+      });
+    } finally {
+      shopService.server.store.scopes.pop();
+    }
+  });
+
+  it('o mesmo app nos dois papéis: o executor nem tenta', async () => {
+    const result = await probe('executor', 'shopify.write_client_id', {
+      ...READ_PAIR,
+      ...WRITE_PAIR,
+      SHOPIFY_WRITE_CLIENT_ID: FAKE_READ_CLIENT_ID,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.message).toMatch(/mesmo Client ID/);
+  });
+
+  it('o app de escrita com escopo a mais (tema) é recusado', async () => {
+    shopService.server.store.writeScopes.push('write_themes');
+    try {
+      expect(
+        await probe('executor', 'shopify.write_client_secret', { ...READ_PAIR, ...WRITE_PAIR }),
+      ).toEqual({
+        ok: false,
+        message:
+          'O app de escrita tem escopo além de write_products (write_themes). Crie um app só com write_products.',
+      });
+    } finally {
+      shopService.server.store.writeScopes.pop();
+    }
+  });
+
+  it('a Shopify fora do ar na troca: pede para tentar de novo', async () => {
+    shopService.server.tokenFaults.push(
+      ...Array.from({ length: 5 }, () => ({ kind: 'http' as const, status: 503 })),
+    );
+    const result = await probe('scheduler', 'shopify.client_id', READ_PAIR);
+    shopService.server.tokenFaults.length = 0;
+    expect(result).toEqual({
+      ok: false,
+      message: 'A Shopify não respondeu. Tente de novo em alguns minutos.',
+    });
+  }, 60_000);
 });

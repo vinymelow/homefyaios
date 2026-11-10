@@ -66,8 +66,8 @@ describe('POST /api/credentials/:service/:field/test', () => {
 
   it('campo fora do catálogo: 404; campo sem teste: 409; sem credencial conectada: 409', async () => {
     expect((await test('nao', 'existe')).statusCode).toBe(404);
-    // O client secret da Shopify só confere webhooks: não há chamada de leitura para testá-lo (a entrega do webhook é o teste).
-    expect((await test('shopify', 'client_secret')).json().code).toBe('credential.not_testable');
+    // A chave secreta da Kling testa junto com a chave de acesso: sozinha não tem teste. (O client secret da Shopify passou a ter: ADR-058.)
+    expect((await test('kling', 'api_secret')).json().code).toBe('credential.not_testable');
     const notConnected = await test('shopify', 'token_read');
     expect(notConnected.statusCode).toBe(409);
     expect(notConnected.json().code).toBe('credential.not_connected');
@@ -128,9 +128,14 @@ describe('POST /api/credentials/:service/:field/test', () => {
       'r2.access_key',
       'r2.access_key_read',
       'r2.endpoint',
+      // ADR-058: os dois apps da Shopify por Client ID + Client secret.
+      'shopify.client_id',
+      'shopify.client_secret',
       'shopify.shop_domain',
       'shopify.token_read',
       'shopify.token_write',
+      'shopify.write_client_id',
+      'shopify.write_client_secret',
       'ultravox.api_key',
       'veo.api_key',
       'winninghunter.api_key',

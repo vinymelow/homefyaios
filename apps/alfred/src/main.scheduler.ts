@@ -36,6 +36,7 @@ import { loadChannelLimits } from './channels/limits';
 import { ConfigError, loadSchedulerConfig } from './config';
 import { createMetaReaderFor } from './connectors/meta';
 import { createShopifyReaderFor } from './connectors/shopify';
+import { shopifyAuthSecrets } from './connectors/shopify/token';
 import { loadCreativesConfig } from './creatives/config';
 import { createCreativeEngines } from './creatives/engines';
 import { createApproveCompetitorsEngine } from './research/approve-competitors';
@@ -80,7 +81,8 @@ async function boot(context: BootContext): Promise<Running> {
   // Tudo o que é segredo neste processo e não pode aparecer em nenhuma linha de log (INV-008).
   const secrets = [
     ...(password ? [decodeURIComponent(password)] : []),
-    ...(config.shopify.mode === 'real' ? [config.shopify.tokenRead] : []),
+    // O token fixo ou o Client secret do app de leitura (ADR-058). O token obtido na troca nunca é registrado pelo conector.
+    ...(config.shopify.mode === 'real' ? shopifyAuthSecrets(config.shopify.auth) : []),
     ...(config.meta.mode === 'real' ? [config.meta.tokenRead] : []),
     ...(config.healthchecksPingUrl === null ? [] : [config.healthchecksPingUrl]),
   ];

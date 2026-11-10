@@ -204,7 +204,7 @@ describe('as sondas do agendador (Shopify e Meta falsas)', () => {
     const result = await SCHEDULER_PROBES['shopify.token_read']?.(fakeEnv());
     expect(result).toEqual({
       ok: true,
-      message: 'A loja respondeu à leitura, e o token não escreve.',
+      message: 'Conectada: homefy-fixture.myshopify.com, escopos de leitura conferidos.',
     });
   });
 
@@ -219,6 +219,9 @@ describe('as sondas do agendador (Shopify e Meta falsas)', () => {
     expect(testable).toEqual([
       'meta.ad_account_id',
       'meta.token_read',
+      // ADR-058: o par do app de leitura testa pela mesma leitura de loja e escopos (depois de trocar o par por um token).
+      'shopify.client_id',
+      'shopify.client_secret',
       'shopify.shop_domain',
       'shopify.token_read',
     ]);

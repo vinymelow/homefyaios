@@ -17,6 +17,7 @@ import { createFakeShopify, FAKE_ACCESS_TOKEN, FAKE_SHOP_DOMAIN, FAKE_WRITE_TOKE
 import { createRemoteFetch } from './fake/remote';
 import { FAKE_RUNTIME_BUCKET } from './fake/server';
 import type { ShopifyReader } from './reader';
+import { createShopifyTokenProvider, type ShopifyAuth } from './token';
 import type { SHOPIFY_API_VERSION } from './version';
 import { createShopifyWriter, type ShopifyWriter } from './writer';
 
@@ -29,13 +30,18 @@ export type ShopifyWriteConfig =
       mode: 'fake';
       /** A Shopify falsa de rede (a mesma da leitura, ADR-037); sem ela, a falsa roda dentro do processo. */
       fakeUrl?: string;
+      /** Só com `CONNECTIONS_REQUIRED=1` e a falsa de rede (ADR-058): a troca de Client ID + secret do app de ESCRITA contra a Shopify falsa. */
+      grant?: Extract<ShopifyAuth, { kind: 'client_credentials' }>;
     }
   | {
       mode: 'real';
       shopDomain: string;
       apiVersion: typeof SHOPIFY_API_VERSION;
-      /** O token do app de ESCRITA (`write_products`). Contém segredo: nunca registrar. */
-      tokenWrite: string;
+      /**
+       * Como o app de ESCRITA (`write_products`) está conectado (ADR-058): token fixo ou Client ID + Client secret. Contém segredo: nunca
+       * registrar.
+       */
+      auth: ShopifyAuth;
     };
 
 export interface ExecutorShopify {
@@ -59,7 +65,16 @@ export function createExecutorShopify(
       return {
         reader: createShopifyReader({
           shopDomain: FAKE_SHOP_DOMAIN,
-          accessToken: FAKE_ACCESS_TOKEN,
+          ...(read.grant === undefined
+            ? { accessToken: FAKE_ACCESS_TOKEN }
+            : {
+                tokens: createShopifyTokenProvider({
+                  shopDomain: FAKE_SHOP_DOMAIN,
+                  auth: read.grant,
+                  fetch,
+                  logger,
+                }),
+              }),
           mode: 'fake',
           fetch,
           initialBucket,
@@ -67,7 +82,16 @@ export function createExecutorShopify(
         }),
         writer: createShopifyWriter({
           shopDomain: FAKE_SHOP_DOMAIN,
-          accessToken: FAKE_WRITE_TOKEN,
+          ...(write.grant === undefined
+            ? { accessToken: FAKE_WRITE_TOKEN }
+            : {
+                tokens: createShopifyTokenProvider({
+                  shopDomain: FAKE_SHOP_DOMAIN,
+                  auth: write.grant,
+                  fetch,
+                  logger,
+                }),
+              }),
           mode: 'fake',
           fetch,
           initialBucket,
@@ -86,14 +110,22 @@ export function createExecutorShopify(
     return {
       reader: createShopifyReader({
         shopDomain: read.shopDomain,
-        accessToken: read.tokenRead,
+        tokens: createShopifyTokenProvider({
+          shopDomain: read.shopDomain,
+          auth: read.auth,
+          logger,
+        }),
         apiVersion: read.apiVersion,
         mode: 'real',
         logger,
       }),
       writer: createShopifyWriter({
         shopDomain: write.shopDomain,
-        accessToken: write.tokenWrite,
+        tokens: createShopifyTokenProvider({
+          shopDomain: write.shopDomain,
+          auth: write.auth,
+          logger,
+        }),
         apiVersion: write.apiVersion,
         mode: 'real',
         logger,
