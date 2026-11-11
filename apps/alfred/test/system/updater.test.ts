@@ -262,6 +262,15 @@ describe('verificar agora', () => {
     expect(status.available).toBe(NEXT); // antes virava "sem versão nova" pelo prazo inteiro
   });
 
+  it('sem nenhuma leitura boa ainda, a leitura de saúde seguinte tenta de novo (a tela não fica sem versão depois do boot)', async () => {
+    control({ available: null }); // o canal ainda não respondeu
+    await updater.sample();
+    expect((await systemStatus(api(), DEFAULT_SYSTEM_OPS)).available).toBeNull();
+    control({ available: NEXT });
+    await updater.sample(); // sem pedido do dono e sem esperar os 5 min
+    expect((await systemStatus(api(), DEFAULT_SYSTEM_OPS)).available).toBe(NEXT);
+  });
+
   it('a API grava só o pedido: não consegue marcar a conferência como feita', async () => {
     await requestChannelCheck(api());
     await expect(api().query(`UPDATE system_channel_checks SET done_at = now()`)).rejects.toThrow(

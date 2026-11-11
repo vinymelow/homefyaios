@@ -111,8 +111,11 @@ export class Updater {
         this.#availableCheckedAt = this.#now().getTime();
       } else {
         // O canal não respondeu: fica a última versão conhecida (antes virava "sem versão nova" pelo prazo inteiro, G-203) e tenta de novo em 5 min.
+        // Sem NENHUMA leitura boa ainda, tenta a cada leitura de saúde, como sempre foi: a tela não fica sem versão por 5 min depois do boot.
         this.#availableCheckedAt =
-          this.#now().getTime() - this.#settings.channelCheckMinutes * 60_000 + RETRY_CHECK_MS;
+          this.#available === null
+            ? 0
+            : this.#now().getTime() - this.#settings.channelCheckMinutes * 60_000 + RETRY_CHECK_MS;
       }
     }
     return this.#available;
