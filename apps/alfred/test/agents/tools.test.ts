@@ -10,6 +10,7 @@ import { ZodError } from 'zod';
 import { FakeWinningHunter } from '../../src/connectors/winninghunter/fake/server';
 import { UnknownToolError } from '../../src/agents/tools/base';
 import type { ApifyRunner } from '../../src/agents/tools/context';
+import { loadAgentDefinitions } from '../../src/agents/definitions';
 import { AGENT_TOOLS, ALL_TOOL_NAMES, buildToolbox } from '../../src/agents/tools/registry';
 import { CUSTOM_AGENT_TOOLS, TOOL_LABELS } from '../../src/agents/tools/catalog';
 import { likePatterns } from '../../src/agents/tools/product';
@@ -74,6 +75,16 @@ describe('registro de ferramentas', () => {
     }
     expect(who('validate_html')).toEqual(['A4', 'A5']);
     expect(who('get_html')).toEqual(['A5']);
+  });
+
+  it('G-205: a ficha do A3, do A4 e do A5 explica TODA ferramenta da lista dele, e o A3 lê as regras da categoria', () => {
+    const defs = loadAgentDefinitions();
+    for (const agent of ['A3', 'A4', 'A5'] as const) {
+      const body = defs.get(agent)?.body ?? '';
+      for (const name of AGENT_TOOLS[agent]) expect(body, `${agent}: ${name}`).toContain(name);
+    }
+    // A ficha do A3 manda ler o arquivo da categoria do produto: sem a ferramenta, só os de beleza e bem-estar chegavam ao prompt.
+    expect(AGENT_TOOLS.A3).toContain('get_category_rules');
   });
 
   it('nenhum argumento de ferramenta escolhe o produto (o produto vem do contexto da tarefa)', () => {

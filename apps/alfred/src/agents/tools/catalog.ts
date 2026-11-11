@@ -39,6 +39,7 @@ export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
     'get_shipping_policy',
     'get_returns_policy',
     'get_christmas_cutoff',
+    'get_category_rules',
     'catalog_search',
     'search_lessons',
   ],

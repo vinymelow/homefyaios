@@ -63,7 +63,15 @@ correction (as a medical effect), weight loss, fat burning, cellulite removal.
 5. Tags and product type count: remove "Insomnia", "Pain Relief", "Therapy" style tags.
 
 ## Output (AuditVerdict issues)
-rule_id `C5-<word>`, severity block, location, quote (≤ 15 words), fix = the rewrite.
+rule_id `C5-<word>` with the code's word ids (treat, cure, heal, relieve, pain,
+arthritis, injury, recovery, insomnia, anxiety, stress, inflammation, circulation,
+regrow, collagen, antiaging, detox, therapy, medical, doctor, fda, prevents, diabetic,
+posture, weight), or `C5-implied` for an implied claim with no trigger word; check C5,
+severity block, location, quote (≤ 15 words), evidence, fix = the rewrite. Every C5
+issue blocks and sets legal_review_suggested to true.
+
+The code flags a trigger word in any sense ("treat yourself", "prevents spills").
+That is deliberate: do not argue the sense, give the rewrite without the word.
 
 ## Checklist
 - [ ] Zero trigger words in title, tags, type, page, ad, script, email, SMS

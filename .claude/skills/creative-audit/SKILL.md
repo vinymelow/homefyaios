@@ -38,6 +38,15 @@ knowledge/frameworks/ugc-video-production.md (G-183).
 | V21 | Captions and AI label on video | Captions added in the editor, 1-3 words, never over the product or the demo hands; "AI-generated video" on screen for the whole ad when ai_disclosure=true | Label missing: BLOCK (C8). Placement: REWORK |
 | V22 | Ending | Payoff held ≥ 1.5s, then an end card with the real product, one CTA and an offer only if active; no flat catalog photo pasted mid-ad | REWORK |
 
+## Which check and rule id each row uses
+The verdict has only C1 to C10. A row tagged with C3 to C8 blocks by its check. Rows
+with no tag (V13, V14, V16 to V20, V22, and the caption placement of V21) are craft:
+check C10, rule_id `C10-craft`, severity medium, so they lead to REWORK. V1 uses
+`C10-product-match` and a V15 render mismatch `C10-fidelity`, both with severity
+"block" (C10 does not block by itself; the severity does). V15 at script stage is
+`C10-fidelity` with severity medium. A missing AI label is `C8-disclosure`.
+A V2 line with no fact behind it and none on file to replace it: severity "block".
+
 ## Steps
 1. Read the brief and the facts; list what may be said and the identity card lines.
 2. Script stage (before any video is paid for): run every check the script can answer,
@@ -52,8 +61,12 @@ knowledge/frameworks/ugc-video-production.md (G-183).
 
 ## Output
 AuditVerdict with location as timestamp or frame, e.g.
-`{"rule_id": "C8-ai-first-person", "check": "C8", "severity": "block", "location": "0:06 spoken",
- "quote": "I've used this every morning for months", "fix": "Replace with: 'Watch how it slides out.'"}`
+`{"rule_id": "C8-experience", "check": "C8", "severity": "block", "location": "concepts[0]/beats[1]/spoken",
+ "quote": "I've used this every morning for months",
+ "evidence": "ftc-endorsements-ai.md, regra 3: apresentador de IA não tem experiência",
+ "fix": "Trocar por: 'Watch how it slides out.'"}`
+At script stage the location is the place in the brief (as audit_creative writes it);
+for a rendered video it is the timestamp.
 
 ## Checklist
 - [ ] Product matches the real item and variant

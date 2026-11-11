@@ -31,7 +31,7 @@ field while real inventory was in the tens of thousands, and offers like
 ## Rules to apply
 | Signal | Allowed only if |
 | --- | --- |
-| Time-limited offer | The offer is in offers/active.yaml, active now, has an `ends` value, and the exact phrase is in `urgency_allowed` |
+| Time-limited offer | get_active_offers returns the offer now, it has an end, and the exact phrase is in its `urgencyAllowed` (file: `ends`, `urgency_allowed`) |
 | "Limited time" without a date | Never |
 | Countdown timer | It counts to the real `ends` of an active offer and does not reset per visitor |
 | Stock count / low stock | Real sellable inventory for that variant (Shopify) is ≤ the number stated and the number is updated automatically; dropship "inventory" placeholders (e.g. 53,104) are not real stock |
@@ -42,16 +42,24 @@ field while real inventory was in the tens of thousands, and offers like
 
 ## Steps
 1. Extract all signals with location and quote.
-2. For each, fetch the evidence: active offers file (and Shopify discount if
-   readable), product inventory per variant, price history if available.
-3. Decide per signal: OK, REWORK (remove or rephrase; fix available), BLOCK (live and
-   false). Any false scarcity or false deadline = BLOCK.
-4. Write the fix: exact replacement text or "remove", plus Shopify field actions
-   (e.g. "Set vendor to Homefy", "Create automatic discount BXGY for Sleepfy").
+2. For each, get the evidence from the tools: get_active_offers (the offers active
+   now, with `endsAt` and `urgencyAllowed`; an EXAMPLE or TODO entry of the file is
+   not an offer) and get_shopify_product (vendor, tags, price and `inventoryQty` per
+   variant). No tool gives price history or the compare-at price: a "was" price
+   cannot be proven, so it fails unless an active offer states it. A product not yet
+   in Shopify has no real stock: every stock signal fails.
+3. Decide per signal. It is either backed by that evidence (not an issue) or it is an
+   issue. Every C3 issue blocks: there is no REWORK for urgency, scarcity or pricing
+   signals, even when the fix is a one-word removal.
+4. Write the fix: exact replacement text or "remove", plus the Shopify field action
+   when the problem is in a store field (e.g. "Set vendor to Homefy", "Create
+   automatic discount BXGY for Sleepfy"). Store fields are fixed by the owner, not by
+   a rewrite of the page.
 
 ## Output (AuditVerdict issues)
-rule_id `C3-time|C3-stock|C3-demand|C3-price|C3-offer`, check C3, severity, location,
-quote, evidence ("inventory 53,104"), fix.
+rule_id `C3-time|C3-stock|C3-demand|C3-price|C3-offer`, check C3, severity block,
+location (`vendor`, `tags[2]`, `title`, or the place in the page), quote, evidence
+("inventory 53,104"; "no active offer"), fix.
 
 ## Checklist
 - [ ] Vendor field and tags checked, not only copy
