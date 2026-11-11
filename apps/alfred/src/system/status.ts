@@ -9,6 +9,7 @@ import {
   IntegrationIdSchema,
   SystemProcess,
   type ProcessIntegrations,
+  type SystemChannelCheck,
   type SystemStatus,
   type SystemUpdateView,
   type SystemWarning,
@@ -172,6 +173,7 @@ export async function systemStatus(
   ]);
   const sample = latestSample.rows[0];
   const request = latestRequest.rows[0];
+  const channelCheck = await latestChannelCheck(db);
   const thresholds = {
     cpuPct: settings.cpuWarnPct,
     diskPct: settings.diskWarnPct,
@@ -197,6 +199,7 @@ export async function systemStatus(
     updaterOnline: online,
     updaterSeenAt: iso(seenAt),
     update: request === undefined ? null : toUpdateView(request),
+    channelCheck,
     health:
       sample === undefined
         ? null
@@ -284,4 +287,52 @@ export async function requestSystemUpdate(
     }
     throw error;
   }
+}
+
+interface CheckRow {
+  requested_at: Date;
+  done_at: Date | null;
+  seen_version: string | null;
+}
+
+const toCheckView = (row: CheckRow): SystemChannelCheck => ({
+  requestedAt: row.requested_at.toISOString(),
+  doneAt: iso(row.done_at),
+  ok: row.done_at !== null && row.seen_version !== null,
+});
+
+/** A última conferência pedida pelo dono ("Verificar agora", G-203). Uma falha de leitura aqui não derruba a tela Ajustes: volta `null`. */
+async function latestChannelCheck(db: Queryable): Promise<SystemChannelCheck | null> {
+  try {
+    const { rows } = await db.query<CheckRow>(
+      `SELECT requested_at, done_at, seen_version FROM system_channel_checks ORDER BY requested_at DESC, id DESC LIMIT 1`,
+    );
+    return rows[0] === undefined ? null : toCheckView(rows[0]);
+  } catch {
+    return null;
+  }
+}
+
+/** Um pedido aberto há menos disto ainda vale: o segundo toque no botão não abre outro. */
+const CHECK_OPEN_MS = 2 * 60_000;
+
+/**
+ * "Verificar agora" (G-203): grava o pedido para o `alfred-updater` reler o canal de versões. A API nunca fala com o Docker. É só leitura do
+ * canal (nada é instalado), então basta a sessão: sem passkey e sem evento no Ledger. Um pedido aberto recente é devolvido em vez de duplicado.
+ */
+export async function requestChannelCheck(
+  pool: Pool,
+  now: Date = new Date(),
+): Promise<SystemChannelCheck> {
+  const { rows: open } = await pool.query<CheckRow>(
+    `SELECT requested_at, done_at, seen_version FROM system_channel_checks
+      WHERE done_at IS NULL AND requested_at > $1 ORDER BY requested_at DESC LIMIT 1`,
+    [new Date(now.getTime() - CHECK_OPEN_MS)],
+  );
+  if (open[0] !== undefined) return toCheckView(open[0]);
+  const { rows } = await pool.query<CheckRow>(
+    `INSERT INTO system_channel_checks (id) VALUES ($1) RETURNING requested_at, done_at, seen_version`,
+    [uuidv7()],
+  );
+  return toCheckView(rows[0] as CheckRow);
 }

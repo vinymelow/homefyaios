@@ -299,6 +299,11 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     api_rw: ['SELECT'],
     updater_rw: ['SELECT', 'INSERT'],
   },
+  // "Verificar agora" (0042; G-203): a API grava só o pedido (o id); o updater marca que conferiu e a versão que viu.
+  system_channel_checks: {
+    api_rw: ['SELECT', 'INSERT(id)'],
+    updater_rw: ['SELECT', 'UPDATE(done_at,seen_version)'],
+  },
   // O estado de cada integração em cada processo (M11; ADR-053): cada processo grava só as linhas dele pela função
   // `report_process_integrations()` (o processo sai do papel da conexão); a API lê para a tela Saúde e o `/readyz`.
   process_integrations: {

@@ -4,7 +4,7 @@ import type { SystemStatus, SystemUpdatePhase, SystemUpdateView } from '@homefy/
 import { ArrowUpCircle, CheckCircle2, CircleAlert, Loader2, Undo2 } from 'lucide-react';
 import { errorMessage } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import { useRequestUpdate } from '@/lib/system';
+import { checkingNow, useCheckChannel, useRequestUpdate } from '@/lib/system';
 import { pillClass } from '../ui/badges';
 import { Button } from '../ui/button';
 
@@ -32,8 +32,22 @@ const RESULT: Record<
  * Atualizar (ADR-051 ponto 2): a versão no ar, a publicada, o botão (passkey recente), o andamento por etapa e o resultado. Curto e escaneável:
  * o essencial primeiro (pedido do dono, 20/10).
  */
+/** O que a última conferência disse, em uma linha. Sem pedido: a cadência automática. */
+function checkNote(check: SystemStatus['channelCheck'], checking: boolean): string {
+  if (checking) return 'Perguntando ao servidor…';
+  if (check === null || check === undefined) return 'Confiro sozinho a cada 30 min.';
+  if (check.doneAt === null) return 'O atualizador não respondeu. Tente de novo.';
+  const at = new Date(check.doneAt).toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return check.ok ? `Conferido às ${at}.` : `Não consegui conferir às ${at}. Tente de novo.`;
+}
+
 export function UpdatePanel({ status }: { status: SystemStatus }) {
   const request = useRequestUpdate();
+  const check = useCheckChannel();
+  const checking = checkingNow(status.channelCheck);
   const update = status.update;
   const open = update !== null && (update.status === 'queued' || update.status === 'running');
   const canUpdate =
@@ -72,7 +86,33 @@ export function UpdatePanel({ status }: { status: SystemStatus }) {
       ) : !status.updateAvailable && !open ? (
         <p className="mt-3 flex items-center gap-2 text-sm text-dim" data-testid="update-none">
           <CheckCircle2 aria-hidden className="size-4 text-ok" />
-          Você está na versão mais nova.
+          {status.available === null
+            ? 'Ainda não conferi se há versão nova.'
+            : 'Você está na versão mais nova.'}
+        </p>
+      ) : null}
+
+      {status.updaterOnline && !open ? (
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Button
+            variant="secondary"
+            data-testid="update-check"
+            disabled={checking || check.isPending}
+            onClick={() => check.mutate()}
+          >
+            {checking || check.isPending ? (
+              <Loader2 aria-hidden className="size-4 animate-spin" />
+            ) : null}
+            {checking || check.isPending ? 'Conferindo…' : 'Verificar agora'}
+          </Button>
+          <p className="text-xs text-dim" role="status" data-testid="update-check-note">
+            {checkNote(status.channelCheck, checking)}
+          </p>
+        </div>
+      ) : null}
+      {check.isError ? (
+        <p role="alert" className="mt-2 text-sm text-attention">
+          {errorMessage(check.error)}
         </p>
       ) : null}
 

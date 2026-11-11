@@ -80,6 +80,11 @@ async function main(): Promise<void> {
   };
   loop(config.sampleSeconds, () => updater.sample(), 'a leitura de saúde');
   loop(config.pollSeconds, () => updater.runOnce(), 'o atendimento do pedido de atualização');
+  loop(
+    config.pollSeconds,
+    () => updater.checkRequested(),
+    'a conferência do canal a pedido do dono',
+  );
 
   logger.info(
     {

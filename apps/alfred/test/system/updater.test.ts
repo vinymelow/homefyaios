@@ -15,7 +15,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_SYSTEM_OPS } from '../../src/config';
 import { noopLogger } from '../../src/lib/logger';
 import { FakeUpdaterOps } from '../../src/system/fake-ops';
-import { requestSystemUpdate, systemStatus } from '../../src/system/status';
+import { requestChannelCheck, requestSystemUpdate, systemStatus } from '../../src/system/status';
 import { Updater } from '../../src/system/updater';
 
 const FROM = '2026.10.28.1';
@@ -224,5 +224,48 @@ describe('saúde da VPS', () => {
     expect(first?.ref).toMatch(/-diaria\.dump$/);
     await daily.sample();
     expect((await ops.lastBackup())?.ref).toBe(first?.ref); // dentro do prazo, não repete
+  });
+});
+
+// "Verificar agora" (G-203): o painel dizia "versão mais nova" por horas depois de uma publicação (o canal só era relido de tempos em tempos).
+describe('verificar agora', () => {
+  it('sem pedido o updater não relê o canal; com o pedido do dono, relê na hora e a tela passa a ver a versão', async () => {
+    control({ available: FROM });
+    await updater.sample(); // a primeira leitura guarda a versão vista
+    control({ available: NEXT }); // saiu uma publicação
+    await updater.sample();
+    expect((await systemStatus(api(), DEFAULT_SYSTEM_OPS)).available).toBe(FROM); // ainda a antiga: o prazo não venceu
+    expect(await updater.checkRequested()).toBe(false);
+
+    const asked = await requestChannelCheck(api());
+    expect(asked.doneAt).toBeNull();
+    // O segundo toque no botão não abre outro pedido.
+    expect((await requestChannelCheck(api())).requestedAt).toBe(asked.requestedAt);
+
+    expect(await updater.checkRequested()).toBe(true);
+    const status = await systemStatus(api(), DEFAULT_SYSTEM_OPS);
+    expect(status.available).toBe(NEXT);
+    expect(status.updateAvailable).toBe(true);
+    expect(status.channelCheck).toMatchObject({ ok: true });
+    expect(status.channelCheck?.doneAt).not.toBeNull();
+    expect(await updater.checkRequested()).toBe(false); // atendido: não repete
+  });
+
+  it('canal fora do ar: a conferência termina dizendo que não conseguiu, e a última versão conhecida FICA', async () => {
+    control({ available: NEXT });
+    await updater.sample();
+    control({ available: null }); // o canal não respondeu
+    await requestChannelCheck(api());
+    expect(await updater.checkRequested()).toBe(true);
+    const status = await systemStatus(api(), DEFAULT_SYSTEM_OPS);
+    expect(status.channelCheck).toMatchObject({ ok: false });
+    expect(status.available).toBe(NEXT); // antes virava "sem versão nova" pelo prazo inteiro
+  });
+
+  it('a API grava só o pedido: não consegue marcar a conferência como feita', async () => {
+    await requestChannelCheck(api());
+    await expect(api().query(`UPDATE system_channel_checks SET done_at = now()`)).rejects.toThrow(
+      /permission denied/,
+    );
   });
 });
