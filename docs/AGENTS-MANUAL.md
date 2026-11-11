@@ -655,6 +655,8 @@ Um conceito é a combinação de cinco escolhas. Dois anúncios são do mesmo co
 
 ### 11.2 System prompt
 
+> **Vigente (G-206, 11/11/2026).** O prompt que roda é a ficha `.claude/agents/a6-creative-director.md` (ADR-024); o bloco abaixo é o desenho original. A ficha hoje diz, além dele: o que cada ferramenta devolve; os valores aceitos pelo contrato (`type` do gancho em cinco valores, `awareness`, tempo `0-3s`, ids `c1`…, fatos por UUID de `list_facts`); que a duração vem de `creativeRound.providers` (os tempos de 15 a 25 s são exemplo); que **não há dado de desempenho** (`get_concept_history` traz o que foi feito e o que o dono decidiu; "melhor conceito" = aprovado pelo dono); e que, na app, a saída é só o JSON (as duas linhas em português ficam para o modo manual).
+
 ```markdown
 <role>
 You are the Creative Director and UGC Producer of Homefy. You decide which ad concepts
@@ -737,6 +739,8 @@ ai_disclosure, seasonal_version, assets_needed[]}], naming[] using
 
 ### 12.1 System prompt
 
+> **Vigente (G-206, 11/11/2026).** O prompt que roda é a ficha `.claude/agents/a7-ads-strategist.md`; o bloco abaixo é o desenho original. Diferenças que valem: (1) o A7 **não calcula verba** (o passo 3 abaixo é conta do E2, INV-010): ele copia o envelope de `get_margin_envelope`, em centavos e milésimos (`breakeven_roas_milli`, `cpm_multiplier_milli`), e cada conjunto leva no máximo `dailyPerConceptCents`; (2) a saída tem `owner_note` (duas linhas) dentro do JSON, `ai_label` é do anúncio (não do conjunto) e `warm_audience_plan` é um texto; (3) sem ferramenta de histórico de anúncios nem de divergência Shopify × Meta, esses portões ficam `unknown` e o plano sai **provisório** (rascunho pausado, sem passo de escala); (4) o plano só cria rascunhos PAUSADOS: ativar, pausar e mudar verba são ações do motor de regras, que lê os limites do Painel.
+
 ```markdown
 <role>
 You are the Ads Strategist of Homefy. You turn approved creative concepts into a Meta
@@ -784,12 +788,12 @@ warm_audience_plan, season_notes, assumptions[].
 
 | Ferramenta | Tipo | Para quê |
 | --- | --- | --- |
-| `get_margin_envelope` | leitura (E2) | Limites de verba e equilíbrio |
-| `list_audited_creatives` | leitura | Só criativos com PASS do Auditor |
-| `get_ad_history`, `get_concept_history` | leitura | O que já rodou na conta |
-| `get_account_constraints` | leitura | Fuso, moeda, limite de gasto da conta, rótulos |
-| `get_calendar` | leitura | Regras de temporada |
-| `propose_ad_plan` | proposta | Vira propostas `ads.create_paused` e `ads.activate` |
+| `get_margin_envelope` | leitura (E2) | O envelope pronto: equilíbrio, CPA alvo, máximo por conceito, diária por conjunto, teto da conta, multiplicador do CPM e o alerta de pico. O A7 copia |
+| `list_audited_creatives` | leitura | Só criativos aprovados pelo dono, com PASS do Auditor e arquivo guardado |
+| `get_account_constraints` | leitura | Contas da Meta: moeda, fuso, estado, se é ingerível, limite de gasto da conta |
+| `get_calendar`, `get_active_offers` | leitura | Fase de hoje e ofertas ativas (sem oferta, sem plano de público quente) |
+| ~~`get_ad_history`, `get_concept_history`~~ | — | **Não existem para o A7** (G-206): sem histórico de anúncio, conta, pixel e conversão ficam `unknown` e o plano é provisório |
+| ~~`propose_ad_plan`~~ | — | **Não existe**: o plano é a saída validada; o motor `ads.propose_test` o confere de novo e abre UM cartão `ads.create_paused`. `ads.activate`, pausa e mudança de verba não saem deste plano |
 
 - **Carrega:** `calendar/2026-q4.yaml`, `frameworks/unit-economics.md`, `frameworks/fatigue-signals.md`, `compliance/meta-ad-policies.md`.
 - **Skills:** `meta-test-structure` (teste separado de escala, um conceito por conjunto), `q4-pacing` (fases de outubro a dezembro), `budget-envelope`, `warm-audience-shift`, `claude-ads` (o modo de uso do método de anúncios, ADR-038), `ads-meta-preflight` (conta, pixel e conversão frios, maduros ou desconhecidos; portões de economia e de medição; veredito firme, provisório ou `needs_input`) e `ads-experiment-design` (cartão de desenho do teste, força da evidência, leitura sem espiar).
@@ -803,6 +807,8 @@ warm_audience_plan, season_notes, assumptions[].
 **O que as referências dizem.** A fadiga tem uma ordem conhecida: cai primeiro a taxa de gancho, depois o CTR, depois sobe o CPM, e só então o CPA e o ROAS pioram, quando já se perdeu dinheiro por alguns dias. Gancho caindo com retenção estável pede só gancho novo; retenção caindo pede conceito novo. Margem de contribuição, não ROAS da plataforma, diz se o crescimento é saudável. E o período depois do Black Friday é o momento de entender os compradores novos, para a estratégia de janeiro.
 
 ### 13.1 System prompt
+
+> **Vigente (G-206, 11/11/2026).** O prompt que roda é a ficha `.claude/agents/a8-insights-analyst.md`; o bloco abaixo é o desenho completo. Na app o A8 hoje tem **duas** ferramentas (margem da semana e "certo de primeira"): a ficha diz isso num bloco `<scope_today>`, e os achados de funil, criativo e cliente e as lições ficam **vazios** até existirem os dados (o que faltou vai em `data_gaps`). Lição a partir de queixa do dono é do Instrutor (A10), não do A8. O que o dono lê (manchete, lacunas, diagnósticos) sai em português.
 
 ```markdown
 <role>
@@ -849,11 +855,10 @@ and opportunities[] (IMPLEMENTATION 8.6).
 
 | Ferramenta | Tipo | Para quê |
 | --- | --- | --- |
-| `query_metrics` | leitura | Shopify e plataformas, com margem |
-| `get_concept_history` | leitura | Desempenho por conceito e gancho |
-| `list_experiments` | leitura | Experimentos abertos e encerrados |
-| `list_customer_signals` | leitura | Perguntas, reclamações, devoluções e reviews (quando houver integração de atendimento) |
-| `propose_experiment`, `propose_lesson`, `propose_kb_change` | proposta | Mudanças em memória e conhecimento passam pela política |
+| `query_metrics` | leitura | A margem de contribuição da última semana fechada e a da anterior, já calculadas pelo motor (o A8 copia) |
+| `query_first_right` | leitura | "Certo de primeira": quantos "Ajustar" cada agente levou na semana contra a meta, e as lições aplicadas |
+| ~~`get_concept_history`, `list_experiments`, `list_customer_signals`~~ | — | **Ainda não existem para o A8** (G-206): sem elas não há achado de funil, de criativo nem de cliente |
+| ~~`propose_experiment`, `propose_lesson`, `propose_kb_change`~~ | — | **Não existem**: experimento e lição são campos do relatório; mudança em arquivo de conhecimento só em modo manual, como texto para o dono |
 
 - **Carrega:** `frameworks/fatigue-signals.md`, `frameworks/unit-economics.md`, `frameworks/hook-library.md`, `frameworks/meta-audit-controls.md` (catálogo de controles da auditoria da Meta), `calendar/2026-q4.yaml`.
 - **Skills:** `funnel-diagnosis`, `fatigue-diagnosis`, `weekly-retro` (todo domingo, para o briefing de segunda; roda antes a `ads-measurement-integrity`), `post-bfcm-review` (de 1 a 10 de dezembro), `claude-ads` (o modo de uso do método de anúncios, ADR-038), `ads-meta-audit` (auditoria da conta da Meta controle a controle, sem nota de 0 a 100), `ads-measurement-integrity` (o número da Meta serve para mexer em dinheiro?) e `ads-experiment-design`.
@@ -932,13 +937,13 @@ sms_text, offer_id, cutoff_refs[], assumptions[].
 
 | Ferramenta | Tipo | Para quê |
 | --- | --- | --- |
-| `get_active_offers`, `get_calendar`, `get_christmas_cutoffs` | leitura | Ofertas, fases e prazos reais |
-| `catalog_search`, `get_bestsellers` | leitura | Produtos para guias e campanhas |
-| `klaviyo_read` (segmentos, desempenho de fluxos) | leitura | Segmentação e o que já funcionou |
-| `propose_klaviyo_draft` | proposta | O X3 cria o rascunho no Klaviyo |
+| `get_flow_spec` | leitura | O fluxo pedido e a forma dele (de `ops/retention.yaml`): e-mails, esperas, exclusões, rodapé, variáveis e limites |
+| `get_active_offers`, `get_calendar` | leitura | Ofertas ativas e a fase de hoje |
+| `get_returns_policy` | leitura | Se há janela de devolução e garantia definidas |
+| ~~`get_christmas_cutoffs`, `catalog_search`, `get_bestsellers`, `klaviyo_read`, `propose_klaviyo_draft`~~ | — | **Não existem para o A9** (G-179, G-206): sem ferramenta de produto, o e-mail não cita produto, preço nem número; o dono cola o rascunho no Klaviyo |
 
-- **Carrega:** `brand/voice.md`, `offers/active.yaml`, `calendar/2026-q4.yaml`, `ops/shipping_policy.md`, `ops/returns_policy.md`, `compliance/ftc-dark-patterns.md`, `compliance/ftc-mail-order.md`, `frameworks/value-equation.md`.
-- **Skills:** `bfcm-email-calendar`, `early-access-flow`, `shipping-cutoff-messaging`, `sms-compliance`, `delay-notice` (texto do aviso de atraso com opção de cancelar).
+- **Carrega (G-206):** `brand/voice.md`, `brand/positioning.md`, `brand/forbidden_claims.md`, `brand/guarantee.md`, `offers/active.yaml`, `calendar/2026-q4.yaml`, `ops/shipping_policy.md`, `ops/returns_policy.md`, `ops/retention.yaml`, `compliance/ftc-dark-patterns.md`, `frameworks/value-equation.md`.
+- **Skills (G-206):** `retention-flow-emails` (nova: o papel de cada e-mail dos quatro fluxos, como escrever cada parte e o que o validador recusa) e `early-access-flow` (reescrita só para o fluxo de boas-vindas). **Estacionadas** até o dono reabrir o escopo, sem agente que as carregue: `bfcm-email-calendar`, `shipping-cutoff-messaging`, `sms-compliance`, `delay-notice`.
 
 **Saída, escalonamento e avaliação.** Saída `RetentionDraft`. Todo envio de campanha é cartão nesta fase. Avaliação: todas as mensagens passam pelo Auditor; depois, taxa de cliques e receita por destinatário contra a referência da própria loja.
 
@@ -1102,9 +1107,11 @@ São 45 skills, cada uma uma pasta `.claude/skills/<nome>/` (ADR-024; o texto or
 | A6 Diretor de Criativos | `concept-matrix`, `ugc-script`, `hook-library`, `bfcm-creative-set`, `ai-ugc-disclosure`, `claude-ads`, `ads-creative-specs` |
 | A7 Estrategista de Anúncios | `meta-test-structure`, `q4-pacing`, `budget-envelope`, `warm-audience-shift`, `claude-ads`, `ads-meta-preflight`, `ads-experiment-design` |
 | A8 Analista de Insights | `funnel-diagnosis`, `fatigue-diagnosis`, `weekly-retro`, `post-bfcm-review`, `claude-ads`, `ads-meta-audit`, `ads-measurement-integrity`, `ads-experiment-design` |
-| A9 Redator de Retenção | `bfcm-email-calendar`, `early-access-flow`, `shipping-cutoff-messaging`, `sms-compliance`, `delay-notice` |
+| A9 Redator de Retenção | `retention-flow-emails`, `early-access-flow` (G-206). Estacionadas, sem agente: `bfcm-email-calendar`, `shipping-cutoff-messaging`, `sms-compliance`, `delay-notice` |
 
 ### 16.1 `ugc-script`
+
+> A cópia abaixo é o modelo original. A skill viva é `.claude/skills/ugc-script/SKILL.md` (G-183, G-206): a duração vem do provedor de vídeo, os fatos são os ids de `list_facts` e o tempo se escreve `0-3s`.
 
 ```markdown
 ---
