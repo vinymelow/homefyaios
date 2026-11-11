@@ -35,7 +35,14 @@ Score only from facts in the evidence log, and list their ids in the gate's
 `evidence_ids`. A gate with no logged fact of its own counts as 1, whatever you wrote.
 
 Supplier is pending until the owner brings a quote: score it 3 if a supplier with US
-delivery is known to exist, else 2, and set `cost_status` to "estimated".
+delivery is known to exist, else 2, and set `cost_status` to "estimated". Log that as
+a `supplier` row with confidence `pending` (source: the page where you looked) and
+point the gate to it; without the row the gate counts as 1.
+
+In the app, revenue bands and the growth of the active count cannot be observed (see
+wh-candidate-validation). The demand column 5 needs both, so there demand is at most 4,
+and only with the advertiser and days-running facts logged. Do not round a gate up
+because a number is missing: missing evidence means the lower score.
 
 ## What the code does with your report (for your information)
 - Score = (demand + market_gap + supplier + compliance + creative_proof) x 4.

@@ -16,6 +16,14 @@ public proxy for a winner. We extract the pattern, never the ad.
 - TikTok Creative Center (Top Ads, keyword insights) for the US. The TikTok public
   ad library does not cover US ads, so do not use it for the US.
 - If an actor fails or returns nothing, record the failure. Do not fill from memory.
+- In the app the actors are `apify_run` with actor `meta_ad_library` or
+  `tiktok_creative_center`. An actor the owner has not chosen yet returns
+  `notConfigured`: then this skill produces no `ads` rows at all. Say in `summary`
+  that the ad libraries were not available, and do not retry.
+- WinningHunter (`wh_search`, kinds `facebook_ad` and `tiktok_ad`) shows who advertises
+  and for how many days. Those results feed the candidates list and your reading of
+  the dominant angles; they are not `ads` rows (the code accepts `ads` only from a
+  successful Apify run).
 
 ## Queries
 Use the 5-8 queries from the Researcher's method: product terms ("fridge organizer
@@ -53,14 +61,17 @@ rack"), problem terms ("fridge too crowded", "how to organize fridge"), gift ter
 - Never research individual people; creators are described by type ("woman, 30s, kitchen").
 
 ## Output (EvidencePack.ads[])
+The contract takes exactly these eight fields per ad, at most 40 ads. `days_running`
+is an integer: an ad with no start date stays out. `offer` is 15 words or fewer
+("none" when there is no offer).
 ```json
-{"source": "meta_ad_library", "url": "", "advertiser": "", "days_running": 46,
- "variations": 5, "format": "silent demo", "hook_type": "visual surprise",
- "first_3s": "Hand pulls out a two-tier rack from a crammed fridge shelf",
- "angle": "space saving", "awareness": "problem-aware", "offer": "bundle 2 for 1.5",
- "landing": "PDP $34.99", "proof": "live demo", "compliance_note": null,
- "fetched_at": "2026-10-08"}
+{"source": "meta_ad_library", "url": "https://...", "days_running": 46,
+ "format": "silent demo", "hook_type": "visual surprise", "angle": "space saving",
+ "awareness": "problem-aware", "offer": "bundle 2 for 1.5"}
 ```
+The other things you read (variations, first 3 seconds, landing type and price, proof,
+compliance note) are working notes: they shape the ranking, `dominant_angles`,
+`angle_gaps` (each up to 160 characters) and `summary`. They are not extra fields.
 
 ## Checklist
 - [ ] Only listed actors; failures recorded
