@@ -226,6 +226,27 @@ describe('o escritor: createDraftProduct', () => {
   });
 });
 
+describe('o escritor: o que a loja recusou SEM executar é repetido; o resto, não', () => {
+  it('limite de taxa (THROTTLED e HTTP 429): espera e tenta de novo, e o produto nasce UMA vez', async () => {
+    const rig = makeFake();
+    rig.server.faults.push({ kind: 'throttled' }, { kind: 'http', status: 429 });
+    const before = rig.server.store.counts();
+    const created = await rig.writer.createDraftProduct(draft());
+    expect(rig.server.faults).toHaveLength(0);
+    expect(rig.clock.slept.length).toBeGreaterThanOrEqual(2);
+    expect(rig.server.store.counts().total).toBe(before.total + 1);
+    expect(await rig.reader.productGidsByTag(TAG)).toEqual([created.gid]);
+  });
+
+  it('falha de rede: não repete (o pedido pode ter chegado)', async () => {
+    const rig = makeFake();
+    rig.server.faults.push({ kind: 'network' }, { kind: 'network' });
+    const error = await failure(rig.writer.createDraftProduct(draft()));
+    expect(error.code).toBe('shopify.network');
+    expect(rig.server.faults).toHaveLength(1);
+  });
+});
+
 describe('o leitor: productGidsByTag', () => {
   it('acha o rascunho pela etiqueta exata, e só ele', async () => {
     const rig = makeFake();

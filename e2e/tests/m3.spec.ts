@@ -391,7 +391,7 @@ test('ao ligar o executor, cada uma das cinco páginas é escrita UMA vez e conf
   // Os rascunhos pendentes de marcos anteriores terminam primeiro (cada um é UMA escrita `productCreate`, em rascunho).
   await expect
     .poll(() => draftProposalCount(['allowed', 'approved', 'executing']), {
-      timeout: 60_000,
+      timeout: 150_000,
       intervals: [1_000],
     })
     .toBe(0);

@@ -8,8 +8,8 @@
  * o mesmo cuidado do leitor (`caller.ts`): destino guardado, custo, tentativas, zod em toda resposta.
  *
  * Tentar de novo a gravação é seguro: gravar o mesmo conteúdo duas vezes dá o mesmo resultado (idempotente por construção).
- * A CRIAÇÃO não é: por isso ela nunca é repetida aqui (uma tentativa só) e o executor procura o rascunho pela etiqueta da
- * proposta antes de criar (ADR-059 ponto 3).
+ * A CRIAÇÃO não é: por isso aqui ela só é repetida quando a loja a recusou sem executar (limite de taxa), e o executor procura
+ * o rascunho pela etiqueta da proposta antes de criar (ADR-059 ponto 3).
  *
  * Os erros de NEGÓCIO da loja (`userErrors`: produto inexistente, HTML grande demais) não são falha de transporte: viram
  * `ShopifyError('user_errors')`, sem nova tentativa, com a mensagem truncada e só como texto (dado externo, INV-004).
@@ -93,19 +93,24 @@ export function createShopifyWriter(options: ShopifyWriterOptions): ShopifyWrite
 const GID_PRODUCT = /^gid:\/\/shopify\/Product\/\d+$/;
 /** O único escopo de escrita que o X1 usa. */
 const WRITE_SCOPE = 'write_products';
+/** Falhas em que a Shopify NÃO executou o pedido: repetir a criação é seguro. */
+const NOT_EXECUTED_CODES: readonly string[] = ['shopify.throttled', 'shopify.rate_limited'];
 const isWriteScope = (scope: string): boolean => /^(unauthenticated_)?write_/.test(scope);
 
 class HttpShopifyWriter implements ShopifyWriter {
   readonly mode: 'fake' | 'real';
   readonly #caller: ShopifyCaller;
-  /** O mesmo destino, com UMA tentativa só: repetir uma criação que talvez tenha chegado criaria dois produtos (ADR-059). */
+  /**
+   * O mesmo destino, para a criação (ADR-059): só repete o que a loja recusou SEM executar (limite de taxa). Repetir depois de
+   * uma falha de rede ou de um 5xx, que talvez tenha chegado, criaria dois produtos.
+   */
   readonly #create: ShopifyCaller;
 
   constructor(options: ShopifyWriterOptions) {
     this.mode = options.mode ?? 'real';
     const { mode: _mode, ...callerOptions } = options;
     this.#caller = new ShopifyCaller(callerOptions);
-    this.#create = new ShopifyCaller({ ...callerOptions, maxAttempts: 1 });
+    this.#create = new ShopifyCaller({ ...callerOptions, retryOnlyCodes: NOT_EXECUTED_CODES });
   }
 
   async shop(options: ReaderCallOptions = {}): Promise<ShopInfo> {

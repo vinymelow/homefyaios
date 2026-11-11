@@ -6,8 +6,8 @@
  *
  * Tentar de novo é seguro para os dois: consulta é leitura, e `productUpdate` grava o mesmo conteúdo numa repetição
  * (idempotente por construção). A exceção é `productCreate` (ADR-059), que NÃO é idempotente: o escritor a chama por um
- * `ShopifyCaller` de `maxAttempts: 1` (só o 401 de token vencido, que a loja recusou sem executar, é repetido uma vez) e o
- * executor procura o produto pela etiqueta antes de criar de novo. Uma resposta com erro de NEGÓCIO (`userErrors`) não é falha de transporte e não passa por
+ * `ShopifyCaller` com `retryOnlyCodes` (só repete o que a loja recusou SEM executar: limite de taxa e o 401 de token vencido;
+ * rede e 5xx sobem na primeira vez) e o executor procura o produto pela etiqueta antes de criar de novo. Uma resposta com erro de NEGÓCIO (`userErrors`) não é falha de transporte e não passa por
  * aqui: quem chama a lê no dado já validado.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -38,6 +38,12 @@ export interface ShopifyCallerOptions {
   fetch?: FetchApi;
   /** Tentativas por chamada (a primeira conta). Padrão: 5. */
   maxAttempts?: number;
+  /**
+   * Se presente, só as falhas com estes códigos são repetidas; as demais sobem na primeira vez. É para a operação que NÃO é
+   * idempotente (`productCreate`, ADR-059): só se repete o que a loja recusou ANTES de executar (limite de taxa). Uma falha de
+   * rede ou um 5xx pode ter criado o produto, então quem decide é o executor, depois de procurar.
+   */
+  retryOnlyCodes?: readonly string[];
   /** Prazo de cada chamada HTTP, em ms. Padrão: 30.000. */
   timeoutMs?: number;
   /** Espera inicial entre tentativas, em ms (dobra a cada tentativa). Padrão: 1.000. */
@@ -73,6 +79,7 @@ export class ShopifyCaller {
   readonly #log: Logger;
   readonly #sleep: Sleep;
   readonly #maxAttempts: number;
+  readonly #retryOnly: readonly string[] | null;
   readonly #backoffMs: number;
   readonly #maxBackoffMs: number;
 
@@ -98,6 +105,7 @@ export class ShopifyCaller {
     this.#log = options.logger ?? noopLogger;
     this.#sleep = options.sleep ?? realSleep;
     this.#maxAttempts = options.maxAttempts ?? 5;
+    this.#retryOnly = options.retryOnlyCodes ?? null;
     this.#backoffMs = options.backoffMs ?? 1_000;
     this.#maxBackoffMs = options.maxBackoffMs ?? 30_000;
     this.#budget = new CostBudget({
@@ -223,6 +231,9 @@ export class ShopifyCaller {
         continue;
       }
       if (!failure.error.retryable || attempt >= this.#maxAttempts) throw failure.error;
+      if (this.#retryOnly !== null && !this.#retryOnly.includes(failure.error.code)) {
+        throw failure.error;
+      }
       const wait =
         failure.waitMs ?? Math.min(this.#maxBackoffMs, this.#backoffMs * 2 ** (attempt - 1));
       this.#log.warn(

@@ -76,13 +76,47 @@ describe('products: o sincronizador escreve só o espelho (INV-021)', () => {
     ['market', "'PT'"],
     ['source_url', "'https://fornecedor.example/x'"],
     ['regulated', 'true'],
-    ['shopify_gid', "'gid://shopify/Product/1'"],
     ['created_at', 'now()'],
   ])('NÃO consegue alterar %s (é do dono ou do orquestrador)', async (column, value) => {
     const id = await newProduct();
     await expectDenied(
       scheduler().query(`UPDATE products SET ${column} = ${value} WHERE id = $1`, [id]),
     );
+  });
+
+  // ADR-059 (G-202): o produto que só existia no Alfred ganha o endereço do rascunho que o X1 criou. Antes desta ADR o
+  // `scheduler_rw` não tinha `UPDATE(shopify_gid)` e este arquivo provava a recusa. O privilégio é por coluna e NÃO sabe dizer
+  // "só de nulo para um GID": hoje essa regra está no código (as duas gravações levam `shopify_gid IS NULL`, e o teste
+  // `apps/alfred/test/orchestrator/gid-link-guard.test.ts` confere o código-fonte). Levá-la ao banco pede um gatilho, ou seja,
+  // a migração 0043 (RECONCILIATION G-202).
+  it('liga o GID a um produto que ainda não tem endereço na loja; os outros papéis continuam sem poder', async () => {
+    const id = uuidv7();
+    await db.admin.query(
+      `INSERT INTO products (id, title, stage) VALUES ($1, 'Só no Alfred', 'STAGED')`,
+      [id],
+    );
+    const gid = `gid://shopify/Product/${Math.floor(Math.random() * 1e9)}`;
+    const linked = await scheduler().query(
+      'UPDATE products SET shopify_gid = $2 WHERE id = $1 AND shopify_gid IS NULL',
+      [id, gid],
+    );
+    expect(linked.rowCount).toBe(1);
+    // A mesma gravação de novo não troca nada: o produto já tem endereço.
+    const again = await scheduler().query(
+      `UPDATE products SET shopify_gid = 'gid://shopify/Product/2' WHERE id = $1 AND shopify_gid IS NULL`,
+      [id],
+    );
+    expect(again.rowCount).toBe(0);
+    const { rows } = await db.admin.query('SELECT shopify_gid FROM products WHERE id = $1', [id]);
+    expect(rows[0]).toEqual({ shopify_gid: gid });
+
+    for (const role of ['api_rw', 'agents_rw', 'executor_rw'] as const) {
+      await expectDenied(
+        db
+          .pool(role)
+          .query(`UPDATE products SET shopify_gid = 'gid://shopify/Product/3' WHERE id = $1`, [id]),
+      );
+    }
   });
 
   it('os agentes e o executor não escrevem em products; a API só escreve os campos do dono (M2, ADR-033)', async () => {
