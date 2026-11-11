@@ -72,6 +72,18 @@ query CatalogInventoryItemProduct($id: ID!) {
   inventoryItem(id: $id) { id variant { id product { id } } }
 }`;
 
+/**
+ * Os produtos que carregam uma etiqueta (ADR-059): é como o executor descobre que o rascunho de uma proposta JÁ foi criado
+ * (uma queda entre a criação e o registro não cria um segundo produto). A busca da Shopify é aproximada: quem chama confere a
+ * etiqueta exata em `tags`.
+ */
+export const PRODUCT_IDS_BY_TAG = `
+query CatalogProductIdsByTag($query: String!, $first: Int!) {
+  products(first: $first, query: $query) {
+    nodes { id status tags }
+  }
+}`;
+
 /** Assinaturas de webhook que o app tem hoje: a conferência de que a Shopify entrega o que esperamos. */
 export const WEBHOOK_SUBSCRIPTIONS = `
 query CatalogWebhookSubscriptions($first: Int!) {
@@ -91,6 +103,7 @@ export const ALL_QUERIES = {
   PRODUCT_BY_ID,
   PRODUCT_VARIANTS_PAGE,
   PRODUCT_OF_INVENTORY_ITEM,
+  PRODUCT_IDS_BY_TAG,
   WEBHOOK_SUBSCRIPTIONS,
 } as const;
 

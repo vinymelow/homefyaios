@@ -170,6 +170,7 @@ async function boot(context: BootContext): Promise<Running> {
           logger,
           staleSeconds: config.executor.staleSeconds,
           maxResumes: config.executor.maxResumes,
+          draftVendor: config.executor.draftVendor,
         })
       : null;
     // O X2 (M6; ADR-047): a Meta de escrita. Sem conta conectada (P1) ele fica desligado e nada de anúncio é escrito (INV-011). Ferramenta da

@@ -88,6 +88,11 @@ export interface ShopifyReader {
   products(options?: ReaderCallOptions): AsyncGenerator<CatalogProduct, void, undefined>;
   /** Um produto, ou `null` se a Shopify não o conhece (apagado). */
   product(gid: string, options?: ReaderCallOptions): Promise<CatalogProduct | null>;
+  /**
+   * Os GIDs dos produtos que têm EXATAMENTE esta etiqueta (ADR-059): o executor pergunta antes de criar um rascunho, para não
+   * criar dois. No máximo alguns; mais de um é um estado que o chamador recusa.
+   */
+  productGidsByTag(tag: string, options?: ReaderCallOptions): Promise<string[]>;
   /** O produto dono de um item de estoque, ou `null`. */
   productOfInventoryItem(gid: string, options?: ReaderCallOptions): Promise<string | null>;
   /** Assinaturas de webhook ativas do app. */

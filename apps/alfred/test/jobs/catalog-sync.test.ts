@@ -65,6 +65,7 @@ const wrap = (inner: ShopifyReader, over: Partial<ShopifyReader>): ShopifyReader
   shop: (o) => inner.shop(o),
   products: (o) => inner.products(o),
   product: (g, o) => inner.product(g, o),
+  productGidsByTag: (t, o) => inner.productGidsByTag(t, o),
   productOfInventoryItem: (g, o) => inner.productOfInventoryItem(g, o),
   webhookSubscriptions: (o) => inner.webhookSubscriptions(o),
   ...over,

@@ -15,6 +15,7 @@ export const ACTION_KIND_LABEL: Record<ActionKind, string> = {
   publish_page: 'Publicação da página',
   update_description: 'Descrição atualizada (produto em rascunho)',
   revert_page: 'Reversão',
+  create_draft_product: 'Rascunho criado na loja',
 };
 
 export const ACTION_STATUS_LABEL: Record<ActionStatus, string> = {
@@ -58,6 +59,7 @@ export const failureText = (code: string): string => labelOf(FAILURE_LABEL, code
 
 export const REVERT_REFUSAL_TEXT: Record<RevertRefusal, string> = {
   not_succeeded: 'Só se reverte uma ação que terminou bem.',
+  manual_only: 'O Alfred não apaga produtos. Para desfazer, remova o rascunho no admin da Shopify.',
   already_reverted: 'Esta ação já foi revertida.',
   is_revert: 'Uma reversão não se reverte. Para ter a página de volta, publique de novo.',
   not_latest: 'Há uma ação mais nova neste produto: reverta primeiro a mais nova.',

@@ -44,7 +44,8 @@ describe('detalhe do produto', () => {
     expect(await screen.findByTestId('detail-title')).toHaveTextContent('Escorredor dobrável');
     expect(screen.getByTestId('stage-badge')).toHaveTextContent('Triagem');
     expect(screen.getByText('Coluna: Entrada')).toBeInTheDocument();
-    expect(screen.getByText('Rascunho na Shopify')).toBeInTheDocument();
+    // ADR-059: o rascunho diz ao dono o que importa (clientes não veem).
+    expect(screen.getByText('Rascunho na loja. Clientes ainda não veem.')).toBeInTheDocument();
   });
 
   it('as pendências vêm em texto, com o que cada uma quer dizer (sem HTML, sem custo…)', async () => {

@@ -189,6 +189,22 @@ export async function mirrorGid(db: Queryable, productId: string): Promise<strin
   return rows[0]?.shopify_gid ?? null;
 }
 
+/** O produto como o Alfred o conhece, para criar o rascunho dele na loja (ADR-059): o título e se já tem endereço na Shopify. */
+export async function localProduct(
+  db: Queryable,
+  productId: string,
+): Promise<{ title: string; shopifyGid: string | null; removed: boolean } | null> {
+  const { rows } = await db.query<{
+    title: string;
+    shopify_gid: string | null;
+    removed_at: Date | null;
+  }>('SELECT title, shopify_gid, removed_at FROM products WHERE id = $1', [productId]);
+  const row = rows[0];
+  return row
+    ? { title: row.title, shopifyGid: row.shopify_gid, removed: row.removed_at !== null }
+    : null;
+}
+
 export interface SnapshotRow {
   id: string;
   productId: string;

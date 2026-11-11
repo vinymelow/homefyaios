@@ -510,7 +510,9 @@ async function summaryOf(
   // tipo da ação.
   if (
     row.action_type !== 'shopify.publish_page' &&
-    row.action_type !== 'shopify.update_description'
+    row.action_type !== 'shopify.update_description' &&
+    // ADR-059: o rascunho nasce com a mesma página; o cartão mostra o que vai ser gravado.
+    row.action_type !== 'shopify.create_draft_product'
   ) {
     return { kind: 'generic' };
   }

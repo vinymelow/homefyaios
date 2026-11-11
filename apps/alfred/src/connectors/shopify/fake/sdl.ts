@@ -1,7 +1,7 @@
 /**
  * Um SUBCONJUNTO do schema da GraphQL Admin API da Shopify (versão fixada em `../version.ts`), escrito à mão com só os
- * tipos e campos que os conectores usam: as consultas do leitor (`../queries.ts`) e a ÚNICA mutação do escritor do M3
- * (`productUpdate`, `../mutations.ts`; ADR-036). Duas funções:
+ * tipos e campos que os conectores usam: as consultas do leitor (`../queries.ts`) e as DUAS mutações do escritor
+ * (`productUpdate`, ADR-036, e `productCreate`, ADR-059; `../mutations.ts`). Duas funções:
  *  1. o teste de contrato valida cada documento contra ele (documento inválido quebra o CI, T-101, T-302);
  *  2. a Shopify FALSA o executa de verdade, então cada consulta e cada mutação roda como rodaria na loja.
  *
@@ -93,9 +93,25 @@ export const SHOPIFY_SDL = /* GraphQL */ `
     title: String
   }
 
+  input ProductCreateInput {
+    descriptionHtml: String
+    handle: String
+    productType: String
+    seo: SEOInput
+    status: ProductStatus
+    tags: [String!]
+    title: String
+    vendor: String
+  }
+
   type UserError {
     field: [String!]
     message: String!
+  }
+
+  type ProductCreatePayload {
+    product: Product
+    userErrors: [UserError!]!
   }
 
   type ProductUpdatePayload {
@@ -216,6 +232,7 @@ export const SHOPIFY_SDL = /* GraphQL */ `
   }
 
   type MutationRoot {
+    productCreate(product: ProductCreateInput): ProductCreatePayload
     productUpdate(product: ProductUpdateInput!): ProductUpdatePayload
   }
 

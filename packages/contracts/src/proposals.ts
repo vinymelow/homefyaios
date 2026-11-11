@@ -24,6 +24,36 @@ export const PublishPagePayload = strict({
 });
 
 /**
+ * Criar o produto na loja como RASCUNHO (ADR-059, RECONCILIATION G-202): o alvo é um produto que AINDA NÃO existe na Shopify
+ * (`shopifyGid` é sempre `null`; um produto que já existe recebe a descrição pelas ações de página). O payload é o da página:
+ * o rascunho nasce com o título do produto e o HTML auditado. Nunca nasce ativo (INV-006) e sempre passa pelo dono (POL-DRAFT-001).
+ */
+export const CreateDraftProductTarget = strict({
+  type: z.literal('product'),
+  productId: Uuid,
+  shopifyGid: z.null(),
+});
+export const CreateDraftProductPayload = strict({
+  productId: Uuid,
+  htmlArtifactId: Uuid,
+});
+
+/**
+ * A etiqueta que o rascunho carrega na loja (ADR-059 ponto 3): `alfred-proposal-<id da proposta>`. É por ela que o executor
+ * acha um rascunho já criado (em vez de criar outro) e que o sincronizador liga o produto novo da loja ao produto do Alfred.
+ * Só letras minúsculas, números e hífen: entra numa expressão de busca da Shopify.
+ */
+export const DRAFT_PRODUCT_TAG_PREFIX = 'alfred-proposal-';
+export const draftProductTag = (proposalId: string): string =>
+  `${DRAFT_PRODUCT_TAG_PREFIX}${proposalId.toLowerCase()}`;
+/** O id da proposta que uma etiqueta de rascunho carrega, ou `null` se a etiqueta não é uma delas. */
+export function proposalOfDraftTag(tag: string): string | null {
+  if (!tag.startsWith(DRAFT_PRODUCT_TAG_PREFIX)) return null;
+  const parsed = Uuid.safeParse(tag.slice(DRAFT_PRODUCT_TAG_PREFIX.length));
+  return parsed.success ? parsed.data : null;
+}
+
+/**
  * Reverter uma publicação (RECONCILIATION G-65, ADR-036 ponto 6). A reversão é uma ação como as outras: nasce de uma proposta do
  * dono (passkey recente), passa pela política e é cumprida pelo executor. O alvo é o produto, que já existe na loja.
  */
@@ -288,6 +318,13 @@ export const PROPOSAL_CONTRACTS = {
   'shopify.update_description': {
     target: PublishPageTarget,
     payload: PublishPagePayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'executor' satisfies ProposalExecution,
+  },
+  /** O rascunho de um produto que ainda não existe na loja (ADR-059): sempre com o cartão do dono; a remoção é manual. */
+  'shopify.create_draft_product': {
+    target: CreateDraftProductTarget,
+    payload: CreateDraftProductPayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
     execution: 'executor' satisfies ProposalExecution,
   },

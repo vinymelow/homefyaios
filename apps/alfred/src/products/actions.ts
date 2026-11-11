@@ -23,6 +23,7 @@ const KIND_OF: Readonly<Record<string, ActionKind>> = {
   'shopify.publish_page': 'publish_page',
   'shopify.update_description': 'update_description',
   'shopify.revert_page': 'revert_page',
+  'shopify.create_draft_product': 'create_draft_product',
 };
 
 /** Estados em que uma proposta de reversão ainda vai executar (ou está executando). */
@@ -83,6 +84,8 @@ function refusalOf(
   inProgress: ReadonlySet<string>,
 ): RevertRefusal | null {
   if (row.action_type === 'shopify.revert_page') return 'is_revert';
+  // ADR-059: o rascunho criado não se desfaz pelo Alfred (INV-006); o dono o remove no admin da Shopify.
+  if (row.action_type === 'shopify.create_draft_product') return 'manual_only';
   if (row.status === 'rolled_back') return 'already_reverted';
   if (row.status !== 'succeeded') return 'not_succeeded';
   // A mais nova entre as que estão em andamento ou deram certo: a que ficou por cima.
@@ -140,6 +143,11 @@ const REFUSAL_TEXT: Readonly<Record<RevertRefusal, { code: string; message: stri
   revert_in_progress: {
     code: 'action.revert_in_progress',
     message: 'Já existe um pedido de reversão em andamento para esta ação.',
+  },
+  manual_only: {
+    code: 'action.not_revertible',
+    message:
+      'O rascunho criado na loja não se desfaz por aqui: o Alfred nunca apaga um produto. Remova-o no admin da Shopify.',
   },
 };
 

@@ -135,7 +135,10 @@ function Loaded({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-dim">
           <StageBadge stage={product.stage} macro={product.macroStage} />
           <span>Coluna: {MACRO_LABEL[product.macroStage]}</span>
-          {product.shopifyStatus ? (
+          {product.shopifyStatus === 'DRAFT' ? (
+            // ADR-059: o produto existe na loja só como rascunho; ativar é do dono, no admin da Shopify.
+            <span data-testid="shopify-draft-note">Rascunho na loja. Clientes ainda não veem.</span>
+          ) : product.shopifyStatus ? (
             <span>{SHOPIFY_STATUS_LABEL[product.shopifyStatus]} na Shopify</span>
           ) : null}
           <span>

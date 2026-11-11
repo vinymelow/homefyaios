@@ -18,6 +18,8 @@ const ACTION_LABEL: Record<string, string> = {
   'shopify.publish_page': 'Publicar a página do produto',
   'shopify.update_description': 'Atualizar a descrição do produto',
   'shopify.revert_page': 'Reverter a publicação da página',
+  // ADR-059: o produto ainda não existe na loja; o título dele vem no cartão.
+  'shopify.create_draft_product': 'Criar o rascunho do produto na loja (não fica visível para clientes)',
   'video.generate': 'Gerar um vídeo de criativo',
   'creatives.approve_round': 'Aprovar a rodada de criativos',
   'research.approve_competitors': 'Escolher os concorrentes a seguir',

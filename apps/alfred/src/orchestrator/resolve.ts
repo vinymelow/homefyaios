@@ -51,6 +51,11 @@ export interface StepOutcome {
   failure?: Failure;
   message?: string;
   proposalId?: string;
+  /**
+   * ADR-059: a proposta `shopify.create_draft_product` que este passo cumpriu ANTES da proposta da página (`proposalId` passa a
+   * ser a da página). Só existe quando o produto não estava na loja.
+   */
+  draftProposalId?: string;
 }
 
 export interface StepRecord {

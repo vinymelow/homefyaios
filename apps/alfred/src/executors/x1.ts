@@ -1,7 +1,8 @@
 /**
  * O executor X1, Shopify (M3; ADR-036, IMPLEMENTATION.md §10.1 e §10.2): o ÚNICO código com credencial de escrita da loja.
- * Cumpre `shopify.update_description` e `shopify.publish_page` (escrever a descrição e o SEO de um produto) e
- * `shopify.revert_page` (repor o estado de antes), sempre pelo mesmo laço:
+ * Cumpre `shopify.update_description` e `shopify.publish_page` (escrever a descrição e o SEO de um produto),
+ * `shopify.revert_page` (repor o estado de antes) e `shopify.create_draft_product` (criar o produto na loja como RASCUNHO,
+ * ADR-059; o caminho próprio está em `#createDraft`), sempre pelo mesmo laço:
  *
  *   1. numa transação: `mark_proposal(executing)`, a ação nasce `started`, `action.started`;
  *   2. relê o produto na loja e REAVALIA a política com os fatos de agora (`judgeExecution`, INV-002): se não vale, a ação
@@ -19,7 +20,11 @@
  * depois) é uma `Refusal`: a ação termina `failed` com o motivo em português e não se repete sozinha. A de INFRAESTRUTURA (a
  * loja fora do ar, o banco que piscou) sobe como erro: a fila tenta de novo, e a varredura retoma a ação se ela ficar parada.
  */
-import { PublishPagePayload, RevertPagePayload } from '@homefy/contracts/proposals';
+import {
+  CreateDraftProductPayload,
+  PublishPagePayload,
+  RevertPagePayload,
+} from '@homefy/contracts/proposals';
 import { getKillswitch, parseDbError, raiseKillswitch, type Pool } from '@homefy/db';
 import { sanitizeHtml, textRuns } from '@homefy/html';
 import {
@@ -46,7 +51,14 @@ import {
   type PageFields,
   type PageUpdate,
 } from './content';
-import { restoreRecord, parseRestoreRecord, type FailureCode } from './records';
+import {
+  draftRecord,
+  draftTag,
+  parseDraftRecord,
+  parseRestoreRecord,
+  restoreRecord,
+  type FailureCode,
+} from './records';
 import {
   correlationOf,
   countResume,
@@ -58,6 +70,7 @@ import {
   loadPage,
   loadProposal,
   loadSnapshotRow,
+  localProduct,
   mirrorGid,
   recordRollback,
   saveSnapshot,
@@ -65,16 +78,20 @@ import {
   wasApproved,
   type ActionRow,
   type Cause,
+  type PageContent,
 } from './store';
 
 export const ACTION_PUBLISH = 'shopify.publish_page';
 export const ACTION_UPDATE_DESCRIPTION = 'shopify.update_description';
 export const ACTION_REVERT = 'shopify.revert_page';
+/** Criar o produto na loja como RASCUNHO (ADR-059, RECONCILIATION G-202). */
+export const ACTION_CREATE_DRAFT = 'shopify.create_draft_product';
 /** As ações que o X1 cumpre. */
 export const X1_ACTIONS: readonly string[] = [
   ACTION_PUBLISH,
   ACTION_UPDATE_DESCRIPTION,
   ACTION_REVERT,
+  ACTION_CREATE_DRAFT,
 ];
 
 export const DEFAULT_STALE_SECONDS = 300;
@@ -114,6 +131,8 @@ export interface X1Options {
   clock?: () => Date;
   /** Quem monta o retrato dos fatos; os testes trocam. */
   loadFacts?: typeof loadSnapshot;
+  /** O fornecedor (`vendor`) do rascunho criado (ADR-059; `SHOPIFY_DRAFT_VENDOR`). `null` = a Shopify usa o nome da loja. */
+  draftVendor?: string | null;
 }
 
 /** Uma recusa do TRABALHO: a ação termina `failed` com este texto e não se repete sozinha. */
@@ -180,6 +199,7 @@ export class X1Executor {
   readonly #maxResumes: number;
   readonly #clock: () => Date;
   readonly #loadFacts: typeof loadSnapshot;
+  readonly #draftVendor: string | null;
 
   constructor(options: X1Options) {
     this.#pool = options.pool;
@@ -192,6 +212,7 @@ export class X1Executor {
     this.#maxResumes = options.maxResumes ?? DEFAULT_MAX_RESUMES;
     this.#clock = options.clock ?? (() => new Date());
     this.#loadFacts = options.loadFacts ?? loadSnapshot;
+    this.#draftVendor = options.draftVendor ?? null;
   }
 
   handles(actionType: string): boolean {
@@ -336,7 +357,11 @@ export class X1Executor {
     let done: Success;
     try {
       done =
-        proposal.actionType === ACTION_REVERT ? await this.#revert(ctx) : await this.#write(ctx);
+        proposal.actionType === ACTION_REVERT
+          ? await this.#revert(ctx)
+          : proposal.actionType === ACTION_CREATE_DRAFT
+            ? await this.#createDraft(ctx)
+            : await this.#write(ctx);
     } catch (error) {
       if (error instanceof Refusal) return this.#fail(ctx, error);
       throw error; // infraestrutura: a fila tenta de novo, e a varredura retoma a ação se ela ficar parada
@@ -395,9 +420,11 @@ export class X1Executor {
     }
     const { productId, htmlArtifactId } = payload.data;
     if (gid === null) {
+      // ADR-059: o motor propõe `shopify.create_draft_product` ANTES da página quando o produto não existe na loja. Chegar aqui
+      // sem endereço é um caso inesperado (proposta antiga, criada antes dessa regra): não escreve.
       throw new Refusal(
         'no_gid',
-        'O produto ainda não existe na Shopify. Criar o rascunho do produto não é feito pelo executor neste marco; nada foi escrito.',
+        'O produto ainda não existe na Shopify e esta proposta não é a de criar o rascunho; nada foi escrito. Repita a execução do produto: o Alfred propõe criar o rascunho primeiro.',
       );
     }
     if ((await mirrorGid(this.#pool, productId)) !== gid) {
@@ -407,32 +434,7 @@ export class X1Executor {
       );
     }
 
-    // A página: o HTML do artefato que o Auditor aprovou, e ele tem de sair EXATAMENTE como foi visto (INV-004, ADR-036 ponto 8).
-    const page = await loadPage(this.#pool, productId, htmlArtifactId);
-    if (!page || (page.artifactStatus !== 'audited' && page.artifactStatus !== 'published')) {
-      throw new Refusal(
-        'artifact_missing',
-        'A página desta proposta não existe mais, não bate com o contrato ou não foi aprovada pelo Auditor; nada foi escrito.',
-      );
-    }
-    const clean = sanitizeHtml(page.html);
-    if (clean.html !== page.html) {
-      throw new Refusal(
-        'html_changed',
-        `O HTML desta proposta não é idêntico ao que o Auditor viu (o sanitizador mudaria ${clean.removals.length} ${clean.removals.length === 1 ? 'item' : 'itens'}); nada foi escrito.`,
-      );
-    }
-    const update: PageUpdate = {
-      descriptionHtml: page.html,
-      ...(page.seo && (page.seo.title !== null || page.seo.description !== null)
-        ? {
-            seo: {
-              ...(page.seo.title !== null ? { title: page.seo.title } : {}),
-              ...(page.seo.description !== null ? { description: page.seo.description } : {}),
-            },
-          }
-        : {}),
-    };
+    const { page, update } = await this.#approvedPage(productId, htmlArtifactId);
 
     // A loja, ao vivo.
     const live = await this.#reader.product(gid);
@@ -545,6 +547,188 @@ export class X1Executor {
       externalRef: gid,
       published: { productId, artifactId: htmlArtifactId, snapshotId },
     };
+  }
+
+  /**
+   * A página: o HTML do artefato que o Auditor aprovou, e ele tem de sair EXATAMENTE como foi visto (INV-004, ADR-036 ponto 8).
+   * Recusa (nada é escrito) se o artefato sumiu, não foi auditado ou o sanitizador mudaria algo.
+   */
+  async #approvedPage(
+    productId: string,
+    htmlArtifactId: string,
+  ): Promise<{ page: PageContent; update: PageUpdate }> {
+    const page = await loadPage(this.#pool, productId, htmlArtifactId);
+    if (!page || (page.artifactStatus !== 'audited' && page.artifactStatus !== 'published')) {
+      throw new Refusal(
+        'artifact_missing',
+        'A página desta proposta não existe mais, não bate com o contrato ou não foi aprovada pelo Auditor; nada foi escrito.',
+      );
+    }
+    const clean = sanitizeHtml(page.html);
+    if (clean.html !== page.html) {
+      throw new Refusal(
+        'html_changed',
+        `O HTML desta proposta não é idêntico ao que o Auditor viu (o sanitizador mudaria ${clean.removals.length} ${clean.removals.length === 1 ? 'item' : 'itens'}); nada foi escrito.`,
+      );
+    }
+    const update: PageUpdate = {
+      descriptionHtml: page.html,
+      ...(page.seo && (page.seo.title !== null || page.seo.description !== null)
+        ? {
+            seo: {
+              ...(page.seo.title !== null ? { title: page.seo.title } : {}),
+              ...(page.seo.description !== null ? { description: page.seo.description } : {}),
+            },
+          }
+        : {}),
+    };
+    return { page, update };
+  }
+
+  // --- Criar o rascunho do produto (ADR-059, RECONCILIATION G-202) ----------------------------------------------------
+
+  /**
+   * Cria na loja, como RASCUNHO, um produto que só existe no Alfred. O mesmo laço, com três diferenças:
+   *
+   *  - criar NÃO é idempotente na Shopify, então a idempotência é uma PROCURA: o rascunho leva a etiqueta da proposta
+   *    (`alfred-proposal-<id>`) e o executor pergunta à loja por ela antes de criar. Uma queda entre a criação e o registro
+   *    acha o produto na retomada e só confere e conclui (como o X5 procura o job em vez de pagar duas vezes);
+   *  - o `rollback` (INV-003) guarda a etiqueta e o GID; DESFAZER é manual: o Alfred nunca apaga um produto (INV-006), o dono
+   *    remove o rascunho no admin da Shopify;
+   *  - o endereço novo (GID) NÃO é gravado aqui (o executor não escreve em `products`): vai em `actions.external_ref` e o
+   *    orquestrador o liga ao produto ao processar o `action.succeeded`.
+   *
+   * Vai só: título, HTML auditado, SEO, fornecedor da configuração e a etiqueta. Sem preço, variante, estoque, mídia ou canal
+   * de venda; o estado `DRAFT` é fixo no escritor.
+   */
+  async #createDraft(ctx: Ctx): Promise<Success> {
+    const { proposal } = ctx;
+    const payload = CreateDraftProductPayload.safeParse(proposal.payload);
+    if (!payload.success || proposal.target.productId !== payload.data.productId) {
+      throw new Refusal(
+        'bad_proposal',
+        'A proposta não tem alvo ou conteúdo legível; nada foi criado.',
+      );
+    }
+    const { productId, htmlArtifactId } = payload.data;
+    const local = await localProduct(this.#pool, productId);
+    if (!local || local.removed) {
+      throw new Refusal(
+        'product_missing',
+        'O produto desta proposta não existe mais no Alfred; nada foi criado na loja.',
+      );
+    }
+    const tag = draftTag(proposal.id);
+    const recorded = parseDraftRecord(ctx.action.rollback);
+
+    // A loja, ao vivo: o rascunho desta proposta já existe? (uma tentativa anterior criou e caiu antes de registrar)
+    const found = await this.#reader.productGidsByTag(tag);
+    if (found.length > 1) {
+      throw new Refusal(
+        'state_mismatch',
+        `Há ${found.length} produtos na loja com a etiqueta desta proposta (${tag}). Não criei outro; confira na Shopify e remova o que sobrar.`,
+      );
+    }
+    let gid: string | null = found[0] ?? null;
+    if (gid !== null && !recorded) {
+      throw new Refusal(
+        'state_mismatch',
+        `Já existe na loja um produto com a etiqueta desta proposta (${tag}) que esta ação não criou. Nada foi criado; confira na Shopify.`,
+      );
+    }
+    if (local.shopifyGid !== null && local.shopifyGid !== gid) {
+      // O espelho já tem endereço. Só vale se for o rascunho DESTA proposta (o sincronizador o ligou antes; a busca por
+      // etiqueta pode estar atrasada): confere a etiqueta no próprio produto.
+      const linked = recorded ? await this.#reader.product(local.shopifyGid) : null;
+      if (gid !== null || !linked?.tags.includes(tag)) {
+        throw new Refusal(
+          'target_changed',
+          'O produto já existe na Shopify (passou a ter endereço depois que a proposta foi criada); nada foi criado.',
+        );
+      }
+      gid = local.shopifyGid;
+    }
+
+    const { update } = await this.#approvedPage(productId, htmlArtifactId);
+
+    let created = false;
+    if (gid === null) {
+      // Antes de criar: a política de agora e o kill switch de agora (INV-002, INV-011).
+      await this.#reevaluate(ctx, {});
+      await this.#assertNotFrozen();
+      // Como desfazer, ANTES do efeito (INV-003): a etiqueta já diz qual produto é; o GID entra quando a loja confirmar.
+      if (!recorded) await recordRollback(this.#pool, ctx.action.id, draftRecord(tag, null));
+      gid = await this.#performCreate(local.title, update, tag);
+      created = true;
+    }
+
+    const live = await this.#reader.product(gid);
+    if (!live) {
+      throw new Refusal(
+        'product_missing',
+        'A Shopify não devolveu o rascunho logo depois de criá-lo; confira a loja antes de propor de novo.',
+      );
+    }
+    if (created && live.status !== 'DRAFT') {
+      // Não deveria acontecer (o escritor pede DRAFT e confere a resposta). Se acontecer, alguém precisa olhar a loja.
+      await this.#freeze(
+        `X1: o produto ${gid} nasceu fora de rascunho (${live.status})`,
+        ctx.cause.correlationId,
+      );
+      throw new Refusal(
+        'verification_failed',
+        `O produto foi criado, mas a loja o mostra ${STATUS_PT[live.status] ?? live.status}, não em rascunho. Confira na Shopify (${live.handle}). O kill switch subiu ao nível 3 até você olhar.`,
+      );
+    }
+    // A descrição pode ter sido reformatada pela loja: quem confere a página com rigor é a ação de descrição, que vem depois.
+    const liveFields = fieldsOfProduct(live);
+    const diverges = divergences(liveFields, applyUpdate(liveFields, update));
+    if (diverges.length > 0) ctx.notes.contentDiverges = diverges;
+
+    return {
+      response: {
+        productGid: gid,
+        handle: live.handle,
+        status: live.status,
+        tag,
+        created,
+        contentHash: live.contentHash,
+        shopifyUpdatedAt: live.updatedAt,
+        verifiedAt: this.#clock().toISOString(),
+      },
+      rollback: draftRecord(tag, gid),
+      externalRef: gid,
+      published: null,
+    };
+  }
+
+  /**
+   * A criação. Uma tentativa só (o escritor não repete). Um erro que não seja recusa de negócio pode ter criado mesmo assim:
+   * procura pela etiqueta antes de decidir.
+   */
+  async #performCreate(title: string, update: PageUpdate, tag: string): Promise<string> {
+    try {
+      const created = await this.#writer.createDraftProduct({
+        title: title.trim().slice(0, 255),
+        descriptionHtml: update.descriptionHtml,
+        ...(update.seo ? { seo: update.seo } : {}),
+        ...(this.#draftVendor !== null ? { vendor: this.#draftVendor } : {}),
+        tags: [tag],
+      });
+      return created.gid;
+    } catch (error) {
+      if (!isShopifyError(error)) throw error;
+      if (error.code === 'shopify.user_errors') {
+        throw new Refusal('shopify_refused', `${error.message}. Nada foi criado na loja.`);
+      }
+      const maybe = await this.#reader.productGidsByTag(tag);
+      if (maybe.length === 1) return maybe[0] as string; // criou mesmo assim
+      if (error.retryable) throw error;
+      throw new Refusal(
+        'shopify_error',
+        `A Shopify não aceitou a criação do rascunho (${error.code}); nada foi criado.`,
+      );
+    }
   }
 
   /** A escrita. Um erro da loja que não seja recusa de negócio pode ter gravado mesmo assim: relê antes de decidir o que fazer. */

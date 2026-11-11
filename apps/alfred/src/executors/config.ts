@@ -1,3 +1,14 @@
+/** `SHOPIFY_DRAFT_VENDOR` (ADR-059): texto curto de uma linha; vazio ou ausente = `null`. */
+function draftVendor(raw: string | undefined, problems: string[]): string | null {
+  const value = (raw ?? '').trim();
+  if (value === '') return null;
+  if (value.length > 255 || /[\r\n]/.test(value)) {
+    problems.push('SHOPIFY_DRAFT_VENDOR deve ser um texto de uma linha com até 255 caracteres');
+    return null;
+  }
+  return value;
+}
+
 /**
  * Configuração do `alfred-executor` (ADR-036): o ÚNICO processo que recebe credencial de escrita (variáveis `*_WRITE`, INV-001).
  * Vive aqui, dentro de `executors/`, porque nenhum código fora dele pode nem citar o nome de uma variável de escrita (o teste de
@@ -56,12 +67,18 @@ export interface ExecutorSettings {
   staleSeconds: number;
   /** Quantas retomadas uma ação aguenta antes de terminar `failed`. */
   maxResumes: number;
+  /**
+   * O fornecedor (`vendor`) gravado no rascunho de um produto criado pelo X1 (ADR-059). `null` = não enviar: a Shopify usa o nome
+   * da loja.
+   */
+  draftVendor: string | null;
 }
 
 export const DEFAULT_EXECUTOR_SETTINGS: ExecutorSettings = Object.freeze({
   sweepIntervalSeconds: 30,
   staleSeconds: 300,
   maxResumes: 3,
+  draftVendor: null,
 });
 
 /** Parâmetros do enviador X3 (ADR-039): vivem em configuração, nunca fixos no código. */
@@ -804,6 +821,7 @@ function readExecutorSettings(base: EnvironmentBase, problems: string[]): Execut
       3600,
     ),
     maxResumes: integer('EXECUTOR_MAX_RESUMES', DEFAULT_EXECUTOR_SETTINGS.maxResumes, 1, 10),
+    draftVendor: draftVendor(base.get('SHOPIFY_DRAFT_VENDOR'), problems),
   };
 }
 

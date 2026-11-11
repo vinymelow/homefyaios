@@ -55,7 +55,12 @@ import {
   type EngineRegistry,
   type StepEngine,
 } from './engines';
-import type { EnginePlaybookStep, LoadedPlaybook, PlaybookRegistry } from './playbook-loader';
+import type {
+  EnginePlaybookStep,
+  LoadedPlaybook,
+  PlaybookRegistry,
+  ProposalPlaybookStep,
+} from './playbook-loader';
 import { describeOutcome, outcomeMissing } from './outcome-text';
 import { insertSystemProposal } from './proposal-store';
 import { ORCHESTRATOR_QUEUES } from './queues';
@@ -79,6 +84,7 @@ import {
   loadSteps,
   lockRun,
   markStepRunning,
+  setWaitingOutcome,
   updateRun,
   type RunContext,
   type RunRow,
@@ -87,6 +93,12 @@ import {
 } from './store';
 
 type Tx = Queryable;
+
+/** Criar o produto na loja como RASCUNHO (ADR-059, RECONCILIATION G-202): a proposta que vem ANTES da página quando o produto não existe lá. */
+const ACTION_CREATE_DRAFT = 'shopify.create_draft_product' satisfies ProposalActionType;
+/** O título num texto de uma linha para o dono (dado do produto: entra como texto, nunca como instrução, INV-004). */
+const oneLineTitle = (title: string | undefined): string =>
+  (title ?? 'produto').replace(/\s+/g, ' ').trim().slice(0, 120) || 'produto';
 type StartDecision = Extract<Decision, { kind: 'start' }>;
 type FinishDecision = Extract<Decision, { kind: 'finish' }>;
 type CompleteDecision = Extract<Decision, { kind: 'complete' }>;
@@ -698,7 +710,7 @@ export class Orchestrator {
         ? await this.#settleAgent(tx, last, def.agent)
         : def.kind === 'engine'
           ? await this.#settleEngine(tx, run, last, def, cause)
-          : await this.#settleProposal(tx, last);
+          : await this.#settleProposal(tx, run, last, def, cause);
     return settled ? [...steps.slice(0, -1), settled] : steps;
   }
 
@@ -901,7 +913,13 @@ export class Orchestrator {
     });
   }
 
-  async #settleProposal(tx: Tx, step: StepRow): Promise<StepRow | undefined> {
+  async #settleProposal(
+    tx: Tx,
+    run: RunRow,
+    step: StepRow,
+    def: ProposalPlaybookStep,
+    cause: string | undefined,
+  ): Promise<StepRow | undefined> {
     const proposalId = step.outcome?.proposalId;
     const fail = async (failure: Failure, message: string): Promise<StepRow> => {
       const outcome: StepOutcome = { ...step.outcome, failure, message };
@@ -921,6 +939,11 @@ export class Orchestrator {
     const status = rows[0]?.status;
     switch (status) {
       case 'executed': {
+        // ADR-059: a proposta cumprida era a de CRIAR O RASCUNHO. O passo não terminou: o produto ganha o endereço da loja e
+        // a proposta da página (a do playbook) nasce agora, no mesmo passo.
+        const draft = await this.#afterDraftCreated(tx, run, step, def, proposalId, cause);
+        if (draft.kind === 'waiting') return undefined;
+        if (draft.kind === 'failed') return fail('proposal_failed', draft.message);
         const outcome: StepOutcome = { ...step.outcome };
         await closeStep(tx, step.id, { status: 'succeeded', outcome });
         return { ...step, status: 'succeeded', outcome };
@@ -962,6 +985,99 @@ export class Orchestrator {
       default:
         return undefined; // pending_policy, allowed, awaiting_approval, approved, executing: segue esperando
     }
+  }
+
+  /**
+   * Depois de `shopify.create_draft_product` executada (ADR-059, RECONCILIATION G-202): liga o GID do rascunho ao produto (só de
+   * NULL para o GID que a ação registrou; o sincronizador pode ter ligado antes, pela etiqueta) e cria a proposta da página no
+   * MESMO passo, que continua em espera. `none`: a proposta executada não era a do rascunho.
+   */
+  async #afterDraftCreated(
+    tx: Tx,
+    run: RunRow,
+    step: StepRow,
+    def: ProposalPlaybookStep,
+    proposalId: string,
+    cause: string | undefined,
+  ): Promise<{ kind: 'none' } | { kind: 'waiting' } | { kind: 'failed'; message: string }> {
+    const done = await tx.query<{
+      action_type: string;
+      external_ref: string | null;
+      status: string | null;
+    }>(
+      `SELECT p.action_type, a.external_ref, a.response ->> 'status' AS status
+         FROM proposals p LEFT JOIN actions a ON a.proposal_id = p.id AND a.status = 'succeeded'
+        WHERE p.id = $1`,
+      [proposalId],
+    );
+    if (done.rows[0]?.action_type !== ACTION_CREATE_DRAFT) return { kind: 'none' };
+    const gid = done.rows[0].external_ref;
+    if (gid === null || !/^gid:\/\/shopify\/Product\/\d+$/.test(gid)) {
+      return {
+        kind: 'failed',
+        message:
+          'O rascunho foi criado, mas a ação não registrou o endereço dele na loja. Confira o produto na Shopify.',
+      };
+    }
+    const taken = await tx.query<{ id: string }>('SELECT id FROM products WHERE shopify_gid = $1', [
+      gid,
+    ]);
+    if (taken.rows[0] && taken.rows[0].id !== run.subjectId) {
+      return {
+        kind: 'failed',
+        message:
+          'O rascunho foi criado na loja, mas o catálogo já o registrou como outro produto. Nada mais foi escrito; avise o suporte do Alfred.',
+      };
+    }
+    const status = ['ACTIVE', 'DRAFT', 'ARCHIVED'].includes(done.rows[0].status ?? '')
+      ? done.rows[0].status
+      : 'DRAFT';
+    await tx.query(
+      `UPDATE products SET shopify_gid = $2, shopify_status = COALESCE(shopify_status, $3), updated_at = now()
+        WHERE id = $1 AND shopify_gid IS NULL`,
+      [run.subjectId, gid, status],
+    );
+    const linked = await tx.query<{ shopify_gid: string | null }>(
+      'SELECT shopify_gid FROM products WHERE id = $1',
+      [run.subjectId],
+    );
+    if (linked.rows[0]?.shopify_gid !== gid) {
+      return {
+        kind: 'failed',
+        message:
+          'O rascunho foi criado na loja, mas o produto já tinha outro endereço na Shopify. Nada mais foi escrito; confira a loja.',
+      };
+    }
+
+    const built = await this.#buildProposal(tx, run, def.action, def.needs);
+    if (!built.ok) return { kind: 'failed', message: built.detail };
+    if (built.action === ACTION_CREATE_DRAFT) {
+      return { kind: 'failed', message: 'O produto continua sem endereço na loja depois do rascunho.' };
+    }
+    const nextId = uuidv7();
+    await setWaitingOutcome(tx, step.id, {
+      ...step.outcome,
+      proposalId: nextId,
+      draftProposalId: proposalId,
+    });
+    await insertSystemProposal(tx, {
+      id: nextId,
+      runId: run.id,
+      actionType: built.action,
+      target: built.target,
+      payload: built.payload,
+      rationale: built.rationale,
+      risk: built.risk,
+      moneyAtRiskCents: built.moneyAtRiskCents,
+      ttlSeconds: this.#proposalTtl,
+      correlationId: run.correlationId,
+      causationId: cause ?? null,
+    });
+    this.#log.info(
+      { runId: run.id, step: step.key, draftProposalId: proposalId, proposalId: nextId },
+      'rascunho criado na loja: proposta da página criada',
+    );
+    return { kind: 'waiting' };
   }
 
   // --- Efeitos de cada decisão ------------------------------------------------------------------------------------
@@ -1246,23 +1362,29 @@ export class Orchestrator {
       return { ok: false, detail: `A ação ${action} não tem contrato de proposta.` };
     }
     const inputs = await this.#inputsFor(tx, run.id, needs);
-    const product = await tx.query<{ shopify_gid: string | null; shopify_status: string | null }>(
-      'SELECT shopify_gid, shopify_status FROM products WHERE id = $1',
-      [run.subjectId],
-    );
+    const product = await tx.query<{
+      shopify_gid: string | null;
+      shopify_status: string | null;
+      title: string;
+    }>('SELECT shopify_gid, shopify_status, title FROM products WHERE id = $1', [run.subjectId]);
+    const gid = product.rows[0]?.shopify_gid ?? null;
     // G-69: o playbook fixa `shopify.publish_page`; um produto que está em RASCUNHO na loja recebe a descrição pela ação
     // própria, de risco menor (`shopify.update_description`, nível de autonomia 2 em vez de 1, §10.2).
+    // ADR-059 (G-202): um produto que AINDA NÃO existe na loja (veio da descoberta ou de um link) recebe primeiro a proposta de
+    // criar o rascunho; a da página nasce depois que ele existe (`#afterDraftCreated`).
     const kind: ProposalActionType =
-      action === 'shopify.publish_page' && product.rows[0]?.shopify_status === 'DRAFT'
-        ? 'shopify.update_description'
-        : action;
+      action === 'shopify.publish_page' && gid === null
+        ? ACTION_CREATE_DRAFT
+        : action === 'shopify.publish_page' && product.rows[0]?.shopify_status === 'DRAFT'
+          ? 'shopify.update_description'
+          : action;
     const html = inputs.find((i) => i.kind === 'html');
     if (!html) return { ok: false, detail: 'Não há página (HTML) para publicar.' };
     const parts = parseProposalParts(kind, {
       target: {
         type: 'product',
         productId: run.subjectId,
-        shopifyGid: product.rows[0]?.shopify_gid ?? null,
+        shopifyGid: gid,
       },
       payload: { productId: run.subjectId, htmlArtifactId: html.artifactId },
     });
@@ -1270,7 +1392,10 @@ export class Orchestrator {
       ok: true,
       action: kind,
       ...parts,
-      rationale: `Página auditada pelo Auditor (veredicto PASS) e pronta para publicar (versão ${html.version} do HTML).`,
+      rationale:
+        kind === ACTION_CREATE_DRAFT
+          ? `Criar o rascunho de "${oneLineTitle(product.rows[0]?.title)}" na loja (não fica visível para clientes). Página auditada pelo Auditor (veredicto PASS, versão ${html.version} do HTML). Sem preço, estoque nem imagem; ativar é com você.`
+          : `Página auditada pelo Auditor (veredicto PASS) e pronta para publicar (versão ${html.version} do HTML).`,
       risk: PROPOSAL_CONTRACTS[kind].risk,
       moneyAtRiskCents: 0,
     };

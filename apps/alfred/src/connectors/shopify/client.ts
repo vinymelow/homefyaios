@@ -20,6 +20,7 @@ import {
   estimateProductCost,
   estimateProductsPageCost,
   PRODUCT_BY_ID,
+  PRODUCT_IDS_BY_TAG,
   PRODUCT_OF_INVENTORY_ITEM,
   PRODUCT_VARIANTS_PAGE,
   PRODUCTS_PAGE,
@@ -35,6 +36,7 @@ import type {
 } from './reader';
 import {
   ProductByIdSchema,
+  ProductIdsByTagSchema,
   ProductOfInventoryItemSchema,
   ProductsPageSchema,
   ProductVariantsPageSchema,
@@ -78,6 +80,8 @@ export interface ShopifyReaderOptions {
 }
 
 const GID_PRODUCT = /^gid:\/\/shopify\/Product\/\d+$/;
+/** Só letras, números e hífen: a etiqueta entra numa expressão de busca e não pode carregar sintaxe dela. */
+const TAG_SAFE = /^[a-z0-9-]{1,100}$/;
 const GID_INVENTORY_ITEM = /^gid:\/\/shopify\/InventoryItem\/\d+$/;
 /** Teto de segurança de páginas: protege de uma paginação que nunca termina. */
 const MAX_PAGES = 5_000;
@@ -243,6 +247,23 @@ class HttpShopifyReader implements ShopifyReader {
       ? await this.#moreVariants(gid, data.product.variants.pageInfo.endCursor, options)
       : [];
     return normalizeProduct(data.product, more);
+  }
+
+  async productGidsByTag(tag: string, options: ReaderCallOptions = {}): Promise<string[]> {
+    if (!TAG_SAFE.test(tag)) {
+      throw new ValidationError('shopify.bad_tag', 'etiqueta de busca inválida');
+    }
+    const data = await this.#call(
+      'productsByTag',
+      PRODUCT_IDS_BY_TAG,
+      { query: `tag:${tag}`, first: 5 },
+      ProductIdsByTagSchema,
+      // Conexão: 2 + 5 itens × 1.
+      7,
+      options,
+    );
+    // A busca é aproximada (prefixos, análise de texto): só vale quem tem a etiqueta EXATA.
+    return data.products.nodes.filter((n) => n.tags.includes(tag)).map((n) => n.id);
   }
 
   async productOfInventoryItem(

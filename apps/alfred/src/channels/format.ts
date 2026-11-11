@@ -79,6 +79,8 @@ export function actionLabel(actionType: string): string {
       return 'atualizar a descrição do produto';
     case 'shopify.revert_page':
       return 'reverter uma publicação';
+    case 'shopify.create_draft_product':
+      return 'criar o rascunho do produto na loja (clientes não veem)';
     case 'video.generate':
       return 'gerar um vídeo de criativo';
     case 'creatives.approve_round':

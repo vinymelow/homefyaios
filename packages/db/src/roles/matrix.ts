@@ -96,6 +96,8 @@ export const TABLE_GRANTS: Record<string, Grants> = {
   // estão na lista de colunas, então um erro de código não consegue sobrescrever o que é do dono e do orquestrador.
   // M2: o dono (api_rw) envia produtos (nascem em SUBMITTED, por gatilho) e preenche os campos dele; o orquestrador
   // (scheduler_rw, ADR-033) é quem muda o ESTÁGIO e grava a categoria que o A1 identificou. Ninguém mais escreve aqui.
+  // ADR-059: `shopify_gid` entra na lista do scheduler_rw para LIGAR o rascunho recém-criado na loja ao produto do Alfred
+  // (o orquestrador, ao ver a ação concluída, ou o sincronizador, ao ver a etiqueta da proposta); só de NULL para um GID.
   products: {
     api_rw: [
       'SELECT',
@@ -107,7 +109,7 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     scheduler_rw: [
       'SELECT',
       'INSERT',
-      'UPDATE(handle,title,price_cents,shopify_status,product_type,vendor,tags,seo_title,seo_description,has_text,has_html,media_count,content_hash,shopify_created_at,shopify_updated_at,synced_at,removed_at,updated_at)',
+      'UPDATE(shopify_gid,handle,title,price_cents,shopify_status,product_type,vendor,tags,seo_title,seo_description,has_text,has_html,media_count,content_hash,shopify_created_at,shopify_updated_at,synced_at,removed_at,updated_at)',
       'UPDATE(stage,category)',
     ],
   },

@@ -12,6 +12,8 @@
  *    `ACCESS_DENIED`; o de ESCRITA tem `write_products`;
  *  - a ÚNICA mutação do M3, `productUpdate` (ADR-036): executada de verdade sobre a loja em memória, com `userErrors` para
  *    entrada inválida, o HTML reformatado como a Shopify faz (G-67) e o aviso de que o produto mudou (`onProductUpdated`).
+ *  - `productCreate` (ADR-059): cria o produto em memória (o escritor só pede `DRAFT`), com `handle`, variante padrão e aviso;
+ *    sem `write_products` no token de escrita, toda mutação volta `ACCESS_DENIED`. `products(query: "tag:...")` filtra por etiqueta.
  * Qualquer outra mutação é recusada na validação: o schema não a conhece.
  *
  * E a troca de token dos apps do Dev Dashboard (ADR-058): `POST /admin/oauth/access_token` com `grant_type=client_credentials`
@@ -329,7 +331,11 @@ export class FakeShopifyServer {
     // sem custo cobrado e sem executar nada. A permissão vem DEPOIS: a Shopify só nega o acesso na execução do campo.
     const invalid = validate(this.#schema, document);
     if (invalid.length > 0) return json({ errors: invalid.map((e) => e.toJSON()) }, 200);
-    if (kind === 'mutation' && tokenKind !== 'write') {
+    // Só o app de ESCRITA, e só com `write_products`, escreve produtos (INV-001; ADR-059 ponto 4: nenhum escopo novo).
+    if (
+      kind === 'mutation' &&
+      (tokenKind !== 'write' || !this.store.writeScopes.includes('write_products'))
+    ) {
       return json(
         {
           errors: [
@@ -490,9 +496,14 @@ export class FakeShopifyServer {
         })),
       }),
       productUpdate: ({ product }: { product: ProductUpdateArgs }) => this.#productUpdate(product),
+      productCreate: ({ product }: { product?: ProductCreateArgs | null }) =>
+        this.#productCreate(product ?? {}),
       products: (args: Args) =>
         this.#connection(
-          store.list().map((p) => this.#product(p)),
+          store
+            .list()
+            .filter(tagFilter(args.query))
+            .map((p) => this.#product(p)),
           args,
         ),
       product: ({ id }: { id: string }) => {
@@ -574,6 +585,88 @@ export class FakeShopifyServer {
     return { product: this.#product(updated), userErrors: [] };
   }
 
+  /**
+   * `productCreate` (ADR-059): cria o produto com o estado pedido (o escritor só pede `DRAFT`), um identificador novo, o
+   * `handle` derivado do título (único na loja) e a variante padrão sem preço, como a Shopify faz. Entrada inválida volta como
+   * `userErrors`; a criação avisa quem escuta, como uma edição.
+   */
+  #productCreate(input: ProductCreateArgs): Record<string, unknown> {
+    const errors: { field: string[]; message: string }[] = [];
+    const title = typeof input.title === 'string' ? input.title.trim() : '';
+    if (title === '') errors.push({ field: ['title'], message: "Title can't be blank" });
+    if (title.length > 255) {
+      errors.push({ field: ['title'], message: 'Title is too long (maximum is 255 characters)' });
+    }
+    const html = typeof input.descriptionHtml === 'string' ? input.descriptionHtml : '';
+    if (html.length > this.#maxDescription) {
+      errors.push({
+        field: ['descriptionHtml'],
+        message: `Description is too long (maximum is ${this.#maxDescription} characters)`,
+      });
+    }
+    for (const field of ['title', 'description'] as const) {
+      const value = input.seo?.[field];
+      if (typeof value === 'string' && value.length > 255) {
+        errors.push({
+          field: ['seo', field],
+          message: `Seo ${field} is too long (maximum is 255 characters)`,
+        });
+      }
+    }
+    if ((input.tags ?? []).some((tag) => tag.length > 255)) {
+      errors.push({ field: ['tags'], message: 'Tag is too long (maximum is 255 characters)' });
+    }
+    if (errors.length > 0) return { product: null, userErrors: errors };
+
+    const all = this.store.list();
+    const numericId = all.reduce((max, p) => Math.max(max, p.numericId), 0) + 1;
+    const nextChild = (pick: (v: FixtureVariant) => number): number =>
+      all.reduce((max, p) => p.variants.reduce((m, v) => Math.max(m, pick(v)), max), 0) + 1;
+    const taken = new Set(all.map((p) => p.handle));
+    const base =
+      (input.handle ?? title)
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'product';
+    let handle = base;
+    for (let n = 1; taken.has(handle); n += 1) handle = `${base}-${n}`;
+
+    const mangle = this.#mangleNext;
+    this.#mangleNext = null;
+    const descriptionHtml = reformatHtml(mangle ? mangle(html) : html);
+    const at = new Date(this.#now()).toISOString();
+    const created: FixtureProduct = {
+      numericId,
+      handle,
+      title,
+      status: input.status ?? 'ACTIVE',
+      productType: input.productType ?? '',
+      vendor: input.vendor ?? this.store.shop.name,
+      tags: [...(input.tags ?? [])],
+      description: htmlToText(descriptionHtml),
+      descriptionHtml,
+      createdAt: at,
+      updatedAt: at,
+      seoTitle: input.seo?.title ?? null,
+      seoDescription: input.seo?.description ?? null,
+      mediaCount: 0,
+      variants: [
+        {
+          numericId: nextChild((v) => v.numericId),
+          inventoryItemNumericId: nextChild((v) => v.inventoryItemNumericId),
+          sku: null,
+          title: 'Default Title',
+          price: '0.00',
+          inventoryQuantity: 0,
+        },
+      ],
+    };
+    this.store.add(created);
+    this.onProductUpdated?.(created);
+    return { product: this.#product(created), userErrors: [] };
+  }
+
   #product(p: FixtureProduct): Record<string, unknown> {
     return {
       id: productGid(p.numericId),
@@ -653,6 +746,29 @@ export class FakeShopifyServer {
       selectionCost(this.#schema, operation.selectionSet, root, variables, data)
     );
   }
+}
+
+/** A entrada de `productCreate` como o schema a define (só o que a loja falsa entende). */
+interface ProductCreateArgs {
+  title?: string | null;
+  descriptionHtml?: string | null;
+  handle?: string | null;
+  productType?: string | null;
+  vendor?: string | null;
+  tags?: string[] | null;
+  status?: 'ACTIVE' | 'ARCHIVED' | 'DRAFT' | null;
+  seo?: { title?: string | null; description?: string | null } | null;
+}
+
+/**
+ * O filtro `query` de `products`: a loja falsa só entende `tag:<etiqueta>` (o que o conector usa, ADR-059); qualquer outra
+ * expressão não filtra nada, como antes.
+ */
+function tagFilter(query: unknown): (p: FixtureProduct) => boolean {
+  const match = typeof query === 'string' ? /^tag:(['"]?)([^'"]+)\1$/.exec(query.trim()) : null;
+  if (!match) return () => true;
+  const tag = match[2] as string;
+  return (p) => p.tags.includes(tag);
 }
 
 /** A entrada de `productUpdate` como o schema a define (só o que a loja falsa entende). */

@@ -16,6 +16,7 @@
  *    lista truncada, INV-011): o produto ganha `removed_at`, e volta sozinho se reaparecer;
  *  - uma sincronização por vez (trava de sessão do Postgres): duas instâncias do scheduler não se atropelam.
  */
+import { proposalOfDraftTag } from '@homefy/contracts/proposals';
 import { errorMessage, AppError, uuidv7 } from '@homefy/core';
 import { withTransaction, type Pool, type PoolClient } from '@homefy/db';
 import type { CatalogProduct, ShopifyReader } from '../../connectors/shopify/reader';
@@ -441,7 +442,9 @@ export class CatalogSync {
     }>('SELECT id, content_hash, removed_at FROM products WHERE shopify_gid = $1 FOR UPDATE', [
       p.gid,
     ]);
-    const existing = rows[0];
+    // ADR-059: um produto novo na loja com a etiqueta de uma proposta de rascunho É o produto do Alfred que pediu o rascunho:
+    // liga-o em vez de criar uma segunda linha.
+    const existing = rows[0] ?? (await this.#adoptDraft(tx, p));
 
     if (!existing) {
       const id = uuidv7();
@@ -530,6 +533,40 @@ export class CatalogSync {
     await this.#syncVariants(tx, existing.id, p, now);
     if (o.snapshotChanges) await this.#snapshotIfChanged(tx, existing.id, p);
     return 'updated';
+  }
+
+  /**
+   * O rascunho que o X1 criou (ADR-059, RECONCILIATION G-202): o produto chega da loja com a etiqueta `alfred-proposal-<id>`. Se
+   * essa proposta é mesmo a de criar um rascunho, está em execução ou executada, e o produto dela ainda não tem endereço, o
+   * endereço é este. A etiqueta é dado da loja (INV-004): só vale com a proposta do NOSSO banco confirmando; qualquer dúvida,
+   * o produto entra como um produto novo qualquer.
+   */
+  async #adoptDraft(
+    tx: PoolClient,
+    p: CatalogProduct,
+  ): Promise<{ id: string; content_hash: string | null; removed_at: Date | null } | undefined> {
+    const proposalIds = p.tags.flatMap((tag) => proposalOfDraftTag(tag) ?? []);
+    if (proposalIds.length !== 1) return undefined;
+    const { rows } = await tx.query<{
+      id: string;
+      content_hash: string | null;
+      removed_at: Date | null;
+    }>(
+      `UPDATE products SET shopify_gid = $1
+        WHERE shopify_gid IS NULL AND removed_at IS NULL
+          AND id = (SELECT (target ->> 'productId')::uuid FROM proposals
+                     WHERE id = $2 AND action_type = 'shopify.create_draft_product'
+                       AND status::text IN ('executing', 'executed'))
+    RETURNING id, content_hash, removed_at`,
+      [p.gid, proposalIds[0]],
+    );
+    if (rows[0]) {
+      this.#log.info(
+        { produto: p.gid, productId: rows[0].id },
+        'rascunho criado pelo Alfred ligado ao produto que o pediu',
+      );
+    }
+    return rows[0];
   }
 
   async #syncVariants(

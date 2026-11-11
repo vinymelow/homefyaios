@@ -6,6 +6,7 @@
 import type { ProductStage, VideoProviderId } from '@homefy/contracts';
 import type { Intake } from '@homefy/contracts/agents';
 import type { Queryable } from '@homefy/db';
+import { InvariantError } from '@homefy/core';
 import type { StepOutcome, StepRecord, StepStatus } from './resolve';
 
 export const RUN_STATES = ['running', 'waiting', 'blocked', 'done', 'failed', 'cancelled'] as const;
@@ -213,6 +214,19 @@ export async function markStepRunning(db: Queryable, stepId: string, since: Date
     `UPDATE workflow_steps SET status = 'running', started_at = coalesce(started_at, $2) WHERE id = $1`,
     [stepId, since],
   );
+}
+
+/** Troca o que um passo em espera guarda (ADR-059: a proposta do rascunho foi cumprida e a da página tomou o lugar dela). */
+export async function setWaitingOutcome(
+  db: Queryable,
+  stepId: string,
+  outcome: StepOutcome,
+): Promise<void> {
+  const done = await db.query(
+    `UPDATE workflow_steps SET outcome = $2::jsonb WHERE id = $1 AND status = 'waiting'`,
+    [stepId, JSON.stringify(outcome)],
+  );
+  if (done.rowCount !== 1) throw new InvariantError(`o passo ${stepId} não está mais em espera`);
 }
 
 /** Encerra o passo (o banco confere a transição e que `ended_at` acompanha o estado final). */

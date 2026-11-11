@@ -74,6 +74,8 @@ type ProposalFacts = (
 const ACTION_FACTS: Readonly<Record<string, ProposalFacts>> = {
   'shopify.publish_page': pageFacts,
   'shopify.update_description': pageFacts,
+  // ADR-059: criar o rascunho usa a MESMA página auditada; `product.in_store` diz se o produto já tem endereço na loja.
+  'shopify.create_draft_product': pageFacts,
   'shopify.revert_page': revertFacts,
   'video.generate': videoFacts,
   'creatives.approve_round': roundFacts,
@@ -201,6 +203,8 @@ async function pageFacts(
   facts['product.stage'] = row.stage;
   facts['product.regulated'] = row.regulated;
   facts['product.has_unit_cost'] = row.unit_cost_cents !== null;
+  // ADR-059: criar o rascunho só vale para quem AINDA não existe na loja (POL-DRAFT-001).
+  facts['product.in_store'] = row.shopify_gid !== null;
 
   const built = await loadAuditInput(db, {
     productId,

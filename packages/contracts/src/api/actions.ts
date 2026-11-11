@@ -5,7 +5,13 @@
 import { z } from 'zod';
 import { IsoDateTime, Uuid } from '../primitives';
 
-export const ACTION_KINDS = ['publish_page', 'update_description', 'revert_page'] as const;
+export const ACTION_KINDS = [
+  'publish_page',
+  'update_description',
+  'revert_page',
+  /** O rascunho do produto criado na loja (ADR-059). */
+  'create_draft_product',
+] as const;
 export const ActionKind = z.enum(ACTION_KINDS);
 export type ActionKind = z.infer<typeof ActionKind>;
 
@@ -25,6 +31,8 @@ export const REVERT_REFUSALS = [
   'not_latest',
   /** Já existe um pedido de reversão aberto para esta ação. */
   'revert_in_progress',
+  /** Criar o rascunho do produto não se desfaz pelo Alfred (INV-006: nada é apagado sozinho): o dono o remove no admin da Shopify (ADR-059). */
+  'manual_only',
 ] as const;
 export const RevertRefusal = z.enum(REVERT_REFUSALS);
 export type RevertRefusal = z.infer<typeof RevertRefusal>;

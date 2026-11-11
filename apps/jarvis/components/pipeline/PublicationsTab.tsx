@@ -152,7 +152,15 @@ function Publication({
           resultado aparece aqui.
         </p>
       ) : null}
-      {action.status === 'succeeded' && action.kind !== 'revert_page' ? (
+      {action.status === 'succeeded' && action.kind === 'create_draft_product' ? (
+        <p className="text-sm">
+          O produto existe na loja como rascunho. Clientes ainda não veem; ativar é com você, no admin
+          da Shopify.
+        </p>
+      ) : null}
+      {action.status === 'succeeded' &&
+      action.kind !== 'revert_page' &&
+      action.kind !== 'create_draft_product' ? (
         <p className="text-sm">A loja ficou como a página aprovada, conferida depois da escrita.</p>
       ) : null}
       {action.status === 'rolled_back' ? (

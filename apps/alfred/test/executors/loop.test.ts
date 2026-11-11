@@ -444,6 +444,7 @@ describe('quando a escrita não dá certo', () => {
       wrapWriter: (writer): ShopifyWriter => ({
         mode: writer.mode,
         shop: (o) => writer.shop(o),
+        createDraftProduct: (d, o) => writer.createDraftProduct(d, o),
         updateProductContent: async (update, o) => {
           writes += 1;
           if (writes > 1) throw new ShopifyError('bad_token', 'a loja recusou o token');
@@ -485,6 +486,7 @@ describe('uma queda no meio não escreve duas vezes (T-301)', () => {
       wrapWriter: (writer): ShopifyWriter => ({
         mode: writer.mode,
         shop: (o) => writer.shop(o),
+        createDraftProduct: (d, o) => writer.createDraftProduct(d, o),
         updateProductContent: async (update, o) => {
           if (first) {
             first = false;
@@ -560,6 +562,7 @@ describe('uma queda no meio não escreve duas vezes (T-301)', () => {
       wrapWriter: (writer): ShopifyWriter => ({
         mode: writer.mode,
         shop: (o) => writer.shop(o),
+        createDraftProduct: (d, o) => writer.createDraftProduct(d, o),
         updateProductContent: async (update, o) => {
           if (!crashed) {
             crashed = true;
@@ -585,6 +588,7 @@ describe('uma queda no meio não escreve duas vezes (T-301)', () => {
       wrapWriter: (writer): ShopifyWriter => ({
         mode: writer.mode,
         shop: (o) => writer.shop(o),
+        createDraftProduct: (d, o) => writer.createDraftProduct(d, o),
         updateProductContent: async () => {
           throw crash();
         },
@@ -611,6 +615,7 @@ describe('uma queda no meio não escreve duas vezes (T-301)', () => {
       wrapWriter: (writer): ShopifyWriter => ({
         mode: writer.mode,
         shop: (o) => writer.shop(o),
+        createDraftProduct: (d, o) => writer.createDraftProduct(d, o),
         updateProductContent: async (update, o) => {
           if (!crashed) {
             crashed = true;
@@ -658,6 +663,7 @@ describe('o que a varredura enfileira', () => {
       wrapWriter: (writer): ShopifyWriter => ({
         mode: writer.mode,
         shop: (o) => writer.shop(o),
+        createDraftProduct: (d, o) => writer.createDraftProduct(d, o),
         updateProductContent: async (update, o) => {
           if (!crashed) {
             crashed = true;

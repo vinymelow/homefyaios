@@ -109,6 +109,34 @@ export const ProductUpdateSchema = z.object({
   }),
 });
 
+/** A resposta da mutação `productCreate` (ADR-059): o rascunho que a loja diz ter criado e os erros de NEGÓCIO. */
+export const ProductCreateSchema = z.object({
+  productCreate: z.object({
+    product: z
+      .object({
+        id: gid('Product'),
+        handle: z.string(),
+        status: z.enum(['ACTIVE', 'DRAFT', 'ARCHIVED']),
+        updatedAt: IsoInstant,
+      })
+      .nullable(),
+    userErrors: z.array(z.object({ field: z.array(z.string()).nullable(), message: z.string() })),
+  }),
+});
+
+/** A busca de produtos por etiqueta (ADR-059): só o que a conferência precisa. */
+export const ProductIdsByTagSchema = z.object({
+  products: z.object({
+    nodes: z.array(
+      z.object({
+        id: gid('Product'),
+        status: z.enum(['ACTIVE', 'DRAFT', 'ARCHIVED']),
+        tags: z.array(z.string()),
+      }),
+    ),
+  }),
+});
+
 /** O envelope `extensions.cost` de toda resposta (para o controle de custo). */
 export const CostExtensionsSchema = z.object({
   cost: z.object({
