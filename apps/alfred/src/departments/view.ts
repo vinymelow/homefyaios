@@ -539,6 +539,7 @@ async function adjustRoundsNumber(
             AND (CASE p.action_type
                    WHEN 'shopify.publish_page' THEN 'page_builder'
                    WHEN 'shopify.update_description' THEN 'page_builder'
+                   WHEN 'shopify.create_draft_product' THEN 'page_builder'
                    WHEN 'creatives.approve_round' THEN 'generate_2'
                    WHEN 'ads.create_paused' THEN 'ads_test'
                  END) = $1

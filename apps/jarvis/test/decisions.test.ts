@@ -4,6 +4,7 @@ import { ApiError } from '../lib/api';
 import {
   actionLabel,
   AD_FORMAT_LABEL,
+  cardOffersAdjust,
   competitorLink,
   daysRunningText,
   decisionErrorMessage,
@@ -21,6 +22,12 @@ import {
 describe('textos das decisões (§13.3)', () => {
   it('a ação aparece por extenso; ação desconhecida aparece pelo nome técnico, nunca escondida', () => {
     expect(actionLabel('shopify.publish_page')).toBe('Publicar a página do produto');
+    // ADR-059: o cartão do rascunho diz ao dono que clientes não veem; leva a página, então aprova ou ajusta (ADR-055 §2).
+    expect(actionLabel('shopify.create_draft_product')).toBe(
+      'Criar o rascunho do produto na loja (não fica visível para clientes)',
+    );
+    expect(cardOffersAdjust('shopify.create_draft_product')).toBe(true);
+    expect(isApprovalOnly('shopify.create_draft_product')).toBe(false);
     expect(actionLabel('video.generate')).toBe('Gerar um vídeo de criativo');
     expect(actionLabel('creatives.approve_round')).toBe('Aprovar a rodada de criativos');
     expect(actionLabel('research.approve_competitors')).toBe('Escolher os concorrentes a seguir');

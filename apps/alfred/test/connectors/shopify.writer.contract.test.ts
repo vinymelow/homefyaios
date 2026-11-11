@@ -78,7 +78,10 @@ describe.each([
     ).not.toEqual([]);
     // ADR-059: o mesmo para a criação (argumento antigo `input:`, tipo errado, campo que não existe).
     expect(
-      messages(schema as GraphQLSchema, PRODUCT_DRAFT_CREATE.replace('product: $product', 'input: $product')),
+      messages(
+        schema as GraphQLSchema,
+        PRODUCT_DRAFT_CREATE.replace('product: $product', 'input: $product'),
+      ),
     ).not.toEqual([]);
     expect(
       messages(
@@ -87,7 +90,10 @@ describe.each([
       ),
     ).not.toEqual([]);
     expect(
-      messages(schema as GraphQLSchema, PRODUCT_DRAFT_CREATE.replace('handle status', 'handle estado')),
+      messages(
+        schema as GraphQLSchema,
+        PRODUCT_DRAFT_CREATE.replace('handle status', 'handle estado'),
+      ),
     ).not.toEqual([]);
   });
 });

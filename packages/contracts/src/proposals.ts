@@ -455,6 +455,8 @@ export const isApprovalOnlyAction = (action: string): boolean =>
 export const ADJUST_DELIVERY_ACTIONS: readonly ProposalActionType[] = [
   'shopify.publish_page',
   'shopify.update_description',
+  // ADR-059: o cartão do rascunho carrega a MESMA página (ela vai para a loja com o rascunho): é uma entrega, aprova ou ajusta.
+  'shopify.create_draft_product',
   'creatives.approve_round',
   'ads.create_paused',
 ];

@@ -12,9 +12,9 @@ do M3 (§7). **Nenhuma escrita jamais foi feita na loja real nesta construção.
 
 ## 1. O que o executor faz, e só isso
 
-- Escreve **uma** coisa na Shopify: `productUpdate` com `descriptionHtml` e o `seo` (título e descrição para busca) do
-  produto. Não existe no código mutação de tema, arquivo, preço, estoque, mídia, tag ou exclusão (G-66): "nenhum arquivo de
-  tema alterado" vale por construção.
+- Escreve **duas** coisas na Shopify: `productUpdate` com `descriptionHtml` e o `seo` (título e descrição para busca) do
+  produto, e `productCreate` para criar um produto **em rascunho** (ADR-059; §4a). Não existe no código mutação de tema,
+  arquivo, preço, estoque, mídia, canal de venda ou exclusão (G-66): "nenhum arquivo de tema alterado" vale por construção.
 - Só age sobre uma proposta que a política liberou (`ALLOW`) ou que você aprovou, e **reavalia a política no instante da
   escrita** (INV-002). Se algo mudou (preço, estado do produto, kill switch, HTML), a ação termina `failed` **sem escrever**.
 - Antes de escrever guarda o **estado de antes** (um snapshot `pre_write`); depois de escrever **relê a loja** e confere campo a
@@ -95,6 +95,20 @@ recusada (`ACCESS_DENIED`), e só o de escrita grava. É o que prova que o leito
    de apagar o trabalho. A aba mostra o aviso e o botão vira "Reverter mesmo assim", que pede uma segunda confirmação e diz
    o que será sobrescrito. O que estava na loja não se perde: fica guardado no snapshot da própria reversão.
 
+## 4a. Produto que ainda não existe na loja: o rascunho (ADR-059)
+
+- **O que acontece.** Produto vindo da descoberta ou de um link não tem endereço na Shopify. Depois do Auditor, o primeiro
+  cartão é **"Criar o rascunho do produto na loja (não fica visível para clientes)"**. Aprovado, o executor cria o produto em
+  **rascunho**: título, a página, SEO e o fornecedor (`SHOPIFY_DRAFT_VENDOR`). Sem preço, estoque, imagem ou canal de venda.
+- **Depois.** Vem um segundo cartão, o da descrição, que segue o caminho de sempre (snapshot, conferência, Reverter).
+- **Ativar** o produto é com você, no admin da Shopify. O Alfred não ativa.
+- **Desfazer.** O Alfred não apaga produto. Para remover o rascunho: admin da Shopify → Produtos → o rascunho → Excluir. O
+  espelho o marca como removido. A aba Publicações mostra "Rascunho criado na loja" sem botão Reverter.
+- **Como achar o rascunho na loja.** Ele leva a etiqueta `alfred-proposal-<id da proposta>`. É por ela que o executor não cria
+  dois (procura antes de criar). Não apague a etiqueta enquanto a ação estiver em andamento.
+- **Se aparecerem dois rascunhos iguais** (a busca da loja atrasou): a ação para com `state_mismatch`. Remova o que sobrar e
+  repita a execução do produto.
+
 ## 5. Quando uma ação falha
 
 A falha do **trabalho** (a política mudou, a loja recusou, a página foi editada depois, a verificação não bateu) termina a ação
@@ -107,7 +121,7 @@ sozinha**. A falha de **infraestrutura** (rede, 5xx) sobe como erro, a fila tent
 | `killswitch` | O kill switch estava no nível 3 na hora da escrita. Nada foi escrito | Depois de baixar o kill switch, a proposta precisa ser feita de novo (ADR-036, ponto 2) |
 | `state_mismatch` | O produto está ativo ou em rascunho na loja diferente do que a proposta supunha | Proponha de novo: o orquestrador escolhe `update_description` (rascunho) ou `publish_page` (ativo) pelo estado de agora (G-69) |
 | `html_changed`, `artifact_missing` | O HTML não é idêntico ao que o Auditor viu, ou a página não existe mais ou não foi aprovada | A página volta ao motor; nada foi escrito |
-| `no_gid` | O produto ainda não existe na loja. Criar o rascunho não é feito pelo executor neste marco | Crie o produto na loja (rascunho) e use "Reescrever a página" |
+| `no_gid` | Uma proposta de **página** para um produto que ainda não existe na loja (proposta antiga; hoje o Alfred propõe criar o rascunho primeiro, §4a) | Repita a execução do produto |
 | `target_changed`, `product_missing` | O endereço do produto mudou, ou a Shopify não o conhece mais | Confira a loja; o catálogo marca o produto como removido se ele sumiu |
 | `bad_proposal` | A proposta veio sem alvo ou conteúdo legível | É defeito do motor: abra a proposta (`/api/proposals/<id>`) e a execução do produto |
 | `shopify_refused` | A Shopify recusou a gravação (`userErrors`, por exemplo HTML grande demais). A loja ficou como estava | Leia a mensagem; ajuste a página e proponha de novo |

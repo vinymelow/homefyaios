@@ -138,8 +138,8 @@ describe('shopify.create_draft_product (ADR-059, G-202)', () => {
     }
   });
 
-  it('não é uma entrega que se "ajusta" nem uma ação só de aprovação: o dono aprova ou rejeita, e o X1 executa', () => {
-    expect(cardOffersAdjust('shopify.create_draft_product')).toBe(false);
+  it('o cartão carrega a página: é uma entrega que o dono aprova ou AJUSTA (ADR-055 §2), e quem executa é o X1', () => {
+    expect(cardOffersAdjust('shopify.create_draft_product')).toBe(true);
     expect(isApprovalOnlyAction('shopify.create_draft_product')).toBe(false);
   });
 

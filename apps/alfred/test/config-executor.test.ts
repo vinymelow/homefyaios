@@ -104,9 +104,12 @@ describe('desenvolvimento local', () => {
     });
     // ADR-059: o fornecedor do rascunho é configuração; vazio = não enviar (a Shopify usa o nome da loja).
     expect(
-      loadExecutorConfig({ DATABASE_URL: DB, SHOPIFY_DRAFT_VENDOR: '  Homefy  ' }).executor.draftVendor,
+      loadExecutorConfig({ DATABASE_URL: DB, SHOPIFY_DRAFT_VENDOR: '  Homefy  ' }).executor
+        .draftVendor,
     ).toBe('Homefy');
-    expect(loadExecutorConfig({ DATABASE_URL: DB, SHOPIFY_DRAFT_VENDOR: '  ' }).executor.draftVendor).toBeNull();
+    expect(
+      loadExecutorConfig({ DATABASE_URL: DB, SHOPIFY_DRAFT_VENDOR: '  ' }).executor.draftVendor,
+    ).toBeNull();
     expect(problemsOf({ DATABASE_URL: DB, SHOPIFY_DRAFT_VENDOR: 'x'.repeat(256) })).toEqual([
       'SHOPIFY_DRAFT_VENDOR deve ser um texto de uma linha com até 255 caracteres',
     ]);

@@ -290,14 +290,15 @@ test('o pipeline anda sozinho até "Pronto para publicar" e o cartão de decisã
   ])
     expect(events, type).toContain(type);
 
-  // A proposta existe e a política a mandou para o dono (nível 1: toda página passa por você).
+  // A proposta existe e a política a mandou para o dono. O produto veio de um link e ainda NÃO existe na loja: o primeiro cartão
+  // é o de criar o rascunho, que nunca é liberado sozinho (ADR-059, G-202; POL-DRAFT-001).
   const [proposal] = await proposalsOf(product.happy.id);
   expect(proposal).toMatchObject({
     status: 'awaiting_approval',
-    actionType: 'shopify.publish_page',
+    actionType: 'shopify.create_draft_product',
   });
   expect(await policyDecisionsOf((proposal as { id: string }).id)).toEqual([
-    { moment: 'request', decision: 'REQUIRE_APPROVAL', ruleIds: ['POL-PAGE-001'] },
+    { moment: 'request', decision: 'REQUIRE_APPROVAL', ruleIds: ['POL-DRAFT-001'] },
   ]);
 });
 
@@ -308,7 +309,9 @@ test('o cartão mostra o que será feito, por quê, a política com o que NÃO v
 
   await expect(page).toHaveURL(new RegExp(`/decisions/${card.shortCode}$`));
   await expect(page.getByTestId('decision-title')).toContainText(`#${card.shortCode}`);
-  await expect(page.getByTestId('decision-title')).toContainText('Publicar a página do produto');
+  await expect(page.getByTestId('decision-title')).toContainText(
+    'Criar o rascunho do produto na loja (não fica visível para clientes)',
+  );
   await expect(page.getByTestId('decision-status')).toHaveText('Espera por você');
   await expect(page.getByTestId('decision-summary')).toContainText('Aprovado (PASS) · 0 problemas');
 
@@ -316,11 +319,11 @@ test('o cartão mostra o que será feito, por quê, a política com o que NÃO v
   await expect(policy).toHaveCount(1);
   await expect(policy).toContainText('Quando a proposta chegou');
   await expect(policy).toContainText('Pede a sua aprovação');
-  await expect(policy.getByTestId('rule-id')).toHaveText('POL-PAGE-001');
-  // O que a política queria e não viu: a página bate com a Shopify? Produto novo ainda não está na loja → "sem dado".
-  await expect(policy.getByTestId('failed-conditions')).toContainText(
-    'Preço e variantes batem com a Shopify tem de ser sim; a política viu sem dado',
-  );
+  await expect(policy.getByTestId('rule-id')).toHaveText('POL-DRAFT-001');
+  // Nenhuma condição falhou: o cartão existe porque criar o rascunho sempre passa pelo dono (ADR-059). Entre os fatos usados
+  // está o que a regra exige: o produto ainda não existe na loja.
+  await expect(policy.getByTestId('failed-conditions')).toHaveCount(0);
+  await expect(policy.getByTestId('policy-facts')).toContainText('Produto já existe na loja');
   await expect(policy.getByTestId('policy-facts')).toContainText('Veredicto do Auditor');
   await expect(policy.getByTestId('policy-facts')).toContainText('aprovado (PASS)');
 
@@ -452,8 +455,8 @@ test('A, Enter: aprovar com o teclado. A política confere de novo; a proposta f
   // §9.4: ao aprovar, a política roda DE NOVO com os fatos de agora e grava a segunda avaliação; como nada piorou (as mesmas
   // condições seguem sem dado e o veredicto do Auditor é o mesmo), a aprovação vale.
   expect(await policyDecisionsOf((proposal as { id: string }).id)).toEqual([
-    { moment: 'request', decision: 'REQUIRE_APPROVAL', ruleIds: ['POL-PAGE-001'] },
-    { moment: 'approval', decision: 'REQUIRE_APPROVAL', ruleIds: ['POL-PAGE-001'] },
+    { moment: 'request', decision: 'REQUIRE_APPROVAL', ruleIds: ['POL-DRAFT-001'] },
+    { moment: 'approval', decision: 'REQUIRE_APPROVAL', ruleIds: ['POL-DRAFT-001'] },
   ]);
   // A tela mostra as duas avaliações, a segunda como a reavaliação da hora da aprovação.
   await expect(page.getByTestId('policy-decision')).toHaveCount(2);

@@ -1052,7 +1052,10 @@ export class Orchestrator {
     const built = await this.#buildProposal(tx, run, def.action, def.needs);
     if (!built.ok) return { kind: 'failed', message: built.detail };
     if (built.action === ACTION_CREATE_DRAFT) {
-      return { kind: 'failed', message: 'O produto continua sem endereço na loja depois do rascunho.' };
+      return {
+        kind: 'failed',
+        message: 'O produto continua sem endereço na loja depois do rascunho.',
+      };
     }
     const nextId = uuidv7();
     await setWaitingOutcome(tx, step.id, {

@@ -29,8 +29,10 @@ export function deliveriesOfProposal(
   selection: readonly number[] | null = null,
 ): DeliveryRef[] {
   switch (actionType) {
+    // ADR-059: o rascunho (`shopify.create_draft_product`) leva a mesma página; a entrega que o dono ajusta é o HTML dela.
     case 'shopify.publish_page':
-    case 'shopify.update_description': {
+    case 'shopify.update_description':
+    case 'shopify.create_draft_product': {
       const p = PublishPagePayload.safeParse(payload);
       return p.success ? [{ kind: 'artifact', id: p.data.htmlArtifactId }] : [];
     }

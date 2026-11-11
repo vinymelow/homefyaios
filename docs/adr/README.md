@@ -64,3 +64,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [056](ADR-056-jarvis-no-dominio-proprio-atras-de-login-google-de-uma-conta.md) | Jarvis no domínio próprio, atrás de login Google de UMA conta | Aceita (emenda a rede da ADR-016) |
 | [057](ADR-057-agente-research-a11.md) | Agente Research (A11): garimpa e tria antes do A1; o modelo relata, o código decide | Aceita (supera a D-04 em parte) |
 | [058](ADR-058-shopify-token-por-client-credentials.md) | Shopify: token por Client ID + Client secret (client credentials), renovado pelo Alfred | Aceita |
+| [059](ADR-059-criar-produto-como-rascunho.md) | O X1 cria o produto na loja como RASCUNHO (`shopify.create_draft_product`): sempre com o cartão do dono, idempotente pela etiqueta da proposta, remoção manual | Aceita |

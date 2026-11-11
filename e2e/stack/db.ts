@@ -508,6 +508,21 @@ export function productMirror(
 }
 
 /** Quantas ações do executor terminaram em algum destes estados (ex.: `succeeded` e `rolled_back` são as que escreveram). */
+/**
+ * As propostas de criar o RASCUNHO de um produto (ADR-059) por estado. Um produto enviado por link num marco anterior e aprovado
+ * pelo dono tem o rascunho criado na loja assim que o executor liga: os specs que contam escritas descontam essas.
+ */
+export function draftProposalCount(statuses: string[]): Promise<number> {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM proposals
+        WHERE action_type = 'shopify.create_draft_product' AND status::text = ANY($1::text[])`,
+      [statuses],
+    );
+    return rows[0]?.n ?? 0;
+  });
+}
+
 export function actionCount(statuses: string[]): Promise<number> {
   return withAdminDb(async (db) => {
     const { rows } = await db.query<{ n: number }>(

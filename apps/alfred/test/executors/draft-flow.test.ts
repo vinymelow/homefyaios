@@ -25,7 +25,9 @@ afterAll(async () => {
 });
 
 async function deliver(type: 'action.succeeded' | 'action.failed', actionId: string) {
-  const event = (await eventsOf(ctx.rig, type)).filter((e) => e.payload.actionId === actionId).at(-1);
+  const event = (await eventsOf(ctx.rig, type))
+    .filter((e) => e.payload.actionId === actionId)
+    .at(-1);
   if (!event) throw new Error(`não há ${type} para a ação ${actionId}`);
   await ctx.rig.orchestrator.handleEvent(await loadEvent(ctx.rig.pool, event.id));
 }

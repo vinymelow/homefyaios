@@ -33,6 +33,7 @@ import {
   pipelineDiagnostics,
   ledgerHead,
   ledgerSince,
+  draftProposalCount,
   mirrorCounts,
   pendingProducts,
   productMirror,
@@ -88,6 +89,13 @@ let batch: Entry[] = [];
 /** O produto cuja tag de exagero está na loja: o Auditor o bloqueia na hora (G-74), e não entra na conta das escritas. */
 let hypeProduct: Entry | null = null;
 let noHtmlBeforeWrites = 0;
+/**
+ * Rascunhos de produto criados ao ligar o executor (ADR-059): o produto que um marco anterior enviou por link e o dono aprovou não
+ * existia na loja, então a proposta liberada dele é `shopify.create_draft_product`. Não é do lote; rodando este spec sozinho, é 0.
+ */
+let drafts = 0;
+const isDraftCreation = (write: { fields: string[] }): boolean =>
+  write.fields.includes('productCreate');
 
 const numericOf = (entry: Entry): number => numericIdOf(entry.product.gid);
 const column = (p: Page, macro: string) => p.getByTestId(`column-${macro}`);
@@ -378,7 +386,16 @@ test('com o executor DESLIGADO, aprovar não escreve nada na loja: a proposta fi
 test('ao ligar o executor, cada uma das cinco páginas é escrita UMA vez e conferida; o que o agendador lê é o que o executor escreveu', async () => {
   test.setTimeout(240_000);
   const head = await ledgerHead();
+  drafts = await draftProposalCount(['allowed', 'approved']);
   await startExecutor();
+  // Os rascunhos pendentes de marcos anteriores terminam primeiro (cada um é UMA escrita `productCreate`, em rascunho).
+  await expect
+    .poll(() => draftProposalCount(['allowed', 'approved', 'executing']), {
+      timeout: 60_000,
+      intervals: [1_000],
+    })
+    .toBe(0);
+  expect(await draftProposalCount(['executed'])).toBe(drafts);
 
   for (const entry of batch) {
     await expect
@@ -413,7 +430,15 @@ test('ao ligar o executor, cada uma das cinco páginas é escrita UMA vez e conf
   }
 
   // A prova independente, na LOJA: cinco escritas, todas `productUpdate`, todas com o app de ESCRITA, uma por produto.
-  const writes = await storeWrites();
+  // (Fora do lote: os rascunhos de marcos anteriores, ADR-059. Cada um é uma escrita `productCreate`, SEMPRE em rascunho.)
+  const allWrites = await storeWrites();
+  const created = allWrites.filter(isDraftCreation);
+  expect(created).toHaveLength(drafts);
+  for (const write of created) {
+    expect(write.tokenKind).toBe('write');
+    expect((write.variables.product as { status: string }).status).toBe('DRAFT');
+  }
+  const writes = allWrites.filter((write) => !isDraftCreation(write));
   expect(writes).toHaveLength(BATCH);
   for (const write of writes) {
     expect(write.fields).toEqual(['productUpdate']); // nenhum tema, arquivo, preço, estoque ou exclusão (T-304)
@@ -452,7 +477,10 @@ test('ao ligar o executor, cada uma das cinco páginas é escrita UMA vez e conf
       })
       .toBe('PUBLISHED');
   }
-  expect((await mirrorCounts()).noHtml).toBe(noHtmlBeforeWrites - BATCH);
+  // O rascunho criado leva a página: o produto dele também deixa de estar "sem HTML" quando a loja avisa o espelho.
+  await expect
+    .poll(async () => (await mirrorCounts()).noHtml, { timeout: 60_000, intervals: [500] })
+    .toBe(noHtmlBeforeWrites - BATCH - drafts);
 
   // E a tela mostra o que o banco diz: os cinco em Publicado.
   await page.goto('/pipeline');
@@ -616,8 +644,12 @@ test('T-303: três reversões pelo Jarvis, com passkey, devolvem o estado EXATO 
   // Cada reversão é UMA escrita na loja, só `productUpdate`.
   const writes = await storeWrites();
   expect(writes.length - writesBefore).toBe(3);
-  expect(writes.every((w) => w.fields.length === 1 && w.fields[0] === 'productUpdate')).toBe(true);
-  expect((await mirrorCounts()).noHtml).toBe(noHtmlBeforeWrites - BATCH + 3);
+  expect(
+    writes
+      .slice(writesBefore)
+      .every((w) => w.fields.length === 1 && w.fields[0] === 'productUpdate'),
+  ).toBe(true);
+  expect((await mirrorCounts()).noHtml).toBe(noHtmlBeforeWrites - BATCH + 3 - drafts);
 });
 
 test('a página editada na loja depois da publicação NÃO é apagada sem a segunda confirmação; o que o dono escreveu fica guardado (INV-006)', async () => {
@@ -688,12 +720,13 @@ test('a quinta página fica publicada, e no fim do lote cada escrita da loja tem
   expect((await storeProduct(numericOf(last))).descriptionHtml).not.toBe('');
   // 5 publicações + 3 reversões + 1 reversão forçada = 9 escritas, e 9 ações que escreveram (a que parou por deriva não escreveu).
   const wrote = await actionCount(['succeeded', 'rolled_back']);
-  expect(wrote).toBe(9);
+  // (Mais os rascunhos de marcos anteriores, ADR-059: uma ação e uma escrita `productCreate` cada.)
+  expect(wrote).toBe(9 + drafts);
   expect((await storeWrites()).length).toBe(wrote);
   expect(await proposalsWithManyActions()).toEqual([]);
-  // Todas as escritas foram `productUpdate` com o app de escrita: nenhum arquivo de tema, preço, estoque ou exclusão (T-304).
+  // Todas as escritas do lote foram `productUpdate` com o app de escrita: nenhum arquivo de tema, preço, estoque ou exclusão (T-304).
   for (const write of await storeWrites()) {
-    expect(write.fields).toEqual(['productUpdate']);
+    expect(write.fields).toEqual([isDraftCreation(write) ? 'productCreate' : 'productUpdate']);
     expect(write.tokenKind).toBe('write');
   }
 });
