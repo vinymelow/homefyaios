@@ -42,7 +42,8 @@ This gate does not replace the Auditor: nothing is approved here, and nothing go
 - `assets_needed[]`: every open item as a string with a tag: `[spec:unverified] Reels 9:16 interface overlay - check the
   Ads Manager preview`, `[policy:unknown] before/after wording - Auditor and owner`, `[rights:unconfirmed] music`.
 - The line "what it tests" goes at the start of `angle`, after the angle name: `"<angle> - tests: <one line>"`.
-- The two closing lines in Portuguese say how many concepts, what separates them, and which items are open.
+- In the app the output is the JSON alone: every open item lives in `assets_needed`. In manual mode two closing lines in
+  Portuguese say how many concepts, what separates them, and which items are open.
 
 ## Checklist
 - [ ] Every placement has verified limits with source and date, or an `[spec:unverified]` tag

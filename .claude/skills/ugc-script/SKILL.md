@@ -1,6 +1,6 @@
 ---
 name: ugc-script
-description: Write a 15 to 25 second UGC-style video ad script for one Homefy concept, as timed beats with visual, spoken line, on-screen text and product action. Use when the Creative Director turns an approved concept into a script.
+description: Write a short UGC-style video ad script for one Homefy concept, at a length the video provider accepts, as timed beats with visual, spoken line, on-screen text and product action. Use when the Creative Director turns an approved concept into a script.
 ---
 
 # UGC script
@@ -11,7 +11,16 @@ knowledge/frameworks/ugc-video-production.md. Basis: G-182, G-183.
 ## Inputs
 One concept (angle, format, persona, setting, proof type), the CopyDoc, product facts
 with ids, the media list (real product photos and detail close-ups), active offers,
-production mode.
+production mode, and the length: in the app one of `creativeRound.providers[].allowedSeconds`
+that EVERY provider accepts (often 5 to 10 s, not 20); in manual mode 15 to 25 s.
+
+## Length first
+Pick `video_brief.length_s` before writing. The table in step 4 is the 20 s shape; for
+another length keep the five beats in order and scale them (rule of thumb: hook 15-20%
+of the time, problem 10-15%, demo 35-40%, proof 15-20%, cta 15%). At 10 s or less: one
+benefit only, the problem is one glance, the proof is one checkable detail, and the word
+budget of ugc-video-production.md section 5 decides how much is said (often nothing in
+the hook and the problem). The last beat ends exactly on `length_s`.
 
 ## Steps
 1. Name the single buyer problem this ad is about, in the buyer's words.
@@ -24,7 +33,7 @@ production mode.
    its target, with its real sound, by 4-6s at the latest.
 4. Write the beats (the order is fixed; pick the structure in ugc-video-production.md
    section 2, demo-first by default):
-   | Beat | Time | Job |
+   | Beat | Time (20 s) | Job |
    | --- | --- | --- |
    | Hook | 0-3s | Stop the scroll with an action: the product working on its target, or the problem happening |
    | Problem | 3-6s | Show the mess, the struggle, the moment it annoys (one shot) |
@@ -33,9 +42,14 @@ production mode.
    | CTA | 18-22s | Payoff held, then the end card: one action, same promise as the page headline |
 5. For each beat fill: visual, spoken line, on-screen text (1-3 words, max 7), product
    action, fact ids used. One benefit per shot (about 4s), shown first, then said.
+   `time` is written `0-3s`, `3-6s`. `fact_ids` are the ids of list_facts copied exactly
+   (UUIDs), class FACT or INFERENCE, not superseded; demo and proof must have at least
+   one, and a number said or shown in a beat is a number of a fact that beat cites. The
+   hook, problem and cta beats carry fact ids only if they state something about the product.
 6. Pick the proof only from what is real. No invented numbers, ratings or quotes.
-7. Add the offer line only if offers/active.yaml has an active offer for this product,
-   using its allowed phrase.
+7. Add the offer line only if get_active_offers returns an active offer for this product,
+   using its allowed phrase, and set `offer_id`. `cta` is the button-length action
+   (up to 40 characters).
 8. Set production mode and ai_disclosure (ai-ugc-disclosure).
 9. Write a video_brief for the generator: aspect 9:16, length, voice, captions, and
    shots. Each `shots[]` entry is one shot (≤ 300 characters) in this order, so it
@@ -81,9 +95,10 @@ presenter claims to have had, and no first person at all ("I", "my", "me").
 | --- | --- | --- | --- | --- | --- | --- |
 | Hook | 0-2s | Crowded shelf, hand reaches behind jars | — | "Can't reach the back?" | rack visible at 1.5s | — |
 | Problem | 2-6s | Jar tips over | — | "Every. Single. Time." | — | — |
-| Demo | 6-14s | Rack slid in, items placed, slides out | — | "Slides out on rails" | slide out full length | F05 |
-| Proof | 14-19s | Tape measure on rack | — | "12.6 in wide" | measured | F03 |
-| CTA | 19-23s | Organized shelf | — | "Turn 1 shelf into 2" | — | headline |
+| Demo | 6-14s | Rack slid in, items placed, slides out | — | "Slides out on rails" | slide out full length | id of the "rails" fact |
+| Proof | 14-19s | Tape measure on rack | — | "12.6 in wide" | measured | id of the width fact |
+| CTA | 19-23s | Organized shelf | — | "Turn 1 shelf into 2" | — | id of the fact behind the headline |
+"F0x"-style labels in these examples are shorthand only: the brief carries the real ids.
 
 ## Example shots[] (AI presenter demo, illustrative; facts are placeholders)
 - `S1 0-3s hook: hands roll the file over a bare heel, roller spinning, LED lit at the roller base; close, slight push-in; ref product+detail; sound motor hum; says "Watch the roller."`
@@ -104,4 +119,5 @@ presenter claims to have had, and no first person at all ("I", "my", "me").
 - [ ] ai_disclosure set correctly
 - [ ] No urgency unless allowed by an active offer
 - [ ] CTA matches the product page headline
-- [ ] Total length 25 seconds or less
+- [ ] length_s is one every provider accepts (app) or 25 s or less (manual); the cta beat ends on it
+- [ ] time written as `0-3s`; fact ids are real ids from list_facts; cta within 40 characters
