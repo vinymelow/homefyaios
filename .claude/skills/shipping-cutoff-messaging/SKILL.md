@@ -5,6 +5,10 @@ description: Write Homefy's delivery and Christmas cutoff messages per product -
 
 # Shipping cutoff messaging
 
+> Parked (RECONCILIATION G-179, G-206): no agent loads this skill today. The Retention
+> Writer writes email flows only; this skill returns to its list when the owner reopens
+> the scope, and its Output section must then be rewritten to the RetentionDraft contract.
+
 ## Cutoff formulas (same as the margin engine and the Auditor)
 - US-shipping supplier: last order date = Dec 17 (USPS Ground Advantage recommended
   date for 2026) − max processing days.

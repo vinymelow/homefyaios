@@ -24,11 +24,16 @@ Thresholds live in knowledge/frameworks/fatigue-signals.md; defaults below.
 | HEALTHY | All within 15% of baseline; CPA ≤ target | None |
 | HOOK_FATIGUE | Hook rate −20% or more, hold rate stable (±10%) | A6 hook refresh (3 new hooks, same body) |
 | CONCEPT_FATIGUE | Hold rate −20% or more (with or without hook drop) | A6 new concept (different angle) |
-| CREATIVE_FATIGUE (CTR) | CTR −20-30% with CPM stable | Hook refresh if hook rate fell, else new concept |
+| CTR decay (no state of its own) | CTR −20-30% with CPM stable | Report it as HOOK_FATIGUE if hook rate fell, else CONCEPT_FATIGUE; say in `action` that CTR was the signal |
 | AUDIENCE_FATIGUE | CTR falling with CPM rising, and 7-day frequency > 2.5 in cold prospecting | New persona/setting concept; broaden; don't just swap hooks |
 | AUCTION_PRESSURE | CPM up, CTR and hook rate stable, frequency normal (e.g. BFCM week) | No creative change; review budget vs envelope with peak multiplier |
 
 ## Rules
+- No ad metrics in your data (the weekly retro in the app has none): classify nothing,
+  leave `creative_findings` empty and name the gap in `data_gaps`. NOT_ENOUGH_DATA is
+  for an ad you could read with too few impressions, not for an ad you could not read.
+- The numbers in the table are the defaults; `fatigue` in knowledge/ops/limits.yaml wins
+  where it has the number.
 - Seasonal days distort baselines; on BFCM days compare with the same days' plan
   (peak multiplier), not October.
 - A state needs ≥ 3 days of the pattern, except a crash (> 40% drop) confirmed over 2.
@@ -37,16 +42,21 @@ Thresholds live in knowledge/frameworks/fatigue-signals.md; defaults below.
 - Report the evidence numbers for every state.
 
 ## Output (InsightReport.creative_findings)
+`state` is one of the seven contract values. `evidence` is a flat map (text, number,
+true/false or null per key; never a list): one key for the baseline and one for now.
+Illustrative:
 ```json
-{"ad_or_concept": "FSR_C01_h2_v1", "state": "HOOK_FATIGUE",
- "evidence": {"hook_rate": [0.31, 0.23], "hold_rate": [0.42, 0.40], "ctr": [1.6, 1.3],
-              "cpm": [14.2, 14.6], "freq_7d": 1.9, "cpa": [12.1, 16.8], "window": "Oct 20-23 vs baseline"},
- "action": "Hook refresh request to A6: keep body, 3 new hook types (not persona call-out)"}
+{"ad_or_concept": "FSR_c1_h2_v1", "state": "HOOK_FATIGUE",
+ "evidence": {"hook_rate_baseline": 0.31, "hook_rate_now": 0.23, "hold_rate_baseline": 0.42,
+              "hold_rate_now": 0.40, "ctr_baseline_pct": 1.6, "ctr_now_pct": 1.3,
+              "freq_7d": 1.9, "impressions_window": 6400, "window": "Oct 20-23 vs first 7 days"},
+ "action": "Pedir ao A6 troca de ganchos: mesmo corpo, 3 ganchos de tipos novos"}
 ```
 
 ## Checklist
 - [ ] Baseline is the ad's own, not seasonal
 - [ ] Sample sizes checked
-- [ ] State follows the table with evidence numbers
+- [ ] State is one of the seven contract values, with flat evidence numbers
+- [ ] No ad data: no finding, gap named
 - [ ] Action routed (A6 hooks/concept, A7 budget)
 - [ ] Freeze respected

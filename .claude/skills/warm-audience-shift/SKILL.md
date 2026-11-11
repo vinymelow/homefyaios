@@ -36,16 +36,18 @@ Exclude purchasers of the same product in the last 30 days.
   per Klaviyo and the platform's terms.
 
 ## Output (AdTestPlan.warm_audience_plan)
-```json
-{"window": {"from": "2026-11-20", "to": "2026-11-30", "offer_ids": ["OFF-BF-2026"]},
- "shift_pct": 12, "daily_cents": 6000,
- "pools": [{"name": "site_visitors_30d+engagers_60d", "est_size": 8400}],
- "creatives": ["FSR_C01_offer_bf_v1"], "frequency_guard": "7d freq > 4 and CTR falling → −30% budget",
- "return_date": "2026-12-01"}
-```
+ONE string of at most 1000 characters (the contract has no object here), or `null` when
+no offer is active. The plan's `ad_sets` stay broad prospecting: the warm shift is a
+recommendation the owner applies, not ad sets of this plan. Write, in this order:
+window and offer id; shift percent (inside `season.warm_shift_pct` of limits.yaml) and
+what it is a percent of; pools and their sizes, or "size unknown" (never an estimate
+from memory); the offer-led creatives by name; the frequency guard with the owner's
+number (`fatigue.warm_frequency_7d_max`); the return date. Example:
+`"Window 2026-11-27 to 2026-11-30, offer OFF-BF-2026. Shift 12% of prospecting daily budget (owner rule 10-15%). Pools: site visitors 30d + engagers 60d, size unknown (bring Audiences screen). Creatives: the BF offer-lead versions. Guard: 7-day frequency above 4 with CTR falling, reduce. Return 2026-12-01."`
 
 ## Checklist
-- [ ] Active offer exists for the window
+- [ ] Active offer exists for the window (get_active_offers), else null
+- [ ] One string within 1000 characters; no pool size from memory
 - [ ] Shift 10-15% of prospecting, with return date
 - [ ] Pools sized; small pools merged
 - [ ] Offer-led creatives with exact offer terms

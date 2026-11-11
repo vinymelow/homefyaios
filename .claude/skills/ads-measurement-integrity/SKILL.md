@@ -45,8 +45,10 @@ or `unknown`, with the evidence. A tag or an API connection existing is not proo
 - The result is a diagnosis, never a mutation. Fixes are drafts for the owner.
 
 ## Output (InsightReport, no new fields)
-- `funnel_findings[]`: one row with `stage: "measurement"`, `metric: "divergence_pct"` (or the broken link), `value`,
-  `baseline` (the limit), `diagnosis`, `confidence`, `action`.
+- `funnel_findings[]`: one row with `stage: "purchase"` (the contract has five funnel stages and no "measurement"
+  stage; the purchase event is where measurement is judged), `metric: "divergence_pct"` (or the broken link), `value`,
+  `baseline` (the limit), `diagnosis`, `confidence`, `action`. Only when you could compute it: the weekly retro in the
+  app has no Meta or UTM data, so there the verdict is `unknown`, said in `data_gaps`, with no row.
 - `headline`: the verdict word and one reason, in one line.
 - `data_gaps[]`: each screen or export the owner must bring, named exactly.
 - `proposed_experiments[]` only when a fix needs a test (for example UTM or event-id changes).

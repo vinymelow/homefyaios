@@ -18,16 +18,20 @@ This gate makes every gap visible before any money is allocated, and decides how
 1. Intake, from the task input and tools (never from memory): objective (Sales, accepted conversion = Shopify purchase),
    geography US, currency USD, store day `America/Denver`, planned start, today's phase in `calendar/2026-q4.yaml`, the
    products and their stage. A KIT_ONLY product never gets its own prospecting ad set.
-2. Cold-start. Classify account, pixel and conversion history with the contract in `claude-ads`. Sources: `get_ad_history`
-   and `get_account_constraints`; in manual mode the Meta Ads MCP read tools (first spend date, earlier campaigns, accepted
-   Purchase events by week). Pixel event history is rarely in the campaign API: that is `unknown`, and you name the
-   screen to bring (Events Manager overview and the Purchase event's last-received time).
+2. Cold-start. Classify account, pixel and conversion history with the contract in `claude-ads`. In the app there is no
+   tool that reads ad history: `get_account_constraints` shows that an account exists and its state, which proves neither
+   `cold` nor `mature`, so the three dimensions are `unknown` unless the task input carries the evidence. In manual mode
+   use the Meta Ads MCP read tools (first spend date, earlier campaigns, accepted Purchase events by week). Pixel event
+   history is rarely in the campaign API: that is `unknown`, and you name the screen to bring (Events Manager overview
+   and the Purchase event's last-received time).
 3. Economics gate. Take break-even CPA and ROAS, target CPA and the caps from `get_margin_envelope` (the result of
-   budget-envelope). Unit cost missing: stop, as budget-envelope says. Owner ceilings still `TODO(owner)` in limits.yaml:
-   the plan carries no budget amount and its verdict is `needs_input` (INV-011). Money in cents; never infer profit from
-   platform ROAS.
+   budget-envelope). In the app the engine only returns an envelope when the price, the cost and the owner's ceilings
+   exist, so `ok: true` is the gate passing and `ok: false` is no plan at all (INV-011). In manual mode: unit cost
+   missing, or an owner ceiling still `TODO(owner)` in limits.yaml, makes the verdict `needs_input` and no budget amount
+   is proposed. Money in cents; never infer profit from platform ROAS.
 4. Measurement gate. Read the Shopify-versus-Meta divergence for a lag-mature window, comparing like with like (the
-   method is in ads-measurement-integrity; if you cannot run it, ask for its result, do not eyeball it). Above
+   method is in ads-measurement-integrity; if you cannot run it, ask for its result, do not eyeball it). In the app you
+   have no tool for it: `unknown`, unless the task input brings the result. Above
    `ads.tracking_divergence_max_pct`: propose no scaling, only a tracking check. Not computable (window too short,
    comparability item missing, no UTM coverage): `unknown`, so the plan is provisional with no scale step and no
    graduation.
@@ -40,7 +44,9 @@ This gate makes every gap visible before any money is allocated, and decides how
    Today the owner applies your drafts in Ads Manager (T1). The future executor will apply them by itself (T4), so write
    every draft as if a machine will apply exactly what you wrote: ids, before and after, rollback. Flag two controllers
    on one dimension (for example platform budget allocation and an owner budget rule).
-7. Verdict, one of: `firm` (every gate ok), `provisional` (at least one `unknown`), `needs_input` (no safe plan yet).
+7. Verdict, one of: `firm` (every gate ok), `provisional` (at least one `unknown`: the paused draft can still be
+   proposed, with no scale step and no graduation), `needs_input` (the owner must not approve this yet: the engine never
+   turns a `needs_input` plan into a draft).
 
 ## Rules
 - A `cold` or `unknown` dimension changes the plan, not only the wording: measurement validation first, small reversible
@@ -57,8 +63,10 @@ This gate makes every gap visible before any money is allocated, and decides how
   `[gate:economics=<ok|blocked: field>]`, `[gate:measurement=<ok|over_limit|unknown>]`,
   `[gate:confounders=<none|list>]`, `[gate:control=<T1 owner applies; conflicts: ...>]`.
 - `risks`: each material uncertainty with the cheapest way to settle it.
-- `season_notes`, `ad_sets` and the rest as meta-test-structure and q4-pacing say. `provisional` plans leave
-  `graduation_rule` empty with the reason; `needs_input` plans leave `daily_budget_cents` at 0.
+- `season_notes`, `ad_sets` and the rest as meta-test-structure and q4-pacing say. The contract refuses an empty text
+  and a budget of 0: a `provisional` plan writes `graduation_rule` as "no graduation while provisional: <what is unknown>";
+  a `needs_input` plan still carries the envelope's amounts (they are the engine's, not a promise) and says in
+  `owner_note` what the owner must bring.
 
 ## Checklist
 - [ ] Account, pixel and conversion classified separately, with the evidence read

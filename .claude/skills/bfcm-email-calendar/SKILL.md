@@ -5,6 +5,10 @@ description: Plan and maintain Homefy's Q4 2026 Klaviyo send calendar - flows li
 
 # BFCM email and SMS calendar
 
+> Parked (RECONCILIATION G-179, G-206): no agent loads this skill today. The Retention
+> Writer writes email flows only; this skill returns to its list when the owner reopens
+> the scope, and its Output section must then be rewritten to the RetentionDraft contract.
+
 ## Principles (summarized from Klaviyo's BFCM 2026 checklist and Triple Whale)
 Grow email and SMS lists in October with a clear reason to join (early access, gift
 guide) and separate consent per channel; have core flows live before November; send
@@ -34,6 +38,15 @@ delivery questions and returns.
 | Nov 30 | Cyber Monday | Full engaged list | Email + SMS (consent) | Different hero products and words |
 | Dec 1-cutoffs | Christmas delivery deadlines by product | Engaged 120 d | Email (+1 SMS near the main cutoff) | shipping-cutoff-messaging |
 | After cutoffs | "Arrives after the holidays" / gift card | Engaged | Email | No Christmas promise |
+
+## VIP early-access campaign (moved here from early-access-flow, G-206)
+- Segments: VIP first (a rule the owner sets in Klaviyo, for example repeat customers),
+  then the early-access list 24 h later, then everyone at the Black Friday launch.
+- The subject states the real benefit ("Your early access is open"). The body states
+  exactly when access opens and closes (with time zone), which products, the offer terms
+  and any code, all from offers/active.yaml.
+- Sign-up form copy: what they get and when, never a discount amount that is not in
+  offers/active.yaml; email and SMS consent are separate, SMS unchecked by default.
 
 ## Rules
 - Frequency cap: ≤ 1 marketing email per day per person except BF and CM (≤ 2);

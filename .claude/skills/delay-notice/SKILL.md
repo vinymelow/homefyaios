@@ -5,6 +5,10 @@ description: Write the Homefy shipping delay notice required when an order will 
 
 # Delay notice (FTC Mail Order Rule)
 
+> Parked (RECONCILIATION G-179, G-206): no agent loads this skill today. The Retention
+> Writer writes email flows only; this skill returns to its list when the owner reopens
+> the scope, and its Output section must then be rewritten to the RetentionDraft contract.
+
 ## The rule, operationally (see knowledge/compliance/ftc-mail-order.md; not legal advice)
 - Ship within the time stated, or within 30 days if no time was stated.
 - If you cannot, notify the buyer before the promised time passes, give a revised
