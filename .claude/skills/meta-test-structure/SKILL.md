@@ -35,26 +35,37 @@ HF_SCALE_{YYYYMM}           (Sales objective, CBO or Advantage+ sales campaign)
 | Minimum read | No decision before spend ≥ 1 × break-even CPA or 3 days, whichever comes later (except kill-fast) |
 | Kill-fast | Spend ≥ 1.5 × break-even CPA with 0 purchases and add-to-cart rate below the account median → pause ad set |
 | Kill | After ≥ 3 purchases, CPA > 1.3 × break-even CPA for 3 consecutive days → pause |
-| Hook-level | Inside an ad set, pause a hook whose hook rate is < 60% of the best hook after 2,000 impressions |
+| Hook-level | Inside an ad set, compare hooks only after `fatigue.min_impressions_window` impressions each; a hook far behind the best is a pause proposal for the owner (no owner threshold exists yet for "far behind": say so, do not invent one) |
 | Success | ≥ 3 purchases with CPA ≤ target CPA over ≥ 3 days |
 | Graduation | Success + Shopify-confirmed purchases ≥ 3 + tracking divergence within limit → propose moving the winning ad (same post ID) to the scaling campaign |
 | Scale step | Scaling budget increases ≤ 20% per 48 h while CPA ≤ target; never during freeze except within policy |
 
 ## Steps
-1. List audited creatives (PASS only) grouped by concept.
-2. Create ad sets per concept with envelope budgets; name everything.
-3. Write success, kill and graduation criteria with numbers for this product.
-4. Check the plan's total daily budget against the cap.
-5. Everything is created PAUSED; activation is a separate proposal.
+1. List audited creatives (list_audited_creatives) grouped by `conceptId`. None: no plan.
+2. One ad set per concept (at most 5 in a plan), its hooks as ads (at most 6), each at
+   the envelope's `dailyPerConceptCents`; name everything, every name unique.
+3. Write success, kill and graduation criteria with numbers for this product: the
+   owner's multiples from limits.yaml applied to the envelope's break-even and target
+   CPA, each labelled "owner rule". These sentences document the test; the rules engine
+   decides pauses and scale from the owner's limits, not from your text.
+4. Check the plan's total daily budget against the cap; over the cap, plan fewer ad sets.
+5. Everything is created PAUSED; activation is a separate action with its own card.
 
-## Output
-AdTestPlan.campaign_structure and ad_sets with criteria filled as sentences with
-numbers, e.g. "Kill if spend ≥ $27.65 with 0 purchases by day 3".
+## Output (AdTestPlan, no new fields)
+- `campaign_structure.testing` and `.scaling`: both with `objective: "OUTCOME_SALES"`
+  and `status: "PAUSED"`; testing is `ABO`, scaling `CBO` or `ADVANTAGE_PLUS`. The
+  scaling campaign is created empty and paused; nothing graduates by this plan.
+- `ad_sets[]`: `audience` is always `"broad_us_18plus"` and `optimization` always
+  `"PURCHASE"` (the contract accepts nothing else: exclusions and placements are notes
+  for the owner in `assumptions`, not fields). `creative_ref` is the creative id.
+- Criteria as sentences with numbers and origin, e.g. "Owner rule (limits.yaml
+  kill_fast_spend_x_breakeven 1.5): kill if spend reaches $27.65 with 0 purchases".
 
 ## Checklist
 - [ ] Testing and scaling separate
 - [ ] One concept per ad set; its hooks as ads
 - [ ] Broad audience; no sensitive targeting
-- [ ] Criteria with numbers from the envelope
+- [ ] Criteria with numbers from the envelope and the owner's multiples, origin labelled
 - [ ] Graduation by rule; post IDs kept
-- [ ] All PAUSED; total ≤ cap
+- [ ] audience and optimization are the two fixed values; both campaigns OUTCOME_SALES
+- [ ] All PAUSED; each ad set ≤ dailyPerConceptCents; total ≤ cap
