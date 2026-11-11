@@ -85,11 +85,10 @@ describe('products: o sincronizador escreve só o espelho (INV-021)', () => {
   });
 
   // ADR-059 (G-202): o produto que só existia no Alfred ganha o endereço do rascunho que o X1 criou. Antes desta ADR o
-  // `scheduler_rw` não tinha `UPDATE(shopify_gid)` e este arquivo provava a recusa. O privilégio é por coluna e NÃO sabe dizer
-  // "só de nulo para um GID": hoje essa regra está no código (as duas gravações levam `shopify_gid IS NULL`, e o teste
-  // `apps/alfred/test/orchestrator/gid-link-guard.test.ts` confere o código-fonte). Levá-la ao banco pede um gatilho, ou seja,
-  // a migração 0043 (RECONCILIATION G-202).
-  it('liga o GID a um produto que ainda não tem endereço na loja; os outros papéis continuam sem poder', async () => {
+  // `scheduler_rw` não tinha `UPDATE(shopify_gid)` e este arquivo provava a recusa pelo privilégio. Agora o privilégio existe (um
+  // privilégio por coluna não sabe dizer "só quando está nulo") e quem impõe a regra é o gatilho `products_gid_guard` (migração
+  // 0043): de nulo para um GID passa; trocar ou apagar um GID que já existe, não.
+  it('liga o GID a um produto que ainda não tem endereço na loja, uma vez só; os outros papéis continuam sem poder', async () => {
     const id = uuidv7();
     await db.admin.query(
       `INSERT INTO products (id, title, stage) VALUES ($1, 'Só no Alfred', 'STAGED')`,
@@ -107,6 +106,16 @@ describe('products: o sincronizador escreve só o espelho (INV-021)', () => {
       [id],
     );
     expect(again.rowCount).toBe(0);
+    // E sem a condição no comando, quem recusa é o banco: nem trocar, nem apagar.
+    for (const value of ["'gid://shopify/Product/2'", 'NULL']) {
+      const refused = await dbError(
+        scheduler().query(`UPDATE products SET shopify_gid = ${value} WHERE id = $1`, [id]),
+      );
+      expect(refused.sqlstate).toBe('23000');
+      expect(refused.tag).toBe('PRODUCT_GID_IMMUTABLE');
+    }
+    // Gravar o mesmo GID de novo (o que uma repetição faz) não é troca.
+    await scheduler().query('UPDATE products SET shopify_gid = $2 WHERE id = $1', [id, gid]);
     const { rows } = await db.admin.query('SELECT shopify_gid FROM products WHERE id = $1', [id]);
     expect(rows[0]).toEqual({ shopify_gid: gid });
 
@@ -117,6 +126,13 @@ describe('products: o sincronizador escreve só o espelho (INV-021)', () => {
           .query(`UPDATE products SET shopify_gid = 'gid://shopify/Product/3' WHERE id = $1`, [id]),
       );
     }
+
+    // O administrador (migração, restauração de cópia, reparo à mão) não é barrado pela guarda.
+    const repaired = await db.admin.query(
+      `UPDATE products SET shopify_gid = NULL WHERE id = $1 RETURNING shopify_gid`,
+      [id],
+    );
+    expect(repaired.rows[0]).toEqual({ shopify_gid: null });
   });
 
   it('os agentes e o executor não escrevem em products; a API só escreve os campos do dono (M2, ADR-033)', async () => {

@@ -3,16 +3,22 @@
  *
  *   GET  /api/system           versão no ar e publicada, o pedido mais recente, a saúde da VPS e os avisos (só a sessão)
  *   POST /api/system/updates   "Atualizar para a versão X": passkey recente; 202 com o pedido
+ *   POST /api/system/check     "Verificar agora": pede ao updater que releia o canal de versões (só a sessão; nada é instalado); 202
  *
  * A API NUNCA mexe no Docker: ela grava o pedido do dono e o evento `system.update_requested`; quem atualiza é o `alfred-updater`, que confere
  * esse evento no Ledger antes de agir.
  */
-import { SystemStatus, SystemUpdateAccepted, SystemUpdateRequest } from '@homefy/contracts/system';
+import {
+  SystemCheckAccepted,
+  SystemStatus,
+  SystemUpdateAccepted,
+  SystemUpdateRequest,
+} from '@homefy/contracts/system';
 import { ValidationError } from '@homefy/core';
 import type { Pool } from '@homefy/db';
 import type { FastifyInstance } from 'fastify';
 import type { SystemOpsConfig } from '../../config';
-import { requestSystemUpdate, systemStatus } from '../../system/status';
+import { requestChannelCheck, requestSystemUpdate, systemStatus } from '../../system/status';
 import type { AuthHooks } from '../auth-hooks';
 
 export interface SystemRouteDeps {
@@ -28,6 +34,11 @@ export function registerSystemRoutes(api: FastifyInstance, deps: SystemRouteDeps
   api.get('/system', async () =>
     SystemStatus.parse(await systemStatus(deps.pool, deps.settings, now())),
   );
+
+  api.post('/system/check', async (_request, reply) => {
+    reply.code(202);
+    return SystemCheckAccepted.parse({ check: await requestChannelCheck(deps.pool, now()) });
+  });
 
   api.post('/system/updates', async (request, reply) => {
     await deps.hooks.requireStrong(request);

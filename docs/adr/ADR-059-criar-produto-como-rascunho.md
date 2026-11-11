@@ -18,7 +18,7 @@ A tabela de ações do §10.2 já previa `shopify.create_draft_product`; faltava
 4. **Reversão é manual.** `actions.rollback` = `{ "kind": "shopify.draft_product", "tag", "productGid", "removal": "manual" }`, gravado antes do efeito (com `productGid` nulo) e completado depois. O Alfred **não apaga nem arquiva** o rascunho (INV-006): o dono o remove no admin da Shopify. A aba Publicações diz isso e não oferece Reverter (`manual_only`). Arquivar por uma reversão aprovada fica para depois.
 5. **Escopo.** O app de escrita continua só com `write_products`. Nenhum escopo novo.
 6. **Fluxo.** No passo `publish`, produto sem GID recebe primeiro esta proposta. Executada, o orquestrador grava o GID no produto (`products.shopify_gid`, só de nulo para o GID que a ação registrou) e cria, no **mesmo passo**, a proposta da página (`shopify.update_description`, porque o produto está em rascunho), que segue o caminho de sempre. O sincronizador do catálogo também liga o produto novo da loja ao do Alfred quando a etiqueta aponta para uma proposta **nossa** de rascunho em execução ou executada (a etiqueta sozinha é dado da loja e não liga nada, INV-004). A recusa `no_gid` sobra só para uma proposta de página sem GID (caso inesperado).
-7. **Sem migração e sem tipo de evento novo.** `action_type` é texto livre validado pelo contrato. O Ledger registra a criação por `action.started` e `action.succeeded` (com o GID em `externalRef`). Um evento próprio (`shopify.product.draft_created`) exige inserir em `event_types`, ou seja, a migração 0043; fica registrado em G-202 e não foi feito. O privilégio novo (`UPDATE(shopify_gid)` em `products` para `scheduler_rw`) está na matriz declarativa, reaplicada pelo `migrate`. **Isto enfraquece uma garantia do banco**: antes o `scheduler_rw` não conseguia alterar `shopify_gid` de jeito nenhum; agora consegue, e a regra "só de nulo para um GID" fica no código (as duas gravações levam `shopify_gid IS NULL`; o teste `gid-link-guard.test.ts` lê o código-fonte e falha se alguma não levar ou se surgir uma terceira). Devolver a regra ao banco pede um gatilho, na migração 0043 (ver "Reversão e o que falta").
+7. **Uma migração (0043), só de guarda; sem tipo de evento novo.** `action_type` é texto livre validado pelo contrato. Para ligar o GID, o `scheduler_rw` ganhou `UPDATE(shopify_gid)` em `products` na matriz de privilégios; como um privilégio por coluna não sabe dizer "só quando está nulo", a migração `0043_product_gid_guard` cria o gatilho `products_gid_guard`: um papel de aplicação liga o GID de nulo para um valor e nunca troca nem apaga um GID que já existe (`PRODUCT_GID_IMMUTABLE`). As duas gravações do código levam `shopify_gid IS NULL` (segunda camada, com teste que lê o código-fonte). O Ledger registra a criação por `action.started` e `action.succeeded` (com o GID em `externalRef`); um evento próprio (`shopify.product.draft_created`) não foi criado.
 8. **Falso e contrato** (INV-013, INV-007): a Shopify falsa executa `productCreate` e filtra `products` por etiqueta; `ACCESS_DENIED` sem `write_products`. O documento da mutação é validado contra o subconjunto do schema a cada commit e, com `SHOPIFY_SCHEMA_FILE`, contra a introspecção oficial da `2026-10`.
 
 ## Consequências
@@ -36,14 +36,14 @@ A tabela de ações do §10.2 já previa `shopify.create_draft_product`; faltava
 - Como a Shopify reformata o HTML na criação, e se a variante padrão sem preço aparece como "US$ 0,00".
 - O fluxo ponta a ponta numa loja de desenvolvimento (entra no portão do M3, T-304).
 
-## Reversão e o que falta
+## Reversão
 
-**Migração 0043 (não criada: a 0042 pertence a outro trabalho e o executor de migrações recusa buraco na numeração).** Deve conter:
-
-1. Gatilho `products_gid_guard` (`BEFORE UPDATE OF shopify_gid ON products`): recusa (`GID_IMMUTABLE`) quando `OLD.shopify_gid IS NOT NULL` e `NEW.shopify_gid IS DISTINCT FROM OLD.shopify_gid`. Só passa de nulo para um GID. Entrada do gatilho na matriz (`products_gid_guard: []`) e a volta do caso `shopify_gid` ao teste de recusa em `packages/db/test/catalog.test.ts`.
-2. Opcional: `INSERT INTO event_types (type, added_in) VALUES ('shopify.product.draft_created', '0043')`, com o evento no catálogo de contratos (carga `productId`, `productGid`, `actionId`, `proposalId`; assunto `product`; ator `executor:X1`) e a emissão na mesma transação do `action.succeeded`.
-3. `down`: remover o gatilho e a função; o tipo de evento só sai se nenhum evento dele existir.
-
-- Do código: `git revert` dos commits desta ADR. Não há objeto de banco novo; a matriz de privilégios volta sozinha no próximo `migrate`.
+- Do código: `git revert` dos commits desta ADR e `migrate down` da 0043 (só remove o gatilho e a função; nenhum dado é tocado). A matriz de privilégios volta sozinha no `migrate` seguinte.
 - De um rascunho já criado: remover o produto no admin da Shopify. O sincronizador marca o produto como removido no espelho (nunca apaga).
 - Parar sem reverter: o kill switch no nível 3 impede qualquer criação; rejeitar ou deixar vencer o cartão também (INV-011).
+
+## O que fica para depois
+
+- Evento próprio `shopify.product.draft_created` (pede `INSERT INTO event_types (type, added_in)` numa migração nova, o evento no catálogo de contratos e a emissão na transação do `action.succeeded`).
+- Arquivar o rascunho por uma reversão aprovada pelo dono (hoje a remoção é manual).
+- Preço no rascunho, quando houver onde o dono informar o preço de venda.

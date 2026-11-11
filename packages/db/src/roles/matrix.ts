@@ -97,7 +97,8 @@ export const TABLE_GRANTS: Record<string, Grants> = {
   // M2: o dono (api_rw) envia produtos (nascem em SUBMITTED, por gatilho) e preenche os campos dele; o orquestrador
   // (scheduler_rw, ADR-033) é quem muda o ESTÁGIO e grava a categoria que o A1 identificou. Ninguém mais escreve aqui.
   // ADR-059: `shopify_gid` entra na lista do scheduler_rw para LIGAR o rascunho recém-criado na loja ao produto do Alfred
-  // (o orquestrador, ao ver a ação concluída, ou o sincronizador, ao ver a etiqueta da proposta); só de NULL para um GID.
+  // (o orquestrador, ao ver a ação concluída, ou o sincronizador, ao ver a etiqueta da proposta). O privilégio não sabe dizer
+  // "só de NULL para um GID": quem impõe isso é o gatilho `products_gid_guard` (migração 0043).
   products: {
     api_rw: [
       'SELECT',
@@ -301,6 +302,11 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     api_rw: ['SELECT'],
     updater_rw: ['SELECT', 'INSERT'],
   },
+  // "Verificar agora" (0042; G-203): a API grava só o pedido (o id); o updater marca que conferiu e a versão que viu.
+  system_channel_checks: {
+    api_rw: ['SELECT', 'INSERT(id)'],
+    updater_rw: ['SELECT', 'UPDATE(done_at,seen_version)'],
+  },
   // O estado de cada integração em cada processo (M11; ADR-053): cada processo grava só as linhas dele pela função
   // `report_process_integrations()` (o processo sai do papel da conexão); a API lê para a tela Saúde e o `/readyz`.
   process_integrations: {
@@ -470,6 +476,7 @@ export const FUNCTION_GRANTS: Record<string, readonly RoleName[]> = {
   actions_guard: [],
   actions_insert_guard: [],
   products_insert_guard: [],
+  products_gid_guard: [],
   workflow_runs_guard: [],
   workflow_steps_guard: [],
   agent_tasks_guard: [],

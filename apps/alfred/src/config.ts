@@ -1988,7 +1988,7 @@ export function loadUpdaterConfig(env: Env = process.env): UpdaterConfig {
   const settings = {
     pollSeconds: integer('UPDATER_POLL_SECONDS', 5, 1, 60),
     sampleSeconds: integer('UPDATER_SAMPLE_SECONDS', 60, 2, 600),
-    channelCheckMinutes: integer('UPDATER_CHANNEL_CHECK_MINUTES', 360, 1, 1440),
+    channelCheckMinutes: integer('UPDATER_CHANNEL_CHECK_MINUTES', 30, 1, 1440),
     requestTtlMinutes: integer('UPDATER_REQUEST_TTL_MINUTES', 15, 1, 120),
     healthTimeoutSeconds: integer('UPDATER_HEALTH_TIMEOUT_SECONDS', 180, 5, 1800),
     backupEveryHours: integer('UPDATER_BACKUP_EVERY_HOURS', 24, 0, 168),

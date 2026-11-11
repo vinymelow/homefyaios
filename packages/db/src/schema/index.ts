@@ -1325,6 +1325,18 @@ export const systemHealthSamples = pgTable(
   (t) => [index('system_health_samples_recent_idx').on(t.sampledAt)],
 );
 
+/** "Verificar agora" (0042; G-203): o pedido do dono para o updater reler o canal de versões; `seenVersion` nulo = não conseguiu conferir. */
+export const systemChannelChecks = pgTable(
+  'system_channel_checks',
+  {
+    id: uuid('id').primaryKey(),
+    requestedAt: tstz('requested_at').notNull().defaultNow(),
+    doneAt: tstz('done_at'),
+    seenVersion: text('seen_version'),
+  },
+  (t) => [index('system_channel_checks_recent_idx').on(t.requestedAt, t.id)],
+);
+
 /** O estado de cada integração em cada processo (M11; ADR-053; migração 0036). Escrita só pela função `report_process_integrations()`. */
 export const processIntegrations = pgTable(
   'process_integrations',
@@ -1412,5 +1424,6 @@ export const allTables = {
   dreaminaRequests,
   systemUpdateRequests,
   systemHealthSamples,
+  systemChannelChecks,
   processIntegrations,
 };

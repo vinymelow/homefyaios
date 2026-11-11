@@ -211,6 +211,21 @@ export const ProcessIntegrations = strict({
 });
 export type ProcessIntegrations = z.infer<typeof ProcessIntegrations>;
 
+/**
+ * "Verificar agora" (G-203): o pedido mais recente do dono para o updater reler o canal de versões. `doneAt` nulo = ainda conferindo;
+ * `ok` falso = o updater não conseguiu ler o canal (a versão mostrada é a última conhecida).
+ */
+export const SystemChannelCheck = strict({
+  requestedAt: IsoDateTime,
+  doneAt: IsoDateTime.nullable(),
+  ok: z.boolean(),
+});
+export type SystemChannelCheck = z.infer<typeof SystemChannelCheck>;
+
+/** A resposta de `POST /api/system/check` (202): o pedido gravado, ou o que já estava aberto. */
+export const SystemCheckAccepted = strict({ check: SystemChannelCheck });
+export type SystemCheckAccepted = z.infer<typeof SystemCheckAccepted>;
+
 export const SystemStatus = strict({
   current: RunningVersion.nullable(),
   /** A versão publicada mais nova que o updater viu; `null` sem leitura ainda. */
@@ -222,6 +237,8 @@ export const SystemStatus = strict({
   updaterSeenAt: IsoDateTime.nullable(),
   /** O pedido mais recente (em andamento ou o último terminado). */
   update: SystemUpdateView.nullable(),
+  /** A última conferência pedida pelo dono ("Verificar agora"); `null` se nunca pediu. Opcional: uma API anterior a 0042 não manda. */
+  channelCheck: SystemChannelCheck.nullable().optional(),
   health: SystemHealth.nullable(),
   warnings: z.array(SystemWarning),
   /** Cada processo da Alfred e as integrações dele (ADR-053), na ordem de `ALFRED_PROCESSES`; o processo que nunca relatou não aparece. */

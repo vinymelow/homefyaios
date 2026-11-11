@@ -63,6 +63,9 @@ const PHASE_LABEL: Record<FailedPhase, string> = {
 const waitLabel = (seconds: number): string =>
   seconds < 120 ? `${seconds} s` : `${Math.round(seconds / 60)} min`;
 
+/** Depois de uma leitura do canal que falhou, a próxima tentativa. */
+const RETRY_CHECK_MS = 5 * 60_000;
+
 export class Updater {
   readonly #pool: Pool;
   readonly #ops: UpdaterOps;
@@ -71,6 +74,7 @@ export class Updater {
   readonly #now: () => Date;
   #available: string | null = null;
   #availableCheckedAt = 0;
+  #lastCheckOk = false;
   #cpu: CpuTimes | null = null;
   #busy = false;
 
@@ -94,16 +98,48 @@ export class Updater {
       this.#now().getTime() - this.#availableCheckedAt >=
       this.#settings.channelCheckMinutes * 60_000;
     if (force || due || this.#availableCheckedAt === 0) {
+      let seen: string | null = null;
       try {
-        const seen = await this.#ops.checkAvailable();
-        this.#available =
-          seen === null ? null : ReleaseVersion.safeParse(seen).success ? seen : null;
-        this.#availableCheckedAt = this.#now().getTime();
+        const read = await this.#ops.checkAvailable();
+        seen = read !== null && ReleaseVersion.safeParse(read).success ? read : null;
       } catch (error) {
         this.#logger.warn({ err: error }, 'não deu para ver a versão publicada agora');
       }
+      this.#lastCheckOk = seen !== null;
+      if (seen !== null) {
+        this.#available = seen;
+        this.#availableCheckedAt = this.#now().getTime();
+      } else {
+        // O canal não respondeu: fica a última versão conhecida (antes virava "sem versão nova" pelo prazo inteiro, G-203) e tenta de novo em 5 min.
+        this.#availableCheckedAt =
+          this.#now().getTime() - this.#settings.channelCheckMinutes * 60_000 + RETRY_CHECK_MS;
+      }
     }
     return this.#available;
+  }
+
+  /**
+   * "Verificar agora" (G-203): se o dono pediu, relê o canal já, grava uma leitura de saúde (é ela que leva a versão à tela) e marca o pedido.
+   * Não roda no meio de uma atualização. Devolve `true` quando atendeu.
+   */
+  async checkRequested(): Promise<boolean> {
+    if (this.#busy) return false;
+    const { rows } = await this.#pool.query<{ id: string }>(
+      'SELECT id FROM system_channel_checks WHERE done_at IS NULL ORDER BY requested_at LIMIT 20',
+    );
+    if (rows.length === 0) return false;
+    const seen = await this.available(true);
+    const ok = this.#lastCheckOk;
+    await this.sample();
+    await this.#pool.query(
+      'UPDATE system_channel_checks SET done_at = now(), seen_version = $2 WHERE id = ANY($1::uuid[]) AND done_at IS NULL',
+      [rows.map((r) => r.id), ok ? seen : null],
+    );
+    this.#logger.info(
+      { ok, versao: ok ? seen : null },
+      'canal de versões conferido a pedido do dono',
+    );
+    return true;
   }
 
   /** Atende o pedido mais antigo da fila, se houver. Devolve `true` quando atendeu um. */

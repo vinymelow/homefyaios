@@ -2,10 +2,11 @@
  * `products.shopify_gid` só é gravado de NULO para um GID (ADR-059, RECONCILIATION G-202).
  *
  * Antes da ADR-059 o banco garantia que o `scheduler_rw` nunca alterava essa coluna (privilégio por coluna). Para ligar o
- * rascunho que o X1 cria ao produto que o pediu, a matriz passou a dar `UPDATE(shopify_gid)` ao `scheduler_rw`, e um privilégio
- * por coluna não sabe dizer "só quando está nulo". Até a migração 0043 trazer o gatilho que impõe isso no banco, a regra mora
- * no código: este teste lê o código-fonte e falha se alguma gravação de `shopify_gid` em `products` não levar a condição
- * `shopify_gid IS NULL`, ou se aparecer um terceiro lugar que grava a coluna.
+ * rascunho que o X1 cria ao produto que o pediu, a matriz passou a dar `UPDATE(shopify_gid)` ao `scheduler_rw`. Quem impõe "só
+ * de nulo para um GID" no banco é o gatilho `products_gid_guard` (migração 0043; `packages/db/test/catalog.test.ts`). Este
+ * teste é a segunda camada, no código: lê o código-fonte e falha se alguma gravação de `shopify_gid` em `products` não levar a
+ * condição `shopify_gid IS NULL` (sem ela, a gravação repetida viraria erro do banco em vez de "nada a fazer"), ou se aparecer
+ * um terceiro lugar que grava a coluna.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';

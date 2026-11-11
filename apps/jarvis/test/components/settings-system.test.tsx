@@ -39,6 +39,42 @@ const status = (over: Partial<SystemStatus> = {}): SystemStatus => ({
 });
 
 describe('UpdatePanel', () => {
+  // "Verificar agora" (G-203).
+  it('oferece "Verificar agora" e diz a cadência quando o dono nunca pediu', () => {
+    renderWithQuery(<UpdatePanel status={status({ updateAvailable: false })} />);
+    expect(screen.getByTestId('update-check')).toHaveTextContent('Verificar agora');
+    expect(screen.getByTestId('update-check-note')).toHaveTextContent('a cada 30 min');
+  });
+
+  it('sem leitura do canal não afirma "versão mais nova"', () => {
+    renderWithQuery(<UpdatePanel status={status({ available: null, updateAvailable: false })} />);
+    expect(screen.getByTestId('update-none')).toHaveTextContent('Ainda não conferi');
+  });
+
+  it('conferindo: o botão trava; conferência que falhou diz que não conseguiu', () => {
+    const now = new Date().toISOString();
+    const { unmount } = renderWithQuery(
+      <UpdatePanel
+        status={status({
+          updateAvailable: false,
+          channelCheck: { requestedAt: now, doneAt: null, ok: false },
+        })}
+      />,
+    );
+    expect(screen.getByTestId('update-check')).toBeDisabled();
+    expect(screen.getByTestId('update-check')).toHaveTextContent('Conferindo');
+    unmount();
+    renderWithQuery(
+      <UpdatePanel
+        status={status({
+          updateAvailable: false,
+          channelCheck: { requestedAt: now, doneAt: now, ok: false },
+        })}
+      />,
+    );
+    expect(screen.getByTestId('update-check-note')).toHaveTextContent('Não consegui conferir');
+  });
+
   it('mostra no ar e disponível, e o botão com a versão', () => {
     renderWithQuery(<UpdatePanel status={status()} />);
     expect(screen.getByTestId('version-current')).toHaveTextContent('2026.10.28.1');
