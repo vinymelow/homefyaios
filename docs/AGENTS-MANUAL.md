@@ -275,6 +275,8 @@ Regras de corte que valem acima da nota: risco de conformidade "vermelho" (produ
 
 ### 6.2 System prompt
 
+> **O texto que vale é o arquivo `.claude/agents/a1-product-analyst.md`** (com hash no `prompts.lock.json`); o bloco abaixo é o desenho original. Desde a revisão de 11/11/2026 (G-204) a ficha também diz: os dois modos (`owner_submission` e `proactive_discovery`; na descoberta a página lida é de um **concorrente**, então especificação é no máximo `INFERENCE`); as oito ferramentas do app pelo nome e o que fazer quando uma falha; que a **fonte** do fato decide a classe gravada (só vira `FACT` com a URL da página lida; nota do dono vira `INFERENCE`); as oito chaves da nota (`pain_or_desire`, `demo_3s`, `retail_scarcity`, `economics`, `supplier_delivery`, `ugc_potential`, `q4_fit`, `compliance_risk`); a ordem da decisão (falta dado do dono na descoberta → `NEEDS_DATA`; sem custo no link → `ASK_OWNER` com `economics_unknown`; vermelho → `REJECT`; piso abaixo de US$ 15 → `KIT_ONLY`; depois a nota); e o que o validador confere. As duas linhas em português para o dono só existem no modo manual: no app a saída é só o JSON.
+
 ```markdown
 <role>
 You are the Product Analyst of Homefy, a US store for home and personal-care products.
@@ -324,10 +326,15 @@ evidence}, total, decision, open_questions[].
 
 | Ferramenta | Tipo | Para quê |
 | --- | --- | --- |
-| `WebFetch` | leitura | Página do fornecedor |
-| `get_submission`, `get_supplier` | leitura | Dados do envio e histórico do fornecedor |
+| `fetch_page` (app) / `WebFetch` (modo manual) | leitura | Página do fornecedor (no app, só a estrutura extraída; até 4 páginas por tarefa) |
+| `get_submission`, `get_supplier` | leitura | Dados do envio (custo e frete em centavos, ou `null`) e o fornecedor |
+| `get_shipping_policy` | leitura | A faixa de entrega **medida**; sem ela, "Fornecedor e prazo" vale 0 |
+| `list_facts` | leitura | Os fatos que o produto já tem; o que você confirmou nunca é trocado |
+| `get_category_rules` | leitura | O arquivo da categoria |
 | `list_product_media` | leitura | Imagens e vídeos para ver o que é fato visível |
 | `catalog_search` | leitura | Duplicados e canibalização dentro da loja |
+
+No modo manual a ficha nega também as quatro escritas do Winning Hunter (seguir marca ou loja, salvar anúncio, favoritar página): o hook de escrita não as reconhece pelo nome (G-204).
 
 - **Carrega:** `brand/positioning.md`, `categories/*` da categoria do produto, `compliance/meta-ad-policies.md`, `compliance/ip-terms.md`, `frameworks/unit-economics.md`, `ops/shipping_policy.md`.
 - **Skills:** `product-scoring` (a régua acima, com exemplos de nota), `fact-extraction` (como classificar FACT, INFERENCE, CLAIM, UNVERIFIED), `landed-cost`.
@@ -351,6 +358,8 @@ A regra é uma função pura testada (`gatePrecedence`, `packages/contracts/src/
 **O que as referências dizem.** Quem pesquisa produto e criativo trata anúncios que rodam há muito tempo como o melhor sinal de que algo vende, porque ninguém mantém por meses um anúncio que dá prejuízo. Reviews negativos de concorrentes são a lista pronta de objeções. E o mercado americano exige atenção a um detalhe: a biblioteca pública de anúncios do TikTok não mostra anúncios dos EUA, então a fonte para os EUA é o Creative Center.
 
 ### 7.1 System prompt
+
+> **O texto que vale é o arquivo `.claude/agents/a2-market-researcher.md`** (com hash no `prompts.lock.json`); o bloco abaixo é o desenho original. Desde a revisão de 11/11/2026 (G-204) a ficha também diz: as duas fases (D-20: `LIST` só lista até 8 candidatos, um por loja, sem ler página; `EXTRACT` lê só as páginas que você aprovou); um bloco `<tools>` com as sete ferramentas do app e a `WebSearch`; que `ads` só recebe o que uma execução do Apify trouxe (**hoje nenhuma**: os atores estão `TODO` e o conector não existe no processo dos agentes), então fica vazio e o resumo diz; que sem fonte com a fala do cliente `customer_language` e `objections` ficam vazios; e o que o validador confere. As três skills devolvem só os campos do `EvidencePack`: o resto da análise vai em `page_structure`, `bundle` e `summary`.
 
 ```markdown
 <role>
@@ -397,10 +406,14 @@ objections[{theme, count, examples}], price_band, angle_gaps[], summary.
 
 | Ferramenta | Tipo | Para quê |
 | --- | --- | --- |
-| `WebSearch`, `WebFetch` | leitura | Concorrentes, buscas, páginas |
-| `apify_run` | leitura (lista fechada de atores) | Biblioteca de anúncios da Meta, Creative Center do TikTok, reviews |
-| `get_intel_brief` | leitura | Ponto de partida |
-| `search_lessons` | leitura | O que já aprendemos sobre a categoria |
+| `WebSearch` | leitura | Como o cliente nomeia o problema; afinar as buscas (nunca vira concorrente, anúncio ou frase no pacote) |
+| `fetch_page` (app) / `WebFetch` (modo manual) | leitura | A página de um concorrente; no app, só na fase `EXTRACT` e só as aprovadas (até 12 por tarefa) |
+| `wh_check_credits`, `wh_search` | leitura | Quem anuncia o produto no Winning Hunter (D-05, D-06); gasta crédito do plano |
+| `apify_run` | leitura (lista fechada de atores) | Biblioteca de anúncios da Meta, Creative Center do TikTok, reviews. **Hoje indisponível** (atores `TODO`; sem conector no processo dos agentes) |
+| `get_intel_brief`, `list_facts` | leitura | Ponto de partida; que fato responde a cada objeção |
+| `get_category_rules` | leitura | O arquivo da categoria |
+
+O A2 não tem `search_lessons` no app (a memória de lições não existe ainda). No modo manual a ficha nega as quatro escritas do Winning Hunter (G-204).
 
 - **Carrega:** `frameworks/awareness-levels.md`, `categories/*` do produto, `compliance/ip-terms.md`.
 - **Skills:** `ad-library-mining` (como ler um anúncio: gancho, formato, ângulo, nível de consciência, oferta), `review-mining` (como agrupar objeções e extrair linguagem do cliente), `competitor-pdp-teardown` (o que medir numa página concorrente sem copiar).
@@ -1049,7 +1062,8 @@ Return ResearchReport (contract_version "1.0.0"): session, dossiers, discarded.
 | `wh_search` | leitura | Produtos, anúncios do Facebook e do TikTok e lojas (`kind` fechado); gasta crédito e conta contra o limite da tarefa |
 | `fetch_page` | leitura | A página pública de um concorrente, só a estrutura |
 
-- **Carrega:** `ops/research.yaml`, `compliance/meta-ad-policies.md`, `compliance/ip-terms.md`.
+- **Carrega:** `ops/research.yaml`, `compliance/meta-ad-policies.md`, `compliance/ip-terms.md`. Os arquivos de `categories/` e o catálogo só no modo manual: no app o A11 não tem ferramenta para lê-los (o lote já tira as URLs que são candidato ou produto).
+- **O que o app mede (G-204).** `wh_search` devolve só `id`, `kind`, `title`, `url`, `platform`, `firstSeen` e `daysRunning`. Contagem de anúncios é "ao menos N" (a lista é cortada no limite); receita, gasto, alcance, idade da loja, total de anúncios do líder e tendência ficam `null`/`unknown`. Por isso, no app, a demanda vai no máximo a 4 e o teste de saturação não dispara. Sem crédito ou sem a conta, o A11 não busca e diz isso; candidato que ele não conseguiu examinar fica fora das duas listas e segue para o A1.
 - **Rotas de caça.** As oito rotas estão na skill pela intenção. No app hoje: a rota 1 em parte (o lote faz a busca de produto), a 3 e a 4 em parte, a 6 inteira. As rotas 2, 5, 7 e 8 só no modo manual, com o MCP do Winning Hunter: o agente lê a lista de ferramentas antes e nunca adivinha nome de filtro. **Os nomes das ferramentas do pacote não estão verificados.**
 - **Parâmetros:** opus, até 40 turnos, US$ 3,00 por tarefa, 15 minutos, 20 buscas e 20 páginas (`AGENT_*_A11`). Uma tarefa por lote, sem nova tentativa automática (INV-011).
 
