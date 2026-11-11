@@ -3,7 +3,7 @@
  * montado (agente + skills + conhecimento); a versão é o SHA-256 dele; e `.claude/prompts.lock.json` obriga a nova
  * avaliação quando qualquer pedaço muda. Aqui o lock do repositório é conferido de verdade.
  */
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -27,15 +27,23 @@ import {
 } from '../../src/agents/prompts';
 import { claudePath, resetResourceRoot, resourceRoot } from '../../src/lib/resources';
 
+const sandboxes: string[] = [];
 afterEach(() => {
   delete process.env.RESOURCES_DIR;
   resetResourceRoot();
+  // A cópia sai junto: sem isto cada teste deixava a sua em `/tmp` e o disco enchia.
+  for (const root of sandboxes.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
 /** Uma cópia mínima dos recursos para provar mudanças sem tocar no repositório. */
 function sandbox(): string {
   const root = mkdtempSync(join(tmpdir(), 'agents-'));
-  cpSync(join(resourceRoot(), '.claude'), join(root, '.claude'), { recursive: true });
+  sandboxes.push(root);
+  // Só o pacote de agentes: `.claude/worktrees` (cópias de trabalho locais, com `node_modules`) não é recurso e pesava gigabytes por teste.
+  cpSync(join(resourceRoot(), '.claude'), join(root, '.claude'), {
+    recursive: true,
+    filter: (source) => !source.split(/[\\/]/).includes('worktrees'),
+  });
   cpSync(join(resourceRoot(), 'knowledge'), join(root, 'knowledge'), { recursive: true });
   process.env.RESOURCES_DIR = root;
   resetResourceRoot();

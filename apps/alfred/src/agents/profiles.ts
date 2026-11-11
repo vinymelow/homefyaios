@@ -19,9 +19,14 @@ export interface AgentProfile {
 export const AGENT_PROFILES: Readonly<Record<AgentId, AgentProfile>> = {
   A0: {
     name: 'Alfred',
+    // Na app o A0 não roda tarefa nenhuma (G-83, G-207): briefing, comandos e cartões são código, e a voz tem prompt próprio. A ficha diz isso ao
+    // dono, em vez de prometer um modelo lendo as mensagens dele. Os horários dos briefings são configuração (`channels.yaml`), não texto daqui.
     summary:
-      'Chefe de gabinete: briefings da manhã e da noite, responde "como estamos?" e transforma as suas mensagens em comandos e cartões.',
-    triggers: ['Suas mensagens no WhatsApp, no Jarvis e na voz', 'Os briefings das 08:30 e 20:00'],
+      'Seu ponto de contato: briefings, STATUS, comandos e cartões. Na app esses textos são feitos por código, sem modelo; esta ficha vale no modo manual.',
+    triggers: [
+      'Na app: nenhum (briefings, comandos e cartões são código)',
+      'No modo manual: você, no Claude Code',
+    ],
     output: null,
   },
   A1: {
