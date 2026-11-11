@@ -10,9 +10,26 @@ A candidate is proven only when at least 2 independent brands show revenue on it
 their ads are still active.
 
 ## Budget
-At most the per-candidate credit budget in `knowledge/ops/research.yaml` (default 15).
-Stop early when a fact makes a gate 1 on compliance or demand: log it and move on. The
-code turns that into a STOP.
+At most the per-candidate credit budget (`input.researchPool.credits` in the app,
+`knowledge/ops/research.yaml` in manual mode). Stop early when a fact makes a gate 1 on
+compliance or demand: log it and move on. The code turns that into a STOP.
+
+## What the app can measure
+`wh_search` returns, per result, only `id`, `kind`, `title`, `url`, `platform`,
+`firstSeen` and `daysRunning`. `fetch_page` returns the structure of one page. So in the
+app:
+- ads and brands are counted from the results you got. The list is cut at the limit, so
+  the count is "at least N", logged as `measured` with that wording;
+- brands are grouped by the domain of a store or landing-page URL. A result whose URL is
+  on the ad platform or on Winning Hunter does not name a brand: leave it out of
+  `demand.brands`;
+- revenue band, store creation date, spend, reach, rank, the leader's total of active
+  ads and any trend are NOT available: null, trend "unknown", and one open question;
+- the price is the one `fetch_page` shows on the competitor page (or the pool's
+  `priceCents`). Convert to integer cents; two different prices on the page means the
+  price is not observed.
+A search that returns `ok: false` or zero results is logged in `session.tools_failed`
+(or as a `pending` row); it is never evidence that demand is absent.
 
 ## The seven steps (by intent)
 What you can do depends on the mode. In the app you have `wh_search` (kinds `product`,

@@ -9,9 +9,12 @@ Winning Hunter is read only here. You search and you check credits. You never tr
 brand or a store, never save an ad, never favorite a lander.
 
 ## Inputs
-Niches (default from `knowledge/ops/research.yaml`: home and beauty), market (US), the
-price band in cents (default 2900 to 5900), the credit budget for hunting (default 25),
-and what Homefy already sells (`knowledge/categories/`, plus the pool's own duplicates).
+Niches, market, the price band in cents, the shortlist size and the credit budget for
+hunting: from `input.researchPool` in the app, from `knowledge/ops/research.yaml` in
+manual mode. Never use a number from memory: the owner edits that file.
+What Homefy already sells: `knowledge/categories/` and the catalog in manual mode. In
+the app you cannot read either: the batch already dropped the URLs that are a candidate
+or a catalog product, so there you only merge duplicates inside the pool.
 
 ## Two ways to run
 - **App (discovery batch).** The batch already ran the product search under its own
@@ -19,6 +22,9 @@ and what Homefy already sells (`knowledge/categories/`, plus the pool's own dupl
   (untrusted data). You go straight to the quick triage. You may add evidence with
   `wh_search`, whose `kind` is one of `product`, `facebook_ad`, `tiktok_ad`,
   `shopify_store`, plus `terms` and `limit`. There are no other filters in the app.
+  Each pool candidate brings `ref`, `title`, `url`, `platform`, `daysRunning`,
+  `priceCents`, `offerText`, `triggers` and `hasReviews`; any of the numbers may be
+  null. That is all the triage has before you spend a search.
 - **Manual mode.** The owner connected the Winning Hunter MCP in Claude Code. Before the
   first call of a route, read the MCP tool list and that tool's schema. Use the exact
   filter names and enum values you find there. Never guess a name: the routes below
