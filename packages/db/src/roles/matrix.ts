@@ -466,6 +466,8 @@ export const FUNCTION_GRANTS: Record<string, readonly RoleName[]> = {
   raise_killswitch: ['api_rw', 'executor_rw', 'scheduler_rw'], // só sobe: reduz risco (C-11)
   lower_killswitch: ['api_rw'], // a rota exige passkey recente (INV-015)
   mark_proposal: ['executor_rw'],
+  // Só a resposta "o teto de IA do dia foi atingido?": o processo dos agentes continua sem ler `limits` e `cost_ledger` (G-208).
+  ai_daily_cap_reached: ['agents_rw'],
   actor_allowed_for_role: [],
   forbid_mutation: [],
   notify_event: [],

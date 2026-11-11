@@ -41,7 +41,7 @@ import {
   researchReportProblems,
   type ResearchReport,
 } from '@homefy/contracts/agents';
-import { localDate, uuidv7 } from '@homefy/core';
+import { DEFAULT_OPERATOR_TZ, localDate, uuidv7 } from '@homefy/core';
 import { withTransaction, type Pool, type PoolClient } from '@homefy/db';
 import { validateHtml } from '@homefy/html';
 import { z } from 'zod';
@@ -110,6 +110,7 @@ import { AGENT_BUILTIN_TOOLS, buildToolbox, buildToolboxOf } from './tools/regis
 import { CUSTOM_AGENT_TOOLS, toolLabel } from './tools/catalog';
 import { agentState, GENERIC_CONTRACTS, readCustomAgent, type GenericContract } from './custom';
 import { disableProblem } from './dependencies';
+import { AI_DAILY_CAP_KEY, aiDailyCapReached, type DailyCapState } from './daily-cap';
 import type { CandidateAnalysis, CandidateInput } from '../discovery/analyzer';
 import { ResearchNotRunError, type ResearchRequest, type ResearchRun } from '../discovery/research';
 import type { WinningHunterReader } from '../connectors/winninghunter';
@@ -150,6 +151,8 @@ export interface AgentRuntimeOptions {
   /** Os playbooks que dependem de cada agente: o Instrutor não propõe desativar um deles (vira pedido de construção). */
   dependents?: ReadonlyMap<string, readonly string[]>;
   timeZone?: string;
+  /** O fuso do dono: o "dia" do teto de IA (`ai.daily_cap_cents`) é o dele, como nos cartões de custo (G-208). */
+  ownerTimeZone?: string;
   root?: string;
   logger?: Logger;
   clock?: () => Date;
@@ -267,6 +270,7 @@ export class AgentRuntime {
   readonly #customSettings: AgentSettings;
   readonly #dependents: ReadonlyMap<string, readonly string[]>;
   readonly #timeZone: string;
+  readonly #ownerTimeZone: string;
   readonly #root: string | undefined;
   readonly #log: Logger;
   readonly #clock: () => Date;
@@ -285,6 +289,7 @@ export class AgentRuntime {
     this.#customSettings = options.customSettings ?? DEFAULT_CUSTOM_AGENT_SETTINGS;
     this.#dependents = options.dependents ?? new Map();
     this.#timeZone = options.timeZone ?? 'America/Denver';
+    this.#ownerTimeZone = options.ownerTimeZone ?? DEFAULT_OPERATOR_TZ;
     this.#root = options.root;
     this.#log = options.logger ?? noopLogger;
     this.#clock = options.clock ?? (() => new Date());
@@ -871,7 +876,11 @@ export class AgentRuntime {
     const started = Date.now();
     let outcome: RunOutcome;
     try {
-      outcome = await this.#runner.run(spec);
+      // O teto de IA do dia (G-208; INV-011): com o gasto do dia no teto que o dono definiu, a tarefa termina aqui, sem chamar o modelo.
+      const capped = await aiDailyCapReached(this.#pool, this.#clock(), this.#ownerTimeZone);
+      outcome = capped
+        ? await this.#refuseForDailyCap(capped, actor, plan.correlationId, startedEvent.id)
+        : await this.#runner.run(spec);
     } catch (error) {
       outcome = {
         status: 'error',
@@ -917,6 +926,30 @@ export class AgentRuntime {
       if (error instanceof SupersededError) return { kind: 'skipped', reason: 'superseded' };
       throw error;
     }
+  }
+
+  /** O teto de IA do dia barrou a tarefa: o dono é avisado UMA vez por dia (`limit.breached`, crítico nos canais) e nada é gasto. */
+  async #refuseForDailyCap(
+    cap: DailyCapState,
+    actor: string,
+    correlationId: string,
+    causationId: string,
+  ): Promise<RunOutcome> {
+    await emit(this.#pool, {
+      type: 'limit.breached',
+      subject: { type: 'limit', id: AI_DAILY_CAP_KEY },
+      actor,
+      payload: { limitKey: AI_DAILY_CAP_KEY, value: cap.capCents, observed: cap.spentCents },
+      correlationId,
+      causationId,
+      idempotencyKey: `limit.breached:${AI_DAILY_CAP_KEY}:${cap.day}`,
+    });
+    this.#log.warn({ cap }, 'teto de IA do dia atingido: a tarefa não rodou');
+    return {
+      status: 'budget_exceeded',
+      message: `o teto de IA do dia foi atingido (${cap.spentCents} de ${cap.capCents} centavos em ${cap.day}): a tarefa não rodou`,
+      usage: EMPTY_USAGE,
+    };
   }
 
   /**
