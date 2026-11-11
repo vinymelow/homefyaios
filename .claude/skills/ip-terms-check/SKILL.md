@@ -38,17 +38,27 @@ necessary to describe what the product works with. When in doubt, use generic te
 | "Stanley-style tumbler" | "40 oz insulated tumbler with handle" |
 | "Dyson dupe" | remove; describe the function and specs |
 
+## Brand or ordinary word?
+Several names on the list are also plain English (target, shark, ninja, ring, nest,
+apple, echo, stanley). Flag the word only when it is used as the brand: capitalized as a name, next to the product type the brand sells, or as a
+search keyword in title or tags. "Hang it on the ring" or "a nest of bowls" is not an
+issue. When you cannot tell, it is an issue in title and tags and not in body text.
+
 ## Steps
 1. Scan all fields and media descriptions against the list and patterns.
-2. For each hit, classify: product name use (BLOCK), tag/keyword use (BLOCK),
-   compatibility statement (check exception), image logo (REWORK), music (BLOCK if
-   unlicensed).
+2. For each hit, decide: it is a use of someone else's brand, character, logo or
+   music (an issue), or it meets the compatibility exception or is an ordinary word
+   (not an issue). Every C7 issue blocks: there is no REWORK for IP. A logo that is
+   small and incidental in an image is not an issue; a prominent one is.
 3. Write the generic rewrite, using facts.
-4. Propose new terms for ip-terms.md if you found a brand not on the list.
+4. A brand you found that is not on the list: flag it the same way and end the fix
+   with "propor ao dono incluir <brand> em ip-terms.md". The verdict has no separate
+   field for proposals.
 
 ## Output
-rule_id `C7-<brand>`, check C7, severity, location, quote, fix; plus
-`proposed_ip_terms` for the A5 → owner update.
+rule_id `C7-brand` (a name; the quote carries it), `C7-pattern` (dupe, "as seen on",
+"inspired by"), `C7-character`, `C7-logo` or `C7-music`; check C7, severity block,
+location, quote, evidence, fix.
 
 ## Checklist
 - [ ] Title, handle, tags, vendor, type, copy, alt, scripts, media all checked
