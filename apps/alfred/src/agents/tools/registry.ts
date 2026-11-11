@@ -6,6 +6,7 @@
  *  - `fetch_page` no lugar do `WebFetch` nativo (A1 e A2): o agente nunca recebe HTML bruto de fora (INV-004);
  *  - o A5 não tem `get_forbidden_claims`: a ficha dele não o cita e o conhecimento já vai no prompt (ADR-029);
  *  - o A3 recebe `get_returns_policy`: a copy tem `guarantee_line`, e a garantia só existe se o dono a definiu;
+ *  - o A3 recebe `get_category_rules` (G-205): a ficha manda ler o arquivo da categoria do produto, e o prompt só carrega caminho fixo;
  *  - o A1 recebe `list_facts` (numa nova rodada ele precisa ver o que o dono já confirmou) e o A5 recebe `audit_page` (as
  *    verificações determinísticas que o código já sabe fazer; o runtime as junta ao veredicto de qualquer A5);
  *  - M5 (G-103, G-104): o A6 NÃO tem `request_video` (o motor `creatives.produce` cria os pedidos a partir do brief auditado) nem
