@@ -647,7 +647,8 @@ export const EVENTS = {
     }),
     subjects: ['limit'],
     // E3 também: quando um teto nega uma proposta, o motor de políticas registra o limite e o valor observado (§9.1, G-48).
-    actors: ['engine:E2', 'engine:E3', 'executor:X2'],
+    // Os agentes: o runtime assina como o agente cuja tarefa o teto de IA do dia barrou (G-208; o banco só deixa esse processo assinar assim).
+    actors: ['engine:E2', 'engine:E3', 'executor:X2', ...TASK_ACTORS],
     consumers: ['kill switch', 'Jarvis'],
   }),
 

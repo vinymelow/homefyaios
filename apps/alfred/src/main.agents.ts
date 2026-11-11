@@ -138,6 +138,7 @@ async function boot(context: BootContext): Promise<Running> {
       customSettings: config.customAgents,
       dependents: playbookDependents(agentsOfPlaybooks(loadPlaybooks().all())),
       timeZone: config.timeZones.store,
+      ownerTimeZone: config.timeZones.operator,
       logger,
       // As durações que cada provedor de vídeo aceita entram no input do A6 (G-112); arquivo inválido impede o boot.
       videoProviders: loadVideoProviders(),
