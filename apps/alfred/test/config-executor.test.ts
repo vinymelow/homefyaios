@@ -65,6 +65,7 @@ describe('desenvolvimento local', () => {
       sweepIntervalSeconds: 30,
       staleSeconds: 300,
       maxResumes: 3,
+      draftVendor: null,
     });
     expect(problemsOf({})).toEqual(['DATABASE_URL é obrigatória']);
   });
@@ -95,7 +96,20 @@ describe('desenvolvimento local', () => {
       EXECUTOR_STALE_SECONDS: '120',
       EXECUTOR_MAX_RESUMES: '5',
     });
-    expect(config.executor).toEqual({ sweepIntervalSeconds: 10, staleSeconds: 120, maxResumes: 5 });
+    expect(config.executor).toEqual({
+      sweepIntervalSeconds: 10,
+      staleSeconds: 120,
+      maxResumes: 5,
+      draftVendor: null,
+    });
+    // ADR-059: o fornecedor do rascunho é configuração; vazio = não enviar (a Shopify usa o nome da loja).
+    expect(
+      loadExecutorConfig({ DATABASE_URL: DB, SHOPIFY_DRAFT_VENDOR: '  Homefy  ' }).executor.draftVendor,
+    ).toBe('Homefy');
+    expect(loadExecutorConfig({ DATABASE_URL: DB, SHOPIFY_DRAFT_VENDOR: '  ' }).executor.draftVendor).toBeNull();
+    expect(problemsOf({ DATABASE_URL: DB, SHOPIFY_DRAFT_VENDOR: 'x'.repeat(256) })).toEqual([
+      'SHOPIFY_DRAFT_VENDOR deve ser um texto de uma linha com até 255 caracteres',
+    ]);
     expect(problemsOf({ DATABASE_URL: DB, EXECUTOR_SWEEP_SECONDS: '4' })).toEqual([
       'EXECUTOR_SWEEP_SECONDS deve ser um inteiro entre 5 e 3600',
     ]);

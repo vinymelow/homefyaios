@@ -83,8 +83,11 @@ describe('o LEITOR é só de leitura (INV-001)', () => {
     }
   });
 
-  it('o schema da loja falsa tem UMA mutação, `productUpdate` (a do escritor do M3); qualquer outra nem passa na validação', () => {
-    expect(Object.keys(subset.getMutationType()?.getFields() ?? {})).toEqual(['productUpdate']);
+  it('o schema da loja falsa tem DUAS mutações, as do escritor (`productUpdate`, M3; `productCreate`, ADR-059); qualquer outra nem passa na validação', () => {
+    expect(Object.keys(subset.getMutationType()?.getFields() ?? {}).sort()).toEqual([
+      'productCreate',
+      'productUpdate',
+    ]);
     const attempt = messages(
       subset,
       'mutation Apagar { productDelete(input: { id: "gid://shopify/Product/1" }) { deletedProductId } }',

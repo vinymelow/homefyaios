@@ -5,6 +5,7 @@
  */
 import type { StepEngine } from '../../src/orchestrator/engines';
 import { createProposeTestEngine } from '../../src/ads/engines/propose-test';
+import { randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { EVENTS } from '@homefy/contracts';
 import { AGENT_OUTPUTS, AgentJob } from '@homefy/contracts/agents';
@@ -171,13 +172,33 @@ export const DISCOVERY_INTAKE: TestIntake = {
   },
 };
 
-/** Um produto no estágio SUBMITTED (como a rota de envio o cria, com o papel `api_rw`). */
-export async function seedProduct(rig: Rig, title = 'Escorredor de silicone'): Promise<string> {
+/** Um endereço de produto na loja que nenhum outro produto de teste usa (`products.shopify_gid` é único). */
+export const nextStoreGid = (): string =>
+  `gid://shopify/Product/${randomInt(10_000_000_000, 900_000_000_000)}`;
+
+/**
+ * Um produto no estágio SUBMITTED (como a rota de envio o cria, com o papel `api_rw`).
+ *
+ * Por padrão ele JÁ EXISTE na loja (o espelho tem o GID, como o sincronizador o deixa): é o caminho de publicar a página, que a
+ * maior parte dos testes exercita. `inStore: false` é o produto que só existe no Alfred (descoberta ou link): o motor propõe
+ * primeiro criar o rascunho (ADR-059, G-202).
+ */
+export async function seedProduct(
+  rig: Rig,
+  title = 'Escorredor de silicone',
+  options: { inStore?: boolean } = {},
+): Promise<string> {
   const id = uuidv7();
   await rig.api.query(`INSERT INTO products (id, title, stage) VALUES ($1, $2, 'SUBMITTED')`, [
     id,
     title,
   ]);
+  if (options.inStore !== false) {
+    await rig.admin.query(
+      `UPDATE products SET shopify_gid = $2, shopify_status = 'ACTIVE' WHERE id = $1`,
+      [id, nextStoreGid()],
+    );
+  }
   return id;
 }
 
@@ -199,9 +220,13 @@ export async function submit(
 /** Produto + envio + início da execução. */
 export async function startRun(
   rig: Rig,
-  options: { title?: string; intake?: Partial<TestIntake> } = {},
+  options: { title?: string; intake?: Partial<TestIntake>; inStore?: boolean } = {},
 ): Promise<{ productId: string; runId: string }> {
-  const productId = await seedProduct(rig, options.title);
+  const productId = await seedProduct(
+    rig,
+    options.title,
+    options.inStore === undefined ? {} : { inStore: options.inStore },
+  );
   const event = await submit(rig, productId, { ...INTAKE, ...options.intake });
   const result = await rig.orchestrator.startFromEvent(event);
   if (!result.started) throw new Error(`a execução não iniciou: ${result.reason}`);

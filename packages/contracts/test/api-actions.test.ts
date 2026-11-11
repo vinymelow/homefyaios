@@ -69,8 +69,13 @@ describe('as ações de um produto', () => {
     expect(() => ProductActionView.parse({ ...action, extra: 1 })).toThrow();
   });
 
-  it('os tipos e os estados são os do executor X1 (§10.2) e as recusas são as de G-65', () => {
-    expect(ACTION_KINDS).toEqual(['publish_page', 'update_description', 'revert_page']);
+  it('os tipos e os estados são os do executor X1 (§10.2) e as recusas são as de G-65 e a do rascunho (ADR-059)', () => {
+    expect(ACTION_KINDS).toEqual([
+      'publish_page',
+      'update_description',
+      'revert_page',
+      'create_draft_product',
+    ]);
     expect(ACTION_STATUSES).toEqual(['started', 'succeeded', 'failed', 'rolled_back']);
     expect(REVERT_REFUSALS).toEqual([
       'not_succeeded',
@@ -78,6 +83,7 @@ describe('as ações de um produto', () => {
       'is_revert',
       'not_latest',
       'revert_in_progress',
+      'manual_only',
     ]);
   });
 });

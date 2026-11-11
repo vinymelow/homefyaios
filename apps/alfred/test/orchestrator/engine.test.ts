@@ -211,7 +211,12 @@ describe('o fluxo feliz até a proposta (A1 a A5, política e dono)', () => {
       status: 'pending_policy',
       ttl_ok: true,
     });
-    expect(proposal.target).toEqual({ type: 'product', productId, shopifyGid: null });
+    // O produto destes testes já existe na loja (padrão de `seedProduct`); o que não existe segue o caminho do rascunho (ADR-059).
+    expect(proposal.target).toEqual({
+      type: 'product',
+      productId,
+      shopifyGid: expect.stringMatching(/^gid:\/\/shopify\/Product\/\d+$/),
+    });
     const html = await count(`SELECT count(*) AS n FROM artifacts WHERE kind = 'html'`);
     expect(html).toBe(1);
     expect(proposal.payload.productId).toBe(productId);

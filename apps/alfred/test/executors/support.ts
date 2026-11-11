@@ -138,7 +138,7 @@ export async function createExecRig(
   const propose = async (opts: ProposeOptions = {}): Promise<Proposed> => {
     const before = structuredClone(pick(opts.status ?? 'ACTIVE'));
     const gid = productGid(before.numericId);
-    const { productId, runId } = await p.submitRack();
+    const { productId, runId } = await p.submitRack('', opts.noGid ? { inStore: false } : {});
     if (!opts.noGid) {
       // O espelho da Shopify (o sincronizador o escreve em produção): o produto da proposta é este da fixture.
       const price = Math.min(...before.variants.map((v) => Math.round(Number(v.price) * 100)));

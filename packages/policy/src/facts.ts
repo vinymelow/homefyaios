@@ -28,6 +28,8 @@ export const FACT_CATALOG = {
   'product.stock_cover_days': 'number',
   'product.has_unit_cost': 'boolean',
   'product.page_matches_shopify': 'boolean',
+  /** O produto já tem endereço (GID) na Shopify? Criar o rascunho só vale enquanto não tem (ADR-059, POL-DRAFT-001). */
+  'product.in_store': 'boolean',
   /** O custo de IA e vídeo do produto até agora, mais o que está em voo, mais a proposta (M5). Em micro-dólares. */
   'product.ai_cost_after_micros': 'number',
   /** O custo de mídia da PÁGINA do produto até agora, mais o que está em voo, mais a proposta (M5b, G-163). Em centavos inteiros. */

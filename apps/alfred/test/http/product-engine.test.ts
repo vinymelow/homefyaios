@@ -475,6 +475,8 @@ describe('o produto percorre o pipeline e o Jarvis lê cada aba', () => {
   });
 
   describe('o cartão da decisão', () => {
+    // ADR-059 (G-202): o produto deste teste nasce pela rota de envio, então ainda NÃO existe na loja: o primeiro cartão é o de
+    // criar o rascunho (a página vem depois que o produto existe lá).
     it('lista o cartão aberto com o resumo da página, o veredicto do Auditor e a política com os números', async () => {
       const res = await get(t, '/api/approvals?status=open', cookie);
       expect(res.statusCode, res.body).toBe(200);
@@ -482,7 +484,7 @@ describe('o produto percorre o pipeline e o Jarvis lê cada aba', () => {
       const card = page.items.find((c) => c.proposalId === ctx.proposalId)!;
       expect(card).toMatchObject({
         status: 'awaiting_approval',
-        actionType: 'shopify.publish_page',
+        actionType: 'shopify.create_draft_product',
         risk: 'low',
         moneyAtRiskCents: 0,
         decision: null,
@@ -497,15 +499,13 @@ describe('o produto percorre o pipeline e o Jarvis lê cada aba', () => {
       expect(card.policy[0]).toMatchObject({
         moment: 'request',
         decision: 'REQUIRE_APPROVAL',
-        ruleIds: ['POL-PAGE-001'],
+        ruleIds: ['POL-DRAFT-001'],
       });
       expect(card.policy[0]?.facts['audit.verdict']).toBe('PASS');
-      expect(card.policy[0]?.failed[0]).toMatchObject({
-        fact: 'product.page_matches_shopify',
-        op: 'eq',
-        expected: true,
-        observed: null,
-      });
+      // Nenhuma condição falha: o cartão existe porque criar o rascunho NUNCA é liberado sozinho (nível 4).
+      expect(card.policy[0]?.facts['product.in_store']).toBe(false);
+      expect(card.policy[0]?.failed).toEqual([]);
+      expect(card.rationale).toContain('não fica visível para clientes');
     });
 
     it('o mesmo cartão por código e a proposta com a decisão da política', async () => {
@@ -521,7 +521,7 @@ describe('o produto percorre o pipeline e o Jarvis lê cada aba', () => {
         id: ctx.proposalId,
         runId: ctx.runId,
         proposedBy: 'system',
-        actionType: 'shopify.publish_page',
+        actionType: 'shopify.create_draft_product',
         status: 'awaiting_approval',
         action: null, // a execução é do M3
       });

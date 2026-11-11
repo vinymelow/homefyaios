@@ -40,6 +40,7 @@ describe('knowledge/policies compila', () => {
       'POL-ASSETS-001',
       'POL-BUDGET-001',
       'POL-COMPETITORS-001',
+      'POL-DRAFT-001',
       'POL-IMAGE-001',
       'POL-LEARN-001',
       'POL-OUTCOME-001',
@@ -321,6 +322,37 @@ describe('o que as políticas decidem de verdade', () => {
     expect(decide('ads.pause', snapshot({ facts: { 'entity.is_active': false } })).decision).toBe(
       'REQUIRE_APPROVAL',
     );
+    // Criar o rascunho do produto na loja nunca é automático (POL-DRAFT-001, nível 4; ADR-059), mesmo com a página perfeita, o
+    // portão passado e a autonomia das outras ações de página no máximo que elas pedem.
+    const draft = snapshot({
+      autonomy: { 'shopify.publish_page': 3, 'shopify.update_description': 3 },
+      facts: {
+        'product.in_store': false,
+        'audit.verdict': 'PASS',
+        'audit.issue_count': 0,
+        'audit.claims_ok': true,
+        'audit.html_valid': true,
+        'audit.html_bytes': 1000,
+        'audit.legal_review_suggested': false,
+        'product.regulated': false,
+        'gate.ads_shadow_passed': true,
+      },
+    });
+    const draftDecision = decide('shopify.create_draft_product', draft);
+    expect(draftDecision.decision).toBe('REQUIRE_APPROVAL');
+    expect(draftDecision.ruleIds).toEqual(['POL-DRAFT-001']);
+    expect(draftDecision.failed ?? []).toEqual([]);
+    // O produto que já existe na loja: a condição aparece como falha no cartão (e anula a aprovação na reavaliação).
+    const already = decide(
+      'shopify.create_draft_product',
+      snapshot({ facts: { ...draft.facts, 'product.in_store': true } }),
+    );
+    expect(already.decision).toBe('REQUIRE_APPROVAL');
+    expect(already.failed?.map((c) => c.fact)).toEqual(['product.in_store']);
+    expect(config.rules.find((r) => r.id === 'POL-DRAFT-001')).toMatchObject({
+      minLevelForAuto: 4,
+      action: 'shopify.create_draft_product',
+    });
     // Ativar nunca é automático (POL-ACTIVATE-001, nível 4), mesmo com tudo em ordem e o portão passado.
     const f = snapshot({
       limits: { 'ads.daily_spend_cap_cents': 50_000 },

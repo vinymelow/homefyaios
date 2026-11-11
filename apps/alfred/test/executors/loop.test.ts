@@ -301,12 +301,8 @@ describe('o kill switch', () => {
 });
 
 describe('o que a loja diz agora (ADR-036 ponto 4)', () => {
-  it('produto sem endereço na Shopify (envio novo): a ação termina failed, sem escrever e sem snapshot', async () => {
-    const x = await ctx.approved({ noGid: true });
-    expect(await ctx.executor.run(x.proposalId)).toMatchObject({ kind: 'failed', code: 'no_gid' });
-    expect(ctx.writes()).toBe(0);
-    expect(await snapshotsOf(x.productId)).toHaveLength(0);
-  });
+  // O produto sem endereço na Shopify (envio novo) deixou de terminar em `no_gid`: o motor propõe criar o rascunho primeiro
+  // (ADR-059, G-202). O caminho novo e a recusa `no_gid` que sobrou (proposta de página antiga) estão em `create-draft.test.ts`.
 
   it('o produto saiu da loja depois da aprovação: failed, sem escrever', async () => {
     const x = await ctx.approved();

@@ -144,6 +144,7 @@ const FACT_LABEL: Record<string, string> = {
   'product.regulated': 'Produto com restrição (regulado)',
   'product.page_matches_shopify': 'Preço e variantes batem com a Shopify',
   'product.has_unit_cost': 'Custo unitário informado',
+  'product.in_store': 'Produto já existe na loja',
   'product.stage': 'Estágio do produto',
   'proposal.action_type': 'Tipo de ação',
   'proposal.money_at_risk_cents': 'Dinheiro em risco',

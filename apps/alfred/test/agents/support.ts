@@ -40,6 +40,8 @@ export interface SubmitOptions {
   /** M5a: o modo do envio e, na descoberta, os metadados do candidato (o lote os traz). */
   sourceMode?: 'owner_submission' | 'proactive_discovery';
   discovery?: { source: 'winninghunter'; sourceUrls: string[]; retrievedAt: string } | null;
+  /** `false`: o produto só existe no Alfred, sem endereço na loja (ADR-059). Padrão: já está na loja. */
+  inStore?: boolean;
 }
 
 /** A execução está parada no cartão dos concorrentes, esperando o dono? */
@@ -119,6 +121,7 @@ export function pipelineFor(rig: Rig) {
   const submitRack = (notes = '', extra: SubmitOptions = {}) =>
     startRun(rig, {
       title: extra.title ?? 'Fridge Storage Rack',
+      ...(extra.inStore === undefined ? {} : { inStore: extra.inStore }),
       intake: {
         sourceUrl: extra.sourceUrl ?? RACK,
         supplier: 'cj',

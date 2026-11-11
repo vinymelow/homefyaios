@@ -10,6 +10,9 @@ import {
   isApprovalOnlyAction,
   isProposalAction,
   parseProposalParts,
+  cardOffersAdjust,
+  draftProductTag,
+  proposalOfDraftTag,
 } from '../src/proposals';
 
 const PRODUCT = '0197a5c0-0000-7000-8000-0000000000b1';
@@ -104,6 +107,50 @@ describe('shopify.revert_page (G-65)', () => {
         payload: { actionId: 'abc', force: false },
       }),
     ).toThrow();
+  });
+});
+
+describe('shopify.create_draft_product (ADR-059, G-202)', () => {
+  const ok = {
+    target: { type: 'product', productId: PRODUCT, shopifyGid: null },
+    payload: { productId: PRODUCT, htmlArtifactId: ARTIFACT },
+  };
+
+  it('aceita o produto que ainda NÃO existe na loja e a página auditada', () => {
+    expect(parseProposalParts('shopify.create_draft_product', ok)).toEqual(ok);
+    expect(PROPOSAL_CONTRACTS['shopify.create_draft_product'].execution).toBe('executor');
+  });
+
+  it('recusa um produto que já tem endereço na loja, estado, preço ou qualquer campo a mais', () => {
+    expect(() =>
+      parseProposalParts('shopify.create_draft_product', {
+        ...ok,
+        target: { ...ok.target, shopifyGid: 'gid://shopify/Product/9001' },
+      }),
+    ).toThrow();
+    for (const extra of [{ status: 'ACTIVE' }, { priceCents: 1999 }, { tags: ['x'] }]) {
+      expect(() =>
+        parseProposalParts('shopify.create_draft_product', {
+          ...ok,
+          payload: { ...ok.payload, ...extra },
+        }),
+      ).toThrow();
+    }
+  });
+
+  it('não é uma entrega que se "ajusta" nem uma ação só de aprovação: o dono aprova ou rejeita, e o X1 executa', () => {
+    expect(cardOffersAdjust('shopify.create_draft_product')).toBe(false);
+    expect(isApprovalOnlyAction('shopify.create_draft_product')).toBe(false);
+  });
+
+  it('a etiqueta do rascunho carrega o id da proposta e só é lida de volta se for uma delas', () => {
+    const tag = draftProductTag(PRODUCT);
+    expect(tag).toBe(`alfred-proposal-${PRODUCT}`);
+    expect(tag).toMatch(/^[a-z0-9-]+$/);
+    expect(proposalOfDraftTag(tag)).toBe(PRODUCT);
+    expect(proposalOfDraftTag('alfred-proposal-abc')).toBeNull();
+    expect(proposalOfDraftTag(`x-${tag}`)).toBeNull();
+    expect(proposalOfDraftTag('summer-sale')).toBeNull();
   });
 });
 

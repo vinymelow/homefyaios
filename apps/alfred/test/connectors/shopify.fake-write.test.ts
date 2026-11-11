@@ -264,7 +264,14 @@ describe('nenhuma outra escrita existe', () => {
       'apagar produto',
       'mutation { productDelete(input: { id: "gid://shopify/Product/1" }) { deletedProductId } }',
     ],
-    ['criar produto', 'mutation { productCreate(product: { title: "x" }) { product { id } } }'],
+    [
+      'duplicar produto',
+      'mutation { productDuplicate(productId: "gid://shopify/Product/1", newTitle: "x") { newProduct { id } } }',
+    ],
+    [
+      'publicar num canal de venda',
+      'mutation { publishablePublish(id: "gid://shopify/Product/1", input: []) { userErrors { message } } }',
+    ],
     [
       'escrever arquivo de tema',
       'mutation { themeFilesUpsert(themeId: "gid://shopify/OnlineStoreTheme/1", files: []) { job { id } } }',
@@ -286,7 +293,7 @@ describe('nenhuma outra escrita existe', () => {
     },
   );
 
-  it('o schema da loja falsa tem exatamente uma mutação: productUpdate', async () => {
+  it('o schema da loja falsa tem exatamente duas mutações: productCreate (ADR-059) e productUpdate', async () => {
     const fake = makeFake();
     const body = await post(
       fake,
@@ -294,6 +301,7 @@ describe('nenhuma outra escrita existe', () => {
       '{ __schema { mutationType { fields { name } } } }',
     );
     expect(body.data!.__schema!.mutationType.fields.map((f: { name: string }) => f.name)).toEqual([
+      'productCreate',
       'productUpdate',
     ]);
   });
