@@ -9,7 +9,7 @@
  *      termina `failed` e nada é escrito;
  *   3. relê o kill switch (nível 3: nada é escrito, INV-011);
  *   4. grava o snapshot `pre_write` e como desfazer (INV-003) ANTES de escrever;
- *   5. escreve (`productUpdate`, a única mutação do conector);
+ *   5. escreve (`productUpdate`; ou `productCreate` em rascunho, no caminho de `#createDraft`);
  *   6. relê a loja e confere. Se não bateu, repõe o snapshot (e confere de novo);
  *   7. numa transação: a ação, a proposta e os eventos (`action.succeeded`, `page.published`).
  *

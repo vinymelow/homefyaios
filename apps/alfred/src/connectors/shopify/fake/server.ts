@@ -10,7 +10,7 @@
  *  - falhas injetáveis (HTTP 5xx/429, rede, HTML no lugar de JSON, resposta adulterada) para provar as tentativas.
  *  - dois tokens, como os dois apps da Shopify (Q-06): o de LEITURA enxerga `read_*` e a mutação é recusada com
  *    `ACCESS_DENIED`; o de ESCRITA tem `write_products`;
- *  - a ÚNICA mutação do M3, `productUpdate` (ADR-036): executada de verdade sobre a loja em memória, com `userErrors` para
+ *  - a mutação do M3, `productUpdate` (ADR-036): executada de verdade sobre a loja em memória, com `userErrors` para
  *    entrada inválida, o HTML reformatado como a Shopify faz (G-67) e o aviso de que o produto mudou (`onProductUpdated`).
  *  - `productCreate` (ADR-059): cria o produto em memória (o escritor só pede `DRAFT`), com `handle`, variante padrão e aviso;
  *    sem `write_products` no token de escrita, toda mutação volta `ACCESS_DENIED`. `products(query: "tag:...")` filtra por etiqueta.

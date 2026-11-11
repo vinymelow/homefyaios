@@ -4,8 +4,10 @@
  * (INV-004, INV-005). Cada lado recebe o SEU token e só conhece as suas operações: o leitor nunca escreve e o escritor só
  * escreve o que o executor lhe pede (INV-001).
  *
- * Tentar de novo é seguro para os dois: consulta é leitura, e a única mutação do M3 grava o mesmo conteúdo numa repetição
- * (idempotente por construção). Uma resposta com erro de NEGÓCIO (`userErrors`) não é falha de transporte e não passa por
+ * Tentar de novo é seguro para os dois: consulta é leitura, e `productUpdate` grava o mesmo conteúdo numa repetição
+ * (idempotente por construção). A exceção é `productCreate` (ADR-059), que NÃO é idempotente: o escritor a chama por um
+ * `ShopifyCaller` de `maxAttempts: 1` (só o 401 de token vencido, que a loja recusou sem executar, é repetido uma vez) e o
+ * executor procura o produto pela etiqueta antes de criar de novo. Uma resposta com erro de NEGÓCIO (`userErrors`) não é falha de transporte e não passa por
  * aqui: quem chama a lê no dado já validado.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
