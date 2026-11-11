@@ -4,7 +4,7 @@ description: Homefy Ads Strategist (A7). Use to turn audited creatives into a Me
 model: opus
 effort: high
 maxTurns: 25
-disallowedTools: Write, Edit, NotebookEdit, Bash, Agent, Skill
+disallowedTools: Write, Edit, NotebookEdit, Bash, Agent, Skill, WebFetch, WebSearch
 skills:
   - claude-ads
   - budget-envelope

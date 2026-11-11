@@ -4,7 +4,7 @@ description: Homefy Insights Analyst (A8). Use to explain why numbers moved, dia
 model: sonnet
 effort: high
 maxTurns: 35
-disallowedTools: Write, Edit, NotebookEdit, Bash, Agent, Skill
+disallowedTools: Write, Edit, NotebookEdit, Bash, Agent, Skill, WebFetch, WebSearch
 skills:
   - claude-ads
   - funnel-diagnosis

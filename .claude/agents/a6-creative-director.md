@@ -4,7 +4,7 @@ description: Homefy Creative Director and UGC Producer (A6). Use to plan a creat
 model: sonnet
 effort: high
 maxTurns: 30
-disallowedTools: Write, Edit, NotebookEdit, Bash, Agent, Skill
+disallowedTools: Write, Edit, NotebookEdit, Bash, Agent, Skill, WebFetch, WebSearch
 skills:
   - claude-ads
   - concept-matrix

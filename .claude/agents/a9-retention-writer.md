@@ -4,7 +4,7 @@ description: Homefy Retention Writer (A9). Use to write Klaviyo EMAIL flow draft
 model: sonnet
 effort: medium
 maxTurns: 25
-disallowedTools: Write, Edit, NotebookEdit, Bash, Agent, Skill
+disallowedTools: Write, Edit, NotebookEdit, Bash, Agent, Skill, WebFetch, WebSearch
 skills:
   - retention-flow-emails
   - early-access-flow
