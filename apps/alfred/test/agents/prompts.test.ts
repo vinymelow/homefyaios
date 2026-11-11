@@ -3,9 +3,9 @@
  * montado (agente + skills + conhecimento); a versão é o SHA-256 dele; e `.claude/prompts.lock.json` obriga a nova
  * avaliação quando qualquer pedaço muda. Aqui o lock do repositório é conferido de verdade.
  */
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   AgentDefinitionError,
@@ -27,15 +27,28 @@ import {
 } from '../../src/agents/prompts';
 import { claudePath, resetResourceRoot, resourceRoot } from '../../src/lib/resources';
 
+const sandboxes: string[] = [];
+
 afterEach(() => {
   delete process.env.RESOURCES_DIR;
   resetResourceRoot();
+  // G-205: cada cópia é apagada. Sem isto, cada execução deixava as cópias em /tmp para sempre.
+  for (const root of sandboxes.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-/** Uma cópia mínima dos recursos para provar mudanças sem tocar no repositório. */
+/**
+ * Uma cópia mínima dos recursos para provar mudanças sem tocar no repositório. Só o pacote de agentes: `.claude/worktrees` (as árvores de
+ * trabalho do agente de código, com `node_modules`) fica de fora; copiá-la levava gigabytes a /tmp a cada execução (G-205).
+ */
 function sandbox(): string {
   const root = mkdtempSync(join(tmpdir(), 'agents-'));
-  cpSync(join(resourceRoot(), '.claude'), join(root, '.claude'), { recursive: true });
+  sandboxes.push(root);
+  const source = join(resourceRoot(), '.claude');
+  cpSync(source, join(root, '.claude'), {
+    recursive: true,
+    filter: (from) =>
+      from !== join(source, 'worktrees') && !from.startsWith(join(source, 'worktrees') + sep),
+  });
   cpSync(join(resourceRoot(), 'knowledge'), join(root, 'knowledge'), { recursive: true });
   process.env.RESOURCES_DIR = root;
   resetResourceRoot();
