@@ -17,9 +17,16 @@ engines and AI shopping assistants. It describes the image; it does not sell.
 - Describe only what is visible. No claims ("durable", "best"), no offers, no urgency.
 - Include scale when the image shows it: "in a hand", "on a 12 in shelf".
 - Name the variant/color if the image is of one variant.
-- Decorative images (dividers, icons next to text that says the same) get alt="".
+- Product description pages have no decorative images: every image there carries
+  information and needs a non-empty alt (the validator rejects an empty one). Empty
+  alt ("") is only for decorative images in emails and collection pages.
+- You have not seen the image. Describe it only from what its source says (the media
+  list's own alt or caption, the visual blueprint's purpose, the product facts). If the
+  source does not say what it shows, write the plain identity ("{generic product
+  name}, {variant}") and nothing you cannot know.
 - GIFs: describe the action from start to end in one sentence.
-- Text in the image (infographic): include the key numbers it shows.
+- Text in the image (infographic): include the key numbers it shows, exactly as the
+  product facts have them.
 - No people's identities; "a woman's hands", not names. No health conditions.
 
 ## Examples (Homefy)
@@ -35,4 +42,5 @@ engines and AI shopping assistants. It describes the image; it does not sell.
 - [ ] < 125 characters, visible content only
 - [ ] Scale or variant included when shown
 - [ ] No claims, offers or keyword lists
-- [ ] Decorative images empty alt
+- [ ] Nothing described that the image source does not say
+- [ ] No empty alt in a product description
