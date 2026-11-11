@@ -39,9 +39,19 @@ Nov 27 (BF) to Nov 30 (CM). Compare with: the season plan, the 4 weeks before
 - Separate what the offer did from what the season did (baseline comparison).
 - Late shipments are reported with counts and whether notices went out (FTC rule).
 
+## Data you need
+This review needs orders by offer, ad insights, Klaviyo results and the delivery record.
+The app gives A8 none of them yet (only the weekly margin): run it in manual mode with
+the read connectors, and for each question whose data is missing write the gap in
+`data_gaps` and answer nothing. Offers that were never active in offers/active.yaml
+did not exist: say so.
+
 ## Output
-InsightReport with period = BFCM window, plus `lessons`, `january_priorities`, and
-`kb_change_proposals` (calendar-2027 notes, offers learnings).
+InsightReport with `period` = the BFCM window and no field beyond the contract: lessons
+in `proposed_lessons` (scope, confidence, evidence), testable January items in
+`proposed_experiments`, the three most important points in `owner_note`. January
+priorities and knowledge-file proposals (calendar-2027 notes, offers learnings) go as
+plain text after the JSON, in manual mode only.
 
 ## Checklist
 - [ ] Contribution vs plan and non-promo baseline
@@ -49,4 +59,5 @@ InsightReport with period = BFCM window, plus `lessons`, `january_priorities`, a
 - [ ] BF vs CM creative compared; peak CPM vs assumption
 - [ ] New-customer cohort captured for January
 - [ ] Delivery issues and delay notices reported
-- [ ] Lessons with evidence and confidence
+- [ ] Lessons with evidence and confidence; no field outside the contract
+- [ ] Every question without data is a named gap, not an estimate
