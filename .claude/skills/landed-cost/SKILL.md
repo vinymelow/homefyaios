@@ -22,26 +22,39 @@ description: Compute a product's landed cost, contribution margin before ads, br
 - **Break-even CPA** = CM (in dollars per first order).
 - **Break-even ROAS** = price ÷ CM = 1 ÷ CM%.
 - **Price floor** = 3 × landed cost (minimum price to test).
-- **KIT_ONLY** = true when the realistic selling price is under $15, or when the
-  price floor is above what the market band allows (EvidencePack price_band.high).
+- **KIT_ONLY** = true when the realistic selling price is under $15 (a price floor
+  under $15 always means kit_only true).
+- The Product Analyst runs BEFORE the Market Researcher: there is no EvidencePack and no
+  market price band yet. The only market price you may have is the competitor price in
+  the discovery dossier.
 
 ## Steps
-1. Get unit cost from the submission or owner. If missing: stop and ask. Do not guess
-   from the supplier page if it shows a range; use the variant actually sold.
-2. Get supplier shipping cost to US for the method whose transit time the page will
-   promise (not the cheapest if it is slower than the promise).
-3. Compute landed cost in cents. Round up.
-4. Compute price floor = 3 × landed cost, and round up to the store's price ending
-   (.90 or .99 as used in the catalog).
-5. Take the proposed price: the owner's, or the current Shopify price, or the price
-   floor if none.
-6. Compute fees, returns allowance, CM, CM%, break-even CPA and ROAS at that price.
-7. Flags:
-   - price < $15 → KIT_ONLY
-   - CM% < 35% → amber "thin margin"
-   - break-even CPA < $12 → amber "hard to buy a customer on Meta at this price"
-   - unit cost or shipping missing → red "cannot score economics"
-8. Bundle check for KIT_ONLY: compute the same numbers for a 2-pack and for a
+1. Get the unit cost from `get_submission` (`unitCostCents`) or the owner's notes. Do
+   not guess it from the supplier page if it shows a range; use the variant actually
+   sold. A competitor's selling price is never a unit cost.
+2. Get the supplier shipping cost to the US (`shippingCostCents`, or the page) for the
+   method whose transit time the page will promise (not the cheapest if it is slower
+   than the promise).
+3. Unit cost or shipping missing: `landed_cost_cents` and `price_floor_cents` are both
+   null and `kit_only` is false. Then, by mode: owner submission → red flag
+   `economics_unknown`, decision ASK_OWNER, the question in `open_questions`;
+   discovery → no flag, decision NEEDS_DATA with `missing_data` (`unit_cost`,
+   who `owner_decision_required`; `shipping_cost`, who `external_source`). Never
+   estimate the missing number. Stop this skill here.
+4. Compute landed cost in integer cents. Round up.
+5. Compute price floor = 3 × landed cost, and round up to the store's price ending
+   (.90 or .99 as used in the catalog): never more than 99 cents above 3 × landed cost.
+6. Take the proposed price: the owner's (notes), or the price floor if none.
+7. Only when the store rates in unit-economics.md are filled (not TODO): compute fees,
+   returns allowance, CM, CM %, break-even CPA and ROAS at that price. With the rates
+   still TODO, do not borrow a rate from memory: say "store rates not filled" in the
+   economics evidence and add the open question for the owner.
+8. Flags and notes:
+   - price floor < $15 → `kit_only` true
+   - duties not stated as included (DDP) → amber flag `duties_unknown`
+   - discovery: the dossier's competitor price is below your price floor → say so in
+     the economics evidence and in `open_questions` (the market sells under our minimum)
+9. Bundle check for KIT_ONLY: compute the same numbers for a 2-pack and for a
    kit with a related product, and say which reaches $25+.
 
 ## Worked example (illustrative numbers, replace with real rates)
@@ -52,17 +65,18 @@ CM = 29.90 − 9.40 − 1.17 − 0.90 = $18.43 (61.6%).
 Break-even CPA $18.43; break-even ROAS 29.90 ÷ 18.43 = 1.62.
 
 ## Output (fields inside IntelBrief)
+The IntelBrief has exactly three economics fields, in integer cents:
 ```json
-{"landed_cost_cents": 940, "price_floor_cents": 2890, "proposed_price_cents": 2990,
- "fees_cents": 117, "returns_allowance_cents": 90, "cm_cents": 1843, "cm_pct": 61.6,
- "breakeven_cpa_cents": 1843, "breakeven_roas": 1.62, "kit_only": false,
- "economics_flags": [], "bundle_options": []}
+{"landed_cost_cents": 940, "price_floor_cents": 2890, "kit_only": false}
 ```
+Everything else you computed (proposed price, fees, CM, break-even CPA and ROAS, the
+bundle options) goes, in one sentence with the numbers in cents, into the `evidence`
+of the `economics` criterion. Any other field is refused by the contract.
 
 ## Checklist
-- [ ] Unit cost and shipping from a source, not guessed
-- [ ] Duties handled (DDP or estimate)
-- [ ] Fee rate taken from unit-economics.md
-- [ ] Price floor = 3 × landed cost
+- [ ] Unit cost and shipping from a source, not guessed; missing means null, by mode
+- [ ] Duties handled (DDP or estimate) or the amber flag raised
+- [ ] Fee rate taken from unit-economics.md, or "store rates not filled" said
+- [ ] Price floor = 3 × landed cost, rounded up by at most 99 cents
 - [ ] KIT_ONLY rule applied
-- [ ] Break-even CPA and ROAS computed at the proposed price
+- [ ] Only the three contract fields returned; the rest in the economics evidence

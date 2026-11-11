@@ -37,10 +37,20 @@ Seller: supplier name, store rating, order count, return terms.
 
 ## Steps
 1. Fetch the page. If it has variant selectors, record which variant each fact
-   belongs to; never merge variants.
+   belongs to; never merge variants. If the page cannot be read, extract nothing: no
+   fact comes from memory or from the product title alone.
 2. Read the image and video alt/text where available; dimensions on infographics are
-   FACTs with source "image N".
-3. Write each attribute as one row with a fact id: `F-{handle}-{nn}` (e.g. F-fridge-rack-03).
+   FACTs with source "<page URL> image N".
+3. Write each attribute as one row. The key is lowercase, with dots for a sub-attribute
+   (`material`, `dimensions.external`, `power.voltage`, `package.contents`,
+   `logistics.ships_from`); the variant goes in the key (`dimensions.external.large`) or
+   in the note. You do not write a fact id: the store assigns it when the fact is saved,
+   and later agents read it with `list_facts`.
+   **Source decides the class that is stored.** A FACT is kept only when `source` holds
+   the URL of a page read in this task. From the owner's notes: source "owner notes",
+   stored as INFERENCE until the owner confirms. Any other source turns a FACT into
+   UNVERIFIED. A fact the owner already confirmed (`list_facts`) is never replaced.
+   In discovery mode the page is a competitor's: precise specs are INFERENCE at most.
 4. Contradictions (two different sizes): both values recorded, class UNVERIFIED,
    note "contradiction: title says X, spec table says Y".
 5. Translated nonsense ("anti-gravity", "magic") is CLAIM.
@@ -52,14 +62,16 @@ Seller: supplier name, store rating, order count, return terms.
    noise level, charge time).
 
 ## Output (rows inside IntelBrief.facts)
+Exactly these six fields per row; `unit` and `note` are null when empty.
 ```json
-{"id": "F-fridge-rack-03", "key": "dimensions_external", "value": "12.6 x 4.3 x 3.1",
- "unit": "in", "class": "FACT", "source": "https://... spec table", "variant": "single",
+{"key": "dimensions.external", "value": "12.6 x 4.3 x 3.1", "unit": "in",
+ "class": "FACT", "source": "https://supplier.example/item/123 spec table",
  "note": "source 32 x 11 x 8 cm"}
 ```
+At most 120 rows: keep what a buyer, the page or an ad needs, drop seller trivia first.
 
 ## Checklist
-- [ ] Every row has id, class and source
+- [ ] Every row has key, class and a source that starts with the page URL (or "owner notes")
 - [ ] Units converted (imperial first) with source unit kept
 - [ ] Variants never merged
 - [ ] Certifications are CLAIM unless documented
