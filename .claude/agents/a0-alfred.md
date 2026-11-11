@@ -4,7 +4,7 @@ description: Homefy chief of staff (A0). Use for morning and evening briefings, 
 model: sonnet
 effort: medium
 maxTurns: 20
-disallowedTools: Write, Edit, NotebookEdit, Bash, Agent, Skill
+disallowedTools: Write, Edit, NotebookEdit, Bash, Agent, Skill, WebFetch, WebSearch
 skills:
   - briefing-writer
   - decision-card
