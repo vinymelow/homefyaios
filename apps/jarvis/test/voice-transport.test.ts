@@ -6,6 +6,7 @@
  * O SDK real precisa de WebRTC: o teste o troca por uma sessão de mentira que registra o que o transporte pede a ele.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { errorMessage } from '@/lib/api';
 import { createFakeTransport } from '@/lib/voice/fake-transport';
 import {
   createVoiceTransport,
@@ -229,6 +230,18 @@ describe('transporte da Ultravox', () => {
       await expect(transport.connect(bad, recorder().handlers)).rejects.toThrow('não é válido');
     }
     expect(load).not.toHaveBeenCalled();
+  });
+
+  it('G-210 · o navegador recusa a conexão (política da página): a frase diz com quem era, não "Algo deu errado"', async () => {
+    class Blocked extends StubSession {
+      override joinCall(): void {
+        throw new DOMException('Refused to connect', 'SecurityError');
+      }
+    }
+    const transport = createUltravoxTransport(async () => ({ UltravoxSession: Blocked as never }));
+    const failure = transport.connect(JOIN, recorder().handlers);
+    await expect(failure).rejects.toThrow('bloqueou a conexão de voz com voice.example.com');
+    expect(errorMessage(await failure.catch((e: unknown) => e))).toContain('voice.example.com');
   });
 
   it('entra na chamada com o endereço que o servidor deu e registra a ferramenta de cliente', async () => {

@@ -12,7 +12,7 @@ import { VOICE_CLIENT_TOOL_NAMES } from '@homefy/contracts';
 import type * as UltravoxSdk from 'ultravox-client';
 import type { UltravoxSession } from 'ultravox-client';
 import { UserFacingError } from '../api';
-import { INVALID_JOIN_URL, isRealJoinUrl } from './transport';
+import { blockedMessage, INVALID_JOIN_URL, isRealJoinUrl } from './transport';
 import type {
   VoiceStatus,
   VoiceTranscript,
@@ -87,7 +87,15 @@ export function createUltravoxTransport(
         const error = (event as Event & { error?: unknown }).error;
         handlers.onError(error instanceof Error ? error : new Error('A conversa por voz caiu.'));
       });
-      next.joinCall(joinUrl);
+      try {
+        next.joinCall(joinUrl);
+      } catch (error) {
+        // O navegador recusa na hora um WebSocket que a política da página não permite (`SecurityError`): sem isto o dono lia só "Algo deu errado" (G-210).
+        if (error instanceof DOMException && error.name === 'SecurityError') {
+          throw new UserFacingError(blockedMessage(joinUrl), { cause: error });
+        }
+        throw error;
+      }
     },
     setTalking(talking) {
       wantTalking = talking;

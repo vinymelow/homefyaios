@@ -38,6 +38,17 @@ export interface VoiceTransport {
 
 export const INVALID_JOIN_URL = 'O endereço da conversa por voz não é válido.';
 
+/** O navegador recusou abrir a conexão de voz (a política de segurança da página, ou a rede): a frase diz com quem era, para dar para corrigir. */
+export function blockedMessage(joinUrl: string): string {
+  let host = 'o servidor de voz';
+  try {
+    host = new URL(joinUrl).host;
+  } catch {
+    // fica o nome genérico
+  }
+  return `O navegador bloqueou a conexão de voz com ${host}. Nada foi gasto além da abertura da chamada. Avise o suporte com este endereço.`;
+}
+
 /** O endereço `fake:` só nasce no servidor em modo falso (INV-013). */
 export const isFakeJoinUrl = (joinUrl: string): boolean => joinUrl.startsWith('fake:');
 
