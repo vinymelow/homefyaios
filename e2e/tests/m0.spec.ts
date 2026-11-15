@@ -263,8 +263,14 @@ test('kill switch: se um gatilho subiu o nível enquanto o dono decidia, descer 
   // A leitura volta a ser a verdadeira: a tela mostra o nível 3 e só então o dono decide, vendo o que há.
   await page.unroute('**/api/overview');
   await page.getByTestId('killswitch-close').click();
-  await page.reload();
-  await expect(page.getByTestId('nucleo-killswitch')).toHaveText('Parado');
+  // G-213: a CI falhava aqui ("—" no lugar de "Parado") sem dizer por quê. Agora o teste espera a leitura verdadeira e diz o status dela;
+  // o prazo cobre uma máquina lenta (as tentativas de leitura do Núcleo somam até ~7 s).
+  const [reading] = await Promise.all([
+    page.waitForResponse((r) => new URL(r.url()).pathname === '/api/overview', { timeout: 30_000 }),
+    page.reload(),
+  ]);
+  expect(reading.status(), 'GET /api/overview depois do reload, com o kill switch em 3').toBe(200);
+  await expect(page.getByTestId('nucleo-killswitch')).toHaveText('Parado', { timeout: 20_000 });
   await page.getByTestId('killswitch-trigger').click();
   await page.getByTestId('killswitch-reason').fill('teste e2e: gatilho conferido, seguro voltar');
   await page.getByTestId('killswitch-lower-0').click();
