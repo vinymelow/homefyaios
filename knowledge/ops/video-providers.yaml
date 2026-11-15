@@ -26,7 +26,7 @@ providers:
     min_seconds: 5
     max_seconds: 10
     allowed_seconds: [5, 10]
-    base_url: https://api.klingai.com
+    base_url: https://api-singapore.klingai.com # the international host of the Kling API platform (secondary sources; confirm with the connection test)
     download_hosts: [".klingai.com", ".kling.ai"]
     options:
       model_name: kling-v2-6

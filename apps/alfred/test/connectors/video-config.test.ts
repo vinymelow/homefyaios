@@ -93,7 +93,7 @@ describe('o arquivo do repositório', () => {
     const moved = catalog.withBaseUrl('kling', 'http://127.0.0.1:4040');
     expect(moved.get('kling').base_url).toBe('http://127.0.0.1:4040');
     expect(moved.get('veo')).toEqual(catalog.get('veo'));
-    expect(catalog.get('kling').base_url).toBe('https://api.klingai.com');
+    expect(catalog.get('kling').base_url).toBe('https://api-singapore.klingai.com');
   });
 });
 
@@ -117,7 +117,10 @@ describe('arquivo inválido derruba o boot com todos os problemas de uma vez', (
 
   it('o endereço da Kling e do Veo precisa ser https e o do download não pode ficar vazio', () => {
     const broken = text
-      .replace('base_url: https://api.klingai.com', 'base_url: http://api.klingai.com')
+      .replace(
+        'base_url: https://api-singapore.klingai.com',
+        'base_url: http://api-singapore.klingai.com',
+      )
       .replace(
         'download_hosts: [".googleapis.com", ".googleusercontent.com"]',
         'download_hosts: []',

@@ -328,8 +328,7 @@ function readVideoProviderList(
     // Dreamina entra quando a CLI está no executor (a imagem de produção a traz; o login é pela tela).
     if (wiring?.gated !== true) return { primary: undefined, dreamina: false };
     const primary =
-      base.get('KLING_API_KEY_WRITE') !== undefined &&
-      base.get('KLING_API_SECRET_WRITE') !== undefined
+      base.get('KLING_API_KEY_WRITE') !== undefined
         ? 'kling'
         : base.get('VEO_API_KEY_WRITE') !== undefined
           ? 'veo'
@@ -467,7 +466,7 @@ function readVideoWrite(
     wiring.integrations.off('video', {
       ...(wiring.gated
         ? {
-            missing: ['kling.api_key', 'kling.api_secret'],
+            missing: ['kling.api_key'],
             detail: 'Conecte a Kling (ou o Veo) em Conexões para gerar vídeo por API.',
           }
         : { detail: 'Sem provedor configurado (VIDEO_PROVIDER).' }),
@@ -514,11 +513,12 @@ function readVideoWrite(
   if (fakeRaw !== undefined)
     problems.push('VIDEO_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)');
   // As chaves vêm de Conexões (ADR-053): faltou alguma, o vídeo por API fica desligado e o processo sobe (o provedor cobra ao aceitar o pedido).
-  const names =
-    provider === 'kling'
-      ? ['KLING_API_KEY_WRITE', 'KLING_API_SECRET_WRITE']
-      : ['VEO_API_KEY_WRITE'];
+  // A Kling nova (plataforma de 2026) dá UMA chave (`kling.api_key`); a conta antiga dá o par e assina um JWT. A chave secreta é opcional: com
+  // ela o adaptador assina o JWT, sem ela manda a chave como Bearer (G-216).
+  const names = provider === 'kling' ? ['KLING_API_KEY_WRITE'] : ['VEO_API_KEY_WRITE'];
   const missing = missingSlots(base.get, names);
+  const klingSecret = provider === 'kling' ? base.get('KLING_API_SECRET_WRITE') : undefined;
+  if (klingSecret !== undefined) names.push('KLING_API_SECRET_WRITE');
   if (missing.length > 0) {
     wiring.integrations.off('video', { missing });
     return null;
@@ -535,7 +535,7 @@ function readVideoWrite(
       mode: 'real',
       provider: 'kling',
       accessKeyWrite: base.get('KLING_API_KEY_WRITE') as string,
-      secretKeyWrite: base.get('KLING_API_SECRET_WRITE') as string,
+      ...(klingSecret === undefined ? {} : { secretKeyWrite: klingSecret }),
     };
   }
   return { mode: 'real', provider: 'veo', apiKeyWrite: base.get('VEO_API_KEY_WRITE') as string };

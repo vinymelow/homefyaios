@@ -40,8 +40,8 @@ export type VideoWriteConfig =
       provider: 'kling';
       /** Contém segredo: nunca registrar. */
       accessKeyWrite: string;
-      /** Contém segredo: nunca registrar. */
-      secretKeyWrite: string;
+      /** Só a conta antiga da Kling tem chave secreta (assina o JWT); com a chave única da plataforma nova, fica de fora (G-216). */
+      secretKeyWrite?: string;
     }
   | {
       mode: 'real';
@@ -84,7 +84,7 @@ export function createExecutorVideo(
     return new KlingProvider({
       config: catalog.get('kling'),
       accessKey: config.accessKeyWrite,
-      secretKey: config.secretKeyWrite,
+      ...(config.secretKeyWrite === undefined ? {} : { secretKey: config.secretKeyWrite }),
     });
   }
   if (config.provider === 'veo') {

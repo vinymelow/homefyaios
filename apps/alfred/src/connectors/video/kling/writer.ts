@@ -23,10 +23,10 @@ const PROVIDER = 'kling';
 
 export interface KlingProviderOptions {
   config: ProviderConfig;
-  /** A chave de acesso (vai no `iss` do JWT). Contém segredo: nunca registrar. */
+  /** A chave de acesso (vai no `iss` do JWT) ou, sem `secretKey`, a chave única da plataforma nova (vai como Bearer). Contém segredo: nunca registrar. */
   accessKey: string;
-  /** A chave secreta (assina o JWT). Contém segredo: nunca registrar. */
-  secretKey: string;
+  /** A chave secreta (assina o JWT) da conta antiga. Sem ela, vale a chave única (G-216). Contém segredo: nunca registrar. */
+  secretKey?: string;
   /** O `fetch` de verdade; os testes trocam. */
   fetch?: FetchApi;
   timeoutMs?: number;
@@ -79,7 +79,7 @@ export class KlingProvider implements VideoProvider {
   readonly config: ProviderConfig;
   readonly #call: ReturnType<typeof createJsonClient>;
   readonly #accessKey: string;
-  readonly #secretKey: string;
+  readonly #secretKey: string | undefined;
   readonly #now: () => Date;
   readonly #hosts: readonly string[];
   readonly #allowPrivate: boolean;
@@ -105,6 +105,8 @@ export class KlingProvider implements VideoProvider {
   }
 
   #headers(): Record<string, string> {
+    // Plataforma nova: a chave única é o próprio Bearer. Conta antiga: JWT assinado com a chave secreta (G-117).
+    if (this.#secretKey === undefined) return { authorization: `Bearer ${this.#accessKey}` };
     return {
       authorization: `Bearer ${signKlingJwt({ accessKey: this.#accessKey, secretKey: this.#secretKey, now: this.#now() })}`,
     };

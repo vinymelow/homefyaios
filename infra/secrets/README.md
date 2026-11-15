@@ -28,7 +28,7 @@ Nenhum segredo vive no repositório em texto puro (INV-008). Aqui há três tipo
 **Só** o `executor.env` tem variável terminada em `_WRITE` (INV-001): `SHOPIFY_TOKEN_WRITE`, o token do app só de escrita, e
 `EVOLUTION_API_KEY_WRITE`, a chave com que o enviador X3 manda o WhatsApp, que são o que o modelo traz ligado; e, desligadas (o modelo as
 deixa comentadas, e sem `VIDEO_PROVIDER` o executor sobe e se recusa a gerar), as do vídeo do M5: `KLING_API_KEY_WRITE` e
-`KLING_API_SECRET_WRITE` (a Kling pede as duas), `VEO_API_KEY_WRITE` (o Veo, uma) e o par `R2_ACCESS_KEY_WRITE` e `R2_SECRET_KEY_WRITE`
+`KLING_API_SECRET_WRITE` (só a conta antiga da Kling; a plataforma nova tem uma chave só), `VEO_API_KEY_WRITE` (o Veo, uma) e o par `R2_ACCESS_KEY_WRITE` e `R2_SECRET_KEY_WRITE`
 (um token do R2 só de escrita no bucket dos vídeos). O teste `tools/test/infra.test.ts` e o próprio boot de cada processo recusam o
 contrário. O `api.env` recebe do R2 só um token **outro**, de leitura (`R2_ACCESS_KEY_READ`, `R2_SECRET_KEY_READ`), para o proxy do vídeo.
 O gerador local **não** cria nenhuma dessas credenciais: o executor local escreve na Shopify, no WhatsApp e no provedor de vídeo falsos, e

@@ -93,7 +93,10 @@ async function boot(context: BootContext): Promise<Running> {
     ...(config.meta.mode === 'real' ? [config.meta.tokenWrite] : []),
     ...(config.video?.mode === 'real'
       ? config.video.provider === 'kling'
-        ? [config.video.accessKeyWrite, config.video.secretKeyWrite]
+        ? [
+            config.video.accessKeyWrite,
+            ...(config.video.secretKeyWrite === undefined ? [] : [config.video.secretKeyWrite]),
+          ]
         : [config.video.apiKeyWrite]
       : []),
     ...(config.media?.mode === 'real'

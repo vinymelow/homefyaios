@@ -190,8 +190,8 @@ export const CREDENTIAL_SLOTS = [
   slot({
     service: 'kling',
     field: 'api_key',
-    label: 'Kling — chave de acesso',
-    help: 'Access key da conta de vídeo da Kling.',
+    label: 'Kling — API key',
+    help: 'A API key da plataforma de desenvolvedor da Kling (kling.ai/dev, API Key). Na plataforma nova ela é a única chave. Na conta antiga, é a chave de acesso (Access Key), e a secreta vai logo abaixo.',
     readers: ['executor'],
     write: true,
     envVar: 'KLING_API_KEY_WRITE',
@@ -200,8 +200,8 @@ export const CREDENTIAL_SLOTS = [
   slot({
     service: 'kling',
     field: 'api_secret',
-    label: 'Kling — chave secreta',
-    help: 'Secret key da conta de vídeo da Kling.',
+    label: 'Kling — chave secreta (só conta antiga)',
+    help: 'Deixe vazio se a Kling te deu uma chave só. Só a conta antiga, com Access Key e Secret Key, usa este campo.',
     readers: ['executor'],
     write: true,
     envVar: 'KLING_API_SECRET_WRITE',

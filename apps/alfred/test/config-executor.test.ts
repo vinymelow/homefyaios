@@ -591,6 +591,13 @@ describe('o vídeo do X5 (M5, ADR-041): provedor, armazenamento e ritmo', () => 
       accessKeyWrite: REAL_VIDEO.R2_ACCESS_KEY_WRITE,
       secretKeyWrite: REAL_VIDEO.R2_SECRET_KEY_WRITE,
     });
+    // G-216: a plataforma nova da Kling dá UMA chave; sem a secreta o executor segue com ela (o adaptador manda como Bearer).
+    const single = loadExecutorConfig({ ...REAL_VIDEO, KLING_API_SECRET_WRITE: undefined });
+    expect(single.video).toEqual({
+      mode: 'real',
+      provider: 'kling',
+      accessKeyWrite: REAL_VIDEO.KLING_API_KEY_WRITE,
+    });
     // Só a chave do provedor ESCOLHIDO é exigida: o Veo pede uma, e a da Kling não faz falta.
     const veo = loadExecutorConfig({
       ...REAL_VIDEO,
@@ -609,7 +616,7 @@ describe('o vídeo do X5 (M5, ADR-041): provedor, armazenamento e ritmo', () => 
     expect(none.video).toBeNull();
     expect(integ(none, 'video')).toMatchObject({
       state: 'off',
-      missing: ['kling.api_key', 'kling.api_secret'],
+      missing: ['kling.api_key'],
     });
     const noStorage = loadExecutorConfig({
       ...REAL_VIDEO,

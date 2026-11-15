@@ -94,7 +94,7 @@ describe('Kling: o que o Alfred envia (golden)', () => {
     const out = await kling(fetch).submit(JOB);
     expect(out).toEqual({ providerJobId: 't2v:831234567890123456' });
     const call = calls[0]!;
-    expect(call.url).toBe('https://api.klingai.com/v1/videos/text2video');
+    expect(call.url).toBe('https://api-singapore.klingai.com/v1/videos/text2video');
     expect(call.init.method).toBe('POST');
     expect(JSON.parse(call.init.body ?? '{}')).toEqual(
       fixture('kling/create-text2video.request.json'),
@@ -115,9 +115,27 @@ describe('Kling: o que o Alfred envia (golden)', () => {
     };
     const out = await kling(fetch).submit(job);
     expect(out.providerJobId).toBe('i2v:831234567890123456');
-    expect(calls[0]!.url).toBe('https://api.klingai.com/v1/videos/image2video');
+    expect(calls[0]!.url).toBe('https://api-singapore.klingai.com/v1/videos/image2video');
     expect(JSON.parse(calls[0]!.init.body ?? '{}')).toEqual(
       fixture('kling/create-image2video.request.json'),
+    );
+  });
+
+  it('G-216 · a chave única da plataforma nova vai como Bearer, sem JWT; com a chave secreta, o JWT da conta antiga', async () => {
+    const reply = { body: fixture('kling/query-succeed.response.json') };
+    const one = scripted(reply);
+    const single = new KlingProvider({
+      config: catalog.get('kling'),
+      accessKey: ACCESS,
+      fetch: one.fetch,
+      now: () => NOW,
+    });
+    await single.poll('t2v:homefy-probe');
+    expect(one.calls[0]!.init.headers?.authorization).toBe(`Bearer ${ACCESS}`);
+    const two = scripted(reply);
+    await kling(two.fetch).poll('t2v:homefy-probe');
+    expect(two.calls[0]!.init.headers?.authorization).toBe(
+      `Bearer ${signKlingJwt({ accessKey: ACCESS, secretKey: SECRET, now: NOW })}`,
     );
   });
 
@@ -253,7 +271,7 @@ describe('Kling: o que o Alfred lê', () => {
       providerJobId: 't2v:831234567890123456',
     });
     expect(found.calls[0]!.url).toBe(
-      'https://api.klingai.com/v1/videos/text2video/cr-0123456789abcdef',
+      'https://api-singapore.klingai.com/v1/videos/text2video/cr-0123456789abcdef',
     );
     expect(found.calls[0]!.init.method).toBe('GET');
 
@@ -272,7 +290,7 @@ describe('Kling: o que o Alfred lê', () => {
     const { fetch, calls } = scripted({ status: 404, body: { code: 1203 } });
     await kling(fetch).lookup({ ...JOB, clientRef: '../v1/account?x=1' });
     expect(calls[0]!.url).toBe(
-      'https://api.klingai.com/v1/videos/text2video/..%2Fv1%2Faccount%3Fx%3D1',
+      'https://api-singapore.klingai.com/v1/videos/text2video/..%2Fv1%2Faccount%3Fx%3D1',
     );
   });
 });
