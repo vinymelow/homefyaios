@@ -377,6 +377,8 @@ Pedido do dono em 15/11/2026, com dois documentos (`docs/formacoes/`). Não é u
 | T-1506 | Título do produto proposto pelo A3 e gravado pelo X1 com reversão | **Q-30** (decisão do dono) | Cartão com o título novo e o antigo | Aguarda o dono |
 | T-1507 | Mais de uma imagem na descrição: até 3 em `visual_proof` e uma em `specs` (o que vem na caixa) | Teste real com o Musclefy (G-222) | A página do teste com 3 imagens sai do A4, não de ajuste à mão | Feito (15/11/2026, ADR-061) |
 | T-1508 | Faixa de destaques ("6 · 4 · 3 · 12 V") dentro do bloco da promessa, com o texto lido pelo Auditor | ADR-061 | Teste do `assemblePage` e de `textRuns` | Feito (15/11/2026) |
+| T-1509 | Testar `pdp-gallery-sequence` e `photoreal-stills` com modelo de verdade (A3 e A6) num produto, e conferir o `visual_blueprint` e o brief com o código | ADR-062 | `last_run` nos casos do A3 e do A6 | Não começou |
+| T-1510 | Template de produto no tema, um padrão por vez (barra de compra fixa, seletor de pacotes), numa cópia do tema, com o dono | Q-31 | Conferido em 375 px e 1280 px, publicado pelo dono | Aguarda o dono |
 
 ## 4. Portões: o que o dono precisa fornecer antes de cada marco tocar o real
 

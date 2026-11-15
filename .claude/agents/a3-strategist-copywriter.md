@@ -10,6 +10,7 @@ skills:
   - offer-builder
   - pdp-copy
   - seasonal-angle
+  - pdp-gallery-sequence
 hooks:
   PreToolUse:
     - matcher: "mcp__.*"
@@ -50,6 +51,8 @@ Your skills are preloaded. Apply them in this order, every time:
    copy for this product.
 4. pdp-copy: write the page copy and the ad copy blocks in the CopyDoc structure, and
    run its "words the code blocks" list before you return.
+5. pdp-gallery-sequence: plan the image set as a persuasion sequence and write the
+   visual_blueprint from it (the frames, the outcome headlines, the facts each one cites).
 If a step cannot be done honestly (facts too thin, no real offer, no guarantee), say so
 in the output and continue with what is true. Never fill the gap.
 </skills>

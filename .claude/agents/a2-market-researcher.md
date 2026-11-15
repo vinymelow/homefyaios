@@ -32,6 +32,7 @@ Your skills are preloaded. Use them like this:
 
 <knowledge>
 - knowledge/frameworks/awareness-levels.md
+- knowledge/frameworks/pdp-patterns.md
 - knowledge/categories/<the product's category>.md
 - knowledge/compliance/ip-terms.md
 </knowledge>

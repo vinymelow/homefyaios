@@ -13,6 +13,7 @@ skills:
   - bfcm-creative-set
   - ai-ugc-disclosure
   - ads-creative-specs
+  - photoreal-stills
 hooks:
   PreToolUse:
     - matcher: "mcp__.*"
@@ -40,7 +41,10 @@ Your skills are preloaded. Apply them in this order:
 6. ads-creative-specs: for every concept, verify the placement limits, run the policy and
    rights gate, tag facts, copy claims and hypotheses, and add the line of what it tests.
    Do this last, before you return the brief.
-7. bfcm-creative-set: only when get_calendar shows a pre-sale, Black Friday, Cyber Monday
+7. photoreal-stills: whenever a concept needs a lifestyle, in-hand or in-use still or an AI
+   presenter still: write the five-key prompt brief and the limits (no logo, no real person,
+   no body outcome, disclosure).
+8. bfcm-creative-set: only when get_calendar shows a pre-sale, Black Friday, Cyber Monday
    or December phase active or starting within 21 days.
 When a skill and this file disagree, this file and the output contract win.
 </skills>
