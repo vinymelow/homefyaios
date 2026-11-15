@@ -81,3 +81,65 @@ export function textRuns(input: string): TextRun[] {
   visit(root.childNodes, 'page');
   return runs;
 }
+
+// --- Frases e palavras (ADR-060: a promessa em até 2 frases e 35 palavras; nenhum parágrafo com mais de 3 frases) ----------
+
+/** Abreviações comuns em texto de produto: o ponto delas não fecha a frase. */
+const ABBREVIATIONS: ReadonlySet<string> = new Set([
+  'in',
+  'ft',
+  'oz',
+  'lb',
+  'lbs',
+  'cm',
+  'mm',
+  'kg',
+  'approx',
+  'max',
+  'min',
+  'no',
+  'vs',
+  'etc',
+  'e.g',
+  'i.e',
+  'u.s',
+  'st',
+  'dr',
+  'mr',
+  'mrs',
+  'ms',
+  'inc',
+  'qty',
+  'pcs',
+  'dia',
+]);
+
+/** Quantas palavras o texto tem (um pedaço entre espaços com ao menos uma letra ou um dígito). */
+export function wordCount(text: string): number {
+  return text.split(/\s+/).filter((token) => /[\p{L}\p{N}]/u.test(token)).length;
+}
+
+/**
+ * Quantas frases o texto tem. Fecha frase um `.`, `!` ou `?` seguido de espaço ou do fim. Não fecha: o ponto de um decimal
+ * (`12.6`), o de uma abreviação conhecida no meio do texto (`4 in. wide`) e o que vem antes de letra minúscula. Um resto sem
+ * pontuação no fim conta como frase. É uma contagem conservadora de formato, não uma análise da língua.
+ */
+export function sentenceCount(text: string): number {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean === '') return 0;
+  let count = 0;
+  let last = 0;
+  for (const match of clean.matchAll(/[.!?]+(?=["'”’)\]]*(?:\s|$))/g)) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const rest = clean.slice(end).replace(/^["'”’)\]]*\s*/, '');
+    if (rest !== '' && match[0] === '.') {
+      const word = /([\p{L}.]+)$/u.exec(clean.slice(0, start))?.[1]?.toLowerCase() ?? '';
+      if (ABBREVIATIONS.has(word) || /^\p{Ll}/u.test(rest)) continue;
+    }
+    count += 1;
+    last = end;
+  }
+  if (/[\p{L}\p{N}]/u.test(clean.slice(last))) count += 1;
+  return count;
+}

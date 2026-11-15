@@ -101,6 +101,25 @@ describe('as regras fixas casam o que a skill manda pegar', () => {
     ['C8-ratings', ['★★★★★', '4.9/5', '4.8 stars', '2,300 happy customers', 'verified buyer']],
     ['C8-testimonial', ["I've used this for months", 'my husband loves it', 'What customers say']],
     [
+      'C8-seal',
+      [
+        'award-winning design',
+        'lab-tested',
+        'Safety tested',
+        'third-party tested',
+        'tested by experts',
+        'certified by an independent lab',
+        'approved by parents',
+        'trusted by thousands',
+        'as featured in',
+        'seal of approval',
+      ],
+    ],
+    [
+      'C2-returns-terms',
+      ['no questions asked', 'hassle-free returns', 'free returns', 'risk-free'],
+    ],
+    [
       'C7-pattern',
       ['a dupe of the original', 'as seen on TV', 'a knock-off', 'inspired by the famous original'],
     ],

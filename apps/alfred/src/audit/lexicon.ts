@@ -227,6 +227,30 @@ const ENDORSEMENT: readonly LexiconRule[] = [
   ),
 ];
 
+/**
+ * Sinais de confiança sem fonte (forbidden_claims.md §3 e §6; knowledge/frameworks/pdp-structure.md; ADR-060). Selo, prêmio ou teste
+ * de terceiros só vale com o documento do fornecedor nos fatos (`judgeHit` confere); sem ele BLOQUEIA, nunca é reescrita. A
+ * devolução se escreve com as palavras da política: promessa a mais é do dono.
+ */
+const TRUST: readonly LexiconRule[] = [
+  rule(
+    'C8-seal',
+    'C8',
+    BLOCK,
+    /\baward[-\s]winning\b|\b(?:lab|laboratory|safety|third[-\s]party|independently)[-\s]tested\b|\btested\s+by\b|\b(?:certified|approved|endorsed|recommended|trusted)\s+by\b|\bas\s+featured\s+in\b|\bseal\s+of\s+approval\b/gi,
+    'selo, prêmio, certificação ou teste de terceiros sem o documento do fornecedor nos fatos (forbidden_claims.md §3; pdp-structure.md)',
+    'remover; o selo só entra depois de o documento do fornecedor virar um fato do produto',
+  ),
+  rule(
+    'C2-returns-terms',
+    'C2',
+    'high',
+    /\bno[-\s]questions[-\s]asked\b|\bhassle[-\s]free\s+returns?\b|\bfree\s+returns?\b|\brisk[-\s]free\b/gi,
+    'a devolução se escreve com as palavras de returns_policy.md; "sem perguntas", "sem complicação", "grátis" e "sem risco" são promessas que a política não faz (forbidden_claims.md §6)',
+    'usar só a linha de devolução da política ("Easy returns: N days from delivery." ou "See our returns policy for details.")',
+  ),
+];
+
 /** Padrões de propriedade intelectual (ip-terms.md, "Patterns"). */
 const IP_PATTERNS: readonly LexiconRule[] = [
   rule(
@@ -246,6 +270,7 @@ const FIXED: readonly LexiconRule[] = [
   ...PLATFORM,
   ...TRUTH,
   ...ENDORSEMENT,
+  ...TRUST,
   ...IP_PATTERNS,
 ];
 

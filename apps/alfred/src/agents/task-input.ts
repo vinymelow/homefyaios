@@ -128,6 +128,11 @@ export interface ResearchPoolInput {
   priceBandCents: { min: number; max: number };
   /** O dia da sessão (fuso da loja), para o `candidate_id` (`RS-AAAA-MM-DD-NN`). */
   sessionDate: string;
+  /**
+   * A hora (ISO 8601, UTC) em que o lote foi entregue ao agente: é o `fetched_at` de toda evidência tirada do PRÓPRIO lote (G-220). Sem
+   * ela o agente teria de inventar um horário, e uma evidência com hora inventada não é evidência.
+   */
+  collectedAt: string;
   shortlistMax: number;
   credits: {
     sessionCeiling: number;

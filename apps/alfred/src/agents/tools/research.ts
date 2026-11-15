@@ -31,7 +31,12 @@ export function researchTools(ctx: ToolContext): AgentTool[] {
         const credits = await ctx.winningHunter.checkCredits(
           ctx.signal ? { signal: ctx.signal } : {},
         );
-        return { ok: true, remaining: credits.remaining, resetsAt: credits.resetsAt };
+        return {
+          ok: true,
+          remaining: credits.remaining,
+          resetsAt: credits.resetsAt,
+          fetchedAt: ctx.now().toISOString(),
+        };
       } catch (error) {
         return {
           ok: false,
@@ -65,7 +70,13 @@ export function researchTools(ctx: ToolContext): AgentTool[] {
           { kind, terms, market: ctx.intake.market.slice(0, 2), limit: limit ?? 10 },
           ctx.signal ? { signal: ctx.signal } : {},
         );
-        return { ok: true, count: results.length, ...untrusted('winninghunter_search', results) };
+        // A hora da leitura vai no resultado: é o `fetched_at` da evidência, que o agente copia e nunca inventa (G-220).
+        return {
+          ok: true,
+          count: results.length,
+          fetchedAt: ctx.now().toISOString(),
+          ...untrusted('winninghunter_search', results),
+        };
       } catch (error) {
         return {
           ok: false,

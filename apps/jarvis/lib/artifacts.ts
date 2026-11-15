@@ -9,6 +9,8 @@ export interface HtmlContent {
   sections: string[];
   /** O que o A4 pediu e não tinha (imagem, medida...), para o dono providenciar. */
   missingAssets: { need: string; why: string }[];
+  /** O que falta no TEMA da loja (ADR-060): o A4 só relata; quem ajusta é o dono, no editor de temas. */
+  themeGaps: { missing: string; effect: string; classMistake: number | null }[];
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -26,11 +28,25 @@ export function readHtmlContent(content: unknown): HtmlContent | null {
           : [],
       )
     : [];
+  const themeGaps = Array.isArray(content.theme_gaps)
+    ? content.theme_gaps.flatMap((gap) =>
+        isRecord(gap) && typeof gap.missing === 'string'
+          ? [
+              {
+                missing: gap.missing,
+                effect: typeof gap.effect === 'string' ? gap.effect : '',
+                classMistake: typeof gap.class_mistake === 'number' ? gap.class_mistake : null,
+              },
+            ]
+          : [],
+      )
+    : [];
   return {
     html: content.html,
     bytes: typeof content.bytes === 'number' ? content.bytes : null,
     sections,
     missingAssets,
+    themeGaps,
   };
 }
 

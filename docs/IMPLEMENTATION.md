@@ -969,6 +969,8 @@ Somando os tetos de A1 a A5, o pior caso de um lançamento é US$ 2,70, abaixo d
 
 Três ferramentas são determinísticas e merecem nota. `validate_html` roda o mesmo validador do Auditor (seção 10.1), para o A4 corrigir sozinho antes de entregar. `check_claims` compara cada frase de `copy_claims` com os fatos ativos e devolve as que não têm fato `FACT` ou `INFERENCE` por trás. `propose_lesson` não grava memória: cria uma proposta `memory.add_lesson`, que a política libera automaticamente quando a lição aponta para um experimento encerrado.
 
+**A formação do A4 (ADR-060; G-217).** O validador da página (`packages/html`) ganhou dois códigos: `PROMISE_TOO_LONG` (o parágrafo da promessa, abaixo do `h2`, passa de 2 frases ou de 35 palavras) e `PARAGRAPH_TOO_LONG` (um `<p>` com mais de 3 frases). O A4 divide o parágrafo longo em dois `<p>` com as mesmas palavras; o subtítulo longo ele não corta: a cópia é recusada antes, no runtime do A3 (`copyStyleProblems`), e o A5 marca o que chegar como `C9-promise_too_long`, com o conserto para o A3. O contrato `HtmlFragment` ganhou `theme_gaps` (`{missing, class_mistake de 1 a 9 ou null, effect}`, até 12, padrão vazio): o que falta no TEMA, que nenhum agente altera. `get_theme_spec` passou a devolver os limites de texto e `storefront`, a checklist do dono lida de `knowledge/ops/theme-checklist.yaml` (nove pontos, cada um `unknown`, `ok` ou `missing`; arquivo ausente ou inválido = nenhuma lacuna relatada); só `missing` vira lacuna. O léxico do Auditor ganhou `C8-seal` (selo, prêmio ou teste de terceiros sem documento nos fatos: bloqueia) e `C2-returns-terms`; a auditoria da página, `C2-price` (preço escrito na descrição). O Jarvis mostra `theme_gaps` na aba Página.
+
 ### 8.3 Contratos de saída (exemplo)
 
 ```ts

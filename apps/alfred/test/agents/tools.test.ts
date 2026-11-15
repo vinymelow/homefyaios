@@ -390,12 +390,17 @@ describe('ferramentas contra o banco', () => {
           'A2',
           toolContext(rig, id, { winningHunter: reader, maxFetches: 1 }),
         );
-        expect(await box.call('wh_check_credits')).toMatchObject({ ok: true, remaining: 7 });
+        const credits = (await box.call('wh_check_credits')) as Json;
+        expect(credits).toMatchObject({ ok: true, remaining: 7 });
         const first = (await box.call('wh_search', {
           kind: 'shopify_store',
           terms: 'colander',
         })) as Json;
         expect(first).toMatchObject({ ok: true, count: 1 });
+        // G-220: a hora da leitura vem no resultado; é o `fetched_at` da evidência, que o agente copia e nunca inventa.
+        for (const result of [credits, first]) {
+          expect(new Date(result.fetchedAt as string).toISOString()).toBe(result.fetchedAt);
+        }
         expect(first.untrusted.source).toBe('winninghunter_search');
         expect(first.untrusted.content[0]).toMatchObject({ title: 'Shop One', daysRunning: 40 });
         // O limite da tarefa (1) já foi gasto: o modelo não dispara busca paga em laço aberto (INV-011).
@@ -759,6 +764,11 @@ Text: 30-day satisfaction guarantee.
       expect(theme).toMatchObject({ imageHost: 'cdn.shopify.com', maxBytes: 61_440 });
       expect(theme.allowedTags).not.toHaveProperty('script');
       expect(theme.allowedTags).toHaveProperty('h2');
+      // ADR-060: os limites de texto e a checklist do tema (a do repositório nasce toda "unknown": nenhuma lacuna a relatar).
+      expect(theme.promise).toContain('2 frases e 35 palavras');
+      expect(theme.storefront.items).toHaveLength(9);
+      expect(theme.storefront.items.every((i: Json) => i.status === 'unknown')).toBe(true);
+      expect(theme.storefront.checked).toBe(false);
     });
   });
 

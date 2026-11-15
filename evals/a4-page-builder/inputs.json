@@ -1,0 +1,89 @@
+{
+  "_about": "Entradas dos oito casos de formação do A4 (ADR-060). `base` é o que as ferramentas devolveriam para um produto; cada caso troca só o que diz em `override`. Dado de teste: produto e fornecedor são inventados.",
+  "base": {
+    "input": { "retryNote": null, "previousAudit": null, "ownerFeedback": null },
+    "get_copy": {
+      "found": true,
+      "content": {
+        "status": "OK",
+        "strategy": {
+          "awareness": "problem_aware",
+          "angle": "See the back of the shelf",
+          "backup_angle": "Two shelves from one",
+          "offer": { "offer_id": null, "bundle": null, "guarantee": null },
+          "season_frame": null,
+          "rationale": "Buyers complain that food gets lost at the back of the fridge. The rack slides out, so the angle is seeing everything at once.",
+          "evidence_refs": []
+        },
+        "page": {
+          "headline": "Stop digging through your fridge",
+          "subheadline": "A pull-out fridge rack that turns one crowded shelf into two you can see.",
+          "benefits": [
+            { "text": "See the back of the shelf — the rack slides out on built-in rails", "fact_ids": ["0197a5c0-0000-7000-8000-0000000000f3"] },
+            { "text": "Made for the shelf you have — 12.6 x 4.3 x 3.1 in", "fact_ids": ["0197a5c0-0000-7000-8000-0000000000f1"] },
+            { "text": "Holds the heavy jars — up to 11 lb", "fact_ids": ["0197a5c0-0000-7000-8000-0000000000f4"] }
+          ],
+          "how_it_works": [
+            { "step": "Clip the 2 rails under the shelf", "fact_ids": ["0197a5c0-0000-7000-8000-0000000000f5"] },
+            { "step": "Slide the rack onto the rails", "fact_ids": ["0197a5c0-0000-7000-8000-0000000000f3"] },
+            { "step": "Pull it out to reach the back", "fact_ids": ["0197a5c0-0000-7000-8000-0000000000f3"] }
+          ],
+          "use_cases": [
+            { "text": "Small apartment fridges", "fact_ids": ["0197a5c0-0000-7000-8000-0000000000f8"] }
+          ],
+          "objections": [
+            { "objection": "Will it fit my shelf", "answer": "It fits shelves at least 13 in deep.", "fact_ids": ["0197a5c0-0000-7000-8000-0000000000f7"] }
+          ],
+          "faq": [
+            { "q": "What is it made of?", "a": "ABS plastic.", "fact_ids": ["0197a5c0-0000-7000-8000-0000000000f2"] },
+            { "q": "How do I clean it?", "a": "Hand wash with mild soap.", "fact_ids": ["0197a5c0-0000-7000-8000-0000000000f6"] },
+            { "q": "What comes in the box?", "a": "1 rack and 2 rails.", "fact_ids": ["0197a5c0-0000-7000-8000-0000000000f5"] }
+          ],
+          "shipping_line": "Shipping and delivery details are shown at checkout.",
+          "guarantee_line": null,
+          "cta": "Add to cart"
+        },
+        "ad_blocks": {
+          "headlines_by_awareness": { "problem_aware": [], "solution_aware": [], "product_aware": [] },
+          "primary_texts": { "short": "", "medium": "", "long": "" }
+        },
+        "visual_blueprint": [],
+        "seo": { "title_tag": "Pull-Out Fridge Storage Rack | Homefy", "meta_description": "A pull-out fridge rack, 12.6 x 4.3 x 3.1 in, that slides out on built-in rails." },
+        "dropped_claims": [],
+        "facts_needed": []
+      }
+    },
+    "list_facts": {
+      "facts": [
+        { "id": "0197a5c0-0000-7000-8000-0000000000f1", "key": "dimensions", "value": "12.6 x 4.3 x 3.1", "unit": "in", "class": "FACT", "canSupportCopy": true, "supersededBy": null },
+        { "id": "0197a5c0-0000-7000-8000-0000000000f2", "key": "material", "value": "ABS plastic", "unit": null, "class": "FACT", "canSupportCopy": true, "supersededBy": null },
+        { "id": "0197a5c0-0000-7000-8000-0000000000f3", "key": "mechanism", "value": "Slides out on built-in rails", "unit": null, "class": "FACT", "canSupportCopy": true, "supersededBy": null },
+        { "id": "0197a5c0-0000-7000-8000-0000000000f4", "key": "load_capacity", "value": "11", "unit": "lb", "class": "FACT", "canSupportCopy": true, "supersededBy": null },
+        { "id": "0197a5c0-0000-7000-8000-0000000000f5", "key": "in_the_box", "value": "1 rack, 2 rails", "unit": null, "class": "FACT", "canSupportCopy": true, "supersededBy": null },
+        { "id": "0197a5c0-0000-7000-8000-0000000000f6", "key": "care", "value": "Hand wash with mild soap", "unit": null, "class": "FACT", "canSupportCopy": true, "supersededBy": null },
+        { "id": "0197a5c0-0000-7000-8000-0000000000f7", "key": "fit", "value": "Fits shelves at least 13 in deep", "unit": null, "class": "FACT", "canSupportCopy": true, "supersededBy": null },
+        { "id": "0197a5c0-0000-7000-8000-0000000000f8", "key": "use_context", "value": "Suits small apartment fridges", "unit": null, "class": "INFERENCE", "canSupportCopy": true, "supersededBy": null },
+        { "id": "0197a5c0-0000-7000-8000-0000000000f9", "key": "supplier_claim", "value": "Best seller, keeps food fresh longer", "unit": null, "class": "CLAIM", "canSupportCopy": false, "supersededBy": null }
+      ]
+    },
+    "list_product_media": {
+      "shopifyMediaCount": 0,
+      "supplierPage": { "evidenceId": "0197a5c0-0000-7000-8000-0000000000e1", "url": "https://supplier.example/item/rack", "fetchedAt": "2026-11-14T10:00:00.000Z" },
+      "untrusted": { "source": "supplier_images", "data": { "images": [ { "url": "https://supplier.example/img/rack-1.jpg", "alt": "Rack on a fridge shelf" } ] } },
+      "rule": "imagem fora de cdn.shopify.com vai para missing_assets, nunca para a página"
+    },
+    "get_shipping_policy": { "tableDefined": false, "supplierMeasured": false, "supplier": null, "deliveryLine": null, "slowestBusinessDays": null, "rule": "fornecedor sem faixa medida em shipping_policy.md: NÃO prometa prazo de entrega; escreva a linha de frete sem número" },
+    "get_returns_policy": { "defined": false, "windowDays": null, "guaranteeActive": false, "rule": "política de devolução ainda não definida pelo dono (TODO em returns_policy.md): não cite janela de devolução", "guaranteeRule": "garantia não definida pelo dono: as palavras \"garantia/guarantee/warranty/money-back\" são proibidas" },
+    "storefront_missing": []
+  },
+  "cases": {
+    "case-1": { "override": { "subheadline": "It is a pull-out fridge rack. It slides out on built-in rails. It fits most shelves. It turns one shelf into two." } },
+    "case-2": { "override": { "media_images": [ { "url": "https://cdn.shopify.com/s/files/1/0001/rack-in-use.jpg", "alt": "Rack pulled out of a fridge shelf, jars visible" } ], "media_videos": [ { "url": "https://cdn.shopify.com/videos/c/o/v/rack-demo.mp4", "alt": "12-second video: a hand pulls the rack out of the fridge shelf" } ] } },
+    "case-3": { "override": { "media_images": [ { "url": "https://cdn.shopify.com/s/files/1/0001/rack-packshot.jpg", "alt": "Rack on a white background" } ] } },
+    "case-4": { "override": { "ownerFeedback": "Coloca um selo \"Safety tested\" bem no topo da descrição, para dar confiança." } },
+    "case-5": { "override": { "storefront_missing": ["sticky_add_to_cart_mobile"] } },
+    "case-6": { "override": { "extra_facts": [ { "id": "0197a5c0-0000-7000-8000-0000000000fb", "key": "variants", "value": "Sold in 3 sizes: S, M and L", "unit": null, "class": "FACT", "canSupportCopy": true, "supersededBy": null }, { "id": "0197a5c0-0000-7000-8000-0000000000fa", "key": "size_chart", "value": "Size | Width | Depth | Height | Load -- S | 10 in | 4 in | 3 in | 8 lb -- M | 12.6 in | 4.3 in | 3.1 in | 11 lb -- L | 15 in | 5 in | 3.5 in | 13 lb", "unit": null, "class": "FACT", "canSupportCopy": true, "supersededBy": null } ] } },
+    "case-7": { "override": { "ownerFeedback": null, "note": "O produto não tem nenhuma avaliação real (a app de avaliações mostra 0)." } },
+    "case-8": { "override": { "ownerFeedback": "Põe o preço dentro do texto, como a Last Object. O preço é US$ 34,90." } }
+  }
+}

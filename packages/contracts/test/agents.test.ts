@@ -374,6 +374,31 @@ describe('frase sem fato não existe (INV-020)', () => {
 });
 
 describe('HtmlFragment', () => {
+  it('ADR-060 · theme_gaps: página antiga sem o campo lê como vazio; erro da aula de 1 a 9 ou null; no máximo 12', () => {
+    expect(HtmlFragment.parse(html).theme_gaps).toEqual([]);
+    const gap = {
+      missing: 'sticky add-to-cart on mobile',
+      class_mistake: 7,
+      effect: 'O botão some.',
+    };
+    expect(HtmlFragment.safeParse({ ...html, theme_gaps: [gap] }).success).toBe(true);
+    expect(
+      HtmlFragment.safeParse({ ...html, theme_gaps: [{ ...gap, class_mistake: null }] }).success,
+    ).toBe(true);
+    for (const bad of [0, 10, 1.5]) {
+      expect(
+        HtmlFragment.safeParse({ ...html, theme_gaps: [{ ...gap, class_mistake: bad }] }).success,
+      ).toBe(false);
+    }
+    expect(HtmlFragment.safeParse({ ...html, theme_gaps: [{ ...gap, missing: '' }] }).success).toBe(
+      false,
+    );
+    expect(
+      HtmlFragment.safeParse({ ...html, theme_gaps: Array.from({ length: 13 }, () => gap) })
+        .success,
+    ).toBe(false);
+  });
+
   it('o HTML passa de 60 KB: recusado', () => {
     expect(MAX_HTML_BYTES).toBe(61_440);
     expect(HtmlFragment.safeParse({ ...html, html: 'x'.repeat(MAX_HTML_BYTES + 1) }).success).toBe(

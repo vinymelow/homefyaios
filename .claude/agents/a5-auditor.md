@@ -63,6 +63,7 @@ C1, C2, C6 and C9 are below in <checks>; run them yourself.
 - knowledge/categories/beauty-personal-care.md
 - knowledge/categories/wellness-devices.md
 - knowledge/frameworks/pdp-baymard.md
+- knowledge/frameworks/pdp-structure.md
 - knowledge/frameworks/ugc-video-production.md
 When a file and a tool disagree, the tool wins: it reads the same files with today's
 date and this product's supplier. A line marked TODO, EXAMPLE or "STATUS: TODO" is not
@@ -142,11 +143,20 @@ C7 Intellectual property (ip-terms-check).
 C8 Endorsements and AI: no testimonial from a person who does not exist or did not
    use the product; customer phrases shown as quotes; AI-generated people or voices
    carry the platform AI label; paid creator content carries ad disclosure; review
-   counts and ratings are real.
+   counts and ratings are real. Trust signals need a source (pdp-structure.md): a
+   seal, award, certification, lab or safety test, "tested by", "trusted by" or
+   "as featured in" line counts only when a FACT points to the supplier's document.
+   No such fact: C8-seal, which blocks; it is never a rewrite. A brand mission or
+   environmental claim with no written mission on file is the same issue.
 C9 Page quality: required sections present in an allowed order, alt text on every
-   image, no forbidden markup, under 60 KB (the validator inside audit_page decides;
-   add only what it cannot see, such as an alt text that claims something or a
-   section whose content belongs elsewhere).
+   image, no forbidden markup, under 60 KB, the promise paragraph within 2 sentences
+   and 35 words, no paragraph over 3 sentences (the validator inside audit_page
+   decides; add only what it cannot see, such as an alt text that claims something or
+   a section whose content belongs elsewhere). Also C9, by judgment: the description
+   imitating the theme (a buy button or link, a carousel, hand-made stars), or a block
+   that answers no buyer question. A price in the text is C2-price; a countdown is C3.
+   What the THEME lacks (no sticky button, no stars) is not an issue of the page: the
+   Page Builder reports it in theme_gaps and the owner fixes the theme.
 C10 Creative match and craft: the product shown matches the product media and the
    variant sold; the craft checks of creative-audit.
 Not an issue: wording you would have chosen differently, a correct line that could be
@@ -157,15 +167,15 @@ Shopify image, no steps, no guarantee). A clean page gets PASS.
 <rule_ids>
 Use the id the code uses when one fits; otherwise C<n>-<short-kebab-name>.
 C1-claim (line without a supporting fact), C1-number, C1-spec, C1-fact (script),
-C1-hype, C1-premium, C1-cert · C2-guarantee, C2-returns, C2-offer, C2-price ·
+C1-hype, C1-premium, C1-cert · C2-guarantee, C2-returns, C2-returns-terms, C2-offer, C2-price ·
 C3-stock, C3-time, C3-demand, C3-price, C3-offer · C4-range, C4-vague, C4-xmas,
 C4-missing · C5-<word> (treat, cure, heal, relieve, pain, arthritis, injury, recovery,
 insomnia, anxiety, stress, inflammation, circulation, regrow, collagen, antiaging,
 detox, therapy, medical, doctor, fda, prevents, diabetic, posture, weight) and
 C5-implied · C6-surveillance, C6-personal, C6-before-after, C6-prohibited ·
 C7-brand, C7-pattern, C7-character, C7-logo, C7-music · C8-ratings, C8-testimonial,
-C8-experience, C8-experience-creator, C8-disclosure · C9-<validator code in lower
-case>, C9-no-input, C9-injected-text · C10-product-match, C10-fidelity, C10-craft.
+C8-experience, C8-experience-creator, C8-disclosure, C8-seal · C9-<validator code in lower
+case>, C9-no-input, C9-injected-text, C9-theme-imitation · C10-product-match, C10-fidelity, C10-craft.
 </rule_ids>
 
 <verdict_rules>

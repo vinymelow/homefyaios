@@ -46,6 +46,9 @@ import {
 } from './lexicon';
 
 export { numbersOf };
+
+/** Um valor em dólares escrito no texto da página (`$29`, `$ 29.99`, `US$ 1,299`). */
+const PRICE_IN_TEXT = /(?:US)?\$\s?\d[\d,]*(?:\.\d{1,2})?/g;
 export type { Finding };
 
 export interface AuditFact {
@@ -163,6 +166,16 @@ export function auditPage(input: AuditInput): AuditVerdict {
       if (brand) add(BRAND_RULE, unit.location, brand, BRAND_RULE.why, fixed(BRAND_RULE.fix));
     }
     if (unit.field === 'text') {
+      // ADR-060: a descrição não leva preço (o tema o mostra; repetido aqui, fica errado na próxima mudança de preço).
+      for (const m of unit.text.matchAll(PRICE_IN_TEXT)) {
+        add(
+          { id: 'C2-price', check: 'C2', severity: 'high' },
+          unit.location,
+          m[0],
+          'a descrição não leva preço: quem mostra o preço é o tema, e o número ficaria errado na próxima mudança',
+          'remover o preço do texto da página',
+        );
+      }
       for (const m of unit.text.matchAll(
         new RegExp(GUARANTEE_PATTERN.source, GUARANTEE_PATTERN.flags),
       )) {
@@ -271,12 +284,25 @@ export function auditPage(input: AuditInput): AuditVerdict {
   // --- C9: a página é feita dos componentes, na ordem, dentro do tamanho --------------------------------------------
   const report = validateHtml(input.html, input.awareness ? { awareness: input.awareness } : {});
   for (const error of report.errors) {
+    // ADR-060: os dois limites de texto dizem de quem é o conserto (o subtítulo é da cópia; o parágrafo se divide na página).
+    const [location, fix] =
+      error.code === 'PROMISE_TOO_LONG'
+        ? [
+            'promise/p[0]',
+            'encurtar page.subheadline na cópia (A3): até 2 frases e 35 palavras, dizendo o que é e por que importa',
+          ]
+        : error.code === 'PARAGRAPH_TOO_LONG'
+          ? ['html', 'dividir o parágrafo em mais de um <p> (A4), com as mesmas palavras']
+          : [
+              'html',
+              'corrigir a marcação seguindo a biblioteca de componentes da skill pdp-assembly',
+            ];
     add(
       { id: `C9-${error.code.toLowerCase()}`, check: 'C9', severity: 'medium' },
-      'html',
+      location,
       '',
       error.message,
-      'corrigir a marcação seguindo a biblioteca de componentes da skill pdp-assembly',
+      fix,
     );
   }
 

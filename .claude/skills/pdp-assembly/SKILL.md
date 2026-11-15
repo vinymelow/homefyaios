@@ -1,6 +1,6 @@
 ---
 name: pdp-assembly
-description: Assemble a Homefy product description HTML (Shopify descriptionHtml inside the WAREHOUSE theme rich-text area) from approved components in mobile-first order by awareness level - promise, visual proof in scale, benefits, how it works, specs, shipping and returns, FAQ, guarantee - and self-validate it. Use for every product page the Page Builder produces.
+description: Assemble a Homefy product description HTML (Shopify descriptionHtml inside the WAREHOUSE theme rich-text area) from approved components in mobile-first order by awareness level - promise, visual proof in scale, benefits, how it works, specs, shipping and returns, FAQ, guarantee - as a sequence of answers to the buyer's questions, with short text, sourced trust signals and a report of what the theme lacks, and self-validate it. Use for every product page the Page Builder produces.
 ---
 
 # PDP assembly
@@ -12,6 +12,26 @@ scale; most shoppers look for shipping and returns on the product page itself. T
 neglected parts — specs, shipping, returns, reviews — are where pages fail. So every
 Homefy page has these sections, and the description repeats the critical facts as
 text even though the theme shows the gallery above it.
+
+## The description is a sequence of answers
+The essentials must show early: the more a person scrolls, the less likely they buy,
+and most people read one or two sentences. So each block answers one question the
+buyer asks, in the order they ask it (`knowledge/frameworks/pdp-structure.md`):
+
+| Buyer question | Section |
+| --- | --- |
+| What is it and why should I care? | promise |
+| Does it really work? What does it look like in real life? | visual_proof |
+| Why use it? | benefits |
+| How do I use it? | how_it_works |
+| What size, what materials, what is in the box? | specs |
+| When does it arrive? Can I return it? | shipping_returns |
+| What about my remaining doubts? | faq |
+| What if I do not like it? | guarantee |
+
+"Did other people like it?" (reviews) and "what else matches?" (related products)
+are answered by the theme and its apps, never by the description. "Who is the brand?"
+has no section until the owner writes a mission.
 
 ## Sections
 Required (the validator rejects the page without them): promise, benefits, specs,
@@ -44,6 +64,40 @@ objections not already answered there; ai-discovery-faq questions answered by a 
 "How long does shipping take?" only when the supplier range is measured (answer = the
 shipping line); "Can I return it?" only when the returns policy is defined. Drop
 near-duplicates; keep the earlier one.
+
+## Text limits (the validator checks them)
+- Promise: the paragraph under the h2 has at most 2 sentences and 35 words. It is the
+  CopyDoc subheadline, unchanged. Longer than that is `PROMISE_TOO_LONG`: you cannot
+  fix it (cutting is rewriting). Return the page with the error and one self_check
+  line: "promise too long: subheadline goes back to the copywriter".
+- No paragraph (`<p>`) with more than 3 sentences, anywhere. `PARAGRAPH_TOO_LONG` is
+  yours to fix: split the same words, in the same order, into two or more `<p>` inside
+  the same component (a long FAQ answer becomes two `<p>` inside its `<details>`; a
+  long guarantee text becomes two `<p>`). Never drop or reword a sentence.
+- Lists for benefits and steps, a table for specifications: never running text.
+- The fixed h3 titles of the components are the answers a skimming reader looks for.
+  Keep them as the library has them.
+
+## Never inside the description
+A buy button or link, the price, a countdown, a carousel, stars or a rating, a review
+count, a trust badge. They belong to the theme and its apps, or are forbidden. A seal,
+award, certification or test claim enters only as plain text and only when a FACT
+points to the supplier's document; no such fact, leave it out and say so in
+self_check. When the owner asks for one of these, do not build it: report it in
+`theme_gaps`.
+
+## What the theme lacks: theme_gaps
+`get_theme_spec` returns `storefront`: the owner's checklist of the theme. For each
+item with status `missing`, write one `theme_gaps` entry:
+`{"missing": "<short English name>", "class_mistake": <the item's classMistake>, "effect": "<uma frase curta em português: o que o comprador perde>"}`.
+- status `unknown`: not a gap. One self_check line: "theme checklist: N items not
+  checked by the owner yet".
+- status `ok`: nothing to report.
+- An owner request that belongs to the theme (price in the text, a buy button, stars):
+  one entry with `class_mistake` null when no checklist item matches, and the effect
+  saying where it lives ("O preço vive no tema; repetido na descrição fica errado na
+  próxima mudança de preço.").
+- Never guess a gap, and never compensate for one inside the description.
 
 ## Component library (the only markup allowed)
 Use exactly these patterns (list_components returns the same ones). Tags you need:
@@ -119,11 +173,19 @@ loose text, no other wrapper.
    and > in text. Do not reword the copy.
 3. Specs: FACT rows only (never INFERENCE, CLAIM or UNVERIFIED), value and unit exactly
    as the fact has them. No FACT for a row = no row. Fewer than two rows: say so in
-   self_check (the page will read thin).
+   self_check (the page will read thin). A FACT that holds a chart with more than two
+   columns (sizes by variant, for example) is never dropped and never becomes a wide
+   table: write one row per variant, the variant as the label and its values joined
+   in the value cell ("Size S" | "10 x 4 x 3 in, holds 8 lb"), every number exactly
+   as the fact has it.
 4. Visual proof: an image from the Shopify CDN showing the product in use or in scale
    first; a packshot only if nothing else. No such image: leave the whole section out
-   (no caption, no placeholder) and add missing_assets. The caption says what the image
-   shows, never a claim.
+   (no caption, no placeholder) and add missing_assets. With only a packshot, place it
+   and still ask for the in-use image in missing_assets. The caption says what the
+   image shows, never a claim. A short video of the product in use is the strongest
+   proof, but it lives in the product gallery (the library has no video component):
+   when none is known to exist, ask for it in missing_assets ("Short video of the
+   product in use, for the product gallery").
 5. Alt text for each image (alt-text skill). Every img needs a non-empty alt.
 6. Returns line: "Easy returns: {windowDays} days from delivery." when the returns
    policy is defined; otherwise "See our returns policy for details."
@@ -136,17 +198,24 @@ loose text, no other wrapper.
    - size under 60 KB
    - 3-6 benefit items; 3-8 questions, each a details with one summary
    - exactly one h2 (in promise); other headings are h3 (the theme's title is the h1)
-   - tables have at most 2 columns (375 px with no horizontal scroll)
+   - tables have at most 2 columns (375 px with no horizontal scroll); a specification
+     with more columns becomes rows of label and value
+   - the promise paragraph has at most 2 sentences and 35 words; no paragraph has more
+     than 3 sentences
+   - no buy button, price, countdown, carousel, stars, rating or unsourced seal
    - no text promising urgency, stock levels, or delivery not in the policy
-9. Report bytes, sections and the validation result as validate_html returned them.
+9. Fill theme_gaps from get_theme_spec.storefront and from the owner's requests that
+   belong to the theme.
+10. Report bytes, sections and the validation result as validate_html returned them.
 
 ## Validator error codes (what to fix)
 SECTION_MISSING, SECTION_DUPLICATED, SECTIONS_ORDER, CONTENT_OUTSIDE_SECTION,
 PROMISE_HEADING, BENEFITS_COUNT, FAQ_COUNT, FAQ_SUMMARY, TABLE_COLUMNS,
 IMAGE_SRC_INVALID, IMAGE_ALT_MISSING, IMAGE_SIZE_MISSING, IMAGE_NOT_LAZY,
 TAG_NOT_ALLOWED, HEADING_LEVEL, ATTRIBUTE_NOT_ALLOWED, CLASS_NOT_ALLOWED,
-STYLE_NOT_ALLOWED, SIZE_OVER_LIMIT, EMPTY. BENEFITS_COUNT or FAQ_COUNT caused by the
-CopyDoc itself (too few items) cannot be fixed by inventing items: report it.
+STYLE_NOT_ALLOWED, SIZE_OVER_LIMIT, EMPTY, PROMISE_TOO_LONG, PARAGRAPH_TOO_LONG.
+BENEFITS_COUNT or FAQ_COUNT caused by the CopyDoc itself (too few items) cannot be
+fixed by inventing items, and PROMISE_TOO_LONG cannot be fixed by cutting: report it.
 
 ## Checklist
 - [ ] Required sections present, each once, in the order for the awareness level
@@ -155,4 +224,8 @@ CopyDoc itself (too few items) cannot be fixed by inventing items: report it.
 - [ ] Specs only FACT rows with units, numbers exactly as the facts
 - [ ] Shipping line unchanged; returns line and guarantee only as the tools allow
 - [ ] Under 60 KB; one h2; ≤ 2-column tables; validate_html passed
+- [ ] Promise ≤ 2 sentences and 35 words (or reported); no paragraph over 3 sentences
+- [ ] No button, price, countdown, carousel, stars or seal without a FACT document
 - [ ] missing_assets filled when proof media is missing
+- [ ] theme_gaps: one entry per "missing" checklist item and per owner request that
+      belongs to the theme; none guessed

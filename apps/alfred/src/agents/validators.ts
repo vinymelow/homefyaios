@@ -9,12 +9,14 @@ import {
   MIN_DIMENSIONS_CHANGED,
   SUPPORTING_FACT_CLASSES,
   dimensionsDiffering,
+  type CopyDoc,
   type CreativeBrief,
   type EvidencePack,
   type FactClass,
   type IntelBrief,
   type VisualItem,
 } from '@homefy/contracts/agents';
+import { PROMISE_LIMITS, sentenceCount, wordCount } from '@homefy/html';
 
 /** O limite de pontos do rubrica de 100 pontos (skill product-scoring). */
 export const RUBRIC_MAX_POINTS = 100;
@@ -364,6 +366,20 @@ export function visualBlueprintProblems(
 }
 
 /** Texto único para o `retryNote` e para a coluna `agent_tasks.error`. */
+/**
+ * O que o A4 não consegue consertar sem reescrever (ADR-060): o texto da promessa (`page.subheadline`) passa do limite do validador da
+ * página. A recusa acontece AQUI, na cópia, para a página nunca nascer com um erro que só o redator resolve.
+ */
+export function copyStyleProblems(copy: CopyDoc): string[] {
+  if (copy.status !== 'OK') return [];
+  const sentences = sentenceCount(copy.page.subheadline);
+  const words = wordCount(copy.page.subheadline);
+  if (sentences <= PROMISE_LIMITS.sentences && words <= PROMISE_LIMITS.words) return [];
+  return [
+    `page.subheadline tem ${sentences} frase(s) e ${words} palavra(s); o máximo é ${PROMISE_LIMITS.sentences} frases e ${PROMISE_LIMITS.words} palavras: diga o que é e por que importa, e leve o resto para os benefícios`,
+  ];
+}
+
 export function joinProblems(problems: readonly string[], max = 1_800): string {
   const text = problems.map((p, i) => `${i + 1}. ${p}`).join(' ');
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;

@@ -36,6 +36,7 @@ export const a4: FakeScript = async (ctx) => {
       sections: [],
       images_used: [],
       missing_assets: [],
+      theme_gaps: [],
       validation_report: {
         passed: false,
         errors: ['THIN_FACTS: a copy está incompleta, não há página para montar'],
@@ -103,6 +104,8 @@ export const a4: FakeScript = async (ctx) => {
             for_agent: 'creative-director',
           },
         ],
+    // O agente falso não lê a checklist do tema: nunca relata lacuna que ninguém mediu.
+    theme_gaps: [],
     validation_report: {
       passed: report.passed === true,
       errors: (report.errors as { code: string; message: string }[]).map((e) =>

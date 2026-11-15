@@ -363,6 +363,19 @@ Decisão delegada pelo dono em 10/11/2026 (Q-28). O modelo relata; o código dec
 | T-1409 | Avaliações: os 10 casos do pacote em `evals/a11-research/cases.yaml` e em `evals/cases.md` | T-1402 | Os determinísticos apontam o teste que os cobre; os outros ficam marcados como não provados | Feito (10/11/2026) |
 | T-1410 | Ponta a ponta do M5a com o Research (as duas pilhas) e o primeiro garimpo real; depois, a fase 2 (conector MCP fixado, trava da lista de ferramentas, campos mais ricos) | T-1407, T-1408, P-05 | O e2e do M5a verde nas duas pilhas; um garimpo real com os nomes das ferramentas conferidos | A fazer (o spec foi ajustado; não rodou. O real depende do dono) |
 
+### Formação dos agentes — A4 e Research (ADR-060; G-217, G-218, G-220)
+
+Pedido do dono em 15/11/2026, com dois documentos (`docs/formacoes/`). Não é um marco novo: melhora agentes de marcos já aceitos.
+
+| Ticket | Entrega | Depende de | Aceite | Estado |
+| --- | --- | --- | --- | --- |
+| T-1501 | A4: a descrição como respostas, limites de texto no validador (`PROMISE_TOO_LONG`, `PARAGRAPH_TOO_LONG`), `theme_gaps` no contrato, checklist do tema em `get_theme_spec`, regras do A3 e do A5 (`C8-seal`, `C2-returns-terms`, `C2-price`) | ADR-060 | Testes do validador, do contrato, da auditoria e da ficha | Feito (15/11/2026) |
+| T-1502 | Research: inegociáveis, falhas do modo manual, hora da leitura nas evidências (`fetchedAt`, `collectedAt`), limites de texto na ficha | ADR-057 | Testes das ferramentas; ficha travada no `prompts.lock.json` | Feito (15/11/2026) |
+| T-1503 | Validação com modelo de verdade: os 8 casos do A4 e um lote de 7 candidatos do Research, conferidos pelo código | T-1501, T-1502 | `last_run` em `evals/a4-page-builder/cases.yaml` e `evals/a11-research/cases.yaml` | Feito (15/11/2026), fora do app |
+| T-1504 | O dono confere os nove pontos do tema (`docs/runbooks/theme-checklist.md`) e o resultado entra em `knowledge/ops/theme-checklist.yaml` | T-1501 | A aba Página mostra o que falta no tema | Aguarda o dono |
+| T-1505 | Componente de vídeo na descrição (sanitizador, validador, fonte do arquivo na Shopify) | Q-30 não bloqueia; precisa de vídeo hospedado na Shopify | Um vídeo real do produto aparece em `visual_proof` | Não começou |
+| T-1506 | Título do produto proposto pelo A3 e gravado pelo X1 com reversão | **Q-30** (decisão do dono) | Cartão com o título novo e o antigo | Aguarda o dono |
+
 ## 4. Portões: o que o dono precisa fornecer antes de cada marco tocar o real
 
 Fonte: Especificação §1.2, §1.3, §19 e a lista de pendências P1 a P9.

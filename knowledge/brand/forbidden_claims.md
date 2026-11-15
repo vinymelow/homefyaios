@@ -28,6 +28,10 @@ skill and categories/beauty-personal-care.md).
 ## 3. Safety and certification claims without documents
 non-toxic, BPA-free, food-safe, FCC/UL/ETL/CE certified, waterproof (IP rating needed),
 child-safe, fireproof — only if a document or supplier spec sheet is in facts.
+Seals work the same way: award-winning, lab-tested, safety-tested, third-party tested,
+"tested by", "certified by", "approved by", "endorsed by", "recommended by", "trusted
+by", "as featured in", "seal of approval" — only with the supplier's document in facts.
+A seal with no document blocks the page; it is never a rewrite.
 
 ## 4. Urgency and scarcity without truth
 "only N left", "selling fast", "almost gone", "ends tonight", "limited time", countdowns,
@@ -39,7 +43,11 @@ ops/shipping_policy.md and the product's cutoff.
 
 ## 6. Endorsements
 Fake reviews, testimonials from people who did not use the product, AI people claiming
-experience, invented ratings or customer counts.
+experience, invented ratings or customer counts. Reviews and stars come from the
+store's reviews app, never from page text.
+Return wording follows ops/returns_policy.md word for word: "no questions asked",
+"hassle-free returns", "free returns" and "risk-free" are promises the policy must
+make first.
 
 ## 7. Surveillance
 spy, hidden camera, nanny cam (covert), record without knowing.

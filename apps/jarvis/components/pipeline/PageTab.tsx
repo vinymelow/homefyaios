@@ -260,6 +260,25 @@ function Version({
               </ul>
             </div>
           ) : null}
+          {html.themeGaps.length > 0 ? (
+            <div
+              data-testid="page-theme-gaps"
+              className="rounded-(--radius-control) border border-border bg-surface-2 px-3 py-2 text-sm"
+            >
+              <p className="flex items-center gap-1.5 font-medium">
+                <TriangleAlert aria-hidden className="size-4 text-working" />O que falta no tema da
+                loja (você ajusta no editor da Shopify)
+              </p>
+              <ul className="mt-1 list-disc pl-5">
+                {html.themeGaps.map((gap) => (
+                  <li key={gap.missing}>
+                    {gap.missing}
+                    {gap.effect ? <span className="text-dim"> ({gap.effect})</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
         {store ? null : phrases}
       </div>

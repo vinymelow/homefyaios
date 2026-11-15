@@ -53,6 +53,18 @@ Notes for manual mode:
 - If a result is cut short, follow the next page only while the hunting budget allows;
   otherwise record the cut in `session.read_first`.
 
+## When a call fails (manual mode)
+| What comes back | What you do |
+| --- | --- |
+| a bad argument (an invalid filter or value) | Fix it once from the tool's schema and retry; if it fails again, skip the route and report it in `tools_failed` |
+| login or authorization required | Stop searching. Ask the owner to log in to the Winning Hunter connector again; report what you had so far |
+| access denied (a filter outside the plan) | Report which filter, drop it and go on without it |
+| not found | Log the fact as `pending`; never fill it from memory |
+| a result cut short | Follow the next page only while the hunting budget allows; otherwise record the cut in `session.read_first` |
+| nothing survives the triage | Return the report with the cuts and their reasons: a session with no candidate is also a result |
+The exact error names come from the tool; act on what the message says, never on a
+name you remember.
+
 ## Raw list
 One row per product, merged across routes: product (plain descriptive name), the routes
 that found it, the leading page or store URL, active ads seen, price seen in cents, the

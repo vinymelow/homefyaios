@@ -41,6 +41,21 @@ export const HtmlFragment = strict({
       }),
     )
     .max(10),
+  /**
+   * O que falta no TEMA da loja (ADR-060): o A4 nunca altera o tema nem compensa a falta dentro da descrição; relata, e o dono ajusta no
+   * editor de temas. `class_mistake` é o número do erro da aula (1 a 9; `null` quando é um pedido do dono que pertence ao tema e não cai
+   * em nenhum). Páginas antigas, de antes da ADR-060, não têm o campo e leem como vazio.
+   */
+  theme_gaps: z
+    .array(
+      strict({
+        missing: z.string().min(1).max(160),
+        class_mistake: z.number().int().min(1).max(9).nullable(),
+        effect: z.string().min(1).max(200),
+      }),
+    )
+    .max(12)
+    .default([]),
   validation_report: strict({
     passed: z.boolean(),
     errors: z.array(z.string().max(300)).max(50),

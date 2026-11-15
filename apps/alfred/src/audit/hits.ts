@@ -87,6 +87,9 @@ export function judgeHit(hit: Hit, ctx: HitContext): HitJudgement | null {
       const key = norm(hit.quote).replace(/certified|listed|approved/g, '');
       return key.length >= 3 && ctx.factsNorm.includes(key) ? null : base;
     }
+    case 'C8-seal':
+      // O documento do fornecedor nos fatos sustenta o selo ("safety tested (report 22-117)"); sem ele, bloqueia (ADR-060).
+      return ctx.factsNorm.includes(norm(hit.quote)) ? null : base;
     case 'C4-range': {
       if (!supplier) {
         return {

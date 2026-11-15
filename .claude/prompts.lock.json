@@ -17,7 +17,7 @@
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
     "A11": {
-      "hash": "274c074d06b1e5f361ff111209aac129d7b2d44152df3765b6a10c7ba2771670",
+      "hash": "d58bba956d0a8d58c603e95b6ad22c8c2c1296fd444d75476e91feb5cc7c3c99",
       "evaluatedAt": null,
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
@@ -27,22 +27,22 @@
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
     "A3": {
-      "hash": "57acfa000b4183a01ea8dbb58eb39c7e65736a978317017cbb69f994f9cd9d79",
+      "hash": "6d3ed26c2308089cf6a7d3aeb9b5bf1ba543135a31bcf540557651742b411f7a",
       "evaluatedAt": null,
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
     "A4": {
-      "hash": "76708539214365e9dcfb431f6e51caf27ea1d256209e644d3ded7bb33a8fb39c",
+      "hash": "3a0d89f05838c80b670676002e9849a873b2fe0806013ce504729dbb206a3a07",
       "evaluatedAt": null,
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
     "A5": {
-      "hash": "33482de50eb361bb8199ccceb8cc3383241b90c6de6b8bf88e86979ea0abc31e",
+      "hash": "082bcc730e398a91c6d523adb2146524e38f596ecb09ce0920ea2c575caad1cb",
       "evaluatedAt": null,
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
     "A6": {
-      "hash": "25a4dc9b0ce674f6abde86e2639f59c9727eea770d51838d766b2113f40d3ef0",
+      "hash": "0bde2c93123e07b71990663844fb349f1c97f06fc1227a2d4f800224c092cc40",
       "evaluatedAt": null,
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
@@ -57,7 +57,7 @@
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
     "A9": {
-      "hash": "95896795ba56610eb2de1d7925afb4f15dac75d9280613a8e0ad3d261f106db4",
+      "hash": "a2e6a7cac3712aca8e407bb6d1d143d90ea3ad36111649ee3104447b99575d09",
       "evaluatedAt": null,
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     }

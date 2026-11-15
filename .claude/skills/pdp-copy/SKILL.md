@@ -11,7 +11,7 @@ contract. Characters, not words.
 | Field | Write to | Code rejects | Rule |
 | --- | --- | --- | --- |
 | headline | ≤ 60 | > 80, or empty | The promise for the chosen awareness level; same promise as the ads |
-| subheadline | ≤ 120 | > 160 | What it is (generic product name) + the mechanism or key spec |
+| subheadline | ≤ 120, 1 or 2 sentences | > 160, more than 2 sentences, or more than 35 words | What it is (the generic product name people search for) + why it matters (the mechanism or key spec). It is the only part of the description near the first screen: most people read one or two sentences |
 | benefits | 3-6 items, ≤ 90 each | < 3, > 6, item > 240, no fact id | Outcome first, then the fact: "See everything at once — slides out on rails" |
 | how_it_works | 3 steps, ≤ 70 each | > 6, item > 240, no fact id | Only for products with a use process; otherwise empty |
 | use_cases | 2-5, ≤ 60 each | > 5, item > 240, no fact id | Where and who: "Small apartment fridges", "Dorm mini-fridge" (facts permit) |
@@ -20,7 +20,7 @@ contract. Characters, not words.
 | shipping_line | 1 line | > 240 | The deliveryLine of get_shipping_policy verbatim, or "Shipping and delivery details are shown at checkout." when the supplier has no measured range |
 | guarantee_line | 1 line or null | > 200 | null unless get_returns_policy says guaranteeActive; then brand/guarantee.md only |
 | cta | ≤ 25 | > 40, or empty | Plain action: "Add to cart", "Get yours" |
-| seo.title_tag | ≤ 60 | > 70 | Generic product name + key attribute + Homefy |
+| seo.title_tag | ≤ 60 | > 70 | The words people type to find this product: generic product name + key attribute + Homefy. No invented name, no third-party brand |
 | seo.meta_description | ≤ 155 | > 170 | What it is and the key spec. A shipping time only if the supplier range is measured |
 | strategy.angle, backup_angle, season_frame | a few words | > 80 | |
 | strategy.rationale | 3-6 sentences | > 1000 | |
@@ -40,6 +40,14 @@ contract. Characters, not words.
 
 ## Writing rules
 - Grade 6-8 reading level. One idea per sentence. Second person.
+- Short beats dense. No answer, benefit or step longer than 3 sentences; when an
+  answer needs more, it is two questions.
+- Each line answers a question the buyer asks (what is it, why use it, how do I use
+  it, what size, what if I do not like it). A line that answers none of them goes.
+- Trust needs a source. An award, certification, lab or safety test, or "tested by"
+  line is written only when a FACT points to the supplier's document; otherwise it
+  goes to dropped_claims. Reviews, stars and counts are never copy: the reviews app
+  shows the real ones.
 - Concrete beats abstract: numbers with units, materials, counts.
 - Inches first, centimeters in parentheses; pounds then kilograms (when facts have both).
 - Customer phrases from EvidencePack can shape wording; never present them as quotes.
@@ -111,6 +119,7 @@ step, use case, objection answer and FAQ answer carries fact_ids.
 
 ## Checklist
 - [ ] Counts and lengths inside the table (3-6 benefits, 3-8 FAQ)
+- [ ] Subheadline: 1 or 2 sentences, at most 35 words, says what it is and why it matters
 - [ ] Every claim line has real fact ids; every digit is in a cited fact
 - [ ] Headline = ad promise (message match)
 - [ ] Shipping line is the tool's line or the no-range line; no other delivery wording

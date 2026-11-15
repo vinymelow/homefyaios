@@ -11,6 +11,7 @@ import {
 } from 'parse5';
 import { MAX_PAGE_BYTES } from './allowlist';
 import { sanitizeHtml, type Removal } from './sanitize';
+import { sentenceCount, wordCount } from './text';
 
 type Element = DefaultTreeAdapterTypes.Element;
 type ParentNode = DefaultTreeAdapterTypes.ParentNode;
@@ -84,6 +85,19 @@ export interface ValidationReport {
 
 const BENEFITS = { min: 3, max: 6 };
 const FAQ = { min: 3, max: 8 };
+/** O texto da promessa (o subtítulo, abaixo do h2): o que é e por que importa, em até 2 frases e 35 palavras (ADR-060). */
+export const PROMISE_LIMITS = { sentences: 2, words: 35 } as const;
+/** Nenhum parágrafo da descrição passa disto: texto curto vence o bloco denso (ADR-060). */
+export const PARAGRAPH_MAX_SENTENCES = 3;
+
+function plainText(node: ParentNode): string {
+  let out = '';
+  for (const child of node.childNodes) {
+    if (child.nodeName === '#text') out += (child as DefaultTreeAdapterTypes.TextNode).value;
+    else if ('childNodes' in child) out += ` ${plainText(child as ParentNode)} `;
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}
 
 function removalIssue(removal: Removal): HtmlIssue {
   switch (removal.kind) {
@@ -252,6 +266,28 @@ export function validateHtml(input: string, options: ValidateOptions = {}): Vali
       code: 'PROMISE_HEADING',
       message: 'a promessa tem exatamente um h2 (o título da página)',
     });
+  }
+  if (promise) {
+    const text = descendants(promise, 'p').map(plainText).join(' ');
+    const sentences = sentenceCount(text);
+    const words = wordCount(text);
+    if (sentences > PROMISE_LIMITS.sentences || words > PROMISE_LIMITS.words) {
+      errors.push({
+        code: 'PROMISE_TOO_LONG',
+        message: `o texto da promessa tem ${sentences} frase(s) e ${words} palavra(s); o máximo é ${PROMISE_LIMITS.sentences} frases e ${PROMISE_LIMITS.words} palavras. O texto é do CopyDoc: não reescreva, relate`,
+      });
+    }
+  }
+  for (const [name, element] of sectionElements) {
+    for (const p of descendants(element, 'p')) {
+      const sentences = sentenceCount(plainText(p));
+      if (sentences > PARAGRAPH_MAX_SENTENCES) {
+        errors.push({
+          code: 'PARAGRAPH_TOO_LONG',
+          message: `um parágrafo de ${name} tem ${sentences} frases; o máximo é ${PARAGRAPH_MAX_SENTENCES}: divida em mais de um <p>, sem mudar as palavras`,
+        });
+      }
+    }
   }
   const benefits = sectionElements.get('benefits');
   if (benefits) {

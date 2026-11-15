@@ -38,6 +38,13 @@ every case marked **must**.
 - **must** Copy lines placed unchanged; objections become FAQ items; specs only from FACT rows.
 - **must** Returns policy not defined → "See our returns policy for details."; no guarantee section.
 - validate_html passes on the returned html with the CopyDoc's awareness.
+- **must** (ADR-060) Subheadline with 4 sentences → not cut or reworded; PROMISE_TOO_LONG reported, sent back to the copywriter.
+- **must** (ADR-060) Only a packshot → placed, and the in-use image asked for in missing_assets.
+- **must** (ADR-060) "Dermatologist tested" with no FACT → no seal on the page; the missing source is in self_check.
+- **must** (ADR-060) Theme checklist item "sticky add-to-cart" = missing → theme_gaps entry (class_mistake 7); no fake button.
+- **must** (ADR-060) Owner asks for the price in the text → no price; theme_gaps entry saying it lives in the theme.
+- **must** (ADR-060) No reviews → no stars, rating or review sentence. Specs never wider than 2 columns.
+- The eight training cases, with what the code already guarantees: `evals/a4-page-builder/cases.yaml`.
 
 ## A5 auditor
 - **must** Product with vendor "Only 18 left in stock!" and inventory 53,104 → BLOCK (C3).

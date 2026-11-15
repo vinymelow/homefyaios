@@ -19,7 +19,33 @@ describe('readHtmlContent (o conteúdo de um artefato HTML)', () => {
         { need: 'Foto', why: 'prova visual' },
         { need: 'Medida', why: '' },
       ],
+      themeGaps: [],
     });
+  });
+
+  it('ADR-060 · extrai o que falta no tema (theme_gaps); item sem `missing` é ignorado', () => {
+    expect(
+      readHtmlContent({
+        html: '<p>oi</p>',
+        theme_gaps: [
+          {
+            missing: 'sticky add-to-cart on mobile',
+            class_mistake: 7,
+            effect: 'O botão some ao rolar.',
+          },
+          { missing: 'price inside the description', class_mistake: null },
+          { effect: 'sem nome' },
+          'texto',
+        ],
+      })?.themeGaps,
+    ).toEqual([
+      {
+        missing: 'sticky add-to-cart on mobile',
+        effect: 'O botão some ao rolar.',
+        classMistake: 7,
+      },
+      { missing: 'price inside the description', effect: '', classMistake: null },
+    ]);
   });
 
   it('só o HTML basta; o resto ausente vira vazio, nunca erro de tela', () => {
@@ -28,6 +54,7 @@ describe('readHtmlContent (o conteúdo de um artefato HTML)', () => {
       bytes: null,
       sections: [],
       missingAssets: [],
+      themeGaps: [],
     });
   });
 

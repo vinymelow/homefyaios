@@ -65,3 +65,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [057](ADR-057-agente-research-a11.md) | Agente Research (A11): garimpa e tria antes do A1; o modelo relata, o código decide | Aceita (supera a D-04 em parte) |
 | [058](ADR-058-shopify-token-por-client-credentials.md) | Shopify: token por Client ID + Client secret (client credentials), renovado pelo Alfred | Aceita |
 | [059](ADR-059-criar-produto-como-rascunho.md) | O X1 cria o produto na loja como RASCUNHO (`shopify.create_draft_product`): sempre com o cartão do dono, idempotente pela etiqueta da proposta, remoção manual | Aceita |
+| [060](ADR-060-formacao-do-a4-pagina-de-produto.md) | Formação do A4: a descrição como respostas, texto curto conferido por código, selo só com fonte e `theme_gaps` (a checklist do tema é do dono) | Aceita |

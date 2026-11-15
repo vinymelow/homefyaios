@@ -119,7 +119,9 @@ describe('runResearch — o A11 sobre o lote', () => {
       cost_usd_micros: string;
       input: {
         job: { kind: string; candidates: number };
-        taskInput: { researchPool: { pool: { untrusted: { source: string } } } };
+        taskInput: {
+          researchPool: { collectedAt: string; pool: { untrusted: { source: string } } };
+        };
       };
     }>(
       `SELECT agent, model, product_id, step_id, status, cost_usd_micros, input FROM agent_tasks WHERE id = $1`,
@@ -135,6 +137,9 @@ describe('runResearch — o A11 sobre o lote', () => {
     });
     expect(task?.input.job).toMatchObject({ kind: 'discovery_research', candidates: 4 });
     expect(task?.input.taskInput.researchPool.pool.untrusted.source).toBe('discovery_pool');
+    // G-220: a tarefa leva a hora em que o lote foi entregue (o `fetched_at` de todo fato tirado do próprio lote).
+    const collectedAt = task?.input.taskInput.researchPool.collectedAt ?? '';
+    expect(new Date(collectedAt).toISOString()).toBe(collectedAt);
 
     // Nenhum artefato; o custo da IA no livro, sem produto; o Ledger assinado como agent:A11.
     expect(

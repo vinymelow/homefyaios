@@ -143,6 +143,44 @@ describe('documento nos fatos sustenta a certificação; os fatos substituídos 
     supersededBy: null,
   };
 
+  it('ADR-060 · selo sem documento BLOQUEIA (C8-seal); com o documento nos fatos, passa', () => {
+    const html = page({ subheadline: 'A safety tested charger.' });
+    const report: AuditFact = {
+      ...cert,
+      id: '0197a5c0-0000-7000-8000-000000000998',
+      value: 'Safety tested (report ST-2026-044)',
+    };
+    expect(rules({ html })).toContain('C8-seal');
+    expect(audit({ html }).verdict).toBe('BLOCK');
+    expect(rules({ html, facts: [...base.facts, report] })).not.toContain('C8-seal');
+  });
+
+  it('ADR-060 · "no questions asked" na página é C2-returns-terms: a devolução usa as palavras da política', () => {
+    const html = page({ subheadline: 'A charger with free returns, no questions asked.' });
+    expect(rules({ html })).toContain('C2-returns-terms');
+  });
+
+  it('ADR-060 · preço escrito na descrição é C2-price: o preço vive no tema', () => {
+    const html = page({ subheadline: 'A charger for $29.99, ready to use.' });
+    const issue = audit({ html }).issues.find((i) => i.rule_id === 'C2-price');
+    expect(issue?.quote).toBe('$29.99');
+    expect(rules({ html: page({ subheadline: 'A charger that is ready to use.' }) })).not.toContain(
+      'C2-price',
+    );
+  });
+
+  it('ADR-060 · subtítulo longo é C9-promise_too_long, com o conserto apontado para a cópia (A3); parágrafo longo, para a página (A4)', () => {
+    const long = audit({ html: page({ subheadline: 'It folds. It fits. It rinses fast.' }) });
+    const promise = long.issues.find((i) => i.rule_id === 'C9-promise_too_long');
+    expect(promise?.location).toBe('promise/p[0]');
+    expect(promise?.fix).toContain('page.subheadline');
+    expect(long.verdict).toBe('REWORK');
+    const dense = audit({
+      html: page({ returnsLine: 'One. Two. Three. Four.' }),
+    }).issues.find((i) => i.rule_id === 'C9-paragraph_too_long');
+    expect(dense?.fix).toContain('<p>');
+  });
+
   it('"FCC certified" passa com o fato e bloqueia sem ele', () => {
     const html = page({ subheadline: 'An FCC certified charger.' });
     expect(rules({ html, facts: [...base.facts, cert] })).not.toContain('C1-cert');

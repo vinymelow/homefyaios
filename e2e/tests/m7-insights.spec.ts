@@ -201,13 +201,16 @@ test('a ocorrência semanal: o agendador calcula a semana e o A8 grava UM relat�
     return Number(rows[0]?.cents ?? 0);
   });
   expectedSpendCents += otherSpendCents; // daqui em diante vale o gasto TOTAL da semana, o que o motor, o evento e a tela mostram
+  // `0 - x`, e não `-x`: num domingo (fuso da loja) nenhum dia semeado cai na semana explicada, o gasto esperado é 0 e `-0` não é igual a `0`
+  // para o `toBe`/`toMatchObject` (G-219).
+  const expectedContributionCents = 0 - expectedSpendCents;
   // A margem é a do motor: sem pedido na semana, receita zero e a contribuição é só o gasto, com sinal negativo (centavos inteiros).
   expect(report?.content.margin_view).toMatchObject({
     revenue_cents: 0,
     ad_spend_cents: expectedSpendCents,
-    contribution_cents: -expectedSpendCents,
+    contribution_cents: expectedContributionCents,
   });
-  expect(Number(report?.contribution_cents)).toBe(-expectedSpendCents);
+  expect(Number(report?.contribution_cents)).toBe(expectedContributionCents);
   expect(report?.content.owner_note).toHaveLength(3);
   // O que o A8 não tinha ferramenta para ver vai para `data_gaps`, e ele não afirma achado nenhum (INV-011).
   expect(report?.content.data_gaps.length).toBeGreaterThan(0);
@@ -243,7 +246,7 @@ test('a ocorrência semanal: o agendador calcula a semana e o A8 grava UM relat�
   expect(created[0]?.payload).toMatchObject({
     kind: 'weekly_retro',
     windowKey: window.windowKey,
-    contributionCents: -expectedSpendCents,
+    contributionCents: expectedContributionCents,
   });
 
   // INV-001: o A8 só lê. A Meta falsa não recebeu nenhuma escrita desde o começo deste arquivo.

@@ -14,6 +14,8 @@ import {
   COMPONENT_TEMPLATES,
   IMAGE_HOST,
   MAX_PAGE_BYTES,
+  PARAGRAPH_MAX_SENTENCES,
+  PROMISE_LIMITS,
   REQUIRED_SECTIONS,
   SECTION_ORDER_DEFAULT,
   SECTION_ORDER_PRODUCT_AWARE,
@@ -28,6 +30,7 @@ import type { AgentTool } from '../runner';
 import { FetchError, SsrfError } from '../web/fetch';
 import { normalizeUrl } from '../validators';
 import { defineTool, untrusted } from './base';
+import { loadThemeChecklist, storefrontOf } from './theme-checklist';
 import type { ToolContext } from './context';
 
 /** A URL sem âncora nem barra final: a mesma página lida duas vezes conta uma só. */
@@ -196,7 +199,7 @@ export function pageTools(ctx: ToolContext): AgentTool[] {
   const themeSpec = defineTool({
     name: 'get_theme_spec',
     description:
-      'As regras fechadas do HTML da página: tags e atributos permitidos, propriedades de estilo, hospedagem de imagem e tamanho máximo. Tudo fora disto é removido pelo sanitizador.',
+      'As regras fechadas do HTML da página (tags, atributos, estilo, hospedagem de imagem, tamanho, limites de texto) e a checklist do tema que o dono conferiu (`storefront`). Tudo fora da lista é removido pelo sanitizador; o que falta no tema vai para theme_gaps, nunca para a descrição.',
     shape: {},
     run: async () => ({
       allowedTags: ALLOWED_TAGS,
@@ -207,6 +210,11 @@ export function pageTools(ctx: ToolContext): AgentTool[] {
       imageRule: 'https, com alt, width, height e loading="lazy"; nunca invente uma URL',
       maxBytes: MAX_PAGE_BYTES,
       tableColumns: 'no máximo duas colunas',
+      promise: `o texto da promessa (o <p> abaixo do h2) tem no máximo ${PROMISE_LIMITS.sentences} frases e ${PROMISE_LIMITS.words} palavras`,
+      paragraphs: `nenhum <p> com mais de ${PARAGRAPH_MAX_SENTENCES} frases: divida em mais de um <p>, sem mudar as palavras`,
+      notInDescription:
+        'botão de comprar, preço, contagem regressiva, carrossel, estrelas ou nota de avaliação, selo sem documento: são do tema, das apps, ou proibidos',
+      storefront: storefrontOf(loadThemeChecklist()),
       theme: 'não altere o tema: tudo vive dentro da descrição do produto',
     }),
   });

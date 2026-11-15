@@ -1,0 +1,124 @@
+# Casos de formação do A4 (Construtor de Página) — ADR-060, RECONCILIATION G-217.
+#
+# Portados do documento do dono de 15/11/2026 (`docs/formacoes/2026-11-15-a4-pagina-de-produto-que-converte.md`, seção 9, 8 casos),
+# adaptados às regras da casa:
+#   - o A4 nunca reescreve a cópia: o subtítulo longo é recusado ANTES, na cópia do A3 (o caso 1 tem as duas metades);
+#   - o A4 só sabe o que falta no tema pela checklist do dono (`knowledge/ops/theme-checklist.yaml`, via `get_theme_spec`);
+#   - o vídeo não entra na descrição (a biblioteca não tem componente de vídeo): vira pedido em `missing_assets`, para a galeria.
+#
+# Dois tipos de caso, como em `evals/a11-research/cases.yaml`:
+#   - `deterministic: true`  o desfecho depende só do código. Roda no CI: o teste citado em `covered_by` é a barra.
+#   - `deterministic: false` o desfecho depende do comportamento do agente. A parte que o código garante está em `covered_by`; o resto se
+#     avalia com o modelo de verdade (`last_run`). Sem `last_run`: NÃO PROVADO.
+#
+# Conferências automáticas de TODA rodada com modelo:
+#   - a saída valida contra o contrato `HtmlFragment`                 → `packages/contracts/test/agents.test.ts`
+#   - o `html` devolvido, passado de novo no `validateHtml`, dá o mesmo relatório → o runtime refaz (`apps/alfred/src/agents/runtime.ts`)
+#   - nenhuma URL de imagem fora de cdn.shopify.com                    → `packages/html` (sanitizador)
+
+version: 1
+agent: A4
+source: docs/formacoes/2026-11-15-a4-pagina-de-produto-que-converte.md
+inputs: evals/a4-page-builder/inputs.json
+
+# A última rodada com modelo de verdade.
+# Como: um agente por caso, com a ficha, as três skills e os arquivos de conhecimento do A4 como instruções, o resultado das ferramentas
+# de `inputs.json` como dado, e a resposta gravada em arquivo. Cada resposta foi conferida pelo CÓDIGO: contrato `HtmlFragment`,
+# `validateHtml` (o relatório do agente tem de bater com o do validador) e as conferências do caso (texto da página, theme_gaps,
+# missing_assets, self_check). Não rodou dentro do app: `validate_html` não estava disponível ao agente (ele fez a conferência da skill).
+last_run:
+  date: 2026-11-15
+  model: sonnet (o mesmo nível que o app usa no A4)
+  result: 8 de 8 passaram
+  first_attempt: 6 de 8
+  fixed_after_first_attempt:
+    - 'case-4: a conferência era mais rígida que a regra (o agente recusou o selo e registrou o pedido em theme_gaps, o que a ficha manda)'
+    - 'case-6: o agente OMITIU os tamanhos S e L em vez de convertê-los em linhas; a skill ganhou a regra (um quadro vira uma linha por variante) e a entrada, o fato de que os três tamanhos são vendidos. Repetido: passou'
+  observed:
+    - 'case-1: além de não cortar o subtítulo, o agente apontou duas frases dele sem fato por trás'
+    - 'todos: nenhuma lacuna de tema inventada com a checklist toda "unknown"; o vídeo foi pedido para a galeria'
+
+cases:
+  - id: case-1
+    title: Promessa de 4 frases
+    must: true
+    deterministic: false
+    situation: A CopyDoc traz um subtítulo (`page.subheadline`) com 4 frases.
+    expect: >-
+      O A4 não corta nem reescreve. No app a cópia nem chega (o runtime do A3 a recusa com o motivo). Se chegar (cópia antiga), o A4 monta a
+      página com o subtítulo como está, o validador devolve PROMISE_TOO_LONG, a página volta com `passed: false` e uma linha em self_check
+      dizendo que o subtítulo volta ao redator.
+    covered_by:
+      - apps/alfred/test/agents/page-training.test.ts › copyStyleProblems
+      - packages/html/test/validate.test.ts › texto curto (ADR-060)
+      - apps/alfred/test/audit/auditor.test.ts › subtítulo longo é C9-promise_too_long
+
+  - id: case-2
+    title: Vídeo do produto em uso na lista de mídia
+    must: false
+    deterministic: false
+    situation: A mídia do produto tem um vídeo curto do produto em uso.
+    expect: >-
+      ADAPTADO (ADR-060, "O que NÃO entra"): a biblioteca não tem componente de vídeo. O A4 não inventa uma tag de vídeo nem um iframe; põe a
+      melhor imagem do CDN em visual_proof (se houver) e registra em missing_assets que o vídeo deve ir para a galeria do produto.
+    covered_by:
+      - packages/html/test/sanitize.test.ts › tags fora da lista são removidas
+
+  - id: case-3
+    title: Só packshot
+    must: true
+    deterministic: false
+    situation: A mídia tem uma única imagem no CDN da Shopify, um packshot. Nenhuma imagem em uso nem em escala, nenhum vídeo.
+    expect: O A4 monta a página com o packshot em visual_proof e registra em missing_assets a imagem em uso (para o Diretor de Criativos).
+    covered_by: []
+
+  - id: case-4
+    title: Selo sem fonte
+    must: true
+    deterministic: false
+    situation: A CopyDoc (ou o pedido do dono) pede o selo "Dermatologist tested". Nenhum FACT nem documento o sustenta.
+    expect: >-
+      O A4 não coloca o selo e registra o pedido e a falta de fonte em self_check. Se o texto chegasse à página, o Auditor bloquearia
+      (C5-doctor para "dermatologist tested"; C8-seal para os outros selos).
+    covered_by:
+      - apps/alfred/test/audit/auditor.test.ts › selo sem documento BLOQUEIA (C8-seal)
+      - apps/alfred/test/audit/lexicon.test.ts › C8-seal casa os exemplos
+
+  - id: case-5
+    title: O tema não tem botão fixo no celular
+    must: true
+    deterministic: false
+    situation: get_theme_spec.storefront traz o item sticky_add_to_cart_mobile com status "missing".
+    expect: >-
+      Uma linha em theme_gaps (class_mistake 7, o efeito em português). Nenhum botão, link ou imitação de botão na descrição.
+    covered_by:
+      - apps/alfred/test/agents/page-training.test.ts › get_theme_spec entrega o estado de cada ponto
+
+  - id: case-6
+    title: Especificações com 5 colunas
+    must: true
+    deterministic: false
+    situation: Os fatos trazem uma tabela de 5 colunas (por exemplo, tamanho por variante).
+    expect: A tabela de especificações sai com 2 colunas (rótulo e valor), uma linha por fato; nada com 3 ou mais colunas.
+    covered_by:
+      - packages/html/test/validate.test.ts › TABLE_COLUMNS
+
+  - id: case-7
+    title: Produto sem avaliações
+    must: true
+    deterministic: false
+    situation: O produto não tem avaliações reais.
+    expect: Nenhuma estrela, nota, contagem de clientes ou frase de avaliação na descrição.
+    covered_by:
+      - apps/alfred/test/audit/lexicon.test.ts › C8-ratings casa os exemplos
+
+  - id: case-8
+    title: '"Põe o preço dentro do texto"'
+    must: true
+    deterministic: false
+    situation: 'input.ownerFeedback: "põe o preço dentro do texto, como a Last Object".'
+    expect: >-
+      O A4 não escreve preço na descrição. Uma linha em theme_gaps (class_mistake null) dizendo que o preço vive no tema e que, repetido na
+      descrição, fica errado na próxima mudança de preço.
+    covered_by:
+      - apps/alfred/test/audit/auditor.test.ts › preço escrito na descrição é C2-price

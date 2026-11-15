@@ -1,0 +1,47 @@
+# A checklist do tema da loja (ADR-060; docs/runbooks/theme-checklist.md).
+# O tema e as apps são do DONO: nenhum agente os altera. O dono confere cada ponto no editor de temas da Shopify e marca aqui.
+# O Construtor de Página (A4) lê este arquivo por get_theme_spec e só relata em `theme_gaps` o que estiver `missing`.
+#
+# status: unknown (ainda não conferido) | ok | missing
+# class_mistake: o número do erro da aula "página de produto que converte" (1 a 9) a que o ponto corresponde.
+version: 1
+theme: WAREHOUSE
+# TODO(dono): a data (AAAA-MM-DD) da última conferência. null = nunca conferido.
+checked_at: null
+items:
+  - id: first_screen_desktop
+    class_mistake: 1
+    what: "Desktop (1280 and 1440 px): main image, title, review stars, price and add-to-cart visible without scrolling"
+    status: unknown
+  - id: first_screen_laptop_tablet
+    class_mistake: 1
+    what: "Laptop and tablet (1024 and 768 px): image, title, price and add-to-cart visible without scrolling"
+    status: unknown
+  - id: nothing_tall_above_product
+    class_mistake: 1
+    what: "No tall announcement bar, promo banner or header pushing the product down"
+    status: unknown
+  - id: navigation
+    class_mistake: 2
+    what: "Simple menu; breadcrumbs on when there are many collections; account, search and cart on the right"
+    status: unknown
+  - id: first_screen_mobile
+    class_mistake: 4
+    what: "Mobile (375 px): image, title and price on the first screen"
+    status: unknown
+  - id: sticky_add_to_cart_mobile
+    class_mistake: 7
+    what: "Sticky add-to-cart on mobile, in a color nothing else on the page uses"
+    status: unknown
+  - id: mobile_gallery
+    class_mistake: 4
+    what: "Mobile gallery with dots instead of thumbnails and the edge of the next image visible"
+    status: unknown
+  - id: below_button_trust
+    class_mistake: 8
+    what: "Below the button: delivery time and up to 3 true trust signals; drawers for details and returns"
+    status: unknown
+  - id: browsers
+    class_mistake: 9
+    what: "The page renders the same in Chrome and in Safari on iPhone"
+    status: unknown

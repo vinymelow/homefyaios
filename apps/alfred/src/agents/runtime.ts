@@ -120,6 +120,7 @@ import {
   intelBriefProblems,
   joinProblems,
   normalizeUrl,
+  copyStyleProblems,
   visualBlueprintProblems,
 } from './validators';
 import type { PageFetcher } from './web/fetch';
@@ -538,6 +539,7 @@ export class AgentRuntime {
         max: config.thresholds.priceBandMaxCents,
       },
       sessionDate: localDate(this.#clock(), this.#timeZone),
+      collectedAt: this.#clock().toISOString(),
       shortlistMax: config.shortlist.shortlistSize.max,
       credits: { ...config.credits },
       pool: untrusted('discovery_pool', {
@@ -1186,6 +1188,8 @@ export class AgentRuntime {
           );
           if (visualProblems.length > 0)
             return fail('invalid_output', joinProblems(visualProblems));
+          const styleProblems = copyStyleProblems(copy);
+          if (styleProblems.length > 0) return fail('invalid_output', joinProblems(styleProblems));
           const report = checkClaims(pageClaims(copy), refs, ctx.productId);
           if (!report.ok) {
             return fail(
@@ -1216,6 +1220,7 @@ export class AgentRuntime {
           sections: report.sections,
           images_used: fragment.images_used.filter((i) => report.html.includes(i.url)),
           missing_assets: fragment.missing_assets,
+          theme_gaps: fragment.theme_gaps,
           validation_report: {
             passed: report.passed,
             errors: report.errors.map((e) => `${e.code}: ${e.message}`.slice(0, 300)).slice(0, 50),

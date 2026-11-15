@@ -199,6 +199,39 @@ describe('regras de marcação', () => {
   });
 });
 
+describe('texto curto (ADR-060): a promessa em até 2 frases e 35 palavras; nenhum parágrafo com mais de 3 frases', () => {
+  const withPromise = (text: string) =>
+    page().replace('<p>A colander that collapses to 2 inches.</p>', `<p>${text}</p>`);
+
+  it('duas frases curtas passam; a terceira frase é PROMISE_TOO_LONG', () => {
+    expect(validateHtml(withPromise('A colander that folds. It fits any drawer.')).passed).toBe(
+      true,
+    );
+    const long = validateHtml(withPromise('It folds. It fits. It rinses fast.'));
+    expect(long.errors.map((e) => e.code)).toEqual(['PROMISE_TOO_LONG']);
+    expect(long.errors[0]?.message).toContain('3 frase(s)');
+  });
+
+  it('mais de 35 palavras na promessa também é PROMISE_TOO_LONG, mesmo numa frase só', () => {
+    const words = Array.from({ length: 36 }, (_, i) => `word${i}`).join(' ');
+    expect(codes(withPromise(`${words}.`))).toEqual(['PROMISE_TOO_LONG']);
+    const ok = Array.from({ length: 35 }, (_, i) => `word${i}`).join(' ');
+    expect(validateHtml(withPromise(`${ok}.`)).passed).toBe(true);
+  });
+
+  it('um parágrafo com 4 frases é PARAGRAPH_TOO_LONG e diz a seção; dividido em dois <p>, passa', () => {
+    const dense = page().replace('<p>30-day money back.</p>', '<p>One. Two. Three. Four.</p>');
+    const report = validateHtml(dense);
+    expect(report.errors.map((e) => e.code)).toEqual(['PARAGRAPH_TOO_LONG']);
+    expect(report.errors[0]?.message).toContain('guarantee');
+    const split = page().replace(
+      '<p>30-day money back.</p>',
+      '<p>One. Two.</p><p>Three. Four.</p>',
+    );
+    expect(validateHtml(split).passed).toBe(true);
+  });
+});
+
 describe('tamanho (60 KB)', () => {
   const padded = (extraBytes: number) =>
     page().replace('<p>30-day returns.</p>', `<p>${'a'.repeat(extraBytes)}</p>`);
