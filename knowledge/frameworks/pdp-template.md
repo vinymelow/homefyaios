@@ -59,6 +59,19 @@ Format: date · what the owner said · the rule it became · what changed.
   with dividers; never a column of identical boxes · stories with photo, one list for the rest,
   numbered steps without a card.
 
+- 2026-11-15 · (on the live store, my own check) the theme's CSS broke three things the preview did
+  not show: it forces `white-space: nowrap` on table cells (text cut off), adds a 32 px margin above
+  every table, and draws list bullets with `li::before` (a dot outside the li). · a preview outside
+  the store theme proves nothing about the look: test in the store theme before it reaches customers,
+  and write every block so the theme cannot break it (`white-space:normal` on cells, `margin:0` on
+  the table, `overflow:hidden` and `list-style:none` on every `li`, short tile labels) · allowlist
+  gets `white-space:normal`; components carry those rules.
+
+## Before a page goes live
+1. Build the page for a DRAFT copy of the product (or a draft product) and open it in the store theme
+   at 400 px: check the table, the bullets, the tiles, the images and the horizontal scroll.
+2. Only then replace the description of the live product, with the previous HTML saved to restore.
+
 ## Still to test (next rounds)
 - A second product from another category, to see which blocks hold and which are specific to one product.
 - Whether the accent color should follow each product.

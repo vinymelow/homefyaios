@@ -280,6 +280,7 @@ describe('CSS', () => {
       'aspect-ratio:4 / 3',
       'box-sizing:border-box',
       'min-width:0',
+      'white-space:normal',
       'margin-top:12px',
       'padding-left:20px',
     ]) {
@@ -330,6 +331,8 @@ describe('CSS', () => {
       'float:left',
       'transform:rotate(1deg)',
       'content:"x"',
+      'white-space:nowrap',
+      'white-space:pre',
       'width',
       ':x',
       'width:calc(1px)',
@@ -387,6 +390,7 @@ describe('CSS', () => {
         'text-align',
         'text-transform',
         'vertical-align',
+        'white-space',
         'width',
       ].sort(),
     );

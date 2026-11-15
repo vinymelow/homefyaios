@@ -170,4 +170,6 @@ export const ALLOWED_CSS: Readonly<Record<string, RegExp>> = {
   'object-fit': /^(?:cover|contain)$/,
   'aspect-ratio': /^\d{1,2} ?\/ ?\d{1,2}$/,
   'box-sizing': /^(?:border-box|content-box)$/,
+  // O tema da loja põe `nowrap` nas células de tabela: sem isto o texto estoura a largura (visto no Musclefy, 15/11/2026).
+  'white-space': /^normal$/,
 };

@@ -148,7 +148,7 @@ const COMPONENTS: Record<PageSectionName, (c: PageContent, p: Palette) => string
         ? `<ul style="${st('list-style:none', 'margin:0 0 18px', 'padding:0', 'display:flex', 'flex-wrap:wrap', 'gap:10px')}">${tiles
             .map(
               (t) =>
-                `<li style="${st(`background-color:${DARK_CARD}`, 'border-radius:14px', 'padding:14px 10px', 'flex:1 1 90px', 'text-align:center')}"><strong style="${st('display:block', 'font-size:28px', 'line-height:1.1', 'font-weight:800', `color:${p.accent}`)}">${e(t.value)}</strong><span style="${st('display:block', 'font-size:13px', 'line-height:1.3', 'margin:4px 0 0', `color:${ON_DARK_MUTED}`)}">${e(t.label)}</span></li>`,
+                `<li style="${st('list-style:none', 'overflow:hidden', `background-color:${DARK_CARD}`, 'border-radius:14px', 'padding:14px 10px', 'flex:1 1 130px', 'text-align:center')}"><strong style="${st('display:block', 'font-size:28px', 'line-height:1.1', 'font-weight:800', `color:${p.accent}`)}">${e(t.value)}</strong><span style="${st('display:block', 'font-size:13px', 'line-height:1.3', 'margin:4px 0 0', `color:${ON_DARK_MUTED}`)}">${e(t.label)}</span></li>`,
             )
             .join('')}</ul>`
         : '') +
@@ -191,14 +191,14 @@ const COMPONENTS: Record<PageSectionName, (c: PageContent, p: Palette) => string
       .filter(({ i }) => withStory[i])
       .map(
         ({ b }) =>
-          `<li style="${st('margin:0 0 26px')}">${photo(b.image as PageImage, '16px')}${b.lead ? `<strong style="${st('display:block', 'font-size:20px', 'line-height:1.25', 'font-weight:800', 'margin:14px 0 4px', `color:${INK}`)}">${e(b.lead)}</strong>` : ''}<span style="${st('display:block', 'font-size:15px', 'line-height:1.55', b.lead ? 'margin:0' : 'margin:14px 0 0', `color:${MUTED}`)}">${e(b.lead ? upperFirst(b.text) : b.text)}</span></li>`,
+          `<li style="${st('list-style:none', 'overflow:hidden', 'margin:0 0 26px')}">${photo(b.image as PageImage, '16px')}${b.lead ? `<strong style="${st('display:block', 'font-size:20px', 'line-height:1.25', 'font-weight:800', 'margin:14px 0 4px', `color:${INK}`)}">${e(b.lead)}</strong>` : ''}<span style="${st('display:block', 'font-size:15px', 'line-height:1.55', b.lead ? 'margin:0' : 'margin:14px 0 0', `color:${MUTED}`)}">${e(b.lead ? upperFirst(b.text) : b.text)}</span></li>`,
       )
       .join('');
     const rowsOf = c.benefits.map((b, i) => ({ b, i })).filter(({ i }) => !withStory[i]);
     const rows = rowsOf
       .map(({ b }, n) => {
         const last = n === rowsOf.length - 1;
-        return `<li style="${st('padding:14px 0', ...(last ? [] : [`border-bottom:1px solid ${LINE}`]), 'font-size:15px', 'line-height:1.5', `color:${MUTED}`)}">${b.lead ? `<strong style="${st('display:block', 'font-size:16px', 'line-height:1.3', 'font-weight:700', 'margin:0 0 2px', `color:${INK}`)}">${e(b.lead)}</strong>` : ''}${e(b.lead ? upperFirst(b.text) : b.text)}</li>`;
+        return `<li style="${st('list-style:none', 'overflow:hidden', 'padding:14px 0', ...(last ? [] : [`border-bottom:1px solid ${LINE}`]), 'font-size:15px', 'line-height:1.5', `color:${MUTED}`)}">${b.lead ? `<strong style="${st('display:block', 'font-size:16px', 'line-height:1.3', 'font-weight:700', 'margin:0 0 2px', `color:${INK}`)}">${e(b.lead)}</strong>` : ''}${e(b.lead ? upperFirst(b.text) : b.text)}</li>`;
       })
       .join('');
     return (
@@ -217,7 +217,7 @@ const COMPONENTS: Record<PageSectionName, (c: PageContent, p: Palette) => string
         `<ol style="${st('list-style:none', 'margin:0', 'padding:0')}">${c.steps
           .map(
             (step, i, all) =>
-              `<li style="${st('display:flex', 'gap:14px', 'align-items:center', i === all.length - 1 ? 'margin:0' : 'margin:0 0 14px', 'font-size:16px', 'line-height:1.45', `color:${INK}`)}"><span style="${st('flex:0 0 auto', 'width:34px', 'height:34px', 'line-height:34px', 'text-align:center', 'border-radius:50%', 'font-weight:800', `background-color:${p.accent}`, `color:${DARK}`)}">${i + 1}</span><span style="${st('min-width:0')}">${e(step)}</span></li>`,
+              `<li style="${st('list-style:none', 'overflow:hidden', 'display:flex', 'gap:14px', 'align-items:center', i === all.length - 1 ? 'margin:0' : 'margin:0 0 14px', 'font-size:16px', 'line-height:1.45', `color:${INK}`)}"><span style="${st('flex:0 0 auto', 'width:34px', 'height:34px', 'line-height:34px', 'text-align:center', 'border-radius:50%', 'font-weight:800', `background-color:${p.accent}`, `color:${DARK}`)}">${i + 1}</span><span style="${st('min-width:0')}">${e(step)}</span></li>`,
           )
           .join('')}</ol></div>`
       : null,
@@ -225,13 +225,13 @@ const COMPONENTS: Record<PageSectionName, (c: PageContent, p: Palette) => string
     const rows = c.specs
       .map(
         (s, i) =>
-          `<tr style="${st(`background-color:${i % 2 === 0 ? SOFT : '#ffffff'}`)}"><th style="${st('text-align:left', 'vertical-align:top', 'width:38%', 'padding:11px 14px', 'font-size:14px', 'font-weight:500', `color:${MUTED}`)}">${e(s.label)}</th><td style="${st('vertical-align:top', 'padding:11px 14px', 'font-size:14px', 'font-weight:600', `color:${INK}`)}">${e(s.value)}</td></tr>`,
+          `<tr style="${st(`background-color:${i % 2 === 0 ? SOFT : '#ffffff'}`)}"><th style="${st('text-align:left', 'vertical-align:top', 'width:38%', 'padding:11px 14px', 'white-space:normal', 'font-size:14px', 'font-weight:500', `color:${MUTED}`)}">${e(s.label)}</th><td style="${st('vertical-align:top', 'padding:11px 14px', 'white-space:normal', 'font-size:14px', 'font-weight:600', `color:${INK}`)}">${e(s.value)}</td></tr>`,
       )
       .join('');
     const image = c.specsImage ? imageBlock(c.specsImage) : '';
     return (
       `<div class="hf-specs" style="${st('margin:0 0 28px')}"><h3 style="${H3()}">Specifications</h3>` +
-      `<div style="${st(`border:1px solid ${LINE}`, 'border-radius:16px', 'overflow:hidden')}"><table style="${st('width:100%', 'border-collapse:collapse')}"><tbody>${rows}</tbody></table></div>` +
+      `<div style="${st(`border:1px solid ${LINE}`, 'border-radius:16px', 'overflow:hidden')}"><table style="${st('width:100%', 'margin:0', 'border-collapse:collapse')}"><tbody>${rows}</tbody></table></div>` +
       (image ? `<div style="${st('margin:16px 0 0')}">${image}</div>` : '') +
       '</div>'
     );
