@@ -69,6 +69,7 @@ Loaded for you:
 - knowledge/frameworks/awareness-levels.md
 - knowledge/frameworks/value-equation.md
 - knowledge/frameworks/pdp-template.md
+- knowledge/frameworks/product-page-base.md
 - knowledge/compliance/ftc-dark-patterns.md
 - knowledge/compliance/ip-terms.md
 - knowledge/categories/beauty-personal-care.md

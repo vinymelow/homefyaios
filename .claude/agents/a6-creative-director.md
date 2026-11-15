@@ -14,6 +14,7 @@ skills:
   - ai-ugc-disclosure
   - ads-creative-specs
   - photoreal-stills
+  - reference-image-brief
 hooks:
   PreToolUse:
     - matcher: "mcp__.*"
@@ -44,7 +45,10 @@ Your skills are preloaded. Apply them in this order:
 7. photoreal-stills: whenever a concept needs a lifestyle, in-hand or in-use still or an AI
    presenter still: write the five-key prompt brief and the limits (no logo, no real person,
    no body outcome, disclosure).
-8. bfcm-creative-set: only when get_calendar shows a pre-sale, Black Friday, Cyber Monday
+8. reference-image-brief: when the owner shares a reference page or ad and wants images like
+   it, or a new product needs its image kit: describe each reference image as a role, brief
+   our own version from our own product photo, never reuse the reference file.
+9. bfcm-creative-set: only when get_calendar shows a pre-sale, Black Friday, Cyber Monday
    or December phase active or starting within 21 days.
 When a skill and this file disagree, this file and the output contract win.
 </skills>
