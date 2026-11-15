@@ -133,16 +133,18 @@ export async function firstLoadScriptBytes(
     });
     cdp.on('Network.loadingFinished', (e) => {
       if (!scripts.has(e.requestId)) return;
-      sizes.push(
-        cdp.send('Network.getResponseBody', { requestId: e.requestId }).then((body) => {
-          const raw = Buffer.from(body.body, body.base64Encoded ? 'base64' : 'utf8');
-          const gz = gzipSync(raw).length;
-          // `E2E_DEBUG_BUDGET=1`: lista cada script da primeira carga (para saber QUEM pesa quando o orçamento estoura).
-          if (process.env.E2E_DEBUG_BUDGET)
-            console.log(`  script ${gz} B ${urls.get(e.requestId) ?? '?'}`);
-          return gz;
-        }),
-      );
+      const size = cdp.send('Network.getResponseBody', { requestId: e.requestId }).then((body) => {
+        const raw = Buffer.from(body.body, body.base64Encoded ? 'base64' : 'utf8');
+        const gz = gzipSync(raw).length;
+        // `E2E_DEBUG_BUDGET=1`: lista cada script da primeira carga (para saber QUEM pesa quando o orçamento estoura).
+        if (process.env.E2E_DEBUG_BUDGET)
+          console.log(`  script ${gz} B ${urls.get(e.requestId) ?? '?'}`);
+        return gz;
+      });
+      // Um script que termina de carregar DEPOIS da medição (a página já fechou) rejeitava sem ninguém esperando e derrubava o teste
+      // ("Target page, context or browser has been closed", G-212). Quem espera `sizes` ainda recebe a falha; só a rejeição solta some.
+      size.catch(() => undefined);
+      sizes.push(size);
     });
     await page.goto(path);
     await ready(page);
