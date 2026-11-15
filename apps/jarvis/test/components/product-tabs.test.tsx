@@ -91,7 +91,7 @@ describe('as abas', () => {
     expect(api.calls.map((c) => c.key)).toEqual([`GET /api/products/${ID}`]);
 
     await user.click(screen.getByTestId('tab-criativos'));
-    const tab = await screen.findByTestId('product-creatives-tab', undefined, { timeout: 10_000 });
+    const tab = await screen.findByTestId('product-creatives-tab');
     expect(tab).toHaveTextContent('2 vídeos:');
     expect(api.calls.map((c) => c.key)).toContain('GET /api/creatives/summary');
   });
