@@ -22,6 +22,13 @@ export interface PageContent {
   headline: string;
   subheadline: string;
   /**
+   * Os números de destaque do produto, em fichas logo abaixo da promessa ("6" "massage heads"). Até 4. Só valor que é FACT, com a unidade
+   * do fato: o texto é lido pelo Auditor como qualquer linha da página.
+   */
+  highlights?: { value: string; label: string }[];
+  /** A imagem de abertura, dentro do bloco escuro da promessa (o produto sozinho, de estúdio). Mesma regra de hospedagem das demais. */
+  hero?: PageImage | null;
+  /**
    * Prova visual: uma imagem ou várias (até 3), cada uma com legenda. Sem imagem do CDN da Shopify a seção é omitida (a falta vai para
    * `missing_assets`).
    */
@@ -54,58 +61,68 @@ const e = escapeHtml;
 // `position`, sem `url()`, sem função, sem `display:none`. Sem estado de passagem do mouse nem consulta de largura: tudo em coluna, que
 // é o que o celular pede, e cartões que se ajustam sozinhos.
 
-const INK = '#1b2430';
+const INK = '#16212a';
 const MUTED = '#566170';
 const LINE = '#dfe6ea';
-const SOFT = '#f5f8f9';
-const DEFAULT_ACCENT = '#0f7f86';
+const SOFT = '#f4f7f8';
+const DARK = '#0d1618';
+const DARK_CARD = '#18242a';
+const ON_DARK = '#ffffff';
+const ON_DARK_MUTED = '#b9c8cb';
+const DEFAULT_ACCENT = '#2fc4c9';
 const HEX6 = /^#[0-9a-f]{6}$/;
 
 /** Mistura a cor com branco (`amount` de 0 a 1 de branco): o fundo suave do destaque, sempre em 6 dígitos. */
-function tint(hex: string, amount: number): string {
+function mix(hex: string, toward: number, amount: number): string {
   const channel = (i: number) => {
     const v = Number.parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
-    return Math.round(v + (255 - v) * amount)
+    return Math.round(v + (toward - v) * amount)
       .toString(16)
       .padStart(2, '0');
   };
   return `#${channel(0)}${channel(1)}${channel(2)}`;
 }
+const tint = (hex: string, amount: number): string => mix(hex, 255, amount);
+/** A mesma cor mais escura (para texto sobre fundo claro, com contraste). */
+const shade = (hex: string, amount: number): string => mix(hex, 0, amount);
 
 /** Escreve `prop:valor;` na ordem dada, em minúsculas: o mesmo texto que o sanitizador devolveria. */
 const st = (...declarations: string[]): string => declarations.map((d) => `${d};`).join('');
 
 interface Palette {
+  /** O destaque sobre fundo escuro. */
   accent: string;
+  /** O destaque sobre fundo claro (a mesma cor, escurecida). */
+  deep: string;
   soft: string;
 }
 
 function paletteOf(accent: string | undefined): Palette {
   const base = accent && HEX6.test(accent.toLowerCase()) ? accent.toLowerCase() : DEFAULT_ACCENT;
-  return { accent: base, soft: tint(base, 0.9) };
+  return { accent: base, deep: shade(base, 0.45), soft: tint(base, 0.9) };
 }
 
 const H3 = (): string =>
   st(
-    'font-size:20px',
-    'line-height:1.25',
-    'font-weight:700',
-    'margin:0 0 12px',
+    'font-size:22px',
+    'line-height:1.2',
+    'font-weight:800',
+    'margin:0 0 14px',
     `color:${INK}`,
     'text-transform:none',
   );
 
-/** A imagem encaixada numa moldura (cartão suave), com a legenda dentro dela. */
-const imageBlock = (image: PageImage, last: boolean, frame: string): string => {
+const photo = (image: PageImage, radius: string): string => {
   const src = safeImageSrc(image.src);
   if (!src) return '';
-  const { alt, caption, width = 800, height = 800 } = image;
-  return (
-    `<div style="${st(`background-color:${frame}`, `border:1px solid ${LINE}`, 'border-radius:18px', 'padding:8px', last ? 'margin:0' : 'margin:0 0 12px')}">` +
-    `<img src="${e(src)}" alt="${e(alt)}" width="${width}" height="${height}" loading="lazy" style="${st('display:block', 'width:100%', 'height:auto', 'border-radius:12px')}">` +
-    `<p style="${st('font-size:13px', 'line-height:1.4', `color:${MUTED}`, 'margin:8px 6px 2px')}"><em>${e(caption)}</em></p></div>`
-  );
+  const { alt, width = 800, height = 800 } = image;
+  return `<img src="${e(src)}" alt="${e(alt)}" width="${width}" height="${height}" loading="lazy" style="${st('display:block', 'width:100%', 'height:auto', `border-radius:${radius}`)}">`;
 };
+
+/** Uma imagem com a legenda embaixo, sem moldura (o que faz o produto parecer de catálogo, não de painel). */
+const imageBlock = (image: PageImage): string =>
+  photo(image, '16px') &&
+  `${photo(image, '16px')}<p style="${st('font-size:13px', 'line-height:1.4', `color:${MUTED}`, 'margin:8px 4px 0')}"><em>${e(image.caption)}</em></p>`;
 
 /** Depois do destaque em negrito o texto abre uma frase nova: primeira letra maiúscula (só a letra, nenhuma palavra muda). */
 const upperFirst = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -115,64 +132,94 @@ const imagesOf = (proof: PageContent['proof']): PageImage[] =>
 
 /** Cada seção é uma função da página inteira, para a ordem ser só uma lista de nomes. */
 const COMPONENTS: Record<PageSectionName, (c: PageContent, p: Palette) => string | null> = {
-  promise: (c, p) =>
-    `<div class="hf-promise" style="${st(`background-color:${p.soft}`, 'border-radius:16px', 'padding:22px 18px', 'margin:0 0 20px')}">` +
-    `<h2 style="${st('font-size:26px', 'line-height:1.2', 'font-weight:700', 'margin:0 0 10px', `color:${INK}`, 'text-transform:none')}">${e(c.headline)}</h2>` +
-    `<p style="${st('font-size:16px', 'line-height:1.55', 'margin:0', `color:${MUTED}`)}">${e(c.subheadline)}</p></div>`,
-  visual_proof: (c, p) => {
-    const blocks = imagesOf(c.proof)
+  // O bloco de abertura: escuro, a promessa, as fichas de número e a imagem do produto dentro dele.
+  promise: (c, p) => {
+    const tiles = (c.highlights ?? []).slice(0, 4);
+    const hero = c.hero ? photo(c.hero, '16px') : '';
+    return (
+      `<div class="hf-promise" style="${st(`background-color:${DARK}`, 'border-radius:22px', 'padding:28px 18px 18px', 'margin:0 0 14px')}">` +
+      `<h2 style="${st('font-size:30px', 'line-height:1.12', 'font-weight:800', 'margin:0 0 12px', `color:${ON_DARK}`, 'text-transform:none')}">${e(c.headline)}</h2>` +
+      `<p style="${st('font-size:16px', 'line-height:1.55', 'margin:0 0 20px', `color:${ON_DARK_MUTED}`)}">${e(c.subheadline)}</p>` +
+      (tiles.length > 0
+        ? `<ul style="${st('list-style:none', 'margin:0 0 18px', 'padding:0', 'display:flex', 'flex-wrap:wrap', 'gap:10px')}">${tiles
+            .map(
+              (t) =>
+                `<li style="${st(`background-color:${DARK_CARD}`, 'border-radius:14px', 'padding:14px 10px', 'flex:1 1 90px', 'text-align:center')}"><strong style="${st('display:block', 'font-size:28px', 'line-height:1.1', 'font-weight:800', `color:${p.accent}`)}">${e(t.value)}</strong><span style="${st('display:block', 'font-size:13px', 'line-height:1.3', 'margin:4px 0 0', `color:${ON_DARK_MUTED}`)}">${e(t.label)}</span></li>`,
+            )
+            .join('')}</ul>`
+        : '') +
+      hero +
+      '</div>'
+    );
+  },
+  // As fotos: uma sozinha ocupa a largura; duas ficam lado a lado; três = a primeira grande e as outras duas lado a lado.
+  visual_proof: (c) => {
+    const images = imagesOf(c.proof)
       .slice(0, 3)
       .filter((image) => safeImageSrc(image.src) !== null);
-    if (blocks.length === 0) return null;
-    return `<div class="hf-proof" style="${st('margin:0 0 20px')}">${blocks.map((image, i) => imageBlock(image, i === blocks.length - 1, p.soft)).join('')}</div>`;
+    if (images.length === 0) return null;
+    const big = images.length === 1 || images.length === 3 ? images.slice(0, 1) : [];
+    const pair = images.slice(big.length);
+    const cell = (image: PageImage): string =>
+      `<div style="${st('flex:1 1 150px', 'min-width:0')}">${imageBlock(image)}</div>`;
+    return (
+      `<div class="hf-proof" style="${st('margin:0 0 28px')}">` +
+      big
+        .map((image) => `<div style="${st('margin:0 0 12px')}">${imageBlock(image)}</div>`)
+        .join('') +
+      (pair.length > 0
+        ? `<div style="${st('display:flex', 'flex-wrap:wrap', 'gap:12px')}">${pair.map(cell).join('')}</div>`
+        : '') +
+      '</div>'
+    );
   },
-  benefits: (c, p) =>
-    `<div class="hf-benefits" style="${st('margin:0 0 20px')}"><h3 style="${H3()}">Why you'll like it</h3>` +
-    `<ul style="${st('list-style:none', 'margin:0', 'padding:0', 'display:flex', 'flex-direction:column', 'gap:10px')}">${c.benefits
+  benefits: (c) =>
+    `<div class="hf-benefits" style="${st('margin:0 0 28px')}"><h3 style="${H3()}">Why you'll like it</h3>` +
+    `<ul style="${st('list-style:none', 'margin:0', 'padding:0', 'display:flex', 'flex-wrap:wrap', 'gap:10px')}">${c.benefits
       .map(
         (b) =>
-          `<li style="${st(`background-color:${SOFT}`, `border:1px solid ${LINE}`, 'border-radius:14px', 'padding:14px 16px', 'font-size:15px', 'line-height:1.5', `color:${INK}`)}">${b.lead ? `<strong style="${st('display:block', 'font-size:16px', 'font-weight:700', 'margin:0 0 2px', `color:${p.accent}`)}">${e(b.lead)}</strong>` : ''}${e(b.lead ? upperFirst(b.text) : b.text)}</li>`,
+          `<li style="${st(`background-color:${SOFT}`, 'border-radius:16px', 'padding:16px', 'flex:1 1 220px', 'font-size:15px', 'line-height:1.5', `color:${MUTED}`)}">${b.lead ? `<strong style="${st('display:block', 'font-size:17px', 'line-height:1.3', 'font-weight:700', 'margin:0 0 4px', `color:${INK}`)}">${e(b.lead)}</strong>` : ''}${e(b.lead ? upperFirst(b.text) : b.text)}</li>`,
       )
       .join('')}</ul></div>`,
-  how_it_works: (c) =>
+  how_it_works: (c, p) =>
     c.steps && c.steps.length > 0
-      ? `<div class="hf-steps" style="${st(`border:1px solid ${LINE}`, 'border-radius:14px', 'padding:16px', 'margin:0 0 20px')}"><h3 style="${H3()}">How it works</h3>` +
-        `<ol style="${st('margin:0', 'padding-left:22px', 'font-size:15px', 'line-height:1.5', `color:${INK}`)}">${c.steps
+      ? `<div class="hf-steps" style="${st(`background-color:${p.soft}`, 'border-radius:18px', 'padding:20px 18px', 'margin:0 0 28px')}"><h3 style="${H3()}">How it works</h3>` +
+        `<ol style="${st('margin:0', 'padding-left:24px', 'font-size:16px', 'line-height:1.5', `color:${INK}`)}">${c.steps
           .map(
             (step, i, all) =>
-              `<li style="${st(i === all.length - 1 ? 'margin:0' : 'margin:0 0 8px', `color:${INK}`)}">${e(step)}</li>`,
+              `<li style="${st(i === all.length - 1 ? 'margin:0' : 'margin:0 0 10px', `color:${INK}`)}">${e(step)}</li>`,
           )
           .join('')}</ol></div>`
       : null,
-  specs: (c, p) => {
+  specs: (c) => {
     const rows = c.specs
       .map(
         (s, i) =>
-          `<tr style="${st(`background-color:${i % 2 === 0 ? SOFT : '#ffffff'}`)}"><th style="${st('text-align:left', 'vertical-align:top', 'width:38%', 'padding:10px 12px', 'font-size:14px', 'font-weight:500', `color:${MUTED}`)}">${e(s.label)}</th><td style="${st('vertical-align:top', 'padding:10px 12px', 'font-size:14px', 'font-weight:600', `color:${INK}`)}">${e(s.value)}</td></tr>`,
+          `<tr style="${st(`background-color:${i % 2 === 0 ? SOFT : '#ffffff'}`)}"><th style="${st('text-align:left', 'vertical-align:top', 'width:38%', 'padding:11px 14px', 'font-size:14px', 'font-weight:500', `color:${MUTED}`)}">${e(s.label)}</th><td style="${st('vertical-align:top', 'padding:11px 14px', 'font-size:14px', 'font-weight:600', `color:${INK}`)}">${e(s.value)}</td></tr>`,
       )
       .join('');
-    const image = c.specsImage ? imageBlock(c.specsImage, true, p.soft) : '';
+    const image = c.specsImage ? imageBlock(c.specsImage) : '';
     return (
-      `<div class="hf-specs" style="${st('margin:0 0 20px')}"><h3 style="${H3()}">Specifications</h3>` +
-      `<div style="${st(`border:1px solid ${LINE}`, 'border-radius:14px', 'overflow:hidden')}"><table style="${st('width:100%', 'border-collapse:collapse')}"><tbody>${rows}</tbody></table></div>` +
-      (image ? `<div style="${st('margin:14px 0 0')}">${image}</div>` : '') +
+      `<div class="hf-specs" style="${st('margin:0 0 28px')}"><h3 style="${H3()}">Specifications</h3>` +
+      `<div style="${st(`border:1px solid ${LINE}`, 'border-radius:16px', 'overflow:hidden')}"><table style="${st('width:100%', 'border-collapse:collapse')}"><tbody>${rows}</tbody></table></div>` +
+      (image ? `<div style="${st('margin:16px 0 0')}">${image}</div>` : '') +
       '</div>'
     );
   },
   shipping_returns: (c) =>
-    `<div class="hf-ship" style="${st(`background-color:${SOFT}`, `border:1px solid ${LINE}`, 'border-radius:14px', 'padding:16px', 'margin:0 0 20px')}"><h3 style="${H3()}">Shipping and returns</h3>` +
+    `<div class="hf-ship" style="${st(`background-color:${SOFT}`, 'border-radius:16px', 'padding:18px', 'margin:0 0 28px')}"><h3 style="${H3()}">Shipping and returns</h3>` +
     `<p style="${st('font-size:14px', 'line-height:1.5', 'margin:0 0 6px', `color:${INK}`)}">${e(c.shippingLine)}</p>` +
     `<p style="${st('font-size:14px', 'line-height:1.5', 'margin:0', `color:${INK}`)}">${e(c.returnsLine)}</p></div>`,
   faq: (c) =>
-    `<div class="hf-faq" style="${st('margin:0 0 20px')}"><h3 style="${H3()}">Questions</h3>${c.faq
+    `<div class="hf-faq" style="${st('margin:0 0 28px')}"><h3 style="${H3()}">Questions</h3>${c.faq
       .map(
         (f) =>
-          `<details style="${st(`border:1px solid ${LINE}`, 'border-radius:12px', 'padding:12px 14px', 'margin:0 0 8px')}"><summary style="${st('font-size:15px', 'font-weight:600', `color:${INK}`)}">${e(f.q)}</summary><p style="${st('font-size:14px', 'line-height:1.55', 'margin:8px 0 0', `color:${MUTED}`)}">${e(f.a)}</p></details>`,
+          `<details style="${st(`border-bottom:1px solid ${LINE}`, 'padding:14px 2px')}"><summary style="${st('font-size:16px', 'font-weight:600', `color:${INK}`)}">${e(f.q)}</summary><p style="${st('font-size:15px', 'line-height:1.55', 'margin:10px 0 0', `color:${MUTED}`)}">${e(f.a)}</p></details>`,
       )
       .join('')}</div>`,
   guarantee: (c, p) =>
     c.guarantee
-      ? `<div class="hf-guarantee" style="${st(`background-color:${p.soft}`, 'border-radius:14px', 'padding:16px', 'margin:0 0 20px')}"><h3 style="${H3()}">${e(c.guarantee.title)}</h3><p style="${st('font-size:14px', 'line-height:1.5', 'margin:0', `color:${INK}`)}">${e(c.guarantee.text)}</p></div>`
+      ? `<div class="hf-guarantee" style="${st(`background-color:${DARK}`, 'border-radius:18px', 'padding:20px 18px', 'margin:0 0 28px')}"><h3 style="${st('font-size:20px', 'line-height:1.2', 'font-weight:800', 'margin:0 0 8px', `color:${p.accent}`, 'text-transform:none')}">${e(c.guarantee.title)}</h3><p style="${st('font-size:15px', 'line-height:1.5', 'margin:0', `color:${ON_DARK}`)}">${e(c.guarantee.text)}</p></div>`
       : null,
 };
 

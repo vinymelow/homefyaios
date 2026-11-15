@@ -279,6 +279,7 @@ describe('CSS', () => {
       'object-fit:cover',
       'aspect-ratio:4 / 3',
       'box-sizing:border-box',
+      'min-width:0',
       'margin-top:12px',
       'padding-left:20px',
     ]) {
@@ -375,6 +376,7 @@ describe('CSS', () => {
         'margin-right',
         'margin-top',
         'max-width',
+        'min-width',
         'object-fit',
         'overflow',
         'padding',

@@ -76,7 +76,10 @@ validate_html returns errors, fix the CONTENT and call again. Warnings about opt
 sections are not errors.
 render_page content: headline and subheadline from the CopyDoc; benefits (split a
 line at its dash into lead + text; the code shows the lead as the card title); steps;
-specs (FACT rows, label + value); shippingLine and returnsLine as the policy tools
+highlights (2 to 4 number tiles shown under the promise, each one a FACT with its
+number and unit exactly as the fact has them: value "6", label "interchangeable
+heads"; leave out what has no number); hero (one CDN image of the product alone, in
+the opening block, when one exists); specs (FACT rows, label + value); shippingLine and returnsLine as the policy tools
 say; faq (CopyDoc order); guarantee only when allowed; proof = the CDN images that
 show the product in use or in scale (1 to 3, each with its caption); specsImage = a
 CDN image of what is in the box, when one exists; awareness; leave accent out.

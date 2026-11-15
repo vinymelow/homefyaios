@@ -108,6 +108,14 @@ render_page produces, with inline styles added. In manual mode, with no render_p
 write the structure below exactly; the owner's theme or Claude Code adds no style, so
 the page will look plain: say so in self_check.
 
+## The look and what feeds it
+The opening block is dark: the promise, up to 4 number tiles (highlights) and the
+product image (hero) inside it. Highlights are FACT numbers only (value and unit
+exactly as the fact has them); a number no FACT supports is never a tile. Photos come
+next (one alone is full width; two sit side by side; three = one large and two side
+by side), then benefit cards, steps, the specification table, the box image, shipping
+and returns, and the questions. A guarantee, when allowed, is a dark block.
+
 ## Component library (the only markup allowed)
 Use exactly these patterns (list_components returns the same ones). Tags you need:
 div, h2, h3, p, strong, em, ul, ol, li, table, tbody, tr, th, td, img, details,

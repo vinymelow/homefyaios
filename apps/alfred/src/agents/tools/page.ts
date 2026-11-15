@@ -211,6 +211,13 @@ export function pageTools(ctx: ToolContext): AgentTool[] {
     shape: {
       headline: z.string().min(1).max(80),
       subheadline: z.string().min(1).max(160),
+      highlights: z
+        .array(
+          z.strictObject({ value: z.string().min(1).max(12), label: z.string().min(1).max(40) }),
+        )
+        .max(4)
+        .optional(),
+      hero: image.optional(),
       proof: z.array(image).max(3).optional(),
       benefits: z
         .array(
@@ -244,7 +251,7 @@ export function pageTools(ctx: ToolContext): AgentTool[] {
         .regex(/^#[0-9a-fA-F]{6}$/)
         .optional(),
     },
-    run: async ({ proof, specsImage, awareness, accent, guarantee, ...rest }) => {
+    run: async ({ proof, hero, specsImage, awareness, accent, guarantee, ...rest }) => {
       const toImage = (i: z.infer<typeof image>) => ({
         src: i.url,
         alt: i.alt,
@@ -256,6 +263,7 @@ export function pageTools(ctx: ToolContext): AgentTool[] {
         {
           ...rest,
           ...(proof === undefined ? {} : { proof: proof.map(toImage) }),
+          ...(hero === undefined ? {} : { hero: toImage(hero) }),
           ...(specsImage === undefined ? {} : { specsImage: toImage(specsImage) }),
           ...(guarantee === undefined ? {} : { guarantee }),
         },

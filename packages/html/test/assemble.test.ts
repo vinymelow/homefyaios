@@ -11,6 +11,7 @@ import {
   assemblePage,
   escapeHtml,
   sanitizeHtml,
+  textRuns,
   validateHtml,
   type PageContent,
 } from '../src';
@@ -157,6 +158,59 @@ describe('assemblePage', () => {
         specsImage: { ...img(1), src: 'http://cdn.shopify.com/a.jpg' },
       }),
     ).not.toContain('<img');
+  });
+
+  it('ADR-061 · a abertura escura: fichas de número e a imagem do produto dentro do bloco; até 4 fichas; imagem de fora não entra', () => {
+    const hero = {
+      src: 'https://cdn.shopify.com/s/files/1/hero.jpg',
+      alt: 'Produto sozinho num fundo escuro',
+      caption: 'Estúdio',
+    };
+    const highlights = [
+      { value: '6', label: 'massage heads' },
+      { value: '4', label: 'speed levels' },
+      { value: '3', label: 'automatic modes' },
+      { value: '12 V', label: 'battery' },
+      { value: '9', label: 'não entra: só 4 fichas' },
+    ];
+    const html = assemblePage({ ...CONTENT, highlights, hero });
+    const promise =
+      /<div class="hf-promise"[\s\S]*?<\/div><div class="hf-proof"/.exec(html)?.[0] ?? '';
+    expect(promise).toContain('hero.jpg'); // a imagem está DENTRO do bloco da promessa
+    expect(promise).toContain('>12 V</strong>');
+    expect(promise).not.toContain('só 4 fichas');
+    expect(validateHtml(html).passed).toBe(true);
+    // O texto das fichas é lido como qualquer linha da página (o Auditor o vê).
+    expect(textRuns(html).map((r) => r.text)).toContain('6 massage heads');
+    expect(
+      assemblePage({ ...CONTENT, hero: { ...hero, src: 'https://evil.example/x.jpg' } }),
+    ).not.toContain('evil.example');
+    expect(assemblePage({ ...CONTENT, highlights: [], hero: null })).not.toContain(
+      '<ul style="list-style:none;margin:0 0 18px',
+    );
+  });
+
+  it('ADR-061 · fotos: uma ocupa a largura, duas ficam lado a lado, três = uma grande e duas lado a lado', () => {
+    const img = (n: number) => ({
+      src: `https://cdn.shopify.com/s/files/1/p${n}.jpg`,
+      alt: `Foto ${n}`,
+      caption: `L${n}`,
+    });
+    const flex = (html: string) =>
+      (html.match(/display:flex;flex-wrap:wrap;gap:12px/g) ?? []).length;
+    expect(flex(assemblePage({ ...CONTENT, proof: [img(1)] }))).toBe(0);
+    expect(flex(assemblePage({ ...CONTENT, proof: [img(1), img(2)] }))).toBe(1);
+    const three = assemblePage({ ...CONTENT, proof: [img(1), img(2), img(3)] });
+    expect(flex(three)).toBe(1);
+    expect(three.indexOf('p1.jpg')).toBeLessThan(
+      three.indexOf('display:flex;flex-wrap:wrap;gap:12px'),
+    );
+    expect(validateHtml(three).passed).toBe(true);
+  });
+
+  it('ADR-061 · a garantia é um bloco escuro e só entra quando existe', () => {
+    expect(assemblePage(CONTENT)).toContain('class="hf-guarantee" style="background-color:#0d1618');
+    expect(assemblePage({ ...CONTENT, guarantee: null })).not.toContain('hf-guarantee');
   });
 
   it('ADR-061 · a cor de destaque é só hexadecimal de 6 dígitos; qualquer outra coisa volta ao padrão', () => {

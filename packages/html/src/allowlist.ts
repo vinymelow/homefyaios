@@ -127,6 +127,8 @@ export const ALLOWED_CSS: Readonly<Record<string, RegExp>> = {
   width: SIZE,
   height: SIZE,
   'max-width': MAX_SIZE,
+  // Filho de flex que leva texto: sem isto uma palavra longa alarga a linha em vez de quebrar.
+  'min-width': ONE_LENGTH,
   margin: MARGIN,
   'margin-top': SIZE,
   'margin-bottom': SIZE,
