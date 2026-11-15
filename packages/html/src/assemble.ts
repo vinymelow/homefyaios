@@ -33,7 +33,11 @@ export interface PageContent {
    * `missing_assets`).
    */
   proof?: PageImage | readonly PageImage[] | null;
-  benefits: { lead?: string; text: string }[];
+  /**
+   * Os benefícios. Um benefício com `image` abre um bloco de "reportagem" (foto, título, uma linha); os sem imagem viram uma lista
+   * única com divisórias. Mostra no máximo 3 reportagens; o que passar disso desce para a lista.
+   */
+  benefits: { lead?: string; text: string; image?: PageImage }[];
   steps?: string[];
   specs: { label: string; value: string }[];
   /** Uma imagem logo abaixo da tabela de especificações (o que vem na caixa). Mesma regra de hospedagem da prova visual. */
@@ -173,21 +177,47 @@ const COMPONENTS: Record<PageSectionName, (c: PageContent, p: Palette) => string
       '</div>'
     );
   },
-  benefits: (c) =>
-    `<div class="hf-benefits" style="${st('margin:0 0 28px')}"><h3 style="${H3()}">Why you'll like it</h3>` +
-    `<ul style="${st('list-style:none', 'margin:0', 'padding:0', 'display:flex', 'flex-wrap:wrap', 'gap:10px')}">${c.benefits
+  // Benefícios: os que têm foto são "reportagens" (foto, título, uma linha, sem caixa); os demais, UMA lista com divisórias. Evita a
+  // pilha de caixinhas iguais (recusada pelo dono em 15/11/2026, ADR-061).
+  benefits: (c) => {
+    const items = c.benefits.map((b) => ({
+      ...b,
+      ok: b.image !== undefined && safeImageSrc(b.image.src) !== null,
+    }));
+    let stories = 0;
+    const withStory = items.map((b) => (b.ok && stories < 3 ? ((stories += 1), true) : false));
+    const story = c.benefits
+      .map((b, i) => ({ b, i }))
+      .filter(({ i }) => withStory[i])
       .map(
-        (b) =>
-          `<li style="${st(`background-color:${SOFT}`, 'border-radius:16px', 'padding:16px', 'flex:1 1 220px', 'font-size:15px', 'line-height:1.5', `color:${MUTED}`)}">${b.lead ? `<strong style="${st('display:block', 'font-size:17px', 'line-height:1.3', 'font-weight:700', 'margin:0 0 4px', `color:${INK}`)}">${e(b.lead)}</strong>` : ''}${e(b.lead ? upperFirst(b.text) : b.text)}</li>`,
+        ({ b }) =>
+          `<li style="${st('margin:0 0 26px')}">${photo(b.image as PageImage, '16px')}${b.lead ? `<strong style="${st('display:block', 'font-size:20px', 'line-height:1.25', 'font-weight:800', 'margin:14px 0 4px', `color:${INK}`)}">${e(b.lead)}</strong>` : ''}<span style="${st('display:block', 'font-size:15px', 'line-height:1.55', b.lead ? 'margin:0' : 'margin:14px 0 0', `color:${MUTED}`)}">${e(b.lead ? upperFirst(b.text) : b.text)}</span></li>`,
       )
-      .join('')}</ul></div>`,
+      .join('');
+    const rowsOf = c.benefits.map((b, i) => ({ b, i })).filter(({ i }) => !withStory[i]);
+    const rows = rowsOf
+      .map(({ b }, n) => {
+        const last = n === rowsOf.length - 1;
+        return `<li style="${st('padding:14px 0', ...(last ? [] : [`border-bottom:1px solid ${LINE}`]), 'font-size:15px', 'line-height:1.5', `color:${MUTED}`)}">${b.lead ? `<strong style="${st('display:block', 'font-size:16px', 'line-height:1.3', 'font-weight:700', 'margin:0 0 2px', `color:${INK}`)}">${e(b.lead)}</strong>` : ''}${e(b.lead ? upperFirst(b.text) : b.text)}</li>`;
+      })
+      .join('');
+    return (
+      `<div class="hf-benefits" style="${st('margin:0 0 28px')}"><h3 style="${H3()}">Why you'll like it</h3>` +
+      (story ? `<ul style="${st('list-style:none', 'margin:0', 'padding:0')}">${story}</ul>` : '') +
+      (rows
+        ? `<ul style="${st('list-style:none', 'margin:0', 'padding:2px 18px', `background-color:${SOFT}`, 'border-radius:16px')}">${rows}</ul>`
+        : '') +
+      '</div>'
+    );
+  },
+  // Passos: o número vai num círculo de destaque, o texto ao lado (sem caixa).
   how_it_works: (c, p) =>
     c.steps && c.steps.length > 0
-      ? `<div class="hf-steps" style="${st(`background-color:${p.soft}`, 'border-radius:18px', 'padding:20px 18px', 'margin:0 0 28px')}"><h3 style="${H3()}">How it works</h3>` +
-        `<ol style="${st('margin:0', 'padding-left:24px', 'font-size:16px', 'line-height:1.5', `color:${INK}`)}">${c.steps
+      ? `<div class="hf-steps" style="${st('margin:0 0 28px')}"><h3 style="${H3()}">How it works</h3>` +
+        `<ol style="${st('list-style:none', 'margin:0', 'padding:0')}">${c.steps
           .map(
             (step, i, all) =>
-              `<li style="${st(i === all.length - 1 ? 'margin:0' : 'margin:0 0 10px', `color:${INK}`)}">${e(step)}</li>`,
+              `<li style="${st('display:flex', 'gap:14px', 'align-items:center', i === all.length - 1 ? 'margin:0' : 'margin:0 0 14px', 'font-size:16px', 'line-height:1.45', `color:${INK}`)}"><span style="${st('flex:0 0 auto', 'width:34px', 'height:34px', 'line-height:34px', 'text-align:center', 'border-radius:50%', 'font-weight:800', `background-color:${p.accent}`, `color:${DARK}`)}">${i + 1}</span><span style="${st('min-width:0')}">${e(step)}</span></li>`,
           )
           .join('')}</ol></div>`
       : null,

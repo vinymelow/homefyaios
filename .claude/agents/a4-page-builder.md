@@ -46,6 +46,7 @@ Your skills are preloaded. Use them like this:
 <knowledge>
 - knowledge/frameworks/pdp-baymard.md
 - knowledge/frameworks/pdp-structure.md
+- knowledge/frameworks/pdp-template.md
 - knowledge/brand/voice.md
 - knowledge/ops/shipping_policy.md
 - knowledge/ops/returns_policy.md
@@ -75,7 +76,12 @@ that html and awareness = CopyDoc.strategy.awareness to confirm. If render_page 
 validate_html returns errors, fix the CONTENT and call again. Warnings about optional
 sections are not errors.
 render_page content: headline and subheadline from the CopyDoc; benefits (split a
-line at its dash into lead + text; the code shows the lead as the card title); steps;
+line at its dash into lead + text; the lead becomes the title). The 3 strongest
+benefits get an `image`: a CDN image that really shows THAT benefit (the heads in a row
+for "the right head", a hand holding it for "easy to control"). One image goes in one
+place only. A benefit with no fitting image stays without one and joins the shared list.
+The page follows knowledge/frameworks/pdp-template.md; read its image kit and diary.
+steps;
 highlights (2 to 4 number tiles shown under the promise, each one a FACT with its
 number and unit exactly as the fact has them: value "6", label "interchangeable
 heads"; leave out what has no number); hero (one CDN image of the product alone, in

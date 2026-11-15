@@ -190,6 +190,57 @@ describe('assemblePage', () => {
     );
   });
 
+  it('ADR-061 · benefícios: o que tem foto vira reportagem (até 3); o resto, UMA lista com divisórias; foto de fora vai para a lista', () => {
+    const photo = (n: number) => ({
+      src: `https://cdn.shopify.com/s/files/1/b${n}.jpg`,
+      alt: `Foto ${n}`,
+      caption: `L${n}`,
+    });
+    const html = assemblePage({
+      ...CONTENT,
+      benefits: [
+        { lead: 'A', text: 'primeiro', image: photo(1) },
+        { lead: 'B', text: 'segundo', image: photo(2) },
+        { lead: 'C', text: 'terceiro', image: photo(3) },
+        { lead: 'D', text: 'quarto passa de três', image: photo(4) },
+        {
+          lead: 'E',
+          text: 'foto de fora',
+          image: { ...photo(5), src: 'https://evil.example/x.jpg' },
+        },
+        { text: 'sem foto nem destaque' },
+      ],
+    });
+    expect((html.match(/b[1-4]\.jpg/g) ?? []).length).toBe(3); // só 3 reportagens
+    expect(html).not.toContain('evil.example');
+    const lists = html.split('<ul ').length - 1;
+    expect(lists).toBe(2); // uma das reportagens, uma das linhas
+    expect(html).toContain('>D</strong>Quarto passa de três</li>'); // o quarto desceu para a lista
+    expect(html).toContain('>sem foto nem destaque</li>');
+    // A última linha não leva divisória embaixo; as outras levam.
+    expect((html.match(/border-bottom:1px solid #dfe6ea;font-size:15px/g) ?? []).length).toBe(2);
+    expect(validateHtml(html).passed).toBe(true);
+    expect(validateHtml(html).errors).toEqual([]);
+    // Só reportagens, só linhas, e nenhum benefício com imagem.
+    const onlyRows = assemblePage(CONTENT);
+    expect(onlyRows.split('<ul ').length - 1).toBe(1);
+    const noRows = assemblePage({
+      ...CONTENT,
+      benefits: CONTENT.benefits.map((b, i) => ({ ...b, image: photo(i + 1) })),
+    });
+    expect(noRows.split('<ul ').length - 1).toBe(1);
+    expect(validateHtml(noRows).passed).toBe(true);
+  });
+
+  it('ADR-061 · passos: o número vai num círculo e o texto ao lado', () => {
+    const html = assemblePage(CONTENT);
+    expect(html).toContain('border-radius:50%');
+    expect(textRuns(html).map((r) => r.text)).toEqual(
+      expect.arrayContaining(['1 Pull the rim', '3 Fold']),
+    );
+    expect(validateHtml(html).passed).toBe(true);
+  });
+
   it('ADR-061 · fotos: uma ocupa a largura, duas ficam lado a lado, três = uma grande e duas lado a lado', () => {
     const img = (n: number) => ({
       src: `https://cdn.shopify.com/s/files/1/p${n}.jpg`,

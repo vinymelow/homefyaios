@@ -65,6 +65,7 @@ Loaded for you:
 - knowledge/ops/shipping_policy.md
 - knowledge/frameworks/awareness-levels.md
 - knowledge/frameworks/value-equation.md
+- knowledge/frameworks/pdp-template.md
 - knowledge/compliance/ftc-dark-patterns.md
 - knowledge/compliance/ip-terms.md
 - knowledge/categories/beauty-personal-care.md

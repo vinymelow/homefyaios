@@ -27,12 +27,12 @@
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
     "A3": {
-      "hash": "35dc0c800e822c449124811e164200ce69b1713061791852ba7a5ffa454bb211",
+      "hash": "d697e5df2b8ae48869a802d1247870e26c43925c8f67e80c2e1b7f9e958ce439",
       "evaluatedAt": null,
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
     "A4": {
-      "hash": "9e4444be4598dcdb24bc6a869b66218cc3a2a6f0666895c9a9cde07d2f41b8a9",
+      "hash": "800bbb71beff9723ac69068bacdea761789cf6a85857d39f5cf278debe5f256f",
       "evaluatedAt": null,
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },

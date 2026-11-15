@@ -769,7 +769,15 @@ Text: 30-day satisfaction guarantee.
           { url: 'https://evil.example/b.jpg', alt: 'x', caption: 'y' },
         ],
         benefits: [
-          { lead: 'See the back', text: 'slides out on rails' },
+          {
+            lead: 'See the back',
+            text: 'slides out on rails',
+            image: {
+              url: 'https://cdn.shopify.com/s/files/1/s1.jpg',
+              alt: 'Rack sliding out',
+              caption: 'Sliding out',
+            },
+          },
           { text: 'Fits 12 in shelves' },
           { lead: 'Easy clean', text: 'wipes clean' },
         ],
@@ -790,6 +798,7 @@ Text: 30-day satisfaction guarantee.
       expect(out.html).toContain('background-color:');
       expect(out.html).toContain('border-radius:');
       expect(out.html).toContain('https://cdn.shopify.com/s/files/1/a.jpg');
+      expect(out.html).toContain('https://cdn.shopify.com/s/files/1/s1.jpg'); // a foto do benefício vira reportagem
       expect(out.html).not.toContain('evil.example'); // imagem de fora não entra, e a página continua válida
       expect(out.sections).toEqual([
         'promise',

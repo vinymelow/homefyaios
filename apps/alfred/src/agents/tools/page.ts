@@ -224,6 +224,7 @@ export function pageTools(ctx: ToolContext): AgentTool[] {
           z.strictObject({
             lead: z.string().max(120).optional(),
             text: z.string().min(1).max(240),
+            image: image.optional(),
           }),
         )
         .min(1)
@@ -251,7 +252,7 @@ export function pageTools(ctx: ToolContext): AgentTool[] {
         .regex(/^#[0-9a-fA-F]{6}$/)
         .optional(),
     },
-    run: async ({ proof, hero, specsImage, awareness, accent, guarantee, ...rest }) => {
+    run: async ({ proof, hero, specsImage, awareness, accent, guarantee, benefits, ...rest }) => {
       const toImage = (i: z.infer<typeof image>) => ({
         src: i.url,
         alt: i.alt,
@@ -262,6 +263,10 @@ export function pageTools(ctx: ToolContext): AgentTool[] {
       const html = assemblePage(
         {
           ...rest,
+          benefits: benefits.map(({ image: shot, ...benefit }) => ({
+            ...benefit,
+            ...(shot === undefined ? {} : { image: toImage(shot) }),
+          })),
           ...(proof === undefined ? {} : { proof: proof.map(toImage) }),
           ...(hero === undefined ? {} : { hero: toImage(hero) }),
           ...(specsImage === undefined ? {} : { specsImage: toImage(specsImage) }),
