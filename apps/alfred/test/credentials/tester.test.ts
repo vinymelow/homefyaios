@@ -10,7 +10,7 @@ import { CREDENTIAL_SLOTS, findCredentialSlot, type CredentialReader } from '@ho
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SCHEDULER_PROBES } from '../../src/credentials/probes';
-import { CredentialTester, type Probe } from '../../src/credentials/tester';
+import { CredentialTester, ledgerMessage, type Probe } from '../../src/credentials/tester';
 import { VAULT_PRIVATE_KEY_ENV } from '../../src/credentials/vault-reader';
 import { CredentialVault } from '../../src/credentials/vault-store';
 import { generateVaultKeyPair } from '../../src/security/vault';
@@ -198,6 +198,15 @@ describe('as sondas do agendador (Shopify e Meta falsas)', () => {
     NODE_ENV: 'development',
     CONNECTORS_MODE: 'fake',
     ...extra,
+  });
+
+  it('G-211 · o Ledger não leva o endereço da loja; a tela leva', () => {
+    expect(
+      ledgerMessage('Conectada: homefy-fixture.myshopify.com, escopos de leitura conferidos.'),
+    ).toBe('Conectada: a loja, escopos de leitura conferidos.');
+    expect(ledgerMessage('A Meta respondeu: 1 conta legível.')).toBe(
+      'A Meta respondeu: 1 conta legível.',
+    );
   });
 
   it('Shopify em modo falso: a loja responde, o token não escreve', async () => {

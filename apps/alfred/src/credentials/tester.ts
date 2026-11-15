@@ -42,6 +42,14 @@ const DEFAULT_TIMEOUT_MS = 15_000;
 
 const clip = (message: string): string => (message.length <= 200 ? message : message.slice(0, 199));
 
+/**
+ * A frase que vai ao Ledger (G-211; INV-008, INV-009): o que o dono digitou nas Conexões não entra no Ledger, nem o endereço da loja. A tela
+ * (`credential_tests`) segue mostrando o endereço ao dono; o evento diz só "a loja". O teste de ponta a ponta da INV-008 pegou isto: o
+ * "Testar conexão" da Shopify escrevia `Conectada: <loja>.myshopify.com` no `credential.tested`.
+ */
+export const ledgerMessage = (message: string): string =>
+  message.replace(/\b[a-z0-9][a-z0-9-]*\.myshopify\.com\b/gi, 'a loja');
+
 export class CredentialTester {
   readonly #options: CredentialTesterOptions;
 
@@ -105,7 +113,7 @@ export class CredentialTester {
           field: target.field,
           version: testVersion,
           ok: result.ok,
-          message,
+          message: ledgerMessage(message),
         },
       });
     });
