@@ -51,3 +51,20 @@ banner, their photographs and videos, their wording. The structure above is a pa
 ## Build order for the theme layer
 Sticky buy bar first (phone), then the four key facts and the three small lines, then spec stories, then the
 parts slider and comparison. One block at a time, on a draft copy of the theme, phone first (375 px).
+
+## Lessons from the first theme build (Musclefy, draft theme, 2026-11-15)
+- **Read the theme before building.** WAREHOUSE is a vintage (Online Store 1.0) theme: `product.liquid` plus a
+  `product-template` section. A JSON alternate template (`product.hf-<name>.json`) still works: `product-template`
+  is the main section, our sections go after it. Each template file holds its own content, so one product = one
+  template file; the sections are the reusable base.
+- **Copy the live settings of the main section** from `config/settings_data.json` into the new template's `main`
+  settings. Without them the page differs from the live one (no rating row, no stock line, a payment button that
+  overflows the page on desktop).
+- **The theme already had a sticky buy bar on phones** (its own "Buy it now" bar). Our own was a duplicate and was
+  removed. Check what the theme already does before adding a block.
+- **Do not repeat the description.** The description (our HTML) already carried the four fact tiles and stories.
+  Once a product uses the template, the description should shrink to factual text: short intro, spec table, box
+  contents, FAQ. The template carries the visual layers.
+- **Tooling.** `theme_bash` rate limits at about one call per minute (batch the work into few calls); the connector
+  screenshot cuts at 8000 px, so check long pages with a browser on the store domain with `?preview_theme_id=`;
+  lazy images load only after scrolling.
