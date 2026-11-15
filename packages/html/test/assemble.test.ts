@@ -113,6 +113,69 @@ describe('assemblePage', () => {
     expect(escapeHtml(`<&>"`)).toBe('&lt;&amp;&gt;&quot;');
   });
 
+  it('ADR-061 · o visual vai inline: cor, fundo, cantos e cartões, tudo dentro da lista fechada (nada removido)', () => {
+    const html = assemblePage(CONTENT);
+    for (const piece of [
+      'background-color:#',
+      'border-radius:',
+      'border:1px solid #',
+      'display:flex',
+      'font-size:',
+    ]) {
+      expect(html, piece).toContain(piece);
+    }
+    expect(sanitizeHtml(html).removals).toEqual([]);
+    // Nada que o tema da loja pudesse sobrepor ou que carregasse recurso de fora.
+    expect(html).not.toMatch(/position:|z-index|url\(|display:none|<style|<script/);
+  });
+
+  it('ADR-061 · várias imagens (até 3) em molduras, e uma imagem sob a tabela; a de fora do CDN é pulada', () => {
+    const img = (n: number) => ({
+      src: `https://cdn.shopify.com/s/files/1/00${n}.jpg`,
+      alt: `Foto ${n}`,
+      caption: `Legenda ${n}`,
+    });
+    const html = assemblePage({
+      ...CONTENT,
+      proof: [img(1), { ...img(2), src: 'https://evil.example/x.jpg' }, img(3), img(4), img(5)],
+      specsImage: img(9),
+    });
+    expect((html.match(/<img /g) ?? []).length).toBe(3); // 2 da prova visual (a de fora e as além de 3 não entram) + 1 sob a tabela
+    expect(html).toContain('00.jpg'.replace('00', '001'));
+    expect(html).toContain('Legenda 9');
+    expect(html).not.toContain('evil.example');
+    expect(validateHtml(html).passed).toBe(true);
+    // Uma lista vazia, ou só com imagem de fora, tira a seção, sem erro.
+    for (const proof of [[], [{ ...img(1), src: 'https://evil.example/x.jpg' }]]) {
+      const bare = assemblePage({ ...CONTENT, proof });
+      expect(validateHtml(bare).sections).not.toContain('visual_proof');
+    }
+    expect(
+      assemblePage({
+        ...CONTENT,
+        proof: null,
+        specsImage: { ...img(1), src: 'http://cdn.shopify.com/a.jpg' },
+      }),
+    ).not.toContain('<img');
+  });
+
+  it('ADR-061 · a cor de destaque é só hexadecimal de 6 dígitos; qualquer outra coisa volta ao padrão', () => {
+    expect(assemblePage(CONTENT, { accent: '#8a1c12' })).toContain('color:#8a1c12');
+    expect(assemblePage(CONTENT, { accent: '#8A1C12' })).toContain('color:#8a1c12'); // minúsculas, como o sanitizador devolve
+    for (const bad of ['red', 'url(x)', '#fff', '#12345g', 'expression(1)']) {
+      expect(assemblePage(CONTENT, { accent: bad }), bad).toBe(assemblePage(CONTENT));
+    }
+    for (const accent of ['#8a1c12', '#000000', '#ffffff']) {
+      expect(validateHtml(assemblePage(CONTENT, { accent })).passed, accent).toBe(true);
+    }
+  });
+
+  it('ADR-061 · o destaque do benefício abre o cartão e o texto seguinte começa com maiúscula', () => {
+    const html = assemblePage(CONTENT);
+    expect(html).toContain('Saves space</strong>Folds to 2 in');
+    expect(html).toContain('>Heat safe to 450 F</li>'); // sem destaque, o texto fica como veio
+  });
+
   it('cada seção tem o seu componente documentado, com a classe que o validador reconhece', () => {
     expect(Object.keys(COMPONENT_TEMPLATES).sort()).toEqual([...SECTION_ORDER_DEFAULT].sort());
     for (const [cls, name] of Object.entries(PAGE_SECTION_CLASSES)) {

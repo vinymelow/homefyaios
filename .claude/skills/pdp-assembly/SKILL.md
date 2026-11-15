@@ -99,6 +99,15 @@ item with status `missing`, write one `theme_gaps` entry:
   próxima mudança de preço.").
 - Never guess a gap, and never compensate for one inside the description.
 
+## How the page is built: render_page
+In the app, the markup and the look (colors, cards, image frames, spec table, FAQ
+cards) are written by the render_page tool, never by hand. You pass the content; it
+returns the html and the validator's report. The library below is the STRUCTURE each
+section has (classes, tags, what goes where); it is what the validator checks and what
+render_page produces, with inline styles added. In manual mode, with no render_page,
+write the structure below exactly; the owner's theme or Claude Code adds no style, so
+the page will look plain: say so in self_check.
+
 ## Component library (the only markup allowed)
 Use exactly these patterns (list_components returns the same ones). Tags you need:
 div, h2, h3, p, strong, em, ul, ol, li, table, tbody, tr, th, td, img, details,
@@ -178,7 +187,8 @@ loose text, no other wrapper.
    table: write one row per variant, the variant as the label and its values joined
    in the value cell ("Size S" | "10 x 4 x 3 in, holds 8 lb"), every number exactly
    as the fact has it.
-4. Visual proof: an image from the Shopify CDN showing the product in use or in scale
+4. Visual proof (up to 3 images, each in its own frame with its caption; the box image
+   goes under the specifications): an image from the Shopify CDN showing the product in use or in scale
    first; a packshot only if nothing else. An image generated from the real product
    photo counts like any other once it is on the Shopify CDN. Never use an image
    with a third-party logo, text inside it or a number no FACT supports. No such image: leave the whole section out

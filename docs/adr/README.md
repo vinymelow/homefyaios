@@ -66,3 +66,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [058](ADR-058-shopify-token-por-client-credentials.md) | Shopify: token por Client ID + Client secret (client credentials), renovado pelo Alfred | Aceita |
 | [059](ADR-059-criar-produto-como-rascunho.md) | O X1 cria o produto na loja como RASCUNHO (`shopify.create_draft_product`): sempre com o cartão do dono, idempotente pela etiqueta da proposta, remoção manual | Aceita |
 | [060](ADR-060-formacao-do-a4-pagina-de-produto.md) | Formação do A4: a descrição como respostas, texto curto conferido por código, selo só com fonte e `theme_gaps` (a checklist do tema é do dono) | Aceita |
+| [061](ADR-061-visual-da-pagina-de-produto.md) | O visual da página de produto: estilos liberados dentro de uma lista fechada e a página montada por código (`render_page`) | Aceita |

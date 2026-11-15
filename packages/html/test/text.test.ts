@@ -32,7 +32,7 @@ describe('textRuns', () => {
     expect(at('promise/p[0]')).toBe('Collapses to 2 inches.');
     expect(at('proof/img[0]@alt')).toBe('On a shelf');
     expect(at('proof/p[0]')).toBe('Shown on a shelf');
-    expect(at('benefits/li[0]')).toBe('Saves space — folds to 2 in'); // o <strong> não quebra a frase
+    expect(at('benefits/li[0]')).toBe('Saves space Folds to 2 in'); // o <strong> não quebra a frase
     expect(at('benefits/li[2]')).toBe('Easy clean');
     expect(at('specs/th[0]')).toBe('Size');
     expect(at('specs/td[0]')).toBe('12 in');

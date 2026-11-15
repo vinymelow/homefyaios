@@ -375,7 +375,8 @@ Pedido do dono em 15/11/2026, com dois documentos (`docs/formacoes/`). Não é u
 | T-1504 | O dono confere os nove pontos do tema (`docs/runbooks/theme-checklist.md`) e o resultado entra em `knowledge/ops/theme-checklist.yaml` | T-1501 | A aba Página mostra o que falta no tema | Aguarda o dono |
 | T-1505 | Componente de vídeo na descrição (sanitizador, validador, fonte do arquivo na Shopify) | Q-30 não bloqueia; precisa de vídeo hospedado na Shopify | Um vídeo real do produto aparece em `visual_proof` | Não começou |
 | T-1506 | Título do produto proposto pelo A3 e gravado pelo X1 com reversão | **Q-30** (decisão do dono) | Cartão com o título novo e o antigo | Aguarda o dono |
-| T-1507 | Mais de uma imagem na descrição: até duas em `visual_proof` (em uso e em escala) e uma em `specs` (o que vem na caixa), com regra na skill e limite no validador | Teste real com o Musclefy (G-222) | A página do teste com 3 imagens sai do A4, não de ajuste à mão | Não começou |
+| T-1507 | Mais de uma imagem na descrição: até 3 em `visual_proof` e uma em `specs` (o que vem na caixa) | Teste real com o Musclefy (G-222) | A página do teste com 3 imagens sai do A4, não de ajuste à mão | Feito (15/11/2026, ADR-061) |
+| T-1508 | Faixa de destaques ("6 ponteiras · 4 velocidades · 3 modos") como bloco opcional da página, com o texto lido pelo Auditor | ADR-061 | Bloco novo no validador e no `assemblePage`, com teste | Não começou |
 
 ## 4. Portões: o que o dono precisa fornecer antes de cada marco tocar o real
 

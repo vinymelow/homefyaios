@@ -4,7 +4,7 @@
  * fixtures). A leitura de página de fora passa pela trava de SSRF e devolve só a estrutura extraída, nunca o HTML.
  */
 import type { Queryable } from '@homefy/db';
-import { assemblePage } from '@homefy/html';
+import { assemblePage, validateHtml } from '@homefy/html';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import { FakeWinningHunter } from '../../src/connectors/winninghunter/fake/server';
@@ -753,6 +753,58 @@ Text: 30-day satisfaction guarantee.
       );
     });
 
+    it('ADR-061 · render_page monta a página com o visual aprovado, passa no validador e só aceita imagem do CDN', async () => {
+      const id = await seedProduct(rig);
+      const content = {
+        headline: 'Stop digging through your fridge',
+        subheadline: 'A pull-out rack that turns one crowded shelf into two you can see.',
+        proof: [
+          {
+            url: 'https://cdn.shopify.com/s/files/1/a.jpg',
+            alt: 'Rack on a shelf',
+            caption: 'Shown on a shelf',
+            width: 900,
+            height: 672,
+          },
+          { url: 'https://evil.example/b.jpg', alt: 'x', caption: 'y' },
+        ],
+        benefits: [
+          { lead: 'See the back', text: 'slides out on rails' },
+          { text: 'Fits 12 in shelves' },
+          { lead: 'Easy clean', text: 'wipes clean' },
+        ],
+        specs: [{ label: 'Size', value: '12.6 x 4.3 x 3.1 in' }],
+        shippingLine: 'Shipping and delivery details are shown at checkout.',
+        returnsLine: 'See our returns policy for details.',
+        faq: [
+          { q: 'Q1?', a: 'A1.' },
+          { q: 'Q2?', a: 'A2.' },
+          { q: 'Q3?', a: 'A3.' },
+        ],
+        awareness: 'problem_aware',
+      };
+      const out = await call('A4', id, 'render_page', content);
+      expect(out.passed).toBe(true);
+      expect(out.errors).toEqual([]);
+      expect(out.html).toContain('class="hf-promise"');
+      expect(out.html).toContain('background-color:');
+      expect(out.html).toContain('border-radius:');
+      expect(out.html).toContain('https://cdn.shopify.com/s/files/1/a.jpg');
+      expect(out.html).not.toContain('evil.example'); // imagem de fora não entra, e a página continua válida
+      expect(out.sections).toEqual([
+        'promise',
+        'visual_proof',
+        'benefits',
+        'specs',
+        'shipping_returns',
+        'faq',
+      ]);
+      // O validador aceita o que a ferramenta escreve, sem tirar nada.
+      expect(validateHtml(out.html, { awareness: 'problem_aware' }).html).toBe(out.html);
+      // Só o A4 monta a página.
+      await expect(call('A5', id, 'render_page', content)).rejects.toThrow();
+    });
+
     it('list_components e get_theme_spec descrevem a lista fechada', async () => {
       const id = await seedProduct(rig);
       const components = await call('A4', id, 'list_components');
@@ -764,6 +816,11 @@ Text: 30-day satisfaction guarantee.
       expect(theme).toMatchObject({ imageHost: 'cdn.shopify.com', maxBytes: 61_440 });
       expect(theme.allowedTags).not.toHaveProperty('script');
       expect(theme.allowedTags).toHaveProperty('h2');
+      // ADR-061: o visual é de código; o agente passa só o conteúdo.
+      expect(theme.allowedStyleProperties).toEqual(
+        expect.arrayContaining(['color', 'background-color', 'border-radius', 'display']),
+      );
+      expect(theme.allowedStyleProperties).not.toContain('position');
       // ADR-060: os limites de texto e a checklist do tema (a do repositório nasce toda "unknown": nenhuma lacuna a relatar).
       expect(theme.promise).toContain('2 frases e 35 palavras');
       expect(theme.storefront.items).toHaveLength(9);

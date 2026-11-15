@@ -12,6 +12,7 @@ import {
   ALLOWED_CSS,
   ALLOWED_TAGS,
   COMPONENT_TEMPLATES,
+  assemblePage,
   IMAGE_HOST,
   MAX_PAGE_BYTES,
   PARAGRAPH_MAX_SENTENCES,
@@ -185,7 +186,7 @@ export function pageTools(ctx: ToolContext): AgentTool[] {
   const listComponents = defineTool({
     name: 'list_components',
     description:
-      'Os componentes aprovados da página (marcação exata, com marcadores {…}) e a ordem das seções no celular por nível de consciência. Escreva só com estes componentes.',
+      'A ESTRUTURA dos componentes aprovados da página (marcação sem estilo, com marcadores {…}) e a ordem das seções no celular por nível de consciência. Quem escreve a marcação e o estilo é render_page; esta lista diz o que cada seção leva.',
     shape: {},
     run: async () => ({
       components: COMPONENT_TEMPLATES,
@@ -194,6 +195,83 @@ export function pageTools(ctx: ToolContext): AgentTool[] {
       orderProductAware: SECTION_ORDER_PRODUCT_AWARE,
       rule: 'seções opcionais (prova visual, passos, garantia) só entram se houver o insumo; imagem sem URL do CDN da Shopify vai para missing_assets',
     }),
+  });
+
+  const image = z.strictObject({
+    url: z.string().max(2000),
+    alt: z.string().min(1).max(200),
+    caption: z.string().min(1).max(200),
+    width: z.number().int().min(1).max(5000).optional(),
+    height: z.number().int().min(1).max(5000).optional(),
+  });
+  const renderPage = defineTool({
+    name: 'render_page',
+    description:
+      'Monta a descrição da página com o visual aprovado: cartões, molduras para as imagens, tabela de especificações e perguntas em cartões. Você passa só o CONTEÚDO (as frases da CopyDoc como estão, os fatos, as imagens do CDN da Shopify); o código escreve a marcação e o estilo, que são sempre os mesmos e passam no validador. Devolve o html e o relatório do validador. Não escreva marcação nem estilo à mão.',
+    shape: {
+      headline: z.string().min(1).max(80),
+      subheadline: z.string().min(1).max(160),
+      proof: z.array(image).max(3).optional(),
+      benefits: z
+        .array(
+          z.strictObject({
+            lead: z.string().max(120).optional(),
+            text: z.string().min(1).max(240),
+          }),
+        )
+        .min(1)
+        .max(6),
+      steps: z.array(z.string().min(1).max(240)).max(6).optional(),
+      specs: z
+        .array(
+          z.strictObject({ label: z.string().min(1).max(60), value: z.string().min(1).max(240) }),
+        )
+        .max(20),
+      specsImage: image.optional(),
+      shippingLine: z.string().min(1).max(240),
+      returnsLine: z.string().min(1).max(240),
+      faq: z
+        .array(z.strictObject({ q: z.string().min(1).max(120), a: z.string().min(1).max(240) }))
+        .min(1)
+        .max(8),
+      guarantee: z
+        .strictObject({ title: z.string().min(1).max(80), text: z.string().min(1).max(200) })
+        .nullable()
+        .optional(),
+      awareness: z.enum(AWARENESS_LEVELS).optional(),
+      accent: z
+        .string()
+        .regex(/^#[0-9a-fA-F]{6}$/)
+        .optional(),
+    },
+    run: async ({ proof, specsImage, awareness, accent, guarantee, ...rest }) => {
+      const toImage = (i: z.infer<typeof image>) => ({
+        src: i.url,
+        alt: i.alt,
+        caption: i.caption,
+        ...(i.width === undefined ? {} : { width: i.width }),
+        ...(i.height === undefined ? {} : { height: i.height }),
+      });
+      const html = assemblePage(
+        {
+          ...rest,
+          ...(proof === undefined ? {} : { proof: proof.map(toImage) }),
+          ...(specsImage === undefined ? {} : { specsImage: toImage(specsImage) }),
+          ...(guarantee === undefined ? {} : { guarantee }),
+        },
+        { ...(awareness ? { awareness } : {}), ...(accent ? { accent } : {}) },
+      );
+      const report = validateHtml(html, awareness ? { awareness } : {});
+      return {
+        html,
+        passed: report.passed,
+        bytes: report.bytes,
+        sections: report.sections,
+        errors: report.errors,
+        warnings: report.warnings,
+        rule: 'use este html como está no campo html da saída; se errors não estiver vazio, corrija o CONTEÚDO (não a marcação) e chame de novo',
+      };
+    },
   });
 
   const themeSpec = defineTool({
@@ -241,5 +319,5 @@ export function pageTools(ctx: ToolContext): AgentTool[] {
     },
   });
 
-  return [fetchPage, apifyRun, listComponents, themeSpec, validate];
+  return [fetchPage, apifyRun, listComponents, renderPage, themeSpec, validate];
 }

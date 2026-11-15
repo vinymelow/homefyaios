@@ -107,20 +107,65 @@ const SPACING = new RegExp(String.raw`^${LENGTH}(?: ${LENGTH}){0,3}$`);
 const MARGIN = new RegExp(String.raw`^(?:auto|${LENGTH})(?: (?:auto|${LENGTH})){0,3}$`);
 const SIZE = new RegExp(String.raw`^(?:auto|${LENGTH})$`);
 const MAX_SIZE = new RegExp(String.raw`^(?:none|${LENGTH})$`);
+const ONE_LENGTH = new RegExp(String.raw`^${LENGTH}$`);
+/** Cor: só hexadecimal de 3 ou 6 dígitos (nada de função, nome ou variável) e `transparent`. */
+const HEX = String.raw`#(?:[0-9a-f]{3}|[0-9a-f]{6})`;
+const COLOR = new RegExp(String.raw`^(?:transparent|${HEX})$`);
+/** Borda: espessura de 1 a 4 px, `solid` ou `dashed`, cor hexadecimal. Sem `url()` e sem imagem de borda. */
+const BORDER = new RegExp(String.raw`^(?:0|none|[1-4]px (?:solid|dashed) ${HEX})$`);
+const SHADOW = /^0 \d{1,2}px \d{1,2}px (?:#[0-9a-f]{6}|#[0-9a-f]{8})$/;
+const TRACK = String.raw`(?:1fr|auto|${LENGTH})`;
 
 /**
- * Propriedades de `style` permitidas e o formato exato do valor. Sem `url()`, sem funções, sem `\`, sem `@`, sem
- * `position`/`z-index` (nada que sobreponha o tema da loja). É o que os componentes da skill `pdp-assembly` usam.
+ * Propriedades de `style` permitidas e o formato exato do valor. Sem `url()`, sem funções, sem `\`, sem `@`, sem `position`,
+ * `z-index` e `display:none` (nada que sobreponha o tema da loja ou esconda texto por estilo). A primeira rodada (ADR-035) deixava só
+ * as dez propriedades de caixa e tabela; sem cor, fundo, borda e colunas, as classes `hf-*` (que o tema não estiliza) saíam como
+ * texto puro. A ADR-061 acrescenta o necessário para um visual de loja: cor, fundo, borda, cantos, sombra leve, flex e grade simples,
+ * tamanho de fonte de 11 a 40 px. Cada valor tem formato fechado.
  */
 export const ALLOWED_CSS: Readonly<Record<string, RegExp>> = {
   width: SIZE,
   height: SIZE,
   'max-width': MAX_SIZE,
   margin: MARGIN,
+  'margin-top': SIZE,
+  'margin-bottom': SIZE,
+  'margin-left': SIZE,
+  'margin-right': SIZE,
   padding: SPACING,
+  'padding-top': ONE_LENGTH,
+  'padding-bottom': ONE_LENGTH,
+  'padding-left': ONE_LENGTH,
+  'padding-right': ONE_LENGTH,
   'text-align': /^(?:left|right|center|justify)$/,
   'border-collapse': /^(?:collapse|separate)$/,
   'vertical-align': /^(?:top|middle|bottom|baseline)$/,
   'font-weight': /^(?:normal|bold|[1-9]00)$/,
   'font-style': /^(?:normal|italic)$/,
+  'font-size': /^(?:1[1-9]|[23]\d|40)px$/,
+  'line-height': /^(?:1(?:\.\d{1,2})?|2|(?:1[1-9]|[2-5]\d)px)$/,
+  'letter-spacing': /^(?:0|0?\.\d{1,2}em)$/,
+  'text-transform': /^(?:none|uppercase)$/,
+  color: COLOR,
+  'background-color': COLOR,
+  border: BORDER,
+  'border-top': BORDER,
+  'border-bottom': BORDER,
+  'border-left': BORDER,
+  'border-right': BORDER,
+  'border-radius': SPACING,
+  'box-shadow': SHADOW,
+  display: /^(?:block|inline|inline-block|flex|inline-flex|grid)$/,
+  'flex-direction': /^(?:row|column)$/,
+  'flex-wrap': /^(?:wrap|nowrap)$/,
+  flex: new RegExp(String.raw`^(?:[01]|auto|none|[0-9] [0-9] (?:auto|${LENGTH}))$`),
+  'align-items': /^(?:flex-start|center|flex-end|stretch)$/,
+  'justify-content': /^(?:flex-start|center|flex-end|space-between)$/,
+  gap: SPACING,
+  'grid-template-columns': new RegExp(String.raw`^${TRACK}(?: ${TRACK}){0,3}$`),
+  'list-style': /^(?:none|disc|decimal)$/,
+  overflow: /^(?:hidden|visible)$/,
+  'object-fit': /^(?:cover|contain)$/,
+  'aspect-ratio': /^\d{1,2} ?\/ ?\d{1,2}$/,
+  'box-sizing': /^(?:border-box|content-box)$/,
 };
