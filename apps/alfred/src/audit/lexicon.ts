@@ -146,6 +146,15 @@ const HEALTH_WORDS: readonly [id: string, pattern: string][] = [
   ['diabetic', String.raw`diabet(?:ic|es)|neuropathy|plantar\s+fasciitis`],
   ['posture', String.raw`posture\s+correct(?:ion|or|ing)`],
   ['weight', String.raw`weight\s+loss|lose\s+weight|fat[-\s]burning|burns?\s+fat|cellulite`],
+  // G-221 (teste real com o Musclefy): efeito no músculo e uso clínico, que a lista deixava passar.
+  [
+    'muscle',
+    String.raw`spasms?|cramps?|cramping|muscle\s+fatigue|muscle\s+performance|muscle\s+tension|tight\s+muscles|knots?\s+in\s+(?:your|the)\s+(?:muscles?|back|neck|shoulders?)`,
+  ],
+  [
+    'clinic',
+    String.raw`(?:massage\s+|physio(?:therapy)?\s+)?clinics?|chiropract(?:ors?|ic)|physio(?:therapists?)?`,
+  ],
 ];
 
 const HEALTH: readonly LexiconRule[] = HEALTH_WORDS.map(([id, words]) =>

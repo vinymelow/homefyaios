@@ -22,6 +22,9 @@ therapy/therapeutic, medical-grade, clinical/clinically proven, doctor or dermat
 recommended/approved (without documentation), FDA approved/cleared (unless documented
 for that device), prevents, weight loss, fat burning, cellulite, posture correction
 (medical).
+Muscle and clinic wording counts too: spasms, cramps, muscle fatigue, muscle
+performance, muscle tension, tight muscles, "knots in your back", massage clinic,
+chiropractor, physio.
 Alternative: appearance, cleansing, comfort, routine (see the claims-compliance-beauty
 skill and categories/beauty-personal-care.md).
 

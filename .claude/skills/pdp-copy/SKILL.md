@@ -14,7 +14,7 @@ contract. Characters, not words.
 | subheadline | ≤ 120, 1 or 2 sentences | > 160, more than 2 sentences, or more than 35 words | What it is (the generic product name people search for) + why it matters (the mechanism or key spec). It is the only part of the description near the first screen: most people read one or two sentences |
 | benefits | 3-6 items, ≤ 90 each | < 3, > 6, item > 240, no fact id | Outcome first, then the fact: "See everything at once — slides out on rails" |
 | how_it_works | 3 steps, ≤ 70 each | > 6, item > 240, no fact id | Only for products with a use process; otherwise empty |
-| use_cases | 2-5, ≤ 60 each | > 5, item > 240, no fact id | Where and who: "Small apartment fridges", "Dorm mini-fridge" (facts permit) |
+| use_cases | 2-5, ≤ 60 each | > 5, item > 240, no fact id | Where and who, as short lowercase phrases with no period: "small apartment fridges", "a dorm mini-fridge" (facts permit). The page joins them in one line ("Works well for: a, b, c."), so each must read inside that sentence |
 | objections | top 3-5 of the EvidencePack by count | > 6, objection > 160, answer > 240, no fact id | Answer with a fact; no fact = leave it out and list it in facts_needed |
 | faq | 3-8 | < 3, > 8, q > 120, a > 240, no fact id | Product questions buyers really ask (EvidencePack first). No shipping or returns questions: the Page Builder adds those from the policy |
 | shipping_line | 1 line | > 240 | The deliveryLine of get_shipping_policy verbatim, or "Shipping and delivery details are shown at checkout." when the supplier has no measured range |
@@ -64,7 +64,8 @@ the first six groups blocks the page for the owner; the rest send it back to you
   therapy, therapeutic, therapist, medical-grade, clinical, clinically, doctor- or
   dermatologist-recommended, FDA approved/cleared, prevent(s) ("prevents spills"),
   prevention, diabetic, neuropathy, posture correction, weight loss, fat-burning,
-  cellulite.
+  cellulite, spasm, cramp, muscle fatigue, muscle performance, muscle tension, tight
+  muscles, knots in your back/neck, clinic, chiropractor, physio.
 - **Urgency, price and offers** (allowed only as the exact phrase of an active offer):
   only N left, low stock, almost gone, selling fast, while supplies last, ends
   today/tonight/soon, today only, last chance, limited time, sale ends, countdown,

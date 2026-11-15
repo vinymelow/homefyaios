@@ -69,6 +69,17 @@ describe('as regras fixas casam o que a skill manda pegar', () => {
     ['C5-fda', ['FDA approved', 'fda-cleared']],
     ['C5-weight', ['weight loss', 'cellulite', 'burns fat']],
     [
+      'C5-muscle',
+      [
+        'reducing spasms',
+        'leg cramps',
+        'muscle fatigue',
+        'muscle performance',
+        'knots in your back',
+      ],
+    ],
+    ['C5-clinic', ['professional use in massage clinics', 'used by chiropractors', 'your physio']],
+    [
       'C6-surveillance',
       ['a spy camera', 'HomeSpy', 'hidden camera', 'nanny cam', 'record without them knowing'],
     ],

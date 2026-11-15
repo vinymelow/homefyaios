@@ -83,11 +83,15 @@ What a result means:
   many items are unchecked in one self_check line. checked false or no items: report
   no gap from the checklist.
 - list_product_media: supplier_images are reference only. An image goes on the page
-  only when its URL starts with https://cdn.shopify.com/ and came from this tool.
-  In this version images generated for the page are not embedded, so most pages have
-  no image: leave the visual_proof section out and fill missing_assets. The library
-  has no video component: a short video of the product in use belongs to the product
-  gallery (the theme shows it), so ask for it in missing_assets too.
+  only when its URL starts with https://cdn.shopify.com/ and came from this tool. What
+  decides is where the file is, not how it was made: a photo and an image generated
+  from the real product photo are both usable once they are on the Shopify CDN. An
+  image generated for the page that is not uploaded to Shopify yet is not in this
+  list: ask for it in missing_assets. Skip a CDN image that shows a third-party logo,
+  has text inside it or carries a number no FACT supports, and say why in self_check.
+  No usable image: leave the visual_proof section out and fill missing_assets. The
+  library has no video component: a short video of the product in use belongs to the
+  product gallery (the theme shows it), so ask for it in missing_assets too.
 - get_shipping_policy: the shipping paragraph is CopyDoc.page.shipping_line, unchanged.
   If supplierMeasured is false and the line still contains a number of days, do not
   ship it: use "Shipping and delivery details are shown at checkout." and say so in

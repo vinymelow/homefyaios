@@ -171,7 +171,8 @@ C1-hype, C1-premium, C1-cert · C2-guarantee, C2-returns, C2-returns-terms, C2-o
 C3-stock, C3-time, C3-demand, C3-price, C3-offer · C4-range, C4-vague, C4-xmas,
 C4-missing · C5-<word> (treat, cure, heal, relieve, pain, arthritis, injury, recovery,
 insomnia, anxiety, stress, inflammation, circulation, regrow, collagen, antiaging,
-detox, therapy, medical, doctor, fda, prevents, diabetic, posture, weight) and
+detox, therapy, medical, doctor, fda, prevents, diabetic, posture, weight, muscle,
+clinic) and
 C5-implied · C6-surveillance, C6-personal, C6-before-after, C6-prohibited ·
 C7-brand, C7-pattern, C7-character, C7-logo, C7-music · C8-ratings, C8-testimonial,
 C8-experience, C8-experience-creator, C8-disclosure, C8-seal · C9-<validator code in lower

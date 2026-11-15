@@ -179,7 +179,9 @@ loose text, no other wrapper.
    in the value cell ("Size S" | "10 x 4 x 3 in, holds 8 lb"), every number exactly
    as the fact has it.
 4. Visual proof: an image from the Shopify CDN showing the product in use or in scale
-   first; a packshot only if nothing else. No such image: leave the whole section out
+   first; a packshot only if nothing else. An image generated from the real product
+   photo counts like any other once it is on the Shopify CDN. Never use an image
+   with a third-party logo, text inside it or a number no FACT supports. No such image: leave the whole section out
    (no caption, no placeholder) and add missing_assets. With only a packshot, place it
    and still ask for the in-use image in missing_assets. The caption says what the
    image shows, never a claim. A short video of the product in use is the strongest
