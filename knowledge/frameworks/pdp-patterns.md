@@ -31,9 +31,12 @@ Below the fold:
 - Accordions for details, shipping and returns.
 - Real reviews with photos (from the reviews app, not from page text).
 - Closing call to action and email capture.
-Rules the guide itself states and we keep: use the reference only for structure; never reuse its
-logo, images, copy, reviews, claims or code; every price, promotion, guarantee and review count
+Rules we keep: the owner may have the theme structure cloned (skill `clone-page-to-theme`, manual
+mode); never reuse the reference's logo, images, copy, reviews or claims; every price, promotion, guarantee and review count
 comes from real store data, never typed in.
+
+## How to pick references (from the lesson)
+Do not copy one store whole. Pick three, each for what it does best, preferably from stores with real revenue: the homepage, the product page and the hero (the first screen; a bundle with a real gift or discount is the strongest). Judge each on a phone first. A pretty page that makes no money is not a reference.
 
 ## What A2 records (competitor-pdp-teardown)
 For each competitor page: which of these patterns it uses, in which order, and what the offer

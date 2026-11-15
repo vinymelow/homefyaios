@@ -1,6 +1,6 @@
 # Template de produto no tema (modo manual, com o dono)
 
-Para: o dono, com o Claude Code em modo manual. Fundamento: ADR-062; `knowledge/frameworks/pdp-patterns.md`;
+Para: o dono, com o Claude Code em modo manual (skill `clone-page-to-theme`). Fundamento: ADR-062; `knowledge/frameworks/pdp-patterns.md`;
 a aula "Como montar a loja" (15/11/2026). **Nenhum agente do Alfred escreve no tema** (INV-001): isto é
 trabalho do dono, numa cópia do tema, e o Alfred não participa.
 
@@ -10,9 +10,11 @@ fixa. Isso mora no **tema**. Um template alternativo de produto (Online Store 2.
 alimentado pelos mesmos fatos e imagens.
 
 ## O que NÃO fazer (regras da casa)
-- **Não clonar a página de um concorrente**: nem imagens, nem textos, nem avaliações, nem CSS, nem código.
-  O guia da aula diz o mesmo ("só como referência de estrutura"); a skill de clonagem não diz: ela
-  migra as imagens do concorrente para a loja e copia o CSS. Não usamos essa skill.
+- **Clonar a estrutura, não os arquivos do concorrente.** Decisão do dono em 15/11/2026: o objetivo é
+  clonar a página (ordem das seções, grade, visual, componentes) e fazer melhor. Skill:
+  `.claude/skills/clone-page-to-theme` (modo manual). **Não** copiamos as fotos, vídeos, logos nem os
+  textos do concorrente: as imagens são nossas (a foto real do produto e o nosso kit) e o texto vem do
+  CopyDoc e dos fatos. Motivo: direito autoral; uma notificação derruba a loja.
 - **Não escrever no tema ao vivo.** Sempre numa cópia (rascunho); quem publica é o dono.
 - **Nada fixo no código:** preço, promoção, garantia, contagem de avaliações, texto de frete vêm de dados
   reais da loja (campos do produto, metacampos, app de avaliações).
