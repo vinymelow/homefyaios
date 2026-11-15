@@ -50,7 +50,7 @@ export function VoicePanel({ channel }: { channel: VoiceChannel }) {
       {channel.state === 'needs_cap' ? (
         <>
           <p data-testid="voice-needs-cap">
-            Antes da primeira conversa, defina quantos minutos de voz o Alfred pode gastar por dia.
+            Antes da primeira conversa, defina quantos minutos de voz o Jarvis pode gastar por dia.
             Sem teto, não há voz.
           </p>
           <VoiceCapForm current={null} />

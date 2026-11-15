@@ -23,6 +23,12 @@ describe('o prompt da voz', () => {
     expect(prompt.hash).toMatch(/^[0-9a-f]{64}$/);
   });
 
+  it('G-214 · quem fala é o Jarvis; o Alfred trabalha por trás, e o modelo nunca se apresenta como Alfred', () => {
+    expect(prompt.text).toMatch(/You are Jarvis/);
+    expect(prompt.text).toMatch(/Never say you are Alfred/);
+    expect(prompt.text).not.toMatch(/You are Alfred/);
+  });
+
   it('traz o estilo de voz do Manual: português do Brasil, frases de até 20 palavras e show_card', () => {
     expect(prompt.text).toContain('Brazilian Portuguese');
     expect(prompt.text).toContain('At most 20 words per sentence');

@@ -276,6 +276,20 @@ export const CREDENTIAL_SLOTS = [
     envVar: 'ULTRAVOX_API_KEY',
     testReader: 'api',
   }),
+  // G-214: a voz do Jarvis se escolhe na tela (antes só a variável `ULTRAVOX_VOICE`, no terminal). Sem valor, vale a voz padrão da Ultravox.
+  slot({
+    service: 'ultravox',
+    field: 'voice',
+    label: 'Ultravox (voz) — a voz do Jarvis',
+    help: 'O nome ou o ID da voz, como aparece em Voices no painel da Ultravox. Opcional: sem ele vale a voz padrão. Vale na próxima conversa.',
+    readers: ['api'],
+    write: false,
+    envVar: 'ULTRAVOX_VOICE',
+    secret: false,
+    pattern: '^[A-Za-z0-9][A-Za-z0-9._/:-]{0,99}$',
+    minLength: 1,
+    example: 'Mark',
+  }),
   slot({
     service: 'apify',
     field: 'token_read',
@@ -442,6 +456,7 @@ export const API_READABLE_SLOTS = [
   'r2.access_key_read',
   'r2.secret_key_read',
   'ultravox.api_key',
+  'ultravox.voice',
   // M13 (ADR-056): o login Google do domínio do Jarvis.
   'google_login.client_id',
   'google_login.client_secret',

@@ -57,6 +57,7 @@ describe('catálogo de credenciais', () => {
       'shopify.client_secret',
       'shopify.shop_domain',
       'ultravox.api_key',
+      'ultravox.voice',
     ]);
     for (const name of API_READABLE_SLOTS) {
       const [service, field] = name.split('.') as [string, string];

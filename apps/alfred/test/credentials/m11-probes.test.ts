@@ -5,7 +5,12 @@
  *   INV-008  nem a linha de teste, nem o evento levam o segredo.
  */
 import { randomBytes } from 'node:crypto';
-import { CREDENTIAL_READERS, findCredentialSlot, type CredentialReader } from '@homefy/contracts';
+import {
+  CREDENTIAL_READERS,
+  findCredentialSlot,
+  validateCredentialValue,
+  type CredentialReader,
+} from '@homefy/contracts';
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -145,5 +150,17 @@ describe('Apify (só o processo dos agentes abre)', () => {
     await vault.put(slot('apify', 'token_read'), `invalid_${randomBytes(12).toString('hex')}`);
     await tester.run({ service: 'apify', field: 'token_read' });
     expect(await lastTest('apify')).toEqual({ ok: false, message: 'A Apify recusou o token.' });
+  });
+});
+
+describe('G-214 · a voz do Jarvis escolhida na tela', () => {
+  it('o campo salvo em Conexões chega à API como ULTRAVOX_VOICE; nome fora do formato é recusado na gravação', async () => {
+    await vault.put(slot('ultravox', 'voice'), 'Voz-Calma_01');
+    const merged = await mergeVaultEnv({ reader: 'api', env: apiEnv(), pool: db.pool('api_rw') });
+    expect(merged.report.loaded).toContain('ultravox.voice');
+    expect(merged.env.ULTRAVOX_VOICE).toBe('Voz-Calma_01');
+    // O formato é conferido antes de cifrar, na tela e na rota (a mesma função do contrato).
+    expect(validateCredentialValue(slot('ultravox', 'voice'), 'Voz-Calma_01')).toBeNull();
+    expect(validateCredentialValue(slot('ultravox', 'voice'), 'voz com espaço')).toMatch(/formato/);
   });
 });
