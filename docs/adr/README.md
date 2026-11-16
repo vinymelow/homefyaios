@@ -68,3 +68,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [060](ADR-060-formacao-do-a4-pagina-de-produto.md) | Formação do A4: a descrição como respostas, texto curto conferido por código, selo só com fonte e `theme_gaps` (a checklist do tema é do dono) | Aceita |
 | [061](ADR-061-visual-da-pagina-de-produto.md) | O visual da página de produto: estilos liberados dentro de uma lista fechada e a página montada por código (`render_page`) | Aceita |
 | [062](ADR-062-camada-do-tema-e-as-skills-da-aula.md) | A camada do tema é do dono; o que da aula "Como montar a loja" entra em cada agente | Aceita (padrões do template: Q-31) |
+| [063](ADR-063-pagina-por-prompt-de-design.md) | A camada visual da página nasce de um prompt de design; a página aprovada do Curlify é o mestre | Aceita |

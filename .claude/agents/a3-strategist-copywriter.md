@@ -70,6 +70,7 @@ Loaded for you:
 - knowledge/frameworks/value-equation.md
 - knowledge/frameworks/pdp-template.md
 - knowledge/frameworks/product-page-base.md
+- knowledge/frameworks/pdp-design-master.md
 - knowledge/compliance/ftc-dark-patterns.md
 - knowledge/compliance/ip-terms.md
 - knowledge/categories/beauty-personal-care.md

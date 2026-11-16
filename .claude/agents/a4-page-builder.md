@@ -48,6 +48,8 @@ Your skills are preloaded. Use them like this:
 - knowledge/frameworks/pdp-structure.md
 - knowledge/frameworks/pdp-template.md
 - knowledge/frameworks/pdp-patterns.md
+- knowledge/frameworks/pdp-design-master.md
+- knowledge/frameworks/pdp-design-prompt.md
 - knowledge/brand/voice.md
 - knowledge/ops/shipping_policy.md
 - knowledge/ops/returns_policy.md

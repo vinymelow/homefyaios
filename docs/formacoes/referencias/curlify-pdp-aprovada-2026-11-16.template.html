@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="4ffeb2bf-5cd4-41af-81d4-a5513f2475a8"></script>
+
+
+
+</head>
+<body>
+
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>/* cyrillic-ext */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url("81c331af-8919-4714-b778-cfc451a66dbe") format('woff');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url("e90ff848-cc35-4213-b67b-eaca39ff4113") format('woff');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url("1094cfbc-6174-4064-862b-21ae0ae0271b") format('woff');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url("726f4ba9-e3d9-45df-ae9d-ac61fae4c762") format('woff');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url("9a4d5a9c-f76d-4a7b-a487-d29852fc9ed4") format('woff');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("3672215f-ed89-40b4-8907-c9de4c984bc7") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("ce0cd3e3-ce89-4055-80d2-7aff7fb709b4") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fb51a649-81ce-47d0-a90c-5370dab5c3dd") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("916b2a28-1c32-4492-ba7a-09e0a77b4945") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("612058d9-973e-4c34-b415-90177b94943b") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("3672215f-ed89-40b4-8907-c9de4c984bc7") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("ce0cd3e3-ce89-4055-80d2-7aff7fb709b4") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fb51a649-81ce-47d0-a90c-5370dab5c3dd") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("916b2a28-1c32-4492-ba7a-09e0a77b4945") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("612058d9-973e-4c34-b415-90177b94943b") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("9fd151b7-2bf9-409d-a413-87f45b5bfc53") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("e3f121b2-fcad-44d7-ac3d-d7afdbd6ee8c") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("9fd151b7-2bf9-409d-a413-87f45b5bfc53") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("e3f121b2-fcad-44d7-ac3d-d7afdbd6ee8c") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("9fd151b7-2bf9-409d-a413-87f45b5bfc53") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("e3f121b2-fcad-44d7-ac3d-d7afdbd6ee8c") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+</style>
+<style>
+html{scroll-behavior:smooth}
+body{margin:0;background:#FAF6F0;color:#2F2B2A;font-family:'DM Sans',system-ui,sans-serif;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+*{box-sizing:border-box}
+a{color:#9A5A62;text-decoration:none}a:hover{color:#2F2B2A}
+button{font-family:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</helmet>
+
+<section data-block="announcement-ticker" data-screen-label="01 Ticker" style="background:#2F2B2A;color:#FAF6F0;overflow:hidden;font-size:13px;letter-spacing:.04em" sc-camel-on-mouse-enter="{{ tickPause }}" sc-camel-on-mouse-leave="{{ tickPlay }}" sc-camel-on-touch-start="{{ tickPause }}" sc-camel-on-touch-end="{{ tickPlay }}">
+  <div ref="{{ tickerRef }}" style="display:flex;width:max-content;padding:10px 0">
+    <div style="display:flex">
+      <sc-for list="{{ tickerItems }}" as="t" hint-placeholder-count="6"><span style="display:flex;align-items:center;gap:28px;padding-right:28px;white-space:nowrap"><span data-ph="{{ t.ph }}">{{ t.text }}</span><span style="width:4px;height:4px;border-radius:50%;background:#C4898C"></span></span></sc-for>
+    </div>
+    <div style="display:flex" aria-hidden="true">
+      <sc-for list="{{ tickerItems }}" as="t" hint-placeholder-count="6"><span style="display:flex;align-items:center;gap:28px;padding-right:28px;white-space:nowrap"><span data-ph="{{ t.ph }}">{{ t.text }}</span><span style="width:4px;height:4px;border-radius:50%;background:#C4898C"></span></span></sc-for>
+    </div>
+  </div>
+</section>
+
+<header data-block="header" data-screen-label="02 Header" style="position:sticky;top:0;z-index:50;background:rgba(250,246,240,.92);backdrop-filter:blur(12px);border-bottom:1px solid #E9DFD3">
+  <div ref="{{ headRef }}" style="max-width:1296px;margin:0 auto;padding:0 clamp(20px,4vw,48px);height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px;transition:height 200ms ease">
+    <a href="#" style="display:flex;align-items:center;min-height:44px"><img src="6acab88c-a881-4c26-8e24-f266dbad4fab" alt="Homefy" style="height:30px;width:auto;filter:brightness(0);opacity:.82"></a>
+    <sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ true }}">
+      <nav style="display:flex;gap:36px;font-size:15px">
+        <sc-for list="{{ navItems }}" as="n" hint-placeholder-count="4"><button sc-camel-on-click="{{ n.go }}" style="background:none;border:0;padding:12px 0;font-size:15px;color:#2F2B2A" style-hover="color:#9A5A62">{{ n.label }}</button></sc-for>
+      </nav>
+    </sc-if>
+    <div style="display:flex;align-items:center;gap:8px">
+      <button aria-label="Cart" style="min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #D9CDBF;background:transparent;font-size:14px;font-weight:500;color:#2F2B2A;display:flex;align-items:center;gap:8px">Cart <span style="min-width:22px;height:22px;border-radius:11px;background:#2F2B2A;color:#FAF6F0;font-size:12px;display:flex;align-items:center;justify-content:center">{{ cart }}</span></button>
+      <sc-if value="{{ isMobile }}" hint-placeholder-val="{{ false }}">
+        <button aria-label="Menu" sc-camel-on-click="{{ openMenu }}" style="width:44px;height:44px;border:0;background:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px"><span style="width:22px;height:1.5px;background:#2F2B2A"></span><span style="width:22px;height:1.5px;background:#2F2B2A"></span></button>
+      </sc-if>
+    </div>
+  </div>
+</header>
+
+<sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+  <div style="position:fixed;inset:0;z-index:80;background:#FAF6F0;display:flex;flex-direction:column;padding:16px 20px 32px">
+    <div style="display:flex;justify-content:space-between;align-items:center;height:56px">
+      <sc-if value="{{ menuIsSub }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ menuBack }}" style="min-height:44px;border:0;background:none;font-size:15px;color:#6E6662;padding:0">‹ Back</button></sc-if>
+      <sc-if value="{{ menuIsRoot }}" hint-placeholder-val="{{ true }}"><img src="6acab88c-a881-4c26-8e24-f266dbad4fab" alt="Homefy" style="height:28px;filter:brightness(0);opacity:.82"></sc-if>
+      <button aria-label="Close menu" sc-camel-on-click="{{ closeMenu }}" style="width:44px;height:44px;border:0;background:none;font-size:26px;line-height:1;color:#2F2B2A">×</button>
+    </div>
+    <div style="margin-top:24px;display:flex;flex-direction:column">
+      <sc-for list="{{ menuItems }}" as="m" hint-placeholder-count="4"><button sc-camel-on-click="{{ m.onClick }}" style="display:flex;justify-content:space-between;align-items:center;min-height:64px;border:0;border-bottom:1px solid #E9DFD3;background:none;font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:500;color:#2F2B2A;text-align:left;padding:0"><span>{{ m.label }}</span><span style="font-family:'DM Sans',sans-serif;font-size:20px;color:#9A5A62">{{ m.arrow }}</span></button></sc-for>
+    </div>
+  </div>
+</sc-if>
+
+<section id="buy" data-block="hero-buy-module" data-screen-label="03 Hero buy module" style="padding:clamp(16px,3vw,40px) clamp(20px,4vw,48px) clamp(48px,6vw,88px)">
+  <div style="max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;gap:clamp(24px,4vw,64px);align-items:flex-start">
+    <div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:12px">
+      <div ref="{{ stripRef }}" sc-camel-on-scroll="{{ onStrip }}" style="display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:16px;aspect-ratio:4/5;box-shadow:0 10px 40px rgba(47,43,42,.07)">
+        <sc-for list="{{ slides }}" as="s" hint-placeholder-count="3">
+          <div style="flex:0 0 100%;scroll-snap-align:start;height:100%;background:#FAFAFA">
+            <sc-if value="{{ s.isImg }}" hint-placeholder-val="{{ true }}"><img src="{{ s.src }}" alt="{{ s.alt }}" style="width:100%;height:100%;object-fit:{{ s.fit }};display:block"></sc-if>
+            <sc-if value="{{ s.isVid }}" hint-placeholder-val="{{ false }}"><video data-autoplay="" src="{{ s.src }}" poster="{{ s.poster }}" muted="" loop="" playsinline="" preload="metadata" style="width:100%;height:100%;object-fit:cover;display:block"></video></sc-if>
+            <sc-if value="{{ s.isPh }}" hint-placeholder-val="{{ false }}"><div style="width:100%;height:100%;background:repeating-linear-gradient(135deg,#EFE7DC 0 10px,#F6F0E7 10px 20px);display:flex;align-items:center;justify-content:center;text-align:center;font:500 12px/1.6 ui-monospace,Menlo,monospace;color:#6E6662;padding:32px;white-space:pre-line">{{ s.brief }}</div></sc-if>
+          </div>
+        </sc-for>
+      </div>
+      <sc-if value="{{ isMobile }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;justify-content:center;gap:8px;padding:4px 0">
+          <sc-for list="{{ slides }}" as="s" hint-placeholder-count="3"><span style="width:7px;height:7px;border-radius:50%;background:{{ s.dot }};transition:background 200ms"></span></sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;gap:12px">
+            <sc-for list="{{ slides }}" as="s" hint-placeholder-count="3">
+              <button sc-camel-on-click="{{ s.go }}" aria-label="{{ s.alt }}" style="width:76px;height:76px;padding:0;border-radius:12px;overflow:hidden;border:1.5px solid {{ s.ring }};background:#FAFAFA;transition:border-color 200ms">
+                <img src="{{ s.thumb }}" alt="" style="width:100%;height:100%;object-fit:{{ s.fit }}">
+                <sc-if value="{{ s.isPh }}" hint-placeholder-val="{{ false }}"><span style="width:100%;height:100%;background:repeating-linear-gradient(135deg,#EFE7DC 0 6px,#F6F0E7 6px 12px);display:flex;align-items:center;justify-content:center;font:500 10px ui-monospace,Menlo,monospace;color:#6E6662">{{ s.short }}</span></sc-if>
+              </button>
+            </sc-for>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px">
+            <img src="{{ ext0 }}" alt="Three women with finished curls" loading="lazy" style="display:block;width:100%;object-fit:cover;aspect-ratio:4/5;border-radius:16px">
+            <img src="{{ ext1 }}" alt="Curlify in a handbag" loading="lazy" style="display:block;width:100%;object-fit:cover;aspect-ratio:4/5;border-radius:16px">
+          </div>
+        </div>
+      </sc-if>
+    </div>
+
+    <div style="flex:1 1 300px;min-width:0;position:sticky;top:96px;display:flex;flex-direction:column;gap:20px;padding-top:clamp(0px,2vw,24px)">
+      <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:#6E6662"><span style="color:#9A5A62;letter-spacing:2px">★★★★★</span><span><span data-ph="RATING">4.8</span> · <span data-ph="REVIEW_COUNT">1,284 reviews</span></span></div>
+      <div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#6E6662">Curlify™ · Cordless automatic hair curler</div>
+      <h1 style="font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(44px,5.4vw,68px);line-height:1;letter-spacing:-.01em;margin:0;text-wrap:balance">Curls that do <em style="font-weight:500;color:#9A5A62">themselves.</em></h1>
+      <p style="margin:0;font-size:17px;color:#4A4543;max-width:44ch;text-wrap:pretty">Press one button. The barrel draws your hair in, warms it and lets go of a finished curl.</p>
+      <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+        <span style="font-size:30px;font-weight:500">$39.90</span>
+        <span style="font-size:17px;color:#6E6662;text-decoration:line-through">$99</span>
+        <span style="font-size:13px;font-weight:500;color:#9A5A62;background:#F4E4E1;padding:4px 10px;border-radius:999px">Save 60%</span>
+      </div>
+      <div>
+        <div style="font-size:14px;color:#6E6662;margin-bottom:6px">Colour: <span style="color:#2F2B2A;font-weight:500">{{ color }}</span></div>
+        <div style="display:flex;gap:6px">
+          <sc-for list="{{ swatches }}" as="c" hint-placeholder-count="3"><button sc-camel-on-click="{{ c.pick }}" aria-label="{{ c.name }}" style="width:48px;height:48px;border-radius:50%;padding:4px;background:none;border:1.5px solid {{ c.ring }};transition:border-color 200ms"><span style="display:block;width:100%;height:100%;border-radius:50%;background:{{ c.hex }};box-shadow:inset 0 0 0 1px rgba(47,43,42,.12)"></span></button></sc-for>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;border:1px solid #D9CDBF;border-radius:16px;height:56px">
+          <button aria-label="Decrease quantity" sc-camel-on-click="{{ dec }}" style="width:48px;height:54px;border:0;background:none;font-size:20px;color:#2F2B2A">−</button>
+          <span style="min-width:24px;text-align:center;font-weight:500">{{ qty }}</span>
+          <button aria-label="Increase quantity" sc-camel-on-click="{{ inc }}" style="width:48px;height:54px;border:0;background:none;font-size:20px;color:#2F2B2A">+</button>
+        </div>
+        <button ref="{{ atcRef }}" sc-camel-on-click="{{ add }}" style="flex:1 1 200px;height:56px;border:0;border-radius:16px;background:#9A5A62;color:#fff;font-size:16px;font-weight:600;letter-spacing:.01em;box-shadow:0 8px 24px rgba(154,90,98,.25);transition:transform 150ms ease,background 150ms ease" style-hover="transform:translateY(-2px);background:#874C54">{{ addLabel }}</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:14.5px;color:#4A4543;border-top:1px solid #E9DFD3;padding-top:20px">
+        <div style="display:flex;gap:12px;align-items:center"><span style="flex:none;width:28px;height:28px;border-radius:50%;border:1px solid #C4898C;display:flex;align-items:center;justify-content:center;font:500 9px ui-monospace,monospace;color:#9A5A62">SH</span><span><span data-ph="SHIPPING_PROMISE">Free tracked shipping</span>, <span data-ph="DELIVERY_TIME">arrives in 5–8 business days</span></span></div>
+        <div style="display:flex;gap:12px;align-items:center"><span style="flex:none;width:28px;height:28px;border-radius:50%;border:1px solid #C4898C;display:flex;align-items:center;justify-content:center;font:500 9px ui-monospace,monospace;color:#9A5A62">GU</span><span data-ph="GUARANTEE">30-day money-back guarantee</span></div>
+        <div style="display:flex;gap:12px;align-items:center"><span style="flex:none;width:28px;height:28px;border-radius:50%;border:1px solid #C4898C;display:flex;align-items:center;justify-content:center;font:500 9px ui-monospace,monospace;color:#9A5A62">PY</span><span>Secure, encrypted checkout</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section data-block="trust-bar" data-screen-label="04 Trust bar" style="border-top:1px solid #E9DFD3;border-bottom:1px solid #E9DFD3;padding:28px clamp(20px,4vw,48px)">
+  <div data-stagger="" style="max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(max(150px,22%),1fr));gap:20px 16px">
+    <sc-for list="{{ trust }}" as="t" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:12px;font-size:15px;font-weight:500"><span style="flex:none;width:40px;height:40px;border-radius:50%;border:1px solid #C4898C;display:flex;align-items:center;justify-content:center;font:500 10px ui-monospace,monospace;color:#9A5A62">{{ t.code }}</span>{{ t.label }}</div></sc-for>
+  </div>
+</section>
+
+<section data-block="problem" data-screen-label="05 Problem" style="padding:clamp(56px,8vw,112px) 0 0">
+  <img src="{{ ext2 }}" alt="A corded curling iron tangled on a bathroom counter" loading="lazy" style="display:block;width:100%;object-fit:cover;height:clamp(320px,43vw,620px)">
+  <div data-reveal="" style="max-width:640px;margin:0 auto;padding:clamp(40px,6vw,80px) clamp(20px,4vw,48px) clamp(56px,8vw,112px)">
+    <h2 style="font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(34px,4.4vw,52px);line-height:1.05;margin:0 0 20px;text-wrap:balance">The mirror shouldn't take twenty minutes.</h2>
+    <p style="margin:0 0 14px;font-size:17px;color:#4A4543;text-wrap:pretty">A curling iron means a cord that never quite reaches, fingers too close to the heat and arms that ache before you reach the back.</p>
+    <p style="margin:0;font-size:17px;color:#4A4543;text-wrap:pretty">Curlify does the winding, so you don't have to.</p>
+  </div>
+</section>
+
+<section id="how" data-block="how-it-works" data-screen-label="06 How it works" style="background:#F3ECE2;padding:clamp(56px,8vw,112px) 0">
+  <div style="max-width:1296px;margin:0 auto;padding:0 clamp(20px,4vw,48px)">
+    <div data-reveal="" style="max-width:560px;margin-bottom:clamp(28px,4vw,56px)">
+      <div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#9A5A62;margin-bottom:12px">How it works</div>
+      <h2 style="font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(34px,4.4vw,52px);line-height:1.05;margin:0;text-wrap:balance">Three moves. That's the routine.</h2>
+    </div>
+    <div data-stagger="" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px">
+      <sc-for list="{{ steps }}" as="st" hint-placeholder-count="3">
+        <div style="background:#FFFDFA;border-radius:16px;padding:12px 12px 24px;box-shadow:0 8px 30px rgba(47,43,42,.05)">
+          <video data-autoplay="" src="{{ st.vid }}" poster="{{ st.src }}" aria-label="{{ st.title }}" muted="" loop="" playsinline="" preload="metadata" style="display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;background:#EFE7DC"></video>
+          <div style="padding:20px 12px 0">
+            <div style="display:flex;align-items:baseline;gap:12px"><span style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:26px;color:#9A5A62">{{ st.n }}</span><h3 style="margin:0;font-family:'Cormorant Garamond',serif;font-weight:500;font-size:30px;line-height:1.1">{{ st.title }}</h3></div>
+            <p style="margin:8px 0 0;color:#4A4543;font-size:15.5px"><span>{{ st.text }}</span> <span data-ph="{{ st.ph }}">{{ st.phText }}</span></p>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+  <div data-stagger="" style="margin-top:clamp(28px,4vw,48px);display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px clamp(20px,4vw,48px) 12px;scroll-padding-left:clamp(20px,4vw,48px);max-width:1296px;margin-left:auto;margin-right:auto">
+    <sc-for list="{{ features }}" as="f" hint-placeholder-count="5">
+      <div style="flex:1 0 220px;scroll-snap-align:start;border:1px solid #E2D6C8;border-radius:16px;padding:24px 20px">
+        <span style="width:40px;height:40px;border-radius:50%;border:1px solid #C4898C;display:flex;align-items:center;justify-content:center;font:500 10px ui-monospace,monospace;color:#9A5A62">{{ f.code }}</span>
+        <h3 style="margin:18px 0 6px;font-size:17px;font-weight:600">{{ f.title }}</h3>
+        <p style="margin:0;font-size:14.5px;color:#4A4543">{{ f.text }}</p>
+      </div>
+    </sc-for>
+  </div>
+</section>
+
+<section id="heat" data-block="heat-guide" data-screen-label="07 Heat guide" style="padding:clamp(56px,8vw,112px) clamp(20px,4vw,48px)">
+  <div style="max-width:1000px;margin:0 auto">
+    <div data-reveal="" style="text-align:center;margin-bottom:clamp(28px,4vw,48px)">
+      <div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#9A5A62;margin-bottom:12px">Heat guide</div>
+      <h2 style="font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(34px,4.4vw,52px);line-height:1.05;margin:0">Find your heat.</h2>
+    </div>
+    <div data-stagger="" style="background:#FFFDFA;border-radius:16px;box-shadow:0 8px 30px rgba(47,43,42,.05);display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));overflow:hidden;gap:1px;background-color:#E9DFD3">
+      <sc-for list="{{ heat }}" as="h" hint-placeholder-count="3">
+        <div style="background:#FFFDFA;padding:32px 28px;text-align:center">
+          <div style="font-size:14px;color:#6E6662">{{ h.type }}</div>
+          <div data-ph="HEAT_GUIDE" style="display:inline-block;font-family:'Cormorant Garamond',serif;font-weight:500;font-size:44px;line-height:1.1;margin:10px 0 6px">{{ h.temp }}</div>
+          <div style="font-size:14.5px;color:#9A5A62;font-weight:500">{{ h.setting }}</div>
+        </div>
+      </sc-for>
+    </div>
+    <p style="text-align:center;margin:20px 0 0;font-size:14px;color:#6E6662">Start at the lower setting and go up only if curls drop.</p>
+  </div>
+</section>
+
+<sc-if value="{{ showSocial }}" hint-placeholder-val="{{ true }}">
+<section id="reviews" data-block="social-proof" data-screen-label="08 Social proof" style="background:#F4E4E1;padding:clamp(56px,8vw,112px) clamp(20px,4vw,48px)">
+  <div style="max-width:1200px;margin:0 auto">
+    <div data-reveal="" style="margin-bottom:clamp(28px,4vw,48px);display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px">
+      <h2 style="font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(34px,4.4vw,52px);line-height:1.05;margin:0">From real bathrooms.</h2>
+      <div style="font-size:15px;color:#4A4543"><span style="color:#9A5A62;letter-spacing:2px">★★★★★</span> <span data-ph="RATING">4.8</span> from <span data-ph="REVIEW_COUNT">1,284 reviews</span></div>
+    </div>
+    <div data-stagger="" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px">
+      <sc-for list="{{ reviews }}" as="r" hint-placeholder-count="3">
+        <div style="background:#FFFDFA;border-radius:16px;padding:24px;align-self:start">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+            <span style="width:44px;height:44px;border-radius:50%;background:#F3ECE2;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:22px;color:#9A5A62">{{ r.initial }}</span>
+            <div><div style="font-weight:600;font-size:15px">{{ r.name }}</div><div style="color:#9A5A62;font-size:12px;letter-spacing:2px">★★★★★</div></div>
+          </div>
+          <div style="max-height:{{ r.maxH }};overflow:hidden;transition:max-height 250ms ease"><p data-ph="REVIEWS[]" style="margin:0;display:inline;font-size:15px;color:#4A4543">{{ r.text }}</p></div>
+          <button sc-camel-on-click="{{ r.toggle }}" style="margin-top:6px;min-height:44px;border:0;background:none;padding:0;font-size:14px;font-weight:500;color:#9A5A62">{{ r.moreLabel }}</button>
+        </div>
+      </sc-for>
+    </div>
+    <div data-reveal="" style="margin-top:clamp(40px,6vw,72px);text-align:center">
+      <h3 style="font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(28px,3.4vw,40px);line-height:1.05;margin:0 0 6px">See it in action.</h3>
+      <p style="margin:0 0 24px;font-size:14px;color:#6E5A5A">Demonstration clips, one in each colour.</p>
+    </div>
+    <div data-stagger="" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.6vw,16px);max-width:760px;margin-left:auto;margin-right:auto">
+      <video data-autoplay="" src="{{ ext3 }}" aria-label="Curlify demonstration in White" muted="" loop="" playsinline="" preload="metadata" style="display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#EBD5D1"></video>
+      <video data-autoplay="" src="{{ ext4 }}" aria-label="Curlify demonstration in Rosé" muted="" loop="" playsinline="" preload="metadata" style="display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#EBD5D1"></video>
+      <video data-autoplay="" src="{{ ext5 }}" aria-label="Curlify demonstration in Black" muted="" loop="" playsinline="" preload="metadata" style="display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#EBD5D1"></video>
+    </div>
+  </div>
+</section>
+</sc-if>
+
+<section data-block="without-with" data-screen-label="09 Without / With" style="padding:clamp(56px,8vw,112px) clamp(20px,4vw,48px)">
+  <div style="max-width:1000px;margin:0 auto">
+    <h2 data-reveal="" style="font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(34px,4.4vw,52px);line-height:1.05;margin:0 0 clamp(28px,4vw,48px);text-align:center;text-wrap:balance">Same curls. Far less work.</h2>
+    <div data-stagger="" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
+      <div style="border:1px solid #E2D6C8;border-radius:16px;padding:28px">
+        <h3 style="margin:0 0 16px;font-size:15px;font-weight:500;color:#6E6662">With a curling iron</h3>
+        <div style="display:flex;flex-direction:column">
+          <sc-for list="{{ without }}" as="w" hint-placeholder-count="4"><div style="display:flex;gap:14px;align-items:center;padding:13px 0;border-top:1px solid #E9DFD3;color:#6E6662"><span style="flex:none;width:14px;height:1.5px;background:#B5ABA3"></span>{{ w }}</div></sc-for>
+        </div>
+      </div>
+      <div style="background:#FFFDFA;border-radius:16px;padding:28px;box-shadow:0 10px 40px rgba(47,43,42,.07)">
+        <h3 style="margin:0 0 16px;font-size:15px;font-weight:600;color:#9A5A62">With Curlify</h3>
+        <div style="display:flex;flex-direction:column">
+          <sc-for list="{{ withC }}" as="w" hint-placeholder-count="4"><div style="display:flex;gap:14px;align-items:center;padding:13px 0;border-top:1px solid #E9DFD3;font-weight:500"><span style="flex:none;width:8px;height:8px;border-radius:50%;background:#C4898C"></span>{{ w }}</div></sc-for>
+        </div>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:clamp(48px,7vw,96px)">
+      <div data-reveal="scale" style="font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(88px,17vw,220px);line-height:.9;letter-spacing:-.03em;color:#9A5A62">1 button</div>
+      <p style="margin:16px 0 32px;font-size:18px;color:#4A4543">is all there is to learn</p>
+      <button sc-camel-on-click="{{ goBuy }}" style="height:56px;padding:0 36px;border:0;border-radius:16px;background:#2F2B2A;color:#FAF6F0;font-size:16px;font-weight:600;transition:transform 150ms ease" style-hover="transform:translateY(-2px)">Get Curlify · $39.90</button>
+    </div>
+  </div>
+</section>
+
+<section data-block="on-the-go" data-screen-label="10 On the go" style="background:#F3ECE2;padding:clamp(56px,8vw,112px) clamp(20px,4vw,48px)">
+  <div style="max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;gap:clamp(28px,5vw,80px);align-items:center">
+    <div data-reveal="" style="flex:1 1 340px;min-width:0"><img src="{{ ext1 }}" alt="Curlify in a handbag beside a phone and keys" loading="lazy" style="display:block;width:100%;object-fit:cover;aspect-ratio:1/1;border-radius:16px"></div>
+    <div data-reveal="" style="flex:1 1 340px;min-width:0">
+      <div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#9A5A62;margin-bottom:12px">On the go</div>
+      <h2 style="font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(34px,4.4vw,52px);line-height:1.05;margin:0 0 20px;text-wrap:balance">Goes where the socket doesn't.</h2>
+      <p style="margin:0 0 14px;font-size:17px;color:#4A4543;max-width:46ch;text-wrap:pretty">No cord to pack or untangle. One charge gives you <span data-ph="RUN_TIME">up to 60 minutes of curling</span>, and it refills over USB-C.</p>
+      <p style="margin:0 0 24px;font-size:17px;color:#4A4543;max-width:46ch;text-wrap:pretty">At <span data-ph="DIMENSIONS">19 cm tall</span>, it stands in a handbag pocket.</p>
+      <p style="margin:0;font-size:14px;color:#6E6662;border-top:1px solid #E2D6C8;padding-top:16px;max-width:46ch"><span data-ph="VERIFY">In a pinch, it can top up your phone too.</span></p>
+    </div>
+  </div>
+</section>
+
+<section id="colours" data-block="colours" data-screen-label="11 Colours" style="padding:clamp(56px,8vw,112px) clamp(20px,4vw,48px)">
+  <div style="max-width:1200px;margin:0 auto">
+    <h2 data-reveal="" style="font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(34px,4.4vw,52px);line-height:1.05;margin:0 0 clamp(28px,4vw,48px);text-align:center">Pick your finish.</h2>
+    <div data-stagger="" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">
+      <button sc-camel-on-click="{{ pickWhite }}" style="border:0;padding:0;background:none;text-align:left;color:#2F2B2A">
+        <div style="aspect-ratio:1/1;border-radius:16px;background:#FAFAFA;overflow:hidden;box-shadow:0 8px 30px rgba(47,43,42,.05)"><img src="1e6b1d95-97e5-4cc3-8c44-2330d95380f6" alt="Curlify in White" style="width:100%;height:100%;object-fit:contain;display:block"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 4px 0;font-size:16px"><span style="font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:500">White</span><span style="color:#9A5A62;font-size:14px;font-weight:500">Select ›</span></div>
+      </button>
+      <button sc-camel-on-click="{{ pickBlack }}" style="border:0;padding:0;background:none;text-align:left;color:#2F2B2A">
+        <div style="aspect-ratio:1/1;border-radius:16px;background:#FAFAFA;overflow:hidden;box-shadow:0 8px 30px rgba(47,43,42,.05)"><img src="e2713d01-3311-4af8-ac1b-adb297a07244" alt="Curlify in Black" style="width:100%;height:100%;object-fit:contain;display:block"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 4px 0;font-size:16px"><span style="font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:500">Black</span><span style="color:#9A5A62;font-size:14px;font-weight:500">Select ›</span></div>
+      </button>
+      <button sc-camel-on-click="{{ pickRose }}" style="border:0;padding:0;background:none;text-align:left;color:#2F2B2A">
+        <div style="aspect-ratio:1/1;border-radius:16px;background:#FAFAFA;overflow:hidden;box-shadow:0 8px 30px rgba(47,43,42,.05)"><img src="456a5442-599f-4055-a4d4-454537c4a336" alt="Curlify in Rosé" style="width:100%;height:100%;object-fit:contain;display:block"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 4px 0;font-size:16px"><span style="font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:500">Rosé</span><span style="color:#9A5A62;font-size:14px;font-weight:500">Select ›</span></div>
+      </button>
+    </div>
+  </div>
+</section>
+
+<section id="specs" data-block="box-and-specs" data-screen-label="12 Box + specs" style="background:#F3ECE2;padding:clamp(56px,8vw,112px) clamp(20px,4vw,48px)">
+  <div style="max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;gap:clamp(32px,5vw,80px)">
+    <div data-reveal="" style="flex:1 1 300px;min-width:0">
+      <h2 style="font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(30px,3.6vw,42px);line-height:1.05;margin:0 0 24px">What's in the box</h2>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <sc-for list="{{ box }}" as="b" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:16px;background:#FFFDFA;border-radius:16px;padding:14px 18px;font-weight:500"><span style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:22px;color:#9A5A62;width:20px">{{ b.n }}</span>{{ b.label }}</div></sc-for>
+      </div>
+    </div>
+    <div data-reveal="" style="flex:1.4 1 340px;min-width:0">
+      <h2 style="font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(30px,3.6vw,42px);line-height:1.05;margin:0 0 24px">Specifications</h2>
+      <div style="display:flex;flex-direction:column">
+        <sc-for list="{{ specs }}" as="sp" hint-placeholder-count="7"><div style="display:flex;justify-content:space-between;gap:24px;padding:15px 0;border-top:1px solid #DDD1C2;font-size:15.5px"><span style="color:#6E6662">{{ sp.k }}</span><span data-ph="{{ sp.ph }}" style="font-weight:500;text-align:right">{{ sp.v }}</span></div></sc-for>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" data-block="guarantee-faq" data-screen-label="13 Guarantee + FAQ" style="padding:clamp(56px,8vw,112px) clamp(20px,4vw,48px)">
+  <div style="max-width:820px;margin:0 auto">
+    <div data-reveal="" style="background:#F4E4E1;border-radius:16px;padding:clamp(28px,4vw,48px);text-align:center;margin-bottom:clamp(40px,6vw,72px)">
+      <h2 style="font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(30px,3.8vw,44px);line-height:1.05;margin:0 0 12px">Try it on your own hair.</h2>
+      <p style="margin:0 auto;font-size:17px;color:#4A4543;max-width:44ch"><span data-ph="GUARANTEE">Every Curlify comes with a 30-day money-back guarantee.</span> If it isn't for you, send it back.</p>
+    </div>
+    <h2 data-reveal="" style="font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(34px,4.4vw,52px);line-height:1.05;margin:0 0 24px">Questions, answered.</h2>
+    <div style="border-bottom:1px solid #E2D6C8">
+      <sc-for list="{{ faqs }}" as="q" hint-placeholder-count="7">
+        <div style="border-top:1px solid #E2D6C8">
+          <button sc-camel-on-click="{{ q.toggle }}" aria-expanded="{{ q.open }}" style="width:100%;min-height:64px;display:flex;justify-content:space-between;align-items:center;gap:16px;border:0;background:none;padding:8px 0;text-align:left;font-size:17px;font-weight:500;color:#2F2B2A"><span>{{ q.q }}</span><span style="flex:none;font-size:22px;font-weight:400;color:#9A5A62;transition:transform 250ms ease;transform:rotate({{ q.rot }})">+</span></button>
+          <div style="display:grid;grid-template-rows:{{ q.rows }};transition:grid-template-rows 250ms ease"><div style="overflow:hidden"><p style="margin:0;padding:0 40px 22px 0;color:#4A4543;max-width:62ch"><span data-ph="{{ q.ph }}">{{ q.a }}</span></p></div></div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</section>
+
+<section data-block="final-cta" data-screen-label="14 Final CTA" style="padding:0 clamp(20px,4vw,48px) clamp(56px,8vw,112px)">
+  <div data-reveal="" style="max-width:1200px;margin:0 auto;background:#2F2B2A;color:#FAF6F0;border-radius:16px;display:flex;flex-wrap:wrap;align-items:center;overflow:hidden">
+    <div style="flex:1 1 300px;min-width:0;background:#FAFAFA;align-self:stretch;display:flex;align-items:center;justify-content:center"><img src="{{ productSrc }}" alt="Curlify cordless automatic curler" style="width:100%;max-width:440px;aspect-ratio:1/1;object-fit:contain;display:block"></div>
+    <div style="flex:1.2 1 320px;min-width:0;padding:clamp(32px,5vw,72px)">
+      <h2 style="font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(38px,5vw,60px);line-height:1;margin:0 0 16px;text-wrap:balance">Good hair, less effort.</h2>
+      <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:28px"><span style="font-size:26px;font-weight:500">$39.90</span><span style="font-size:16px;color:#C9BFB6;text-decoration:line-through">$99</span></div>
+      <button sc-camel-on-click="{{ add }}" style="height:56px;padding:0 40px;border:0;border-radius:16px;background:#FAF6F0;color:#2F2B2A;font-size:16px;font-weight:600;transition:transform 150ms ease" style-hover="transform:translateY(-2px)">{{ addLabel }}</button>
+      <p style="margin:18px 0 0;font-size:14px;color:#C9BFB6"><span data-ph="SHIPPING_PROMISE">Free tracked shipping</span> · <span data-ph="GUARANTEE">30-day money-back guarantee</span></p>
+    </div>
+  </div>
+</section>
+
+<footer id="footer" data-block="footer" data-screen-label="15 Footer" style="background:#F3ECE2;border-top:1px solid #E2D6C8;padding:clamp(40px,6vw,72px) clamp(20px,4vw,48px) 120px">
+  <div style="max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;gap:40px clamp(32px,6vw,96px)">
+    <div style="flex:1.4 1 280px;min-width:0">
+      <img src="6acab88c-a881-4c26-8e24-f266dbad4fab" alt="Homefy" style="height:30px;filter:brightness(0);opacity:.82">
+      <p style="margin:12px 0 24px;color:#6E6662;font-size:15px">Cozy details for everyday living.</p>
+      <div style="font-size:14px;font-weight:500;margin-bottom:10px">Notes from Homefy, now and then</div>
+      <div style="display:flex;gap:8px;max-width:400px;flex-wrap:wrap">
+        <input type="email" placeholder="Email address" aria-label="Email address" style="flex:1 1 180px;min-width:0;height:48px;border-radius:12px;border:1px solid #D9CDBF;background:#FFFDFA;padding:0 16px;font:inherit;font-size:15px;color:#2F2B2A">
+        <button sc-camel-on-click="{{ subscribe }}" style="height:48px;padding:0 22px;border:0;border-radius:12px;background:#2F2B2A;color:#FAF6F0;font-size:15px;font-weight:500;transition:transform 150ms ease" style-hover="transform:translateY(-2px)">{{ subLabel }}</button>
+      </div>
+    </div>
+    <div style="flex:1 1 160px;display:flex;flex-direction:column;font-size:15px">
+      <div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#6E6662;margin-bottom:6px">Policies</div>
+      <a href="#" style="color:#2F2B2A;padding:10px 0">Shipping</a>
+      <a href="#" style="color:#2F2B2A;padding:10px 0">Returns &amp; refunds</a>
+      <a href="#" style="color:#2F2B2A;padding:10px 0">Privacy</a>
+      <a href="#" style="color:#2F2B2A;padding:10px 0">Terms of service</a>
+    </div>
+    <div style="flex:1 1 220px;font-size:15px">
+      <div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#6E6662;margin-bottom:6px">Support</div>
+      <a href="#" style="display:inline-block;padding:10px 0"><span data-ph="SUPPORT_EMAIL">hello@homefy.example</span></a>
+      <div data-ph="PAYMENT_METHODS" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:20px;padding-bottom:4px">
+        <sc-for list="{{ pays }}" as="p" hint-placeholder-count="5"><span style="height:28px;padding:0 9px;border-radius:6px;border:1px solid #D9CDBF;background:#FFFDFA;display:flex;align-items:center;font:500 10px ui-monospace,monospace;color:#6E6662">{{ p }}</span></sc-for>
+      </div>
+    </div>
+  </div>
+  <div style="max-width:1200px;margin:40px auto 0;padding-top:20px;border-top:1px solid #E2D6C8;font-size:13px;color:#6E6662">© 2026 Homefy</div>
+</footer>
+
+<sc-if value="{{ showBar }}" hint-placeholder-val="{{ false }}">
+  <div data-block="sticky-mobile-bar" style="position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(255,253,250,.96);backdrop-filter:blur(12px);border-top:1px solid #E9DFD3;padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;box-shadow:0 -8px 30px rgba(47,43,42,.08)">
+    <img src="{{ productSrc }}" alt="" style="width:48px;height:48px;border-radius:10px;background:#FAFAFA;object-fit:contain;flex:none">
+    <div style="flex:1;min-width:0;line-height:1.3"><div style="font-size:13px;color:#6E6662">Curlify™ · {{ color }}</div><div style="font-weight:600">$39.90 <span style="font-weight:400;font-size:13px;color:#6E6662;text-decoration:line-through">$99</span></div></div>
+    <button sc-camel-on-click="{{ add }}" style="height:48px;padding:0 20px;border:0;border-radius:14px;background:#9A5A62;color:#fff;font-size:15px;font-weight:600;white-space:nowrap">{{ addLabel }}</button>
+  </div>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;showFlags&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Review&quot;},&quot;showSocialProof&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Sections&quot;},&quot;defaultColour&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;White&quot;,&quot;Black&quot;,&quot;Rosé&quot;],&quot;default&quot;:&quot;White&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Product&quot;}}">
+class Component extends DCLogic {
+  state = { w: window.innerWidth, color: null, slide: 0, qty: 1, cart: 0, added: false, faq: 0, more: {}, menu: false, level: 'root', atcOut: false, sub: false };
+  stripRef = React.createRef(); tickerRef = React.createRef(); headRef = React.createRef(); atcRef = React.createRef();
+
+  componentDidMount() {
+    this.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.onResize = () => this.setState({ w: window.innerWidth });
+    this.onScroll = () => { const h = this.headRef.current; if (h) h.style.height = window.scrollY > 40 ? '58px' : '76px'; };
+    window.addEventListener('resize', this.onResize);
+    window.addEventListener('scroll', this.onScroll, { passive: true });
+    this.boot = setTimeout(() => { this.initTicker(); this.initReveal(); this.initAtc(); this.initVideos(); this.flags(); }, 80);
+  }
+  componentDidUpdate() { this.flags(); }
+  componentWillUnmount() {
+    window.removeEventListener('resize', this.onResize); window.removeEventListener('scroll', this.onScroll);
+    clearTimeout(this.boot); (this.ios || []).forEach(o => o.disconnect()); if (this.tick) this.tick.cancel();
+  }
+  initTicker() {
+    const el = this.tickerRef.current; if (!el || this.reduced || !el.animate) return;
+    this.tick = el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-50%)' }], { duration: 36000, iterations: Infinity, easing: 'linear' });
+  }
+  initReveal() {
+    if (this.reduced || window.self !== window.top || !('IntersectionObserver' in window)) return;
+    const tr = 'opacity 500ms ease-out, transform 500ms ease-out';
+    const hide = (el, scale, d) => { el.style.opacity = '0'; el.style.transform = scale ? 'scale(.6)' : 'translateY(24px)'; el.style.transition = tr; el.style.transitionDelay = (d || 0) + 'ms'; };
+    const show = el => { el.style.opacity = '1'; el.style.transform = 'none'; };
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      const t = e.target; if (t.hasAttribute('data-stagger')) [...t.children].forEach(show); else show(t);
+      io.unobserve(t);
+    }), { threshold: 0.12 });
+    document.querySelectorAll('[data-reveal]').forEach(el => { hide(el, el.getAttribute('data-reveal') === 'scale'); io.observe(el); });
+    document.querySelectorAll('[data-stagger]').forEach(el => { [...el.children].forEach((c, i) => hide(c, false, i * 80)); io.observe(el); });
+    (this.ios = this.ios || []).push(io);
+  }
+  initAtc() {
+    const el = this.atcRef.current; if (!el || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(([e]) => this.setState({ atcOut: !e.isIntersecting && e.boundingClientRect.top < 0 }));
+    io.observe(el); (this.ios = this.ios || []).push(io);
+  }
+  initVideos() {
+    const vids = document.querySelectorAll('video[data-autoplay]'); if (!vids.length) return;
+    const io = new IntersectionObserver(es => es.forEach(e => { e.isIntersecting && !this.reduced ? e.target.play().catch(() => {}) : e.target.pause(); }), { threshold: 0.5 });
+    vids.forEach(v => { v.muted = true; v.loop = true; v.playsInline = true; io.observe(v); }); (this.ios = this.ios || []).push(io);
+  }
+  flags() {
+    const on = this.props.showFlags ?? true;
+    document.querySelectorAll('[data-ph]').forEach(el => {
+      const k = el.getAttribute('data-ph'); if (!k) { el.style.borderBottom = ''; return; }
+      el.style.borderBottom = on ? '1px dashed #B5757D' : '';
+      el.title = on ? '{{' + k + '}} — sample value, replace before launch' : '';
+    });
+  }
+  go(id) {
+    const el = document.getElementById(id); if (!el) return;
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: this.reduced ? 'auto' : 'smooth' });
+  }
+  toSlide(i, instant) {
+    const s = this.stripRef.current; if (s) s.scrollTo({ left: i * s.clientWidth, behavior: instant || this.reduced ? 'auto' : 'smooth' });
+  }
+  pick(name, scroll) {
+    this.setState({ color: name, slide: 1 }, () => {
+      const s = this.stripRef.current;
+      if (s) { this.toSlide(1, true); if (!this.reduced && s.animate) s.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: 'ease-out' }); }
+    });
+    if (scroll) this.go('buy');
+  }
+
+  renderVals() {
+    const st = this.state, mobile = st.w < 768;
+    const color = st.color ?? this.props.defaultColour ?? 'White';
+    const ACC = '#9A5A62', LINE = '#E2D6C8';
+    const IMG = { White: ((window.__resources || {}).r0 || 'assets/curlify-white.png'), Black: ((window.__resources || {}).r1 || 'assets/curlify-black.png'), 'Rosé': ((window.__resources || {}).r2 || 'assets/curlify-rose.png') };
+    const product = { isImg: true, isPh: false, src: IMG[color], alt: 'Curlify in ' + color, short: '' };
+    const slides = [
+      { isVid: true, isImg: false, isPh: false, src: ((window.__resources || {}).r3 || 'https://gcdn.picsart.com/editing-temp/1fcd2f48-e030-4220-885a-4efbd4ac8f39.mp4'), poster: ((window.__resources || {}).r4 || 'https://gcdn.picsart.com/pipeline-output/51082f39-2016-4390-a850-bc5859982299.png'), thumb: ((window.__resources || {}).r4 || 'https://gcdn.picsart.com/pipeline-output/51082f39-2016-4390-a850-bc5859982299.png'), alt: 'Curlify in use', fit: 'cover' },
+      { ...product, fit: 'contain' },
+      { isImg: true, isPh: false, src: ((window.__resources || {}).r5 || 'https://gcdn.picsart.com/pipeline-output/9a06aec7-8a96-4dce-ba8f-8c51c3c8a73d.png'), alt: 'Finished curls', fit: 'cover' }
+    ].map((s, i) => ({ isVid: false, thumb: s.src, ...s, go: () => this.toSlide(i), ring: i === st.slide ? ACC : LINE, dot: i === st.slide ? ACC : '#D9CDBF' }));
+    const tick = [
+      { text: 'Free tracked shipping', ph: 'SHIPPING_PROMISE' }, { text: '30-day money-back guarantee', ph: 'GUARANTEE' }, { text: 'Secure checkout', ph: '' }
+    ];
+    const menus = {
+      root: [{ label: 'Curlify', to: 'curlify' }, { label: 'Help', to: 'help' }, { label: 'Buy now', id: 'buy' }],
+      curlify: [{ label: 'How it works', id: 'how' }, { label: 'Heat guide', id: 'heat' }, { label: 'Colours', id: 'colours' }, { label: 'Specifications', id: 'specs' }],
+      help: [{ label: 'FAQ', id: 'faq' }, { label: 'Shipping & returns', id: 'faq' }, { label: 'Contact', id: 'footer' }]
+    };
+    const faqData = [
+      ['Is it safe to use?', 'Curlify switches itself off after 10 minutes, and you choose the heat: six levels from 150 to 200°C.', ''],
+      ['Will it suit my hair type?', 'It works on fine, normal and thick hair. The heat guide above shows where to start.', ''],
+      ['Is it hard to learn?', 'No. Hold the button to curl and let go when it\u2019s done.', ''],
+      ['How do I avoid tangles?', 'Comb through first, and keep each section between ½″ and 1″ wide. Smaller sections wind cleanly.', ''],
+      ['How do I charge it?', 'Plug in the included USB-C cable. A full charge takes about 4 hours.', ''],
+      ['When will it arrive?', 'Free tracked shipping on every order, delivered in 5–8 business days.', 'SHIPPING_PROMISE + DELIVERY_TIME'],
+      ['Can I return it?', 'Yes. You have 30 days to send it back for a full refund. Email hello@homefy.example and we\u2019ll sort it.', 'GUARANTEE + SUPPORT_EMAIL']
+    ];
+    const reviewData = [
+      ['Maya R.', 'I\u2019ve never managed the back of my head with a wand. With this I just hold it up, press and wait. First try looked better than years of practice with my old iron, and my arms didn\u2019t ache halfway through.'],
+      ['Chloe T.', 'Bought it for travel and now it\u2019s the only one I use. No cord across the sink, and it fits in my bag for touch-ups before dinner. I keep it on a low setting for my fine hair and the curls hold all evening.'],
+      ['Priya S.', 'Thick hair here, so I was sceptical. Small sections on the higher heat and it works every time. My sister borrowed it once and ordered her own the same night.']
+    ];
+    return {
+      ext0: 'https://gcdn.picsart.com/pipeline-output/9a06aec7-8a96-4dce-ba8f-8c51c3c8a73d.png', ext1: 'https://gcdn.picsart.com/pipeline-output/7897d865-e647-454f-b7c6-824204e9457c.png', ext2: 'https://gcdn.picsart.com/pipeline-output/e9bca4e6-a747-431b-8a22-1f1969503075.png', ext3: 'https://gcdn.picsart.com/editing-temp/078a97df-d027-4b05-8135-c9dca93a4ae5.mp4', ext4: 'https://gcdn.picsart.com/editing-temp/3a5c2097-e843-4d5d-be3e-5e0f971c7c30.mp4', ext5: 'https://gcdn.picsart.com/editing-temp/dbfe05d0-f8d0-4f6f-8c5f-1c46f0f027fc.mp4',
+      tickerRef: this.tickerRef, headRef: this.headRef, stripRef: this.stripRef, atcRef: this.atcRef,
+      tickPause: () => this.tick && this.tick.pause(), tickPlay: () => this.tick && this.tick.play(),
+      tickerItems: [...tick, ...tick, ...tick, ...tick],
+      isMobile: mobile, isDesktop: !mobile, cart: st.cart, color, qty: st.qty,
+      navItems: [['How it works', 'how'], ['Heat guide', 'heat'], ['Colours', 'colours'], ['FAQ', 'faq']].map(([label, id]) => ({ label, go: () => this.go(id) })),
+      menu: st.menu && mobile, menuIsRoot: st.level === 'root', menuIsSub: st.level !== 'root',
+      openMenu: () => this.setState({ menu: true, level: 'root' }), closeMenu: () => this.setState({ menu: false }), menuBack: () => this.setState({ level: 'root' }),
+      menuItems: menus[st.level].map(m => ({ label: m.label, arrow: m.to ? '›' : '', onClick: () => m.to ? this.setState({ level: m.to }) : (this.setState({ menu: false }), setTimeout(() => this.go(m.id), 50)) })),
+      slides,
+      onStrip: e => { const s = e.currentTarget, i = Math.round(s.scrollLeft / s.clientWidth); if (i !== this.state.slide) this.setState({ slide: i }); },
+      swatches: [['White', '#F5F3EF'], ['Black', '#2B2928'], ['Rosé', '#DDAEAB']].map(([name, hex]) => ({ name, hex, ring: name === color ? ACC : 'transparent', pick: () => this.pick(name) })),
+      inc: () => this.setState(s => ({ qty: Math.min(9, s.qty + 1) })), dec: () => this.setState(s => ({ qty: Math.max(1, s.qty - 1) })),
+      add: () => { this.setState(s => ({ cart: s.cart + s.qty, added: true })); clearTimeout(this.addT); this.addT = setTimeout(() => this.setState({ added: false }), 1600); },
+      addLabel: st.added ? 'Added to cart' : 'Add to cart',
+      goBuy: () => this.go('buy'),
+      pickWhite: () => this.pick('White', true), pickBlack: () => this.pick('Black', true), pickRose: () => this.pick('Rosé', true),
+      trust: [['CL', 'Cordless'], ['6H', '6 heat settings'], ['AS', 'Auto shut-off'], ['UC', 'USB-C charging']].map(([code, label]) => ({ code, label })),
+      steps: [
+        { n: '1', title: 'Section', text: 'Comb through, then take a section ½″ to 1″ wide.', ph: '', phText: '', src: ((window.__resources || {}).r6 || 'https://gcdn.picsart.com/pipeline-output/d63be6be-bbb1-43c2-a29d-5200e0fcbe7d.png'), vid: ((window.__resources || {}).r7 || 'https://gcdn.picsart.com/editing-temp/6305a070-a13f-4de4-88db-9bbed062a874.mp4') },
+        { n: '2', title: 'Press', text: 'Hold the button. The barrel winds the section in by itself.', ph: '', phText: '', src: ((window.__resources || {}).r8 || 'https://gcdn.picsart.com/pipeline-output/4e5fdf3f-db6d-4485-9ab7-4338486d9d80.png'), vid: ((window.__resources || {}).r9 || 'https://gcdn.picsart.com/editing-temp/e2bec349-81c4-49b8-afe0-1cca7632c608.mp4') },
+        { n: '3', title: 'Release', text: 'Let go and a finished curl drops out.', ph: 'CURL_TIME_CLAIM', phText: 'About 10 seconds per curl.', src: ((window.__resources || {}).r10 || 'https://gcdn.picsart.com/pipeline-output/15b9fdee-270f-43bb-a165-4ee9497e614f.png'), vid: ((window.__resources || {}).r11 || 'https://gcdn.picsart.com/editing-temp/c64050a1-5aa1-4412-9e08-6f17b224fdf6.mp4') }
+      ],
+      features: [
+        ['RB', 'Auto-rotating barrel', 'It turns so your wrist doesn\u2019t.'],
+        ['1B', 'One button', 'Nothing to programme, nothing to practise.'],
+        ['6H', '6 heat settings', 'From 150 to 200°C, so every hair type has a match.'],
+        ['AS', 'Auto shut-off', 'Off by itself after 10 minutes. No doubling back.'],
+        ['BT', 'Cordless battery', '5000 mAh inside. Curl wherever the light is best.']
+      ].map(([code, title, text]) => ({ code, title, text })),
+      heat: [['Fine hair', '150–160°C', 'Settings 1–2'], ['Normal hair', '170–180°C', 'Settings 3–4'], ['Thick hair', '190–200°C', 'Settings 5–6']].map(([type, temp, setting]) => ({ type, temp, setting })),
+      showSocial: this.props.showSocialProof ?? true,
+      reviews: reviewData.map(([name, text], i) => ({ name, text, initial: name[0], maxH: st.more[i] ? '420px' : '4.8em', moreLabel: st.more[i] ? 'Show less' : 'Read more', toggle: () => this.setState(s => ({ more: { ...s.more, [i]: !s.more[i] } })) })),
+      without: ['Tethered to the nearest socket', 'Wrapping every section by hand', 'Fingers beside a hot barrel', 'Arms up for twenty minutes'],
+      withC: ['Curl in any room', 'The barrel does the wrapping', 'Your hand stays on the handle', 'One hand, one button'],
+      box: ['Curlify curler', 'USB-C cable', 'User manual'].map((label, i) => ({ n: i + 1, label })),
+      specs: [
+        ['Battery', '5000 mAh', ''], ['Charging', 'USB-C, about 4 h', ''], ['Run time', 'Up to 60 min', 'RUN_TIME'], ['Heat range', '150–200°C, 6 settings', ''],
+        ['Auto shut-off', 'After 10 minutes', ''], ['Dimensions', '19 × 6.5 × 6.5 cm', 'DIMENSIONS'], ['Weight', '420 g', 'WEIGHT']
+      ].map(([k, v, ph]) => ({ k, v, ph })),
+      faqs: faqData.map(([q, a, ph], i) => ({ q, a, ph, open: st.faq === i, rows: st.faq === i ? '1fr' : '0fr', rot: st.faq === i ? '45deg' : '0deg', toggle: () => this.setState(s => ({ faq: s.faq === i ? -1 : i })) })),
+      pays: ['VISA', 'MASTERCARD', 'AMEX', 'PAYPAL', 'APPLE PAY'],
+      subscribe: () => this.setState({ sub: true }), subLabel: st.sub ? 'Subscribed' : 'Subscribe',
+      productSrc: IMG[color],
+      showBar: mobile && st.atcOut && !st.menu
+    };
+  }
+}
+</script>
+
+
+</body></html>

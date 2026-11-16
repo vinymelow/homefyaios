@@ -20,3 +20,6 @@ apps/jarvis/public/wake-word/ort/
 # Reescritos pelo Next a cada build/dev, com a formatação dele
 apps/jarvis/next-env.d.ts
 apps/jarvis/tsconfig.json
+
+# Página de referência exportada da ferramenta de design (arquivo de terceiro, guardado como veio)
+docs/formacoes/referencias/
