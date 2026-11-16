@@ -133,12 +133,12 @@ async function inspectPreviewInSeparateTab(): Promise<void> {
     await expect(preview.locator('main.page h2').first()).toBeVisible();
     expect(await preview.locator('img').count()).toBe(0);
     expect(await preview.locator('a[href]').count()).toBe(0);
-    // A folha de estilo carregou e se aplicou: sem ela, o h2 teria o tamanho padrão do navegador (24 px) em vez de 1,3 rem.
-    const h2Size = await preview
-      .locator('main.page h2')
-      .first()
-      .evaluate((element) => getComputedStyle(element).fontSize);
-    expect(h2Size).toBe('20.8px');
+    // A folha de estilo carregou e se aplicou: sem ela, a moldura `.page` (que é da pré-visualização, não da página) não
+    // teria os 16 px de respiro. O h2 deixou de servir de prova: a página montada traz o próprio tamanho inline (ADR-061).
+    const pagePadding = await preview
+      .locator('main.page')
+      .evaluate((element) => getComputedStyle(element).paddingLeft);
+    expect(pagePadding).toBe('16px');
     // Nenhuma imagem de fornecedor foi pedida pelo navegador (o Jarvis não carrega conteúdo de terceiros).
     expect(requested.filter((u) => /supplier\.example\/img\//.test(u))).toEqual([]);
     expect(errors.filter((e) => !isSandboxedFrameNoise(e))).toEqual([]);
