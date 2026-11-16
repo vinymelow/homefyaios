@@ -25,6 +25,7 @@ export * from './audit-verdict';
 export * from './common';
 export * from './copy-doc';
 export * from './creative-brief';
+export * from './design-brief';
 export * from './evidence-pack';
 export * from './gates';
 export * from './html-fragment';
