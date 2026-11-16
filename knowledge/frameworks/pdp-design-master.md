@@ -53,6 +53,9 @@ review, rating, guarantee or delivery time never reaches a customer (C1, `urgenc
 ## Lessons from the first test (2026-11-16)
 - The export is a script-driven page (a component runtime), not theme code. It is the DESIGN. Turning it into theme
   sections is a separate step (`clone-page-to-theme`, with our own page as the source).
+- Conversion is lighter than it looks: 13 of the 15 blocks render the same markup at 390 px and at 1440 px (fluid
+  sizes and auto-fit grids, inline styles). Only `header` and `hero-buy-module` change with the width through script,
+  and those are the two that the theme and the store data replace anyway.
 - The images in the test point at temporary image-tool addresses. Before any use they are uploaded to the store's Files.
 - The compare-at price and the "Save 60%" tag need a real former price (`urgency-truth-check`).
 - Product numbers came from the current store page, not from the supplier. A1 confirms them before they ship.
