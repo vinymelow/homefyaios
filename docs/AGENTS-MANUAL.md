@@ -1541,7 +1541,7 @@ São 45 skills, cada uma uma pasta `.claude/skills/<nome>/` (ADR-024; o texto or
 | A1 Analista de Produto | `product-scoring`, `fact-extraction`, `landed-cost` |
 | A2 Pesquisador | `ad-library-mining`, `review-mining`, `competitor-pdp-teardown` |
 | A3 Estrategista e Redator | `awareness-copy`, `offer-builder`, `pdp-copy`, `seasonal-angle`, `pdp-gallery-sequence` (ADR-062) |
-| A4 Construtor de Página | `pdp-assembly`, `alt-text`, `ai-discovery-faq` |
+| A4 Construtor de Página | `pdp-theme-section` (ADR-064), `pdp-assembly`, `alt-text`, `ai-discovery-faq` |
 | A5 Auditor | `claims-compliance-beauty`, `urgency-truth-check`, `delivery-promise-check`, `ip-terms-check`, `creative-audit` |
 | A6 Diretor de Criativos | `concept-matrix`, `ugc-script`, `hook-library`, `bfcm-creative-set`, `ai-ugc-disclosure`, `photoreal-stills`, `reference-image-brief` (ADR-062), `claude-ads`, `ads-creative-specs` |
 | A7 Estrategista de Anúncios | `meta-test-structure`, `q4-pacing`, `budget-envelope`, `warm-audience-shift`, `claude-ads`, `ads-meta-preflight`, `ads-experiment-design` |

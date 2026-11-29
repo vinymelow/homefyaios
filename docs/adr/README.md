@@ -69,3 +69,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [061](ADR-061-visual-da-pagina-de-produto.md) | O visual da página de produto: estilos liberados dentro de uma lista fechada e a página montada por código (`render_page`) | Aceita |
 | [062](ADR-062-camada-do-tema-e-as-skills-da-aula.md) | A camada do tema é do dono; o que da aula "Como montar a loja" entra em cada agente | Aceita (padrões do template: Q-31) |
 | [063](ADR-063-pagina-por-prompt-de-design.md) | A camada visual da página nasce de um prompt de design; a página aprovada do Curlify é o mestre | Aceita |
+| [064](ADR-064-pagina-como-secao-do-tema.md) | A página de produto é uma seção do tema; o A4 a produz, o executor escreve no rascunho | Aceita |

@@ -103,10 +103,10 @@ describe('a ficha e a skill ensinam o que o código confere (ADR-060)', () => {
     expect(skill).toContain('theme_gaps');
   });
 
-  it('a saída da ficha tem o campo theme_gaps, e a ficha proíbe imitar o tema', () => {
+  it('a saída da ficha tem o campo theme_gaps, e a ficha proíbe escrever no tema ao vivo (ADR-064)', () => {
     const agent = loadAgentFile('a4-page-builder.md').body;
     expect(agent).toContain('"theme_gaps"');
-    expect(agent).toContain('Never imitate the theme');
+    expect(agent).toContain('Never write to the LIVE theme (INV-001)');
     expect(agent).toContain('knowledge/frameworks/pdp-structure.md');
   });
 

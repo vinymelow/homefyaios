@@ -383,6 +383,11 @@ Pedido do dono em 15/11/2026, com dois documentos (`docs/formacoes/`). Não é u
 | T-1512 | Jarvis: o prompt de design do produto aprovado, com botão de copiar, e o envio do HTML devolvido | T-1511 | e2e do fluxo | Não começou |
 | T-1513 | Teste lado a lado: o mesmo prompt pela API contra a página do Curlify feita no Claude Design | ADR-063 | O dono escolhe o caminho A ou B | Não começou |
 | T-1514 | Converter a página aprovada do Curlify em seções do tema (rascunho), ligada a preço, variantes e carrinho; o Auditor confere que nenhum marcador de amostra sobra | ADR-063 | Prévia em 390 e 1440 px, sem `data-ph` | Aguarda os valores reais (G-229) |
+| T-1515 | Contrato `ThemeSection` (saída do A4): o arquivo `sections/{slug}-pdp.liquid`, o template, a lista de assets e o relatório de honestidade (nenhum valor de amostra visível) | ADR-064 | Teste de contrato | Não começou |
+| T-1516 | Validador da seção: dados da loja ligados (preço, variantes, carrinho), todo valor não confirmado com guarda de vazio, um só h1, sem script ou imagem de terceiros | ADR-064 | Unitário | Não começou |
+| T-1517 | Executor escreve a seção e o template num tema duplicado (rascunho), nunca no ao vivo; grava no Ledger; o dono publica | ADR-064, INV-001 | e2e com fake de tema | Não começou |
+| T-1518 | Ligar o A4 ao pipeline para emitir `ThemeSection` e o cartão no Jarvis (prévia 390 e 1440 px) | T-1515..T-1517 | e2e do fluxo | Não começou |
+| T-1519 | Curlify ao ar: trocar os padrões de amostra (garantia, entrega, autonomia, dimensões, avaliações) por dado real ou vazio, ligar a um produto real e publicar | ADR-064 | Sem `default` de amostra visível; aprovado pelo dono | Aguarda dados reais do dono |
 
 ## 4. Portões: o que o dono precisa fornecer antes de cada marco tocar o real
 
