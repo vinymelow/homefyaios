@@ -86,6 +86,22 @@ Format: date · what the owner said · the rule it became · what changed.
   that seemed stuck (it may have charged): read its handle later, and check the Drive for the saved file.
 - Allowed aspect ratios for the still model: 1:1, 16:9, 9:16, 3:4, 4:3, 2:3, 21:9 (no 4:5).
 
+### 2026-11-30 · Sleepfy: clips from images the page already had
+- **Reuse the page's own approved stills as start frames; crop them first.** The Sleepfy images were 16:9; a square
+  crop (`convert -crop 768x768+X+0`) around the product and a 3:4 crop for the hero kept the mask and the face in
+  frame. Upload the crops as files (`sl-step-1.png`, `sl-hero-34.png`) and use them as poster and start frame.
+- **One new still was enough.** Step 2 ("put the mask on") had no matching image, so one still (2 credits) was made
+  with two references (the studio shot and the hero). Four 3 s clips at 720p (12 credits each) kept the product
+  faithful in every frame strip; the whole kit cost 52 credits.
+- **Upload files without the browser widget:** `stagedUploadsCreate` (resource IMAGE or FILE, `fileSize` for video),
+  `curl` the form with every returned parameter and the file last, then `fileCreate` with the `resourceUrl`.
+  Wait for `READY` before using the URL as a start frame; `file_url` returns blank for a file that is not ready.
+- **Check which theme is live before committing.** The draft from the earlier round had been published by the
+  owner; a commit to the live theme is only kept as a saved version ("awaiting publish") and nothing shows. Read
+  the theme role (`themes(roles:[MAIN])`), and when the target is live, duplicate it into a new draft first.
+- **Edit theme files by rebuilding with `head`/`sed -n`/`cat`:** the sandbox `sed` rejects `r`, and an `r` plus `d`
+  pair silently keeps only the delete. Guard the rebuild with a `grep -q` on each line that is replaced.
+
 ## Before a page goes live
 1. Build the page for a DRAFT copy of the product (or a draft product) and open it in the store theme
    at 400 px: check the table, the bullets, the tiles, the images and the horizontal scroll.
