@@ -67,6 +67,25 @@ Format: date · what the owner said · the rule it became · what changed.
   the table, `overflow:hidden` and `list-style:none` on every `li`, short tile labels) · allowlist
   gets `white-space:normal`; components carry those rules.
 
+### 2026-11-30 · Image and video kit for LiftPro and MixerPro (Picsart; Wan 3.0 for video)
+- **Check the catalogue properly before saying a product is missing.** A multi-term `title:A OR title:B` search
+  returned nothing, even for a product that exists. Search each product on its own (`query: "Name"`) and read
+  `templateSuffix`: all seven section pages (curlify, liftpro, mixerpro, musclefy, pedify, sleepfy, vacuum) are
+  ACTIVE products with their template already set.
+- **Anchor every image on the product's clean studio shot** (the 1080x1080 featured image, white background).
+  Nine of ten stills kept shape, colour and handle faithfully with "keep the exact shape and colour".
+- **A "problem" image must NOT use the product reference.** With the reference attached the model put the red
+  movers on the floor of the "dragging by hand" scene. Generate problem scenes without the product image.
+- **Wan 3.0 drifts on long clips.** A 5 s clip from a clean product frame kept the product for about two
+  seconds, then zoomed in and replaced the blender by a plain tumbler (no ring handle). Use short clips (about
+  3 s), say "static camera, no zoom, the product stays the same size and position", check the frame strip
+  (`ffmpeg ... tile`) before upload, and trim to the faithful part. Keep the start frame a real or approved image.
+- **Cost (Wan 3.0, no audio):** 4 s at 720p = 12 credits; 5 s at 1080p = 30. Stills = 2 credits each.
+- **Job status reads are rate limited (HTTP 429).** Read one job at a time and not in a tight loop; a job read
+  can fail with "provider's message not included" while the render is still running. Never resubmit a call
+  that seemed stuck (it may have charged): read its handle later, and check the Drive for the saved file.
+- Allowed aspect ratios for the still model: 1:1, 16:9, 9:16, 3:4, 4:3, 2:3, 21:9 (no 4:5).
+
 ## Before a page goes live
 1. Build the page for a DRAFT copy of the product (or a draft product) and open it in the store theme
    at 400 px: check the table, the bullets, the tiles, the images and the horizontal scroll.
