@@ -111,6 +111,12 @@ small pointer handler does the sideways drag: after 6 px of horizontal movement 
 passes 15% of the width. Images and videos in the strip get `-webkit-user-drag:none;user-select:none`. A native
 `overflow-x:auto` strip alone is not enough on every phone. Test both gestures with touch events before shipping.
 
+**FAQ accordions collapse with `max-height`, not with `grid-template-rows:0fr` (owner report, 2026-12-01).** On the
+owner's iPhone every FAQ item had a large empty space under it. The grid trick measured correctly in Chromium (closed
+item 65 px) but left space in the phone browser. The answer panel now has `max-height:0;overflow:hidden;visibility:hidden`
+when closed; a small `faqSync()` sets `max-height` to the panel's `scrollHeight` for the open item (and again on
+resize). Check it by measuring every `.faq` height closed (button only) and open (button + text), never by eye on desktop.
+
 ## Who writes it (INV-001)
 A4 PRODUCES the section file as an artifact. It NEVER writes to the live theme. The executor writes it, and the
 new product template, to a **duplicated draft** theme (as we did for Musclefy). The owner previews at 390 and
