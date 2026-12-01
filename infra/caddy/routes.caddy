@@ -68,6 +68,7 @@
 
 # O JARVIS NO DOMÍNIO (internet; ADR-056): o mesmo roteamento do site interno (`/api/*` e `/auth/*` para a Alfred, o resto para o Jarvis), mas atrás do
 # portão Google e SEM a restrição da faixa da Tailscale. Quatro regras:
+#   0. (ADR-065) a única exceção que chega ao JARVIS sem cookie são quatro arquivos estáticos do app instalado, por caminho exato (`@pwa_open`, abaixo);
 #   1. SÓ as quatro rotas abertas do portão chegam à Alfred sem cookie: a tela de entrada, o começo e o retorno do login, e o sair;
 #   2. todo o resto passa antes por `forward_auth` → `GET /auth/google/check` na Alfred: sem cookie válido a requisição NUNCA chega ao Jarvis nem à
 #      API (a Alfred responde 302 para a entrada, 401 ou 503 e é essa resposta que o navegador recebe). `forward_auth` ordena ANTES de `handle`
@@ -82,6 +83,16 @@
 	@gate_open path /auth/google/entrar /auth/google/start /auth/google/callback /auth/google/logout
 	handle @gate_open {
 		import to_alfred
+	}
+	# O app instalado (ADR-065): o iPhone busca o ícone da tela inicial SEM cookie, e o Chrome busca o manifesto sem cookie; atrás do portão eles recebiam
+	# a página de entrada e o app ficava sem ícone e sem instalar. Por isso (e só por isso) ficam abertos, ao Jarvis (nunca à Alfred), QUATRO arquivos
+	# estáticos, por caminho EXATO e só GET/HEAD: um nome de app e três imagens. O service worker e a tela sem conexão continuam atrás do portão.
+	@pwa_open {
+		method GET HEAD
+		path /manifest.webmanifest /icons/icon-192.png /icons/icon-512.png /icons/apple-touch-icon.png
+	}
+	handle @pwa_open {
+		import to_jarvis
 	}
 	handle {
 		forward_auth {$ALFRED_UPSTREAM:127.0.0.1:3001} {

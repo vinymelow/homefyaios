@@ -1642,7 +1642,7 @@ Tipografia: **Inter** (variável, pacote `@fontsource-variable/inter` empacotado
 - Valores em dólar com formatação `pt-BR` (`US$ 1.234,56`). Datas no fuso de Lisboa, com o horário da loja (Mountain) no tooltip quando a diferença importa (vendas do dia, gasto do dia).
 - Contraste WCAG 2.2 AA nos dois temas; foco visível; toda a navegação funciona só com teclado; decisões novas anunciadas por `aria-live="polite"`, alertas críticos por `assertive`.
 - Orçamento de carga: até 250 KB de JavaScript comprimido na primeira carga, sem contar o pacote 3D, que só carrega no Núcleo e depois da primeira pintura. LCP abaixo de 2,5 s num celular intermediário.
-- PWA instalável. Sem conexão, mostra o último retrato em modo leitura e desativa decisões; nunca enfileira uma aprovação offline para enviar depois.
+- PWA instalável (ADR-065, G-231): manifesto em `app/manifest.ts`, ícones em `public/icons`, `display: standalone`. Sem conexão, o service worker (`public/sw.js`) só mostra a tela "Sem conexão" ao abrir uma página; não guarda dado da operação, não toca em `/api` nem `/auth` e nunca enfileira uma aprovação para enviar depois. O "último retrato em modo leitura" (dados guardados no aparelho) ficou fora até o dono decidir (T-1523).
 
 ## 13. Jarvis — telas
 

@@ -37,3 +37,7 @@ Hoje o Jarvis só abre dentro da Tailscale (`homefy.<tailnet>.ts.net`; G-187 pon
 - **Só a passkey no domínio.** A tela de entrada, a API e o Next ficariam abertos a qualquer um da internet; uma falha em qualquer rota sem sessão já seria exploração direta. O portão tira tudo isso da frente.
 - **Liberar o registro de passkey logo depois do Google.** Reduz duas camadas a uma (ponto 7).
 - **Sessão do portão no banco com revogação por requisição.** Cada arquivo do Jarvis passaria a custar uma consulta; a validade curta e a conferência da lista de e-mails (em memória, 30 s) bastam para um único dono.
+
+## Emenda (ADR-065, 02/12/2026): quatro arquivos estáticos do app instalado ficam abertos
+
+O app instalado no celular precisa do ícone e do manifesto sem cookie (o iPhone busca o ícone da tela inicial sozinho; o Chrome busca o manifesto sem credencial). Atrás do portão eles recebiam a página de entrada e o app ficava sem ícone e sem instalar. Ficam abertos, **ao Jarvis (nunca à Alfred)**, por caminho exato e só `GET`/`HEAD`: `/manifest.webmanifest`, `/icons/icon-192.png`, `/icons/icon-512.png` e `/icons/apple-touch-icon.png` (um nome de app e três imagens). O service worker e a tela sem conexão continuam atrás do portão. Testes: `tools/test/edge-routing.test.ts`.

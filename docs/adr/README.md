@@ -70,3 +70,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [062](ADR-062-camada-do-tema-e-as-skills-da-aula.md) | A camada do tema é do dono; o que da aula "Como montar a loja" entra em cada agente | Aceita (padrões do template: Q-31) |
 | [063](ADR-063-pagina-por-prompt-de-design.md) | A camada visual da página nasce de um prompt de design; a página aprovada do Curlify é o mestre | Aceita |
 | [064](ADR-064-pagina-como-secao-do-tema.md) | A página de produto é uma seção do tema; o A4 a produz, o executor escreve no rascunho | Aceita |
+| [065](ADR-065-jarvis-instalavel.md) | O Jarvis vira um app instalável (PWA): manifesto, ícones e um worker que só mostra a tela sem conexão, sem guardar dado no aparelho | Aceita |

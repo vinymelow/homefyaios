@@ -1,0 +1,76 @@
+/* A tela "sem conexão" do app instalado (ADR-065). Arquivo à parte: a CSP do Jarvis não permite estilo dentro da página. */
+:root {
+  --bg: #e8e3da;
+  --fg: #1c1c1e;
+  --muted: #5b564c;
+  --accent: #f6d45a;
+  --accent-fg: #1c1c1e;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15130f;
+    --fg: #f5f2ec;
+    --muted: #b8b2a4;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  background: var(--bg);
+  color: var(--fg);
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  line-height: 1.5;
+  text-align: center;
+}
+main {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  max-width: 28rem;
+}
+img {
+  border-radius: 22%;
+}
+h1 {
+  margin: 8px 0 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+}
+p strong {
+  color: var(--fg);
+}
+.retry {
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 28px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+  text-decoration: none;
+}
+.retry:focus-visible {
+  outline: 3px solid var(--fg);
+  outline-offset: 3px;
+}

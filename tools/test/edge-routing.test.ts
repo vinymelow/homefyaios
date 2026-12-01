@@ -459,6 +459,51 @@ describe.skipIf(!hasDocker())('borda (Caddy)', () => {
       },
     );
 
+    // O app instalado (ADR-065): o iPhone e o Chrome buscam o ícone e o manifesto SEM cookie. Quatro arquivos, por caminho exato, só ao Jarvis.
+    it.each([
+      '/manifest.webmanifest',
+      '/icons/icon-192.png',
+      '/icons/icon-512.png',
+      '/icons/apple-touch-icon.png',
+    ])(
+      '%s é aberto ao app instalado: vai ao Jarvis sem cookie e sem a conferência',
+      async (path) => {
+        const res = await reach(GATED, path);
+        expect(res.status).toBe(200);
+        expect(res.upstreams).toEqual([`jarvis${path}`]);
+      },
+    );
+
+    it.each(['/sw.js', '/offline.html', '/offline.css', '/icons/icon-192.png/x', '/icons/'])(
+      'o resto do app instalado (%s) continua atrás do portão',
+      async (path) => {
+        const res = await reach(GATED, path, { headers: HTML });
+        expect(res.status).toBe(302);
+        expect(res.headers.location).toBe('/auth/google/entrar');
+        expect(beyondGate(res)).toEqual([]);
+      },
+    );
+
+    it('a exceção do app instalado só vale para GET e HEAD, e não abre caminho para a API nem com ".."', async () => {
+      const post = await reach(GATED, '/manifest.webmanifest', {
+        method: 'POST',
+        body: Buffer.from('{}'),
+        headers: JSON_ACCEPT,
+      });
+      expect(post.status).toBe(401);
+      expect(beyondGate(post)).toEqual([]);
+      for (const path of [
+        '/manifest.webmanifest/../api/overview',
+        '/icons/icon-192.png/../../api/overview',
+        '/icons/icon-192.png/%2e%2e/%2e%2e/api/overview',
+        '/icons/../api/overview',
+      ]) {
+        const res = await reach(GATED, path, { headers: JSON_ACCEPT });
+        expect(res.status, path).toBe(401);
+        expect(beyondGate(res), path).toEqual([]);
+      }
+    });
+
     it('o sair (POST) também é aberto', async () => {
       const res = await reach(GATED, '/auth/google/logout', {
         method: 'POST',

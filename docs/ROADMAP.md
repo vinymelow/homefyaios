@@ -388,6 +388,10 @@ Pedido do dono em 15/11/2026, com dois documentos (`docs/formacoes/`). Não é u
 | T-1517 | Executor escreve a seção e o template num tema duplicado (rascunho), nunca no ao vivo; grava no Ledger; o dono publica | ADR-064, INV-001 | e2e com fake de tema | Não começou |
 | T-1518 | Ligar o A4 ao pipeline para emitir `ThemeSection` e o cartão no Jarvis (prévia 390 e 1440 px) | T-1515..T-1517 | e2e do fluxo | Não começou |
 | T-1519 | Curlify ao ar: trocar os padrões de amostra (garantia, entrega, autonomia, dimensões, avaliações) por dado real ou vazio, ligar a um produto real e publicar | ADR-064 | Sem `default` de amostra visível; aprovado pelo dono | Aguarda dados reais do dono |
+| T-1520 | Jarvis instalável: `app/manifest.ts`, ícones 192/512/maskable e `apple-touch-icon` (script `make-pwa-icons.sh`), metatags do iPhone, runbook `instalar-no-celular.md` | ADR-065 | Teste unitário (manifesto, ícones, PNG opaco) e e2e (manifesto público, página o anuncia) | **Feito** (02/12) |
+| T-1521 | Service worker só da tela "Sem conexão" (navegação `GET`, nunca `/api` nem `/auth`, 3 arquivos estáticos, sem fila de reenvio) e o registro só em produção | ADR-065 | Worker executado em teste com fakes; e2e offline no Chromium: tela sem conexão, aprovação não reenviada | **Feito** (02/12) |
+| T-1522 | Provar no iPhone real: instalar, passkey no app instalado, microfone por toque, barra de status e áreas seguras | T-1520, T-1521 | Conferência do dono no aparelho (o Chromium não prova o Safari) | Aguarda o dono |
+| T-1523 | Pergunta ao dono: querer o "último retrato" sem conexão (guardar no aparelho números da operação)? Se sim, desenho com limpeza no logout e carimbo "dados de HH:MM" | G-231 | Decisão registrada; sem ela o item fica fora | Aguarda o dono |
 
 ## 4. Portões: o que o dono precisa fornecer antes de cada marco tocar o real
 
