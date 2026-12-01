@@ -27,6 +27,12 @@ import {
 
 export type VoicePhase = 'idle' | 'starting' | 'active' | 'ending';
 
+/** O que o servidor diz ao encerrar a chamada (ADR-066): os segundos e o custo estimado em micro-dólares (INV-010). */
+export interface VoiceCallSummary {
+  seconds: number;
+  costUsdMicros: number;
+}
+
 /** Como a conversa começou: pelo botão, ou pela palavra de ativação detectada no computador (M12; ADR-054 ponto 3). */
 export type VoiceStartedBy = 'button' | 'wake';
 
@@ -50,8 +56,12 @@ export interface VoiceState {
   lastEnd: { reason: VoiceEndReason; at: number } | null;
   /** O estado do transporte (o que o anel mostra: ouvindo, pensando, falando). */
   status: VoiceStatus;
-  /** O microfone está aberto (o dono segura o botão ou o travou aberto). */
+  /** O microfone está aberto (mãos livres e não silenciado, ou o dono segura o botão ou o travou aberto). */
   talking: boolean;
+  /** Mãos livres (ADR-066): o microfone abre com a conversa e fica aberto até o dono silenciar ou finalizar. `false`: segurar para falar. */
+  handsFree: boolean;
+  /** O resumo da última chamada finalizada (duração e custo ESTIMADO, vindos do servidor); `null` antes da primeira e quando uma nova começa. */
+  lastCall: VoiceCallSummary | null;
   /** As falas, da mais antiga para a mais nova (as últimas `MAX_TRANSCRIPTS`). */
   transcripts: VoiceTranscript[];
   /** O cartão que o modelo pediu para mostrar (`show_card`). */
@@ -71,6 +81,8 @@ export const INITIAL_VOICE_STATE: VoiceState = {
   lastEnd: null,
   status: 'disconnected',
   talking: false,
+  handsFree: true,
+  lastCall: null,
   transcripts: [],
   shownCard: null,
   shownDepartment: null,
@@ -86,7 +98,8 @@ export const VOICE_CALL_STORAGE_KEY = 'hfy.voice.call';
 
 export interface VoiceControllerDeps {
   createSession(body: VoiceSessionRequest): Promise<VoiceSessionResponse>;
-  endSession(callId: string, options?: { keepalive?: boolean }): Promise<void>;
+  /** Encerra a chamada no servidor e devolve o resumo (segundos e custo estimado); sem resposta, a tela só não mostra o resumo. */
+  endSession(callId: string, options?: { keepalive?: boolean }): Promise<VoiceEndResponse | void>;
   /** Relata a fala final do dono (a prova do `decide`). A fala não é guardada pelo servidor. */
   reportHeard(callId: string, utterance: string): Promise<void>;
   createTransport(joinUrl: string): Promise<VoiceTransport>;
@@ -98,6 +111,8 @@ export interface VoiceControllerDeps {
 }
 
 export interface VoiceStartOptions {
+  /** Mãos livres (padrão): o microfone abre com a conversa. `false`: segurar para falar (ADR-066). A palavra de ativação sempre abre o microfone. */
+  handsFree?: boolean;
   /** A palavra de ativação chamou: o servidor grava `voice.wake` e fecha a chamada por silêncio; o microfone fica aberto a conversa toda. */
   wake?: VoiceWake;
 }
@@ -108,6 +123,8 @@ export interface VoiceController {
   /** Encerra a conversa. `reason` diz por quê (padrão: o dono pediu). */
   end(reason?: VoiceEndReason): Promise<void>;
   setTalking(talking: boolean): void;
+  /** Troca entre mãos livres (microfone aberto) e segurar para falar (microfone fechado até o dono segurar o botão), no meio da conversa. */
+  setHandsFree(handsFree: boolean): void;
   /** O dono já viu o cartão que o modelo mostrou (ou o fechou). */
   dismissShownCard(): void;
   /** A aba está fechando: encerra a chamada com um pedido que sobrevive ao fechamento. */
@@ -118,11 +135,10 @@ export interface VoiceController {
 
 export const defaultVoiceDeps: VoiceControllerDeps = {
   createSession: (body) => apiPost('/api/voice/session', body, VoiceSessionResponse),
-  endSession: async (callId, options) => {
-    await apiPost(`/api/voice/session/${callId}/end`, {}, VoiceEndResponse, {
+  endSession: (callId, options) =>
+    apiPost(`/api/voice/session/${callId}/end`, {}, VoiceEndResponse, {
       ...(options?.keepalive ? { keepalive: true } : {}),
-    });
-  },
+    }),
   reportHeard: async (callId, utterance) => {
     await apiPost(`/api/voice/session/${callId}/heard`, { utterance }, VoiceHeardResponse);
   },
@@ -190,13 +206,19 @@ export function createVoiceController(
     const current = transport;
     transport = null;
     if (options.disconnect && current !== null) await current.disconnect().catch(() => undefined);
-    if (callId !== null) await deps.endSession(callId).catch(() => undefined);
+    const ended =
+      callId === null ? undefined : await deps.endSession(callId).catch(() => undefined);
     remember(null);
     reported = new Set();
     store.setState({
       ...INITIAL_VOICE_STATE,
       error,
       lastEnd: { reason: options.reason, at: now() },
+      // O resumo só aparece quando houve uma chamada de verdade (o servidor respondeu com os segundos e o custo).
+      lastCall:
+        ended && typeof ended === 'object' && options.reason !== 'failed'
+          ? { seconds: ended.seconds, costUsdMicros: ended.costUsdMicros }
+          : null,
     });
   }
 
@@ -208,7 +230,8 @@ export function createVoiceController(
     reported = new Set();
     const { lastEnd } = store.getState();
     const startedBy: VoiceStartedBy = options.wake ? 'wake' : 'button';
-    store.setState({ ...INITIAL_VOICE_STATE, lastEnd, phase: 'starting', startedBy });
+    const handsFree = options.wake ? true : (options.handsFree ?? true);
+    store.setState({ ...INITIAL_VOICE_STATE, lastEnd, phase: 'starting', startedBy, handsFree });
 
     let session: VoiceSessionResponse;
     try {
@@ -294,8 +317,8 @@ export function createVoiceController(
       return;
     }
     set({ phase: 'active' });
-    // Chamada pela palavra: o dono já está falando, então o microfone fica aberto a conversa toda (o botão continua segurar-para-falar).
-    if (startedBy === 'wake') {
+    // Mãos livres (o padrão, ADR-066) ou chamada pela palavra (o dono já está falando): o microfone abre com a conversa e fica aberto.
+    if (store.getState().handsFree) {
       set({ talking: true });
       transport?.setTalking(true);
     }
@@ -320,6 +343,12 @@ export function createVoiceController(
       if (state.phase !== 'active' || state.talking === talking) return;
       set({ talking });
       transport?.setTalking(talking);
+    },
+    setHandsFree(handsFree) {
+      const state = store.getState();
+      if (state.phase !== 'active' || state.handsFree === handsFree) return;
+      set({ handsFree, talking: handsFree });
+      transport?.setTalking(handsFree);
     },
     dismissShownCard() {
       set({ shownCard: null });

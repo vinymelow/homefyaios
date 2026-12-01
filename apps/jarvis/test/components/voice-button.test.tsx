@@ -4,7 +4,7 @@
  *   INV-011  sem a chave da Ultravox ou sem o teto diário NÃO há conversa: o painel explica o que falta em vez de esconder o botão,
  *            e nenhum valor de teto vem pronto (o dono escolhe); o teto pede a passkey;
  *   INV-013  a voz simulada diz que é simulada, e o transporte falso é o único que o `joinUrl` `fake:` aciona;
- *   INV-026  o microfone só abre enquanto o dono segura o botão (ou o travou de propósito); só a fala FINAL do dono é relatada ao
+ *   INV-026  o microfone abre com a conversa (mãos livres, ADR-066) ou só enquanto o dono segura o botão, se ele escolheu; só a fala FINAL do dono é relatada ao
  *            servidor; o cartão que o modelo mostra é só leitura (decidir é a frase do dono, nunca um clique aqui).
  */
 import type { OverviewResponse } from '@homefy/contracts';
@@ -14,6 +14,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VoiceButton } from '@/components/voice/VoiceButton';
 import { VOICE_CALL_STORAGE_KEY } from '@/lib/voice/controller';
+import { MIC_MODE_STORAGE_KEY } from '@/lib/voice/mic-mode';
 import { VoiceProvider } from '@/lib/voice/provider';
 import {
   approvalCard,
@@ -63,6 +64,7 @@ const READY: Partial<VoiceChannel> = {
 beforeEach(() => {
   resetStore();
   sessionStorage.clear();
+  localStorage.clear();
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
     this.setAttribute('open', '');
   };
@@ -320,7 +322,12 @@ describe('o que falta para falar (INV-011)', () => {
   });
 });
 
-describe('a conversa', () => {
+/** Os testes de "segurar para falar" (ADR-040) rodam com a escolha do dono por esse modo; o padrão (mãos livres) tem o seu bloco abaixo. */
+const holdToTalk = (): void => localStorage.setItem(MIC_MODE_STORAGE_KEY, 'ptt');
+
+describe('a conversa (segurar para falar, a escolha do dono)', () => {
+  beforeEach(holdToTalk);
+
   it('pronta: mostra o que sobra do dia, avisa que é simulada e começa pelo servidor', async () => {
     const { user, api } = await open(voiceOverview(READY));
     expect(screen.getByTestId('voice-fake-badge')).toHaveTextContent('Voz simulada');
@@ -511,6 +518,12 @@ describe('a conversa', () => {
     expect(sessionStorage.getItem(VOICE_CALL_STORAGE_KEY)).toBeNull();
     expect(globalThis.__homefyVoiceFake).toBeUndefined();
     expect(screen.queryByTestId('voice-error')).toBeNull();
+    // Ao finalizar, o resumo da chamada: a duração e o custo ESTIMADO (END: 42 s, 70.000 micro-dólares).
+    const summary = screen.getByTestId('voice-last-call');
+    expect(summary).toHaveTextContent('Conversa finalizada.');
+    expect(summary).toHaveTextContent('42 s');
+    expect(screen.getByTestId('voice-last-cost')).toHaveTextContent('US$ 0,0700');
+    expect(summary).toHaveTextContent('A fatura da Ultravox é a que vale.');
   });
 
   it('o servidor recusa começar (teto): o motivo escrito por ele aparece e nada fica aberto', async () => {
@@ -545,7 +558,88 @@ describe('a conversa', () => {
   });
 });
 
+describe('a conversa de mãos livres (ADR-066, o padrão)', () => {
+  it('começar abre o microfone sozinho: nada para segurar, e o botão só silencia', async () => {
+    const { user } = await open(voiceOverview(READY));
+    expect(screen.getByTestId('voice-mode-start')).toHaveTextContent('Prefiro segurar para falar');
+    await user.click(screen.getByTestId('voice-start'));
+    const mute = await screen.findByTestId('voice-mute');
+    await waitFor(() => expect(mute).toBeEnabled());
+    expect(screen.queryByTestId('voice-talk')).toBeNull();
+    expect(fake().talking()).toBe(true);
+    expect(mute).toHaveAttribute('aria-pressed', 'false');
+    expect(mute).toHaveTextContent('Microfone aberto: toque para silenciar');
+    expect(screen.getByTestId('voice-status')).toHaveTextContent('Ouvindo você');
+    expect(screen.getByTestId('voice-end')).toHaveTextContent('Finalizar conversa');
+  });
+
+  it('silenciar fecha o microfone sem encerrar a conversa; tocar de novo reabre', async () => {
+    const { user, api } = await open(voiceOverview(READY));
+    await user.click(screen.getByTestId('voice-start'));
+    const mute = await screen.findByTestId('voice-mute');
+    await waitFor(() => expect(mute).toBeEnabled());
+
+    await user.click(mute);
+    expect(fake().talking()).toBe(false);
+    expect(mute).toHaveAttribute('aria-pressed', 'true');
+    expect(mute).toHaveTextContent('Silenciado: toque para falar');
+    expect(screen.getByTestId('voice-status')).toHaveTextContent('Microfone silenciado');
+    expect(api.to(`POST /api/voice/session/${CALL}/end`)).toHaveLength(0);
+
+    await user.click(mute);
+    expect(fake().talking()).toBe(true);
+    expect(screen.getByTestId('voice-status')).toHaveTextContent('Ouvindo você');
+  });
+
+  it('dá para trocar para segurar para falar no meio da conversa, e a escolha fica neste aparelho', async () => {
+    const { user } = await open(voiceOverview(READY));
+    await user.click(screen.getByTestId('voice-start'));
+    const mute = await screen.findByTestId('voice-mute');
+    await waitFor(() => expect(mute).toBeEnabled());
+
+    await user.click(screen.getByTestId('voice-mode-switch'));
+    expect(await screen.findByTestId('voice-talk')).toBeInTheDocument();
+    expect(screen.queryByTestId('voice-mute')).toBeNull();
+    expect(fake().talking()).toBe(false);
+    expect(localStorage.getItem(MIC_MODE_STORAGE_KEY)).toBe('ptt');
+
+    await user.click(screen.getByTestId('voice-mode-switch'));
+    expect(await screen.findByTestId('voice-mute')).toBeInTheDocument();
+    expect(fake().talking()).toBe(true);
+    expect(localStorage.getItem(MIC_MODE_STORAGE_KEY)).toBe('free');
+  });
+
+  it('finalizar mostra a duração e o custo; começar outra conversa apaga o resumo', async () => {
+    const { user, api } = await open(voiceOverview(READY));
+    await user.click(screen.getByTestId('voice-start'));
+    await screen.findByTestId('voice-mute');
+    await user.click(screen.getByTestId('voice-end'));
+    await waitFor(() => expect(screen.getByTestId('voice-start')).toBeInTheDocument());
+    expect(api.to(`POST /api/voice/session/${CALL}/end`)).toHaveLength(1);
+    expect(screen.getByTestId('voice-last-call')).toHaveTextContent('Custo estimado: US$ 0,0700');
+
+    await user.click(screen.getByTestId('voice-start'));
+    await screen.findByTestId('voice-mute');
+    expect(screen.queryByTestId('voice-last-call')).toBeNull();
+    await user.click(screen.getByTestId('voice-end'));
+  });
+
+  it('quem prefere segurar para falar escolhe antes de começar, e o corpo da chamada continua vazio', async () => {
+    const { user, api } = await open(voiceOverview(READY));
+    await user.click(screen.getByTestId('voice-mode-start'));
+    expect(screen.getByTestId('voice-mode-start')).toHaveTextContent('Voltar para mãos livres');
+    expect(localStorage.getItem(MIC_MODE_STORAGE_KEY)).toBe('ptt');
+    await user.click(screen.getByTestId('voice-start'));
+    const talk = await screen.findByTestId('voice-talk');
+    await waitFor(() => expect(talk).toBeEnabled());
+    expect(fake().talking()).toBe(false);
+    expect(api.to('POST /api/voice/session')[0]?.body).toEqual({});
+  });
+});
+
 describe('fechar a aba e recarregar', () => {
+  beforeEach(holdToTalk);
+
   it('a chamada que esta aba deixou aberta é encerrada quando o Núcleo a mostra aberta', async () => {
     sessionStorage.setItem(VOICE_CALL_STORAGE_KEY, CALL);
     const api = voiceRoutes(

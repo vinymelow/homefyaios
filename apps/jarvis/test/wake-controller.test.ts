@@ -59,6 +59,7 @@ function fakeVoice() {
       store.setState({ ...INITIAL_VOICE_STATE, lastEnd: { reason, at: 0 } });
     },
     setTalking: () => undefined,
+    setHandsFree: () => undefined,
     dismissShownCard: () => undefined,
     endOnPageHide: () => undefined,
     adoptStale: async () => undefined,

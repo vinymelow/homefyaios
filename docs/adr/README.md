@@ -71,3 +71,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [063](ADR-063-pagina-por-prompt-de-design.md) | A camada visual da página nasce de um prompt de design; a página aprovada do Curlify é o mestre | Aceita |
 | [064](ADR-064-pagina-como-secao-do-tema.md) | A página de produto é uma seção do tema; o A4 a produz, o executor escreve no rascunho | Aceita |
 | [065](ADR-065-jarvis-instalavel.md) | O Jarvis vira um app instalável (PWA): manifesto, ícones e um worker que só mostra a tela sem conexão, sem guardar dado no aparelho | Aceita |
+| [066](ADR-066-voz-maos-livres-e-custo-ao-finalizar.md) | Voz: conversa de mãos livres como padrão (segurar para falar vira opção) e o custo da chamada ao finalizar | Aceita |

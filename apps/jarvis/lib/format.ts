@@ -34,3 +34,12 @@ const DATE_TIME = new Intl.DateTimeFormat('pt-PT', {
 
 export const formatTime = (iso: string): string => TIME.format(new Date(iso));
 export const formatDateTime = (iso: string): string => DATE_TIME.format(new Date(iso));
+
+/** "2 min 14 s", "45 s" ou "1 h 05 min": a duração de uma chamada, para o dono ler (segundos inteiros). */
+export function formatDuration(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.round(totalSeconds));
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} min ${String(seconds % 60).padStart(2, '0')} s`;
+  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
+}

@@ -240,7 +240,7 @@ describe('Núcleo: o anel acompanha a conversa por voz (§12.4)', () => {
       </VoiceProvider>,
     );
     await screen.findByRole('img');
-    await act(() => controller.start());
+    await act(() => controller.start({ handsFree: false }));
     return {
       controller,
       status: (s: Parameters<VoiceTransportHandlers['onStatus']>[0]) =>

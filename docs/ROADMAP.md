@@ -392,6 +392,7 @@ Pedido do dono em 15/11/2026, com dois documentos (`docs/formacoes/`). Não é u
 | T-1521 | Service worker só da tela "Sem conexão" (navegação `GET`, nunca `/api` nem `/auth`, 3 arquivos estáticos, sem fila de reenvio) e o registro só em produção | ADR-065 | Worker executado em teste com fakes; e2e offline no Chromium: tela sem conexão, aprovação não reenviada | **Feito** (02/12) |
 | T-1522 | Provar no iPhone real: instalar, passkey no app instalado, microfone por toque, barra de status e áreas seguras | T-1520, T-1521 | Conferência do dono no aparelho (o Chromium não prova o Safari) | Aguarda o dono |
 | T-1523 | Pergunta ao dono: querer o "último retrato" sem conexão (guardar no aparelho números da operação)? Se sim, desenho com limpeza no logout e carimbo "dados de HH:MM" | G-231 | Decisão registrada; sem ela o item fica fora | Aguarda o dono |
+| T-1524 | Voz de mãos livres: "Começar conversa" abre o microfone, um botão só silencia, "Finalizar conversa" mostra a duração e o custo estimado; "segurar para falar" vira opção guardada no aparelho | ADR-066 | Testes do controlador e do painel; e2e da voz | **Feito** (02/12), à espera da conferência do dono no celular |
 
 ## 4. Portões: o que o dono precisa fornecer antes de cada marco tocar o real
 

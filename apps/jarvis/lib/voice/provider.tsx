@@ -51,6 +51,7 @@ const INERT_VOICE: VoiceController = {
   start: () => Promise.resolve(),
   end: () => Promise.resolve(),
   setTalking: () => undefined,
+  setHandsFree: () => undefined,
   dismissShownCard: () => undefined,
   endOnPageHide: () => undefined,
   adoptStale: () => Promise.resolve(),

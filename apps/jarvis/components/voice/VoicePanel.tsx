@@ -2,8 +2,16 @@
 
 import type { OverviewResponse } from '@homefy/contracts';
 import { Info, Mic, MicOff, PhoneOff } from 'lucide-react';
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react';
 import { cn } from '@/lib/cn';
+import { formatDuration, formatMicroUsd } from '@/lib/format';
+import {
+  chooseMicMode,
+  getMicModeServerSnapshot,
+  getMicModeSnapshot,
+  subscribeMicMode,
+  type MicMode,
+} from '@/lib/voice/mic-mode';
 import { initialPress, pressCancel, pressDown, pressUp, type PressState } from '@/lib/voice/press';
 import { useVoice, useWake } from '@/lib/voice/provider';
 import { voiceStatusText } from '@/lib/voice/status';
@@ -66,6 +74,8 @@ export function VoicePanel({ channel }: { channel: VoiceChannel }) {
           <VoiceCapForm current={channel.capMinutes} />
         </>
       ) : null}
+
+      {!conversing && voice.lastCall !== null ? <LastCall summary={voice.lastCall} /> : null}
 
       {conversing ? (
         <ActiveCall />
@@ -132,8 +142,33 @@ function WakeSection({ idleCloseSeconds }: { idleCloseSeconds: number }) {
   );
 }
 
+/** A escolha de como falar fica neste aparelho (ADR-066): mãos livres (padrão) ou segurar para falar. */
+function useMicMode(): [MicMode, (mode: MicMode) => void] {
+  const mode = useSyncExternalStore(subscribeMicMode, getMicModeSnapshot, getMicModeServerSnapshot);
+  return [mode, chooseMicMode];
+}
+
+/** O resumo da conversa que acabou: quanto durou e o custo ESTIMADO (a fatura da Ultravox é a que vale). */
+function LastCall({ summary }: { summary: { seconds: number; costUsdMicros: number } }) {
+  return (
+    <p
+      data-testid="voice-last-call"
+      role="status"
+      className="rounded-(--radius-control) border border-border bg-bg p-2"
+    >
+      <span className="font-medium">Conversa finalizada.</span> Duração:{' '}
+      <span className="num">{formatDuration(summary.seconds)}</span>. Custo estimado:{' '}
+      <span data-testid="voice-last-cost" className="num font-medium">
+        {formatMicroUsd(summary.costUsdMicros)}
+      </span>
+      .<span className="block text-xs text-dim">A fatura da Ultravox é a que vale.</span>
+    </p>
+  );
+}
+
 function StartCall({ channel }: { channel: VoiceChannel }) {
   const { controller } = useVoice();
+  const [mode, setMode] = useMicMode();
   return (
     <div className="flex flex-col gap-2">
       <p data-testid="voice-remaining" className="text-dim">
@@ -143,11 +178,24 @@ function StartCall({ channel }: { channel: VoiceChannel }) {
         variant="primary"
         data-testid="voice-start"
         className="w-fit"
-        onClick={() => void controller.start()}
+        onClick={() => void controller.start({ handsFree: mode === 'free' })}
       >
         <Mic aria-hidden className="size-4" />
         Começar conversa
       </Button>
+      <p className="text-xs text-dim">
+        {mode === 'free'
+          ? 'Depois de começar, fale à vontade: o microfone fica aberto até você finalizar.'
+          : 'Você vai segurar o botão para falar.'}
+      </p>
+      <button
+        type="button"
+        data-testid="voice-mode-start"
+        className="w-fit text-xs text-dim underline underline-offset-2"
+        onClick={() => setMode(mode === 'free' ? 'ptt' : 'free')}
+      >
+        {mode === 'free' ? 'Prefiro segurar para falar' : 'Voltar para mãos livres'}
+      </button>
     </div>
   );
 }
@@ -158,6 +206,12 @@ function ActiveCall() {
   const starting = voice.phase === 'starting';
   const ending = voice.phase === 'ending';
   const recent = voice.transcripts.slice(-6);
+  const [, setMode] = useMicMode();
+  const quiet = voice.status === 'idle' || voice.status === 'listening';
+  const switchMode = (next: MicMode): void => {
+    setMode(next);
+    controller.setHandsFree(next === 'free');
+  };
 
   return (
     <div className="flex flex-col gap-3" data-testid="voice-active">
@@ -166,10 +220,25 @@ function ActiveCall() {
           ? 'Iniciando a conversa…'
           : ending
             ? 'Encerrando…'
-            : voiceStatusText(voice.status, voice.talking)}
+            : voice.handsFree && !voice.talking && quiet
+              ? 'Microfone silenciado'
+              : voiceStatusText(voice.status, voice.talking)}
       </p>
 
-      <TalkButton disabled={voice.phase !== 'active'} />
+      {voice.handsFree ? (
+        <MuteButton disabled={voice.phase !== 'active'} />
+      ) : (
+        <TalkButton disabled={voice.phase !== 'active'} />
+      )}
+      <button
+        type="button"
+        data-testid="voice-mode-switch"
+        disabled={voice.phase !== 'active'}
+        className="w-fit text-xs text-dim underline underline-offset-2 disabled:opacity-50"
+        onClick={() => switchMode(voice.handsFree ? 'ptt' : 'free')}
+      >
+        {voice.handsFree ? 'Prefiro segurar para falar' : 'Voltar para mãos livres'}
+      </button>
 
       <ol
         aria-label="Conversa"
@@ -201,9 +270,32 @@ function ActiveCall() {
         onClick={() => void controller.end()}
       >
         <PhoneOff aria-hidden className="size-4" />
-        Encerrar conversa
+        Finalizar conversa
       </Button>
     </div>
+  );
+}
+
+/** Mãos livres (ADR-066): o microfone já está aberto; este botão só o silencia e reabre, sem encerrar a conversa. */
+function MuteButton({ disabled }: { disabled: boolean }) {
+  const { talking, controller } = useVoice();
+  return (
+    <button
+      type="button"
+      data-testid="voice-mute"
+      aria-pressed={!talking}
+      disabled={disabled}
+      onClick={() => controller.setTalking(!talking)}
+      className={cn(
+        'flex min-h-16 w-full items-center justify-center gap-3 rounded-(--radius-card) border border-border px-4 text-base font-medium select-none transition-colors duration-(--motion-ui) disabled:opacity-50',
+        talking ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text hover:bg-border',
+      )}
+    >
+      {talking ? <Mic aria-hidden className="size-5" /> : <MicOff aria-hidden className="size-5" />}
+      <span>
+        {talking ? 'Microfone aberto: toque para silenciar' : 'Silenciado: toque para falar'}
+      </span>
+    </button>
   );
 }
 

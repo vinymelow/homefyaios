@@ -304,7 +304,7 @@ test('uma regra só para aprovar (approval.passkey_above_usd = US$ 100): voz e W
   await page.getByTestId('voice-trigger').click();
   const dialog = page.getByTestId('voice-dialog');
   await dialog.getByTestId('voice-start').click();
-  await expect(dialog.getByTestId('voice-status')).toContainText('Pronto');
+  await expect(dialog.getByTestId('voice-status')).toContainText('Ouvindo você');
   const [call] = (await fakeCalls()).slice(-1);
   const callId = (call as NonNullable<typeof call>).callId;
   const refused = result(await modelCalls(callId, 'decide', { code, decision: 'approve' }));

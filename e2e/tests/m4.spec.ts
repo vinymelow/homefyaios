@@ -689,7 +689,7 @@ test('a voz: sem teto não há conversa; com o teto, a chamada nasce, o modelo c
 
   // A chamada nasce no servidor, na Ultravox falsa, e o navegador entra por um endereço `fake:` (nunca uma chave).
   await dialog.getByTestId('voice-start').click();
-  await expect(dialog.getByTestId('voice-status')).toContainText('Pronto');
+  await expect(dialog.getByTestId('voice-status')).toContainText('Ouvindo você');
   const [call] = await fakeCalls();
   expect(call?.joinUrl.startsWith('fake:')).toBe(true);
   expect(call?.tools.map((t) => t.name).sort()).toEqual(
@@ -813,6 +813,9 @@ test('a voz: sem teto não há conversa; com o teto, a chamada nasce, o modelo c
   await page.getByTestId('voice-trigger').click();
   await dialog.getByTestId('voice-end').click();
   await expect(dialog.getByTestId('voice-start')).toBeVisible();
+  // Ao finalizar a tela mostra o resumo da chamada: a duração e o custo ESTIMADO (ADR-066), e o aviso de que a fatura é a que vale.
+  await expect(dialog.getByTestId('voice-last-call')).toContainText('Conversa finalizada.');
+  await expect(dialog.getByTestId('voice-last-cost')).toContainText(/US\$ \d/);
   const [ended] = await voiceCalls();
   expect(ended).toMatchObject({ endedBy: 'client' });
   expect(ended?.seconds).toBeGreaterThanOrEqual(0);

@@ -6,7 +6,7 @@ voz não deixa começar, ou testar a voz em desenvolvimento. Fontes: `docs/IMPLE
 `docs/RECONCILIATION.md` (G-86 a G-89, G-94 a G-96).
 
 O que está pronto **em falso**: a criação da chamada no servidor, o token por chamada, as ferramentas de voz, o `decide` com
-prova de fala, o teto diário de minutos, o custo estimado, o cliente do Jarvis (botão, painel, microfone ao segurar) e a Ultravox
+prova de fala, o teto diário de minutos, o custo estimado, o cliente do Jarvis (botão, painel, microfone aberto ou ao segurar) e a Ultravox
 falsa de rede. O que **só você** consegue fazer está marcado com **[dono]**: a conta e a chave da Ultravox, o teto de minutos e a
 primeira conversa de verdade. **Nenhuma chamada de voz de verdade jamais foi feita nesta construção.**
 
@@ -36,7 +36,7 @@ Para a conversa de teste, siga os passos abaixo; o teto de minutos precisa ser d
 
 1. No Jarvis, abra **Voz**. O painel diz "Antes da primeira conversa, defina quantos minutos de voz o Alfred pode gastar por dia".
    Digite um número (por exemplo 30) e confirme com a passkey.
-2. **Começar conversa.** O painel mostra "Pronto: segure o botão para falar".
+2. **Começar conversa.** O microfone abre sozinho (mãos livres, ADR-066): fale à vontade. O botão do meio só **silencia** e reabre o microfone. Para terminar, toque em **Finalizar conversa**: a tela mostra a duração e o custo estimado. Quem prefere "segurar para falar" escolhe em "Prefiro segurar para falar" (vale só neste aparelho).
 3. Quem faz o papel do modelo é a Ultravox falsa. Rotas (só na rede interna do Compose; no e2e a porta é publicada em
    `127.0.0.1:4130`): `GET /__fake/calls` (as chamadas, sem os tokens) e
    `POST /__fake/calls/:id/invoke` (chama a ferramenta pelo endereço, método e cabeçalho que a **definição** da chamada manda, com o
@@ -64,7 +64,7 @@ Para a conversa de teste, siga os passos abaixo; o teto de minutos precisa ser d
    mesmo que o navegador suma; a chamada nova dura no máximo `min(VOICE_MAX_CALL_SECONDS, o que sobra do dia)` e pelo menos 30 s.
 5. **O microfone** pede permissão do navegador e só funciona em página segura: o endereço da Tailscale (`https://hq.<sua-tailnet>.ts.net`)
    ou `http://localhost`. Conceda a permissão e teste o fone antes de depender da voz.
-6. **A primeira conversa.** Segure o botão e diga "status". Confira, no Ledger, `voice.session.started` e, ao encerrar,
+6. **A primeira conversa.** Toque em **Começar conversa** e diga "status". Confira, no Ledger, `voice.session.started` e, ao encerrar,
    `voice.session.ended`; no custo, a linha estimada (`ultravox`, `voice`). Compare a estimativa com a fatura da Ultravox e ajuste
    `VOICE_COST_PER_MINUTE_MICROS` se for preciso.
 7. **Teste o `decide` com um cartão de baixo risco**: peça "decidir o cartão 214"; o Jarvis diz a frase ("confirmo 214"); diga-a. Sem a

@@ -97,8 +97,9 @@ describe('começar a conversa', () => {
       phase: 'active',
       callId: CALL,
       mode: 'fake',
-      status: 'idle',
-      talking: false,
+      // Mãos livres é o padrão (ADR-066): o microfone abre com a conversa.
+      handsFree: true,
+      talking: true,
       error: null,
     });
     expect(memory.get(VOICE_CALL_STORAGE_KEY)).toBe(CALL);
@@ -492,11 +493,79 @@ describe('M12 · a palavra de ativação e o departamento na tela (ADR-054)', ()
     expect(state().lastEnd).toEqual({ reason: 'idle', at: expect.any(Number) });
   });
 
-  it('pelo botão o corpo é vazio e o microfone começa fechado (segurar para falar)', async () => {
+  it('pelo botão o corpo é vazio e, por padrão, o microfone abre com a conversa (mãos livres)', async () => {
     const { controller, deps, state } = setup();
     await controller.start();
     expect(deps.createSession).toHaveBeenCalledWith({});
-    expect(state()).toMatchObject({ startedBy: 'button', talking: false });
+    expect(state()).toMatchObject({ startedBy: 'button', handsFree: true, talking: true });
+    await controller.end();
+  });
+
+  it('escolhendo segurar para falar, o microfone começa fechado', async () => {
+    const { controller, state } = setup();
+    await controller.start({ handsFree: false });
+    expect(state()).toMatchObject({ startedBy: 'button', handsFree: false, talking: false });
+    await controller.end();
+  });
+
+  it('no meio da conversa dá para silenciar e reabrir o microfone, e trocar de modo, sem encerrar', async () => {
+    const { controller, state } = setup();
+    await controller.start();
+    controller.setTalking(false);
+    expect(state()).toMatchObject({ phase: 'active', handsFree: true, talking: false });
+    controller.setTalking(true);
+    expect(state().talking).toBe(true);
+    controller.setHandsFree(false);
+    expect(state()).toMatchObject({ phase: 'active', handsFree: false, talking: false });
+    controller.setHandsFree(true);
+    expect(state()).toMatchObject({ phase: 'active', handsFree: true, talking: true });
+    await controller.end();
+  });
+
+  it('ao finalizar, guarda o resumo da chamada (segundos e custo estimado); uma nova conversa o apaga', async () => {
+    const { controller, deps, state } = setup({
+      endSession: vi.fn(async (callId) => ({
+        callId,
+        seconds: 134,
+        costUsdMicros: 84_500,
+        endedBy: 'client' as const,
+        alreadyEnded: false,
+      })),
+    });
+    await controller.start();
+    await controller.end();
+    expect(state()).toMatchObject({
+      phase: 'idle',
+      lastCall: { seconds: 134, costUsdMicros: 84_500 },
+    });
+    await controller.start();
+    expect(state().lastCall).toBeNull();
+    await controller.end();
+    expect(deps.endSession).toHaveBeenCalledTimes(2);
+  });
+
+  it('sem resposta do servidor ao encerrar, não inventa um resumo', async () => {
+    const { controller, state } = setup();
+    await controller.start();
+    await controller.end();
+    expect(state().lastCall).toBeNull();
+  });
+
+  it('uma chamada que não chegou a começar não mostra resumo de custo', async () => {
+    const { controller, state } = setup({
+      endSession: vi.fn(async (callId) => ({
+        callId,
+        seconds: 1,
+        costUsdMicros: 1_000,
+        endedBy: 'client' as const,
+        alreadyEnded: false,
+      })),
+      createTransport: vi.fn(async () => {
+        throw new Error('sem rede');
+      }),
+    });
+    await controller.start();
+    expect(state()).toMatchObject({ phase: 'idle', lastCall: null });
   });
 
   it('`show_department` valida o departamento, guarda-o e navega; um id desconhecido não navega', async () => {
