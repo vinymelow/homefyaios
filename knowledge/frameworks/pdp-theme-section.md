@@ -103,6 +103,14 @@ Fluid `clamp()` sizes and `auto-fit` grids (so most of the page is width-agnosti
 / `data-stagger` entrance animations disabled under `@media (prefers-reduced-motion:reduce)`, `aria-label`s,
 44px tap targets, `loading="lazy"` on below-the-fold images, `preload="metadata"` on video.
 
+**The gallery strip must never trap the page scroll (owner report, 2026-12-01).** On a phone, pressing the
+gallery and dragging up or down did not scroll the page; only sideways swipes worked. The strip carries
+`overflow-y:hidden;touch-action:pan-y` (the browser keeps vertical panning, so the page always scrolls), and a
+small pointer handler does the sideways drag: after 6 px of horizontal movement it sets `scrollLeft`, with
+`scroll-snap-type:none` while dragging (class `dr`), then scrolls to the next or previous slide when the drag
+passes 15% of the width. Images and videos in the strip get `-webkit-user-drag:none;user-select:none`. A native
+`overflow-x:auto` strip alone is not enough on every phone. Test both gestures with touch events before shipping.
+
 ## Who writes it (INV-001)
 A4 PRODUCES the section file as an artifact. It NEVER writes to the live theme. The executor writes it, and the
 new product template, to a **duplicated draft** theme (as we did for Musclefy). The owner previews at 390 and
