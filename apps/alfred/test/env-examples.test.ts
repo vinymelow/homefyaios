@@ -338,6 +338,7 @@ describe('loadAgentsConfig: o que o alfred-agents recusa', () => {
       maxBudgetMicros: 800_000,
       timeoutMs: 480_000,
       maxFetches: 12,
+      maxAttachmentViews: 0,
     });
     expect(config.agents.A5.model).toBe('opus');
   });
@@ -389,6 +390,7 @@ describe('loadAgentsConfig: o que o alfred-agents recusa', () => {
       maxBudgetMicros: 125_000,
       timeoutMs: 60_000,
       maxFetches: 2,
+      maxAttachmentViews: 3,
     });
   });
 

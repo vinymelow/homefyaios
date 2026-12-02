@@ -134,6 +134,8 @@ describe('GET /api/agents e a ficha', () => {
       'catalog_search',
       'get_category_rules',
       'get_shipping_policy',
+      'list_owner_attachments',
+      'view_owner_attachment',
     ]);
     expect(a1.tools.every((tool) => tool.label.length > 0 && tool.label !== tool.name)).toBe(true);
     expect(a1.lacks[0]).toMatch(/Credencial de escrita/);
