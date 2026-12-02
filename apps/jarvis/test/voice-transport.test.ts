@@ -94,14 +94,26 @@ describe('transporte falso', () => {
 
     globalThis.__homefyVoiceFake?.say('confirmo 214');
     expect(transcripts.at(-1)).toEqual([
-      { ordinal: 1, speaker: 'user', text: 'confirmo 214', final: true },
+      { ordinal: 1, speaker: 'user', text: 'confirmo 214', final: true, medium: 'voice' },
     ]);
     expect(statuses.at(-1)).toBe('thinking');
+
+    // O que o dono digita entra como mensagem de TEXTO do usuário (nunca como fala).
+    transport.sendText('https://x.example/p');
+    expect(globalThis.__homefyVoiceFake?.sentTexts()).toEqual(['https://x.example/p']);
+    expect(transcripts.at(-1)?.at(-1)).toEqual({
+      ordinal: 2,
+      speaker: 'user',
+      text: 'https://x.example/p',
+      final: true,
+      medium: 'text',
+    });
 
     globalThis.__homefyVoiceFake?.agentSays('Feito, cartão 214 aprovado.');
     expect(transcripts.at(-1)?.map((t) => [t.ordinal, t.speaker])).toEqual([
       [1, 'user'],
-      [2, 'agent'],
+      [2, 'user'],
+      [3, 'agent'],
     ]);
     expect(statuses.slice(-2)).toEqual(['speaking', 'idle']);
   });
@@ -176,7 +188,13 @@ describe('transporte falso', () => {
 class StubSession extends EventTarget {
   static last: StubSession | null = null;
   status = 'disconnected';
-  transcripts: { text: string; isFinal: boolean; speaker: string; ordinal: number }[] = [];
+  transcripts: {
+    text: string;
+    isFinal: boolean;
+    speaker: string;
+    ordinal: number;
+    medium?: string;
+  }[] = [];
   tools = new Map<string, (parameters: Record<string, unknown>) => unknown>();
   calls: string[] = [];
   left = 0;
@@ -197,6 +215,9 @@ class StubSession extends EventTarget {
   }
   muteMic() {
     this.calls.push('mute');
+  }
+  sendText(text: string) {
+    this.calls.push(`text ${text}`);
   }
   unmuteMic() {
     this.calls.push('unmute');
@@ -305,14 +326,23 @@ describe('transporte da Ultravox', () => {
     ]);
 
     session.transcripts = [
-      { text: 'confirmo', isFinal: false, speaker: 'user', ordinal: 1 },
-      { text: 'Certo.', isFinal: true, speaker: 'agent', ordinal: 2 },
+      { text: 'confirmo', isFinal: false, speaker: 'user', ordinal: 1, medium: 'voice' },
+      { text: 'Certo.', isFinal: true, speaker: 'agent', ordinal: 2, medium: 'voice' },
+      { text: 'https://x.example/p', isFinal: true, speaker: 'user', ordinal: 3, medium: 'text' },
     ];
     session.dispatchEvent(new Event('transcripts'));
     expect(transcripts.at(-1)).toEqual([
-      { ordinal: 1, speaker: 'user', text: 'confirmo', final: false },
-      { ordinal: 2, speaker: 'agent', text: 'Certo.', final: true },
+      { ordinal: 1, speaker: 'user', text: 'confirmo', final: false, medium: 'voice' },
+      { ordinal: 2, speaker: 'agent', text: 'Certo.', final: true, medium: 'voice' },
+      // O que o dono digitou volta marcado como texto: nunca vale como fala (ADR-067).
+      { ordinal: 3, speaker: 'user', text: 'https://x.example/p', final: true, medium: 'text' },
     ]);
+  });
+
+  it('sendText entrega o texto digitado à sessão da Ultravox (e só depois de conectar)', async () => {
+    const { session, transport } = await connected();
+    transport.sendText('manda esse produto https://x.example/p');
+    expect(session.calls).toContain('text manda esse produto https://x.example/p');
   });
 
   it('um erro do SDK vira erro da conversa (com mensagem genérica se não for um Error)', async () => {

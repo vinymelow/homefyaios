@@ -598,6 +598,59 @@ describe.skipIf(!hasDocker())('borda (Caddy)', () => {
       expect(res.completedPaths.filter((p) => p !== '/auth/google/check')).toEqual([]);
     });
 
+    // O envio de anexo (ADR-067) é a ÚNICA rota com teto maior: 70 MiB. Nenhuma outra ganha folga, e o anexo também tem teto.
+    it('o envio de anexo aceita corpo acima de 2 MB (com o cookie) e chega à Alfred inteiro', async () => {
+      const res = await reach(GATED, '/api/attachments', {
+        method: 'POST',
+        body: Buffer.alloc(3 * 1024 * 1024, 'a'),
+        headers: { ...OK, 'content-type': 'image/png' },
+      });
+      expect(res.status).toBe(200);
+      expect(res.upstreams).toContain('alfred/api/attachments');
+    });
+
+    it('o envio de anexo continua atrás do portão (sem o cookie, nada chega à Alfred)', async () => {
+      const res = await reach(GATED, '/api/attachments', {
+        method: 'POST',
+        body: Buffer.from('x'),
+        headers: { ...JSON_ACCEPT, 'content-type': 'image/png' },
+      });
+      expect(res.status).toBe(401);
+      expect(beyondGate(res)).toEqual([]);
+    });
+
+    it('acima de 70 MiB o envio de anexo também é cortado na borda', async () => {
+      const res = await reach(GATED, '/api/attachments', {
+        method: 'POST',
+        body: Buffer.alloc(71 * 1024 * 1024, 'a'),
+        headers: { ...OK, 'content-type': 'video/mp4' },
+        tolerateCut: true,
+      });
+      expect(
+        res.status === 413 || res.cut !== undefined,
+        `status ${res.status}, corte ${res.cut}`,
+      ).toBe(true);
+      expect(res.completedPaths.filter((p) => p !== '/auth/google/check')).toEqual([]);
+    });
+
+    it('as outras rotas da API continuam em 2 MB, mesmo ao lado do envio de anexo', async () => {
+      for (const path of [
+        '/api/attachments/x/content',
+        '/api/attachments/',
+        '/api/voice/session',
+      ]) {
+        const res = await reach(GATED, path, {
+          method: 'POST',
+          body: Buffer.alloc(3 * 1024 * 1024, 'a'),
+          headers: OK,
+          tolerateCut: true,
+        });
+        expect(res.status === 413 || res.cut !== undefined, `${path}: status ${res.status}`).toBe(
+          true,
+        );
+      }
+    });
+
     it('cabeçalhos de segurança: HSTS, sem MIME adivinhado, sem quadro, sem Referer, sem anunciar o servidor', async () => {
       const res = await reach(GATED, '/auth/google/entrar');
       expect(res.headers['strict-transport-security']).toContain('max-age=31536000');

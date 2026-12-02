@@ -37,6 +37,7 @@ function setup(saved?: 'on' | 'off', hints: DeviceHints = DESKTOP) {
     end: vi.fn(async () => undefined),
     setTalking: () => undefined,
     setHandsFree: () => undefined,
+    sendText: () => Promise.resolve({ untrusted: false }),
     dismissShownCard: () => undefined,
     endOnPageHide: () => undefined,
     adoptStale: async () => undefined,

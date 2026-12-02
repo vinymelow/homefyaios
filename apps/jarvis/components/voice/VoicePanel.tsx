@@ -16,6 +16,7 @@ import { initialPress, pressCancel, pressDown, pressUp, type PressState } from '
 import { useVoice, useWake } from '@/lib/voice/provider';
 import { voiceStatusText } from '@/lib/voice/status';
 import { Button } from '../ui/button';
+import { Composer } from './Composer';
 import { ShownCard } from './ShownCard';
 import { VoiceCapForm } from './VoiceCapForm';
 
@@ -85,6 +86,8 @@ export function VoicePanel({ channel }: { channel: VoiceChannel }) {
           <ChangeCap current={channel.capMinutes} />
         </>
       ) : null}
+
+      {channel.state === 'ready' || conversing ? <Composer /> : null}
 
       {channel.state === 'ready' || channel.state === 'cap_reached' ? (
         <WakeSection idleCloseSeconds={channel.idleCloseSeconds} />
@@ -251,7 +254,14 @@ function ActiveCall() {
         ) : (
           recent.map((line) => (
             <li key={line.ordinal} data-speaker={line.speaker}>
-              <span className="font-medium">{line.speaker === 'user' ? 'Você' : 'Jarvis'}: </span>
+              <span className="font-medium">
+                {line.speaker === 'user'
+                  ? line.medium === 'text'
+                    ? 'Você (texto)'
+                    : 'Você'
+                  : 'Jarvis'}
+                :{' '}
+              </span>
               <span className={cn(!line.final && 'text-dim')}>{line.text}</span>
             </li>
           ))

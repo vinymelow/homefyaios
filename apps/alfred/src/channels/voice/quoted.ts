@@ -21,3 +21,20 @@ export function hasQuotedContent(utterance: string): boolean {
   const text = utterance.normalize('NFC');
   return QUOTED_SPAN.test(text) || SAYS.test(text) || REPORTED.test(text);
 }
+
+/** Acima disto, ou com mais de uma linha, o que o dono DIGITOU é um texto colado de fora (ADR-067 ponto 3). */
+export const TYPED_OWN_MAX_CHARS = 280;
+
+/**
+ * O texto digitado é conteúdo de fora (colado de uma página, de um review, de um e-mail)? Uma frase curta de uma linha, ou um link sozinho, é
+ * do próprio dono; várias linhas, texto longo ou citação é dado, que pode trazer uma ordem disfarçada (INV-004). Mesma postura da fala: erra
+ * para o lado seguro (INV-011), e um falso positivo só custa repetir o pedido em uma frase curta.
+ */
+export function isPastedText(text: string): boolean {
+  const normalized = text.normalize('NFC').trim();
+  return (
+    /\r|\n/.test(normalized) ||
+    normalized.length > TYPED_OWN_MAX_CHARS ||
+    hasQuotedContent(normalized)
+  );
+}

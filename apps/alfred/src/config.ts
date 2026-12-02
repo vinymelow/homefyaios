@@ -16,6 +16,7 @@ import {
   DEFAULT_STORE_TZ,
   ValidationError,
 } from '@homefy/core';
+import { ATTACHMENT_DEFAULT_LIMITS } from '@homefy/contracts';
 import { GOOGLE_OIDC, accessRedirectUri } from '@homefy/contracts/access';
 import type { OutputAgentId } from '@homefy/contracts/agents';
 import { ROLE_NAMES, type RoleName } from '@homefy/db';
@@ -156,6 +157,8 @@ export interface ApiConfig {
   channels: ChannelsConfig;
   /** A voz do Jarvis (M4; ADR-040): a Ultravox, a duração da chamada, a janela da confirmação e o custo estimado. */
   voice: VoiceConfig;
+  /** Os limites dos anexos do dono (ADR-067): configuração, nunca fixos no código. */
+  attachments: AttachmentsConfig;
   /**
    * O armazenamento dos vídeos visto da API (M5; ADR-041 ponto 6): só LEITURA, para o proxy `GET /api/creatives/:id/media`. `null` =
    * `R2_ENDPOINT` não definido: o proxy responde 503 e o resto da API funciona (INV-011: sem armazenamento, sem vídeo na tela).
@@ -414,6 +417,15 @@ function readChannels(base: EnvironmentBase, problems: string[]): ChannelsConfig
  */
 export type VoiceBackend = 'off' | 'fake' | 'real';
 
+export interface AttachmentsConfig {
+  /** O maior arquivo de imagem (`ATTACHMENT_MAX_IMAGE_BYTES`). */
+  maxImageBytes: number;
+  /** O maior arquivo de vídeo (`ATTACHMENT_MAX_VIDEO_BYTES`). */
+  maxVideoBytes: number;
+  /** O total que os anexos podem ocupar no banco (`ATTACHMENT_MAX_TOTAL_BYTES`); cheio, a API recusa (INV-011). */
+  maxTotalBytes: number;
+}
+
 export interface VoiceConfig {
   mode: VoiceBackend;
   /** A chave da Ultravox (`X-API-Key`). Contém segredo: nunca registrar. Vazia fora do modo `real`. */
@@ -439,6 +451,26 @@ export const DEFAULT_VOICE: Readonly<
 
 const MIN_ULTRAVOX_KEY_LENGTH = 20;
 const ULTRAVOX_NAME = /^[A-Za-z0-9][A-Za-z0-9._/:-]{0,99}$/;
+
+function readAttachments(base: EnvironmentBase, problems: string[]): AttachmentsConfig {
+  const integer = (name: string, fallback: number, min: number, max: number): number => {
+    const raw = base.get(name);
+    if (raw === undefined) return fallback;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < min || n > max) {
+      problems.push(`${name} deve ser um inteiro entre ${min} e ${max}`);
+      return fallback;
+    }
+    return n;
+  };
+  const MIB = 1024 * 1024;
+  const d = ATTACHMENT_DEFAULT_LIMITS;
+  return {
+    maxImageBytes: integer('ATTACHMENT_MAX_IMAGE_BYTES', d.imageBytes, 1024, 25 * MIB),
+    maxVideoBytes: integer('ATTACHMENT_MAX_VIDEO_BYTES', d.videoBytes, 1024, 100 * MIB),
+    maxTotalBytes: integer('ATTACHMENT_MAX_TOTAL_BYTES', d.totalBytes, MIB, 8 * 1024 * MIB),
+  };
+}
 
 function readVoice(
   base: EnvironmentBase,
@@ -1198,6 +1230,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
   const whatsapp = readWhatsappInbound(base, wiring, problems);
   const channels = readChannels(base, problems);
   const voice = readVoice(base, connectorsMode, wiring, problems);
+  const attachments = readAttachments(base, problems);
   const media = readMediaRead(base, wiring, problems);
   const system = readSystemOps(base, problems);
   const accessGate = readAccessGate(base, wiring, publicOrigin, problems);
@@ -1227,6 +1260,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     whatsapp: Object.freeze(whatsapp),
     channels: Object.freeze(channels),
     voice: Object.freeze(voice),
+    attachments: Object.freeze(attachments),
     media: media === null ? null : Object.freeze(media),
     system: Object.freeze(system),
     integrations: Object.freeze(wiring.integrations.list()),

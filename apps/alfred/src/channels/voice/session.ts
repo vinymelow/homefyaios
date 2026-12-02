@@ -21,6 +21,7 @@ import type {
   VoiceHeardResponse,
   VoiceSessionRequest,
   VoiceSessionResponse,
+  VoiceTypedResponse,
 } from '@homefy/contracts';
 import { ConflictError, NotFoundError, dayBoundsUtc, localDate, uuidv7 } from '@homefy/core';
 import type { Pool, PoolClient, Queryable } from '@homefy/db';
@@ -39,7 +40,7 @@ import { noopLogger, type Logger } from '../../lib/logger';
 import type { ChannelLimits } from '../limits';
 import { matchesPhrase } from './phrase';
 import { buildVoicePrompt } from './prompt';
-import { hasQuotedContent } from './quoted';
+import { hasQuotedContent, isPastedText } from './quoted';
 import { voiceToolSpecs, type VoiceToolCall } from './tools';
 
 export interface VoiceSessionDeps {
@@ -283,6 +284,31 @@ export async function reportHeard(
     }
   }
   return { matched: false, untrusted };
+}
+
+/**
+ * O dono DIGITOU algo na conversa (ADR-067). Só marca, na chamada, se o texto é conteúdo de fora (várias linhas, longo, citação): nesta vez as
+ * ferramentas de proposta recusam (INV-004), e a próxima mensagem curta as religa. NUNCA toca em `voice_confirmations`: escrever "confirmo 214"
+ * não confirma nada, porque só a fala do dono, relatada por `reportHeard`, vale como prova (INV-026). O texto não é guardado.
+ */
+export async function reportTyped(
+  tx: PoolClient,
+  callId: string,
+  text: string,
+): Promise<VoiceTypedResponse> {
+  const { rows: calls } = await tx.query(
+    `SELECT 1 FROM voice_calls WHERE id = $1 AND ended_at IS NULL AND expires_at > now() FOR UPDATE`,
+    [callId],
+  );
+  if (calls.length === 0) {
+    throw new NotFoundError('voice.call_not_found', 'Essa conversa por voz não está aberta.');
+  }
+  const untrusted = isPastedText(text);
+  await tx.query(
+    `UPDATE voice_calls SET untrusted_turn_at = CASE WHEN $2::boolean THEN now() ELSE NULL END WHERE id = $1`,
+    [callId, untrusted],
+  );
+  return { untrusted };
 }
 
 /**

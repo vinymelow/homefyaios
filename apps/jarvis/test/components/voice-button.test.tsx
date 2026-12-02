@@ -79,9 +79,28 @@ afterEach(() => {
   globalThis.__homefyVoiceFake = undefined;
 });
 
+const SHA = 'a'.repeat(64);
+const ATTACHED = {
+  id: '0197a5c0-0000-7000-8000-0000000000a1',
+  kind: 'image',
+  mime: 'image/png',
+  bytes: 1234,
+  sha256: SHA,
+  createdAt: '2026-10-10T12:00:00.000Z',
+  callId: CALL,
+};
+const ATTACH_LIMITS = {
+  imageBytes: 10 * 1024 * 1024,
+  videoBytes: 64 * 1024 * 1024,
+  totalBytes: 2 * 1024 * 1024 * 1024,
+  usedBytes: 0,
+};
+
 const voiceRoutes = (channel: OverviewResponse, extra: Parameters<typeof mockApi>[0] = {}) =>
   mockApi({
     'GET /api/overview': () => json(200, channel),
+    'GET /api/attachments': () => json(200, { items: [], limits: ATTACH_LIMITS }),
+    [`POST /api/voice/session/${CALL}/typed`]: () => json(200, { untrusted: false }),
     [`POST /api/voice/session`]: () => json(200, SESSION),
     [`POST /api/voice/session/${CALL}/end`]: () => json(200, END),
     [`POST /api/voice/session/${CALL}/heard`]: () => json(200, { matched: true }),
@@ -634,6 +653,211 @@ describe('a conversa de mãos livres (ADR-066, o padrão)', () => {
     await waitFor(() => expect(talk).toBeEnabled());
     expect(fake().talking()).toBe(false);
     expect(api.to('POST /api/voice/session')[0]?.body).toEqual({});
+  });
+});
+
+describe('a caixa de texto e os anexos (ADR-067)', () => {
+  const png = () => new File([new Uint8Array(1234)], 'foto.png', { type: 'image/png' });
+  const startCall = async (extra: Parameters<typeof mockApi>[0] = {}) => {
+    const opened = await open(voiceOverview(READY), extra);
+    await opened.user.click(screen.getByTestId('voice-start'));
+    const mute = await screen.findByTestId('voice-mute');
+    await waitFor(() => expect(mute).toBeEnabled());
+    return opened;
+  };
+
+  it('sem conversa a caixa de texto espera (disabled), mas o anexo já pode ser enviado', async () => {
+    const { user, api } = await open(voiceOverview(READY), {
+      'POST /api/attachments': () =>
+        json(201, { attachment: { ...ATTACHED, callId: null }, duplicate: false }),
+    });
+    const box = screen.getByTestId('voice-text');
+    expect(box).toBeDisabled();
+    expect(box).toHaveAttribute('placeholder', 'Comece a conversa para enviar texto');
+    expect(screen.getByTestId('voice-send')).toBeDisabled();
+    expect(screen.getByTestId('voice-attach')).toBeEnabled();
+
+    await user.upload(screen.getByTestId('voice-attach-input'), png());
+    await waitFor(() => expect(screen.getByTestId('voice-uploads')).toHaveTextContent('Enviado.'));
+    const [call] = api.to('POST /api/attachments');
+    expect(call?.url).toBe('/api/attachments');
+    expect(call?.headers['content-type']).toBe('image/png');
+    expect(call?.headers['x-jarvis']).toBe('1');
+  });
+
+  it('digitar e enviar: o servidor declara o texto antes, a chamada o recebe, e a conversa o mostra como texto', async () => {
+    const { user, api } = await startCall();
+    const box = screen.getByTestId('voice-text');
+    expect(box).toBeEnabled();
+    await user.type(box, 'manda esse produto https://fornecedor.example/p/1');
+    await user.click(screen.getByTestId('voice-send'));
+
+    await waitFor(() =>
+      expect(fake().sentTexts()).toEqual(['manda esse produto https://fornecedor.example/p/1']),
+    );
+    expect(api.to(`POST /api/voice/session/${CALL}/typed`)[0]?.body).toEqual({
+      text: 'manda esse produto https://fornecedor.example/p/1',
+    });
+    expect(box).toHaveValue('');
+    const line = within(screen.getByTestId('voice-transcripts')).getByText(/manda esse produto/);
+    expect(line.closest('li')).toHaveTextContent('Você (texto):');
+  });
+
+  it('Enter envia; Shift+Enter quebra a linha; texto vazio não envia', async () => {
+    const { user } = await startCall();
+    const box = screen.getByTestId('voice-text');
+    await user.type(box, 'primeira{Shift>}{Enter}{/Shift}segunda');
+    expect(fake().sentTexts()).toEqual([]);
+    expect(box).toHaveValue('primeira\nsegunda');
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(fake().sentTexts()).toEqual(['primeira\nsegunda']));
+    await user.keyboard('{Enter}');
+    expect(fake().sentTexts()).toHaveLength(1);
+  });
+
+  it('texto colado de fora: o aviso diz que o Jarvis só lê; a próxima mensagem curta o tira', async () => {
+    let untrusted = true;
+    const { user } = await startCall({
+      [`POST /api/voice/session/${CALL}/typed`]: () => json(200, { untrusted }),
+    });
+    await user.type(screen.getByTestId('voice-text'), 'review colado');
+    await user.click(screen.getByTestId('voice-send'));
+    expect(await screen.findByTestId('voice-typed-untrusted')).toHaveTextContent('o Jarvis só lê');
+    untrusted = false;
+    await user.type(screen.getByTestId('voice-text'), 'ok');
+    await user.click(screen.getByTestId('voice-send'));
+    await waitFor(() => expect(screen.queryByTestId('voice-typed-untrusted')).toBeNull());
+  });
+
+  it('o servidor recusa o texto: a frase dele aparece e o texto continua na caixa', async () => {
+    const { user } = await startCall({
+      [`POST /api/voice/session/${CALL}/typed`]: () =>
+        problem(404, 'voice.call_not_found', 'Essa conversa por voz não está aberta.'),
+    });
+    await user.type(screen.getByTestId('voice-text'), 'oi');
+    await user.click(screen.getByTestId('voice-send'));
+    expect(await screen.findByTestId('voice-text-error')).toHaveTextContent('não está aberta');
+    expect(screen.getByTestId('voice-text')).toHaveValue('oi');
+    expect(fake().sentTexts()).toEqual([]);
+  });
+
+  it('o texto digitado NÃO é relatado como fala ao servidor (INV-026)', async () => {
+    const { user, api } = await startCall();
+    await user.type(screen.getByTestId('voice-text'), 'confirmo 214');
+    await user.click(screen.getByTestId('voice-send'));
+    await waitFor(() => expect(fake().sentTexts()).toEqual(['confirmo 214']));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(api.to(`POST /api/voice/session/${CALL}/heard`)).toHaveLength(0);
+    // A fala de verdade, sim.
+    act(() => fake().say('confirmo 214'));
+    await waitFor(() => expect(api.to(`POST /api/voice/session/${CALL}/heard`)).toHaveLength(1));
+  });
+
+  it('anexar durante a conversa: vai cru, ligado à conversa, e o modelo fica sabendo por uma frase curta', async () => {
+    const { user, api } = await startCall({
+      'POST /api/attachments': () => json(201, { attachment: ATTACHED, duplicate: false }),
+    });
+    await user.upload(screen.getByTestId('voice-attach-input'), png());
+    await waitFor(() => expect(screen.getByTestId('voice-uploads')).toHaveTextContent('Enviado.'));
+    const [call] = api.to('POST /api/attachments');
+    expect(call?.url).toBe(`/api/attachments?callId=${CALL}`);
+    expect(call?.headers['content-type']).toBe('image/png');
+    await waitFor(() => expect(fake().sentTexts()).toEqual(['Anexei uma imagem (PNG, 1 KB).']));
+    // A lista de anexos recentes é lida de novo.
+    await waitFor(() => expect(api.to('GET /api/attachments').length).toBeGreaterThanOrEqual(2));
+  });
+
+  it('o mesmo arquivo de novo: diz que já estava guardado e não avisa o modelo outra vez', async () => {
+    const { user } = await startCall({
+      'POST /api/attachments': () => json(200, { attachment: ATTACHED, duplicate: true }),
+    });
+    await user.upload(screen.getByTestId('voice-attach-input'), png());
+    await waitFor(() =>
+      expect(screen.getByTestId('voice-uploads')).toHaveTextContent('já estava guardado'),
+    );
+    expect(fake().sentTexts()).toEqual([]);
+  });
+
+  it('formato fora da lista (SVG, PDF...) é recusado na tela, sem enviar nada', async () => {
+    const { api } = await startCall();
+    const svg = new File(['<svg/>'], 'x.svg', { type: 'image/svg+xml' });
+    fireEvent.change(screen.getByTestId('voice-attach-input'), { target: { files: [svg] } });
+    await waitFor(() =>
+      expect(screen.getByTestId('voice-uploads')).toHaveTextContent('Formato não aceito'),
+    );
+    expect(api.to('POST /api/attachments')).toHaveLength(0);
+  });
+
+  it('arquivo acima do limite que o servidor informou é recusado na tela, com os números', async () => {
+    const { api } = await startCall({
+      'GET /api/attachments': () =>
+        json(200, { items: [], limits: { ...ATTACH_LIMITS, imageBytes: 1000 } }),
+    });
+    await waitFor(() => expect(screen.getByText(/Até 1000 B por imagem/)).toBeInTheDocument());
+    await act(async () => {
+      fireEvent.change(screen.getByTestId('voice-attach-input'), { target: { files: [png()] } });
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('voice-uploads')).toHaveTextContent('limite é 1000 B'),
+    );
+    expect(api.to('POST /api/attachments')).toHaveLength(0);
+  });
+
+  it('o servidor recusa o arquivo: a frase dele aparece no item e nada é anunciado ao modelo', async () => {
+    const { user } = await startCall({
+      'POST /api/attachments': () =>
+        problem(413, 'attachment.too_large', 'O arquivo tem 12 MB e o limite para imagem é 10 MB.'),
+    });
+    await user.upload(screen.getByTestId('voice-attach-input'), png());
+    await waitFor(() =>
+      expect(screen.getByTestId('voice-uploads')).toHaveTextContent('limite para imagem é 10 MB'),
+    );
+    expect(screen.getByTestId('voice-uploads').querySelector('li')).toHaveAttribute(
+      'data-status',
+      'failed',
+    );
+    expect(fake().sentTexts()).toEqual([]);
+  });
+
+  it('os anexos recentes aparecem com a miniatura vinda da própria API (nunca de outro endereço)', async () => {
+    await startCall({
+      'GET /api/attachments': () =>
+        json(200, {
+          items: [
+            ATTACHED,
+            {
+              ...ATTACHED,
+              id: '0197a5c0-0000-7000-8000-0000000000a2',
+              kind: 'video',
+              mime: 'video/mp4',
+              bytes: 5 * 1024 * 1024,
+            },
+          ],
+          limits: ATTACH_LIMITS,
+        }),
+    });
+    const tray = await screen.findByTestId('voice-attachments');
+    const image = within(tray).getByRole('img');
+    expect(image).toHaveAttribute('src', `/api/attachments/${ATTACHED.id}/content`);
+    expect(image).toHaveAccessibleName('Imagem anexada, PNG, 1 KB');
+    expect(tray).toHaveTextContent('MP4 · 5 MB');
+  });
+
+  it('o seletor só oferece os formatos da lista (o iPhone converte HEIC para JPEG sozinho)', async () => {
+    await open(voiceOverview(READY));
+    const accept = screen.getByTestId('voice-attach-input').getAttribute('accept') ?? '';
+    expect(accept.split(',').sort()).toEqual([
+      'image/gif',
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'video/mp4',
+      'video/quicktime',
+      'video/webm',
+    ]);
+    expect(accept).not.toMatch(/heic|svg|\*/);
   });
 });
 

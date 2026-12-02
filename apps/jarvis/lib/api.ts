@@ -148,3 +148,39 @@ export async function apiPostVoid(
 ): Promise<void> {
   await send('POST', path, null, body, options);
 }
+
+/**
+ * Envia UM arquivo como corpo cru (ADR-067): o tipo do corpo é o do arquivo, sem multipart. A resposta é validada contra o contrato. Quem
+ * decide se o arquivo serve é o servidor (assinatura, tamanho, espaço); a tela só confere antes para não gastar rede à toa.
+ */
+export async function apiUpload<S extends z.ZodType>(
+  path: string,
+  file: Blob,
+  schema: S,
+  options: Pick<RequestOptions, 'signal'> = {},
+): Promise<z.infer<S>> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      ...(options.signal ? { signal: options.signal } : {}),
+      headers: {
+        accept: 'application/json',
+        'content-type': file.type || 'application/octet-stream',
+        'x-jarvis': '1',
+      },
+      body: file,
+    });
+  } catch (cause) {
+    if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
+    throw new ApiError(0, 'network', 'Sem conexão com a Alfred. O arquivo não foi enviado.');
+  }
+  if (!res.ok) {
+    const error = await toApiError(res);
+    if (error.code === SESSION_REQUIRED) onUnauthorized?.();
+    throw error;
+  }
+  return schema.parse(await res.json()) as z.infer<S>;
+}

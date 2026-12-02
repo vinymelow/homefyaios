@@ -43,3 +43,11 @@ export function formatDuration(totalSeconds: number): string {
   if (minutes < 60) return `${minutes} min ${String(seconds % 60).padStart(2, '0')} s`;
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
 }
+
+/** "1,2 MB", "340 KB": o tamanho de um arquivo, para o dono ler (base 1024; uma casa a partir de MB). */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${Math.max(0, Math.round(bytes))} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  const mb = bytes / (1024 * 1024);
+  return `${(Math.round(mb * 10) / 10).toString().replace('.', ',')} MB`;
+}

@@ -105,6 +105,7 @@ describe('JarvisHome', () => {
         next.onStatus('idle');
       },
       setTalking: () => undefined,
+      sendText: () => undefined,
       disconnect: async () => undefined,
     };
     const controller = createVoiceController({

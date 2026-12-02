@@ -437,6 +437,9 @@ export const TABLE_GRANTS: Record<string, Grants> = {
   voice_confirmations: {
     api_rw: ['SELECT', 'INSERT', 'UPDATE(heard_at,consumed_at)'],
   },
+  // O anexo do dono (ADR-067): só-acréscimo (um gatilho recusa UPDATE e DELETE). A API o grava porque o arquivo ainda não vai ao R2 (a API não tem a
+  // credencial de escrita dele, INV-001). Nenhum outro processo lê: os agentes só o verão por uma ferramenta de leitura futura (T-1527).
+  owner_attachments: { api_rw: ['SELECT', 'INSERT'] },
 
   // --- Identidade (só a API toca) ---------------------------------------------------------------
   operator: { api_rw: ['SELECT', 'INSERT', 'UPDATE'] },
@@ -491,6 +494,7 @@ export const FUNCTION_GRANTS: Record<string, readonly RoleName[]> = {
   messages_insert_guard: [],
   messages_guard: [],
   voice_calls_guard: [],
+  owner_attachments_guard: [],
   voice_confirmations_guard: [],
   creative_transition_ok: [],
   page_asset_transition_ok: [],

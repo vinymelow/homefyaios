@@ -82,3 +82,20 @@ Para a conversa de teste, siga os passos abaixo; o teto de minutos precisa ser d
 | O modelo diz que você precisa ir ao Jarvis          | O valor em risco passa de US$ 100: a voz não aprova. Rejeitar e adiar ela faz; para aprovar, use o cartão no Jarvis (com a passkey).                                              |
 | A conversa cai sozinha                              | Fechar ou recarregar a aba encerra a chamada (a chamada que a mesma aba deixou aberta numa recarga é encerrada ao reabrir). Se a rede caiu, comece de novo: o dia só gasta o que valeu. |
 | O microfone não abre                                | Permissão negada no navegador, ou a página não é segura (use o endereço HTTPS da Tailscale ou `localhost`).                                                                       |
+
+
+## Caixa de texto e anexos (ADR-067)
+
+Na tela de voz há uma caixa de texto e um clipe, para o que é difícil de falar (um link, por exemplo).
+
+- **Texto:** só dentro de uma conversa. Digite ou cole e toque em enviar (Enter envia; Shift+Enter quebra a linha). O Jarvis recebe como texto.
+- **Texto digitado nunca aprova nada.** Para aprovar um cartão, **diga** a frase (por exemplo, "confirmo 214"). Escrever não vale.
+- **Texto colado (várias linhas ou longo):** o Jarvis só lê. Por segurança ele não executa pedidos escondidos nesse texto. A tela avisa. A próxima mensagem curta volta ao normal.
+- **Link:** cole o link sozinho ou numa frase curta ("manda esse produto https://…").
+- **Anexo:** toque no clipe. Aceita imagem **PNG, JPEG, WebP ou GIF** e vídeo **MP4, MOV ou WebM**. O iPhone converte a foto para JPEG sozinho. Não precisa estar numa conversa.
+- **Limites:** 10 MB por imagem e 64 MB por vídeo (a tela mostra os números do servidor). Ajuste com `ATTACHMENT_MAX_IMAGE_BYTES`, `ATTACHMENT_MAX_VIDEO_BYTES` e `ATTACHMENT_MAX_TOTAL_BYTES` (`infra/secrets/api.env.example`).
+- **O que acontece com o arquivo:** fica guardado no banco, sem o nome, e aparece nos anexos recentes. **Por enquanto os agentes ainda não usam o anexo** (T-1527): ele só fica guardado e visível para você.
+- **Se não enviar:** a frase do servidor aparece no item ("formato não aceito", "limite é 10 MB", "o espaço acabou"). Um arquivo que muda de nome mas não é de verdade uma imagem é recusado (o servidor lê os bytes).
+- **Na VPS:** o Caddy do domínio aceita até 70 MiB só em `POST /api/attachments`. Todo o resto continua em 2 MB.
+
+Base: ADR-067.

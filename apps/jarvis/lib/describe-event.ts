@@ -9,7 +9,7 @@ import {
   type StreamEvent,
 } from '@homefy/contracts';
 import type { AccessGateDenialReason } from '@homefy/contracts/access';
-import { formatCents, formatMicroUsd } from './format';
+import { formatBytes, formatCents, formatMicroUsd } from './format';
 import { CONTROL_COMMAND_LABEL, CONTROL_REFUSAL_TEXT } from './product-engine';
 import { LEVEL_LABEL } from './killswitch';
 import { STAGE_LABEL } from './pipeline';
@@ -382,6 +382,8 @@ const DESCRIBERS: Describers = {
     neutral(`Conversa por voz iniciada${p.mode === 'fake' ? ' (simulada)' : ''}`),
   'voice.wake': (p) =>
     neutral(`Chamado pela palavra «Jarvis» (${p.model}, ${Math.round(p.score * 100)}%)`),
+  'owner.attachment.received': (p) =>
+    neutral(`Anexo recebido: ${p.kind === 'image' ? 'imagem' : 'vídeo'} (${formatBytes(p.bytes)})`),
   'voice.session.ended': (p) =>
     neutral(
       `Conversa por voz encerrada${p.endedBy === 'expired' ? ' pelo prazo' : ''}: ${spoken(p.seconds)} · custo estimado ${formatMicroUsd(p.costUsdMicros)}`,

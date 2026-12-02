@@ -60,6 +60,7 @@ function fakeVoice() {
     },
     setTalking: () => undefined,
     setHandsFree: () => undefined,
+    sendText: () => Promise.resolve({ untrusted: false }),
     dismissShownCard: () => undefined,
     endOnPageHide: () => undefined,
     adoptStale: async () => undefined,

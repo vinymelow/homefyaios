@@ -74,11 +74,18 @@
 #      API (a Alfred responde 302 para a entrada, 401 ou 503 e é essa resposta que o navegador recebe). `forward_auth` ordena ANTES de `handle`
 #      na mesma camada, por isso fica DENTRO do `handle` geral e as rotas abertas ficam num `handle` irmão (os `handle` são exclusivos);
 #   3. a própria Alfred repete a conferência para o Host do domínio (defesa em profundidade: se este arquivo errar, a API ainda segura);
-#   4. corpo limitado a 2 MB; o limite de tentativas por IP das rotas de login é da Alfred (a imagem oficial do Caddy não traz módulo de taxa).
+#   4. corpo limitado a 2 MB (só o envio de anexo, `/api/attachments`, até 70 MiB: ADR-067); o limite de tentativas por IP das rotas de login é da Alfred (a imagem oficial do Caddy não traz módulo de taxa).
 (jarvis_gate_site) {
 	import gate_security_headers
-	request_body {
+	# O corpo é limitado a 2 MB em toda a API, MENOS no envio de anexo do dono (ADR-067): só `/api/attachments` aceita até 70 MiB (imagem ou vídeo;
+	# a Alfred recusa o que passa do limite de cada tipo). Os dois limites são disjuntos: nenhuma rota fica sem teto.
+	@upload path /api/attachments
+	@not_upload not path /api/attachments
+	request_body @not_upload {
 		max_size 2MB
+	}
+	request_body @upload {
+		max_size 70MiB
 	}
 	@gate_open path /auth/google/entrar /auth/google/start /auth/google/callback /auth/google/logout
 	handle @gate_open {

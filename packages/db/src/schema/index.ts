@@ -624,6 +624,18 @@ export const voiceCalls = pgTable('voice_calls', {
   untrustedTurnAt: tstz('untrusted_turn_at'),
 });
 
+/** O anexo do dono (0046; ADR-067): imagem ou vídeo, só-acréscimo, sem nome de arquivo; o tipo é o da assinatura do arquivo. */
+export const ownerAttachments = pgTable('owner_attachments', {
+  id: uuid('id').primaryKey(),
+  kind: text('kind').notNull().$type<'image' | 'video'>(),
+  mime: text('mime').notNull(),
+  bytes: integer('bytes').notNull(),
+  sha256: text('sha256').notNull().unique(),
+  data: bytea('data').notNull(),
+  callId: uuid('call_id').references(() => voiceCalls.id),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+});
+
 /** A segunda fase do `decide` (e do `undo_last`, 0037) por voz: só vale o que o dono foi ouvido dizendo (G-86). */
 export const voiceConfirmations = pgTable('voice_confirmations', {
   id: uuid('id').primaryKey(),
@@ -1395,6 +1407,7 @@ export const allTables = {
   messages,
   voiceCalls,
   voiceConfirmations,
+  ownerAttachments,
   creatives,
   creativeReviews,
   discoveryBatches,

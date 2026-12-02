@@ -753,6 +753,28 @@ export const EVENTS = {
     actors: ['operator', 'system'],
     consumers: ['Jarvis', 'custos'],
   }),
+  // Anexo do dono na conversa (ADR-067). NUNCA o conteúdo nem o nome do arquivo: só o que o identifica (INV-004, INV-009).
+  'owner.attachment.received': defineEvent({
+    payload: strict({
+      attachmentId: Uuid,
+      kind: z.enum(['image', 'video']),
+      mime: z.enum([
+        'image/png',
+        'image/jpeg',
+        'image/webp',
+        'image/gif',
+        'video/mp4',
+        'video/quicktime',
+        'video/webm',
+      ]),
+      bytes: z.number().int().min(1),
+      sha256: z.string().regex(/^[0-9a-f]{64}$/),
+      callId: Uuid.nullable(),
+    }),
+    subjects: ['attachment'],
+    actors: ['operator'],
+    consumers: ['Jarvis'],
+  }),
 
   // --- Credenciais pelo Painel (M7; ADR-045 ponto 5). NENHUM payload tem campo para o valor: o segredo não entra no Ledger (INV-008). ---
   // A Dreamina (M11; ADR-050 ponto 3) não tem chave: a credencial é a SESSÃO da CLI no executor. Os mesmos eventos, com assunto

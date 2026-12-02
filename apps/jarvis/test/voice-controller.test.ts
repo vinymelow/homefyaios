@@ -43,6 +43,7 @@ function scripted(
       options.whileConnecting?.(next);
     }),
     setTalking: vi.fn(),
+    sendText: vi.fn(),
     disconnect: vi.fn(async () => undefined),
   };
   return {
@@ -603,5 +604,102 @@ describe('M12 · a palavra de ativação e o departamento na tela (ADR-054)', ()
     (globalThis.__homefyVoiceFake as NonNullable<typeof globalThis.__homefyVoiceFake>).drop();
     await vi.waitFor(() => expect(far.state().phase).toBe('idle'));
     expect(far.state().lastEnd?.reason).toBe('dropped');
+  });
+});
+
+describe('o texto digitado (ADR-067; INV-004, INV-026)', () => {
+  const typedDeps = (untrusted = false) => {
+    const order: string[] = [];
+    const reportTyped = vi.fn(async (_callId: string, text: string) => {
+      order.push(`servidor:${text}`);
+      return { untrusted };
+    });
+    return { order, reportTyped };
+  };
+
+  it('o servidor classifica ANTES de o texto entrar na chamada; um texto do dono não marca nada', async () => {
+    const { order, reportTyped } = typedDeps(false);
+    const { controller, state } = setup({ reportTyped });
+    await controller.start();
+    fake().agentSays('Oi.'); // só para o fake existir como em uma conversa de verdade
+    const original = globalThis.__homefyVoiceFake;
+    expect(original).toBeDefined();
+
+    const result = await controller.sendText('  manda esse produto https://x.example/p  ');
+    expect(result).toEqual({ untrusted: false });
+    expect(reportTyped).toHaveBeenCalledWith(CALL, 'manda esse produto https://x.example/p');
+    expect(order).toEqual(['servidor:manda esse produto https://x.example/p']);
+    expect(fake().sentTexts()).toEqual(['manda esse produto https://x.example/p']);
+    expect(state().typedUntrusted).toBe(false);
+    await controller.end();
+  });
+
+  it('texto colado de fora: a tela fica sabendo (o servidor já desligou as ferramentas de proposta)', async () => {
+    const { reportTyped } = typedDeps(true);
+    const { controller, state } = setup({ reportTyped });
+    await controller.start();
+    expect(await controller.sendText('linha 1\nlinha 2')).toEqual({ untrusted: true });
+    expect(state().typedUntrusted).toBe(true);
+    // A próxima mensagem curta limpa o aviso.
+    reportTyped.mockResolvedValueOnce({ untrusted: false });
+    await controller.sendText('ok');
+    expect(state().typedUntrusted).toBe(false);
+    await controller.end();
+  });
+
+  it('sem a declaração ao servidor (dependência ausente), o texto é tratado como de fora (INV-011)', async () => {
+    const { controller, state } = setup();
+    await controller.start();
+    expect(await controller.sendText('oi')).toEqual({ untrusted: true });
+    expect(state().typedUntrusted).toBe(true);
+    await controller.end();
+  });
+
+  it('o texto digitado NUNCA é relatado como fala: só a transcrição de voz vai à rota `heard` (INV-026)', async () => {
+    const script = scripted();
+    const { controller, heard } = setup({
+      createTransport: vi.fn(async () => script.transport),
+      reportTyped: vi.fn(async () => ({ untrusted: false })),
+    });
+    await controller.start();
+    const { onTranscripts } = script.handlers();
+    onTranscripts([
+      { ordinal: 1, speaker: 'user', text: 'confirmo 214', final: true, medium: 'text' },
+      { ordinal: 2, speaker: 'user', text: 'confirmo 215', final: true, medium: 'voice' },
+      { ordinal: 3, speaker: 'user', text: 'confirmo 216', final: true },
+    ]);
+    await vi.waitFor(() => expect(heard).toHaveLength(2));
+    expect(heard).toEqual([
+      [CALL, 'confirmo 215'],
+      [CALL, 'confirmo 216'],
+    ]);
+    await controller.end();
+  });
+
+  it('fora de uma conversa ativa não envia nada e diz por quê; texto vazio não vai ao servidor', async () => {
+    const { reportTyped } = typedDeps();
+    const { controller } = setup({ reportTyped });
+    await expect(controller.sendText('oi')).rejects.toThrow('Comece a conversa');
+    await controller.start();
+    expect(await controller.sendText('   ')).toEqual({ untrusted: false });
+    expect(reportTyped).not.toHaveBeenCalled();
+    await controller.end();
+    await expect(controller.sendText('oi')).rejects.toThrow('Comece a conversa');
+  });
+
+  it('se a conversa termina enquanto o servidor responde, o texto não é enviado', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const reportTyped = vi.fn(async () => {
+      await gate;
+      return { untrusted: false };
+    });
+    const { controller } = setup({ reportTyped });
+    await controller.start();
+    const sending = controller.sendText('oi');
+    const ending = controller.end();
+    release();
+    await ending;
+    await expect(sending).rejects.toThrow('terminou antes');
   });
 });

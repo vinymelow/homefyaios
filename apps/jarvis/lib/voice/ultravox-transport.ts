@@ -38,13 +38,21 @@ const STATUS: Record<string, VoiceStatus> = {
 export const mapStatus = (raw: string): VoiceStatus => STATUS[raw] ?? 'idle';
 
 export function mapTranscripts(
-  transcripts: ReadonlyArray<{ text: string; isFinal: boolean; speaker: string; ordinal: number }>,
+  transcripts: ReadonlyArray<{
+    text: string;
+    isFinal: boolean;
+    speaker: string;
+    ordinal: number;
+    medium?: string;
+  }>,
 ): VoiceTranscript[] {
   return transcripts.map((t) => ({
     ordinal: t.ordinal,
     speaker: t.speaker === 'user' ? 'user' : 'agent',
     text: t.text,
     final: t.isFinal,
+    // O que o dono digitou volta da Ultravox como mensagem do usuário com o meio `text`: nunca vale como fala (ADR-067).
+    medium: t.medium === 'text' ? 'text' : 'voice',
   }));
 }
 
@@ -100,6 +108,9 @@ export function createUltravoxTransport(
     setTalking(talking) {
       wantTalking = talking;
       applyMic();
+    },
+    sendText(text) {
+      session?.sendText(text);
     },
     async disconnect() {
       const current = session;

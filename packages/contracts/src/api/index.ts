@@ -16,5 +16,6 @@ export * from './products';
 export * from './runs';
 export * from './stream';
 export * from './test-events';
+export * from './attachments';
 export * from './voice';
 export * from './voice-tools';

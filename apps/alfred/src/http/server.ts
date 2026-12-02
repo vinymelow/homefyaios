@@ -69,6 +69,7 @@ import { registerRunRoutes } from './routes/runs';
 import { registerShopifyWebhookRoutes } from './routes/shopify-webhooks';
 import { registerStreamRoutes, type StreamRouteDeps } from './routes/stream';
 import { registerTestEventRoutes, type BriefingTrigger } from './routes/test-events';
+import { registerAttachmentRoutes } from './routes/attachments';
 import { registerVoiceRoutes } from './routes/voice';
 import { registerVoiceToolRoutes } from './routes/voice-tools';
 
@@ -385,6 +386,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
         targetAdjustRounds: qualityTargetAdjustRounds,
       });
       registerVoiceRoutes(api, { pool: deps.pool, session: voiceSession });
+      registerAttachmentRoutes(api, { pool: deps.pool, limits: deps.config.attachments });
       registerRunRoutes(api, { pool: deps.pool });
       registerCreativeRoutes(api, {
         pool: deps.pool,

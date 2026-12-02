@@ -23,6 +23,9 @@ const config: NextConfig = {
   // O Jarvis não usa `next/image`. Sem otimizador, se um dia alguém usar, a imagem sai como está em vez de quebrar:
   // o `sharp` (libvips) nem existe na imagem de produção (apps/jarvis/Dockerfile).
   images: { unoptimized: true },
+  // O envio de anexo (ADR-067) passa por aqui quando não há Caddy na frente (desenvolvimento e e2e): o Next copia o corpo do pedido repassado e,
+  // sem esta linha, o corta em 10 MB (no domínio o Caddy leva `/api/attachments` direto à Alfred, com teto de 70 MiB). A Alfred recusa o que passa do limite de cada tipo.
+  experimental: { proxyClientMaxBodySize: '70mb' },
   async rewrites() {
     return [
       { source: '/api/:path*', destination: `${alfred}/api/:path*` },

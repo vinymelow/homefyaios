@@ -16,6 +16,8 @@ import {
   VoiceHeardResponse,
   VoiceSessionRequest,
   VoiceSessionResponse,
+  VoiceTypedRequest,
+  VoiceTypedResponse,
 } from '@homefy/contracts';
 import { NotFoundError } from '@homefy/core';
 import { withTransaction, type Pool } from '@homefy/db';
@@ -24,6 +26,7 @@ import {
   createVoiceSession,
   endVoiceCall,
   reportHeard,
+  reportTyped,
   type VoiceSessionDeps,
 } from '../../channels/voice/session';
 import { runIdempotent } from '../idempotency';
@@ -62,6 +65,15 @@ export function registerVoiceRoutes(api: FastifyInstance, deps: VoiceRouteDeps):
       'fala do dono relatada',
     );
     return VoiceHeardResponse.parse(result);
+  });
+
+  api.post('/voice/session/:callId/typed', async (request) => {
+    const callId = callIdOf(request.params);
+    const { text } = VoiceTypedRequest.parse(request.body);
+    const result = await withTransaction(deps.pool, (tx) => reportTyped(tx, callId, text));
+    // Nunca o texto: só se ele é conteúdo de fora (INV-004). O texto digitado NUNCA confirma uma decisão (INV-026).
+    request.log.info({ callId, untrusted: result.untrusted }, 'texto digitado na conversa por voz');
+    return VoiceTypedResponse.parse(result);
   });
 
   api.post('/voice/session/:callId/end', async (request) => {

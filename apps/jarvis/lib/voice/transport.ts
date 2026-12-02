@@ -17,6 +17,8 @@ export interface VoiceTranscript {
   text: string;
   /** `true`: a fala terminou (só a final do dono prova alguma coisa ao servidor). */
   final: boolean;
+  /** Como a fala entrou: `text` é o que o dono DIGITOU (nunca prova nada ao servidor, ADR-067); sem o campo, é voz. */
+  medium?: 'voice' | 'text';
 }
 
 export interface VoiceTransportHandlers {
@@ -31,8 +33,10 @@ export interface VoiceTransportHandlers {
 export interface VoiceTransport {
   readonly kind: 'real' | 'fake';
   connect(joinUrl: string, handlers: VoiceTransportHandlers): Promise<void>;
-  /** Push-to-talk: o microfone só fica aberto enquanto o dono segura o botão. */
+  /** Abre ou fecha o microfone (mãos livres: aberto com a conversa; segurar para falar: só enquanto o botão está apertado). */
   setTalking(talking: boolean): void;
+  /** O dono DIGITOU algo (ADR-067): entra na chamada como uma mensagem de texto do usuário. */
+  sendText(text: string): void;
   disconnect(): Promise<void>;
 }
 

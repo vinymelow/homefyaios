@@ -18,8 +18,10 @@ export interface FakeVoiceControl {
   agentSays(text: string): void;
   /** O modelo chama uma ferramenta de cliente (`show_card`) e devolve o que a tela respondeu. */
   callClientTool(name: string, args: Record<string, unknown>): Promise<string>;
-  /** O estado do microfone: `true` enquanto o dono segura o botão. */
+  /** O estado do microfone: `true` enquanto o microfone está aberto. */
   talking(): boolean;
+  /** Os textos que o dono DIGITOU e a tela entregou à chamada (ADR-067). */
+  sentTexts(): string[];
   status(): VoiceStatus;
   /** A conversa cai (a rede, o prazo). */
   drop(message?: string): void;
@@ -35,14 +37,19 @@ export function createFakeTransport(): VoiceTransport {
   let talking = false;
   let ordinal = 0;
   const transcripts: VoiceTranscript[] = [];
+  const sentTexts: string[] = [];
 
   const setStatus = (next: VoiceStatus): void => {
     status = next;
     handlers?.onStatus(next);
   };
-  const push = (speaker: 'user' | 'agent', text: string): void => {
+  const push = (
+    speaker: 'user' | 'agent',
+    text: string,
+    medium: 'voice' | 'text' = 'voice',
+  ): void => {
     ordinal += 1;
-    transcripts.push({ ordinal, speaker, text, final: true });
+    transcripts.push({ ordinal, speaker, text, final: true, medium });
     handlers?.onTranscripts([...transcripts]);
   };
 
@@ -61,6 +68,7 @@ export function createFakeTransport(): VoiceTransport {
       return handlers.onClientTool(name, args);
     },
     talking: () => talking,
+    sentTexts: () => [...sentTexts],
     status: () => status,
     drop(message = 'a conversa falsa caiu') {
       handlers?.onError(new Error(message));
@@ -81,6 +89,11 @@ export function createFakeTransport(): VoiceTransport {
       if (status !== 'disconnected' && status !== 'connecting') {
         setStatus(next ? 'listening' : 'idle');
       }
+    },
+    sendText(text) {
+      sentTexts.push(text);
+      push('user', text, 'text');
+      setStatus('thinking');
     },
     async disconnect() {
       setStatus('disconnected');

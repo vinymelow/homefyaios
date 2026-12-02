@@ -196,6 +196,14 @@ export const EVENT_EXAMPLES: { [T in EventType]: z.input<(typeof EVENTS)[T]['pay
     costUsdMicros: 153_333,
     endedBy: 'client',
   },
+  'owner.attachment.received': {
+    attachmentId: ids.corr,
+    kind: 'image',
+    mime: 'image/png',
+    bytes: 182_044,
+    sha256: 'a'.repeat(64),
+    callId: null,
+  },
   'credential.connected': { service: 'shopify', field: 'token_read', version: 1, last4: 'a1b2' },
   'credential.rotated': {
     service: 'shopify',

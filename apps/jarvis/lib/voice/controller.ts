@@ -9,6 +9,7 @@
 import {
   VoiceEndResponse,
   VoiceHeardResponse,
+  VoiceTypedResponse,
   VoiceSessionResponse,
   isDepartmentId,
   type DepartmentId,
@@ -17,7 +18,7 @@ import {
   type VoiceWake,
 } from '@homefy/contracts';
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { ApiError, apiPost, errorMessage } from '../api';
+import { ApiError, apiPost, errorMessage, UserFacingError } from '../api';
 import {
   createVoiceTransport,
   type VoiceStatus,
@@ -60,6 +61,8 @@ export interface VoiceState {
   talking: boolean;
   /** Mãos livres (ADR-066): o microfone abre com a conversa e fica aberto até o dono silenciar ou finalizar. `false`: segurar para falar. */
   handsFree: boolean;
+  /** O último texto que o dono digitou era conteúdo de fora (colado): nesta vez o Jarvis só lê e não executa pedidos dele (ADR-067; INV-004). */
+  typedUntrusted: boolean;
   /** O resumo da última chamada finalizada (duração e custo ESTIMADO, vindos do servidor); `null` antes da primeira e quando uma nova começa. */
   lastCall: VoiceCallSummary | null;
   /** As falas, da mais antiga para a mais nova (as últimas `MAX_TRANSCRIPTS`). */
@@ -82,6 +85,7 @@ export const INITIAL_VOICE_STATE: VoiceState = {
   status: 'disconnected',
   talking: false,
   handsFree: true,
+  typedUntrusted: false,
   lastCall: null,
   transcripts: [],
   shownCard: null,
@@ -102,6 +106,11 @@ export interface VoiceControllerDeps {
   endSession(callId: string, options?: { keepalive?: boolean }): Promise<VoiceEndResponse | void>;
   /** Relata a fala final do dono (a prova do `decide`). A fala não é guardada pelo servidor. */
   reportHeard(callId: string, utterance: string): Promise<void>;
+  /**
+   * Declara ao servidor o texto que o dono DIGITOU, ANTES de ele entrar na chamada (ADR-067): o servidor diz se é conteúdo de fora. Nunca vale
+   * como prova de fala. Sem esta dependência (testes antigos), todo texto é tratado como de fora (INV-011).
+   */
+  reportTyped?(callId: string, text: string): Promise<{ untrusted: boolean }>;
   createTransport(joinUrl: string): Promise<VoiceTransport>;
   storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
   /** Abre uma tela (`show_department`): o provedor liga ao roteador do Next; sem ele, só o estado muda. */
@@ -125,6 +134,11 @@ export interface VoiceController {
   setTalking(talking: boolean): void;
   /** Troca entre mãos livres (microfone aberto) e segurar para falar (microfone fechado até o dono segurar o botão), no meio da conversa. */
   setHandsFree(handsFree: boolean): void;
+  /**
+   * O dono DIGITOU `text` (ADR-067): o servidor o classifica (do dono ou colado de fora) e só então ele entra na chamada. Devolve se era de fora.
+   * Nunca vale como prova de fala. Recusa (lança) fora de uma conversa ativa.
+   */
+  sendText(text: string): Promise<{ untrusted: boolean }>;
   /** O dono já viu o cartão que o modelo mostrou (ou o fechou). */
   dismissShownCard(): void;
   /** A aba está fechando: encerra a chamada com um pedido que sobrevive ao fechamento. */
@@ -142,6 +156,8 @@ export const defaultVoiceDeps: VoiceControllerDeps = {
   reportHeard: async (callId, utterance) => {
     await apiPost(`/api/voice/session/${callId}/heard`, { utterance }, VoiceHeardResponse);
   },
+  reportTyped: (callId, text) =>
+    apiPost(`/api/voice/session/${callId}/typed`, { text }, VoiceTypedResponse),
   createTransport: createVoiceTransport,
   storage: typeof sessionStorage === 'undefined' ? null : sessionStorage,
 };
@@ -273,7 +289,9 @@ export function createVoiceController(
           if (callId === null) return;
           for (const item of list) {
             // Só a fala final do DONO prova algo ao servidor, e cada uma vale uma vez só.
-            if (item.speaker !== 'user' || !item.final || reported.has(item.ordinal)) continue;
+            // O que o dono DIGITOU nunca é prova de fala (ADR-067; INV-026): só a fala de voz vai à rota `heard`.
+            if (item.speaker !== 'user' || !item.final || item.medium === 'text') continue;
+            if (reported.has(item.ordinal)) continue;
             reported.add(item.ordinal);
             void deps.reportHeard(callId, item.text).catch(() => undefined);
           }
@@ -343,6 +361,23 @@ export function createVoiceController(
       if (state.phase !== 'active' || state.talking === talking) return;
       set({ talking });
       transport?.setTalking(talking);
+    },
+    async sendText(text) {
+      const { phase, callId } = store.getState();
+      if (phase !== 'active' || callId === null || transport === null) {
+        throw new UserFacingError('Comece a conversa para enviar texto.');
+      }
+      const clean = text.trim();
+      if (clean === '') return { untrusted: false };
+      // O servidor classifica ANTES de o texto chegar ao modelo: colado de fora, ele só é lido (as ferramentas de proposta ficam desligadas).
+      const result = (await deps.reportTyped?.(callId, clean)) ?? { untrusted: true };
+      // A conversa pode ter acabado enquanto o servidor respondia.
+      if (store.getState().phase !== 'active' || transport === null) {
+        throw new UserFacingError('A conversa terminou antes de o texto ser enviado.');
+      }
+      transport.sendText(clean);
+      set({ typedUntrusted: result.untrusted });
+      return result;
     },
     setHandsFree(handsFree) {
       const state = store.getState();
