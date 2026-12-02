@@ -44,12 +44,18 @@ async function insert(
 }
 
 describe('quem enxerga e quem escreve o anexo (INV-021)', () => {
-  it('só a API grava e lê; os outros papéis não enxergam a tabela', async () => {
+  it('só a API grava e lê; os agentes só leem (ADR-068); executor e agendador nem enxergam a tabela', async () => {
     const id = await insert();
     const { rows } = await api().query('SELECT id FROM owner_attachments WHERE id = $1', [id]);
     expect(rows).toHaveLength(1);
-    for (const role of ['executor_rw', 'scheduler_rw', 'agents_rw'] as const) {
+    const read = await db
+      .pool('agents_rw')
+      .query('SELECT id FROM owner_attachments WHERE id = $1', [id]);
+    expect(read.rows).toHaveLength(1);
+    for (const role of ['executor_rw', 'scheduler_rw'] as const) {
       await expectDenied(db.pool(role).query('SELECT count(*) FROM owner_attachments'));
+    }
+    for (const role of ['agents_rw', 'executor_rw', 'scheduler_rw'] as const) {
       await expectDenied(
         db
           .pool(role)
@@ -59,6 +65,8 @@ describe('quem enxerga e quem escreve o anexo (INV-021)', () => {
           ),
       );
     }
+    await expectDenied(db.pool('agents_rw').query('DELETE FROM owner_attachments'));
+    await expectDenied(db.pool('agents_rw').query('UPDATE owner_attachments SET bytes = bytes'));
   });
 });
 

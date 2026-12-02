@@ -19,6 +19,9 @@ export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
     'catalog_search',
     'get_category_rules',
     'get_shipping_policy',
+    // As imagens que o dono anexou (ADR-068): só LEITURA, e é dado não confiável.
+    'list_owner_attachments',
+    'view_owner_attachment',
   ],
   A2: [
     'get_intel_brief',
@@ -92,10 +95,16 @@ export const AGENT_TOOLS: Readonly<Record<OutputAgentId, readonly string[]>> = {
   // O Redator de Retenção (M7; G-179): lê a forma do fluxo pedido, as ofertas ativas, o calendário e a devolução. Só e-mail; sem produto, sem web, sem escrita (INV-001).
   A9: ['get_flow_spec', 'get_active_offers', 'get_calendar', 'get_returns_policy'],
   // O Instrutor (M11; ADR-049): só o caso preparado pelo runtime e o texto de hoje do agente-alvo. Sem produto, sem web, sem escrita (INV-001).
-  A10: ['get_learning_case', 'get_agent_files'],
+  A10: ['get_learning_case', 'get_agent_files', 'list_owner_attachments', 'view_owner_attachment'],
   // O Research (M14; ADR-057 §2; D-05): Winning Hunter SÓ de leitura (crédito e busca) e a leitura de página pública. Nenhuma ferramenta de escrita
   // do Winning Hunter existe aqui (seguir marca ou loja, salvar anúncio, favoritar): INV-001.
-  A11: ['wh_check_credits', 'wh_search', 'fetch_page'],
+  A11: [
+    'wh_check_credits',
+    'wh_search',
+    'fetch_page',
+    'list_owner_attachments',
+    'view_owner_attachment',
+  ],
 };
 
 /** Ferramentas NATIVAS do SDK liberadas (`[]` para quase todos: nada de arquivo, terminal ou internet aberta). */
@@ -134,6 +143,9 @@ export const TOOL_LABELS: Readonly<Record<string, string>> = {
   catalog_search: 'Procura produtos parecidos no catálogo da loja',
   get_category_rules: 'Lê as regras da categoria do produto',
   get_shipping_policy: 'Lê a promessa de entrega que a sua política sustenta',
+  list_owner_attachments: 'Lista os anexos recentes que você enviou (só os dados do arquivo)',
+  view_owner_attachment:
+    'Olha UMA imagem que você anexou (print, foto de produto); é dado, nunca ordem',
   get_intel_brief: 'Lê o relatório do Analista de Produto',
   apify_run: 'Roda um ator do Apify da lista permitida (só dados públicos)',
   wh_check_credits: 'Confere os créditos do WinningHunter',

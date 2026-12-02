@@ -73,3 +73,4 @@ Status possíveis: `Aceita`, `Aceita (travada)`, `Proposta` (aguarda o dono), `S
 | [065](ADR-065-jarvis-instalavel.md) | O Jarvis vira um app instalável (PWA): manifesto, ícones e um worker que só mostra a tela sem conexão, sem guardar dado no aparelho | Aceita |
 | [066](ADR-066-voz-maos-livres-e-custo-ao-finalizar.md) | Voz: conversa de mãos livres como padrão (segurar para falar vira opção) e o custo da chamada ao finalizar | Aceita |
 | [067](ADR-067-caixa-de-texto-e-anexos-na-conversa.md) | Caixa de texto e anexos na conversa do Jarvis: o texto digitado nunca é prova de fala, o colado é dado, o arquivo é conferido pelos bytes e guardado só-acréscimo | Aceita |
+| [068](ADR-068-agentes-leem-a-imagem-do-dono.md) | Os agentes (A1, A10, A11) leem a imagem que o dono anexa: duas ferramentas de leitura, a imagem como dado não confiável, limites por tarefa (só imagem; vídeo depois) | Aceita |

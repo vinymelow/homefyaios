@@ -8,6 +8,24 @@
 import type { z } from 'zod';
 import type { AgentId } from './definitions';
 
+/**
+ * O que uma ferramenta devolve quando a resposta leva uma IMAGEM (ADR-068): o texto (JSON, com o aviso de conteúdo de fora) e a imagem. O
+ * `SdkAgentRunner` a entrega ao modelo como um bloco de imagem do MCP; o `FakeAgentRunner` e os testes a leem como está. Toda outra ferramenta
+ * continua devolvendo JSON livre.
+ */
+export interface ToolContent {
+  readonly kind: 'tool_content';
+  /** O texto que acompanha a imagem (JSON); conteúdo de fora vem embrulhado em `untrusted`. */
+  readonly text: unknown;
+  readonly images: readonly { readonly mimeType: string; readonly base64: string }[];
+}
+
+export const isToolContent = (value: unknown): value is ToolContent =>
+  typeof value === 'object' &&
+  value !== null &&
+  (value as { kind?: unknown }).kind === 'tool_content' &&
+  Array.isArray((value as { images?: unknown }).images);
+
 /** Uma ferramenta em processo: só LÊ, e o produto da tarefa vem do contexto dela, nunca do argumento (ADR-034, INV-004). */
 export interface AgentTool {
   /** `get_facts`: o nome sem prefixo (o SDK acrescenta `mcp__alfred__`). */

@@ -62,7 +62,12 @@ const lessonJob = (feedbackId: string, approvedId: string) => ({
 
 describe('o Instrutor (A10) só lê e só propõe', () => {
   it('as ferramentas dele são de leitura do caso, sem nativas', () => {
-    expect(AGENT_TOOLS.A10).toEqual(['get_learning_case', 'get_agent_files']);
+    expect(AGENT_TOOLS.A10).toEqual([
+      'get_learning_case',
+      'get_agent_files',
+      'list_owner_attachments',
+      'view_owner_attachment',
+    ]);
     expect(AGENT_BUILTIN_TOOLS.A10).toEqual([]);
   });
 });

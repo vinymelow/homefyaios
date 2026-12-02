@@ -110,6 +110,10 @@ async function* ok(): AsyncGenerator<SdkMessage> {
   yield RESULT;
 }
 
+/** O texto de um bloco de resposta de ferramenta (o bloco pode ser imagem, ADR-068). */
+const textOf = (block: { type: string; text?: string } | undefined): string | undefined =>
+  block?.type === 'text' ? block.text : undefined;
+
 describe('o isolamento do agente (§8.1, INV-001)', () => {
   const rig = fakeSdk(ok);
   const runner = new SdkAgentRunner({
@@ -367,7 +371,7 @@ describe('a ferramenta embrulhada para o SDK', () => {
         throw 'sem Error';
       },
     };
-    expect((await wrapTool(weird, log)({})).content[0]?.text).toContain('erro desconhecido');
+    expect(textOf((await wrapTool(weird, log)({})).content[0])).toContain('erro desconhecido');
     expect(log.entries.filter((e) => e.level === 'warn')).toHaveLength(2);
   });
 
@@ -376,11 +380,11 @@ describe('a ferramenta embrulhada para o SDK', () => {
       ...echo,
       run: async () => ({ blob: 'x'.repeat(MAX_TOOL_OUTPUT_CHARS * 2) }),
     };
-    const text = (await wrapTool(big, captureLogger())({})).content[0]?.text ?? '';
+    const text = textOf((await wrapTool(big, captureLogger())({})).content[0]) ?? '';
     expect(text.length).toBeLessThan(MAX_TOOL_OUTPUT_CHARS + 200);
     expect(text).toContain('cortado');
     const nothing: AgentTool = { ...echo, run: async () => undefined };
-    expect((await wrapTool(nothing, captureLogger())({})).content[0]?.text).toBe('null');
+    expect(textOf((await wrapTool(nothing, captureLogger())({})).content[0])).toBe('null');
   });
 });
 

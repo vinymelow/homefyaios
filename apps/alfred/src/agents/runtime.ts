@@ -844,6 +844,7 @@ export class AgentRuntime {
       winningHunter: this.#winningHunter,
       ...(agent === 'A2' ? { research: researchModeOf(input) } : {}),
       maxFetches: settings.maxFetches,
+      maxAttachmentViews: settings.maxAttachmentViews,
       now: this.#clock,
       timeZone: this.#timeZone,
       log: this.#log,

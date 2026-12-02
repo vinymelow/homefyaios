@@ -228,7 +228,13 @@ describe('a montagem no processo dos agentes', () => {
 
   it('o A2 e o A11 têm as ferramentas do Winning Hunter, só de leitura (D-05)', () => {
     expect(AGENT_TOOLS.A2).toEqual(expect.arrayContaining(['wh_check_credits', 'wh_search']));
-    expect(AGENT_TOOLS.A11).toEqual(['wh_check_credits', 'wh_search', 'fetch_page']);
+    expect(AGENT_TOOLS.A11).toEqual([
+      'wh_check_credits',
+      'wh_search',
+      'fetch_page',
+      'list_owner_attachments',
+      'view_owner_attachment',
+    ]);
   });
 });
 

@@ -438,8 +438,9 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     api_rw: ['SELECT', 'INSERT', 'UPDATE(heard_at,consumed_at)'],
   },
   // O anexo do dono (ADR-067): só-acréscimo (um gatilho recusa UPDATE e DELETE). A API o grava porque o arquivo ainda não vai ao R2 (a API não tem a
-  // credencial de escrita dele, INV-001). Nenhum outro processo lê: os agentes só o verão por uma ferramenta de leitura futura (T-1527).
-  owner_attachments: { api_rw: ['SELECT', 'INSERT'] },
+  // credencial de escrita dele, INV-001). Os agentes só LEEM (ADR-068): as ferramentas `list_owner_attachments` e `view_owner_attachment`
+  // (A1, A10, A11); nenhum outro processo enxerga a tabela.
+  owner_attachments: { api_rw: ['SELECT', 'INSERT'], agents_rw: ['SELECT'] },
 
   // --- Identidade (só a API toca) ---------------------------------------------------------------
   operator: { api_rw: ['SELECT', 'INSERT', 'UPDATE'] },

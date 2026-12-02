@@ -40,6 +40,8 @@ export interface AgentSettings {
   timeoutMs: number;
   /** Páginas de fora que a tarefa pode ler com `fetch_page`. */
   maxFetches: number;
+  /** Imagens que o dono anexou e que a tarefa pode olhar com `view_owner_attachment` (ADR-068). Zero: o agente não tem a ferramenta. */
+  maxAttachmentViews: number;
 }
 
 export const DEFAULT_AGENT_SETTINGS: Readonly<Record<OutputAgentId, AgentSettings>> = {
@@ -49,6 +51,7 @@ export const DEFAULT_AGENT_SETTINGS: Readonly<Record<OutputAgentId, AgentSetting
     maxBudgetMicros: 400_000,
     timeoutMs: 180_000,
     maxFetches: 4,
+    maxAttachmentViews: 3,
   },
   A2: {
     model: 'sonnet',
@@ -56,16 +59,32 @@ export const DEFAULT_AGENT_SETTINGS: Readonly<Record<OutputAgentId, AgentSetting
     maxBudgetMicros: 800_000,
     timeoutMs: 480_000,
     maxFetches: 12,
+    maxAttachmentViews: 0,
   },
-  A3: { model: 'opus', maxTurns: 8, maxBudgetMicros: 600_000, timeoutMs: 240_000, maxFetches: 0 },
+  A3: {
+    model: 'opus',
+    maxTurns: 8,
+    maxBudgetMicros: 600_000,
+    timeoutMs: 240_000,
+    maxFetches: 0,
+    maxAttachmentViews: 0,
+  },
   A4: {
     model: 'sonnet',
     maxTurns: 10,
     maxBudgetMicros: 400_000,
     timeoutMs: 240_000,
     maxFetches: 0,
+    maxAttachmentViews: 0,
   },
-  A5: { model: 'opus', maxTurns: 10, maxBudgetMicros: 500_000, timeoutMs: 240_000, maxFetches: 0 },
+  A5: {
+    model: 'opus',
+    maxTurns: 10,
+    maxBudgetMicros: 500_000,
+    timeoutMs: 240_000,
+    maxFetches: 0,
+    maxAttachmentViews: 0,
+  },
   // O Diretor de Criativos (M5; ficha: model sonnet, até 30 turnos): lê fatos, copy e histórico e escreve o brief da rodada inteira.
   A6: {
     model: 'sonnet',
@@ -73,6 +92,7 @@ export const DEFAULT_AGENT_SETTINGS: Readonly<Record<OutputAgentId, AgentSetting
     maxBudgetMicros: 800_000,
     timeoutMs: 300_000,
     maxFetches: 0,
+    maxAttachmentViews: 0,
   },
   // O Estrategista de Anúncios (M6): lê o envelope e os criativos e escreve o plano de teste, sempre PAUSADO.
   A7: {
@@ -81,6 +101,7 @@ export const DEFAULT_AGENT_SETTINGS: Readonly<Record<OutputAgentId, AgentSetting
     maxBudgetMicros: 600_000,
     timeoutMs: 240_000,
     maxFetches: 0,
+    maxAttachmentViews: 0,
   },
   // O Analista de Insights (M7; ficha: sonnet, até 20 turnos, US$ 0,60): explica a semana que o motor da margem calculou. Não lê a web.
   A8: {
@@ -89,6 +110,7 @@ export const DEFAULT_AGENT_SETTINGS: Readonly<Record<OutputAgentId, AgentSetting
     maxBudgetMicros: 600_000,
     timeoutMs: 300_000,
     maxFetches: 0,
+    maxAttachmentViews: 0,
   },
   // O Redator de Retenção (M7; ficha: sonnet, até 25 turnos): escreve UM fluxo de e-mail por tarefa a partir da forma do fluxo, das ofertas ativas e da política. Não lê a web.
   A9: {
@@ -97,6 +119,7 @@ export const DEFAULT_AGENT_SETTINGS: Readonly<Record<OutputAgentId, AgentSetting
     maxBudgetMicros: 500_000,
     timeoutMs: 300_000,
     maxFetches: 0,
+    maxAttachmentViews: 0,
   },
   // O Instrutor (M11; ficha: sonnet, até 12 turnos): lê a queixa, as duas versões e os arquivos do agente e propõe UMA revisão de texto. Não lê a web.
   A10: {
@@ -105,6 +128,7 @@ export const DEFAULT_AGENT_SETTINGS: Readonly<Record<OutputAgentId, AgentSetting
     maxBudgetMicros: 400_000,
     timeoutMs: 240_000,
     maxFetches: 0,
+    maxAttachmentViews: 4,
   },
   // O Research (M14; ADR-057; ficha: opus, até 40 turnos): UMA tarefa por lote de descoberta, sobre o lote inteiro. Teto duro por tarefa (INV-011):
   // US$ 3,00, 15 minutos, 20 buscas no Winning Hunter e 20 páginas; estourou, a tarefa falha e o lote segue sem a triagem dele.
@@ -114,6 +138,7 @@ export const DEFAULT_AGENT_SETTINGS: Readonly<Record<OutputAgentId, AgentSetting
     maxBudgetMicros: 3_000_000,
     timeoutMs: 900_000,
     maxFetches: 20,
+    maxAttachmentViews: 3,
   },
 };
 
@@ -127,6 +152,7 @@ export const DEFAULT_CUSTOM_AGENT_SETTINGS: Readonly<AgentSettings> = {
   maxBudgetMicros: 250_000,
   timeoutMs: 180_000,
   maxFetches: 0,
+  maxAttachmentViews: 0,
 };
 
 /** "0.40" → 400000; `null` se não for um valor em dólares com até 6 casas. */

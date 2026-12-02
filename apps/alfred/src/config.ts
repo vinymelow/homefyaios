@@ -1861,6 +1861,12 @@ function readAgentSettings(
       maxBudgetMicros,
       timeoutMs: integer(`AGENT_TIMEOUT_SECONDS_${id}`, initial.timeoutMs / 1000, 10, 900) * 1000,
       maxFetches: integer(`AGENT_MAX_FETCHES_${id}`, initial.maxFetches, 0, 30),
+      maxAttachmentViews: integer(
+        `AGENT_MAX_ATTACHMENT_VIEWS_${id}`,
+        initial.maxAttachmentViews,
+        0,
+        10,
+      ),
     };
   }
   return out;

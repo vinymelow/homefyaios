@@ -17,6 +17,7 @@ import type { z } from 'zod';
 import { noopLogger, type Logger } from '../lib/logger';
 import {
   EMPTY_USAGE,
+  isToolContent,
   type AgentRunSpec,
   type AgentRunner,
   type AgentTool,
@@ -30,8 +31,10 @@ export const MCP_PREFIX = `mcp__${MCP_SERVER_NAME}__`;
 /** O que uma única resposta de ferramenta pode devolver ao modelo: o excesso é cortado (e avisado). */
 export const MAX_TOOL_OUTPUT_CHARS = 60_000;
 
+type ToolBlock = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string };
+
 interface CallToolResult {
-  content: { type: 'text'; text: string }[];
+  content: ToolBlock[];
   isError?: boolean;
 }
 
@@ -218,11 +221,20 @@ export function wrapTool(
 ): (args: Record<string, unknown>) => Promise<CallToolResult> {
   return async (args) => {
     try {
-      let text = JSON.stringify(await tool.run(args)) ?? 'null';
+      const result = await tool.run(args);
+      // A resposta com imagem (ADR-068): o texto vai primeiro, depois cada imagem como bloco do MCP.
+      const body = isToolContent(result) ? result.text : result;
+      let text = JSON.stringify(body) ?? 'null';
       if (text.length > MAX_TOOL_OUTPUT_CHARS) {
         text = `${text.slice(0, MAX_TOOL_OUTPUT_CHARS)}…[cortado: a resposta passou de ${MAX_TOOL_OUTPUT_CHARS} caracteres]`;
       }
-      return { content: [{ type: 'text', text }] };
+      const content: ToolBlock[] = [{ type: 'text', text }];
+      if (isToolContent(result)) {
+        for (const image of result.images) {
+          content.push({ type: 'image', data: image.base64, mimeType: image.mimeType });
+        }
+      }
+      return { content };
     } catch (error) {
       log.warn({ err: error, tool: tool.name }, 'ferramenta do agente falhou');
       const message = error instanceof Error ? error.message : 'erro desconhecido';

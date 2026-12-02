@@ -21,6 +21,7 @@ import type { Toolbox } from '../runner';
 import { adsTools } from './ads';
 import { insightTools } from './insights';
 import { learningTools } from './learning';
+import { ownerAttachmentTools } from './attachments';
 import { artifactTools } from './artifacts';
 import { auditTools } from './audit';
 import type { ToolContext } from './context';
@@ -51,6 +52,7 @@ export function buildToolboxOf(names: readonly string[], ctx: ToolContext, who: 
     ...insightTools(ctx),
     ...retentionTools(ctx),
     ...learningTools(ctx),
+    ...ownerAttachmentTools(ctx),
   ];
   const byName = new Map(all.map((t) => [t.name, t]));
   const tools = names.map((name) => {
@@ -75,4 +77,5 @@ export const ALL_TOOL_NAMES = (ctx: ToolContext): string[] =>
     ...insightTools(ctx),
     ...retentionTools(ctx),
     ...learningTools(ctx),
+    ...ownerAttachmentTools(ctx),
   ].map((t) => t.name);

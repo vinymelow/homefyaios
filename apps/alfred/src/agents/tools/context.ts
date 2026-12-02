@@ -59,6 +59,8 @@ export interface ToolContext {
   research?: ResearchMode;
   /** Páginas externas que a tarefa pode ler (limite por agente, configuração). */
   maxFetches: number;
+  /** Imagens do dono que a tarefa pode olhar com `view_owner_attachment` (limite por agente, configuração; ADR-068). Ausente = 0. */
+  maxAttachmentViews?: number;
   now(): Date;
   /** O fuso da loja (`TZ_STORE`): as datas do calendário e das ofertas são datas da loja. */
   timeZone: string;

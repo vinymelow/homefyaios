@@ -68,8 +68,14 @@ describe('registro de ferramentas', () => {
     // O WinningHunter só de leitura (D-05) é do A2 e do Research (A11; ADR-057 §2); nenhum agente tem outra ferramenta dele.
     expect(who('wh_search')).toEqual(['A2', 'A11']);
     expect(who('wh_check_credits')).toEqual(['A2', 'A11']);
-    // O A11 só tem estas três: crédito, busca e leitura de página. Nada de escrita do Winning Hunter (seguir, salvar, favoritar).
-    expect(AGENT_TOOLS.A11).toEqual(['wh_check_credits', 'wh_search', 'fetch_page']);
+    // O A11 tem crédito, busca, leitura de página e, desde a ADR-068, a leitura das imagens do dono. Nada de escrita do Winning Hunter (seguir, salvar, favoritar).
+    expect(AGENT_TOOLS.A11).toEqual([
+      'wh_check_credits',
+      'wh_search',
+      'fetch_page',
+      'list_owner_attachments',
+      'view_owner_attachment',
+    ]);
     for (const names of Object.values(AGENT_TOOLS)) {
       for (const name of names) expect(name).not.toMatch(/track|save_ad|favorite|toggle/);
     }
