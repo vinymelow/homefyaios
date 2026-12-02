@@ -103,19 +103,26 @@ Fluid `clamp()` sizes and `auto-fit` grids (so most of the page is width-agnosti
 / `data-stagger` entrance animations disabled under `@media (prefers-reduced-motion:reduce)`, `aria-label`s,
 44px tap targets, `loading="lazy"` on below-the-fold images, `preload="metadata"` on video.
 
-**The gallery strip must never trap the page scroll (owner report, 2026-12-01).** On a phone, pressing the
-gallery and dragging up or down did not scroll the page; only sideways swipes worked. The strip carries
-`overflow-y:hidden;touch-action:pan-y` (the browser keeps vertical panning, so the page always scrolls), and a
-small pointer handler does the sideways drag: after 6 px of horizontal movement it sets `scrollLeft`, with
-`scroll-snap-type:none` while dragging (class `dr`), then scrolls to the next or previous slide when the drag
-passes 15% of the width. Images and videos in the strip get `-webkit-user-drag:none;user-select:none`. A native
-`overflow-x:auto` strip alone is not enough on every phone. Test both gestures with touch events before shipping.
+**The gallery uses native horizontal scroll (owner report, 2026-12-02).** The first fix (2026-12-01) used
+`touch-action:pan-y` plus a JS pointer drag. `pan-y` tells the browser to leave horizontal gestures to JavaScript,
+so the native momentum and snap never ran and the swipe felt stiff. The strip now carries
+`overflow-x:auto;scroll-snap-type:x mandatory;overflow-y:hidden;touch-action:pan-x pan-y;overscroll-behavior-x:contain`:
+the browser handles the sideways swipe (follows the finger, momentum, snaps to the next image) and the vertical
+gesture scrolls the page, because the strip cannot scroll vertically. No JS drag handler. Images and videos in the
+strip get `-webkit-user-drag:none;user-select:none`. Test both gestures with touch events before shipping: one
+sideways flick must move the strip by one slide width, and a vertical drag started on the gallery must move `scrollY`.
 
 **FAQ accordions collapse with `max-height`, not with `grid-template-rows:0fr` (owner report, 2026-12-01).** On the
 owner's iPhone every FAQ item had a large empty space under it. The grid trick measured correctly in Chromium (closed
 item 65 px) but left space in the phone browser. The answer panel now has `max-height:0;overflow:hidden;visibility:hidden`
 when closed; a small `faqSync()` sets `max-height` to the panel's `scrollHeight` for the open item (and again on
 resize). Check it by measuring every `.faq` height closed (button only) and open (button + text), never by eye on desktop.
+
+**The base theme's `.faq` class adds 70 px under every item (owner report, 2026-12-02).** `assets/theme.css` styles
+the FAQ wrapper with `.faq { margin: 40px 0 70px }`. Our per-question `.faq` takes that margin, so a closed item
+measured 65 px tall plus 70 px of empty space. The fix is in each section: `.vc .faq{margin:0}` (higher specificity
+than the theme's class). Measure `getComputedStyle(.faq).marginBottom` on a live page: it must be `0px`. Any class name
+we reuse from the base theme (`.faq`, `.feats`, `.strip`) must be checked against `assets/theme.css` first.
 
 ## Who writes it (INV-001)
 A4 PRODUCES the section file as an artifact. It NEVER writes to the live theme. The executor writes it, and the
