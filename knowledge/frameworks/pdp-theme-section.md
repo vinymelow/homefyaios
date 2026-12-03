@@ -103,14 +103,21 @@ Fluid `clamp()` sizes and `auto-fit` grids (so most of the page is width-agnosti
 / `data-stagger` entrance animations disabled under `@media (prefers-reduced-motion:reduce)`, `aria-label`s,
 44px tap targets, `loading="lazy"` on below-the-fold images, `preload="metadata"` on video.
 
-**The gallery uses native horizontal scroll (owner report, 2026-12-02).** The first fix (2026-12-01) used
-`touch-action:pan-y` plus a JS pointer drag. `pan-y` tells the browser to leave horizontal gestures to JavaScript,
-so the native momentum and snap never ran and the swipe felt stiff. The strip now carries
-`overflow-x:auto;scroll-snap-type:x mandatory;overflow-y:hidden;touch-action:pan-x pan-y;overscroll-behavior-x:contain`:
-the browser handles the sideways swipe (follows the finger, momentum, snaps to the next image) and the vertical
-gesture scrolls the page, because the strip cannot scroll vertically. No JS drag handler. Images and videos in the
-strip get `-webkit-user-drag:none;user-select:none`. Test both gestures with touch events before shipping: one
-sideways flick must move the strip by one slide width, and a vertical drag started on the gallery must move `scrollY`.
+**The gallery copies Dawn: native scroll-snap, no `touch-action`, no nested scroller (owner reports, 2026-12-01 to
+12-03).** Shopify's own theme (Dawn, `assets/component-slider.css`) builds the product gallery as a plain
+`overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch` strip and sets NO `touch-action`.
+Our earlier tries failed the owner on the iPhone: first `touch-action:pan-y` plus a JS pointer drag (kills the native
+momentum and snap), then `touch-action:pan-x` (a gesture that starts slightly vertical is dropped; 1 in 4 gestures at
+37° died in the emulator), then `pan-x pan-y` with `.vc{overflow-x:hidden}` around the strip. That `overflow-x:hidden`
+makes the whole section a nested scroll container, a known cause of heavy horizontal swipes in iOS Safari. The strip
+now has `overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain`,
+slides have `scroll-snap-align:start;scroll-snap-stop:always`, and the section root uses `overflow-x:hidden;overflow-x:clip`
+(clip does not create a scroller; the first declaration is the fallback for old Safari). Do NOT set `touch-action` on the strip.
+Add the affordances big stores have, so no one depends on a perfect swipe: round prev/next buttons over the image
+(44 px, `disabled` at the ends), a `1 / N` counter and the dots. A vertical drag that starts on the gallery scrolls
+the page (the browser picks the axis from the finger direction). Chromium cannot reproduce iPhone feel: test sideways
+flicks of 70 to 100 px (straight and 20 to 37° tilted, both directions), a vertical drag started on the gallery,
+and the arrows; and say that real-iPhone confirmation is the owner's.
 
 **FAQ accordions collapse with `max-height`, not with `grid-template-rows:0fr` (owner report, 2026-12-01).** On the
 owner's iPhone every FAQ item had a large empty space under it. The grid trick measured correctly in Chromium (closed
