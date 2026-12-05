@@ -103,8 +103,8 @@ Fluid `clamp()` sizes and `auto-fit` grids (so most of the page is width-agnosti
 / `data-stagger` entrance animations disabled under `@media (prefers-reduced-motion:reduce)`, `aria-label`s,
 44px tap targets, `loading="lazy"` on below-the-fold images, `preload="metadata"` on video.
 
-**The gallery copies Dawn: native scroll-snap, no `touch-action`, no nested scroller (owner reports, 2026-12-01 to
-12-03).** Shopify's own theme (Dawn, `assets/component-slider.css`) builds the product gallery as a plain
+**The gallery copies Dawn: native scroll-snap, `touch-action:pan-x pan-y`, no nested scroller (owner reports, 2026-12-01 to
+12-05).** Shopify's own theme (Dawn, `assets/component-slider.css`) builds the product gallery as a plain
 `overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch` strip and sets NO `touch-action`.
 Our earlier tries failed the owner on the iPhone: first `touch-action:pan-y` plus a JS pointer drag (kills the native
 momentum and snap), then `touch-action:pan-x` (a gesture that starts slightly vertical is dropped; 1 in 4 gestures at
@@ -112,7 +112,7 @@ momentum and snap), then `touch-action:pan-x` (a gesture that starts slightly ve
 makes the whole section a nested scroll container, a known cause of heavy horizontal swipes in iOS Safari. The strip
 now has `overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain`,
 slides have `scroll-snap-align:start;scroll-snap-stop:always`, and the section root uses `overflow-x:hidden;overflow-x:clip`
-(clip does not create a scroller; the first declaration is the fallback for old Safari). Do NOT set `touch-action` on the strip.
+(clip does not create a scroller; the first declaration is the fallback for old Safari). The strip has `touch-action:pan-x pan-y`: never `pan-x` alone. With `pan-x` the owner could not scroll the page down by dragging on the photo (owner report, 2026-12-05); `pan-x pan-y` keeps both axes and the browser locks one per gesture.
 Add the affordances big stores have, so no one depends on a perfect swipe: round prev/next buttons over the image
 (44 px, `disabled` at the ends), a `1 / N` counter and the dots. A vertical drag that starts on the gallery scrolls
 the page (the browser picks the axis from the finger direction). Chromium cannot reproduce iPhone feel: test sideways
