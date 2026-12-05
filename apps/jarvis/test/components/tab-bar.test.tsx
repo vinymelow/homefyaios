@@ -124,7 +124,7 @@ describe('TabBar', () => {
 });
 
 describe('TabBar no modo voz (M12; ADR-054 ponto 1)', () => {
-  it('tem Jarvis, System Control e Ajustes, sem "Mais" nem folha; o contador de cartões fica no System Control', async () => {
+  it('tem Jarvis, Painel (ADR-069), System Control e Ajustes, sem "Mais" nem folha; o contador de cartões fica no System Control', async () => {
     serve(3, 6);
     pathname = '/ajustes';
     renderWithQuery(<TabBar layout="voice" />);
@@ -133,7 +133,7 @@ describe('TabBar no modo voz (M12; ADR-054 ponto 1)', () => {
       within(bar())
         .getAllByRole('link')
         .map((l) => l.getAttribute('href')),
-    ).toEqual(['/', '/system-control', '/ajustes']);
+    ).toEqual(['/', '/painel', '/system-control', '/ajustes']);
     expect(within(bar()).queryByRole('button', { name: 'Mais' })).toBeNull();
     expect(screen.queryByTestId('tab-sheet')).toBeNull();
     expect(within(bar()).getByRole('link', { name: 'Ajustes' })).toHaveAttribute(

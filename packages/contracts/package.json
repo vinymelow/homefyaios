@@ -11,6 +11,7 @@
     "./ads": "./src/ads.ts",
     "./store-signals": "./src/store-signals.ts",
     "./insights": "./src/insights.ts",
+    "./dashboard": "./src/dashboard.ts",
     "./retention": "./src/retention.ts",
     "./learning": "./src/learning.ts",
     "./agents": "./src/agents/index.ts",

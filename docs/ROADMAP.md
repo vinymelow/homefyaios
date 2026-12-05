@@ -401,6 +401,7 @@ Pedido do dono em 15/11/2026, com dois documentos (`docs/formacoes/`). Não é u
 | T-1529 | Fatia 2: a queixa ("Reportar falha", voz e tela) carrega o anexo da conversa por código, e o A10 o recebe já ligado a ela | ADR-068 | e2e: print + queixa → lição | Não começou |
 | T-1530 | Fatia 3: "mande o produto" aceita um anexo no lugar do link; o A1 identifica o produto na loja ou o A11 pesquisa fora | ADR-068 | e2e do fluxo | Não começou |
 | T-1531 | Fatia 4: vídeo por quadros (ffmpeg no executor) entregues como imagens | ADR-068 | Teste do executor | Depois das fatias 2 e 3 |
+| T-1532 | O Painel (pedido do dono, 05/12): `/painel` com vendas, margem de contribuição, anúncios, custo do sistema e produtos por período (hoje, 7, 30 dias); `GET /api/dashboard`; relê pelo SSE e a cada minuto | ADR-069 | Testes de banco (`insights/dashboard`), rota e tela; números reais depois da Shopify conectada | Feito (falta a loja real) |
 
 ## 4. Portões: o que o dono precisa fornecer antes de cada marco tocar o real
 

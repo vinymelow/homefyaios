@@ -9,11 +9,14 @@ export type QueryKey = readonly unknown[];
 
 /** Em `BY_TYPE`, `'product'` quer dizer "o produto do evento" e `'product:*'`, "o detalhe de todo produto". */
 const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
+  // ADR-069 (T-1532): o Painel relê a cada pedido pago ou reembolso (os números de venda e de margem).
+  'shopify.order.paid': ['dashboard'],
+  'shopify.refund.created': ['dashboard'],
   // M1: o sincronizador mexeu no catálogo (carga, reconciliação noturna ou um produto): relê o Pipeline e os detalhes.
-  'catalog.synced': ['products', 'product:*'],
+  'catalog.synced': ['products', 'product:*', 'dashboard'],
   // O produto enviado aparece no Pipeline na hora (§13.2), antes de o orquestrador mexer no estágio.
   'product.submitted': ['products', 'product'],
-  'product.stage.changed': ['products', 'product'],
+  'product.stage.changed': ['products', 'product', 'dashboard'],
   'run.control_requested': ['products', 'product'],
   // A resposta do orquestrador ao pedido (cumpriu ou recusou) é o que muda a tela de Execuções.
   'run.control_resolved': ['products', 'product'],
@@ -42,13 +45,13 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   'ads.plan.proposed': ['ads', 'approvals', 'product:*'],
   'ads.shadow.proposed': ['ads'],
   'ads.shadow.answered': ['ads'],
-  'ads.account.synced': ['ads'],
+  'ads.account.synced': ['ads', 'dashboard'],
   'ad.created_paused': ['ads', 'product:*'],
   'ad.activated': ['ads', 'product:*'],
   'ad.paused': ['ads', 'product:*'],
-  'metrics.ingested': ['ads'],
+  'metrics.ingested': ['ads', 'dashboard'],
   // A tela Agentes (M11) mostra as últimas entregas e o custo de cada agente.
-  'agent.task.finished': ['costs', 'product:*', 'agents'],
+  'agent.task.finished': ['costs', 'product:*', 'agents', 'dashboard'],
   'killswitch.changed': ['governance'],
   'limit.breached': ['governance'],
   // O Pipeline mostra o estado da última sincronização: uma queda ou recuperação dela chega como `health.*`.
@@ -58,7 +61,7 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   // as consultas de criativos (resumo, lista, detalhe, relatório) de uma vez, e o produto, que mostra o estágio e a aba Criativos.
   'creatives.requested': ['creatives', 'products', 'product'],
   'creative.planned': ['creatives', 'product:*'],
-  'creative.ready': ['creatives', 'costs', 'library'],
+  'creative.ready': ['creatives', 'costs', 'library', 'dashboard'],
   'creative.checked': ['creatives'],
   'creative.audited': ['creatives', 'costs'],
   'creative.reviewed': ['creatives', 'product:*', 'library'],
@@ -72,7 +75,7 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   // A porta 1: o dono escolheu candidatos (de outra aba ou da conversa); o lote mostra "Em andamento" e o Pipeline ganha o produto.
   'discovery.candidate.selected': ['discovery', 'products'],
   // O teto que o dono define muda a tela dos tetos e o que o Núcleo mostra do gasto.
-  'limit.changed': ['limits', 'governance'],
+  'limit.changed': ['limits', 'governance', 'dashboard'],
   // M7: conectar, girar, revogar ou testar uma credencial muda a tela Conexões (o valor nunca viaja no evento).
   // M11 (ADR-050): a sessão da Dreamina usa os mesmos eventos; a ficha dela relê junto.
   'credential.connected': ['credentials', 'dreamina'],

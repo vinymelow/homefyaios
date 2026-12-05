@@ -44,6 +44,7 @@ import { registerCredentialRoutes } from './routes/credentials';
 import { registerDreaminaRoutes } from './routes/dreamina';
 import { registerSystemRoutes } from './routes/system';
 import { registerInsightRoutes } from './routes/insights';
+import { registerDashboardRoutes } from './routes/dashboard';
 import { registerRetentionRoutes } from './routes/retention';
 import { registerAdsPlanRoutes } from './routes/ads-plan';
 import { registerCreativeRoutes } from './routes/creatives';
@@ -416,6 +417,13 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       registerAdsRoutes(api, {
         pool: deps.pool,
         windowDays: ads.ingest.lookback_days,
+        staleAfterMinutes: ads.ingest.stale_after_minutes,
+        ...(deps.clock === undefined ? {} : { clock: deps.clock }),
+      });
+      // ADR-069 (T-1532): o Painel — vendas, margem de contribuição, anúncios, custo do sistema e produtos num período.
+      registerDashboardRoutes(api, {
+        pool: deps.pool,
+        storeTimeZone: deps.config.timeZones.store,
         staleAfterMinutes: ads.ingest.stale_after_minutes,
         ...(deps.clock === undefined ? {} : { clock: deps.clock }),
       });

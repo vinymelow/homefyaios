@@ -34,7 +34,7 @@ const open = (n: number) =>
   });
 
 describe('Nav', () => {
-  it('lista Núcleo, Decisões, Pipeline, Descoberta, Criativos, Anúncios, E-mail, Biblioteca, Agentes, Conexões e Configurações, na ordem, com a tela atual marcada', () => {
+  it('lista Núcleo, Painel, Decisões, Pipeline, Descoberta, Criativos, Anúncios, E-mail, Biblioteca, Agentes, Conexões e Configurações, na ordem, com a tela atual marcada', () => {
     mockApi(withCreatives(0));
     pathname = '/pipeline/abc';
     renderWithQuery(<Nav layout="classic" />);
@@ -44,6 +44,7 @@ describe('Nav', () => {
     );
     expect(links.map((l) => l.textContent?.replace(/\d+$/, ''))).toEqual([
       'Núcleo',
+      'Painel',
       'Decisões',
       'Pipeline',
       'Descoberta',
@@ -57,6 +58,7 @@ describe('Nav', () => {
     ]);
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
       '/',
+      '/painel',
       '/decisions',
       '/pipeline',
       '/descoberta',
@@ -83,6 +85,7 @@ describe('Nav', () => {
         .map((l) => l.getAttribute('href')),
     ).toEqual([
       '/',
+      '/painel',
       '/decisions',
       '/pipeline',
       '/descoberta',
@@ -211,14 +214,19 @@ describe('Nav', () => {
 });
 
 describe('Nav no modo voz (M12; ADR-054 ponto 1)', () => {
-  it('tem só Jarvis, System Control e Ajustes, sem o "Em breve"; o contador de cartões vai ao System Control', async () => {
+  it('tem só Jarvis, Painel (ADR-069), System Control e Ajustes, sem o "Em breve"; o contador de cartões vai ao System Control', async () => {
     mockApi(withCreatives(2, 1));
     pathname = '/system-control';
     renderWithQuery(<Nav layout="voice" />);
     const nav = screen.getByRole('navigation', { name: 'Principal' });
     expect(nav).toHaveAttribute('data-layout', 'voice');
     const links = within(nav).getAllByRole('link');
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/system-control', '/ajustes']);
+    expect(links.map((l) => l.getAttribute('href'))).toEqual([
+      '/',
+      '/painel',
+      '/system-control',
+      '/ajustes',
+    ]);
     expect(within(nav).getByRole('link', { name: /System Control/ })).toHaveAttribute(
       'aria-current',
       'page',

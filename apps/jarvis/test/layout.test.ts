@@ -14,14 +14,15 @@ describe('resolveLayout', () => {
 });
 
 describe('a navegação por modo', () => {
-  it('voz: Jarvis, System Control e Ajustes na barra e nos três atalhos do celular', () => {
+  it('voz: Jarvis, Painel (ADR-069), System Control e Ajustes na barra e nos quatro atalhos do celular', () => {
     const items = navGroupsFor('voice').flatMap((g) => g.items);
     expect(items.map((i) => [i.label, i.href])).toEqual([
       ['Jarvis', '/'],
+      ['Painel', '/painel'],
       ['System Control', '/system-control'],
       ['Ajustes', '/ajustes'],
     ]);
-    expect(tabBarFor('voice')).toEqual(['jarvis', 'system_control', 'ajustes']);
+    expect(tabBarFor('voice')).toEqual(['jarvis', 'dashboard', 'system_control', 'ajustes']);
   });
 
   it('o menu Ajustes tem Agentes, Conexões, Configurações, Biblioteca, Pipeline e Decisões (e as outras vistas): nada é apagado', () => {
@@ -43,6 +44,7 @@ describe('a navegação por modo', () => {
     expect(navGroupsFor('classic').map((g) => g.label)).toEqual(['Operação', 'Sistema']);
     expect(navItemsFor('classic').map((i) => i.href)).toEqual([
       '/',
+      '/painel',
       '/decisions',
       '/pipeline',
       '/descoberta',
@@ -61,6 +63,7 @@ describe('a navegação por modo', () => {
     expect(sectionTitle('/', 'voice')).toBe('Jarvis');
     expect(sectionTitle('/', 'classic')).toBe('Núcleo');
     expect(sectionTitle('/system-control', 'voice')).toBe('System Control');
+    expect(sectionTitle('/painel', 'voice')).toBe('Painel');
     expect(sectionTitle('/nucleo', 'voice')).toBe('Núcleo');
     expect(sectionTitle('/decisions/214', 'voice')).toBe('Decisões');
     expect(sectionTitle('/submit', 'voice')).toBe('Novo produto');

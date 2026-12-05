@@ -156,13 +156,21 @@ describe('invalidationsFor (tabela da Especificação §11.3)', () => {
     ]);
   });
 
-  it('um teto novo relê a tela dos tetos e a governança (M5)', () => {
+  it('um teto novo relê a tela dos tetos, a governança e o Painel (as taxas mudam a margem; ADR-069)', () => {
     expect(keys('limit.changed', { type: 'limit', id: 'ai.video_max_cents' })).toEqual([
       '["ledger"]',
       '["overview"]',
       '["limits"]',
       '["governance"]',
+      '["dashboard"]',
     ]);
+  });
+
+  it('um pedido pago ou um reembolso relê o Painel (ADR-069)', () => {
+    for (const type of ['shopify.order.paid', 'shopify.refund.created'] as const) {
+      expect(keys(type, { type: 'order', id: 'gid://shopify/Order/1' })).toContain('["dashboard"]');
+    }
+    expect(keys('metrics.ingested', { type: 'metrics', id: 'm1' })).toContain('["dashboard"]');
   });
 
   it.each([

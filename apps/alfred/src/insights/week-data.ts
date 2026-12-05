@@ -12,6 +12,7 @@ import type { Queryable } from '@homefy/db';
 import { readOwnerParams } from '../ads/params';
 import {
   computeWeekMargin,
+  type WeekEconomics,
   type WeekMarginResult,
   type WeekOrder,
   type WeekProductCost,
@@ -54,49 +55,45 @@ export function retroWindow(now: Date, timeZone: string, weeksBack = 0): RetroWi
 
 interface OrderRow {
   subject_id: string;
+  ts: Date;
   payload: {
     totalCents: number;
     lines: { variantGid: string; quantity: number; unitPriceCents: number }[];
   };
 }
 
-/** A margem de contribuição de uma semana, ou o que falta para calculá-la (INV-011). */
-export async function readWeekMargin(
-  db: Queryable,
-  window: RetroWindow,
-): Promise<WeekMarginResult> {
-  const [orderRows, refundRows, variantRows, productRows, spendRows, owner] = await Promise.all([
+/** Os pedidos pagos e os reembolsos de uma janela, o custo de cada produto e as taxas do dono: a entrada do motor da margem sem o gasto. */
+export interface SalesInputs {
+  orders: WeekOrder[];
+  refundsCents: number;
+  products: Map<string, WeekProductCost>;
+  economics: WeekEconomics;
+}
+
+/**
+ * Lê do Ledger os pedidos pagos (um por pedido: a primeira entrega vale, `DISTINCT ON`) e os reembolsos de `[start, end)`, o custo de cada
+ * produto e as taxas do dono. Usado pela retro (a semana) e pelo Painel (ADR-069: hoje, 7 e 30 dias).
+ */
+export async function readSalesInputs(db: Queryable, start: Date, end: Date): Promise<SalesInputs> {
+  const [orderRows, refundRows, variantRows, productRows, owner] = await Promise.all([
     db.query<OrderRow>(
-      `SELECT DISTINCT ON (subject_id) subject_id, payload
+      `SELECT DISTINCT ON (subject_id) subject_id, ts, payload
          FROM events
         WHERE type = 'shopify.order.paid' AND ts >= $1 AND ts < $2
         ORDER BY subject_id, seq`,
-      [window.start, window.end],
+      [start, end],
     ),
     db.query<{ cents: string }>(
       `SELECT COALESCE(sum((payload->>'amountCents')::bigint), 0)::text AS cents
          FROM events
         WHERE type = 'shopify.refund.created' AND ts >= $1 AND ts < $2`,
-      [window.start, window.end],
+      [start, end],
     ),
     db.query<{ shopify_gid: string; product_id: string }>(
       'SELECT shopify_gid, product_id::text FROM product_variants',
     ),
     db.query<{ id: string; unit_cost_cents: string | null; shipping_cost_cents: string | null }>(
       'SELECT id::text, unit_cost_cents::text, shipping_cost_cents::text FROM products',
-    ),
-    // Só o nível do conjunto: o anúncio repete o gasto do conjunto, e somar os dois contaria tudo duas vezes.
-    db.query<{ spend: string; open_days: string }>(
-      `WITH latest AS (
-         SELECT DISTINCT ON (m.entity_id, m.day_start) m.day_start, m.day_closed, m.spend_cents
-           FROM metrics_daily m JOIN ad_entities e ON e.id = m.entity_id
-          WHERE e.level = 'adset' AND m.day_start >= $1 AND m.day_start < $2
-          ORDER BY m.entity_id, m.day_start, m.revision DESC
-       )
-       SELECT COALESCE(sum(spend_cents) FILTER (WHERE day_closed), 0)::text AS spend,
-              count(DISTINCT day_start) FILTER (WHERE NOT day_closed)::text AS open_days
-         FROM latest`,
-      [window.start, window.end],
     ),
     readOwnerParams(db),
   ]);
@@ -119,8 +116,7 @@ export async function readWeekMargin(
       unitPriceCents: line.unitPriceCents,
     })),
   }));
-  const spend = spendRows.rows[0];
-  return computeWeekMargin({
+  return {
     orders,
     refundsCents: Number(refundRows.rows[0]?.cents ?? 0),
     products,
@@ -129,6 +125,33 @@ export async function readWeekMargin(
       paymentFeeFixedCents: owner.economics.paymentFeeFixedCents,
       taxesBps: owner.economics.taxesBps,
     },
+  };
+}
+
+/** A margem de contribuição de uma semana, ou o que falta para calculá-la (INV-011). */
+export async function readWeekMargin(
+  db: Queryable,
+  window: RetroWindow,
+): Promise<WeekMarginResult> {
+  const [sales, spendRows] = await Promise.all([
+    readSalesInputs(db, window.start, window.end),
+    // Só o nível do conjunto: o anúncio repete o gasto do conjunto, e somar os dois contaria tudo duas vezes.
+    db.query<{ spend: string; open_days: string }>(
+      `WITH latest AS (
+         SELECT DISTINCT ON (m.entity_id, m.day_start) m.day_start, m.day_closed, m.spend_cents
+           FROM metrics_daily m JOIN ad_entities e ON e.id = m.entity_id
+          WHERE e.level = 'adset' AND m.day_start >= $1 AND m.day_start < $2
+          ORDER BY m.entity_id, m.day_start, m.revision DESC
+       )
+       SELECT COALESCE(sum(spend_cents) FILTER (WHERE day_closed), 0)::text AS spend,
+              count(DISTINCT day_start) FILTER (WHERE NOT day_closed)::text AS open_days
+         FROM latest`,
+      [window.start, window.end],
+    ),
+  ]);
+  const spend = spendRows.rows[0];
+  return computeWeekMargin({
+    ...sales,
     adSpendCents: Number(spend?.spend ?? 0),
     openAdDays: Number(spend?.open_days ?? 0),
   });

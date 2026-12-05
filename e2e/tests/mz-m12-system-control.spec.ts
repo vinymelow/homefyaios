@@ -5,7 +5,7 @@
  *
  * O arquivo prova, na ordem:
  *   - a home Jarvis: o anel com o estado escrito (em espera, cartão pendente, parado), as exceções, a transcrição e "o que os agentes estão fazendo";
- *   - a nova barra (Jarvis, System Control, Ajustes) e o menu Ajustes com as telas de operação; no celular, três abas e nenhuma rolagem lateral;
+ *   - a nova barra (Jarvis, Painel, System Control, Ajustes; ADR-069) e o menu Ajustes com as telas de operação; no celular, quatro abas e nenhuma rolagem lateral;
  *   - o System Control: sete blocos na ordem, cada número com valor ou "sem dados" (INV-011), cada bloco abrindo a sua vista;
  *   - um produto que o Analista para (KIT_ONLY) vira CARTÃO no Research em vez de travar em silêncio, e aprová-lo do System Control cai no Ledger
  *     (`approval.decided`) e pede a repetição da execução (`run.control_requested`, INV-009);
@@ -103,17 +103,27 @@ test('a home Jarvis: o anel diz o estado em texto, só as exceções aparecem, e
   await expectAccessible(page, '/ (Jarvis)');
 });
 
-test('a barra nova: Jarvis, System Control e Ajustes; o menu Ajustes leva às telas de operação e o caminho da faixa diz a tela', async () => {
+test('a barra nova: Jarvis, Painel, System Control e Ajustes; o menu Ajustes leva às telas de operação e o caminho da faixa diz a tela', async () => {
   const nav = page.getByRole('navigation', { name: 'Principal' });
   await expect(nav).toHaveAttribute('data-layout', 'voice');
   const links = nav.getByRole('link');
-  await expect(links).toHaveCount(3);
+  await expect(links).toHaveCount(4);
   expect((await links.allTextContents()).map(names)).toEqual([
     'Jarvis',
+    'Painel',
     'System Control',
     'Ajustes',
   ]);
   await expect(page.getByTestId('nav-soon')).toBeHidden();
+
+  // ADR-069: o Painel abre e, sem Shopify nesta pilha, diz que falta conectar em vez de mostrar zeros como venda nenhuma.
+  await nav.getByRole('link', { name: 'Painel' }).click();
+  await expect(page).toHaveURL(`${JARVIS_ORIGIN}/painel`);
+  await expect(page.getByRole('heading', { name: 'Painel', level: 1 })).toBeVisible();
+  await expect(page.getByTestId('dashboard')).toBeVisible();
+  await expect(page.getByTestId('tile-margin')).toBeVisible();
+  await shot('painel.png');
+  await expectAccessible(page, '/painel');
 
   await nav.getByRole('link', { name: 'Ajustes' }).click();
   await expect(page).toHaveURL(`${JARVIS_ORIGIN}/ajustes`);
@@ -279,7 +289,7 @@ test('aprovar o cartão do System Control: a decisão cai no Ledger e a repetiç
     .toBe(1);
 });
 
-test('celular: três abas (Jarvis, System Control, Ajustes), sem rolagem lateral e com alvos de toque grandes', async ({
+test('celular: quatro abas (Jarvis, Painel, System Control, Ajustes), sem rolagem lateral e com alvos de toque grandes', async ({
   browser,
 }) => {
   const mobile = await browser.newContext({ ...devices['Pixel 7'], reducedMotion: 'reduce' });
@@ -291,6 +301,7 @@ test('celular: três abas (Jarvis, System Control, Ajustes), sem rolagem lateral
   await expect(bar).toBeVisible();
   expect((await bar.getByRole('link').allTextContents()).map(names)).toEqual([
     'Jarvis',
+    'Painel',
     'System Control',
     'Ajustes',
   ]);
@@ -318,6 +329,7 @@ test('JARVIS_LAYOUT=classic (a reserva do M12): a barra antiga volta, com o Núc
   await expect(nav).toHaveAttribute('data-layout', 'classic');
   expect((await nav.getByRole('link').allTextContents()).map(names)).toEqual([
     'Núcleo',
+    'Painel',
     'Decisões',
     'Pipeline',
     'Descoberta',

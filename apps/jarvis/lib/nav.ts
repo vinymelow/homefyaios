@@ -7,6 +7,7 @@
  * existindo como VISTAS abertas a partir do System Control ou por voz. `classic` é a barra antiga, a reserva durante o M12 (`JARVIS_LAYOUT=classic`).
  */
 import {
+  BarChart3,
   Bot,
   Clapperboard,
   Columns3,
@@ -29,6 +30,7 @@ import type { LayoutMode } from './layout';
 
 export type NavId =
   | 'jarvis'
+  | 'dashboard'
   | 'system_control'
   | 'ajustes'
   | 'nucleo'
@@ -58,6 +60,8 @@ export interface NavGroup {
 
 const ITEM: Record<NavId, NavItem> = {
   jarvis: { id: 'jarvis', href: '/', label: 'Jarvis', icon: Sparkles },
+  // ADR-069 (T-1532): vendas, margem de contribuição, anúncios e custo do sistema, ao vivo.
+  dashboard: { id: 'dashboard', href: '/painel', label: 'Painel', icon: BarChart3 },
   system_control: {
     id: 'system_control',
     href: '/system-control',
@@ -86,6 +90,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     label: 'Operação',
     items: [
       ITEM.nucleo,
+      ITEM.dashboard,
       ITEM.decisions,
       ITEM.pipeline,
       ITEM.discovery,
@@ -98,9 +103,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   { id: 'sistema', label: 'Sistema', items: [ITEM.agents, ITEM.connections, ITEM.settings] },
 ];
 
-/** A barra do M12 (ADR-054): duas abas e o menu Ajustes. */
+/** A barra do M12 (ADR-054): Jarvis, o Painel (ADR-069), System Control e o menu Ajustes. */
 export const VOICE_NAV_GROUPS: readonly NavGroup[] = [
-  { id: 'app', label: 'Jarvis', items: [ITEM.jarvis, ITEM.system_control, ITEM.ajustes] },
+  {
+    id: 'app',
+    label: 'Jarvis',
+    items: [ITEM.jarvis, ITEM.dashboard, ITEM.system_control, ITEM.ajustes],
+  },
 ];
 
 /**
@@ -124,9 +133,9 @@ export const AJUSTES_ITEMS: readonly NavItem[] = [
 export const navGroupsFor = (layout: LayoutMode): readonly NavGroup[] =>
   layout === 'classic' ? NAV_GROUPS : VOICE_NAV_GROUPS;
 
-/** Os atalhos da barra inferior do celular: quatro na barra antiga (o resto na folha "Mais"); três no M12 (Jarvis, System Control, Ajustes). */
+/** Os atalhos da barra inferior do celular: quatro na barra antiga (o resto na folha "Mais"); quatro no M12 (Jarvis, Painel, System Control, Ajustes). */
 export const TAB_BAR: readonly NavId[] = ['nucleo', 'decisions', 'pipeline', 'creatives'];
-export const VOICE_TAB_BAR: readonly NavId[] = ['jarvis', 'system_control', 'ajustes'];
+export const VOICE_TAB_BAR: readonly NavId[] = ['jarvis', 'dashboard', 'system_control', 'ajustes'];
 export const tabBarFor = (layout: LayoutMode): readonly NavId[] =>
   layout === 'classic' ? TAB_BAR : VOICE_TAB_BAR;
 
