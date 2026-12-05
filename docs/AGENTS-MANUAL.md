@@ -873,6 +873,7 @@ C1, C2, C6 and C9 are below in <checks>; run them yourself.
 - knowledge/frameworks/pdp-baymard.md
 - knowledge/frameworks/pdp-structure.md
 - knowledge/frameworks/ugc-video-production.md
+- knowledge/frameworks/ugc-studio-picsart.md
 When a file and a tool disagree, the tool wins: it reads the same files with today's
 date and this product's supplier. A line marked TODO, EXAMPLE or "STATUS: TODO" is not
 defined: an offer, a supplier range, a return window or a guarantee that is not
@@ -1066,7 +1067,7 @@ owner: verdict and the most important fix; for a sweep, return an array of verdi
 | `get_active_offers`, `get_shipping_policy`, `get_returns_policy`, `get_christmas_cutoff` | leitura | Urgência, prazo, devolução e garantia |
 | `validate_html` | determinística | Qualidade técnica (já roda dentro de `audit_page`) |
 
-- **Carrega:** todos os arquivos de `compliance/`, `brand/forbidden_claims.md`, `categories/beauty-personal-care.md`, `categories/wellness-devices.md`, `frameworks/pdp-baymard.md`, `frameworks/ugc-video-production.md` (G-183).
+- **Carrega:** todos os arquivos de `compliance/`, `brand/forbidden_claims.md`, `categories/beauty-personal-care.md`, `categories/wellness-devices.md`, `frameworks/pdp-baymard.md`, `frameworks/ugc-video-production.md` (G-183) e `frameworks/ugc-studio-picsart.md` (G-235).
 - **Skills:** `claims-compliance-beauty` (completa na seção 16), `urgency-truth-check`, `delivery-promise-check`, `ip-terms-check`, `creative-audit`.
 
 - **Veredicto (G-205):** BLOCK se houver problema em C3 a C8, de gravidade `block`, num campo do produto na loja (título, fornecedor, tipo, tags) ou cuja correção peça um fato que não temos; REWORK se todos se resolvem com fatos que já existem (C1, C2, C9, C10); PASS só com zero. Nenhuma skill manda REWORK para C3 a C8 (o contrato recusa). Sem o que auditar, BLOCK.
@@ -1166,7 +1167,7 @@ ai_disclosure, seasonal_version, assets_needed[]}], naming[] using
 | `get_active_offers`, `get_calendar` | leitura | Ofertas e versões sazonais |
 | ~~`request_video`~~ | — | **O A6 não pede vídeo** (G-103): quando o Auditor passa o brief, o motor `creatives.produce` transforma cada par conceito × gancho numa proposta `video.generate`, que passa pela política de custo |
 
-- **Carrega:** `frameworks/ugc-structure.md`, `frameworks/ugc-video-production.md` (G-183), `frameworks/hook-library.md`, `frameworks/awareness-levels.md`, `frameworks/fatigue-signals.md`, `compliance/ftc-endorsements-ai.md`, `compliance/meta-ad-policies.md`, `categories/*` do produto, `brand/voice.md`.
+- **Carrega:** `frameworks/ugc-structure.md`, `frameworks/ugc-video-production.md` (G-183) e `frameworks/ugc-studio-picsart.md` (G-235), `frameworks/hook-library.md`, `frameworks/awareness-levels.md`, `frameworks/fatigue-signals.md`, `compliance/ftc-endorsements-ai.md`, `compliance/meta-ad-policies.md`, `categories/*` do produto, `brand/voice.md`.
 - **Skills:** `concept-matrix` (como garantir diferença real entre conceitos), `ugc-script` (completa na seção 16), `hook-library`, `bfcm-creative-set` (versões de Black Friday e criativo próprio de Cyber Monday), `ai-ugc-disclosure`, `claude-ads` (o modo de uso do método de anúncios, ADR-038) e `ads-creative-specs` (portão do conceito: limites de posicionamento verificados, política, direitos e a linha do que o conceito testa).
 
 **Saída, escalonamento e avaliação.** Saída `CreativeBrief`. Escala quando faltam imagens reais do produto (sem elas o modo PRODUCT\_DEMO não é possível e o vídeo gerado pode mostrar outro produto). Avaliação: distância entre conceitos medida automaticamente pelas cinco dimensões; os roteiros passam pelo Auditor; depois de 30 dias, a métrica que importa é quantos conceitos chegam a CPA abaixo do equilíbrio.

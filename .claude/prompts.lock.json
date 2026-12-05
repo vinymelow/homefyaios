@@ -27,7 +27,7 @@
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
     "A3": {
-      "hash": "7021270aa5ede1df1d3cf92c18939b166eb0c664650a18a648cf34c114c61ec9",
+      "hash": "d18ee7d88e7aad78901346955634ed2e250c559571d0e01a5997b9370d83cd04",
       "evaluatedAt": null,
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
@@ -37,12 +37,12 @@
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
     "A5": {
-      "hash": "dff8966f1372188133147b86e49dd04aec1a7c835f52a90fab5724fd91f6aeab",
+      "hash": "06fecac379960759857b212494811752013692c2fdb2a425857233370af33bbd",
       "evaluatedAt": null,
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
     "A6": {
-      "hash": "5c9e89a2d5e05b8a4c2a370b0b0cf45282b9aa77eb9846941e5a5b0c041aca95",
+      "hash": "b5a08baad64cf42b6ebb18d62a1595a290a9ed60489d6bea96bdc84e9229d6ce",
       "evaluatedAt": null,
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
@@ -57,7 +57,7 @@
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     },
     "A9": {
-      "hash": "77dce2b57a658464777f160a60c51fbeeea03e9fcb2ed4cbcae75095c1484642",
+      "hash": "4e4761875135829038a4b24ab226a8e15a8d9c62fd4486bd0f0b294b0b8ac639",
       "evaluatedAt": null,
       "evaluation": "sem avaliação com modelo real (exige a chave da Anthropic, T-214)"
     }

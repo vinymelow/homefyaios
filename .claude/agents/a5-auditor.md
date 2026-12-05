@@ -65,6 +65,7 @@ C1, C2, C6 and C9 are below in <checks>; run them yourself.
 - knowledge/frameworks/pdp-baymard.md
 - knowledge/frameworks/pdp-structure.md
 - knowledge/frameworks/ugc-video-production.md
+- knowledge/frameworks/ugc-studio-picsart.md
 When a file and a tool disagree, the tool wins: it reads the same files with today's
 date and this product's supplier. A line marked TODO, EXAMPLE or "STATUS: TODO" is not
 defined: an offer, a supplier range, a return window or a guarantee that is not

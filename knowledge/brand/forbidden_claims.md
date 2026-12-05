@@ -55,4 +55,14 @@ make first.
 ## 7. Surveillance
 spy, hidden camera, nanny cam (covert), record without knowing.
 
+## 8. Per product (owner's UGC project, 05/12/2026; G-235)
+Until the store page proves them, never say:
+- Curlify: "salon-quality", "8 seconds per curl", the $99 compare-at price.
+- MixerPro: "crushes ice in seconds" as a measured time, "waterproof".
+- Wireless Handheld Vacuum Cleaner Turbo: "award-winning design".
+- Furniture LiftPro: weight limits, back or injury claims, "no scratches" (the page only says the rubber tips protect the floor).
+- JetMax: "4,100 satisfied customers".
+- Mugfy: immunity. Sleepfy: insomnia. Bamboofy: pain relief. Musclefy: pain or recovery.
+- Any product: "Only N left" (vendor field of 18 products, not real stock; section 4).
+
 TODO(owner): add any claim a platform rejected in the past.

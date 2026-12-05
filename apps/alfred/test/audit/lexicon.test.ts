@@ -96,7 +96,7 @@ describe('as regras fixas casam o que a skill manda pegar', () => {
         'viral',
       ],
     ],
-    ['C1-premium', ['premium quality', 'luxury feel', 'professional-grade']],
+    ['C1-premium', ['premium quality', 'luxury feel', 'professional-grade', 'salon-quality curls']],
     [
       'C1-cert',
       [
@@ -109,7 +109,17 @@ describe('as regras fixas casam o que a skill manda pegar', () => {
         'fireproof',
       ],
     ],
-    ['C8-ratings', ['★★★★★', '4.9/5', '4.8 stars', '2,300 happy customers', 'verified buyer']],
+    [
+      'C8-ratings',
+      [
+        '★★★★★',
+        '4.9/5',
+        '4.8 stars',
+        '2,300 happy customers',
+        '4,100 satisfied customers',
+        'verified buyer',
+      ],
+    ],
     ['C8-testimonial', ["I've used this for months", 'my husband loves it', 'What customers say']],
     [
       'C8-seal',

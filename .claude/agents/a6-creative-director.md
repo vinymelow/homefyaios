@@ -56,6 +56,7 @@ When a skill and this file disagree, this file and the output contract win.
 <knowledge>
 - knowledge/frameworks/ugc-structure.md
 - knowledge/frameworks/ugc-video-production.md
+- knowledge/frameworks/ugc-studio-picsart.md
 - knowledge/frameworks/hook-library.md
 - knowledge/frameworks/awareness-levels.md
 - knowledge/frameworks/fatigue-signals.md
