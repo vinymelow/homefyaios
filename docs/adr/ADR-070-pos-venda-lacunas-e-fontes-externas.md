@@ -1,6 +1,6 @@
 # ADR-070 — Pós-venda: as lacunas que faltam e o que fazer com pacotes de skills de fora
 
-- **Status:** Proposta
+- **Status:** Aceita
 - **Origem:** pedido do dono em 05/12/2026: aproveitar o pacote `branded-dropshipping/skills` ("pensou basicamente como eu") para o que ainda não implementamos. No mesmo dia o dono pediu e depois dispensou o `claude-ads` v3 e o `agent-reach`. Escolha dele para este pacote: **só o roteiro** (não instalar; registrar as lacunas e propor o marco, com skills nossas).
 - **Data:** 2026-12-05
 
