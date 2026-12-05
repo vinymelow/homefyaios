@@ -21,6 +21,19 @@ teto de crédito. Nenhum agente do produto (A0–A10) tem acesso a esta conta (I
   durante o login exige pedir outro código.
 - **O sistema gera o final (Seedance 2.5, 720p).** Rascunho 480p e promoção seguem no modo manual abaixo.
 
+## Meta do dono e alerta de custo (05/12/2026, G-236)
+
+- **Padrão:** Seedance 2.5, 720p, 20 s, com as fotos reais do produto (assets da página e imagens do produto
+  na Shopify) como referência. Meta do dono: 27 vídeos por mês, um por dia, e o que faltar sai em lote no
+  último dia do mês. É meta, não limite.
+- **Conta (05/12/2026):** VIP artisan, 20.100 créditos (19.500 até 05/01/2027; 600 venciam em 05/12).
+- **Alerta:** a página de marketing diz 37 créditos por segundo; a nossa medida de 28/10 diz ~185 (m2v, 720p).
+  Com 185, um vídeo de 20 s custa ~3.700 créditos e o saldo dá ~5 vídeos, não 27. Com 37 daria ~27. Só a
+  cotação (`node quote`, grátis) no plano atual decide. Até lá, nada de planejar volume.
+- **Para volume:** cotar o Seedance 2.0 Fast (~40 créditos por segundo em m2v, 4 a 15 s, 720p). O 2.5 fica
+  para os vencedores.
+- **Termos:** `commercial_use_ok` segue falso até o dono ler os termos da Dreamina (P3).
+
 ## Antes de começar
 
 - **Instalar:** `curl -fsSL https://dreamina.capcut.com/canvas-cli/install.sh -o install.sh`, **ler o

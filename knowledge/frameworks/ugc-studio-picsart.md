@@ -28,6 +28,16 @@ disagrees with the house, the house rule applies and the point is open with the 
 
 ## 2. Models and settings (tested in batch 1)
 
+**Production default (owner, 05/12/2026, G-236):** Dreamina Seedance 2.5 (`seedance_2.5`), 9:16, 720p,
+20 s, native voice. References are the product's real photos: the product page assets and the product's
+Shopify images (at most `reference_images` per video, uploaded with `resource upload --source-url`).
+The Picsart and Wan 3.0 route below is the tested manual alternative.
+
+**Cost warning.** The repository measured about 185 credits per second for Seedance 2.5 at 720p on
+28/10/2026 (`knowledge/ops/video-providers.yaml`), so a 20 s final is about 3,700 credits. A marketing page
+claims 37 per second; no quote has confirmed it. Never plan a monthly volume from either number: the executor
+quotes each video for free before any spend, and the owner's monthly target of 27 videos is a goal, not a limit.
+
 | Step | Model | Settings | Credits seen in batch 1 |
 | --- | --- | --- | --- |
 | Presenter still | Seedream 5.0 Pro (`seedream-5.0-pro`) | 9:16, 2K, 1 image | 2 per image |
