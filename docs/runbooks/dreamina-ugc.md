@@ -27,12 +27,32 @@ teto de crédito. Nenhum agente do produto (A0–A10) tem acesso a esta conta (I
   na Shopify) como referência. Meta do dono: 27 vídeos por mês, um por dia, e o que faltar sai em lote no
   último dia do mês. É meta, não limite.
 - **Conta (05/12/2026):** VIP artisan, 20.100 créditos (19.500 até 05/01/2027; 600 venciam em 05/12).
-- **Alerta:** a página de marketing diz 37 créditos por segundo; a nossa medida de 28/10 diz ~185 (m2v, 720p).
-  Com 185, um vídeo de 20 s custa ~3.700 créditos e o saldo dá ~5 vídeos, não 27. Com 37 daria ~27. Só a
-  cotação (`node quote`, grátis) no plano atual decide. Até lá, nada de planejar volume.
+- **Custo real (telas do dono, 06/12/2026, plano VIP, 9:16, 720p):** o preço aparece no seletor do Dreamina e
+  substitui as estimativas anteriores (185 por segundo medido em 28/10; 37 por segundo de uma página de
+  marketing). Ver a tabela "Modelos e custos" abaixo. Confirmar sempre com `node quote` (grátis) antes de gastar.
 - **Para volume:** cotar o Seedance 2.0 Fast (~40 créditos por segundo em m2v, 4 a 15 s, 720p). O 2.5 fica
   para os vencedores.
 - **Termos:** `commercial_use_ok` segue falso até o dono ler os termos da Dreamina (P3).
+
+## Modelos e custos (telas do dono, 06/12/2026)
+
+Saldo: 20.100 créditos. Preço lido no seletor do Dreamina (9:16, 720p, um vídeo). A coluna "cabem" é o saldo
+dividido pelo preço, sem contar rascunhos nem refações.
+
+| Modelo | Duração | Créditos | Por segundo | Cabem |
+| --- | --- | --- | --- | --- |
+| Seedance 2.5 | 20 s | 2.960 | 148 | ~6 |
+| Seedance 2.5 Flash | 20 s | 1.680 | 84 | ~11 |
+| Wan 3.0 | 10 s | 1.020 | 102 | 20 s = 2 vídeos de 10 s = ~2.040, ~9 |
+
+- **Wan 3.0:** na tela do dono o vídeo é de 10 s, então 20 s são dois clipes de 10 s (cortes a unir). Pelo CLI a
+  lista diz 4 a 15 s; confirmar com a cotação.
+- **Ainda sem preço:** Seedance 2.0 Fast e Mini (em 28/10: ~40 e ~28 por segundo), Seedance 2.5 Draft (~85 por
+  segundo em 28/10) e o Wan 3.0 Prime. Cotar antes de decidir.
+- **Imagem do avatar:** modelo escolhido pelo dono: **Seedream 5.0** (em 28/10 o retrato 9:16 2K custava 60
+  créditos no Dreamina; no Picsart custou 2 créditos por imagem, outra moeda).
+- **Modelo de vídeo:** ainda não escolhido. Primeiro o estudo de custos, depois o teste lado a lado do mesmo
+  roteiro. Nenhum vídeo é gerado sem o "sim" do dono e o custo à vista.
 
 ## Antes de começar
 

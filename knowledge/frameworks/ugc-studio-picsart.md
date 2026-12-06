@@ -33,10 +33,14 @@ disagrees with the house, the house rule applies and the point is open with the 
 Shopify images (at most `reference_images` per video, uploaded with `resource upload --source-url`).
 The Picsart and Wan 3.0 route below is the tested manual alternative.
 
-**Cost warning.** The repository measured about 185 credits per second for Seedance 2.5 at 720p on
-28/10/2026 (`knowledge/ops/video-providers.yaml`), so a 20 s final is about 3,700 credits. A marketing page
-claims 37 per second; no quote has confirmed it. Never plan a monthly volume from either number: the executor
-quotes each video for free before any spend, and the owner's monthly target of 27 videos is a goal, not a limit.
+**Cost (owner's screens, 06/12/2026, VIP plan, 9:16, 720p):** Seedance 2.5, 20 s = 2,960 credits
+(148 per second); Seedance 2.5 Flash, 20 s = 1,680 (84 per second); Wan 3.0, 10 s = 1,020 (102 per
+second), and Wan 3.0 is used as two 10 s clips for 20 s. Earlier numbers (185 per second measured on
+28/10; 37 per second on a marketing page) are superseded. The executor still quotes each video for
+free before any spend, and the owner's target of 27 videos a month is a goal, not a limit.
+
+**Models.** Presenter still: Seedream 5.0 (owner, 06/12/2026). Video model: to be tested side by side
+(Seedance 2.5, 2.5 Flash, 2.0 Fast, Wan 3.0) after the cost study; no model is final until the test.
 
 | Step | Model | Settings | Credits seen in batch 1 |
 | --- | --- | --- | --- |
