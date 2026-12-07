@@ -670,10 +670,26 @@ describe('ferramentas contra o banco', () => {
 
     it('get_returns_policy: política e garantia TODO viram "não definido" e a regra de não citar', async () => {
       const id = await seedProduct(rig);
-      const out = await call('A4', id, 'get_returns_policy');
-      expect(out).toMatchObject({ defined: false, windowDays: null, guaranteeActive: false });
-      expect(out.rule).toMatch(/não cite janela/);
-      expect(out.guaranteeRule).toMatch(/proibidas/);
+      const todo = sandboxRoot({
+        'knowledge/ops/returns_policy.md': `# Returns
+STATUS: TODO(owner)
+- Return window: TODO days from delivery
+`,
+      });
+      try {
+        const out = await call('A4', id, 'get_returns_policy', {}, { root: todo.root });
+        expect(out).toMatchObject({ defined: false, windowDays: null, guaranteeActive: false });
+        expect(out.rule).toMatch(/não cite janela/);
+        expect(out.guaranteeRule).toMatch(/proibidas/);
+      } finally {
+        todo.cleanup();
+      }
+      // O arquivo do repositório tem a política publicada na loja (G-237): 30 dias, sem garantia.
+      expect(await call('A4', id, 'get_returns_policy')).toMatchObject({
+        defined: true,
+        windowDays: 30,
+        guaranteeActive: false,
+      });
 
       const sandbox = sandboxRoot({
         'knowledge/ops/returns_policy.md': `# Returns

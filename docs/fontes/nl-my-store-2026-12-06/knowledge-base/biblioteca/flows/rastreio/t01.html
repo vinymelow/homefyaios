@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Your order is on its way</title></head>
+<body style="margin:0;padding:0;background-color:#F7F4EE;">
+<div style="display:none;max-height:0;overflow:hidden;">Here's your tracking code to follow your Homefy order.</div>
+<!-- BLOCO H01 · Cabeçalho · Homefy v1 03/12/2026 -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;margin:0 auto;background-color:#FFFFFF;">
+  <tr>
+    <td align="center" style="padding:24px 24px 20px 24px;border-bottom:1px solid #E3DED4;">
+      <a href="https://homefyshop.online" target="_blank" style="text-decoration:none;">
+        <img src="https://cdn.klaviyomail.com/company/TJT57f/images/b2e55530-a1d5-4768-b36d-4460d6d7eac6.png" width="140" height="43" alt="Homefy" style="display:block;width:140px;max-width:140px;height:auto;border:0;outline:none;">
+      </a>
+    </td>
+  </tr>
+</table>
+<!-- T01 · Rastreio · encomenda enviada · rascunho 04/12/2026 -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;margin:0 auto;background-color:#FFFFFF;">
+  <tr><td align="center" style="padding:40px 32px 8px 32px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:16px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#3B7300;">Order shipped</td></tr>
+  <tr><td align="center" style="padding:0 32px 12px 32px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:30px;line-height:36px;font-weight:800;color:#1A1A1A;">Your order is on its way</td></tr>
+  <tr><td align="center" style="padding:0 32px 24px 32px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:16px;line-height:24px;color:#1A1A1A;">Your order has shipped. Here's your tracking code so you can follow it.</td></tr>
+  <tr><td style="padding:0 32px 8px 32px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:#F7F4EE;border-radius:12px;">
+      <tr><td colspan="2" style="height:14px;line-height:14px;font-size:0;">&nbsp;</td></tr>
+      <tr><td style="padding:6px 20px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#5E5B54;width:40%;" width="40%">Order</td><td style="padding:6px 20px 6px 0;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:21px;font-weight:700;color:#1A1A1A;word-break:break-all;">#{{ event.extra.order_number }}</td></tr>
+      <tr><td style="padding:6px 20px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#5E5B54;width:40%;" width="40%">Carrier</td><td style="padding:6px 20px 6px 0;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:21px;font-weight:700;color:#1A1A1A;word-break:break-all;">{{ event.extra.fulfillments.0.tracking_company|default:"See tracking page" }}</td></tr>
+      <tr><td style="padding:6px 20px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#5E5B54;width:40%;" width="40%">Tracking code</td><td style="padding:6px 20px 6px 0;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:21px;font-weight:700;color:#1A1A1A;word-break:break-all;">{{ event.extra.fulfillments.0.tracking_number|default:"Available on your order status page" }}</td></tr>
+      <tr><td colspan="2" style="height:14px;line-height:14px;font-size:0;">&nbsp;</td></tr>
+    </table>
+  </td></tr>
+  <tr><td align="center" style="padding:24px 32px 8px 32px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td align="center" bgcolor="#66BF01" style="border-radius:8px;background-color:#66BF01;">
+        <a href="{% if event.extra.fulfillments.0.tracking_url %}{{ event.extra.fulfillments.0.tracking_url }}{% else %}{{ event.extra.order_status_url }}{% endif %}" target="_blank" style="display:inline-block;padding:14px 32px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:16px;line-height:20px;font-weight:700;color:#1A1A1A;text-decoration:none;border-radius:8px;">Track your order</a>
+      </td></tr></table>
+  </td></tr>
+  <tr><td align="center" style="padding:0 32px 24px 32px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#5E5B54;">You can also check it anytime on our <a href="https://homefyshop.online/pages/track-your-order" target="_blank" style="color:#3B7300;text-decoration:underline;">Track your order</a> page.</td></tr>
+  <tr><td align="center" style="padding:8px 32px 12px 32px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:18px;line-height:24px;font-weight:800;color:#1A1A1A;">What's in this shipment</td></tr>
+  <tr><td style="padding:0 32px 8px 32px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-top:1px solid #E3DED4;">
+      <tr><td style="height:16px;line-height:16px;font-size:0;">&nbsp;</td></tr>{% for item in event.extra.line_items %}
+      <tr><td style="padding:0 0 16px 0;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+          <tr>
+            <td width="96" valign="top" style="width:96px;"><img src="{{ item.product.images.0.src }}" width="96" height="96" alt="{{ item.product.title }}" style="display:block;width:96px;height:96px;object-fit:cover;border:0;border-radius:8px;"></td>
+            <td valign="middle" style="padding-left:16px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:21px;color:#1A1A1A;"><span style="font-weight:700;">{{ item.product.title }}</span><br><span style="font-size:14px;color:#5E5B54;">Qty {{ item.quantity }}</span></td>
+          </tr>
+        </table>
+      </td></tr>{% endfor %}
+    </table>
+  </td></tr>
+  <tr><td align="center" style="padding:0 32px 40px 32px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#5E5B54;">Questions about your delivery? Reply to this email and we'll help.</td></tr>
+</table>
+<!-- BLOCO V01 · Value badges · Homefy v1 03/12/2026 · factos relidos antes de cada envio -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;margin:0 auto;background-color:#F7F4EE;">
+  <tr>
+    <td style="padding:24px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+      <tr>
+        <td width="50%" valign="top" style="width:50%;padding:12px 8px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr><td align="center" style="padding-bottom:8px;"><img src="https://cdn.klaviyomail.com/company/TJT57f/images/d51ec3d7-6548-4704-8a4c-70d879892b9e.png" width="48" height="48" alt="" style="display:block;width:48px;height:48px;border:0;"></td></tr>
+            <tr><td align="center" style="font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:700;color:#1A1A1A;">Free shipping</td></tr>
+            <tr><td align="center" style="padding-top:4px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;font-weight:400;color:#5E5B54;">On orders over $19.99</td></tr>
+          </table>
+        </td>
+        <td width="50%" valign="top" style="width:50%;padding:12px 8px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr><td align="center" style="padding-bottom:8px;"><img src="https://cdn.klaviyomail.com/company/TJT57f/images/d206940e-dba7-4cce-91e1-51707e1cb93c.png" width="48" height="48" alt="" style="display:block;width:48px;height:48px;border:0;"></td></tr>
+            <tr><td align="center" style="font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:700;color:#1A1A1A;">Tracked delivery</td></tr>
+            <tr><td align="center" style="padding-top:4px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;font-weight:400;color:#5E5B54;">Tracking code on every order</td></tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td width="50%" valign="top" style="width:50%;padding:12px 8px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr><td align="center" style="padding-bottom:8px;"><img src="https://cdn.klaviyomail.com/company/TJT57f/images/51cac64e-d7bf-4942-b1c0-979edad48e5f.png" width="48" height="48" alt="" style="display:block;width:48px;height:48px;border:0;"></td></tr>
+            <tr><td align="center" style="font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:700;color:#1A1A1A;">Secure checkout</td></tr>
+            <tr><td align="center" style="padding-top:4px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;font-weight:400;color:#5E5B54;">Encrypted payment</td></tr>
+          </table>
+        </td>
+        <td width="50%" valign="top" style="width:50%;padding:12px 8px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr><td align="center" style="padding-bottom:8px;"><img src="https://cdn.klaviyomail.com/company/TJT57f/images/287b810a-734e-455b-86c8-6eef8a2f3c3e.png" width="48" height="48" alt="" style="display:block;width:48px;height:48px;border:0;"></td></tr>
+            <tr><td align="center" style="font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:700;color:#1A1A1A;">We're here to help</td></tr>
+            <tr><td align="center" style="padding-top:4px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;font-weight:400;color:#5E5B54;"><a href="mailto:send.homefy@gmail.com" style="color:#3B7300;text-decoration:underline;">send.homefy@gmail.com</a></td></tr>
+          </table>
+        </td>
+      </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+<!-- BLOCO R01 · Rodapé · Homefy v1.1 04/12/2026 -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;margin:0 auto;background-color:#F7F4EE;">
+  <tr>
+    <td align="center" style="padding:32px 24px 8px 24px;border-top:1px solid #E3DED4;">
+      <a href="https://homefyshop.online" target="_blank" style="text-decoration:none;">
+        <img src="https://cdn.klaviyomail.com/company/TJT57f/images/72809c71-0dc5-4d66-ba05-b99e30c47c54.png" width="110" height="34" alt="Homefy" style="display:block;width:110px;max-width:110px;height:auto;border:0;">
+      </a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" style="padding:16px 24px 0 24px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#1A1A1A;">
+      <a href="https://homefyshop.online" target="_blank" style="color:#1A1A1A;text-decoration:underline;font-weight:700;display:inline-block;padding:12px 8px;">Shop</a>
+      <a href="https://homefyshop.online/pages/track-your-order" target="_blank" style="color:#1A1A1A;text-decoration:underline;font-weight:700;display:inline-block;padding:12px 8px;">Track your order</a>
+      <a href="https://homefyshop.online/pages/contact" target="_blank" style="color:#1A1A1A;text-decoration:underline;font-weight:700;display:inline-block;padding:12px 8px;">Contact us</a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" style="padding:8px 24px 0 24px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#5E5B54;">
+      Questions? Write to <a href="mailto:send.homefy@gmail.com" style="color:#3B7300;text-decoration:underline;">send.homefy@gmail.com</a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" style="padding:16px 24px 0 24px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#5E5B54;">
+      You're receiving this email because you signed up at homefyshop.online.<br>
+      Homefy · RONISOFT IT EXPRESS LLC · 1279 Beaulieu Dr, Bay Point, CA 94565, United States
+    </td>
+  </tr>
+  <tr>
+    <td align="center" style="padding:12px 24px 32px 24px;font-family:Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#5E5B54;">
+      <a href="{% unsubscribe_link %}" style="color:#5E5B54;text-decoration:underline;display:inline-block;padding:8px;">Unsubscribe</a>
+      <a href="{% manage_preferences_link %}" style="color:#5E5B54;text-decoration:underline;display:inline-block;padding:8px;">Manage preferences</a>
+    </td>
+  </tr>
+</table>
+
+</body></html>

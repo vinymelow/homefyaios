@@ -874,6 +874,7 @@ C1, C2, C6 and C9 are below in <checks>; run them yourself.
 - knowledge/frameworks/pdp-structure.md
 - knowledge/frameworks/ugc-video-production.md
 - knowledge/frameworks/ugc-studio-picsart.md
+- knowledge/brand/email-design.md
 When a file and a tool disagree, the tool wins: it reads the same files with today's
 date and this product's supplier. A line marked TODO, EXAMPLE or "STATUS: TODO" is not
 defined: an offer, a supplier range, a return window or a guarantee that is not
@@ -1309,6 +1310,8 @@ and opportunities[] (IMPLEMENTATION 8.6).
 ## 14. A9 — Redator de Retenção (e-mail e SMS)
 
 > **Escopo vigente (G-179, 23/10/2026).** Por orientação do dono, o A9 hoje escreve **só e-mail, só em inglês**, para EUA, Canadá, Reino Unido, Nova Zelândia e Austrália, em **quatro fluxos**: boas-vindas com convite de acesso antecipado, checkout/carrinho abandonado, pós-compra com pedido de avaliação e reconquista. **SMS e as campanhas de Black Friday e Cyber Monday ficam para depois.** O dono cola cada rascunho no Klaviyo à mão. O que está abaixo é o desenho completo; vale o que esta nota e a ficha (`.claude/agents/a9-retention-writer.md`) dizem. A forma de cada fluxo está em `knowledge/ops/retention.yaml`.
+>
+> **Projeto NL (G-237, 07/12/2026).** O dono trouxe o projeto "NL | My Store" do claude.ai, que já montou e pôs no ar 9 fluxos no Klaviyo (05/12/2026). O A9 passa a carregar o estado da conta (`knowledge/ops/klaviyo-account.md`), o sistema visual e de texto dos e-mails (`knowledge/brand/email-design.md`) e o método de newsletter (`knowledge/frameworks/newsletter-playbook.md`). O contrato `RetentionDraft` e o escopo de quatro fluxos não mudam até o dono responder Q-34 e Q-35. Originais em `docs/fontes/nl-my-store-2026-12-06/`.
 
 **Missão.** Escrever os e-mails e SMS dos fluxos automáticos e das campanhas sazonais no Klaviyo, com ofertas e prazos reais, para que cada comprador e cada inscrito do Q4 volte a comprar.
 
@@ -1383,7 +1386,7 @@ sms_text, offer_id, cutoff_refs[], assumptions[].
 | `get_returns_policy` | leitura | Se há janela de devolução e garantia definidas |
 | ~~`get_christmas_cutoffs`, `catalog_search`, `get_bestsellers`, `klaviyo_read`, `propose_klaviyo_draft`~~ | — | **Não existem para o A9** (G-179, G-206): sem ferramenta de produto, o e-mail não cita produto, preço nem número; o dono cola o rascunho no Klaviyo |
 
-- **Carrega (G-206):** `brand/voice.md`, `brand/positioning.md`, `brand/forbidden_claims.md`, `brand/guarantee.md`, `offers/active.yaml`, `calendar/2026-q4.yaml`, `ops/shipping_policy.md`, `ops/returns_policy.md`, `ops/retention.yaml`, `compliance/ftc-dark-patterns.md`, `frameworks/value-equation.md`.
+- **Carrega (G-206):** `brand/voice.md`, `brand/positioning.md`, `brand/forbidden_claims.md`, `brand/guarantee.md`, `offers/active.yaml`, `calendar/2026-q4.yaml`, `ops/shipping_policy.md`, `ops/returns_policy.md`, `ops/retention.yaml`, `ops/klaviyo-account.md`, `brand/email-design.md`, `frameworks/newsletter-playbook.md` (os três do projeto NL, G-237), `compliance/ftc-dark-patterns.md`, `frameworks/value-equation.md`.
 - **Skills (G-206):** `retention-flow-emails` (nova: o papel de cada e-mail dos quatro fluxos, como escrever cada parte e o que o validador recusa) e `early-access-flow` (reescrita só para o fluxo de boas-vindas). **Estacionadas** até o dono reabrir o escopo, sem agente que as carregue: `bfcm-email-calendar`, `shipping-cutoff-messaging`, `sms-compliance`, `delay-notice`.
 
 **Saída, escalonamento e avaliação.** Saída `RetentionDraft`. Todo envio de campanha é cartão nesta fase. Avaliação: todas as mensagens passam pelo Auditor; depois, taxa de cliques e receita por destinatário contra a referência da própria loja.

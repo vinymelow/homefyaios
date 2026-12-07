@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { RETENTION_FLOWS } from '@homefy/contracts/agents';
 import { describe, expect, it } from 'vitest';
+import { shippingRatesDefinedIn } from '../../src/retention/draft-check';
 import {
   loadRetentionConfig,
   parseRetentionConfig,
@@ -41,5 +42,23 @@ describe('retention.yaml', () => {
 
   it('campo desconhecido é recusado (arquivo estrito)', () => {
     expect(() => parseRetentionConfig(`${TEXT}\nextra: 1\n`)).toThrow(RetentionConfigError);
+  });
+});
+
+describe('shippingRatesDefinedIn (G-237): a linha de frete do dono', () => {
+  it('TODO ou vazia não vale; o texto publicado vale; o arquivo do repositório já tem a linha', () => {
+    expect(shippingRatesDefinedIn('- Shipping rates: TODO (free over $X?)')).toBe(false);
+    expect(shippingRatesDefinedIn('- Shipping rates:   ')).toBe(false);
+    expect(shippingRatesDefinedIn('- Shipping rates: Free Shipping on orders of $9 or more')).toBe(
+      true,
+    );
+    expect(
+      shippingRatesDefinedIn(
+        readFileSync(
+          new URL('../../../../knowledge/ops/shipping_policy.md', import.meta.url),
+          'utf8',
+        ),
+      ),
+    ).toBe(true);
   });
 });

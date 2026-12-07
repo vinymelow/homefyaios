@@ -15,10 +15,16 @@ TODO(owner): replace the example rows with real suppliers and measured ranges.
 | US-01 | EXAMPLE US warehouse | US | 1-2 | 3-6 | USPS Ground Advantage | yes | n/a | TODO |
 
 ## Customer-facing shipping
-TODO(owner): copy the exact wording of the store's shipping policy page and settings.
-- Shipping rates: TODO (free over $X? flat $Y?)
-- Order processing cut-off time: TODO
-- Ships to: TODO (contiguous US? AK/HI/PR?)
+Source: the store's published "Shipping policy" (Shopify SHIPPING_POLICY, last updated December 5, 2026, read
+on 07/12/2026); thresholds set by the owner on 03 and 05/12/2026 (NL decisions D39, D46).
+- Shipping rates: Free Shipping on orders of $9 or more; Priority Shipping $14.90 on any order (orders under $9 ship Priority only). Email line: "Free shipping on orders of $9 or more."
+- Order processing cut-off time: Free Shipping ships within 1 to 3 business days; Priority Shipping ships within 12 to 24 hours, Monday to Friday
+- Ships to: United States, Canada, United Kingdom, Australia and New Zealand only
+- Tracking: a tracking code by email for Free and Priority Shipping, one per parcel
+- Duties and taxes: not included; paid by the recipient if the country charges them
+- Store page estimate: delivery 5 to 20 business days after shipping. This is the store's general estimate, not a
+  measured supplier range: until a supplier row below is filled, agents still promise NO delivery time (Q-36).
+- Never: "free shipping on your first order", "free worldwide shipping", "free shipping on everything".
 
 ## Standard lines (generated from the table)
 - PDP: "Ships in {proc_min}-{proc_max} business days; delivery in {proc_min+tr_min}-{proc_max+tr_max} business days."

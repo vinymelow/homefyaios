@@ -30,6 +30,9 @@ export interface RetentionPolicy {
 
 const FREE_SHIPPING =
   /\bfree\s+(?:standard\s+|worldwide\s+|international\s+)?(?:shipping|delivery|returns?)\b|\bships?\s+free\b/gi;
+/** Frete grátis sem a condição da loja (pedido de $9 ou mais): proibido sempre, mesmo com a linha "Shipping rates" preenchida. */
+const FREE_SHIPPING_UNCONDITIONAL =
+  /\bfree\s+(?:worldwide|international)\s+(?:shipping|delivery)\b|\bfree\s+(?:shipping|delivery)\s+(?:on|for|to)\s+(?:every(?:thing|\s+order)?|all(?:\s+orders)?|any\s+order|your\s+first(?:\s+order)?|first[-\s]time|the\s+world|worldwide)\b/gi;
 const HTML_TAG = /<\/?[a-z][^>]*>/i;
 const LEFTOVER = /\bTODO\b|\blorem\b|\[(?:insert|name|link|product)[^\]]*\]/i;
 const VARIABLE = /\{\{\s*([^}|]+?)\s*(?:\|[^}]*)?\}\}/g;
@@ -191,6 +194,11 @@ export function retentionDraftProblems(
             `"${m[0]}": a janela de devolução ${policy.facts.returnsDefined ? `registrada é de ${String(policy.facts.returnsWindowDays)} dias` : 'ainda não está definida em returns_policy.md'}`,
           );
       }
+      for (const m of text.matchAll(FREE_SHIPPING_UNCONDITIONAL))
+        add(
+          `${at}, ${where}`,
+          `"${m[0]}": a loja só dá frete grátis em pedidos de $9 ou mais (shipping_policy.md); use "Free shipping on orders of $9 or more."`,
+        );
       if (!policy.shippingRatesDefined) {
         for (const m of text.matchAll(FREE_SHIPPING))
           add(

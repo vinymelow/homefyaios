@@ -1,0 +1,345 @@
+{
+  "doc": "biblioteca/templates.json",
+  "versao": 2,
+  "data": "05/12/2026",
+  "dono": "Claude (mantém) · Vinycius (aprova)",
+  "regra": "Cada template é uma lista ordenada de blocos de biblioteca/blocos.md. O HTML sai sempre de biblioteca/gerador/montar_templates.py; nunca se edita biblioteca/templates/htNN-<ficheiro>.html à mão (D30). 'opcional': true quer dizer que o bloco pode sair sem mudar a categoria. 'variante' escolhe a variante do bloco. Nomes e famílias em propostas/catalogo-templates.md (D41).",
+  "templates": [
+    {
+      "id": "HT01",
+      "ficheiro": "new-in-produto",
+      "nome": "New in · 1 produto",
+      "familia": "A · Produto",
+      "era": "HT1A",
+      "antecessor": "NI02 (biblioteca/templates/new-in/ni02-template.html, feito à mão, 04/12/2026)",
+      "estado": "gerado, à espera do OK do Vinycius (P3)",
+      "blocos": [
+        {
+          "id": "HB01"
+        },
+        {
+          "id": "HB02",
+          "variante": "foto"
+        },
+        {
+          "id": "HB03"
+        },
+        {
+          "id": "HB06",
+          "variante": "lista"
+        },
+        {
+          "id": "HB07",
+          "variante": "cartoes"
+        },
+        {
+          "id": "HB04"
+        },
+        {
+          "id": "HB05",
+          "opcional": true,
+          "n": 2,
+          "titulo": "Also new in the shop",
+          "nota": "2 produtos, como no NI02"
+        },
+        {
+          "id": "HB12"
+        },
+        {
+          "id": "HB14"
+        },
+        {
+          "id": "HB15"
+        }
+      ]
+    },
+    {
+      "id": "HT02",
+      "ficheiro": "new-in-varios",
+      "nome": "New in · vários (2 a 6 produtos)",
+      "familia": "A · Produto",
+      "era": "HT1B",
+      "antecessor": "NI01 (biblioteca/templates/new-in/ni01-template.html, substituído pelo NI02 a 04/12/2026)",
+      "estado": "gerado, sem pedido real ainda",
+      "blocos": [
+        {
+          "id": "HB01"
+        },
+        {
+          "id": "HB02",
+          "variante": "foto"
+        },
+        {
+          "id": "HB03"
+        },
+        {
+          "id": "HB05"
+        },
+        {
+          "id": "HB05",
+          "opcional": true,
+          "nota": "segunda grelha só com 6 produtos (4 + 2)"
+        },
+        {
+          "id": "HB13"
+        },
+        {
+          "id": "HB12"
+        },
+        {
+          "id": "HB14"
+        },
+        {
+          "id": "HB15"
+        }
+      ]
+    },
+    {
+      "id": "HT03",
+      "ficheiro": "coming-soon",
+      "nome": "Coming soon",
+      "familia": "A · Produto",
+      "sinal": "\"em breve\", \"pré-lançamento\", \"vem aí\"; produto ainda sem stock (D26)",
+      "estado": "gerado a 05/12/2026, à espera do OK (P3)",
+      "blocos": [
+        {
+          "id": "HB01"
+        },
+        {
+          "id": "HB02",
+          "variante": "composto",
+          "nota": "eyebrow do hero: COMING SOON"
+        },
+        {
+          "id": "HB03",
+          "eyebrow": "Coming soon"
+        },
+        {
+          "id": "HB06",
+          "variante": "lista"
+        },
+        {
+          "id": "HB13",
+          "opcional": true,
+          "nota": "\"Get notified\" só se o back in stock (HF08) estiver ativo no produto; sem isso, \"Explore the shop\""
+        },
+        {
+          "id": "HB12"
+        },
+        {
+          "id": "HB15"
+        }
+      ]
+    },
+    {
+      "id": "HT04",
+      "ficheiro": "produto-em-destaque",
+      "nome": "Produto em destaque",
+      "familia": "A · Produto",
+      "era": "HT2",
+      "estado": "gerado, sem pedido real ainda",
+      "blocos": [
+        {
+          "id": "HB01"
+        },
+        {
+          "id": "HB02",
+          "variante": "composto"
+        },
+        {
+          "id": "HB08"
+        },
+        {
+          "id": "HB09"
+        },
+        {
+          "id": "HB06",
+          "variante": "lista"
+        },
+        {
+          "id": "HB11",
+          "opcional": true,
+          "nota": "só com avaliação real e fonte aberta"
+        },
+        {
+          "id": "HB04"
+        },
+        {
+          "id": "HB12"
+        },
+        {
+          "id": "HB14"
+        },
+        {
+          "id": "HB15"
+        }
+      ]
+    },
+    {
+      "id": "HT07",
+      "ficheiro": "colecao",
+      "nome": "Coleção",
+      "familia": "B · Descoberta",
+      "era": "HT3",
+      "estado": "gerado, sem pedido real ainda",
+      "blocos": [
+        {
+          "id": "HB01"
+        },
+        {
+          "id": "HB02",
+          "variante": "foto"
+        },
+        {
+          "id": "HB03"
+        },
+        {
+          "id": "HB05"
+        },
+        {
+          "id": "HB05",
+          "opcional": true
+        },
+        {
+          "id": "HB13"
+        },
+        {
+          "id": "HB14"
+        },
+        {
+          "id": "HB15"
+        }
+      ]
+    },
+    {
+      "id": "HT11",
+      "ficheiro": "marca",
+      "nome": "Marca",
+      "familia": "B · Descoberta",
+      "sinal": "\"quem somos\", \"abertura\", \"manifesto\", \"nova identidade\"",
+      "estado": "gerado a 05/12/2026, à espera do OK (P3)",
+      "blocos": [
+        {
+          "id": "HB01"
+        },
+        {
+          "id": "HB02",
+          "variante": "composto",
+          "nota": "título do hero: MAKE ROOM FOR BETTER."
+        },
+        {
+          "id": "HB03",
+          "eyebrow": "Welcome to Homefy"
+        },
+        {
+          "id": "HB06",
+          "variante": "lista",
+          "titulo": "What you can count on",
+          "nota": "só promessas reais: envio, apoio, pagamento (envio/configuracao.md)"
+        },
+        {
+          "id": "HB05",
+          "titulo": "A few favorites to start with"
+        },
+        {
+          "id": "HB13",
+          "frase": "A little better, every day."
+        },
+        {
+          "id": "HB12"
+        },
+        {
+          "id": "HB14"
+        },
+        {
+          "id": "HB15"
+        }
+      ]
+    },
+    {
+      "id": "HT12",
+      "ficheiro": "oferta-com-data",
+      "nome": "Oferta com data",
+      "familia": "C · Oferta",
+      "era": "HT4",
+      "estado": "gerado, sem pedido real ainda",
+      "blocos": [
+        {
+          "id": "HB01"
+        },
+        {
+          "id": "HB02",
+          "variante": "composto"
+        },
+        {
+          "id": "HB10"
+        },
+        {
+          "id": "HB03"
+        },
+        {
+          "id": "HB05"
+        },
+        {
+          "id": "HB12"
+        },
+        {
+          "id": "HB14"
+        },
+        {
+          "id": "HB15"
+        }
+      ]
+    },
+    {
+      "id": "HT16",
+      "ficheiro": "aviso",
+      "nome": "Aviso",
+      "familia": "E · Serviço",
+      "sinal": "\"prazo de envio\", \"atraso\", \"feriado\", \"mudança de política\"",
+      "estado": "gerado a 05/12/2026, à espera do OK (P3). Prazos só depois das políticas (D16)",
+      "blocos": [
+        {
+          "id": "HB01"
+        },
+        {
+          "id": "HB03",
+          "eyebrow": "Good to know",
+          "nota": "sem hero: o texto vem primeiro"
+        },
+        {
+          "id": "HB07",
+          "variante": "ficha",
+          "imagem": false,
+          "titulo": "Key dates",
+          "nota": "datas ou factos por mercado"
+        },
+        {
+          "id": "HB13",
+          "nota": "link para a política ou para o Track your order"
+        },
+        {
+          "id": "HB15"
+        }
+      ]
+    }
+  ],
+  "a_criar": {
+    "onda 2": [
+      "HT05 como funciona",
+      "HT08 guia de dicas",
+      "HT14 pack ou leve mais"
+    ],
+    "onda 3": [
+      "HT06 comparativo",
+      "HT09 guia de presentes",
+      "HT10 mais vendidos",
+      "HT13 grande venda (série)",
+      "HT15 avaliações reais",
+      "HT17 de volta à loja",
+      "HT18 pergunta rápida",
+      "HT19 reativação",
+      "HT20 confirmar interesse"
+    ]
+  }
+}

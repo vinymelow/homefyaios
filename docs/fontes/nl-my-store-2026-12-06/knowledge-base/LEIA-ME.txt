@@ -1,0 +1,10 @@
+Homefy - ficheiros de arranque da knowledge base (03/12/2026)
+
+Sobe estes 16 ficheiros soltos (sem pastas) para o projeto "Newsletter | Homefy".
+O metodo de trabalho esta em claude/metodo.md; o indice da knowledge base em claude/mapa-do-sistema.md.
+
+Os marca-*.md e o marca-tokens.json sao o brand book v1:
+https://claude.ai/artifact/J59TdUVKErfZjyBi5iHtWs
+Logotipos em PNG de 1600 px. As versoes SVG, PDF e EPS estao no homefy-logo-vetor.zip.
+Fonte Montserrat: Google Fonts, licenca SIL Open Font License.
+Se o projeto recusar o .json, muda o nome para marca-tokens.md.

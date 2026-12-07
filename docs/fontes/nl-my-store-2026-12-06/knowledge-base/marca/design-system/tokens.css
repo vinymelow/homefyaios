@@ -1,0 +1,90 @@
+/* Homefy Brand Guidelines — generated from tokens.json */
+:root, [data-theme="light"] {
+  --green: #66bf01; /* Logo green ("fy" and the leaves). Fills, primary buttons, icons. Never as text on light grounds (2.3:1 on white); as text on navy it passes (5.2:1 on navy, 6.9:1 on navy-deep). */
+  --on-green: #1a1a1a; /* Text and icons on a green fill. 7.5:1. Never white on green (2.3:1). */
+  --green-ink: #3b7300; /* Green that has to be read as text on light grounds: links, small highlights. 5.8:1 on surface, 5.3:1 on mist. */
+  --ink: #1a1a1a; /* Text and the "home" of the logo on light grounds. 15.9:1 on mist. */
+  --surface: #ffffff; /* White. Cards in both directions, secondary background. */
+  --sale: #b42318; /* Sale price and real deadlines only, always next to the struck old price. 6.6:1 on surface, 6.0:1 on mist. */
+  --navy: #1e2d7d; /* The site's navy today (header, titles, links, secondary button). White text 12.2:1; as text on mist 11.1:1. */
+  --navy-deep: #131c52; /* Proposal. Deeper navy for the hero and covers, standing in for the site's dark blue hero. White 16.0:1, periwinkle 7.6:1. */
+  --periwinkle: #a3afef; /* The site's light text in the header. Secondary text and light arcs on navy only (5.8:1 on navy). Never on light grounds. */
+  --mist: #f3f5f6; /* The site's page background today. */
+  --muted: #5e6573; /* Proposal. Secondary text on mist (5.4:1) and white. */
+  --line: #e1e3e4; /* The site's border colour. */
+  --star: #ffbd00; /* Review stars only, on white or mist. Screen only. Never text (1.7:1 on white). */
+  --error: #ee0000; /* Form errors and low-stock warnings in the store. Screen only. 4.6:1 on white; pair with a message, never colour alone. */
+  --t-organize: #a3afef; /* Territory accent, Organize (same value as periwinkle). Tags and icon chips on navy only, always with the territory name. */
+  --t-comfort: #c9d2e8; /* Territory accent, Comfort. From the Sleepfy page palette. On navy only, always with the name. 10.5:1 on navy-deep. */
+  --t-care: #9aa8cc; /* Territory accent, Care. From the Curlify page palette. On navy only, always with the name. 6.7:1 on navy-deep. */
+  --t-joys: #e6eaf7; /* Territory accent, Little joys. The lightest tint. On navy only, always with the name. 13.3:1 on navy-deep. */
+}
+:root {
+  --space-1: 4px; /* Icon to label. */
+  --space-2: 8px; /* Inside tags; price to old price. */
+  --space-4: 16px; /* Card padding, grid gaps. */
+  --space-6: 24px; /* Email side padding; between blocks. */
+  --space-8: 32px; /* Between sections. */
+  --space-12: 48px; /* Large breaks, page margins on 1920 × 1080 pages. */
+  --radius-sm: 6px; /* Tags, chips. */
+  --radius-md: 12px; /* Buttons, cards, images. */
+  --radius-lg: 20px; /* Large panels, hero images. */
+  --radius-pill: 999px; /* Pill tags. */
+  --font-sans: Montserrat, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --text-statement: 300 96px/100px var(--font-sans); /* The positioning statement and hero lines. Montserrat Light, uppercase, the site hero's voice. One per piece. */
+  --text-display: 800 48px/52px var(--font-sans); /* Covers, email heroes, post headlines. Montserrat ExtraBold, the logo's weight. Pending the direction choice. */
+  --text-h1: 800 34px/40px var(--font-sans); /* Section titles. */
+  --text-h3: 700 20px/26px var(--font-sans); /* Product names, block titles. */
+  --text-body: 400 16px/26px var(--font-sans); /* Running text. */
+  --text-eyebrow: 700 12px/16px var(--font-sans); /* Short uppercase label above a headline. */
+  --text-price: 700 18px/24px var(--font-sans); /* Current price. The number rule (mono or tabular figures) is decided in chapter 02. */
+}
+.statement {
+  font-family: var(--font-sans);
+  font-size: 96px;
+  line-height: 100px;
+  font-weight: 300;
+  letter-spacing: 2px;
+}
+.display {
+  font-family: var(--font-sans);
+  font-size: 48px;
+  line-height: 52px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.h1 {
+  font-family: var(--font-sans);
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+.h3 {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 26px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+.price {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: 0;
+}

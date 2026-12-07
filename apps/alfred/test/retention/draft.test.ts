@@ -156,10 +156,10 @@ describe('runRetentionDraft', () => {
       'garantia',
     ],
     [
-      'frete grátis com a linha de frete em TODO',
+      'frete grátis sem a condição da loja ($9 ou mais)',
       (d: RetentionDraft) =>
         void (d.emails[0]!.body_blocks[1]!.content += '\n\nEnjoy free shipping on every order.'),
-      'Shipping rates',
+      '$9 ou mais',
     ],
     [
       'uma variável do Klaviyo fora da lista',

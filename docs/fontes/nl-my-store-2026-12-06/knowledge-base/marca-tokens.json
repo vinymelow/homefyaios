@@ -1,0 +1,74 @@
+{
+  "name": "Homefy",
+  "version": 3,
+  "changed": "05/12/2026 · D36: tokens do design system 'Homefy Brand Guidelines' (direção A, Navy store) e do brand book v1.0. Substitui a v2 (D34). Fonte: marca/design-system/tokens.css e claude/marca-brandbook.md §2.1",
+  "email": {
+    "hero": "texto branco sobre navy-deep; título desenhado na imagem em Montserrat Light maiúsculas (statement); 1200 x 1250",
+    "header": "navy com homefy-logo-fundo-escuro",
+    "body": "ink sobre surface (branco); títulos navy",
+    "button": "green com texto on-green (ink), SemiBold 600; nunca branco sobre verde",
+    "footer": "navy e muted sobre mist",
+    "canvas": "mist"
+  },
+  "color": {
+    "themes": [{"id": "light", "name": "Light"}],
+    "tokens": [
+      {"name": "green", "value": {"light": "#66BF01"}, "usage": "Logo green. Fills, primary buttons, icons. Never as text on light grounds (2.3:1 on white); as text on navy it passes (5.2:1 on navy, 6.9:1 on navy-deep)."},
+      {"name": "on-green", "value": {"light": "#1A1A1A"}, "usage": "Text and icons on a green fill. 7.5:1. Never white on green (2.3:1)."},
+      {"name": "green-ink", "value": {"light": "#3B7300"}, "usage": "Green read as text on light grounds: links, small highlights. 5.8:1 on surface, 5.3:1 on mist."},
+      {"name": "ink", "value": {"light": "#1A1A1A"}, "usage": "Body text and the 'home' of the logo on light grounds. 15.9:1 on mist."},
+      {"name": "surface", "value": {"light": "#FFFFFF"}, "usage": "White. Cards, email body."},
+      {"name": "sale", "value": {"light": "#B42318"}, "usage": "Sale price and real deadlines only, always next to the struck old price. 6.6:1 on surface, 6.0:1 on mist."},
+      {"name": "navy", "value": {"light": "#1E2D7D"}, "usage": "Header, titles, links, secondary button. White text 12.2:1; as text on mist 11.1:1."},
+      {"name": "navy-deep", "value": {"light": "#131C52"}, "usage": "Hero, covers, big moments. White 16.0:1, periwinkle 7.6:1."},
+      {"name": "periwinkle", "value": {"light": "#A3AFEF"}, "usage": "Secondary text and light arcs on navy only. Never on light grounds."},
+      {"name": "mist", "value": {"light": "#F3F5F6"}, "usage": "Page background, email canvas, footer, key-number cards."},
+      {"name": "muted", "value": {"light": "#5E6573"}, "usage": "Secondary text on mist (5.4:1) and white (5.9:1)."},
+      {"name": "line", "value": {"light": "#E1E3E4"}, "usage": "Borders and hairlines."},
+      {"name": "star", "value": {"light": "#FFBD00"}, "usage": "Review stars only, next to real reviews. Never text."},
+      {"name": "error", "value": {"light": "#EE0000"}, "usage": "Store form errors. Not used in emails (no low-stock warnings, D19)."},
+      {"name": "t-organize", "value": {"light": "#A3AFEF"}, "usage": "Territory chip on navy only, with the name. Proposal."},
+      {"name": "t-comfort", "value": {"light": "#C9D2E8"}, "usage": "Territory chip on navy only, with the name. Proposal."},
+      {"name": "t-care", "value": {"light": "#9AA8CC"}, "usage": "Territory chip on navy only, with the name. Proposal."},
+      {"name": "t-joys", "value": {"light": "#E6EAF7"}, "usage": "Territory chip on navy only, with the name. Proposal."}
+    ]
+  },
+  "type": {
+    "fonts": [
+      {"family": "Montserrat", "file": "Montserrat-Light.ttf", "weight": "300"},
+      {"family": "Montserrat", "file": "Montserrat-Regular.ttf", "weight": "400"},
+      {"family": "Montserrat", "file": "Montserrat-SemiBold.ttf", "weight": "600"},
+      {"family": "Montserrat", "file": "Montserrat-Bold.ttf", "weight": "700"},
+      {"family": "Montserrat", "file": "Montserrat-ExtraBold.ttf", "weight": "800"}
+    ],
+    "families": {"sans": "Montserrat, \"Helvetica Neue\", Helvetica, Arial, sans-serif"},
+    "groups": [
+      {"name": "Display", "family": "sans", "styles": [
+        {"name": "statement", "fontSize": "96px", "lineHeight": "100px", "fontWeight": 300, "letterSpacing": "2px", "sample": "MAKE ROOM FOR BETTER.", "usage": "Positioning statement and hero lines. Montserrat Light, uppercase. One per piece. In email only drawn inside the hero image."},
+        {"name": "display", "fontSize": "48px", "lineHeight": "52px", "fontWeight": 800, "letterSpacing": "-0.5px", "sample": "Make room for better.", "usage": "Post headlines and covers in ExtraBold. In email heroes the statement style wins (brand book 2.3.3)."},
+        {"name": "h1", "fontSize": "34px", "lineHeight": "40px", "fontWeight": 800, "letterSpacing": "-0.3px", "sample": "Make clutter disappear", "usage": "Section titles. In email: 30/36, navy."},
+        {"name": "h3", "fontSize": "20px", "lineHeight": "26px", "fontWeight": 700, "sample": "Sleepfy™ Bluetooth Comfort Mask", "usage": "Product names, block titles."}
+      ]},
+      {"name": "Text", "family": "sans", "styles": [
+        {"name": "body", "fontSize": "16px", "lineHeight": "26px", "fontWeight": 400, "sample": "Stackable boxes that give every thing a place.", "usage": "Running text, ink."},
+        {"name": "eyebrow", "fontSize": "12px", "lineHeight": "16px", "fontWeight": 700, "letterSpacing": "1.2px", "sample": "ORGANIZE", "usage": "Short uppercase label above a headline, navy (or periwinkle on navy-deep)."},
+        {"name": "price", "fontSize": "18px", "lineHeight": "24px", "fontWeight": 700, "sample": "$13.99", "usage": "Current price, navy; sale in sale red next to the struck price. Tabular figures (proposal)."},
+        {"name": "button", "fontSize": "16px", "lineHeight": "20px", "fontWeight": 600, "sample": "Shop storage", "usage": "Verb + what, sentence case, ink on green (brand book 2.3: SemiBold for buttons)."}
+      ]}
+    ]
+  },
+  "spacing": {"tokens": [
+    {"name": "space-1", "value": "4px", "usage": "Icon to label."},
+    {"name": "space-2", "value": "8px", "usage": "Inside tags; price to old price."},
+    {"name": "space-4", "value": "16px", "usage": "Card padding, grid gaps."},
+    {"name": "space-6", "value": "24px", "usage": "Email side padding; between blocks."},
+    {"name": "space-8", "value": "32px", "usage": "Between sections."},
+    {"name": "space-12", "value": "48px", "usage": "Large breaks."}
+  ]},
+  "radius": {"tokens": [
+    {"name": "radius-sm", "value": "6px", "usage": "Tags, chips."},
+    {"name": "radius-md", "value": "12px", "usage": "Buttons, cards, images."},
+    {"name": "radius-lg", "value": "20px", "usage": "Large panels, hero images."},
+    {"name": "radius-pill", "value": "999px", "usage": "Pill tags."}
+  ]}
+}

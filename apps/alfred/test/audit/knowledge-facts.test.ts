@@ -27,14 +27,14 @@ const CN: SupplierRange = {
   transitMax: 15,
 };
 
-describe('os arquivos do repositório (pendências do dono) valem como "não definido"', () => {
+describe('os arquivos do repositório: o que o dono definiu e o que ainda é pendência', () => {
   const facts = readPolicyFacts(new Date('2026-10-12T15:00:00Z'));
 
-  it('sem fornecedor medido, sem garantia ativa, sem devolução definida e sem oferta ativa', () => {
+  it('devolução de 30 dias publicada (G-237); sem fornecedor medido, sem garantia ativa e sem oferta ativa', () => {
     expect(facts).toEqual({
       guaranteeActive: false,
-      returnsDefined: false,
-      returnsWindowDays: null,
+      returnsDefined: true,
+      returnsWindowDays: 30,
       suppliers: [],
       activeOffers: [],
     });
