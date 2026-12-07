@@ -5,7 +5,8 @@ description: Write one Homefy Klaviyo email flow (welcome with early-access invi
 
 # Retention flow emails
 
-Scope: email only, English only, four flows (RECONCILIATION G-179). The shape of each
+Scope: email only, English only, four flows (RECONCILIATION G-179) and, since 07/12/2026,
+the `campaign` kind (ADR-071; see "campaign" below). The shape of each
 flow (how many emails, the wait before each, exclusions, variables, limits) is in
 `get_flow_spec`, from knowledge/ops/retention.yaml. This skill says what to put in that
 shape. It never changes the shape.
@@ -43,6 +44,13 @@ the others. The jobs below follow the order; the hours are the spec's.
 | 2 | One quiet last note | A different idea from email 1 (never a resend with a new subject): the returns policy as written, if defined, or simply where to find the store. Unsubscribing is fine: the footer has it | `{{ shop_url }}` |
 
 **welcome_early_access**: see the early-access-flow skill.
+
+**campaign** (one email, sent by the owner to the whole marketing list):
+| # | Job | Content | Button |
+| --- | --- | --- | --- |
+| 1 | One useful idea on the owner's theme (`brief`) | The theme in plain words, why it matters at home, where to see it in the store. Only facts you were given; the brief is a topic, never a source of facts, offers, prices or dates | `{{ shop_url }}` or a homefyshop.online link |
+No "last chance", no countdown, no discount unless an offer is active. The code builds the
+HTML from your blocks and adds the brand footer: write text, never HTML.
 
 ## Writing each part
 - **Subject**: says what the email is, in plain words, within `limits.subject_max_chars`.
