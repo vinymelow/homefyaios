@@ -9,6 +9,8 @@ import { z } from 'zod';
 import { knowledgePath } from '../lib/resources';
 
 const Phrase = z.string().min(1).max(300);
+/** Um id do Klaviyo (lista, segmento, conta): letras e números, curto. */
+const KlaviyoId = z.string().regex(/^[A-Za-z0-9]{4,32}$/);
 
 const FlowSpec = z
   .strictObject({
@@ -36,6 +38,18 @@ const RetentionFile = z.strictObject({
     subject_max_chars: z.number().int().min(10).max(120),
     preview_max_chars: z.number().int().min(10).max(200),
     exclamation_max_per_email: z.number().int().min(0).max(5),
+  }),
+  /** O que o executor X3 usa para criar o RASCUNHO no Klaviyo (T-730; ADR-071). Ids da conta viva; nada aqui agenda nem envia. */
+  klaviyo: z.strictObject({
+    account_id: KlaviyoId,
+    from_email: z.email().max(120),
+    from_label: z.string().min(1).max(60),
+    reply_to_email: z.email().max(120),
+    name_tag: z.string().min(1).max(40),
+    campaign_audience: z.strictObject({
+      included: z.array(KlaviyoId).min(1).max(5),
+      excluded: z.array(KlaviyoId).max(10),
+    }),
   }),
   flows: z.strictObject(
     Object.fromEntries(RETENTION_FLOWS.map((f) => [f, FlowSpec])) as Record<

@@ -1047,9 +1047,17 @@ export const retentionDrafts = pgTable(
     id: uuid('id').primaryKey(),
     flow: text('flow')
       .notNull()
-      .$type<'welcome_early_access' | 'abandoned_checkout' | 'post_purchase_review' | 'winback'>(),
+      .$type<
+        | 'welcome_early_access'
+        | 'abandoned_checkout'
+        | 'post_purchase_review'
+        | 'winback'
+        | 'campaign'
+      >(),
     version: integer('version').notNull(),
     requestId: uuid('request_id').notNull().unique(),
+    /** O tema que o dono pediu (só campanha; migração 0047). */
+    brief: text('brief'),
     flowName: text('flow_name').notNull(),
     offerId: text('offer_id'),
     content: jsonb('content').notNull().$type<Record<string, unknown>>(),
@@ -1062,6 +1070,23 @@ export const retentionDrafts = pgTable(
     index('retention_drafts_recent_idx').on(t.flow, t.version),
   ],
 );
+
+/** O que o executor X3 criou no Klaviyo, em RASCUNHO (T-730; ADR-071; migração 0047). Só-acréscimo; nada agenda nem envia. */
+export const retentionKlaviyoDrafts = pgTable('retention_klaviyo_drafts', {
+  id: uuid('id').primaryKey(),
+  draftId: uuid('draft_id')
+    .notNull()
+    .unique()
+    .references(() => retentionDrafts.id),
+  proposalId: uuid('proposal_id')
+    .notNull()
+    .references(() => proposals.id),
+  mode: text('mode').notNull().$type<'real' | 'fake'>(),
+  templateIds: text('template_ids').array().notNull(),
+  campaignId: text('campaign_id'),
+  rollbackRef: text('rollback_ref').notNull(),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+});
 
 /** "Colei no Klaviyo": o registro do que o dono fez fora do Alfred (M7; G-179). Um por rascunho; só-acréscimo. */
 export const retentionDraftPastes = pgTable('retention_draft_pastes', {
@@ -1427,6 +1452,7 @@ export const allTables = {
   storeSignals,
   retentionReplyDrafts,
   retentionReplySends,
+  retentionKlaviyoDrafts,
   deliveryAdjustments,
   ownerFeedback,
   agentRevisions,

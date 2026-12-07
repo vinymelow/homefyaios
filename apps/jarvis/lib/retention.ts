@@ -1,13 +1,14 @@
 'use client';
 
 /**
- * Os rascunhos de e-mail do A9 (`/api/retention/*`; M7; G-179). O dono pede um rascunho de UM fluxo, lê a versão mais recente e, depois de colar no
- * Klaviyo à mão, marca que colou. Nada é enviado nem criado no Klaviyo (INV-001). O SSE invalida a chave `['retention']` quando um rascunho nasce
- * ou é marcado (`lib/invalidate.ts`).
+ * Os rascunhos de e-mail do A9 (`/api/retention/*`; M7; G-179; T-730). O dono pede um rascunho de UM fluxo ou de uma campanha (com o tema), lê a
+ * versão mais recente e pede o cartão "Criar rascunho no Klaviyo": aprovado, o executor cria o template (e a campanha) em RASCUNHO. Nada é enviado
+ * daqui (INV-001). O SSE invalida a chave `['retention']` quando um rascunho nasce, é marcado ou é criado no Klaviyo (`lib/invalidate.ts`).
  */
 import {
   RetentionDraftAccepted,
   RetentionDraftsResponse,
+  RetentionKlaviyoRequested,
   RetentionPastedResponse,
   type RetentionDraftView,
   type RetentionFlow,
@@ -25,8 +26,12 @@ export const useRetentionDrafts = () =>
 export function useRequestDraft() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (flow: RetentionFlow) =>
-      apiPost('/api/retention/drafts', { flow }, RetentionDraftAccepted),
+    mutationFn: ({ flow, brief }: { flow: RetentionFlow; brief?: string }) =>
+      apiPost(
+        '/api/retention/drafts',
+        brief === undefined ? { flow } : { flow, brief },
+        RetentionDraftAccepted,
+      ),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['ledger'] }),
   });
 }
@@ -44,8 +49,26 @@ export function useMarkPasted() {
   });
 }
 
-/** Os quatro fluxos, na ordem em que o dono os monta, com o nome e a frase que diz quando disparam. */
+/** Abre (ou devolve) o cartão que cria o rascunho no Klaviyo. Quem cria é o executor, depois da aprovação. */
+export function useRequestKlaviyo() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (draftId: string) =>
+      apiPost(`/api/retention/drafts/${draftId}/klaviyo`, {}, RetentionKlaviyoRequested),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['retention'] });
+      void queryClient.invalidateQueries({ queryKey: ['approvals'] });
+    },
+  });
+}
+
+/** A campanha e os quatro fluxos, na ordem em que o dono os usa, com o nome e a frase que diz quando disparam. */
 export const FLOWS: readonly { flow: RetentionFlow; label: string; when: string }[] = [
+  {
+    flow: 'campaign',
+    label: 'Campanha (newsletter)',
+    when: 'Você dá o tema; envia no Klaviyo quando quiser',
+  },
   {
     flow: 'welcome_early_access',
     label: 'Boas-vindas + acesso antecipado',

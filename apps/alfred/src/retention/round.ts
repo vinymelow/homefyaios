@@ -8,6 +8,8 @@ import type { RetentionConfig, RetentionFlowSpec } from './config';
 export interface RetentionRound {
   flow: RetentionFlow;
   requestId: string;
+  /** O tema que o dono pediu para a campanha (T-729); `null` nos fluxos. */
+  brief: string | null;
   /** A versão que este rascunho terá (a seguinte à última do fluxo). */
   nextVersion: number;
   spec: RetentionFlowSpec;
@@ -24,10 +26,12 @@ export function roundOf(
   flow: RetentionFlow,
   requestId: string,
   nextVersion: number,
+  brief: string | null = null,
 ): RetentionRound {
   return {
     flow,
     requestId,
+    brief: flow === 'campaign' ? brief : null,
     nextVersion,
     spec: config.flows[flow],
     markets: config.markets,

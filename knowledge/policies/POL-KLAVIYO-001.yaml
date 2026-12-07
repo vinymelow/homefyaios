@@ -1,0 +1,14 @@
+# Criar no Klaviyo, em RASCUNHO, um e-mail que o A9 escreveu (retention.klaviyo_draft; T-730, ADR-071; RECONCILIATION C-23, Q-37). O executor X3
+# cria os templates e, se for campanha, a campanha em rascunho com o público de retention.yaml. NUNCA agenda nem envia (P5 é do dono, no Klaviyo)
+# e nunca apaga (INV-006). Nada sai sozinho (min_level_for_auto 4): o dono aprova o cartão. Sem resposta no prazo, nada é criado (INV-011).
+# A condição confere que o rascunho existe e ainda não foi criado no Klaviyo (criado por outro cartão, este é anulado).
+id: POL-KLAVIYO-001
+version: 1.0.0
+action: retention.klaviyo_draft
+min_level_for_auto: 4
+allow_if:
+  - { fact: retention_klaviyo.pending, op: eq, value: true }
+approval:
+  expires_in: 7d
+  max_defers: 2
+  push: jarvis

@@ -868,6 +868,7 @@ export const EVENTS = {
         'abandoned_checkout',
         'post_purchase_review',
         'winback',
+        'campaign',
       ]),
       version: z.number().int().min(1).safe(),
       emails: z.number().int().min(1).max(6),
@@ -887,11 +888,30 @@ export const EVENTS = {
         'abandoned_checkout',
         'post_purchase_review',
         'winback',
+        'campaign',
       ]),
       version: z.number().int().min(1).safe(),
     }),
     subjects: ['retention_draft'],
     actors: ['operator'],
+    consumers: ['Jarvis'],
+  }),
+
+  /**
+   * O executor X3 criou o rascunho de um e-mail do A9 no Klaviyo, depois da aprovação do dono (T-730; ADR-071): os templates e, se campanha, a
+   * campanha em RASCUNHO. Nada foi agendado nem enviado. `mode` diz se foi o Klaviyo de verdade ou o falso (sem rede).
+   */
+  'retention.klaviyo.drafted': defineEvent({
+    payload: strict({
+      draftId: Uuid,
+      proposalId: Uuid,
+      mode: z.enum(['real', 'fake']),
+      templateIds: z.array(z.string().min(1).max(64)).min(1).max(6),
+      campaignId: z.string().min(1).max(64).nullable(),
+      rollbackRef: z.string().max(400),
+    }),
+    subjects: ['retention_draft'],
+    actors: ['executor:X3'],
     consumers: ['Jarvis'],
   }),
 

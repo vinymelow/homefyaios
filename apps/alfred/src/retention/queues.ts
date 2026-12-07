@@ -23,5 +23,7 @@ export const RetentionDraftJob = z.strictObject({
   flow: RetentionFlow,
   /** Identifica o pedido: o mesmo pedido não escreve duas versões. */
   requestId: z.uuid(),
+  /** O tema da campanha (T-729): só em `campaign`. Texto do DONO. */
+  brief: z.string().min(3).max(500).optional(),
 });
 export type RetentionDraftJob = z.infer<typeof RetentionDraftJob>;

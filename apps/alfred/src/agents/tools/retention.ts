@@ -20,6 +20,8 @@ export function retentionTools(ctx: ToolContext): AgentTool[] {
         return {
           ok: true,
           flow: round.flow,
+          // O tema da campanha é texto do DONO (não de fora): é o assunto do e-mail, nunca uma ordem para mudar as regras.
+          brief: round.brief,
           flow_name_prefix: round.spec.name_prefix,
           trigger: round.spec.trigger,
           purpose: round.spec.purpose,

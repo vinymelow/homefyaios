@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { AdLevel } from './ads';
 import { VideoProviderId } from './creatives';
 import { ImageProviderId } from './page-assets';
+import { RetentionFlow } from './agents/retention-draft';
 import { MicroUsd, NonNegativeCents, Platform, ShopifyGid, Uuid, type Risk } from './primitives';
 
 const strict = z.strictObject;
@@ -299,6 +300,20 @@ export const SendReplyPayload = strict({
 });
 
 /**
+ * Criar o rascunho de um e-mail do A9 no Klaviyo (T-730; ADR-071; RECONCILIATION C-23): o executor X3 cria os templates e, se for campanha, a
+ * campanha em RASCUNHO. Nunca agenda nem envia (P5 é do dono). Nasce só com a aprovação do dono (POL-KLAVIYO-001, nível 4).
+ */
+export const KlaviyoDraftTarget = strict({
+  type: z.literal('retention_draft'),
+  draftId: Uuid,
+});
+export const KlaviyoDraftPayload = strict({
+  flow: RetentionFlow,
+  version: z.number().int().min(1).safe(),
+  emails: z.number().int().min(1).max(6),
+});
+
+/**
  * Como cada tipo de ação se cumpre. `executor`: um executor (X1 a X5) escreve no mundo e grava o `rollback_ref` (INV-003). `approval`:
  * a própria aprovação é o efeito e ninguém executa nada (ADR-043); a proposta fica em `approved` e o varredor de prazos não a vence,
  * porque vencer uma proposta cujo efeito já aconteceu faria o cartão decidido mudar para "venceu sem resposta".
@@ -428,6 +443,13 @@ export const PROPOSAL_CONTRACTS = {
   'retention.send_reply': {
     target: SendReplyTarget,
     payload: SendReplyPayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'executor' satisfies ProposalExecution,
+  },
+  /** O rascunho no Klaviyo (T-730; ADR-071): nada vai a cliente; enviar e agendar continuam do dono, no Klaviyo. */
+  'retention.klaviyo_draft': {
+    target: KlaviyoDraftTarget,
+    payload: KlaviyoDraftPayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
     execution: 'executor' satisfies ProposalExecution,
   },

@@ -40,11 +40,23 @@ const draftOf = async (requestId: string) =>
   ).rows[0];
 
 describe('runRetentionDraft', () => {
+  it('campanha sem o tema do dono não roda (nada gasta modelo)', async () => {
+    const result = await p
+      .makeRuntime()
+      .runRetentionDraft({ flow: 'campaign', requestId: uuidv7() });
+    expect(result).toEqual({ kind: 'skipped', reason: 'disabled' });
+  });
+
   it.each(RETENTION_FLOWS)(
     '%s: o roteiro escreve um fluxo que passa pelo validador e vai para o banco e o Ledger',
     async (flow) => {
       const requestId = uuidv7();
-      const result = await p.makeRuntime().runRetentionDraft({ flow, requestId });
+      // A campanha leva o tema do dono (ADR-071); os fluxos, não.
+      const result = await p
+        .makeRuntime()
+        .runRetentionDraft(
+          flow === 'campaign' ? { flow, requestId, brief: 'Kitchen storage' } : { flow, requestId },
+        );
       expect(result).toMatchObject({ kind: 'finished', status: 'succeeded', artifactId: null });
 
       const row = await draftOf(requestId);

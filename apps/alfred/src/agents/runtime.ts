@@ -492,7 +492,11 @@ export class AgentRuntime {
       job.flow,
       job.requestId,
       (last.rows[0]?.version ?? 0) + 1,
+      job.brief ?? null,
     );
+    // A campanha sem tema não roda (o contrato da API já recusa; `disabled` = não há o que escrever): o padrão seguro é parar (INV-011).
+    if (round.flow === 'campaign' && round.brief === null)
+      return { kind: 'skipped', reason: 'disabled' };
     const productId = uuidv7(); // sem linha no catálogo: só identifica a tarefa para as ferramentas
     return this.#execute({
       agent,
@@ -1585,8 +1589,8 @@ export class AgentRuntime {
     ]);
     const id = uuidv7();
     const inserted = await tx.query<{ version: number }>(
-      `INSERT INTO retention_drafts (id, flow, version, request_id, flow_name, offer_id, content, content_hash, produced_by_task)
-       SELECT $1, $2, COALESCE(MAX(version), 0) + 1, $3, $4, $5, $6::jsonb, $7, $8 FROM retention_drafts WHERE flow = $2
+      `INSERT INTO retention_drafts (id, flow, version, request_id, flow_name, offer_id, content, content_hash, produced_by_task, brief)
+       SELECT $1, $2, COALESCE(MAX(version), 0) + 1, $3, $4, $5, $6::jsonb, $7, $8, $9 FROM retention_drafts WHERE flow = $2
        ON CONFLICT (request_id) DO NOTHING
        RETURNING version`,
       [
@@ -1598,6 +1602,7 @@ export class AgentRuntime {
         JSON.stringify(draft),
         contentHashOf(draft),
         taskId,
+        round.brief,
       ],
     );
     const version = inserted.rows[0]?.version;

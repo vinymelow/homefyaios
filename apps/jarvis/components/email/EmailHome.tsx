@@ -1,7 +1,8 @@
 'use client';
 
 import type { RetentionDraftView, RetentionFlow } from '@homefy/contracts/retention';
-import { Check, ClipboardCopy, MailPlus } from 'lucide-react';
+import { Check, ClipboardCopy, MailPlus, Send } from 'lucide-react';
+import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { errorMessage } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
@@ -11,6 +12,7 @@ import {
   FLOWS,
   useMarkPasted,
   useRequestDraft,
+  useRequestKlaviyo,
   useRetentionDrafts,
   waitLabel,
 } from '@/lib/retention';
@@ -21,9 +23,9 @@ import { PageHead } from '../ui/page-head';
 import { ErrorState, Skeleton, StaleBanner } from '../ui/states';
 
 /**
- * A tela E-mail (M7; AGENTS-MANUAL §14; G-179): o A9 escreve os e-mails dos quatro fluxos do Klaviyo e o dono COLA no Klaviyo à mão. Só e-mail, só
- * inglês, para EUA, Canadá, Reino Unido, Nova Zelândia e Austrália. Nada é enviado nem criado no Klaviyo daqui: a tela mostra o rascunho, deixa copiar
- * cada parte e registra que o dono colou. Quando houver conexão, o executor passa a criar o rascunho no Klaviyo; a aprovação continua sendo do dono.
+ * A tela E-mail (M7; AGENTS-MANUAL §14; G-179; T-730): o A9 escreve a campanha (com o tema do dono) e os quatro fluxos do Klaviyo. Só e-mail, só
+ * inglês, para EUA, Canadá, Reino Unido, Nova Zelândia e Austrália. "Criar rascunho no Klaviyo" abre um cartão; aprovado, o executor cria o template
+ * (e a campanha) em RASCUNHO. Nada é enviado daqui: conferir o público e enviar é do dono, no Klaviyo. Copiar e "Colei no Klaviyo" continuam valendo.
  */
 export function EmailHome() {
   const drafts = useRetentionDrafts();
@@ -34,7 +36,7 @@ export function EmailHome() {
       <PageHead
         eyebrow="Operação"
         title="E-mail"
-        description="O A9 escreve os e-mails em inglês. Você confere, copia para o Klaviyo e marca que colou. Nada é enviado daqui."
+        description="O A9 escreve os e-mails em inglês. Você aprova e o rascunho aparece no Klaviyo. Enviar é sempre com você."
       />
       {stale ? <StaleBanner /> : null}
       {drafts.isPending ? (
@@ -75,6 +77,10 @@ function FlowCard({
   // A versão que existia quando o dono pediu: enquanto ela for a mais recente, o A9 ainda está escrevendo.
   const [asked, setAsked] = useState<number | null>(null);
   const waiting = asked !== null && (draft?.version ?? 0) === asked;
+  // A campanha precisa do tema (o contrato recusa sem ele); os fluxos não levam.
+  const isCampaign = flow === 'campaign';
+  const [brief, setBrief] = useState('');
+  const briefOk = !isCampaign || brief.trim().length >= 3;
 
   return (
     <section
@@ -92,14 +98,38 @@ function FlowCard({
         <Button
           variant={draft ? 'secondary' : 'primary'}
           size="sm"
-          disabled={stale || request.isPending || waiting}
+          disabled={stale || request.isPending || waiting || !briefOk}
           data-testid={`request-${flow}`}
-          onClick={() => request.mutate(flow, { onSuccess: () => setAsked(draft?.version ?? 0) })}
+          onClick={() =>
+            request.mutate(isCampaign ? { flow, brief: brief.trim() } : { flow }, {
+              onSuccess: () => setAsked(draft?.version ?? 0),
+            })
+          }
         >
           <MailPlus aria-hidden className="size-4" />
-          {draft ? 'Pedir outra versão' : 'Pedir rascunho'}
+          {isCampaign
+            ? draft
+              ? 'Pedir outra campanha'
+              : 'Pedir campanha'
+            : draft
+              ? 'Pedir outra versão'
+              : 'Pedir rascunho'}
         </Button>
       </div>
+      {isCampaign ? (
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-xs font-medium">Tema da campanha</span>
+          <textarea
+            value={brief}
+            maxLength={500}
+            rows={2}
+            onChange={(e) => setBrief(e.target.value)}
+            placeholder="Ex.: organizadores de cozinha para o fim de ano"
+            data-testid="campaign-brief"
+            className="rounded-(--radius-control) border border-border bg-bg p-2 text-sm"
+          />
+        </label>
+      ) : null}
       {request.isError ? (
         <p role="alert" className="text-sm text-attention" data-testid={`request-error-${flow}`}>
           {errorMessage(request.error)}
@@ -110,7 +140,14 @@ function FlowCard({
           Pedido enviado. O A9 está escrevendo; o rascunho aparece aqui em instantes.
         </p>
       ) : null}
-      {draft ? <Draft draft={draft} /> : <p className="text-sm text-dim">Ainda sem rascunho.</p>}
+      {draft ? (
+        <>
+          {draft.brief ? <p className="text-xs break-words text-dim">Tema: {draft.brief}</p> : null}
+          <Draft draft={draft} />
+        </>
+      ) : (
+        <p className="text-sm text-dim">Ainda sem rascunho.</p>
+      )}
     </section>
   );
 }
@@ -128,7 +165,8 @@ function Draft({ draft }: { draft: RetentionDraftView }) {
       </ol>
       <p className="text-xs text-dim">
         Versão {draft.version} · {formatDateTime(draft.createdAt)} · {draft.markets.join(', ')} ·{' '}
-        {draft.emails.length} e-mails · {draft.offerId ? `oferta ${draft.offerId}` : 'sem oferta'}
+        {draft.emails.length} {draft.emails.length === 1 ? 'e-mail' : 'e-mails'} ·{' '}
+        {draft.offerId ? `oferta ${draft.offerId}` : 'sem oferta'}
       </p>
       <p className="text-xs text-dim break-words">
         <span className="font-medium text-text">{draft.flowName}</span> · Gatilho: {draft.trigger}
@@ -148,6 +186,7 @@ function Draft({ draft }: { draft: RetentionDraftView }) {
           ))}
         </ul>
       ) : null}
+      <KlaviyoState draft={draft} />
       <div className="flex flex-wrap items-center gap-3">
         {draft.pastedAt ? (
           <p className="flex items-center gap-1 text-sm" data-testid={`pasted-${draft.flow}`}>
@@ -178,6 +217,69 @@ function Draft({ draft }: { draft: RetentionDraftView }) {
           testId={`draft-${draft.flow}`}
         />
       </div>
+    </div>
+  );
+}
+
+/** O rascunho no Klaviyo: pedir o cartão, esperar a aprovação, criado (nada enviado) ou falhou (pode pedir de novo). */
+function KlaviyoState({ draft }: { draft: RetentionDraftView }) {
+  const ask = useRequestKlaviyo();
+  const stale = useJarvisStore(selectIsStale);
+  const k = draft.klaviyo;
+  const testId = `klaviyo-${draft.flow}`;
+  if (k?.state === 'created') {
+    return (
+      <p className="flex items-center gap-1 text-sm" data-testid={testId}>
+        <Check aria-hidden className="size-4 text-ok" />
+        {k.mode === 'fake'
+          ? 'Criado no Klaviyo de teste (modo falso).'
+          : k.campaignId
+            ? 'Campanha criada no Klaviyo em rascunho. Confira o público e envie por lá.'
+            : `${k.templateIds.length} templates criados no Klaviyo em rascunho.`}
+      </p>
+    );
+  }
+  if (k?.state === 'awaiting_approval' || k?.state === 'creating') {
+    return (
+      <p role="status" className="text-sm text-dim" data-testid={testId}>
+        {k.state === 'creating' ? (
+          'Aprovado: criando o rascunho no Klaviyo…'
+        ) : (
+          <>
+            Cartão aberto.{' '}
+            <Link href="/decisions" className="underline">
+              Aprove em Decisões
+            </Link>{' '}
+            para criar o rascunho no Klaviyo.
+          </>
+        )}
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-1" data-testid={testId}>
+      {k?.state === 'failed' ? (
+        <p role="alert" className="text-sm text-attention">
+          {k.error}
+        </p>
+      ) : null}
+      <div>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={stale || ask.isPending}
+          data-testid={`klaviyo-request-${draft.flow}`}
+          onClick={() => ask.mutate(draft.id)}
+        >
+          <Send aria-hidden className="size-4" />
+          {k?.state === 'failed' ? 'Tentar de novo no Klaviyo' : 'Criar rascunho no Klaviyo'}
+        </Button>
+      </div>
+      {ask.isError ? (
+        <p role="alert" className="text-sm text-attention">
+          {errorMessage(ask.error)}
+        </p>
+      ) : null}
     </div>
   );
 }

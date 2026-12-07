@@ -241,6 +241,14 @@ export const EVENT_EXAMPLES: { [T in EventType]: z.input<(typeof EVENTS)[T]['pay
     flow: 'abandoned_checkout',
     version: 1,
   },
+  'retention.klaviyo.drafted': {
+    draftId: '0197a5c0-0000-7000-8000-0000000000b1',
+    proposalId: '0197a5c0-0000-7000-8000-0000000000b2',
+    mode: 'fake',
+    templateIds: ['FAKET1'],
+    campaignId: 'FAKEC1',
+    rollbackRef: 'fake:klaviyo:campaign:FAKEC1;template:FAKET1',
+  },
   'store.signal.received': {
     signalId: '0197a5c0-0000-7000-8000-0000000000d1',
     kind: 'presale_question',

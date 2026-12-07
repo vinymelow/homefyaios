@@ -51,6 +51,8 @@ const draft = (over: Partial<RetentionDraftView> = {}): RetentionDraftView => ({
     'No Klaviyo: cole os e-mails.',
   ],
   pastedAt: null,
+  brief: null,
+  klaviyo: null,
   ...over,
 });
 
@@ -65,7 +67,7 @@ function setup(drafts: RetentionDraftView[], extra: Parameters<typeof mockApi>[0
 }
 
 describe('o que a tela mostra', () => {
-  it('mostra os quatro fluxos; o que ainda não tem rascunho oferece pedir um', async () => {
+  it('mostra a campanha e os quatro fluxos; o que ainda não tem rascunho oferece pedir um', async () => {
     setup([draft()]);
     expect(await screen.findByTestId('flow-welcome_early_access')).toBeInTheDocument();
     expect(screen.getByTestId('flow-abandoned_checkout')).toBeInTheDocument();
@@ -163,5 +165,105 @@ describe('colei no Klaviyo', () => {
       ),
     );
     expect(screen.queryByTestId('mark-pasted-abandoned_checkout')).not.toBeInTheDocument();
+  });
+});
+
+describe('campanha (T-729)', () => {
+  it('pedir campanha exige o tema e o envia junto', async () => {
+    const { api, user } = setup([], {
+      'POST /api/retention/drafts': () =>
+        json(202, { requestId: '0197a5c0-0000-7000-8000-0000000000c1', flow: 'campaign' }),
+    });
+    const ask = await screen.findByTestId('request-campaign');
+    expect(ask).toHaveTextContent('Pedir campanha');
+    expect(ask).toBeDisabled();
+    await user.type(screen.getByTestId('campaign-brief'), 'Organizadores de cozinha');
+    expect(ask).toBeEnabled();
+    await user.click(ask);
+    await waitFor(() =>
+      expect(api.to('POST /api/retention/drafts')[0]?.body).toEqual({
+        flow: 'campaign',
+        brief: 'Organizadores de cozinha',
+      }),
+    );
+  });
+});
+
+describe('rascunho no Klaviyo (T-730)', () => {
+  const ID = '0197a5c0-0000-7000-8000-0000000000b1';
+  const PROPOSAL = '0197a5c0-0000-7000-8000-0000000000e1';
+
+  it('sem pedido, oferece criar; o pedido abre o cartão e manda aprovar em Decisões', async () => {
+    let requested = false;
+    const { api, user } = setup([], {
+      'GET /api/retention/drafts': () =>
+        json(200, {
+          drafts: [
+            draft({
+              klaviyo: requested
+                ? {
+                    state: 'awaiting_approval',
+                    proposalId: PROPOSAL,
+                    campaignId: null,
+                    templateIds: [],
+                    mode: null,
+                    error: null,
+                  }
+                : null,
+            }),
+          ],
+        }),
+      [`POST /api/retention/drafts/${ID}/klaviyo`]: () => {
+        requested = true;
+        return json(201, { draftId: ID, proposalId: PROPOSAL });
+      },
+    });
+    await user.click(await screen.findByTestId('klaviyo-request-abandoned_checkout'));
+    await waitFor(() =>
+      expect(screen.getByTestId('klaviyo-abandoned_checkout')).toHaveTextContent(
+        'Aprove em Decisões',
+      ),
+    );
+    expect(api.to(`POST /api/retention/drafts/${ID}/klaviyo`)).toHaveLength(1);
+  });
+
+  it('criado: diz que é rascunho e que enviar é por lá; sem botão de criar', async () => {
+    setup([
+      draft({
+        flow: 'campaign',
+        brief: 'Cozinha',
+        klaviyo: {
+          state: 'created',
+          proposalId: PROPOSAL,
+          campaignId: 'C1',
+          templateIds: ['T1'],
+          mode: 'real',
+          error: null,
+        },
+      }),
+    ]);
+    const state = await screen.findByTestId('klaviyo-campaign');
+    expect(state).toHaveTextContent('Campanha criada no Klaviyo em rascunho');
+    expect(screen.getByText('Tema: Cozinha')).toBeInTheDocument();
+    expect(screen.queryByTestId('klaviyo-request-campaign')).not.toBeInTheDocument();
+  });
+
+  it('falhou: mostra a frase e deixa tentar de novo', async () => {
+    setup([
+      draft({
+        klaviyo: {
+          state: 'failed',
+          proposalId: PROPOSAL,
+          campaignId: null,
+          templateIds: [],
+          mode: null,
+          error: 'O Klaviyo não respondeu agora. Nada foi enviado; peça de novo mais tarde.',
+        },
+      }),
+    ]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('O Klaviyo não respondeu agora');
+    expect(screen.getByTestId('klaviyo-request-abandoned_checkout')).toHaveTextContent(
+      'Tentar de novo no Klaviyo',
+    );
   });
 });

@@ -224,7 +224,32 @@ const winback = (returnsLine: string | null): Draft[] => [
   },
 ];
 
+/** A campanha avulsa (T-729): UM e-mail genérico e verdadeiro; o tema do dono vai nas suposições (o roteiro falso não escreve sobre ele). */
+const campaign = (returnsLine: string | null): Draft[] => [
+  {
+    name: 'Campaign - Make room for better',
+    send_condition: 'Can receive marketing; not in the old base (X02) nor in the 120-day sunset',
+    subject: 'Small things that make home easier',
+    preview: 'A short note from Homefy and what is in the store.',
+    blocks: [
+      { type: 'hero', content: 'Make room for better' },
+      {
+        type: 'text',
+        content: `Hi ${FIRST},\n\nA quick note from Homefy. We keep the range small: everyday things that make a home tidier and a routine simpler.${returnsLine ? `\n\n${returnsLine}` : ''}`,
+      },
+      { type: 'button', content: 'Take a look' },
+    ],
+    cta: { label: 'Take a look', url_placeholder: '{{ shop_url }}' },
+    plain: `Hi ${FIRST},\n\nA quick note from Homefy. We keep the range small: everyday things that make a home tidier and a routine simpler.${returnsLine ? `\n\n${returnsLine}` : ''}`,
+  },
+];
+
 const NOTES: Record<RetentionDraft['flow'], [string, string, string]> = {
+  campaign: [
+    'Campanha avulsa de 1 e-mail sobre o tema que você pediu.',
+    'Não dispara sozinha: você escolhe a data e envia no Klaviyo.',
+    'Aprove o cartão para criar o rascunho no Klaviyo; confira o público antes de enviar.',
+  ],
   welcome_early_access: [
     'Boas-vindas em 3 e-mails com o convite para a lista de acesso antecipado.',
     'Dispara quando a pessoa entra na lista; sai no 1º, 3º e 5º dia.',
@@ -266,7 +291,9 @@ export const a9: FakeScript = async (ctx) => {
         ? checkout(returnsLine)
         : flow === 'post_purchase_review'
           ? postPurchase
-          : winback(returnsLine);
+          : flow === 'campaign'
+            ? campaign(returnsLine)
+            : winback(returnsLine);
   const waits = spec.wait_hours as number[];
   const uses = flow === 'welcome_early_access' && offer ? (offer.id as string) : null;
 
@@ -282,12 +309,20 @@ export const a9: FakeScript = async (ctx) => {
     offer_id: uses,
     assumptions: [
       'A sintaxe das variáveis do Klaviyo foi tirada da documentação e de um modelo existente: confira no editor ao colar.',
+      ...(flow === 'campaign' && typeof spec.brief === 'string'
+        ? [
+            `Tema pedido pelo dono: "${spec.brief.slice(0, 300)}". O texto falso é genérico: reescreva sobre o tema.`,
+          ]
+        : []),
       ...(flow === 'post_purchase_review'
         ? [
             '{{ review_url }} é um espaço a preencher com o link do app de avaliações; sem incentivo em troca da avaliação.',
           ]
         : []),
-      ...(returnsLine === null && flow !== 'welcome_early_access' && flow !== 'post_purchase_review'
+      ...(returnsLine === null &&
+      flow !== 'welcome_early_access' &&
+      flow !== 'post_purchase_review' &&
+      flow !== 'campaign'
         ? [
             'A política de devolução ainda não está definida (returns_policy.md): nenhuma janela foi citada.',
           ]

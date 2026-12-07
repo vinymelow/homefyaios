@@ -42,6 +42,7 @@ describe('knowledge/policies compila', () => {
       'POL-COMPETITORS-001',
       'POL-DRAFT-001',
       'POL-IMAGE-001',
+      'POL-KLAVIYO-001',
       'POL-LEARN-001',
       'POL-OUTCOME-001',
       'POL-PAGE-001',

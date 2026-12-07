@@ -100,6 +100,8 @@ export const FACT_CATALOG = {
   // Resposta pré-venda (M12; ADR-055 §6; T-1211)
   /** O rascunho de resposta existe e ainda não foi enviado: o cartão de aprovação ainda vale (POL-RETENTION-REPLY-001). */
   'retention_reply.pending': 'boolean',
+  // T-730 (ADR-071; POL-KLAVIYO-001): o rascunho do A9 existe e ainda não foi criado no Klaviyo.
+  'retention_klaviyo.pending': 'boolean',
 } as const satisfies Record<string, FactType>;
 
 export type FactPath = keyof typeof FACT_CATALOG;

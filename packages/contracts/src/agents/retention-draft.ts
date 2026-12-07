@@ -17,6 +17,8 @@ export const RETENTION_FLOWS = [
   'abandoned_checkout',
   'post_purchase_review',
   'winback',
+  // Uma campanha avulsa (newsletter) de UM e-mail, sobre o tema que o dono pediu (T-729; RECONCILIATION C-23, Q-34a): vira rascunho no Klaviyo.
+  'campaign',
 ] as const;
 export const RetentionFlow = z.enum(RETENTION_FLOWS);
 export type RetentionFlow = z.infer<typeof RetentionFlow>;

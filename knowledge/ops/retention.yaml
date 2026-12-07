@@ -78,3 +78,27 @@ flows:
       - "Placed an order in the last 90 days"
       - "Unsubscribed or suppressed"
     purpose: "Bring back past customers with something useful (new arrivals, a reminder of the returns policy as written), never a fake deadline"
+  # A one-off newsletter campaign about the topic the owner asked for (T-729; RECONCILIATION C-23, Q-34a). ONE email. It becomes a
+  # DRAFT campaign in Klaviyo only after the owner approves the card; sending and scheduling stay with the owner (gate P5).
+  campaign:
+    name_prefix: "Homefy | Campaign"
+    trigger: "None: a one-off campaign the owner sends by hand in Klaviyo"
+    emails: 1
+    wait_hours: [0]
+    exclusions:
+      - "Old base (X02), cannot receive email (X01) and no reaction in 120 days (A06)"
+    purpose: "One useful newsletter about the owner's topic: one idea, one button, only facts the store states, no invented offer or deadline"
+
+# What the executor X3 uses to create the DRAFT in Klaviyo (T-730; ADR-071; knowledge/ops/klaviyo-account.md §2-§3). Ids are the live
+# account's, read on 05/12/2026; the owner re-checks the audience in Klaviyo before sending. Nothing here schedules or sends.
+klaviyo:
+  account_id: "TJT57f"
+  from_email: "hello@send.homefyshop.online"
+  from_label: "Homefy"
+  reply_to_email: "send@homefyshop.online"
+  # The name every object created by the executor carries, so the owner finds it: "[RASCUNHO Alfred] 07/12/26 <name>".
+  name_tag: "[RASCUNHO Alfred]"
+  # Normal newsletter: A01 "Pode receber marketing" (A02 while it is empty), excluding X02 old base, A06 sunset and X01 cannot receive.
+  campaign_audience:
+    included: ["R2U8Rx"]
+    excluded: ["UHNUk4", "WMUiZM", "VPbJUS"]

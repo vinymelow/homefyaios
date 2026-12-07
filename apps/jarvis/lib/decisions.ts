@@ -31,6 +31,7 @@ const ACTION_LABEL: Record<string, string> = {
   'product.resolve_outcome': 'Resolver o que travou o produto',
   'product.define_test_cutoff': 'Definir o corte do teste',
   'retention.send_reply': 'Responder à dúvida pré-venda',
+  'retention.klaviyo_draft': 'Criar rascunho no Klaviyo',
 };
 
 /** O que a ação faz, na voz do cartão. Ação que o Jarvis ainda não conhece aparece pelo nome técnico, nunca escondida. */

@@ -55,7 +55,7 @@ describe('RetentionDraft', () => {
 
   it('o A9 está no registro de saídas, sem artefato (é da loja, G-179) e sem ramificar', () => {
     expect(AGENT_OUTPUTS.A9).toMatchObject({ artifact: null, labels: [], labelField: null });
-    expect(RETENTION_FLOWS).toHaveLength(4);
+    expect(RETENTION_FLOWS).toHaveLength(5); // os quatro fluxos e a campanha (ADR-071)
   });
 });
 
@@ -63,6 +63,17 @@ describe('a vista da tela', () => {
   it('pede um fluxo conhecido e nada mais', () => {
     expect(RetentionDraftRequest.safeParse({ flow: 'winback' }).success).toBe(true);
     expect(RetentionDraftRequest.safeParse({ flow: 'winback', x: 1 }).success).toBe(false);
+  });
+
+  it('a campanha exige o tema do dono; os fluxos o recusam (ADR-071)', () => {
+    expect(RetentionDraftRequest.safeParse({ flow: 'campaign' }).success).toBe(false);
+    expect(RetentionDraftRequest.safeParse({ flow: 'campaign', brief: 'Kitchen' }).success).toBe(
+      true,
+    );
+    expect(RetentionDraftRequest.safeParse({ flow: 'campaign', brief: 'ab' }).success).toBe(false);
+    expect(RetentionDraftRequest.safeParse({ flow: 'winback', brief: 'Kitchen' }).success).toBe(
+      false,
+    );
   });
 
   it('a vista carrega o e-mail inteiro e quando foi colado', () => {
@@ -80,6 +91,8 @@ describe('a vista da tela', () => {
       assumptions: [],
       ownerNote: ['a', 'b', 'c'],
       pastedAt: null,
+      brief: null,
+      klaviyo: null,
     };
     expect(RetentionDraftView.safeParse(view).success).toBe(true);
   });

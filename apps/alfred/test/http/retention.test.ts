@@ -7,6 +7,7 @@ import type { RetentionDraft } from '@homefy/contracts/agents';
 import {
   RetentionDraftAccepted,
   RetentionDraftsResponse,
+  RetentionKlaviyoRequested,
   RetentionPastedResponse,
 } from '@homefy/contracts/retention';
 import { uuidv7 } from '@homefy/core';
@@ -72,7 +73,12 @@ async function seed(flow: RetentionDraft['flow'], version: number): Promise<stri
               flow,
               flow_name_prefix: 'Homefy | Test',
               trigger: 'Trigger',
-              emails: flow === 'post_purchase_review' || flow === 'winback' ? 2 : 3,
+              emails:
+                flow === 'campaign'
+                  ? 1
+                  : flow === 'post_purchase_review' || flow === 'winback'
+                    ? 2
+                    : 3,
               wait_hours: [1, 2, 3],
               exclusions: [],
               markets: ['US'],
@@ -84,9 +90,17 @@ async function seed(flow: RetentionDraft['flow'], version: number): Promise<stri
   })) as RetentionDraft;
   const id = uuidv7();
   await db.pool('agents_rw').query(
-    `INSERT INTO retention_drafts (id, flow, version, request_id, flow_name, offer_id, content, content_hash)
-     VALUES ($1, $2, $3, $4, $5, NULL, $6::jsonb, 'h')`,
-    [id, flow, version, uuidv7(), draft.flow_name, JSON.stringify(draft)],
+    `INSERT INTO retention_drafts (id, flow, version, request_id, flow_name, offer_id, content, content_hash, brief)
+     VALUES ($1, $2, $3, $4, $5, NULL, $6::jsonb, 'h', $7)`,
+    [
+      id,
+      flow,
+      version,
+      uuidv7(),
+      draft.flow_name,
+      JSON.stringify(draft),
+      flow === 'campaign' ? 'Kitchen organizers' : null,
+    ],
   );
   return id;
 }
@@ -218,6 +232,113 @@ describe('o processo dos agentes não está na rota', () => {
          VALUES ($1, 'winback', 99, $2, 'x', '{}'::jsonb, 'h')`,
         [uuidv7(), uuidv7()],
       ),
+    ).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('campanha com tema (T-729)', () => {
+  it('a campanha sem tema é recusada (400); um fluxo com tema também', async () => {
+    expect(
+      (await apiPost(t, '/api/retention/drafts', { flow: 'campaign' }, { cookie })).statusCode,
+    ).toBe(400);
+    expect(
+      (await apiPost(t, '/api/retention/drafts', { flow: 'winback', brief: 'x y z' }, { cookie }))
+        .statusCode,
+    ).toBe(400);
+  });
+
+  it('com o tema, enfileira o pedido levando o tema para o A9', async () => {
+    await db.admin.query(`DELETE FROM pgboss.job WHERE name = $1`, [RETENTION_QUEUES.draft]);
+    const res = await apiPost(
+      t,
+      '/api/retention/drafts',
+      { flow: 'campaign', brief: 'Kitchen organizers for the holidays' },
+      { cookie },
+    );
+    expect(res.statusCode, res.body).toBe(202);
+    const queued = (await jobs()).map((j) => RetentionDraftJob.parse(j.data));
+    expect(queued.at(-1)).toMatchObject({
+      flow: 'campaign',
+      brief: 'Kitchen organizers for the holidays',
+    });
+    await db.admin.query(`DELETE FROM pgboss.job WHERE name = $1`, [RETENTION_QUEUES.draft]);
+  });
+
+  it('o banco recusa campanha sem tema e fluxo com tema', async () => {
+    const insert = (flow: string, brief: string | null) =>
+      db.pool('agents_rw').query(
+        `INSERT INTO retention_drafts (id, flow, version, request_id, flow_name, content, content_hash, brief)
+         VALUES ($1, $2, 99, $3, 'x', '{}'::jsonb, 'h', $4)`,
+        [uuidv7(), flow, uuidv7(), brief],
+      );
+    await expect(insert('campaign', null)).rejects.toThrow(/retention_drafts_brief_campaign/);
+    await expect(insert('winback', 'tema')).rejects.toThrow(/retention_drafts_brief_campaign/);
+  });
+});
+
+describe('POST /api/retention/drafts/:id/klaviyo (T-730)', () => {
+  it('exige sessão; rascunho que não existe: 404', async () => {
+    const id = uuidv7();
+    expect((await apiPost(t, `/api/retention/drafts/${id}/klaviyo`, {})).statusCode).toBe(401);
+    expect(
+      (await apiPost(t, `/api/retention/drafts/${id}/klaviyo`, {}, { cookie })).statusCode,
+    ).toBe(404);
+  });
+
+  it('abre UM cartão `retention.klaviyo_draft`; pedir de novo devolve o mesmo; a tela mostra que espera o dono', async () => {
+    const id = await seed('campaign', 1);
+    const first = await apiPost(t, `/api/retention/drafts/${id}/klaviyo`, {}, { cookie });
+    expect(first.statusCode, first.body).toBe(201);
+    const { proposalId } = RetentionKlaviyoRequested.parse(first.json());
+    const { rows } = await db.admin.query<{ target: unknown; payload: unknown; status: string }>(
+      `SELECT target, payload, status FROM proposals WHERE id = $1`,
+      [proposalId],
+    );
+    expect(rows[0]?.target).toEqual({ type: 'retention_draft', draftId: id });
+    expect(rows[0]?.payload).toEqual({ flow: 'campaign', version: 1, emails: 1 });
+
+    const again = await apiPost(t, `/api/retention/drafts/${id}/klaviyo`, {}, { cookie });
+    expect(again.statusCode).toBe(200);
+    expect(RetentionKlaviyoRequested.parse(again.json()).proposalId).toBe(proposalId);
+    const n = await db.admin.query(
+      `SELECT 1 FROM proposals WHERE action_type = 'retention.klaviyo_draft' AND target ->> 'draftId' = $1`,
+      [id],
+    );
+    expect(n.rowCount).toBe(1);
+
+    const view = RetentionDraftsResponse.parse(
+      (await get(t, '/api/retention/drafts', cookie)).json(),
+    ).drafts.find((d) => d.id === id);
+    expect(view?.brief).toBe('Kitchen organizers');
+    expect(view?.klaviyo).toMatchObject({ state: 'awaiting_approval', proposalId });
+  });
+
+  it('já criado no Klaviyo: 409 com a frase para o dono; a tela mostra criado', async () => {
+    const id = await seed('campaign', 2);
+    const res = await apiPost(t, `/api/retention/drafts/${id}/klaviyo`, {}, { cookie });
+    const { proposalId } = RetentionKlaviyoRequested.parse(res.json());
+    await db.pool('executor_rw').query(
+      `INSERT INTO retention_klaviyo_drafts (id, draft_id, proposal_id, mode, template_ids, campaign_id, rollback_ref)
+       VALUES ($1, $2, $3, 'fake', ARRAY['FAKET1'], 'FAKEC1', 'fake:klaviyo:campaign:FAKEC1;template:FAKET1')`,
+      [uuidv7(), id, proposalId],
+    );
+    const again = await apiPost(t, `/api/retention/drafts/${id}/klaviyo`, {}, { cookie });
+    expect(again.statusCode).toBe(409);
+    expect(again.body).toContain('já está no Klaviyo');
+    const view = RetentionDraftsResponse.parse(
+      (await get(t, '/api/retention/drafts', cookie)).json(),
+    ).drafts.find((d) => d.id === id);
+    expect(view?.klaviyo).toMatchObject({
+      state: 'created',
+      campaignId: 'FAKEC1',
+      templateIds: ['FAKET1'],
+      mode: 'fake',
+    });
+  });
+
+  it('a API não grava o registro do Klaviyo (só o executor, INV-001)', async () => {
+    await expect(
+      db.pool('api_rw').query(`INSERT INTO retention_klaviyo_drafts (id) VALUES ($1)`, [uuidv7()]),
     ).rejects.toThrow(/permission denied/);
   });
 });

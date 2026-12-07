@@ -17,6 +17,7 @@ import type { X1Executor } from './x1';
 import type { X2Executor } from './x2';
 import { X2_ACTIONS } from './x2-actions';
 import { ACTION_SEND_REPLY, type RetentionReplyExecutor } from './retention-reply';
+import { ACTION_KLAVIYO_DRAFT, type RetentionKlaviyoExecutor } from './retention-klaviyo';
 import { ACTION_VIDEO } from './x5';
 import { ACTION_IMAGE } from './x5-images';
 import { enqueueX5 } from './x5-worker';
@@ -46,6 +47,8 @@ export interface ExecutorWorkerOptions {
   ads?: X2Executor;
   /** A resposta pré-venda (M12; ADR-055 §6): só em modo FALSO; em modo real nem é ligada e a proposta espera (nunca a resposta de verdade). */
   retention?: RetentionReplyExecutor;
+  /** O rascunho no Klaviyo (T-730; ADR-071): com a chave do Klaviyo (real) ou em modo falso. Sem ele a proposta aprovada espera. */
+  klaviyo?: RetentionKlaviyoExecutor;
   logger?: Logger;
   /** De quanto em quanto tempo olhar a fila quando está vazia, em segundos. Os testes encurtam. */
   pollingIntervalSeconds?: number;
@@ -103,6 +106,18 @@ export async function registerExecutorWorker(options: ExecutorWorkerOptions): Pr
         }
         const outcome = await options.retention.run(proposalId, eventId);
         log.info({ proposalId, ...outcome }, 'resposta pré-venda tratada (modo falso)');
+        return;
+      }
+      if (actionType === ACTION_KLAVIYO_DRAFT) {
+        if (!options.klaviyo) {
+          log.warn(
+            { proposalId },
+            'rascunho do Klaviyo aprovado, mas o Klaviyo não está conectado (Conexões): ele espera',
+          );
+          return;
+        }
+        const klaviyoOutcome = await options.klaviyo.run(proposalId, eventId);
+        log.info({ proposalId, ...klaviyoOutcome }, 'rascunho do Klaviyo tratado pelo X3');
         return;
       }
       if (X2_ACTIONS.includes(actionType)) {

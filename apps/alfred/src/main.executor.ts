@@ -48,6 +48,12 @@ import { EXECUTOR_QUEUES } from './executors/queues';
 import { ExecutorSweeper } from './executors/sweeper';
 import { registerExecutorWorker } from './executors/worker';
 import { RetentionReplyExecutor } from './executors/retention-reply';
+import { RetentionKlaviyoExecutor } from './executors/retention-klaviyo';
+import {
+  createFakeKlaviyoDraftWriter,
+  createKlaviyoDraftWriter,
+} from './connectors/klaviyo/drafts';
+import { loadRetentionConfig } from './retention/config';
 import { X1Executor } from './executors/x1';
 import { X2Executor } from './executors/x2';
 import { createMetaWriterFor } from './connectors/meta/writer-access';
@@ -209,6 +215,21 @@ async function boot(context: BootContext): Promise<Running> {
     // A resposta pré-venda (M12; ADR-055 §6): SÓ em modo falso. Em modo real nem é ligada, então a proposta aprovada espera e nunca sai de verdade.
     const retention =
       config.connectorsMode === 'fake' ? new RetentionReplyExecutor({ pool, logger }) : undefined;
+    // O rascunho no Klaviyo (T-730; ADR-071): com a chave em Conexões, o Klaviyo de verdade em modo real e o falso nos demais. Só cria template e
+    // campanha em RASCUNHO; agendar e enviar continuam do dono. Sem chave, a proposta aprovada espera (INV-011).
+    const klaviyo =
+      config.klaviyoKey === null
+        ? undefined
+        : new RetentionKlaviyoExecutor({
+            pool,
+            writer:
+              config.connectorsMode === 'real'
+                ? createKlaviyoDraftWriter({ key: config.klaviyoKey })
+                : createFakeKlaviyoDraftWriter(),
+            config: loadRetentionConfig(), // arquivo inválido impede o boot
+            storeTimeZone: config.timeZones.store,
+            logger,
+          });
     await registerExecutorWorker({
       jobs: queue,
       db: pool,
@@ -216,6 +237,7 @@ async function boot(context: BootContext): Promise<Running> {
       videoEnabled: true,
       ...(x2 ? { ads: x2 } : {}),
       ...(retention ? { retention } : {}),
+      ...(klaviyo ? { klaviyo } : {}),
       logger,
     });
     const sweeper = new ExecutorSweeper({

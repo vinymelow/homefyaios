@@ -307,6 +307,12 @@ const DESCRIBERS: Describers = {
   'retention.draft.created': (p) =>
     neutral(`Rascunho de e-mail pronto: ${p.flow} v${p.version} (${p.emails} e-mails)`),
   'retention.draft.pasted': (p) => neutral(`Você colou no Klaviyo: ${p.flow} v${p.version}`),
+  'retention.klaviyo.drafted': (p) =>
+    neutral(
+      p.mode === 'real'
+        ? `Rascunho criado no Klaviyo (${p.campaignId ? 'campanha' : `${p.templateIds.length} templates`}): nada foi enviado`
+        : 'Rascunho criado no Klaviyo falso (teste)',
+    ),
   // M12 (ADR-055 §6; T-1211): sinais da loja e a resposta pré-venda (envio sempre falso).
   'store.signal.received': (p) => neutral(`Sinal da loja: ${p.kind}`),
   'retention.reply.drafted': () => neutral('Rascunho de resposta'),

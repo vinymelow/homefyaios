@@ -1,12 +1,13 @@
 /**
  * O que o banco impõe para os rascunhos de e-mail do A9 (M7; migração 0028; G-179; T-721):
  *   INV-009  só-acréscimo: ninguém altera, apaga nem esvazia os rascunhos nem o registro de "colei";
- *   INV-001  só o processo dos agentes grava rascunho; a API só lê e registra o que o DONO fez; o executor não toca;
+ *   INV-001  só o processo dos agentes grava rascunho; a API só lê e registra o que o DONO fez; o executor só lê (para criar o
+ *            rascunho no Klaviyo, migração 0047, ADR-071) e só ele registra o que criou lá;
  *   uma versão por fluxo e um rascunho por pedido; um registro de "colei" por rascunho.
  */
 import { uuidv7 } from '@homefy/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { expectDenied } from './helpers';
+import { expectDenied, seedProposal } from './helpers';
 import { createTestDatabase, type TestDatabase } from '../src/testing/harness';
 
 let db: TestDatabase;
@@ -31,7 +32,7 @@ async function insert(over: Record<string, unknown> = {}): Promise<string> {
 }
 
 describe('quem grava e quem lê', () => {
-  it('os agentes gravam; a API e o agendador leem; o executor não toca', async () => {
+  it('os agentes gravam; a API, o agendador e o executor leem', async () => {
     await insert({ flow: 'welcome_early_access' });
     for (const role of ['api_rw', 'scheduler_rw', 'agents_rw'] as const) {
       const { rows } = await db
@@ -39,7 +40,17 @@ describe('quem grava e quem lê', () => {
         .query(`SELECT flow FROM retention_drafts WHERE flow = 'welcome_early_access'`);
       expect(rows).toHaveLength(1);
     }
-    await expectDenied(db.pool('executor_rw').query('SELECT 1 FROM retention_drafts'));
+    const { rows } = await db
+      .pool('executor_rw')
+      .query(`SELECT 1 FROM retention_drafts WHERE flow = 'welcome_early_access'`);
+    expect(rows).toHaveLength(1);
+    await expectDenied(
+      db.pool('executor_rw').query(
+        `INSERT INTO retention_drafts (id, flow, version, request_id, flow_name, content, content_hash)
+         VALUES ($1, 'winback', 51, $2, 'x', '{}'::jsonb, 'h')`,
+        [uuidv7(), uuidv7()],
+      ),
+    );
     await expectDenied(
       db.pool('api_rw').query(
         `INSERT INTO retention_drafts (id, flow, version, request_id, flow_name, content, content_hash)
@@ -78,8 +89,22 @@ describe('integridade', () => {
     ).rejects.toThrow(/duplicate key/);
   });
 
-  it('só os quatro fluxos existem (não há SMS nem campanha)', async () => {
+  it('só os quatro fluxos e a campanha existem (não há SMS)', async () => {
     await expect(insert({ flow: 'sms_blast' })).rejects.toThrow(/check constraint/);
+  });
+
+  it('a campanha tem o tema do dono; os fluxos não têm (ADR-071)', async () => {
+    const withBrief = (flow: string, brief: string | null) =>
+      agents().query(
+        `INSERT INTO retention_drafts (id, flow, version, request_id, flow_name, content, content_hash, brief)
+         VALUES ($1, $2, 60, $3, 'x', '{}'::jsonb, 'h', $4)`,
+        [uuidv7(), flow, uuidv7(), brief],
+      );
+    await expect(withBrief('campaign', null)).rejects.toThrow(/retention_drafts_brief_campaign/);
+    await expect(withBrief('winback', 'Kitchen')).rejects.toThrow(
+      /retention_drafts_brief_campaign/,
+    );
+    await withBrief('campaign', 'Kitchen');
   });
 
   it('um registro de "colei" por rascunho', async () => {
@@ -118,6 +143,39 @@ describe('só-acréscimo (INV-009)', () => {
     ).rejects.toThrow();
     await expect(
       db.admin.query(`DELETE FROM retention_draft_pastes WHERE draft_id = $1`, [id]),
+    ).rejects.toThrow();
+  });
+});
+
+describe('o rascunho no Klaviyo (0047, ADR-071)', () => {
+  it('só o executor registra; um por rascunho; só-acréscimo', async () => {
+    const draftId = await insert({ flow: 'winback', version: 70 });
+    const proposalId = await seedProposal(db.pool('api_rw'), {
+      id: uuidv7(),
+      actionType: 'retention.klaviyo_draft',
+    });
+    const row = (templates: string[]) =>
+      `INSERT INTO retention_klaviyo_drafts (id, draft_id, proposal_id, mode, template_ids, campaign_id, rollback_ref)
+       VALUES ('${uuidv7()}', '${draftId}', '${proposalId}', 'fake', ARRAY[${templates.map((t) => `'${t}'`).join(',')}]::text[], NULL, 'fake:klaviyo:template:T1')`;
+    for (const role of ['api_rw', 'agents_rw', 'scheduler_rw'] as const) {
+      await expectDenied(db.pool(role).query(row(['T1'])));
+    }
+    await expect(db.pool('executor_rw').query(row([]))).rejects.toThrow(/check constraint/);
+    await db.pool('executor_rw').query(row(['T1']));
+    await expect(db.pool('executor_rw').query(row(['T2']))).rejects.toThrow(/duplicate key/);
+    for (const role of ['api_rw', 'agents_rw', 'scheduler_rw'] as const) {
+      const { rows } = await db
+        .pool(role)
+        .query(`SELECT template_ids FROM retention_klaviyo_drafts WHERE draft_id = $1`, [draftId]);
+      expect(rows).toEqual([{ template_ids: ['T1'] }]);
+    }
+    await expect(
+      db.admin.query(`UPDATE retention_klaviyo_drafts SET campaign_id = 'x' WHERE draft_id = $1`, [
+        draftId,
+      ]),
+    ).rejects.toThrow();
+    await expect(
+      db.admin.query(`DELETE FROM retention_klaviyo_drafts WHERE draft_id = $1`, [draftId]),
     ).rejects.toThrow();
   });
 });

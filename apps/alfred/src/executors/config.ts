@@ -181,7 +181,7 @@ export interface ExecutorConfig {
    * (P1, portão do dono): o X2 não escreve nada (INV-011).
    */
   meta: MetaWriteConfig;
-  /** A chave do Klaviyo, só para o "testar conexão" (G-179: não há escritor do Klaviyo). Contém segredo: nunca registrar. */
+  /** A chave do Klaviyo: "testar conexão" e o escritor de RASCUNHOS (T-730; ADR-071). Contém segredo: nunca registrar. */
   klaviyoKey: string | null;
   /** O que ligou e o que ficou desligado por falta de credencial (ADR-053): a tela Saúde mostra. */
   integrations: readonly IntegrationReport[];
@@ -887,13 +887,14 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
   );
   const x5 = readX5Settings(base, problems);
   const meta = readMetaWrite(base, connectorsMode, wiring, problems);
-  // O Klaviyo não tem escritor (G-179: o dono cola os rascunhos); a chave só serve ao "testar conexão".
+  // O Klaviyo (T-730; ADR-071): a chave testa a conexão e cria os rascunhos que o dono aprova (template e campanha em RASCUNHO; nunca envia).
   if (base.get('KLAVIYO_API_KEY_WRITE') === undefined)
     wiring.integrations.off('klaviyo', { missing: ['klaviyo.api_key'] });
   else
     wiring.integrations.on('klaviyo', {
       simulated: !wiring.real,
-      detail: 'Só o teste de conexão: os e-mails seguem como rascunho que você cola.',
+      detail:
+        'Cria templates e campanhas só em rascunho, depois que você aprova. Enviar é com você.',
     });
   // Sem armazenamento, nenhum vídeo nem imagem é gerado: o provedor cobraria sem ter onde guardar (INV-011).
   if (media === null && (video !== null || dreamina !== null)) {

@@ -330,9 +330,18 @@ export const TABLE_GRANTS: Record<string, Grants> = {
   },
   // Os rascunhos de e-mail do A9 (M7; G-179): o processo dos agentes os grava (só-acréscimo); a API os lê para o Jarvis. O A9 não tem ferramenta de
   // escrita em conta nenhuma (INV-001): quem põe o rascunho no Klaviyo é o dono, à mão. "Colei no Klaviyo" é registro do DONO, gravado pela API.
+  // O executor X3 lê o rascunho para criá-lo no Klaviyo, em rascunho, depois da aprovação do dono (T-730; ADR-071).
   retention_drafts: {
     api_rw: ['SELECT'],
     agents_rw: ['SELECT', 'INSERT'],
+    executor_rw: ['SELECT'],
+    scheduler_rw: ['SELECT'],
+  },
+  // O que o X3 criou no Klaviyo (templates e a campanha em RASCUNHO): só ele grava (só-acréscimo); a API lê para a tela E-mail.
+  retention_klaviyo_drafts: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT'],
+    executor_rw: ['SELECT', 'INSERT'],
     scheduler_rw: ['SELECT'],
   },
   retention_draft_pastes: {

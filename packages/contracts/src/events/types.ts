@@ -73,6 +73,7 @@ export const EVENT_TYPE_NAMES = [
   'insight.report.created',
   'retention.draft.created',
   'retention.draft.pasted',
+  'retention.klaviyo.drafted',
   'store.signal.received',
   'retention.reply.drafted',
   'retention.reply.sent',

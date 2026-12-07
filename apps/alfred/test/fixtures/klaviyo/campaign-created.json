@@ -1,0 +1,15 @@
+{
+  "data": {
+    "type": "campaign",
+    "id": "01KCAMPAIGNDRAFT000000000",
+    "attributes": {
+      "definition": {
+        "name": "[RASCUNHO Alfred] 07/12/26 Homefy | Campaign (EN) v1",
+        "builder": "wizard"
+      },
+      "created_at": "2026-12-07T18:00:01+00:00",
+      "updated_at": "2026-12-07T18:00:01+00:00"
+    },
+    "links": { "self": "https://a.klaviyo.com/api/campaigns/01KCAMPAIGNDRAFT000000000/" }
+  }
+}
