@@ -95,7 +95,10 @@ copy of a live flow: say so in assumptions, and name the live email codes it wou
 | Account, lists, segments, flows, campaigns, templates, images, metrics, reports | Create a template draft named `[RASCUNHO Claude] DD/MM/AA Tema`; a campaign draft with the confirmed audience; flow drafts; upload images; update Universal Content; tags | Send, schedule, cancel a send, set a flow live, pause, delete, touch profiles, lists or consent, change account settings |
 
 The Retention Writer (A9) is an LLM agent: it writes NOTHING in Klaviyo (INV-001); its hooks block any write
-tool. It returns a draft; the owner pastes it. The write recipes below are for the owner or the executor.
+tool. The owner's goal (07/12/2026): the A9's draft becomes a template and a campaign (or flow) in DRAFT in
+Klaviyo, created by the executor X3, the only process with the Klaviyo key, for the owner to view and approve.
+The executor never schedules, sends or sets live (P5). Until it exists (T-730), the owner pastes by hand.
+The write recipes below are for the executor and the owner.
 
 Write recipes (from the NL protocol, proven for flows on 03-05/12/2026, not yet for campaigns):
 1. Preview approved by the owner first (gate P3). One attempt per write; on error, list what exists before
