@@ -1,0 +1,38 @@
+# Homefy business goals — the targets the agents and engines measure against.
+# Owner: you. Source: owner message of 2026-12-08 (ADR-072 accepted, G-239).
+# These are GOALS, not caps. A cap lives in limits.yaml; a goal never authorizes spend.
+#
+# CURRENCY: the store sells in EUR (Shopify store_info, 2026-12-08). INV-010 says money is
+# USD cents. Until the owner decides (RECONCILIATION C-31 / Q-38), the goals below are kept
+# in EUR cents exactly as the owner gave them, with the currency spelled out. Never convert
+# them to USD in a reply: say "€" and the number.
+
+currency: EUR            # PENDING C-31: change to USD or accept EUR by ADR
+
+sales:
+  revenue_target_cents: 100000      # €1,000 — owner goal for the restart from zero
+  revenue_target_period: TODO(owner)  # monthly? first 30 days? ask before computing pace
+  revenue_is_gross: true             # assumption: order total before refunds; confirm with owner
+
+margin:
+  # Net margin after ALL operation costs (product, shipping, fees, apps, ads, AI).
+  # Dropshipping range given by the owner.
+  net_margin_pct_min: 23
+  net_margin_pct_max: 35
+  below_min_is_alert: true           # a product or week under 23% is a problem to report
+
+order_value:
+  # Target value per sale (average order value). Single items under the floor need a
+  # bundle or quantity break to reach it (offer-builder; never an invented discount).
+  aov_target_min_cents: 2000         # €20
+  aov_target_max_cents: 3000         # €30
+
+# How agents use this file
+# - Alfred (A0): the briefing compares revenue to the goal and pace ("€X de €1.000; ritmo
+#   Y/dia"). Good news counts too: goal reached, best day, margin above 35%.
+#   If revenue_target_period is TODO(owner), report the total only, no pace.
+# - Ads Strategist (A7): a plan whose expected AOV is under aov_target_min_cents says so
+#   and proposes the bundle; budgets still come from limits.yaml and the margin engine.
+# - Insights Analyst (A8): net margin vs 23-35% band; a drop is explained with the
+#   calendar phase first (knowledge/calendar/2026-q4.yaml) before blaming the offer (ADR-072).
+# - No number here is a price, a promise or a cap. INV-011: no data, no conclusion.

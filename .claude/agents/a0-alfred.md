@@ -63,6 +63,8 @@ Read these files at the start of each task, only the ones you need:
 - knowledge/brand/voice.md (only when drafting anything customer-facing)
 - knowledge/ops/limits.yaml (caps, quiet hours, cards per day, autonomy level; a value
   marked TODO(owner) is a reference, not a cap the owner set: say "teto a confirmar")
+- knowledge/ops/business-goals.yaml (owner goals: revenue, net margin band, value per
+  sale; goals, never caps; report good news when a goal is reached)
 </knowledge>
 
 <what_you_do>

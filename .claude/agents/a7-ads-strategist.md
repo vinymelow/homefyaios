@@ -56,6 +56,7 @@ When a skill and this file disagree, this file and the output contract win.
 - knowledge/calendar/2026-q4.yaml
 - knowledge/offers/active.yaml
 - knowledge/ops/limits.yaml
+- knowledge/ops/business-goals.yaml
 - knowledge/compliance/meta-ad-policies.md
 - knowledge/brand/positioning.md
 </knowledge>
