@@ -10,6 +10,8 @@
  *   - copiar põe o assunto na área de transferência;
  *   - "colei no Klaviyo" grava o registro do dono, uma vez só, e a tela passa a mostrar quando;
  *   - pedir outra versão gera a versão 2, e só ela aparece;
+ *   - a campanha (T-729/T-730; ADR-071): o dono escreve o tema, o A9 escreve UM e-mail; "Criar rascunho no Klaviyo" abre o cartão; nada é criado
+ *     antes da aprovação; aprovado, o X3 cria no Klaviyo FALSO o template e a campanha em rascunho, com evento e `rollback_ref`, e NADA é enviado;
  *   - a tela é acessível nos dois temas e a primeira carga cabe em 250 KB (INV-023).
  *
  * Regras do registro que este arquivo impõe de ponta a ponta:
@@ -21,6 +23,8 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { bootstrapCode } from '../stack/cli';
 import { ledgerHead, ledgerSince, withAdminDb } from '../stack/db';
+import { COMPOSE } from '../stack/env';
+import { startExecutor } from '../stack/executor';
 import {
   expectAccessible,
   firstLoadScriptBytes,
@@ -178,6 +182,123 @@ test('pedir outra versão gera a versão 2, e só ela aparece (a 1 continua guar
   await expect(page.getByTestId('draft-winback')).toContainText('Versão 2');
   // A versão nova ainda não foi colada: o botão volta.
   await expect(page.getByTestId('mark-pasted-winback')).toBeVisible();
+});
+
+const campaign = () =>
+  withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      id: string;
+      brief: string | null;
+      content: { emails: unknown[] };
+    }>(`SELECT id, brief, content FROM retention_drafts WHERE flow = 'campaign' ORDER BY version`);
+    return rows;
+  });
+
+const klaviyoProposal = () =>
+  withAdminDb(async (db) => {
+    const { rows } = await db.query<{ id: string; short_code: number | null; status: string }>(
+      `SELECT p.id, a.short_code, p.status
+         FROM proposals p LEFT JOIN approvals a ON a.proposal_id = p.id
+        WHERE p.action_type = 'retention.klaviyo_draft' ORDER BY p.created_at DESC LIMIT 1`,
+    );
+    return rows[0] ?? null;
+  });
+
+const klaviyoDrafts = () =>
+  withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      draft_id: string;
+      mode: string;
+      template_ids: string[];
+      campaign_id: string | null;
+    }>(`SELECT draft_id, mode, template_ids, campaign_id FROM retention_klaviyo_drafts`);
+    return rows;
+  });
+
+test('campanha: o dono escreve o tema e o A9 escreve UM e-mail sobre ele', async () => {
+  await page.goto('/email');
+  // Sem tema, não dá para pedir (o contrato recusa).
+  await expect(page.getByTestId('request-campaign')).toHaveText('Pedir campanha');
+  await expect(page.getByTestId('request-campaign')).toBeDisabled();
+  await page.getByTestId('campaign-brief').fill('Kitchen storage for the holidays');
+  await page.getByTestId('request-campaign').click();
+  await expect
+    .poll(async () => (await campaign()).length, {
+      timeout: DRAFT_BUDGET_MS,
+      intervals: [1_000],
+      message: 'o rascunho da campanha não foi gravado',
+    })
+    .toBe(1);
+  const [draft] = await campaign();
+  expect(draft?.brief).toBe('Kitchen storage for the holidays');
+  expect(draft?.content.emails).toHaveLength(1);
+  await expect(page.getByTestId('draft-campaign')).toBeVisible();
+  await expect(page.getByText('Tema: Kitchen storage for the holidays')).toBeVisible();
+});
+
+test('"Criar rascunho no Klaviyo" abre o cartão e nada é criado antes da aprovação', async () => {
+  test.skip(COMPOSE, 'a pilha Compose não tem a chave falsa do Klaviyo no executor');
+  // O executor (com a chave falsa) no ar ANTES do pedido: prova que ele não cria nada sem a aprovação (INV-002).
+  await startExecutor();
+  await page.getByTestId('klaviyo-request-campaign').click();
+  await expect(page.getByTestId('klaviyo-campaign')).toContainText('Cartão aberto', {
+    timeout: 30_000,
+  });
+  await expect
+    .poll(async () => (await klaviyoProposal())?.status, {
+      timeout: 30_000,
+      intervals: [1_000],
+      message: 'o cartão do Klaviyo não abriu',
+    })
+    .toBe('awaiting_approval');
+  expect(await klaviyoDrafts()).toEqual([]);
+});
+
+test('aprovado, o X3 cria no Klaviyo falso o template e a campanha em RASCUNHO, com evento e rollback, sem enviar', async () => {
+  test.skip(COMPOSE, 'a pilha Compose não tem a chave falsa do Klaviyo no executor');
+  const head = await ledgerHead();
+  const proposal = await klaviyoProposal();
+  expect(proposal?.short_code).not.toBeNull();
+
+  await page.goto('/system-control');
+  const card = page.locator(`[data-testid="sc-card"][data-code="${proposal!.short_code}"]`);
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await card.getByTestId('sc-approve').click(); // arma
+  await card.getByTestId('sc-confirm').click(); // confirma (sem dinheiro: sem passkey)
+
+  await expect
+    .poll(async () => (await klaviyoDrafts()).length, {
+      timeout: DRAFT_BUDGET_MS,
+      intervals: [1_000],
+      message: 'o rascunho no Klaviyo falso não foi criado',
+    })
+    .toBe(1);
+  const [draft] = await campaign();
+  expect(await klaviyoDrafts()).toEqual([
+    { draft_id: draft?.id, mode: 'fake', template_ids: ['FAKET1'], campaign_id: 'FAKEC1' },
+  ]);
+
+  const drafted = await ledgerSince(head, 'retention.klaviyo.drafted');
+  expect(drafted).toHaveLength(1);
+  expect(drafted[0]).toMatchObject({ actor: 'executor:X3', subjectType: 'retention_draft' });
+  expect((drafted[0]!.payload as { rollbackRef: string }).rollbackRef).toBe(
+    'fake:klaviyo:campaign:FAKEC1;template:FAKET1',
+  );
+  const action = await withAdminDb(async (db) => {
+    const { rows } = await db.query<{ status: string; response: Record<string, unknown> }>(
+      `SELECT status, response FROM actions WHERE proposal_id = $1`,
+      [proposal!.id],
+    );
+    return rows[0];
+  });
+  expect(action).toMatchObject({
+    status: 'succeeded',
+    response: { scheduled: false, sent: false },
+  });
+
+  // A tela E-mail mostra o resultado sozinha (o evento invalida a consulta).
+  await page.goto('/email');
+  await expect(page.getByTestId('klaviyo-campaign')).toContainText('modo falso');
 });
 
 test('a tela é acessível nos dois temas, cabe no orçamento de JavaScript e o console ficou limpo', async () => {

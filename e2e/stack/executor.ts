@@ -72,6 +72,9 @@ export async function startExecutor(): Promise<void> {
       // Os anúncios (M6; ADR-047): o X2 cria rascunhos PAUSADOS na Meta FALSA, com o token de escrita dela.
       META_MCP_FAKE_URL: FAKE_META_URL,
       META_AD_ACCOUNT_ID: FAKE_META_ACCOUNT,
+      // O Klaviyo (T-730; ADR-071): com CONNECTORS_MODE=fake, ter a chave liga o X3 do rascunho com o escritor FALSO (sem rede); o valor
+      // é um marcador de teste, não uma chave.
+      KLAVIYO_API_KEY_WRITE: 'pk_e2e_fake_klaviyo_key',
       RESOURCES_DIR: RESOURCES_DIR(),
     },
     REPO,
