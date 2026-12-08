@@ -117,3 +117,12 @@ Write recipes (from the NL protocol, proven for flows on 03-05/12/2026, not yet 
 6. Tag every campaign built with Claude `claude-built`, plus goal, category, offer and phase tags.
 7. After every write, re-read and compare (gate P4). Setting live, scheduling and sending are the owner's
    (gate P5).
+
+## 6. Product image uploads made with Claude
+
+Names follow `homefy-<product>-<use>-<width>`; URLs change on re-upload, so look an image up by name
+(`get_images`, `filter=starts-with(name,"homefy-spoon")`) on the day of the email.
+
+| Product | Uploaded | Names | Notes |
+|---|---|---|---|
+| Digital Spoon Scale | 08/12/2026 | `homefy-spoon-{hero-black,black-white,display,duo-counter,pot,problem,coffee,hanging,rice,white}-1200` (JPG, 85-191 KB); `homefy-spoon-{scoop-flour,pour-sugar,weigh-beans,tare-button}-600` (GIF, 3 s, 0.78-0.99 MB) | AI images and video made by the owner in Dreamina (AI label rules apply in ads). Source copies in Shopify Files under the same names. GIF first frame shows the product. |
