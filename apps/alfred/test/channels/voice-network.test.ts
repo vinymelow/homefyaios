@@ -90,7 +90,7 @@ describe('pela rede, como na pilha de ponta a ponta', () => {
     }>;
     expect(calls.map((c) => c.callId)).toEqual([externalId]);
     expect(calls[0]?.maxDuration).toBe('600s');
-    expect(calls[0]?.tools).toHaveLength(13); // onze de servidor e duas de cliente (M12)
+    expect(calls[0]?.tools).toHaveLength(15); // treze de servidor e duas de cliente (M12)
     const [row] = (
       await t.db.admin.query<{ mode: string }>('SELECT mode FROM voice_calls WHERE id = $1', [
         callId,
