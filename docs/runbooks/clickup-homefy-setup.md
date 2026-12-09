@@ -49,3 +49,7 @@ Notas técnicas: campos só por `field.create` genérico (`type` + `type_config`
 8. Renomear ou apagar os Spaces de exemplo "Space" e "Team Space": só com o "sim" do dono.
 
 Usar `task.create_many` e sempre `query` nas respostas para caber no limite diário.
+
+## Pacote de carga
+
+Os dados que já temos (10 produtos, páginas, criativos, flows, assets, rotinas, pendências e procedimentos) estão prontos em `docs/runbooks/clickup-homefy-carga.md`. Carregar por essa ordem quando o limite voltar.
