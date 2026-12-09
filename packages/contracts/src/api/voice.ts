@@ -84,6 +84,9 @@ export const VOICE_TOOL_NAMES = [
   'request_ad_plan',
   'department_metrics',
   'undo_last',
+  // ADR-072 pontos 1 e 2: o Jarvis VÊ a loja (catálogo espelhado e o Painel). Só leitura.
+  'store_catalog',
+  'store_numbers',
 ] as const;
 export const VoiceToolName = z.enum(VOICE_TOOL_NAMES);
 export type VoiceToolName = z.infer<typeof VoiceToolName>;
@@ -94,6 +97,8 @@ export const VOICE_READ_TOOL_NAMES = [
   'list_pending_decisions',
   'explain',
   'department_metrics',
+  'store_catalog',
+  'store_numbers',
 ] as const satisfies readonly VoiceToolName[];
 /**
  * As ferramentas que PROPÕEM ou PEDEM algo (via E3, nunca executor): numa fala com conteúdo citado de fora elas ficam desligadas nessa

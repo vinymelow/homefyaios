@@ -404,6 +404,12 @@ Pedido do dono em 15/11/2026, com dois documentos (`docs/formacoes/`). Não é u
 | T-1530 | Fatia 3: "mande o produto" aceita um anexo no lugar do link; o A1 identifica o produto na loja ou o A11 pesquisa fora | ADR-068 | e2e do fluxo | Não começou |
 | T-1531 | Fatia 4: vídeo por quadros (ffmpeg no executor) entregues como imagens | ADR-068 | Teste do executor | Depois das fatias 2 e 3 |
 | T-1532 | O Painel (pedido do dono, 05/12): `/painel` com vendas, margem de contribuição, anúncios, custo do sistema e produtos por período (hoje, 7, 30 dias); `GET /api/dashboard`; relê pelo SSE e a cada minuto | ADR-069 | Testes de banco (`insights/dashboard`), rota e tela; números reais depois da Shopify conectada | Feito (falta a loja real) |
+| T-1533 | O Jarvis vê a loja na conversa (pedido do dono, 09/12): ferramentas de leitura `store_catalog` (catálogo espelhado: ativos, rascunhos, arquivados, estoque, um produto pelo nome) e `store_numbers` (o Painel falado: vendas, margem, anúncios, custo) | ADR-072 pontos 1 e 2; ADR-069 | `voice-tools.test.ts`, `voice-store.test.ts` | Feito (09/12) |
+| T-1534 | Carga inicial de pedidos: hoje as vendas só entram por webhook, depois da conexão; ler os pedidos pagos dos últimos 60 dias uma vez (o app de leitura já tem `read_orders`) para o Painel e o `store_numbers` terem histórico | ADR-072 ponto 2 | Teste de contrato + idempotência | Não começou |
+| T-1535 | Shopify Analytics na conversa: sessões, taxa de conversão, origem do tráfego e funil por ShopifyQL. Pede o escopo `read_reports` no app de LEITURA (o dono acrescenta) e teste de contrato da consulta (INV-007) | ADR-072 ponto 2 | Teste de contrato | Espera o escopo |
+| T-1536 | Leituras de descontos, frete e fulfillment (escopos `read_discounts`, `read_shipping`, `read_fulfillments` no app de leitura), uma por vez | ADR-072 ponto 2 | Teste de contrato por leitura | Não começou |
+| T-1537 | Gasto de anúncio real do dia: ligar a conta da Meta em leitura (hoje `metrics_daily` só recebe da Meta falsa) para o `store_numbers` responder "quanto investimos hoje" | ADR-072 ponto 2; M6 | Teste de contrato | Espera a credencial de leitura da Meta |
+| T-1538 | O Jarvis manda trabalho aos departamentos pela conversa além de vídeos e plano de anúncios: pedir pesquisa, página, e-mail; cada pedido vira proposta e cartão | ADR-072 ponto 3; ADR-054 | e2e por pedido | Não começou |
 
 ## 4. Portões: o que o dono precisa fornecer antes de cada marco tocar o real
 

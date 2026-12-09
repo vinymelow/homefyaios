@@ -44,6 +44,11 @@ Hoje o Jarvis enxerga pouco: a Shopify só em leitura de produtos, estoque, pedi
 - Mais leitura significa mais superfície de privacidade: por isso clientes só agregados.
 - Cada capacidade nova é um marco pequeno, com critério de aceite, e não um pacote grande.
 
+## Andamento
+
+- 09/12/2026: primeira leitura entregue na conversa (voz e texto): `store_catalog` e `store_numbers` (T-1533). Leem só o banco do Alfred; nenhuma credencial nova.
+- Próximas, uma por vez (ROADMAP T-1534 a T-1538): histórico de pedidos, Shopify Analytics (`read_reports`), descontos/frete/fulfillment, gasto real da Meta, e mais pedidos aos departamentos por cartão.
+
 ## Reversão
 
 É só texto. Reverter esta ADR não altera nenhum código; cada capacidade nova traz a sua própria reversão.

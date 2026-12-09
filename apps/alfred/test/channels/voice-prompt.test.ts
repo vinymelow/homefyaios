@@ -116,7 +116,7 @@ describe('o texto falado', () => {
     const calm = spokenStatus(base);
     expect(calm).toContain('Kill switch normal.');
     expect(calm).toContain('Custo de IA hoje: 1 dólar e 24 centavos, 3 por cento do teto.');
-    expect(calm).toContain('Vendas e anúncios: sem dados ainda.');
+    expect(calm).toContain('Vendas, margem e anúncios: use store_numbers.');
     const noCap = spokenStatus({ ...base, capCents: null });
     expect(noCap).toContain('sem teto definido');
     const trouble = spokenStatus({

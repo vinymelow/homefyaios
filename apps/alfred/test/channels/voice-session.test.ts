@@ -234,6 +234,8 @@ describe('criar a sessão', () => {
       'request_ad_plan',
       'department_metrics',
       'undo_last',
+      'store_catalog',
+      'store_numbers',
       'show_card',
       'show_department',
     ]);

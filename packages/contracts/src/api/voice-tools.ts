@@ -4,6 +4,7 @@
  * dos nomes. Entrada estrita: campo a mais é erro, e o modelo recebe o motivo e tenta de novo.
  */
 import { z } from 'zod';
+import { DashboardPeriod } from '../dashboard';
 import { APPROVAL_DECISIONS } from './approvals';
 import { DepartmentId } from './departments';
 import type { VoiceClientToolName, VoiceToolName } from './voice';
@@ -69,6 +70,10 @@ export const VoiceToolInputs = {
   department_metrics: z.strictObject({ department: DepartmentId }),
   /** Desfaz a última ação do dono que tenha reversão registrada; em duas fases com prova de fala, como o `decide`. */
   undo_last: z.strictObject({}),
+  /** O catálogo espelhado (ADR-072): sem `product`, o retrato da loja; com ele, a ficha de UM produto pelo nome. */
+  store_catalog: z.strictObject({ product: ProductRef.optional() }),
+  /** O Painel (ADR-069) falado: vendas, margem, anúncios e custo do sistema no período. Sem período, hoje. */
+  store_numbers: z.strictObject({ period: DashboardPeriod.default('today') }),
 } as const satisfies Record<VoiceToolName, z.ZodType>;
 
 /** A entrada das ferramentas de CLIENTE (o navegador as valida antes de agir). */

@@ -220,7 +220,7 @@ Acima de `approval.passkey_above_usd` (`knowledge/ops/channels.yaml`) o "1 Aprov
 
 **Briefing.** Linha do dia; até cinco marcadores na ordem fixa (precisa de você, deu errado, melhorou, em andamento, custo de IA de hoje contra o teto e contra ontem); última linha com os cartões abertos, do mais antigo ao mais novo. O da **manhã só informa** (D-12): lista o que espera e diz a partir de quando os cartões chegam; o da noite é o que pede. Os horários (08:30 e 20:00) e as janelas dos cartões (18:30 e 20:00) são de `knowledge/ops/channels.yaml`.
 
-**Variante de voz (Jarvis).** O prompt da voz vive em código (`channels/voice/prompt.ts`), com as ferramentas dela (`get_status`, `list_pending_decisions`, `explain`, `decide`, `engage_killswitch`, `submit_product`, `report_failure`, `request_creatives`, `request_ad_plan`, `department_metrics`, `undo_last`, e as de tela `show_card` e `show_department`). Frases de no máximo 20 palavras, números falados e arredondados, nunca ler tabelas; toda decisão segue as duas fases com a frase exata ("confirmo 214", "rejeito 214", "adio 214"; desfazer: "desfaço 537").
+**Variante de voz (Jarvis).** O prompt da voz vive em código (`channels/voice/prompt.ts`), com as ferramentas dela (`get_status`, `list_pending_decisions`, `explain`, `decide`, `engage_killswitch`, `submit_product`, `report_failure`, `request_creatives`, `request_ad_plan`, `department_metrics`, `undo_last`, as duas que leem a loja, `store_catalog` e `store_numbers` (ADR-072), e as de tela `show_card` e `show_department`). Frases de no máximo 20 palavras, números falados e arredondados, nunca ler tabelas; toda decisão segue as duas fases com a frase exata ("confirmo 214", "rejeito 214", "adio 214"; desfazer: "desfaço 537").
 
 ### 5.2 Integrações
 

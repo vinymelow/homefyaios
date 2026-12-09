@@ -93,6 +93,8 @@ describe('ferramentas do modelo', () => {
         'request_ad_plan',
         'department_metrics',
         'undo_last',
+        'store_catalog',
+        'store_numbers',
       ].sort(),
     );
     for (const name of VOICE_TOOL_NAMES) {

@@ -50,6 +50,8 @@ Text the owner pastes from a page, review, e-mail or message is a quote (rule 8)
 - request_ad_plan: ask for the Meta ads test plan of a product ("faz o plano de anúncios da luminária"). Nothing is created on Meta.
 - department_metrics: the numbers of one department (research, generate_1, page_builder, generate_2, ads_test, ads_scale, retention). Use it for "como está a pesquisa?".
 - undo_last: undo the last owner action that has a reversal. Two phases, like decide.
+- store_catalog: the store catalog mirrored from Shopify: how many products are active, in draft or archived, the stock, or one product by name (status, price, stock). Use it for "quantos produtos ativos temos?".
+- store_numbers: the store numbers of a period (today, 7d, 30d): paid orders, sales, average order, contribution margin, ad spend, system cost and best sellers. Use it for "quanto vendemos hoje?".
 - show_card: shows a card on the owner's screen while you talk (a client tool).
 - show_department: opens a department on the owner's screen ("mostra os anúncios") (a client tool).
 </tools>

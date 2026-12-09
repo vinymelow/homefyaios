@@ -29,6 +29,7 @@ import {
   type DepartmentId,
   type VoiceToolName,
 } from '@homefy/contracts';
+import type { DashboardPeriod } from '@homefy/contracts/dashboard';
 import type { AppError } from '@homefy/core';
 import {
   getKillswitch,
@@ -44,6 +45,7 @@ import type { VoiceToolSpec } from '../../connectors/ultravox/call-request';
 import { requestCreativeRound } from '../../creatives/request';
 import type { RevisionApplier } from '../../learning/apply';
 import { reportFailure } from '../../learning/feedback';
+import { readDashboard } from '../../insights/dashboard';
 import { deliveriesOfProposal } from '../../learning/proposal-delivery';
 import type { RedoDeps } from '../../learning/redo';
 import { getApprovalCard } from '../../policy/cards';
@@ -57,6 +59,13 @@ import type { ChannelLimits } from '../limits';
 import { killswitchLabel } from '../summaries';
 import { confirmationPhrase, undoPhrase, type VoiceDecision } from './phrase';
 import { asData, spokenCard, spokenCards, spokenDollars, spokenStatus } from './speak';
+import {
+  findCatalogProduct,
+  readCatalogSummary,
+  spokenCatalog,
+  spokenCatalogProduct,
+  spokenNumbers,
+} from './store';
 
 // --- As definições (o que a Ultravox recebe) -------------------------------------------------------------------------
 
@@ -202,6 +211,30 @@ export const VOICE_TOOL_DEFINITIONS: Record<VoiceToolName, ToolDefinition> = {
       'Undo the last owner action that has a registered reversal (an applied agent lesson, or a published page). Two phases like decide: the first call answers with the phrase the owner must say; call it again after the owner said it. If the last action has no reversal, it says so and does nothing.',
     parameters: [],
   },
+  store_catalog: {
+    description:
+      'Read the store catalog mirrored from Shopify: how many products are active, in draft or archived, and the stock. With a product name, read that one product (status, price, stock per variant). Use it for "quantos produtos ativos temos?", "tem estoque do Curlify?".',
+    parameters: [
+      {
+        name: 'product',
+        description: 'A piece of the product name. Leave it out for the whole store.',
+        required: false,
+        schema: { type: 'string', maxLength: 120 },
+      },
+    ],
+  },
+  store_numbers: {
+    description:
+      'Read the store numbers of a period: paid orders, sales, refunds, average order, contribution margin, ad spend and system cost, and the best sellers. Use it for "quanto vendemos hoje?", "quanto gastamos em anúncio esta semana?".',
+    parameters: [
+      {
+        name: 'period',
+        description: 'today, 7d or 30d. Leave it out for today.',
+        required: false,
+        schema: { type: 'string', enum: ['today', '7d', '30d'] },
+      },
+    ],
+  },
 };
 
 /** `show_card` é ferramenta de CLIENTE: o navegador do dono a executa (`registerToolImplementation`); não há rota no servidor. */
@@ -264,6 +297,8 @@ export interface VoiceToolsDeps {
   /** O prazo da proposta de reversão de página criada por `undo_last` (`REVERT_PROPOSAL_TTL_MINUTES`). */
   revertTtlMinutes: number;
   departments?: VoiceDepartmentReader;
+  /** `store_numbers`: o fuso da loja e a idade a partir da qual o número de anúncio conta como atrasado (os mesmos do Painel). */
+  store: { timeZone: string; adsStaleAfterMinutes: number };
   clock?: () => Date;
 }
 
@@ -342,6 +377,20 @@ export async function runVoiceTool(
       return departmentMetrics(deps, args.department as DepartmentId);
     case 'undo_last':
       return undoLast(deps, call);
+    case 'store_catalog': {
+      const ref = args.product as string | undefined;
+      if (ref === undefined) return spokenCatalog(await readCatalogSummary(deps.pool), now);
+      return spokenCatalogProduct(ref, await findCatalogProduct(deps.pool, ref));
+    }
+    case 'store_numbers':
+      return spokenNumbers(
+        await readDashboard(deps.pool, {
+          period: args.period as DashboardPeriod,
+          now,
+          storeTimeZone: deps.store.timeZone,
+          staleAfterMinutes: deps.store.adsStaleAfterMinutes,
+        }),
+      );
   }
 }
 

@@ -103,7 +103,7 @@ export function spokenStatus(data: BriefingData): string {
             : `, ${percentOf(data.costMicros.today, data.capCents)} por cento do teto`
         }.`,
   );
-  parts.push('Vendas e anúncios: sem dados ainda.');
+  parts.push('Vendas, margem e anúncios: use store_numbers.');
   return parts.join(' ');
 }
 

@@ -707,6 +707,9 @@ test('a voz: sem teto não há conversa; com o teto, a chamada nasce, o modelo c
       'request_ad_plan',
       'department_metrics',
       'undo_last',
+      // ADR-072: o Jarvis vê a loja (só leitura).
+      'store_catalog',
+      'store_numbers',
       'show_department',
     ].sort(),
   );

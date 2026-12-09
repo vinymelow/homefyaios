@@ -325,6 +325,11 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
             undefined,
             qualityTargetAdjustRounds,
           )),
+      // ADR-072: `store_numbers` lê o MESMO Painel de `GET /api/dashboard`, com o fuso da loja e a mesma idade de "atrasado".
+      store: {
+        timeZone: deps.config.timeZones.store,
+        adsStaleAfterMinutes: ads.ingest.stale_after_minutes,
+      },
       ...(deps.clock === undefined ? {} : { clock: deps.clock }),
     },
   });
