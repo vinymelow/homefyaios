@@ -53,3 +53,5 @@ Usar `task.create_many` e sempre `query` nas respostas para caber no limite diá
 ## Pacote de carga
 
 Os dados que já temos (10 produtos, páginas, criativos, flows, assets, rotinas, pendências e procedimentos) estão prontos em `docs/runbooks/clickup-homefy-carga.md`. Carregar por essa ordem quando o limite voltar.
+
+**Moeda (09/12/2026):** a loja passou para USD. Na carga, mudar os campos de moeda das listas (Custo do produto, Custo de envio, Preço de venda, Orçamento diário, Gasto, CPA, Valor) de EUR para USD (`field_option`/`field` update) antes de preencher.

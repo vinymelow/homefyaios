@@ -4,7 +4,7 @@ Preparado em 09/12/2026 para carregar quando o limite do conector voltar. Fundam
 
 **Fontes:** Shopify lido em 09/12/2026 (preço, stock, template, tema publicado), `knowledge/ops/klaviyo-account.md`, `knowledge/ops/returns_policy.md`, `knowledge/ops/shipping_policy.md`, `docs/fontes/ugc-studio-2026-12-05/` (02-produtos, 10-registo-de-producao), e os runbooks de prompts do Dreamina.
 
-**Regras da carga:** nada inventado. O que falta fica `[A CONFIRMAR]`. Tudo fica atribuído ao Vinycius Melo. Preços em EUR, a moeda base da loja (questão C-31/Q-38 em aberto).
+**Regras da carga:** nada inventado. O que falta fica `[A CONFIRMAR]`. Tudo fica atribuído ao Vinycius Melo. Preços em USD: a moeda base da loja passou de EUR para USD em 09/12/2026 (C-31), com os mesmos números.
 
 ## Ordem de carga (para caber no limite de 100 chamadas)
 
@@ -24,7 +24,7 @@ Estado de todos: **a preparar**. Têm página, mas nenhum tem 3 criativos pronto
 
 Campos comuns: Mercados = US, CA, UK, AU, NZ. Fonte da ideia = Catálogo antigo. Custo do produto, Custo de envio, Fornecedor, Pontuação = vazio (`[A CONFIRMAR]` na descrição).
 
-| Nome | Shopify handle | Preço de venda (€) | Preço "de" (€) | Variantes | Stock | Nicho |
+| Nome | Shopify handle | Preço de venda (US$) | Preço "de" (US$) | Variantes | Stock | Nicho |
 |---|---|---|---|---|---|---|
 | Curlify | curlify | 39.90 | 99.00 | White, Black, Rosé | 296 | Beleza (cabelo) |
 | Browfy | browfy | 12.99 | — | 5 cores, 1.5 g | 7539 | Beleza (sobrancelha) |
@@ -182,7 +182,7 @@ Para as 12 tarefas abaixo, marcar Rotina = não. A coluna "Quem" vai na descriç
 | Digital Spoon Scale · apagar o preço "de"? | Produto | dono decide |
 | Ligar os templates `glowfy` e `spoon` aos produtos | Site | dono decide; a Glowfy só depois das imagens |
 | Fabricante com escassez falsa ("Only N left in stock!") em vários produtos | Produto | dono decide; no lote 1 ficou "não alterar por agora" |
-| Moeda: a loja vende em EUR, mas as regras e os emails falam em USD (C-31/Q-38) | Operações | dono decide |
+| Moeda: loja passou para USD (09/12); conferir catálogo da Meta, Klaviyo e a app de moedas | Operações | dono |
 | Preencher fornecedores, custos e prazos de envio (shipping_policy em TODO) | Operações | dono |
 | Klaviyo · arquivar o Welcome antigo `XPQTeT` (rascunho) | Marketing | dono |
 | Klaviyo · rever os assuntos de C01 e C02 e o "valid for 14 days" do HOMEFY10 | Marketing | dono |
