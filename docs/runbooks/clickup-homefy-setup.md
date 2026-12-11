@@ -59,3 +59,8 @@ Os dados que já temos (10 produtos, páginas, criativos, flows, assets, rotinas
 ## Prompts do Dreamina (10/12/2026)
 
 Doc **Prompts Dreamina** no Space MARKETING, com uma página por produto (Browfy, Glowfy Ball, Digital Spoon Scale): https://app.clickup.com/90122193176/docs/2kxv728r-652. A fonte continua nos runbooks `*-dreamina-prompts.md`; se um mudar, atualizar o Doc.
+
+## Prompts do Nano Banana 3, estáticos (11/12/2026)
+
+Doc "Prompts Nano Banana 3 — estáticos" no Space MARKETING: https://app.clickup.com/90122193176/docs/2kxv728r-672
+Páginas: Método e regras, Curlify, MixerPro, Furniture LiftPro. Fonte: `docs/runbooks/nb3-*.md`.
