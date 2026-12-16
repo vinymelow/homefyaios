@@ -210,3 +210,27 @@ Tudo entra em Jarvis → Conexões. "Feito" é o que os documentos registram; pr
 | Por onde começar as formações | Os 12 agentes | `docs/formacoes/2026-12-16-playbooks-do-operador.md`, ADR-073 (Proposta) |
 
 A proposta de conta nova em USD (§2.2) fica sem efeito. Abertos: período e moeda da meta de vendas; qual produto entra primeiro em teste.
+
+## 9. Atualização de 16/12 (segunda rodada de respostas)
+
+| Assunto | O dono disse | Lido nas contas (só leitura) |
+| --- | --- | --- |
+| Pixel | "já fiz" | Dois datasets criados em 15/12: **"Dados da Homefy"** (ligado à conta de anúncio) e **"Pixel da homefy"** (só no negócio). **Nenhum dos dois recebeu um evento ainda.** |
+| Limite da conta | €1.000 | Não consigo ler o limite da conta pelo conector; fica pela sua palavra |
+| Primeiro produto | Curlify (provável) | US$ 39,90, custo posto US$ 22,00, preço "de" US$ 99,00, 3 cores |
+| Sessão do Dreamina | não vai renovar | depois de 27/12 o app não gera vídeo por esse provedor |
+
+**O que isto pede**
+
+- **Um pixel só.** Ligar à loja apenas o "Dados da Homefy" (canal Facebook e Instagram da Shopify) e deixar o outro sem uso. Dois pixels a disparar contam a compra duas vezes.
+- **Provar o pixel antes do primeiro euro:** uma visita, um carrinho e uma compra de teste, e ver os três eventos chegarem.
+- **Curlify, a conta (estimativa de taxas: 2,9% + US$ 0,30 e 3% de reembolso):**
+
+| Preço | Margem por pedido = CPA de equilíbrio | CPA para sobrar 23% |
+| --- | --- | --- |
+| 39,90 (hoje) | 15,24 | 6,07 |
+| 49,90 | 24,65 | 13,17 |
+| 59,90 | 33,86 | 20,08 |
+
+  Kit de 2 unidades **não resolve** enquanto o custo for 55% do preço (2 por US$ 69,90 com custo de US$ 44 pede CPA de US$ 5,39). As alavancas são o preço ou um fornecedor mais barato. O preço "de" US$ 99 precisa de prova ou sai.
+- **Sem Dreamina:** os vídeos já gerados continuam válidos. Para vídeos novos, as alternativas ligadas hoje são o Picsart e o ElevenLabs (conectores desta sessão), ainda sem adaptador no app e sem licença comercial marcada.
