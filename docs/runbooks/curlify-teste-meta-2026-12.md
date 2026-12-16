@@ -105,3 +105,31 @@
 4. Pixel provado, página limpa, taxa do euro definida.
 5. A7 escreve o plano final com as 6 peças.
 6. Você cria pausado, confere e ativa à meia-noite de Denver.
+
+## 7. Decisão do dono (16/12, noite): 6 conjuntos de €5
+
+Substitui a estrutura do §2 (2 conjuntos de US$ 15) e os conceitos do §3 como plano de produção. O resto do §2 (conta, tudo pausado, início à meia-noite de Denver, 5 dias, sem edição no meio) continua.
+
+**Método do dono** (experiência própria, mais de R$ 100 mil investidos em anúncio):
+
+- Campanha de **€30 por dia**, 6 conjuntos de **€5 por dia**.
+- Cada conjunto com **1 a 3 interesses** e criativo UGC no cenário que esse público frequenta.
+- O CPA lê-se **na campanha inteira**, não por conjunto: €30 por dia com CPA de 8 dá 3 a 4 vendas por dia.
+- Quando um público responde: mais criativos falando direto com ele, depois subir orçamento, depois subir o preço.
+
+| Conjunto | Vídeo | Interesses (sugestão; conferir os nomes no Gerenciador) |
+| --- | --- | --- |
+| `curlify_travel` | V4 hotel | viagem, viajantes frequentes |
+| `curlify_camp` | V6 camping | camping, van, vida ao ar livre |
+| `curlify_gym` | V3 academia | academia, fitness |
+| `curlify_office` | V5 escritório | carreira, moda de trabalho |
+| `curlify_mall` | V2 shopping | compras, cuidados com o cabelo |
+| `curlify_car` | V1 carro | viagem de carro, rotina corrida |
+
+**Leitura em dois níveis** (proposta do agente de código, aguarda o sim do dono):
+
+- Campanha (5 dias, €150): decide o produto, com as mesmas faixas do §2 lidas no total.
+- Conjunto (€25 em 5 dias): não junta compras para comparar; lê-se por CTR, custo por carrinho e retenção dos 3 primeiros segundos.
+- A regra "US$ 30,48 sem compra pausa o conjunto" deixa de servir: nenhum conjunto gasta isso. Falta a regra de corte por conjunto do dono.
+
+**Em aberto:** taxa do euro (`ads.fx.eur_usd_milli`; €30 por dia é mais que os US$ 30 de Q-40a); licença comercial do Dreamina; sim do dono à apresentadora de IA (Q-33); demo do cacho é simulada por IA; os 6 vídeos ainda não passaram pelo A5.
