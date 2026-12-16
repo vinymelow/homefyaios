@@ -130,6 +130,6 @@ Substitui a estrutura do §2 (2 conjuntos de US$ 15) e os conceitos do §3 como 
 
 - Campanha (5 dias, €150): decide o produto, com as mesmas faixas do §2 lidas no total.
 - Conjunto (€25 em 5 dias): não junta compras para comparar; lê-se por CTR, custo por carrinho e retenção dos 3 primeiros segundos.
-- A regra "US$ 30,48 sem compra pausa o conjunto" deixa de servir: nenhum conjunto gasta isso. **Regra do dono (16/12):** conjunto com **2 dias sem adição ao carrinho** é pausado (cerca de €10 gastos). Pausar, nunca apagar; o orçamento dele não é redistribuído no meio da rodada.
+- A regra "US$ 30,48 sem compra pausa o conjunto" deixa de servir: nenhum conjunto gasta isso. **Regra do dono (16/12):** conjunto com **2 dias sem adição ao carrinho** é pausado (cerca de €10 gastos). Pausar, nunca apagar. Os €5 vão para um **conjunto novo com outro interesse** (nasce pausado, o dono ativa), com o seu próprio relógio de 2 dias; o total da campanha fica em €30 por dia.
 
 **Em aberto:** taxa do euro (`ads.fx.eur_usd_milli`; €30 por dia é mais que os US$ 30 de Q-40a); licença comercial do Dreamina; sim do dono à apresentadora de IA (Q-33); demo do cacho é simulada por IA; os 6 vídeos ainda não passaram pelo A5.
