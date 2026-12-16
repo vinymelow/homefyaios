@@ -234,3 +234,11 @@ A proposta de conta nova em USD (§2.2) fica sem efeito. Abertos: período e moe
 
   Kit de 2 unidades **não resolve** enquanto o custo for 55% do preço (2 por US$ 69,90 com custo de US$ 44 pede CPA de US$ 5,39). As alavancas são o preço ou um fornecedor mais barato. O preço "de" US$ 99 precisa de prova ou sai.
 - **Sem Dreamina:** os vídeos já gerados continuam válidos. Para vídeos novos, as alternativas ligadas hoje são o Picsart e o ElevenLabs (conectores desta sessão), ainda sem adaptador no app e sem licença comercial marcada.
+
+## 10. Decisão do dono: primeiro teste (16/12/2026)
+
+- **Produto:** Curlify, a **US$ 39,90**.
+- **CPA alvo:** 20% do preço = **US$ 8** (regra do dono). No Painel isto é `ads.target_cpa_ratio_bps` = **5200** (52% do equilíbrio de US$ 15,24), no lugar dos 7000 propostos no §4.
+- **Meio-termo aprovado:** se a rodada terminar com CPA **entre US$ 8 e US$ 15**, o produto não é largado: repete-se a rodada a **US$ 49,90** (equilíbrio US$ 24,65; alvo de US$ 10). CPA acima de US$ 15 ou nenhuma compra: valem as regras de corte.
+- A US$ 39,90 com CPA de 8 a margem líquida é de 18%, abaixo da meta de 23%: o dono aceitou isto para a primeira rodada ("se vender bem aumentamos").
+- A segunda rodada a US$ 49,90 é um teste novo: o que se aprendeu a US$ 39,90 vale como indício, não como prova.
