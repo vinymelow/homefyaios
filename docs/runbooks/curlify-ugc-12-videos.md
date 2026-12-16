@@ -1,403 +1,410 @@
 # Curlify: os 12 vídeos UGC do teste (Dreamina, HappyWan, 9:16, 20 s)
 
-2 vídeos únicos por conjunto (`curlify-teste-meta-2026-12.md` §7). **Estado:** rascunho; nenhum passou pelo A5 nem foi gerado.
+Rodada do A6 em 16/12/2026, versão 2: **cada vídeo é um momento de vida diferente** (pedido do dono). Substitui os 12 roteiros anteriores (V1 a V6 e criativo 2), que ficam no histórico do git. Base: `knowledge/frameworks/ugc-studio-picsart.md` §3 a §5, `knowledge/brand/forbidden_claims.md` §8, `curlify-teste-meta-2026-12.md` §7.
 
-| Conjunto | Vídeo 1 (Parte A) | Vídeo 2 (Parte B) |
+**Estado:** rascunho. Nenhum passou pelo A5 nem foi gerado no Dreamina.
+
+| Conjunto (público) | Vídeo 1 | Vídeo 2 |
 | --- | --- | --- |
-| `curlify_travel` | V4 quarto de hotel | 1. entrada de apartamento alugado |
-| `curlify_camp` | V6 porta da van | 2. mesa de piquenique no lago |
-| `curlify_gym` | V3 vestiário | 3. sala de aula vazia |
-| `curlify_office` | V5 banheiro do escritório | 4. sala de reunião |
-| `curlify_mall` | V2 banheiro do shopping | 5. provador de loja |
-| `curlify_car` | V1 banco do carro | 6. porta-malas aberto num mirante |
+| `curlify_wedding` (noivas, casamentos) | 1. noiva antes do altar | 2. convidada no jardim |
+| `curlify_date` (encontros, cinema) | 3. cinema antes do encontro | 4. varanda de casa |
+| `curlify_family` (casadas, mães) | 5. supermercado | 6. lateral do campo de futebol |
+| `curlify_travel` (viagem, casais) | 7. carro, marido a conduzir | 8. portão de embarque |
+| `curlify_work` (carreira) | 9. mesa do escritório | 10. café antes da entrevista |
+| `curlify_active` (fitness, ar livre) | 11. tapete de ioga | 12. mesa de piquenique no camping |
 
-Só o gancho A entra na primeira rodada. **Revisão de 16/12 (sim do dono):** os 12 abrem com a mecha já a entrar na fenda; ganchos de V2, V3, V4 e V5 trocados para falar com o público do conjunto. Na edição, pôr o gancho escrito na tela nos 3 primeiros segundos. Em aberto: demo do cacho simulada por IA; licença do Dreamina; sim do dono à apresentadora de IA (Q-33).
+- Uso: HappyWan, 9:16, 20 s, áudio ligado, folha de referência do Curlify branco anexada, um prompt por vídeo.
+- Só o gancho A entra na primeira rodada. Na edição, pôr o gancho escrito na tela nos 3 primeiros segundos.
+- Conferir cada vídeo: mesma mulher em todos os cortes e ninguém mais com rosto; produto igual à foto, sem fio, um só; só os cachos feitos em cena aparecem; uma voz, "Curlify" e "Homefy" bem ditos; sem texto nem logo; som do motor na demo.
+- Em aberto: demo do cacho simulada por IA; licença do Dreamina; sim do dono à apresentadora de IA (Q-33); etiqueta de IA ligada na Meta.
 
----
-
-# Parte A: vídeo 1 de cada conjunto (roteiros entregues pelo dono em 16/12)
-
-## Origem: Curlify: roteiros UGC para Dreamina (Wan, 9:16, 20 s)
-
-Base: `knowledge/frameworks/ugc-studio-picsart.md` §3–§5 (modelo de prompt Wan, 5 momentos, máx. 36 palavras, regra C-18 sem primeira pessoa), `knowledge/brand/forbidden_claims.md` §8. Roteiros do agente A6 (Creative Director) em 16/12/2026; cenários ajustados a pedido do dono (lugares incomuns).
-
-## Como usar
-
-1. No Dreamina: modelo HappyWan, 9:16, 20 s, áudio ligado.
-2. Anexe a folha de referência do Curlify (branco).
-3. Cole um prompt por vídeo. Um vídeo = uma mulher.
-4. Confira antes de aprovar (lista no fim).
-
-**Fatos usados:** sem fio; 6 níveis de calor; 3 cores. **Nunca:** "salon-quality", "8 seconds", preço de $99, antes e depois, "eu uso / meu cabelo".
-
-**Ordem sugerida:** V2 e V1 primeiro (menor risco de render); depois V4, V5, V6, V3.
-
-## V1. Carro parado — `curlify_cordless_hookA_mei-3d9a_v1`
-
-- Falas: 26 palavras.
-- Hook B: "No cord. No outlet. Just this."
-- Hook C: Watch this. (a mecha já sai em cacho no 1.º frame)
+## 1. curlify_wedding: bride in the bridal suite
+**File:** `curlify_wedding_bridalsuite_hookA_camila-7d41_v1`
+**Spoken words: 26** (hook 7 + shot 2 8 + shot 4 7 + CTA 4). Fact used: six heat levels. Opening motion: head turn, strand already sliding in.
+**Hook B:** "Bridal suite, dress on, one more detail? Watch." (total 27)
+**Hook C:** "Face framing curls, no cord. Watch." (total 25)
 
 ```
-A phone-filmed creator video, front camera, handheld, shot in the passenger seat of a parked car with the engine off in one session and edited into five jump cuts.
+A phone-filmed creator video, front camera, handheld, shot in a bridal suite on a wedding day in one session and edited into five jump cuts.
 
 Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
 
-The presenter is a woman in her late twenties, East Asian, light-tan skin, with long straight black hair past the shoulders, wearing a sage-green quilted vest over a white tee, in the passenger seat of a parked car, engine off, headrest and window visible, a tote bag on the floor. She has an ordinary, everyday look, not a model. She is the only person in the video and is the same person in every shot. There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
-
-Voice: a light, clear woman's voice in her late twenties, bright and a little playful. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation.
-
-Shot 1 (0-3.5 s): selfie framing, eyes to the camera, the curler already in her hand. A strand of her hair is already sliding into the top slot of the curler as she glances at the lens. She says in American English: "Curls in a parked car? No outlet needed."
-Shot 2 (jump cut, 3.5-7.5 s): the curler brought close to the lens in her hand, the top slot and the buttons clearly visible, her face soft at the edge of the frame. She says in American English: "This is Curlify. A strand goes in this slot."
-Shot 3 (jump cut, 7.5-13.5 s): close-up of her hands and the curler beside her head: one strand of hair slides into the top slot, her thumb presses and holds the oval START button, then releases, and the strand drops out as one curl. She does not speak; only the clear soft electric whirr of the motor and a faint click of the button.
-Shot 4 (jump cut, 13.5-17 s): her hand holds one small curl out beside her cheek, the curler in her other hand. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English: "There's the curl. Totally cordless."
-Shot 5 (jump cut, 17-20 s, same framing as shot 1): she says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
-
-Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the car, no other people.
-
-Calm, friendly energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft overcast daylight through the windshield from the left. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice and quiet ambient tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
-```
-
-## V2. Banheiro do shopping — `curlify_howto_hookA_nia-5e21_v1`
-
-- Falas: 29 palavras.
-- Hook B: "How does a strand become a curl? Watch."
-- Hook C: Watch the slot. (macro da mecha a entrar na fenda)
-
-```
-A phone-filmed creator video, front camera, handheld, shot at the mirror of an empty shopping mall restroom in one session and edited into five jump cuts.
-
-Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
-
-The presenter is a woman in her mid thirties with deep-brown skin and straightened dark-brown hair to mid-chest, small gold studs, wearing a heather-grey crewneck with a crossbody bag, in an empty shopping mall restroom, a long mirror over a row of sinks, beige tile, a shopping bag with no logo on the counter, no signs and no readable text anywhere. She has an ordinary, everyday look, not a model. She is the only person in the video and is the same person in every shot. There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
-
-Voice: a smooth, mid-pitched woman's voice in her mid thirties, upbeat and clear. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation.
-
-Shot 1 (0-3.5 s): selfie framing, eyes to the camera, the curler already in her hand. A strand of her hair is already sliding into the top slot of the curler as she glances at the lens. She says in American English: "Shopping all day, plans tonight? Watch this."
-Shot 2 (jump cut, 3.5-7.5 s): the curler brought close to the lens in her hand, the top slot and the buttons clearly visible, her face soft at the edge of the frame. She says in American English: "This is Curlify. Strand in the slot, hold the start button."
-Shot 3 (jump cut, 7.5-13.5 s): close-up of her hands and the curler beside her head: one strand of hair slides into the top slot, her thumb presses and holds the oval START button, then releases, and the strand drops out as one curl. She does not speak; only the clear soft electric whirr of the motor and a faint click of the button.
-Shot 4 (jump cut, 13.5-17 s): her hand holds one small curl out beside her cheek, the curler in her other hand. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English: "Let go, and there's your curl. Then repeat."
-Shot 5 (jump cut, 17-20 s, same framing as shot 1): she says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
-
-Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the restroom, no other people.
-
-Calm, friendly energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Even, slightly cool overhead restroom light. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice and quiet ambient tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
-```
-
-## V3. Vestiário da academia — `curlify_heat_hookA_rana-8c07_v1`
-
-- Falas: 26 palavras.
-- Hook B: "How hot does it get? You choose."
-- Hook C: "You pick the heat. It does the curl."
-
-```
-A phone-filmed creator video, front camera, handheld, shot at the mirror of an empty gym locker room in one session and edited into five jump cuts.
-
-Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
-
-The presenter is a woman in her early forties with olive-tan skin and long straight dark-brown hair with a few silver strands at the part, wearing a light-grey zip-up track jacket, in an empty gym locker room, a wall mirror, a wooden bench and plain metal lockers behind her with no numbers and no labels, a gym bag with no logo, no signs and no readable text anywhere. She has an ordinary, everyday look, not a model. She is the only person in the video and is the same person in every shot. There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
-
-Voice: a calm, slightly low woman's voice in her early forties, measured and friendly. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation.
-
-Shot 1 (0-3.5 s): selfie framing, eyes to the camera, the curler already in her hand. A strand of her hair is already sliding into the top slot of the curler as she glances at the lens. She says in American English: "Leaving the gym with flat hair? Watch."
-Shot 2 (jump cut, 3.5-7.5 s): the curler brought close to the lens in her hand, the top slot and the buttons clearly visible, her face soft at the edge of the frame. She says in American English: "This is Curlify. It has six heat levels."
-Shot 3 (jump cut, 7.5-13.5 s): close-up of her hands and the curler beside her head: her thumb taps one of the two small round buttons once, then one strand of hair slides into the top slot, her thumb presses and holds the oval START button, then releases, and the strand drops out as one curl. The small display glows softly with no readable digits. She does not speak; only the clear soft electric whirr of the motor and a faint click of the button.
-Shot 4 (jump cut, 13.5-17 s): her hand holds one small curl out beside her cheek, the curler in her other hand. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English: "Pick your level, and there's the curl."
-Shot 5 (jump cut, 17-20 s, same framing as shot 1): she says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
-
-Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the locker room, no other people.
-
-Calm, friendly energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft, even overhead light. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice and quiet ambient tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
-```
-
-## V4. Quarto de hotel — `curlify_travel_hookA_lucia-a4b6_v1`
-
-- Falas: 28 palavras.
-- Hook B: "Traveling and want curls? Skip the cord."
-- Hook C: "A curler with no cord. Even in a hotel."
-
-```
-A phone-filmed creator video, front camera, handheld, shot at the desk mirror of a hotel room in one session and edited into five jump cuts.
-
-Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
-
-The presenter is a woman in her mid twenties, Latina, medium-tan skin, with long straight dark-brown hair, wearing a cream oversized hoodie, in a hotel room, a desk with a mirror by the window, a bed with white linen behind her, the corner of an open suitcase. She has an ordinary, everyday look, not a model. She is the only person in the video and is the same person in every shot. There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
-
-Voice: a bright young woman's voice in her mid twenties, upbeat but unhurried. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation.
-
-Shot 1 (0-3.5 s): selfie framing, eyes to the camera, the curler already in her hand. A strand of her hair is already sliding into the top slot of the curler as she glances at the lens. She says in American English: "Hotel mirror, outlet across the room? Watch."
-Shot 2 (jump cut, 3.5-7.5 s): the curler brought close to the lens in her hand, the top slot and the buttons clearly visible, her face soft at the edge of the frame. She says in American English: "This is Curlify. A strand goes in, and it curls."
-Shot 3 (jump cut, 7.5-13.5 s): close-up of her hands and the curler beside her head: the strand of hair sits in the top slot, her thumb presses and holds the oval START button, then releases, and the strand drops out as one curl. She does not speak; only the clear soft electric whirr of the motor and a faint click of the button.
-Shot 4 (jump cut, 13.5-17 s): her hand holds one small curl out beside her cheek, the curler in her other hand. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English: "There's the curl. No cord to wrangle."
-Shot 5 (jump cut, 17-20 s, same framing as shot 1): she says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
-
-Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the room, no other people.
-
-Calm, friendly energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm bedside lamp light mixed with window daylight. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice and quiet ambient tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
-```
-
-## V5. Banheiro do escritório — `curlify_finishingtouch_hookA_priya-1f73_v1`
-
-- Falas: 26 palavras.
-- Hook B: "Straight hair, curled strand by strand."
-- Hook C: "Straight hair at work? Watch this."
-
-```
-A phone-filmed creator video, front camera, handheld, shot at the mirror of an empty office restroom in one session and edited into five jump cuts.
-
-Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
-
-The presenter is a woman in her late thirties, South Asian, warm-brown skin, with long glossy straight black hair, small stud earrings, wearing a charcoal blazer over a white blouse, in an empty office restroom, a row of sinks, white tile, a large mirror, no signs and no readable text anywhere. She has an ordinary, everyday look, not a model. She is the only person in the video and is the same person in every shot. There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
-
-Voice: a soft, even woman's voice in her late thirties, quietly pleased. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation.
-
-Shot 1 (0-3.5 s): selfie framing, eyes to the camera, the curler already in her hand. A strand of her hair is already sliding into the top slot of the curler as she glances at the lens. She says in American English: "Dinner plans right after work? Watch this."
-Shot 2 (jump cut, 3.5-7.5 s): the curler brought close to the lens in her hand, the top slot and the buttons clearly visible, her face soft at the edge of the frame. She says in American English: "This is Curlify. Strand in, hold, let go."
-Shot 3 (jump cut, 7.5-13.5 s): close-up of her hands and the curler beside her head: one front strand of hair slides into the top slot, her thumb presses and holds the oval START button, then releases, and the strand drops out as a curl; she does the same with one second front strand. She does not speak; only the clear soft electric whirr of the motor and a faint click of the button.
-Shot 4 (jump cut, 13.5-17 s): her hand holds exactly two small curls at the front out beside her cheek, the curler in her other hand. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English: "Look at that. Curls in straight hair."
-Shot 5 (jump cut, 17-20 s, same framing as shot 1): she says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
-
-Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the restroom, no other people.
-
-Calm, friendly energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Cool overhead light. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice and quiet ambient tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
-```
-
-## V6. Camping (porta da van) — `curlify_anywhere_hookA_hannah-72ce_v1`
-
-- Falas: 28 palavras.
-- Hook B: "No outlet? No problem. Watch."
-- Hook C: "Watch what this does to a strand."
-
-```
-A phone-filmed creator video, front camera, handheld, shot sitting in the open side door of a camper van at a campsite in one session and edited into five jump cuts.
-
-Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
-
-The presenter is a woman in her mid twenties with fair skin, light freckles and long straight blonde hair, wearing a dark-green fleece jacket, in the open side door of a camper van at a quiet campsite, pine trees and a folding chair behind her, a mug beside her, no readable text anywhere. She has an ordinary, everyday look, not a model. She is the only person in the video and is the same person in every shot. There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
-
-Voice: a cheerful, slightly high woman's voice in her mid twenties, relaxed and a little amused. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation.
-
-Shot 1 (0-3.5 s): selfie framing, eyes to the camera, the curler already in her hand. A strand of her hair is already sliding into the top slot of the curler as she glances at the lens. She says in American English: "Curls at a campsite? No outlet out here."
-Shot 2 (jump cut, 3.5-7.5 s): the curler brought close to the lens in her hand, the top slot and the buttons clearly visible, her face soft at the edge of the frame. She says in American English: "This is Curlify. It comes in white, black, or rosé."
-Shot 3 (jump cut, 7.5-13.5 s): close-up of her hands and the curler beside her head: one strand of hair slides into the top slot, her thumb presses and holds the oval START button, then releases, and the strand drops out as one curl. She does not speak; only the clear soft electric whirr of the motor and a faint click of the button.
-Shot 4 (jump cut, 13.5-17 s): her hand holds one small curl out beside her cheek, the curler in her other hand. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English: "And there's the curl. Cordless, too."
-Shot 5 (jump cut, 17-20 s, same framing as shot 1): she says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
-
-Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the campsite, no other people.
-
-Calm, friendly energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft early-morning daylight. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice and quiet ambient tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
-```
-
-## Conferência de cada vídeo (falhou um item: descarte)
-
-1. Mesma mulher em todos os cortes; ninguém mais em cena.
-2. Produto igual à foto: entalhe em V, fenda escura, losangos, botões; sem fio; um só aparelho.
-3. Só os cachos feitos em cena aparecem cacheados (erro do lote 1: o lado inteiro saiu cacheado).
-4. Uma voz, sotaque americano, "Curlify" e "Homefy" bem ditos (V6: ouvir "rosé").
-5. Sem texto, legenda ou logo desenhado pelo modelo (V3: visor sem números legíveis).
-6. Som do motor audível no plano da demo.
-
-## Antes de publicar
-
-- Etiqueta de IA ligada (TikTok e Meta) e "AI-generated video" na edição.
-- Legendas e música (licenciada) só na edição.
-- Auditoria A5 dos textos do anúncio.
-- A confirmar para usar em novos roteiros: USB-C recarregável; desligamento automático em 10 min (estão na página, fora da lista de fatos permitidos).
-
----
-
-# Parte B: vídeo 2 de cada conjunto (rodada do A6 em 16/12)
-
-Sem espelho em cena; cada voz traz a pista de pronúncia "KUR-lih-fy". Conferir pela mesma lista da Parte A.
-
-## 1. curlify_travel, creative 2
-**File:** `curlify_travel_c2_hookA_naomi-4e1a_v1`
-**Spoken words: 26** (hook 8 + shot 2 8 + shot 4 6 + CTA 4). Fact used: six heat levels.
-**Hook B:** "Hair flat on travel day? Watch this." (total 25)
-**Hook C:** "A curl before you zip the bag. Watch." (total 26)
-
-```
-A phone-filmed creator video, front camera, handheld, shot in the entryway of a short-term rental apartment in one session and edited into five jump cuts.
-
-Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
-
-The presenter is a Black woman in her early thirties with warm deep-brown skin, an ordinary everyday look, not a model, and long, loose, completely straight dark-brown hair that falls past her shoulder blades, with no waves and no curls anywhere in it. She wears a soft grey crewneck sweatshirt and small gold stud earrings. She is in the entryway of a short-term rental apartment: an open carry-on suitcase with folded clothes sits on a wooden luggage bench next to her, and a plain pale wall is behind her. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+The presenter is a Latina bride in her late twenties with light-tan skin, an ordinary everyday look, not a model, and long, loose, completely straight dark-brown hair that falls past her shoulder blades, with no waves and no curls anywhere in it, no veil, no pins and no updo. She wears a plain ivory satin wedding dress with thin straps and small pearl stud earrings. She stands in a bright bridal suite: a pale wall, a tall window with sheer white curtains, a cream armchair, and a small round table with a bouquet of plain white roses, all softly out of focus. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
 There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
 
-Voice: a warm, steady woman's voice in her early thirties, relaxed and a little amused. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
+Voice: a soft, warm woman's voice in her late twenties, quietly happy and a little excited. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
 
-Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens, the white curler already held in her right hand beside her head beside the open carry-on. A strand of her straight hair is already sliding into the top slot of the curler as she speaks. She says in American English, with a friendly nudge: "Packing for a trip? Pack curls too. Watch."
+Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens, the white curler already held in her right hand beside her head, the ivory dress straps and neckline in frame. She turns her head toward the lens, and a front strand of her straight hair is already sliding into the top slot of the curler as she speaks. She says in American English, warm and a little amused: "Almost time to walk the aisle? Watch."
 
-Shot 2 (jump cut, 3.5-7.5 s): Same room, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. It has six heat levels."
+Shot 2 (jump cut, 3.5-7.5 s): Same suite, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. It has six heat levels."
 
-Shot 3 (jump cut, 7.5-13.5 s): Close framing on her hands and the curler, with her long straight hair over her shoulder. One single strand of her straight hair slides into the top slot of the curler. Her thumb presses and holds the oval START button, then releases, and the strand drops out of the slot as one finished curl. She does not speak; only the soft motor whirr of the curler and one clear click.
+Shot 3 (jump cut, 7.5-13.5 s): Close framing on her hands and the curler beside her face, the ivory dress strap visible, her long straight hair falling over her shoulder. Her thumb taps one of the two small round rose-gold buttons once; the small display glows softly with no readable digits. One single front strand of her straight hair slides into the top slot of the curler. Her thumb presses and holds the oval START button, then releases, and the strand drops out of the slot as one finished curl. She repeats this once with one front strand on the other side of her face, for exactly two curls in total. She does not speak; only the soft motor whirr of the curler and two clear clicks.
 
-Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, pleased: "There it is. Just a curl."
+Shot 4 (jump cut, 13.5-17 s): Back to her face, neckline and shoulders, so the ivory dress is in frame, the curler in one hand beside her cheek. Exactly two small curls hang at the front, one on each side of her face; with the other hand she lifts one of them between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. This is not a finished hairstyle: only those two curls, with the rest of her hair long and straight. She says in American English, pleased: "Two little curls to frame the face."
 
-Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest height. She says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
+Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest height above the bodice of the dress. She says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
 
-Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the entryway.
+Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the suite.
 
-Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft morning daylight from a window on her left, with a warm lamp glow in the background. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft white daylight from a window on her left, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
-## 2. curlify_camp, creative 2
-**File:** `curlify_camp_c2_hookA_josie-a2c4_v1`
-**Spoken words: 27** (hook 9 + shot 2 10 + shot 4 4 + CTA 4). Fact used: cordless.
-**Hook B:** "Camp morning, coffee going, hair plain? Watch." (total 25)
-**Hook C:** "Lake, tent, trail, and now curls. Watch." (total 25)
+## 2. curlify_wedding: guest on a garden bench at the venue
+**File:** `curlify_wedding_gardenbench_hookA_joy-3b86_v1`
+**Spoken words: 27** (hook 7 + shot 2 10 + shot 4 6 + CTA 4). Fact used: three colors. Opening motion: pulls the curler out of a clutch.
+**Hook B:** "Bridesmaid, ceremony soon, one curl? Watch." (total 26)
+**Hook C:** "Dressed for the ceremony? Add one curl." (total 27)
 
 ```
-A phone-filmed creator video, front camera, handheld, shot at a lakeside campsite picnic table in one session and edited into five jump cuts.
+A phone-filmed creator video, front camera, handheld, shot sitting on a garden bench at a wedding venue in one session and edited into five jump cuts.
 
 Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
 
-The presenter is a Filipina woman in her mid thirties with light-brown skin, an ordinary everyday look, not a model, and long, loose, completely straight jet-black hair that falls past her shoulders, with no waves and no curls anywhere in it. She wears an olive-green fleece vest over a cream long-sleeve top. She sits on the bench of a wooden picnic table at a lakeside campsite in the early morning; a plain green tent and pine trees are softly out of focus behind her, and a plain unbranded enamel mug stands on the table. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no vehicles, no readable text and no logos anywhere.
+The presenter is a Filipina wedding guest in her early thirties with light-brown skin, an ordinary everyday look, not a model, and long, loose, completely straight jet-black hair that falls past her shoulder blades, with no waves and no curls anywhere in it. She wears an emerald-green satin midi dress with thin straps and small gold drop earrings, and a small plain cream clutch lies on the bench beside her. She sits on a white-painted wooden bench in the garden of a wedding venue: rose bushes and a trimmed hedge softly out of focus behind her, nobody else around. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
 There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
 
-Voice: a bright, easygoing woman's voice in her mid thirties, relaxed, a little husky from the morning air. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
+Voice: a bright, friendly woman's voice in her early thirties, relaxed and smiling. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
 
-Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens, the white curler already held in her right hand beside her head next to the mug. A strand of her straight hair is already sliding into the top slot of the curler as she speaks. She says in American English, a little wry: "Hair flat after a night in a tent? Watch."
+Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens. She opens the small cream clutch on the bench beside her, pulls the white curler out with her right hand and raises it beside her head, notch toward the lens, so the curler is in view by about 1.5 s into the shot. She says in American English, with a friendly nudge: "Wedding guest, outlet nowhere in sight? Watch."
 
-Shot 2 (jump cut, 3.5-7.5 s): Same table, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. Cordless, so there's no cord at all."
+Shot 2 (jump cut, 3.5-7.5 s): Same bench, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. It comes in white, black, or rosé."
 
 Shot 3 (jump cut, 7.5-13.5 s): Close framing on her hands and the curler, with her long straight hair over her shoulder. One single strand of her straight hair slides into the top slot of the curler. Her thumb presses and holds the oval START button, then releases, and the strand drops out of the slot as one finished curl. She does not speak; only the soft motor whirr of the curler and one clear click.
 
-Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, pleased: "There. A small curl."
+Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, pleased: "There's the curl. Nothing plugged in."
 
 Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest height. She says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
 
-Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots of the lake or the tent without her.
+Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots of the garden without her.
 
-Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft early sun low and from the right through the trees, natural shade on the other side. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet outdoor room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Dappled late-morning sun through leaves from her right, soft shade on the other side. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet outdoor room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
-## 3. curlify_gym, creative 2
-**File:** `curlify_gym_c2_hookA_dana-61f8_v1`
-**Spoken words: 25** (hook 8 + shot 2 8 + shot 4 5 + CTA 4). Fact used: three colors (creative 1 already used heat levels).
-**Hook B:** "Hair down after a workout? Watch this." (total 24)
-**Hook C:** "Gym bag, hair tie, and a curler. Watch." (total 25)
+## 3. curlify_date: cinema lobby, date night
+**File:** `curlify_date_cinemalobby_hookA_ellie-9a52_v1`
+**Spoken words: 26** (hook 7 + shot 2 9 + shot 4 6 + CTA 4). Fact used: cordless. Opening motion: pulls the curler out of her purse and presents it.
+**Hook B:** "Date soon? Pull out this curler." (total 25)
+**Hook C:** "Curls on a movie date? Watch." (total 25)
 
 ```
-A phone-filmed creator video, front camera, handheld, shot in an empty group-fitness studio at a gym in one session and edited into five jump cuts.
+A phone-filmed creator video, front camera, handheld, shot in a quiet cinema lobby in one session and edited into five jump cuts.
 
 Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
 
-The presenter is a white woman in her late twenties with fair skin and light freckles, an ordinary everyday look, not a model, and long, loose, completely straight chestnut-brown hair that falls past her shoulders, with no waves and no curls anywhere in it. She wears a plain black athletic top with no logo. She sits cross-legged on a plain grey yoga mat in an empty group-fitness studio: a bare wooden floor, a plain painted wall behind her, and an unzipped black gym bag next to her. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+The presenter is a white woman in her mid twenties with fair skin, an ordinary everyday look, not a model, and long, loose, completely straight auburn hair that falls past her shoulder blades, with no waves and no curls anywhere in it. She wears a dark-burgundy satin blouse under a black fitted jacket and small silver hoop earrings, with a small plain black crossbody purse at her hip. She stands in a quiet cinema lobby: a deep-red carpet and dark walls far out of focus, warm pendant lights glowing as soft round dots, an empty padded bench. The place is quiet and the whole background is softly out of focus. No other people, no faces, no posters, no signs, no screens, no readable text, no logos, no packaging or cups with printing, no glass doors, and no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot.
 
 There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
 
-Voice: an upbeat, clear woman's voice in her late twenties, a little breathy, casual and friendly. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
+Voice: a light, playful woman's voice in her mid twenties, speaking softly as in a quiet place, not whispering. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
 
-Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens, the white curler already held in her right hand beside her head, the open gym bag just visible beside her. A strand of her straight hair is already sliding into the top slot of the curler as she speaks. She says in American English, upbeat: "Gym bag packed? Toss this in too. Watch."
+Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens. She unzips the small black purse at her hip, pulls the white curler out and holds it up beside her head like a small reveal, notch toward the lens, so the curler is in view by about 1.5 s into the shot. She says in American English, light and playful: "Movie date in the lobby? Watch this."
 
-Shot 2 (jump cut, 3.5-7.5 s): Same studio, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. It comes in three colors."
+Shot 2 (jump cut, 3.5-7.5 s): Same lobby, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. Totally cordless, nothing to plug in."
 
 Shot 3 (jump cut, 7.5-13.5 s): Close framing on her hands and the curler, with her long straight hair over her shoulder. One single strand of her straight hair slides into the top slot of the curler. Her thumb presses and holds the oval START button, then releases, and the strand drops out of the slot as one finished curl. She does not speak; only the soft motor whirr of the curler and one clear click.
 
-Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, pleased: "Okay, that's a small curl."
+Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, pleased and amused: "Okay, look at that little curl."
 
 Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest height. She says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
 
-Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the studio.
+Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the lobby, no other people.
 
-Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Bright, even overhead studio lighting with soft daylight from a high window on her right. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm, dim lobby light from overhead pendant lamps, soft and slightly golden, no flash. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
-## 4. curlify_office, creative 2
-**File:** `curlify_office_c2_hookA_rosa-0b97_v1`
-**Spoken words: 26** (hook 7 + shot 2 8 + shot 4 7 + CTA 4). Fact used: six heat levels.
-**Hook B:** "Straight hair, big meeting, a curl. Watch." (total 26)
-**Hook C:** "Work day curls, no cord. Watch this." (total 26)
+## 4. curlify_date: front porch, waiting for the ride to dinner
+**File:** `curlify_date_frontporch_hookA_hana-e810_v1`
+**Spoken words: 26** (hook 7 + shot 2 9 + shot 4 6 + CTA 4). Fact used: six heat levels. Opening motion: draws the curler from a coat pocket and swings it up.
+**Hook B:** "Dressed up, porch light on? Watch." (total 25)
+**Hook C:** "Dinner plans tonight? One curl. Watch." (total 25)
 
 ```
-A phone-filmed creator video, front camera, handheld, shot in an empty office conference room in one session and edited into five jump cuts.
+A phone-filmed creator video, front camera, handheld, shot on a house's front porch in the evening in one session and edited into five jump cuts.
 
 Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
 
-The presenter is a Latina woman in her mid forties with medium-tan skin, an ordinary everyday look, not a model, and long, loose, completely straight dark-brown hair with a few fine silver strands that falls past her shoulders, with no waves and no curls anywhere in it. She wears a navy blazer over a white blouse and small pearl earrings. She sits at a long wooden table in an empty conference room: a few grey chairs, a window with half-open blinds, a plain wall, and a closed notebook with a blank cover on the table. No laptop, no screens, no mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+The presenter is a Korean American woman in her early thirties with light skin, an ordinary everyday look, not a model, and long, loose, completely straight black hair that falls past her shoulder blades, with no waves and no curls anywhere in it. She wears a camel wool coat over a rust-orange wrap dress, small pearl earrings, and holds a small plain black clutch. She stands on a wooden front porch in the evening: a wooden railing, a potted fern, a warm porch lamp glowing behind her, the street softly out of focus. No house number, no doorbell, no glass door, no cars, no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
 There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
 
-Voice: a calm, low, composed woman's voice in her mid forties, dry and matter-of-fact. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
+Voice: a smooth, warm woman's voice in her early thirties, calm and a little amused. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
 
-Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens, the white curler already held in her right hand beside her head, the long table behind her. A strand of her straight hair is already sliding into the top slot of the curler as she speaks. She says in American English, dry and calm: "Big presentation today? Add a curl. Watch."
+Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens. She draws the white curler out of her coat pocket with her right hand and swings it up beside her head, notch toward the lens, so the curler is in view by about 1.5 s into the shot. She says in American English, with a small grin: "Waiting for the ride to dinner? Watch."
 
-Shot 2 (jump cut, 3.5-7.5 s): Same room, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. It has six heat levels."
+Shot 2 (jump cut, 3.5-7.5 s): Same porch, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. Six heat levels, so you choose."
 
-Shot 3 (jump cut, 7.5-13.5 s): Close framing on her hands and the curler, with her long straight hair over her shoulder. One single strand of her straight hair slides into the top slot of the curler. Her thumb presses and holds the oval START button, then releases, and the strand drops out of the slot as one finished curl. She does not speak; only the soft motor whirr of the curler and one clear click.
+Shot 3 (jump cut, 7.5-13.5 s): Close framing on her hands and the curler, with her long straight hair over her shoulder. Her thumb taps one of the two small round rose-gold buttons once; the small display glows softly with no readable digits. One single strand of her straight hair slides into the top slot of the curler. Her thumb presses and holds the oval START button, then releases, and the strand drops out of the slot as one finished curl. She does not speak; only the soft motor whirr of the curler and one clear click.
 
-Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, quietly pleased: "Just a curl, the rest stays straight."
+Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, pleased: "There's the curl, all dressed up."
 
 Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest height. She says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
 
-Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the conference room.
+Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the porch.
 
-Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Daylight from the window on her right mixed with soft white ceiling light. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft evening daylight from the left, a warm porch lamp glow behind her, natural shade on the other side. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet outdoor evening tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
-## 5. curlify_mall, creative 2
-**File:** `curlify_mall_c2_hookA_yasmin-c58e_v1`
-**Spoken words: 27** (hook 8 + shot 2 11 + shot 4 4 + CTA 4). Fact used: cordless.
-**Hook B:** "Shopping bags in hand? Curls next. Watch." (total 26)
-**Hook C:** "New outfit, same flat hair? Watch this." (total 26)
+## 5. curlify_family: supermarket, by the cart in a quiet aisle
+**File:** `curlify_family_supermarket_hookA_anika-5f23_v1`
+**Spoken words: 26** (hook 7 + shot 2 8 + shot 4 7 + CTA 4). Fact used: six heat levels. Opening motion: lifts the curler out of a tote hanging on the cart handle.
+**Hook B:** "Cart in the aisle, curler in hand. Watch." (total 27)
+**Hook C:** "Grocery aisle curls, no cord. Watch." (total 25)
 
 ```
-A phone-filmed creator video, front camera, handheld, shot in a clothing-store fitting room in one session and edited into five jump cuts.
+A phone-filmed creator video, front camera, handheld, shot beside a shopping cart in a quiet supermarket aisle in one session and edited into five jump cuts.
 
 Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
 
-The presenter is a Middle Eastern woman in her mid twenties with olive skin, an ordinary everyday look, not a model, and long, loose, completely straight black hair that falls past her shoulders, with no waves and no curls anywhere in it. She wears a cream knit top and a thin gold necklace. She stands in a small clothing-store fitting room: a curtain pulled closed behind her, a small wooden bench with two plain kraft paper shopping bags with no printing, and a few plain garments on hangers hooked on the wall with no tags and no labels. The fitting-room mirror is out of frame behind the camera; no mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+The presenter is a South Asian woman in her early forties with warm-brown skin, an ordinary everyday look, not a model, and long, loose, completely straight black hair with a few fine silver strands at the part that falls past her shoulder blades, with no waves and no curls anywhere in it. She wears a mustard cardigan over a white tee and small gold stud earrings. She stands beside a metal shopping cart in a quiet supermarket produce aisle: the cart holds a plain paper bag with no printing and a few loose apples, and a plain canvas tote hangs from the cart handle. The shelves and produce behind her are far out of focus, reduced to soft blocks of colour with no readable labels, packaging, signs or prices. The aisle is quiet and empty: no other shoppers, no faces, no screens, no logos, no readable text, and no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot.
 
 There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
 
-Voice: a light, warm woman's voice in her mid twenties, friendly and playful. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
+Voice: a steady, friendly woman's voice in her early forties, warm and unhurried. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
 
-Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens, the white curler already held in her right hand beside her head, the closed curtain behind her. A strand of her straight hair is already sliding into the top slot of the curler as she speaks. She says in American English, playful: "Trying on outfits? Curl your hair too. Watch."
+Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens. She reaches into the canvas tote hanging from the cart handle, lifts the white curler out and brings it up beside her head, notch toward the lens, so the curler is in view by about 1.5 s into the shot. She says in American English, warm and a little wry: "Grocery run, cart half full? Watch this."
 
-Shot 2 (jump cut, 3.5-7.5 s): Same fitting room, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. It's cordless, so no cord to deal with."
+Shot 2 (jump cut, 3.5-7.5 s): Same aisle, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. It has six heat levels."
 
-Shot 3 (jump cut, 7.5-13.5 s): Close framing on her hands and the curler, with her long straight hair over her shoulder. One single strand of her straight hair slides into the top slot of the curler. Her thumb presses and holds the oval START button, then releases, and the strand drops out of the slot as one finished curl. She does not speak; only the soft motor whirr of the curler and one clear click.
+Shot 3 (jump cut, 7.5-13.5 s): Close framing on her hands and the curler, with her long straight hair over her shoulder. Her thumb taps one of the two small round rose-gold buttons once; the small display glows softly with no readable digits. One single strand of her straight hair slides into the top slot of the curler. Her thumb presses and holds the oval START button, then releases, and the strand drops out of the slot as one finished curl. She does not speak; only the soft motor whirr of the curler and one clear click.
 
-Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, pleased and amused: "Okay, that's the one."
+Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, pleased: "There's one curl, right by the cart."
 
 Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest height. She says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
 
-Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the fitting room.
+Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots of the aisle without her, no other people.
 
-Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm, slightly flat ceiling light typical of a fitting room. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Even, soft overhead store light with a little daylight, no harsh shadows. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet store room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
-## 6. curlify_car, creative 2
-**File:** `curlify_car_c2_hookA_rae-7e23_v1`
-**Spoken words: 26** (hook 8 + shot 2 9 + shot 4 5 + CTA 4). Fact used: three colors.
-**Hook B:** "Parked at a view? Curl a strand. Watch." (total 26)
-**Hook C:** "Road trip hair? Curl a strand. Watch." (total 25)
+## 6. curlify_family: sideline bench at a kids' soccer field (no children visible)
+**File:** `curlify_family_soccerbench_hookA_tasha-b604_v1`
+**Spoken words: 25** (hook 6 + shot 2 9 + shot 4 6 + CTA 4). Fact used: three colors. Opening motion: sets a thermos down and picks the curler up in the same move.
+**Hook B:** "Waiting on game day? Curl a strand." (total 26)
+**Hook C:** "Sideline bench, curler in hand. Watch." (total 25)
 
 ```
-A phone-filmed creator video, front camera, handheld, shot at a quiet scenic pull-off beside a parked hatchback in one session and edited into five jump cuts.
+A phone-filmed creator video, front camera, handheld, shot sitting on a sideline bench beside an empty youth soccer field in one session and edited into five jump cuts.
 
 Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
 
-The presenter is a Native American woman in her late thirties with warm brown skin, an ordinary everyday look, not a model, and long, loose, completely straight black hair that falls past her shoulders, with no waves and no curls anywhere in it. She wears a plain denim jacket over a white t-shirt, with no logos and no patches. She sits on the open rear edge of a parked hatchback at a quiet scenic pull-off in late afternoon: a tree line and soft hills behind her, and a plain canvas tote bag at her side. No other cars, no road signs, no licence plate visible, no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+The presenter is a Black woman in her late thirties with deep-brown skin, an ordinary everyday look, not a model, and long, loose, silk-pressed, completely straight dark-brown hair that falls past her shoulder blades, with no waves and no curls anywhere in it. She wears a cream puffer vest over a grey hoodie with no logo and small gold stud earrings. She sits on a plain wooden sideline bench in the early morning: a plain stainless thermos stands on the bench beside her and a canvas tote sits at her feet, while bright green grass and white field lines stretch out far out of focus behind her. The field is empty and quiet: no children, no other people, no cars, no goals with banners, no signs, no readable text and no logos anywhere. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot.
 
 There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
 
-Voice: a warm, unhurried woman's voice in her late thirties, low and easygoing. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
+Voice: a warm, slightly low woman's voice in her late thirties, easygoing and a little wry. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
 
-Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens, the white curler already held in her right hand beside her head, the open hatchback edge and the tree line behind her. A strand of her straight hair is already sliding into the top slot of the curler as she speaks. She says in American English, easygoing: "Pulled over on a road trip? Try this."
+Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens. She sets the thermos down on the bench and, in the same motion, picks up the white curler from the bench with her right hand and raises it beside her head, notch toward the lens, so the curler is in view by about 1.5 s into the shot. She says in American English, easygoing: "Soccer sideline, game day? Watch this."
 
-Shot 2 (jump cut, 3.5-7.5 s): Same spot, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. Three colors, and this one's white."
+Shot 2 (jump cut, 3.5-7.5 s): Same bench, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. White, black, or rosé, your pick."
 
 Shot 3 (jump cut, 7.5-13.5 s): Close framing on her hands and the curler, with her long straight hair over her shoulder. One single strand of her straight hair slides into the top slot of the curler. Her thumb presses and holds the oval START button, then releases, and the strand drops out of the slot as one finished curl. She does not speak; only the soft motor whirr of the curler and one clear click.
 
-Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, pleased: "Look at that little curl."
+Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, pleased: "And there's the curl. Cordless, too."
 
 Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest height. She says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
 
-Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots of the landscape without her.
+Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots of the field without her, no children, no other people.
 
-Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm late-afternoon daylight from the left, soft shade on the other side. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet outdoor room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Bright, clear morning daylight from the right, soft shade on the left. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet outdoor room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
+
+## 7. curlify_travel: passenger seat of a moving car
+**File:** `curlify_travel_passengerseat_hookA_leilani-2d97_v1`
+**Spoken words: 27** (hook 7 + shot 2 10 + shot 4 6 + CTA 4). Fact used: cordless. Opening motion: lifts the curler from her lap, scenery streaming past, strand already sliding in.
+**Hook B:** "Passenger seat curls, no cord. Watch." (total 26)
+**Hook C:** "Someone else driving? Curl a strand." (total 26)
+
+```
+A phone-filmed creator video, front camera, handheld, shot in the front passenger seat of a moving car in one session and edited into five jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
+
+The presenter is a Samoan woman in her early thirties with warm brown skin, an ordinary everyday look, not a model, and long, loose, completely straight black hair that falls past her shoulder blades, with no waves and no curls anywhere in it. She wears a tan oversized cardigan over a white tank top, small hoop earrings, and a fastened seatbelt. She sits in the front passenger seat of a moving car on a quiet country road in daytime; the side window beside her shows green trees and soft hills streaming past, blurred by motion, and a plain canvas tote sits at her feet. The driver's seat and the driver stay out of frame to her left at all times: no driver, no hand, no arm and no shoulder is ever visible. The windshield, dashboard, rearview mirror, side mirror, screens, road signs and licence plates are all out of frame, and no mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
+
+Voice: a relaxed, bright woman's voice in her early thirties, easygoing, with a hint of road-trip cheer. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
+
+Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens, the window scenery streaming past behind her. She lifts the white curler from her lap up beside her head, notch toward the lens, so the curler is in view by about 1.5 s into the shot, and a strand of her straight hair is already sliding into the top slot as she speaks. She says in American English, easygoing: "Road trip, passenger seat, one curl. Watch."
+
+Shot 2 (jump cut, 3.5-7.5 s): Same seat, a little closer. She glances once toward the driver's side, out of frame, then back to the lens, and turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. Cordless, so no outlet in the car."
+
+Shot 3 (jump cut, 7.5-13.5 s): Close framing on her hands and the curler beside her head, her hands steady, the window scenery streaming past softly blurred behind, her long straight hair over her shoulder. One single strand of her straight hair slides into the top slot of the curler. Her thumb presses and holds the oval START button, then releases, and the strand drops out of the slot as one finished curl. She does not speak; only the soft motor whirr of the curler and one clear click.
+
+Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, pleased: "There's the curl. Still no cord."
+
+Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest height. She says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
+
+Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots of the driver, no shots from outside the car, no shots of the road ahead.
+
+Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Moving daylight through the side window from the left, soft flickers of light and shade across her face as the car travels. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and a quiet steady road hum: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+## 8. curlify_travel: seated at an airport gate, carry-on beside her
+**File:** `curlify_travel_airportgate_hookA_layla-c75a_v1`
+**Spoken words: 26** (hook 6 + shot 2 9 + shot 4 7 + CTA 4). Fact used: three colors. Opening motion: unzips the carry-on's front pocket and pulls the curler out.
+**Hook B:** "Waiting at the gate? Curl a strand." (total 27)
+**Hook C:** "Flight soon? One curl. Watch." (total 25)
+
+```
+A phone-filmed creator video, front camera, handheld, shot sitting at a quiet airport gate in one session and edited into five jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
+
+The presenter is a Middle Eastern woman in her late twenties with olive skin, an ordinary everyday look, not a model, and long, loose, completely straight dark-brown hair that falls past her shoulder blades, with no waves and no curls anywhere in it. She wears an oatmeal knit top under a light denim jacket and small gold stud earrings. She sits in a seat at a quiet airport gate waiting area, a small plain black wheeled carry-on with no tag and no logo standing beside her. Rows of empty grey seats and a tall window full of soft white daylight are far out of focus behind her. The place is quiet: no aircraft details, no other travellers, no faces, no signs, no screens, no readable text, no logos, and no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot.
+
+There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
+
+Voice: a clear, mid-pitched woman's voice in her late twenties, calm and upbeat. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
+
+Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens, the carry-on just visible beside her. She unzips the front pocket of the carry-on, pulls the white curler out and raises it beside her head, notch toward the lens, so the curler is in view by about 1.5 s into the shot. She says in American English, calm and upbeat: "Gate seat, boarding soon? Watch this."
+
+Shot 2 (jump cut, 3.5-7.5 s): Same gate, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. Three colors: white, black, and rosé."
+
+Shot 3 (jump cut, 7.5-13.5 s): Close framing on her hands and the curler, with her long straight hair over her shoulder. One single strand of her straight hair slides into the top slot of the curler. Her thumb presses and holds the oval START button, then releases, and the strand drops out of the slot as one finished curl. She does not speak; only the soft motor whirr of the curler and one clear click.
+
+Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, pleased: "There's the curl, right at the gate."
+
+Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest height. She says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
+
+Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots of the terminal without her, no other people.
+
+Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft white daylight from the large window on her left, even and diffuse. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and very quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+## 9. curlify_work: office desk, video call
+**File:** `curlify_work_officedesk_hookA_linh-48e1_v1`
+**Spoken words: 28** (hook 7 + shot 2 10 + shot 4 7 + CTA 4). Fact used: cordless. Opening motion: opens a desk drawer and lifts the curler out.
+**Hook B:** "Camera on soon? Curl a strand." (total 27)
+**Hook C:** "Desk, cordless curler, one strand. Watch." (total 27)
+
+```
+A phone-filmed creator video, front camera, handheld, shot at an office desk in one session and edited into five jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
+
+The presenter is a Vietnamese woman in her late thirties with light-tan skin, an ordinary everyday look, not a model, and long, loose, completely straight black hair that falls past her shoulder blades, with no waves and no curls anywhere in it. She wears a sage-green blouse under a light-grey blazer and small stud earrings. She sits at her office desk: a tidy light-wood desktop with a plain ceramic mug, a closed notebook with a blank cover and a small green plant. The open-plan office behind her is empty and softly out of focus. No laptop, no monitors, no screens, no phone, no readable text, no logos, and no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people anywhere.
+
+There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
+
+Voice: a composed, even woman's voice in her late thirties, dry and friendly. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
+
+Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens, the desk edge below her. She pulls the top desk drawer open with her left hand, lifts the white curler out with her right and raises it beside her head, notch toward the lens, so the curler is in view by about 1.5 s into the shot. She says in American English, dry and calm: "Video call at your desk? Watch this."
+
+Shot 2 (jump cut, 3.5-7.5 s): Same desk, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. Cordless, so no cord across the desk."
+
+Shot 3 (jump cut, 7.5-13.5 s): Close framing on her hands and the curler, with her long straight hair over her shoulder. One single strand of her straight hair slides into the top slot of the curler. Her thumb presses and holds the oval START button, then releases, and the strand drops out of the slot as one finished curl. She does not speak; only the soft motor whirr of the curler and one clear click.
+
+Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, quietly pleased: "There's the curl. The rest stays straight."
+
+Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest height. She says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
+
+Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the office, no other people.
+
+Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft daylight from a window on her right mixed with even white ceiling light. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+## 10. curlify_work: coffee shop corner, job interview
+**File:** `curlify_work_coffeecorner_hookA_skye-a3d0_v1`
+**Spoken words: 25** (hook 6 + shot 2 8 + shot 4 7 + CTA 4). Fact used: three colors. Opening motion: closes a leather folder and picks the curler up from on top of it.
+**Hook B:** "Interview day, one small curl. Watch." (total 25)
+**Hook C:** "Coffee shop corner, curler out. Watch." (total 25)
+
+```
+A phone-filmed creator video, front camera, handheld, shot at a corner table in a quiet coffee shop in one session and edited into five jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
+
+The presenter is a Native American woman in her early thirties with warm brown skin, an ordinary everyday look, not a model, and long, loose, completely straight black hair that falls past her shoulder blades, with no waves and no curls anywhere in it. She wears a charcoal blazer over a cream blouse and small silver stud earrings. She sits at a small round wooden table in a quiet coffee shop corner: a plain white ceramic cup on a saucer and a closed plain brown leather folder with no text on it. An exposed brick wall and a hanging green plant are far out of focus behind her. The place is quiet and the background is softly out of focus: no other customers, no faces, no menu boards, no signs, no screens, no readable text, no logos, no glass, and no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot.
+
+There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
+
+Voice: a quiet, steady woman's voice in her early thirties, calm and focused. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
+
+Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens. She closes the plain leather folder with her left hand and picks up the white curler from on top of it with her right, raising it beside her head, notch toward the lens, so the curler is in view by about 1.5 s into the shot. She says in American English, calm and focused: "Job interview soon, coffee cooling? Watch."
+
+Shot 2 (jump cut, 3.5-7.5 s): Same table, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. Pick white, black, or rosé."
+
+Shot 3 (jump cut, 7.5-13.5 s): Close framing on her hands and the curler, with her long straight hair over her shoulder. One single strand of her straight hair slides into the top slot of the curler. Her thumb presses and holds the oval START button, then releases, and the strand drops out of the slot as one finished curl. She does not speak; only the soft motor whirr of the curler and one clear click.
+
+Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, quietly pleased: "Look at that. One small, neat curl."
+
+Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest height. She says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
+
+Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the coffee shop, no other people.
+
+Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft window light from the left with warm coffee-shop tones, gentle shade on the right. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and very quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+## 11. curlify_active: yoga mat in a studio, class over
+**File:** `curlify_active_yogamat_hookA_tori-6c19_v1`
+**Spoken words: 26** (hook 7 + shot 2 8 + shot 4 7 + CTA 4). Fact used: six heat levels. Opening motion: sweeps her loose hair back over her shoulder while a strand is already sliding in.
+**Hook B:** "Yoga mat, hair down, one curl. Watch." (total 26)
+**Hook C:** "Yoga studio floor, curler out. Watch." (total 25)
+
+```
+A phone-filmed creator video, front camera, handheld, shot on a yoga mat in an empty yoga studio in one session and edited into five jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
+
+The presenter is a mixed-race woman in her late twenties with light-brown skin, an ordinary everyday look, not a model, and long, loose, silk-pressed, completely straight dark-brown hair that falls past her shoulder blades, with no waves, no dents from a hair tie and no curls anywhere in it. She wears a plain dusty-rose athletic top and light-grey leggings with no logos. She sits cross-legged on a plain grey yoga mat in an empty yoga studio with class over: a bare light-wood floor, a plain white wall, a rolled grey blanket and a folded white towel beside her. There are no mirrors anywhere in the studio and no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
+
+Voice: a light, slightly breathy woman's voice in her late twenties, calm and cheerful. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
+
+Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens, the white curler already held in her right hand beside her head. With her free left hand she sweeps her loose straight hair back over her shoulder, and a strand of her straight hair is already sliding into the top slot of the curler as she speaks. She says in American English, relaxed and cheerful: "Out of yoga class, hair down? Watch."
+
+Shot 2 (jump cut, 3.5-7.5 s): Same studio, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. It has six heat levels."
+
+Shot 3 (jump cut, 7.5-13.5 s): Close framing on her hands and the curler, with her long straight hair over her shoulder. Her thumb taps one of the two small round rose-gold buttons once; the small display glows softly with no readable digits. One single strand of her straight hair slides into the top slot of the curler. Her thumb presses and holds the oval START button, then releases, and the strand drops out of the slot as one finished curl. She does not speak; only the soft motor whirr of the curler and one clear click.
+
+Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, pleased: "There's the curl. Pick your heat level."
+
+Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest height. She says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
+
+Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the studio, no other people.
+
+Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft morning daylight from a high window on her left, bright and even. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+## 12. curlify_active: campsite picnic table, morning
+**File:** `curlify_active_picnictable_hookA_meg-d27b_v1`
+**Spoken words: 28** (hook 7 + shot 2 10 + shot 4 7 + CTA 4). Fact used: cordless. Opening motion: pushes up a fleece sleeve while a strand is already sliding in.
+**Hook B:** "Morning at the campsite? Curl a strand." (total 28)
+**Hook C:** "Camp coffee, camp curls. Watch." (total 26)
+
+```
+A phone-filmed creator video, front camera, handheld, shot at a campsite picnic table in the morning in one session and edited into five jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Curlify, photographed from several angles (front view, angled views, close-ups of the top and of the buttons). Use its exact shape, colours and details. It is a single device: never show more than one, and never show the sheet layout or its background.
+
+The presenter is a white woman in her early forties with fair skin and light freckles, an ordinary everyday look, not a model, and long, loose, completely straight strawberry-blonde hair that falls past her shoulder blades, with no waves and no curls anywhere in it. She wears a rust-coloured fleece pullover with no logo. She sits on the bench of a wooden picnic table at a campsite in the early morning: a plain enamel mug stands on the table, and a plain green canvas tent and tall pine trees are softly out of focus behind her, with a little morning mist. No other people, no vehicles, no signs, no readable text, no logos, and no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot.
+
+There is one hair curler and it never changes: one upright white glossy cylinder that fits in one hand; a rose-gold ring at the top and at the bottom; a V-shaped notch at the top with a dark vertical slot running down from it, where the hair goes in; quilted diamond texture on the lower half; an oval rose-gold START button; a small black display; two small round rose-gold buttons below; no cord, no cable, no plug, no barrel, no clamp, no logo, no text except the small START marking. It is not a curling wand or a curling iron.
+
+Voice: a warm, slightly husky woman's voice in her early forties, relaxed and amused. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as KUR-lih-fy.
+
+Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens, the white curler already held in her right hand beside her head. With her left hand she pushes up her left fleece sleeve, and a strand of her straight hair is already sliding into the top slot of the curler as she speaks. She says in American English, relaxed and a little amused: "Camp morning at the picnic table? Watch."
+
+Shot 2 (jump cut, 3.5-7.5 s): Same table, a little closer. She turns the curler so the V-shaped notch at the top and the oval START button face the lens. She says in American English: "This is Curlify. Cordless, so there's no outlet out here."
+
+Shot 3 (jump cut, 7.5-13.5 s): Close framing on her hands and the curler, with her long straight hair over her shoulder. One single strand of her straight hair slides into the top slot of the curler. Her thumb presses and holds the oval START button, then releases, and the strand drops out of the slot as one finished curl. She does not speak; only the soft motor whirr of the curler and one clear click.
+
+Shot 4 (jump cut, 13.5-17 s): Back to her face and shoulder, the curler in one hand beside her cheek. With the other hand she holds one small curl between her fingertips toward the lens. Only the hair curled on screen is curled; all her other hair stays exactly as straight as in shot 1. She says in American English, pleased: "There's the curl, in the morning light."
+
+Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest height. She says in American English: "Shop now at Homefy." She ends on a small smile with the curler in hand.
+
+Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots of the tent or the trees without her, no other people.
+
+Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft early sun low from the right through the trees, natural shade on the other side. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet outdoor room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+## Notas do A6 (não verificado)
+
+- Fatos (sem fio, 6 níveis, 3 cores) vêm da sua lista permitida; não reconferi na página da loja hoje. Contagem de palavras feita à mão (contração = 1 palavra).
+- Nada foi gerado: o risco de render só aparece no vídeo (espelho ou vidro em 1, 3, 8; texto em prateleiras e cartazes em 3, 5, 8; motorista aparecendo em 7; só 2 cachos em 1; visor sem dígitos em 1, 4, 5, 11).
+- Seguem em aberto: sim do dono à apresentadora de IA (Q-33), licença do Dreamina, auditoria A5 e etiqueta de IA.
+- Os 6 conjuntos novos (wedding, date, family, travel, work, active) não são os do §7 do teste (travel, camp, gym, office, mall, car): interesses e vídeos precisam ser refeitos no plano.

@@ -117,14 +117,16 @@ Substitui a estrutura do §2 (2 conjuntos de US$ 15) e os conceitos do §3 como 
 - O CPA lê-se **na campanha inteira**, não por conjunto: €30 por dia com CPA de 8 dá 3 a 4 vendas por dia.
 - Quando um público responde: mais criativos falando direto com ele, depois subir orçamento, depois subir o preço.
 
-| Conjunto | Vídeo | Interesses (sugestão; conferir os nomes no Gerenciador) |
+| Conjunto | Vídeos (2 por conjunto, `curlify-ugc-12-videos.md`) | Interesses (sugestão; conferir os nomes no Gerenciador) |
 | --- | --- | --- |
-| `curlify_travel` | V4 hotel | viagem, viajantes frequentes |
-| `curlify_camp` | V6 camping | camping, van, vida ao ar livre |
-| `curlify_gym` | V3 academia | academia, fitness |
-| `curlify_office` | V5 escritório | carreira, moda de trabalho |
-| `curlify_mall` | V2 shopping | compras, cuidados com o cabelo |
-| `curlify_car` | V1 carro | viagem de carro, rotina corrida |
+| `curlify_wedding` | 1 noiva antes do altar, 2 convidada no jardim | casamentos, noivas |
+| `curlify_date` | 3 cinema antes do encontro, 4 varanda de casa | encontros, cinema, restaurantes |
+| `curlify_family` | 5 supermercado, 6 lateral do campo de futebol | casadas, mães |
+| `curlify_travel` | 7 carro com o marido a conduzir, 8 portão de embarque | viagem, viagens de carro |
+| `curlify_work` | 9 mesa do escritório, 10 café antes da entrevista | carreira |
+| `curlify_active` | 11 tapete de ioga, 12 camping | ioga, fitness, camping |
+
+Versão 2 de 16/12: cada vídeo é um momento de vida diferente (pedido do dono); os conjuntos anteriores (travel, camp, gym, office, mall, car) e os roteiros V1 a V6 ficam no histórico do git.
 
 **Leitura em dois níveis** (proposta do agente de código, aguarda o sim do dono):
 
