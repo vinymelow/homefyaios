@@ -29,7 +29,7 @@ A casa manda preço de pelo menos **3× o custo posto** e produto abaixo de US$ 
 | Browfy | 12,99 | 1,83 | 7,1× | 10,09 | 10,09 | 7,10 (abaixo de US$ 15: só em kit) |
 | Musclefy | 82,90 | 65,50 | 1,3× | 12,21 | 12,21 | negativo |
 
-Estimativa usada: taxa de pagamento de 2,9% + US$ 0,30 e 3% de reembolsos; **não sei se o custo na Shopify já inclui o frete do fornecedor**. Se não inclui, tudo piora.
+Estimativa usada: taxa de pagamento de 2,9% + US$ 0,30 e 3% de reembolsos. O custo na Shopify **já inclui o frete** (confirmado por você em 16/12).
 
 - **O que isto diz:** vender uma unidade destes produtos para público frio, com 23% de sobra, pede um CPA de US$ 4 a US$ 12. Na minha experiência isso é raro em tráfego frio nos EUA (estimativa; a conta não tem histórico para conferir).
 - **Saída de operador:** subir o valor do pedido, não baixar o CPA. Kits e descontos por quantidade (2 e 3 unidades), preço mais perto de 3× o custo, e escolher para anúncio só o que passa na régua. O `offer-builder` já sabe montar isto; falta oferta ativa (`offers/active.yaml` só tem exemplos).
@@ -121,7 +121,7 @@ Para quem opera sozinho, **atendimento e rastreio** são o que derruba a conta d
 **Forma do teste**
 
 - Um produto por vez. **2 conceitos**, 3 ganchos cada (6 anúncios), público amplo EUA 18+, otimização para compra, campanha de teste ABO, tudo nasce pausado.
-- **US$ 25 por dia por conceito = US$ 50 por dia**, por **3 dias** de gasto; o veredito sai na manhã do 4º dia. Total por produto: **US$ 150**.
+- **US$ 15 por dia por conceito = US$ 30 por dia**, por **5 dias** (a sua escolha de 16/12: conservador); o veredito sai na manhã do 6º dia. Total por produto: **US$ 150**.
 - Produto só entra em teste se o equilíbrio for de pelo menos **US$ 15** e o preço de pelo menos 3× o custo. Abaixo disso, primeiro o kit.
 - Nenhuma edição durante o teste. Uma edição anula a leitura.
 
@@ -129,11 +129,11 @@ Para quem opera sozinho, **atendimento e rastreio** são o que derruba a conta d
 
 | Chave | Proposta | Porquê |
 | --- | --- | --- |
-| `ads.daily_spend_cap_cents` | 6000 (teste); 20000 quando houver vencedor | US$ 50 de teste + folga; a sua faixa de escala foi €100-200/dia |
-| `ads.test_daily_budget_cents` | 5000 | a sua resposta |
-| `ads.test_window_days` | 3 | a sua resposta |
-| `ads.max_test_budget_per_concept_cents` | 7500 | US$ 25 × 3 dias |
-| `ads.min_daily_budget_per_adset_cents` | 2000 | abaixo disto o conjunto não sai do aprendizado |
+| `ads.daily_spend_cap_cents` | 3600 (teste); até 20000 quando houver vencedor | US$ 30 de teste + 20% de folga; a sua faixa de escala foi €100-200/dia |
+| `ads.test_daily_budget_cents` | 3000 | a sua resposta de 16/12 |
+| `ads.test_window_days` | 5 | a sua resposta de 16/12 |
+| `ads.max_test_budget_per_concept_cents` | 7500 | US$ 15 × 5 dias |
+| `ads.min_daily_budget_per_adset_cents` | 1500 | um conjunto por conceito a US$ 15 |
 | `ads.test_budget_breakeven_multiple` | 4 | D-18 §4.4: 2,4× a 3,7× separa o bom do péssimo |
 | `ads.target_cpa_ratio_bps` | 7000 | padrão da casa |
 | `ads.rule.kill_no_purchase_bps` | 20000 (2×) | D-18 §6.3; 1,5× mata 1 bom em cada 7 |
@@ -150,7 +150,7 @@ Para quem opera sozinho, **atendimento e rastreio** são o que derruba a conta d
 | `ads.economics.payment_fee_bps` / `_fixed_cents` | 290 / 30 | confirmar na fatura da Shopify |
 | `ads.economics.returns_allowance_bps` | 500 | o mais prudente dos dois valores da casa |
 | `ads.economics.taxes_bps` | a definir por você | não sei o seu regime |
-| `ads.fx.eur_usd_milli` | só se a conta ficar em euro | some com a conta nova em USD |
+| `ads.fx.eur_usd_milli` | a definir por você | a conta fica em euro (decisão de 16/12) |
 
 **Freios de perda (proposta nova; hoje não existem como chave)**
 
@@ -195,8 +195,18 @@ Tudo entra em Jarvis → Conexões. "Feito" é o que os documentos registram; pr
 
 ## 7. O que eu não sei
 
-- Se o custo na Shopify inclui o frete do fornecedor.
 - Qual o CPA real deste nicho nos EUA: a conta não tem um dia de histórico.
 - O que está de fato ligado no servidor (não o vejo daqui).
 - Se o pixel existe em outro negócio da Meta que o conector não mostra.
 - As regras oficiais da Meta citadas no D-18 continuam sem conferência: os sites não abrem deste ambiente.
+
+## 8. Respostas do dono (16/12/2026)
+
+| Pergunta | Resposta | O que muda |
+| --- | --- | --- |
+| O custo na Shopify inclui o frete? | Sim | a tabela do §2.1 vale como custo posto |
+| Regras de Meta Ads | Mais conservador: US$ 30/dia por 5 dias | §4 atualizado; o total por conceito (US$ 75) é o mesmo, só mais lento |
+| Conta em euro ou nova em dólar | Manter em euro | a taxa do euro passa a ser obrigatória no Painel; todo plano mostra as duas moedas |
+| Por onde começar as formações | Os 12 agentes | `docs/formacoes/2026-12-16-playbooks-do-operador.md`, ADR-073 (Proposta) |
+
+A proposta de conta nova em USD (§2.2) fica sem efeito. Abertos: período e moeda da meta de vendas; qual produto entra primeiro em teste.
