@@ -1,0 +1,107 @@
+# Curlify: primeiro teste na Meta (modo manual)
+
+16/12/2026. Saída do A7 (plano) e do A6 (criativos), pedida pelo dono. Fundamento: `docs/auditoria/2026-12-16-auditoria-operador.md` §4, §8, §9 e §10. **Nada foi gerado, publicado nem criado na Meta.** Os criativos ainda não passaram pelo Auditor (A5).
+
+## 1. Estado: falta dado, não ativar ainda
+
+| O que trava | Quem resolve |
+| --- | --- |
+| Nenhum criativo auditado | você produz (§3), o A5 audita |
+| Pixel nunca recebeu evento | você liga só o "Dados da Homefy" e faz uma compra de teste |
+| Taxa do euro por definir | você, no Painel |
+| Página com preço "de" US$ 99, avaliações, garantia e prazo de exemplo | conferir a página ao vivo e limpar **antes** do teste |
+| Taxa de pagamento e reembolsos por confirmar | você, na fatura da Shopify |
+| Página do Facebook e Instagram dos anúncios | você diz quais são |
+
+## 2. O teste (regras do dono de 16/12)
+
+- Conta **1407258719146979** ("CT1 - HOMEFY"). Conferir o número antes de cada criação: o conector vê contas de outros clientes.
+- `HF_TEST_202612` (vendas, ABO) com 2 conjuntos, `curlify_c1` e `curlify_c2`: público amplo EUA 18+, otimização para compra, **US$ 15 por dia cada**. `HF_SCALE_202612` criada vazia. Tudo pausado.
+- Início à meia-noite de Denver (07:00 UTC), 5 dias, veredito na manhã do 6º. Nenhuma edição no meio.
+- Valores em euro: só com a sua taxa.
+
+| Resultado por conceito (US$ 75) | O que acontece |
+| --- | --- |
+| Gasto de US$ 30,48 sem compra na Shopify | pausar o conjunto (cai no dia 3) |
+| Depois de US$ 45,72 gastos, CPA acima de US$ 19,81 | pausar |
+| 10 compras ou mais (CPA até US$ 8), em 3 dias ou mais | candidato a escalar |
+| 5 a 9 compras (CPA de 8 a 15) | repetir a rodada a US$ 49,90 |
+| 4 ou menos, ou nenhuma | largar |
+
+- Freio: US$ 150 na rodada. A Meta pode gastar acima do orçamento diário num dia; conferir todo dia.
+- O teste dá **direção**, não prova. Comparar os dois conceitos só com 5 compras ou mais no total e vantagem clara (5-0, 7-1, 9-1).
+- Se começar depois de 19/12 a janela cai na semana do Natal: o resultado vale só para esse período.
+
+## 3. Os criativos: 2 conceitos × 3 ganchos
+
+**Fatos usados:** sem fio; 6 níveis de calor, 150-200 °C (302-392 °F); carga USB-C; White, Black e Rosé; "press one button… draws your hair in, warms it and lets go of a finished curl"; até 60 minutos por carga.
+
+**Fora de todos:** preço, US$ 99, avaliações, "salon-quality", "seconds", garantia, prazo, Natal, presente, urgência, oferta.
+
+| | c1 "Watch it curl" | c2 "Curls without the cord" (a aposta) |
+| --- | --- | --- |
+| Ângulo | o aparelho faz o enrolar sozinho | liberdade do sem fio |
+| Público | quem sofre para fazer cachos | quem já usa modelador com fio |
+| Formato | demonstração muda, sem rosto | explicação com contraste fio × sem fio |
+| Cenário | bancada do banheiro, manhã | canto da sala, espelho de chão, mala aberta |
+| Prova | demonstração ao vivo e níveis de calor | cartão de dados: sem fio, 60 min, USB-C |
+| Cor | White | Rosé |
+
+### c1 — Watch it curl
+
+| Anúncio | Imagem | Texto na tela |
+| --- | --- | --- |
+| `curlify_c1_h1_v1` | macro: uma mecha entra na fenda em V, polegar no botão | "Watch it curl itself." |
+| `curlify_c1_h2_v1` | duas mãos torcem uma mecha nos dedos; o modelador branco em pé à direita | "Winding every curl by hand?" |
+| `curlify_c1_h3_v1` | modelador em ângulo, visor e botões para a câmera, dedo perto do botão | "Press one button." (linha de apoio: "6 heat levels: 302-392 °F (150-200 °C).") |
+
+- **Título:** "Curls that do themselves."
+- **Texto principal:** "Press one button. Curlify draws your hair in, warms it and lets go of a finished curl. Cordless, with 6 heat levels in White, Black or Rosé."
+- **Botão:** Shop now.
+- **Corpo em vídeo (20 s, sem fala):** gancho 0-3 s → prende o resto do cabelo, sobra uma mecha ("One section at a time.") → a mecha entra e sai um cacho pronto, sem corte para a cabeça toda ("Draws in. Warms. Lets go.") → polegar passa pelos níveis, sem cabo ("6 heat levels", "302-392 °F (150-200 °C)") → modelador em pé na bancada, cartão final ("Curls that do themselves." / "Curlify · White · Black · Rosé").
+
+### c2 — Curls without the cord
+
+| Anúncio | Imagem | Texto na tela |
+| --- | --- | --- |
+| `curlify_c2_h1_v1` | modelador rosé em pé na mão, ao lado da cabeça, nenhum fio | "Curls without the cord." |
+| `curlify_c2_h2_v1` | mala de fim de semana aberta no sofá, modelador ao lado, mulher de costas a fechar a mala | "Packing for the weekend?" |
+| `curlify_c2_h3_v1` | mulher de costas no espelho de chão com o modelador; tomada ao fundo, longe, sem fio nem plugue | "Outlet too far from the mirror?" |
+
+- **Título:** "Cordless curls that do themselves."
+- **Texto principal:** "A cord only reaches so far. Curlify is cordless: charge it over USB-C, then curl for up to 60 minutes. 6 heat levels, 3 colors."
+- **Botão:** Shop now.
+- **Corpo em vídeo (20 s, uma voz, sem primeira pessoa):** gancho → modelador genérico com fio que não chega ao espelho ("A cord only reaches so far.") → "Meet Curlify. Press one button. It draws your hair in." → o modelador entra na mala ("Cordless. Up to 60 minutes per charge.", "USB-C charging") → "Shop Curlify at Homefy."
+- **Cenário B (para as imagens do c2):** canto de sala num apartamento dos EUA, à tarde; espelho de chão encostado numa parede branca quente, sofá de linho, mala de lona aberta com um lenço verde-sálvia, copo de água a meio, livro virado para baixo, manta amarrotada. Luz, câmera, paleta e pessoa como no `nb3-curlify.md`. Rosto não aparece.
+
+## 4. Como produzir
+
+**Recomendado: imagens estáticas 4:5** (Nano Banana 3, no Gemini ou AI Studio).
+
+- Prompt = TRAVA DO PRODUTO + cenário + cena do anúncio + título + fecho, tudo de `nb3-curlify.md` e `nb3-estaticos.md`. Dois candidatos por anúncio.
+- Foto de referência da cor certa (White no c1, Rosé no c2) mais uma de detalhe. Nunca foto do fornecedor com rosto.
+- Versão 9:16: estender o fundo, não esticar o produto.
+- Rótulo de IA ligado na Meta.
+- Porquê: não depende de licença de vídeo, não inventa como o aparelho se mexe, e cabe num início a 19/12.
+
+**Vídeo só se as três forem verdade:** licença comercial confirmada; existe um clipe real do aparelho a enrolar cabelo; apresentadora de IA e tempo de rosto aprovados por você (Q-33). No Dreamina, antes de 27/12.
+
+- Não misturar imagem e vídeo dentro do teste. Não acrescentar anúncio depois de começar.
+- A linha "carrega o telemóvel" ficou de fora até o A5 a conferir.
+
+## 5. O que o A5 confere
+
+- Os 7 itens da lista do produto, imagem a imagem; Rosé contra a foto rosé; nenhum fio no produto.
+- Nenhuma palavra das listas proibidas; nada de garantia, prazo ou oferta.
+- A página ao vivo diz o mesmo que os anúncios: mesmo produto, mesmo preço, sem US$ 99 nem avaliações de exemplo.
+- Os dois conceitos continuam distintos em imagem estática.
+- "Sem tomada" não engana: o texto diz que carrega antes.
+
+## 6. Ordem
+
+1. Decidir: imagens (recomendado) ou vídeo.
+2. Produzir as 6 peças.
+3. A5 audita.
+4. Pixel provado, página limpa, taxa do euro definida.
+5. A7 escreve o plano final com as 6 peças.
+6. Você cria pausado, confere e ativa à meia-noite de Denver.
