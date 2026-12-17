@@ -44,7 +44,7 @@ empty field disappears instead of showing a sample:
 ```
 **The rule A4 must follow (stricter than the gold today):** a field whose value is not a confirmed fact gets
 `"default": ""` (empty) and a blank-guard, so it is hidden until real data is entered. The current gold has
-sample DEFAULTS that SHOW (guarantee "30-day money-back guarantee", delivery "arrives in 5–8 business days",
+sample DEFAULTS that SHOW (guarantee "30-day money-back guarantee", delivery "arrives in 8–15 business days",
 run time "up to 60 minutes", dimensions, weight, heat ranges). Those are placeholders-that-show and must be
 emptied or filled with real, sourced values before the page is live (C1, C2, `urgency-truth-check`,
 `delivery-promise-check`). rating, review_count and topup are already correct (empty = hidden).
@@ -57,8 +57,8 @@ emptied or filled with real, sourced values before the page is live (C1, C2, `ur
   "settings": [
     {"type":"header","content":"Offer lines"},
     {"type":"text","id":"shipping","label":"Shipping promise","default":"Free tracked shipping"},
-    {"type":"text","id":"delivery","label":"Delivery time (buy box)","default":"arrives in 5–8 business days"},
-    {"type":"text","id":"delivery_faq","label":"Delivery time (FAQ)","default":"delivered in 5–8 business days"},
+    {"type":"text","id":"delivery","label":"Delivery time (buy box)","default":"arrives in 8–15 business days"},
+    {"type":"text","id":"delivery_faq","label":"Delivery time (FAQ)","default":"delivered in 8–15 business days"},
     {"type":"text","id":"guarantee","label":"Guarantee (short)","default":"30-day money-back guarantee"},
     {"type":"text","id":"guarantee_long","label":"Guarantee (sentence)","default":"Every Curlify comes with a 30-day money-back guarantee."},
     {"type":"text","id":"support_email","label":"Support email (empty = store email)"},

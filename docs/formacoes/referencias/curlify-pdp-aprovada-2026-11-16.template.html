@@ -313,7 +313,7 @@ button{font-family:inherit;cursor:pointer}
         <button ref="{{ atcRef }}" sc-camel-on-click="{{ add }}" style="flex:1 1 200px;height:56px;border:0;border-radius:16px;background:#9A5A62;color:#fff;font-size:16px;font-weight:600;letter-spacing:.01em;box-shadow:0 8px 24px rgba(154,90,98,.25);transition:transform 150ms ease,background 150ms ease" style-hover="transform:translateY(-2px);background:#874C54">{{ addLabel }}</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;font-size:14.5px;color:#4A4543;border-top:1px solid #E9DFD3;padding-top:20px">
-        <div style="display:flex;gap:12px;align-items:center"><span style="flex:none;width:28px;height:28px;border-radius:50%;border:1px solid #C4898C;display:flex;align-items:center;justify-content:center;font:500 9px ui-monospace,monospace;color:#9A5A62">SH</span><span><span data-ph="SHIPPING_PROMISE">Free tracked shipping</span>, <span data-ph="DELIVERY_TIME">arrives in 5–8 business days</span></span></div>
+        <div style="display:flex;gap:12px;align-items:center"><span style="flex:none;width:28px;height:28px;border-radius:50%;border:1px solid #C4898C;display:flex;align-items:center;justify-content:center;font:500 9px ui-monospace,monospace;color:#9A5A62">SH</span><span><span data-ph="SHIPPING_PROMISE">Free tracked shipping</span>, <span data-ph="DELIVERY_TIME">arrives in 8–15 business days</span></span></div>
         <div style="display:flex;gap:12px;align-items:center"><span style="flex:none;width:28px;height:28px;border-radius:50%;border:1px solid #C4898C;display:flex;align-items:center;justify-content:center;font:500 9px ui-monospace,monospace;color:#9A5A62">GU</span><span data-ph="GUARANTEE">30-day money-back guarantee</span></div>
         <div style="display:flex;gap:12px;align-items:center"><span style="flex:none;width:28px;height:28px;border-radius:50%;border:1px solid #C4898C;display:flex;align-items:center;justify-content:center;font:500 9px ui-monospace,monospace;color:#9A5A62">PY</span><span>Secure, encrypted checkout</span></div>
       </div>
@@ -652,7 +652,7 @@ class Component extends DCLogic {
       ['Is it hard to learn?', 'No. Hold the button to curl and let go when it\u2019s done.', ''],
       ['How do I avoid tangles?', 'Comb through first, and keep each section between ½″ and 1″ wide. Smaller sections wind cleanly.', ''],
       ['How do I charge it?', 'Plug in the included USB-C cable. A full charge takes about 4 hours.', ''],
-      ['When will it arrive?', 'Free tracked shipping on every order, delivered in 5–8 business days.', 'SHIPPING_PROMISE + DELIVERY_TIME'],
+      ['When will it arrive?', 'Free tracked shipping on every order, delivered in 8–15 business days.', 'SHIPPING_PROMISE + DELIVERY_TIME'],
       ['Can I return it?', 'Yes. You have 30 days to send it back for a full refund. Email hello@homefy.example and we\u2019ll sort it.', 'GUARANTEE + SUPPORT_EMAIL']
     ];
     const reviewData = [
