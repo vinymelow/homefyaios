@@ -125,3 +125,4 @@ A hand holding a phone with the flash on, filming a holographic basketball on a 
 - **P1:** o ficheiro é vertical (3:4), por isso a faixa usa `object-position: center 78%` para a bola aparecer.
 - **Fotos do fornecedor na galeria:** desligadas (`use_store_media: false`), porque têm o logo "F".
 - **Publicado (19/12/2026):** os 12 ficheiros estão ligados à secção `pdp-glowfy` no tema ao vivo (commit do tema 61dd048). Conferido em `https://homefyshop.online/products/glowfyball?view=glowfy`. Modelo `glowfy` ligado ao produto em 19/12/2026 com o sim do dono (antes: `product`; reverter = voltar o templateSuffix para `product`).
+- **Cadastro corrigido (19/12/2026, sim do dono):** título "Glowfy Ball Holographic Basketball, Size 7" (sai "Glowing"); fabricante "Homefy" (antes "Only 14 left in stock!"); descrição e SEO reescritos sem "patented", "52% off", escassez, "®" e garantia não confirmada; preço "de" 117.00 removido (preço 54.90 mantido). Conferido na loja ao vivo.
