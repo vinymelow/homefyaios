@@ -124,4 +124,4 @@ A hand holding a phone with the flash on, filming a holographic basketball on a 
 - **Ressalva:** no G1 o rosto aparece de perfil.
 - **P1:** o ficheiro é vertical (3:4), por isso a faixa usa `object-position: center 78%` para a bola aparecer.
 - **Fotos do fornecedor na galeria:** desligadas (`use_store_media: false`), porque têm o logo "F".
-- **Publicado (19/12/2026):** os 12 ficheiros estão ligados à secção `pdp-glowfy` no tema ao vivo (commit do tema 61dd048). Conferido em `https://homefyshop.online/products/glowfyball?view=glowfy`. O produto ainda usa o modelo `product`: ligar o modelo `glowfy` ao produto pede o sim do dono.
+- **Publicado (19/12/2026):** os 12 ficheiros estão ligados à secção `pdp-glowfy` no tema ao vivo (commit do tema 61dd048). Conferido em `https://homefyshop.online/products/glowfyball?view=glowfy`. Modelo `glowfy` ligado ao produto em 19/12/2026 com o sim do dono (antes: `product`; reverter = voltar o templateSuffix para `product`).
