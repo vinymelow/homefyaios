@@ -116,3 +116,11 @@ A hand holding a phone with the flash on, filming a holographic basketball on a 
 1. G2, G3, P1, S2 (sem eles a página fica com as fotos do fornecedor).
 2. G1, S1, S3, C1, C2.
 3. G4, G5, G6, U1–U4, L2.
+
+## Estado dos assets (19/12/2026)
+
+- **Recebidos (12):** G1 a G6, P1, S1 a S3, C1 e C2. Faltam U1 a U4 e L2: os cartões "Where it fits" mostram só o título e a secção "Na câmera" fica escondida.
+- **Decisão do dono (G-241):** S1 (logo "F" na bola), S2 e G6 (logo de marca no ténis) e S3 (letras na bola) entram assim mesmo. Risco aceito pelo dono.
+- **Ressalva:** no G1 o rosto aparece de perfil.
+- **P1:** o ficheiro é vertical (3:4), por isso a faixa usa `object-position: center 78%` para a bola aparecer.
+- **Fotos do fornecedor na galeria:** desligadas (`use_store_media: false`), porque têm o logo "F".
