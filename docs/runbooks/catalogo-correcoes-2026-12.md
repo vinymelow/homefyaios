@@ -5,4 +5,8 @@
 - **19/12 · Ofertas conferidas:**
   - Silicone Lid "Buy 5 pay for 3": real, desconto automático FULLKIT (compra 3, leva mais 2 a 100%).
   - Sleepfy "Buy 1 Get 1 Free": não há desconto nem variante na Shopify; o dono confirma que envia 2 máscaras por pedido. O título fica.
-- **Pendente:** marcas de terceiros em títulos e endereços (TikTok, Baseus, Tuya).
+- **19/12 · Marcas de terceiros (V11), sim do dono:**
+  - "Tiktok Remote Control" → "Bluetooth Remote Ring for Phone Videos" (produto 7588748656778).
+  - Magnetic LED Table Lamp: endereço `baseus-desk-lamp-…` → `magnetic-led-table-lamp` (redirecionamento 301 conferido).
+  - Smart Sensor Alarm: endereço `tuya-zigbee-…` → `smart-sensor-alarm` (redirecionamento 301 conferido).
+  - Pendente: o endereço do remote ring ainda tem "tiktok" (`2022-mobile-phone-bluetooth-tiktok-remote-control-…`).
