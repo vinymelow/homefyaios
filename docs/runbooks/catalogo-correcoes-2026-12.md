@@ -9,4 +9,4 @@
   - "Tiktok Remote Control" → "Bluetooth Remote Ring for Phone Videos" (produto 7588748656778).
   - Magnetic LED Table Lamp: endereço `baseus-desk-lamp-…` → `magnetic-led-table-lamp` (redirecionamento 301 conferido).
   - Smart Sensor Alarm: endereço `tuya-zigbee-…` → `smart-sensor-alarm` (redirecionamento 301 conferido).
-  - Pendente: o endereço do remote ring ainda tem "tiktok" (`2022-mobile-phone-bluetooth-tiktok-remote-control-…`).
+  - Remote ring: endereço `2022-mobile-phone-bluetooth-tiktok-remote-control-…` → `bluetooth-remote-ring` (redirecionamento 301 conferido).
