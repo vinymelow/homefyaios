@@ -41,9 +41,9 @@
 Nomes de interesse: conferir no Gerenciador. São hipóteses.
 
 ### Curlify
-Já definido: `curlify-teste-meta-2026-12.md` §7 e `curlify-ugc-12-videos.md` (wedding, date, family, travel, work, active).
+Já definido: `curlify-teste-meta-2026-12.md` §7 e `anuncios-ugc-videos.md` (wedding, date, family, travel, work, active).
 
-### MixerPro → `mixerpro-ugc-12-videos.md`
+### MixerPro → `anuncios-ugc-videos.md`
 | Conjunto | Público | Interesses | Vídeo 1 | Vídeo 2 | Problema de abertura | Tom |
 |---|---|---|---|---|---|---|
 | mixerpro_gym | quem treina | Physical fitness; Weight training; Protein | estacionamento da academia | banco do vestiário | "Shaker bottle can't handle frozen fruit." | animado; piada ok |
@@ -53,7 +53,7 @@ Já definido: `curlify-teste-meta-2026-12.md` §7 e `curlify-ugc-12-videos.md` (
 | mixerpro_mealprep | marmita e receitas | Meal preparation; Smoothie; Recipes | bancada de domingo | pia com o liquidificador grande em peças | "Big blender again? So many parts." | calmo |
 | mixerpro_pink | estilo de vida rosa | Pilates; Pinterest; Stanley (brand) | recepção do pilates | mesa em tons pastel | "Pink everything, except the old blender." | brincalhão |
 
-### LiftPro → `liftpro-ugc-12-videos.md`
+### LiftPro → `anuncios-ugc-videos.md`
 | Conjunto | Público | Interesses | Vídeo 1 | Vídeo 2 | Problema de abertura | Tom |
 |---|---|---|---|---|---|---|
 | liftpro_moving | quem está de mudança | Moving (relocation); U-Haul; Apartments.com | apartamento vazio com caixas | corredor da casa nova | "Moving day. Nobody showed up to help." | sério de propósito; piada cabe |
@@ -63,7 +63,7 @@ Já definido: `curlify-teste-meta-2026-12.md` §7 e `curlify-ugc-12-videos.md` (
 | liftpro_setup | home office e jogos | PC game; Home office; Gaming computer | sala de jogos, cabos atrás da mesa | escritório em casa | "Cable fell behind the desk. Of course." | sério de propósito |
 | liftpro_renters | inquilinos com piso de madeira | Renting; Apartment; Hardwood | sala alugada | estúdio, poltrona | "Dragging the couch across rental floors? Nope." | calmo, factual |
 
-### Glowfy Ball → `glowfy-ugc-12-videos.md`
+### Glowfy Ball → `anuncios-ugc-videos.md`
 | Conjunto | Público | Interesses | Vídeo 1 | Vídeo 2 | Problema de abertura | Tom |
 |---|---|---|---|---|---|---|
 | glowfy_night_court | jogo de rua à noite | Basketball; Streetball; AND1 | quadra pública sob o refletor | cesta no estacionamento, faróis | "Night run, same old brown ball." | animado; provocação cabe |
@@ -73,7 +73,7 @@ Já definido: `curlify-teste-meta-2026-12.md` §7 e `curlify-ugc-12-videos.md` (
 | glowfy_home_hoop | quem tem cesta em casa | Spalding; Lifetime Products; Backyard | cesta da garagem, faróis | quintal sob a luz da varanda | "Driveway hoop after dinner, porch light on." | relaxado |
 | glowfy_nba_fans | quem assiste basquete | NBA; NBA 2K; ESPN | sofá no intervalo do jogo | estacionamento depois do jogo | "Halftime. Same ball since high school." | animado |
 
-### Pedify → `pedify-ugc-12-videos.md`
+### Pedify → `anuncios-ugc-videos.md`
 | Conjunto | Público | Interesses | Vídeo 1 | Vídeo 2 | Problema de abertura | Tom |
 |---|---|---|---|---|---|---|
 | pedify_beach_trip | férias de praia no inverno | Beach vacation; Cruise ship; Caribbean | a fazer a mala, sandálias na cama | varanda do hotel | "Beach trip Friday, sandals already packed." | leve |
@@ -85,7 +85,7 @@ Já definido: `curlify-teste-meta-2026-12.md` §7 e `curlify-ugc-12-videos.md` (
 
 Regra: situação, nunca condição. Sem "calos", sem antes e depois, sem close de pele.
 
-### Sleepfy → `sleepfy-ugc-12-videos.md`
+### Sleepfy → `anuncios-ugc-videos.md`
 | Conjunto | Público | Interesses | Vídeo 1 | Vídeo 2 | Problema de abertura | Tom |
 |---|---|---|---|---|---|---|
 | sleepfy_flyer | quem voa muito | Frequent travelers; Air travel; Airbnb | voo noturno, janela | portão na conexão, chamada pelo microfone | "Red-eye flight, earbuds keep falling out." | humor seco |
@@ -97,7 +97,7 @@ Regra: situação, nunca condição. Sem "calos", sem antes e depois, sem close 
 
 Regra: nunca "insônia", "can't sleep" nem "better sleep". Parceiro e colega só fora de cena.
 
-### Browfy → `browfy-ugc-12-videos.md`
+### Browfy → `anuncios-ugc-videos.md`
 | Conjunto | Público | Interesses | Vídeo 1 | Vídeo 2 | Problema de abertura | Tom |
 |---|---|---|---|---|---|---|
 | browfy_grwm | quem vê tutoriais de maquiagem | Makeup; Cosmetics; Makeup tutorial | penteadeira, ring light | bancada do banheiro, domingo | "Brow pencil always looks drawn on." | conversado; piada ok |

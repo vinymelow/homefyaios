@@ -117,7 +117,7 @@ Substitui a estrutura do §2 (2 conjuntos de US$ 15) e os conceitos do §3 como 
 - O CPA lê-se **na campanha inteira**, não por conjunto: €30 por dia com CPA de 8 dá 3 a 4 vendas por dia.
 - Quando um público responde: mais criativos falando direto com ele, depois subir orçamento, depois subir o preço.
 
-| Conjunto | Vídeos (2 por conjunto, `curlify-ugc-12-videos.md`) | Interesses (sugestão; conferir os nomes no Gerenciador) |
+| Conjunto | Vídeos (2 por conjunto, `anuncios-ugc-videos.md`) | Interesses (sugestão; conferir os nomes no Gerenciador) |
 | --- | --- | --- |
 | `curlify_wedding` | 1 noiva antes do altar, 2 convidada no jardim | casamentos, noivas |
 | `curlify_date` | 3 cinema antes do encontro, 4 varanda de casa | encontros, cinema, restaurantes |
