@@ -66,6 +66,12 @@ Every shot shows the presenter or the presenter's hands with the bottle blender;
 High, happy energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm low afternoon sun from his left, open shade from the car on the other side, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only his voice, the blender's sound in shot 3 and quiet outdoor parking-lot tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M14, a batida do morango.** Ele bate um morango congelado no teto do carro como quem bate à porta: o som duro e o gesto sem explicação seguram até a garrafa aparecer. Palavras faladas no total com esta abertura: 24.
+
+```
+Shot 1 (0-3.5 s): The phone is propped on the car's dashboard, looking out through the open driver's door; tight framing on his face, his raised hands and the edge of the car roof. The bottle blender is not visible in this shot: it stays on the car seat, below the frame. The frame opens mid-motion: he holds one whole frozen strawberry between two fingers and knocks it three times on the edge of the car roof, like knocking on a door, with three hard, clear knocks. He looks at the lens, completely serious, then drops the strawberry into a plain clear plastic shaker bottle in his other hand, where it clacks against two more whole frozen strawberries sitting in a little water. He says in American English, amused and a little out of breath: "Hear that? That's a strawberry."
+```
+
 ## 2. mixerpro_gym: locker-room bench, bag open
 **File:** `mixerpro_gym_lockerbench_hookA_keala-b71c_v1`
 **Spoken words: 26** (hook 7 + shot 2 9 + shot 4 6 + CTA 4). Fact used: you drink from the same bottle. Opening motion: turns a shaker cup upside down, the frozen fruit stays stuck.
@@ -98,6 +104,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): She holds the same white bot
 Every shot shows the presenter or the presenter's hands with the bottle blender; no empty establishing shots, no shots from outside the locker room, no other people.
 
 High, playful energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Even, soft white ceiling light, no harsh shadows, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the blender's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M5, o som da fruta congelada.** Close na garrafa a rolar devagar junto à lente: o barulho da fruta e do gelo a bater no vidro prende antes de qualquer explicação. Palavras faladas no total com esta abertura: 23.
+
+```
+Shot 1 (0-3.5 s): The phone is propped on the open gym bag on the bench, at face height; extreme close framing. The frame opens mid-motion with the white bottle blender filling most of the frame, held by its ring handle right in front of the lens, the silver cap closed: she rolls it slowly from side to side, and the whole frozen berries and the ice cubes slide through the milk and knock against the clear wall. The sound is loud and close: hard clinks and knocks of frozen fruit and ice against the bottle, over the quiet room. Nothing leaks. Halfway through she leans in so her face appears beside the bottle, eyes to the lens, eyebrows up. She says in American English, quick and playful, almost a whisper: "Listen. That's all frozen."
 ```
 
 ## 3. mixerpro_office: office desk at lunch
@@ -134,6 +146,12 @@ Every shot shows the presenter or the presenter's hands with the bottle blender;
 Calm, dry energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft daylight from a window on his right mixed with even white ceiling light, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only his voice, the blender's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M6, truque do almoço na mesa.** A garrafa desliza pela mesa até à lente e ele anuncia um "truque" com cara séria: formato conhecido, produto à vista no primeiro quadro. Palavras faladas no total com esta abertura: 28.
+
+```
+Shot 1 (0-3.5 s): The phone is propped on the desk against the plain ceramic mug, low, looking up at him; close framing on the desk surface and his face above it. The frame opens mid-motion: his hand is already sliding the white bottle blender fast across the light-wood desk toward the lens, and it stops with a clear tap right in front of the camera, filling the lower half of the frame, the silver cap closed and the whole frozen mango chunks visible through the clear body. Nothing leaks. He leans in over the bottle, eyes to the lens, and folds his hands behind it like someone about to give a serious presentation. He says in American English, dry and flat: "Desk lunch hack: bring your own blender."
+```
+
 ## 4. mixerpro_office: coworking kitchen, microwave queue off screen
 **File:** `mixerpro_office_coworkkitchen_hookA_amara-d942_v1`
 **Spoken words: 27** (hook 7 + shot 2 9 + shot 4 7 + CTA 4). Fact used: you drink from the same bottle. Opening motion: steps sideways out of a line, glancing back at the microwave.
@@ -166,6 +184,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): She holds the same white bot
 Every shot shows the presenter or the presenter's hands with the bottle blender; no empty establishing shots, no shots of the microwave or the line, no other people.
 
 Calm, dry energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft daylight from a window on her right and even white ceiling light, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the blender's sound in shot 3 and quiet room tone with a faint microwave hum off screen: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M2, frutas congeladas contra um garfo.** Ela tenta mexer frutas congeladas numa caneca com um garfo e o bloco inteiro sai preso nele: falha engraçada e reconhecível. Palavras faladas no total com esta abertura: 27.
+
+```
+Shot 1 (0-3.5 s): The phone is propped on the white counter against the wall, at chest height; tight framing on her face, her hands and one plain white mug. The bottle blender is not visible in this shot: it stands on the counter outside the frame. The frame opens mid-motion: she is jabbing a fork into the plain white mug, trying to stir, and the fork does not move. She pulls the fork up and one solid clump of frozen berries comes out of the mug stuck on it, in one piece. She holds the clump up beside her face and looks at the lens without blinking. Nothing spills. She says in American English, dry, with a small sigh: "Frozen berries, one fork. This isn't working."
 ```
 
 ## 5. mixerpro_outdoors: trailhead, tailgate down
@@ -202,6 +226,12 @@ Every shot shows the presenter or the presenter's hands with the bottle blender;
 Easy, upbeat energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Clear morning sun from his right through the pines, soft shade on the other side, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only his voice, the blender's sound in shot 3 and quiet outdoor tone with a few distant birds: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M14, a pinha sem tomada.** Ele tenta ligar a ficha de um cabo numa pinha, muito a sério: absurdo o bastante para segurar, e é exatamente o problema (não há tomada). Palavras faladas no total com esta abertura: 26.
+
+```
+Shot 1 (0-3.5 s): The phone is propped on the small cooler on the tailgate, at chest height; tight framing on his face and his two hands. The bottle blender is not visible in this shot: it stands on the tailgate outside the frame. The frame opens mid-motion: he holds a large pine cone in his left hand and, with full concentration, tries to push the plug end of a plain black power cord into it with his right hand, turning the pine cone to find a spot. He stops, looks at the lens, and drops the cord and the pine cone onto the tailgate beside him with a soft thud. He says in American English, upbeat, with a chuckle: "Nope. Pine cones don't have outlets."
+```
+
 ## 6. mixerpro_outdoors: campsite picnic table, morning
 **File:** `mixerpro_outdoors_camptable_hookA_mei-a2d5_v1`
 **Spoken words: 26** (hook 6 + shot 2 9 + shot 4 7 + CTA 4). Fact used: four stainless steel blades. Opening motion: peeks under the picnic table for an outlet and comes back up with a shrug.
@@ -234,6 +264,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): She holds the same white bot
 Every shot shows the presenter or the presenter's hands with the bottle blender; no empty establishing shots, no shots of the tent or the trees without her, no other people, no animals.
 
 Light, upbeat energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft early sun low from the right through the trees, natural shade on the other side, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the blender's sound in shot 3 and quiet outdoor morning tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M5, gelo no silêncio da manhã.** Sem fala: close na garrafa sobre a mesa de madeira, ela gira-a e o tilintar do gelo corta o silêncio do camping. Palavras faladas no total com esta abertura: 20.
+
+```
+Shot 1 (0-3.5 s): The phone is propped on the picnic table against the plain enamel mug, low and close; extreme close framing on the white bottle blender standing on the weathered wood, with morning mist and pines far out of focus behind it. The frame opens mid-motion: her hand already holds the bottle by its ring handle and swirls it in slow circles on the table, the silver cap closed, so the whole frozen blueberries and the ice cubes circle through the milk and knock against the clear wall. She stops, drums two fingertips on the silver cap, and her face leans into the frame beside the bottle, eyes to the lens, with a small knowing smile. Nothing leaks. She does not speak in this shot; the sound is crisp and close in the quiet morning: ice and frozen fruit clinking against the bottle, two soft taps on the metal cap, a few distant birds.
 ```
 
 ## 7. mixerpro_student: dorm desk between classes
@@ -270,6 +306,12 @@ Every shot shows the presenter or the presenter's hands with the bottle blender;
 Low-key, deadpan energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Flat daylight from a window on his left and a warm desk lamp, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only his voice, the blender's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M6, coisas que a internet me fez comprar.** A garrafa tapa a lente e recua de repente para mostrar a cara séria dele: formato de tendência, sem citar plataforma. Palavras faladas no total com esta abertura: 28.
+
+```
+Shot 1 (0-3.5 s): The phone is propped on the desk against the pile of textbooks, at face height; close framing. The frame opens mid-motion with the white bottle blender pressed right up to the lens, so only its ribbed white sleeve fills the frame; he pulls it back fast to arm's length, which reveals his completely straight face beside it, eyes to the lens. He holds the bottle upright by its ring handle, the silver cap closed and the whole frozen fruit visible through the clear body, and gives it one small shake so the frozen pieces knock against the wall. Nothing leaks. He says in American English, completely deadpan: "Things the internet made me buy: this."
+```
+
 ## 8. mixerpro_student: campus bench outside the library
 **File:** `mixerpro_student_campusbench_hookA_noor-e4a6_v1`
 **Spoken words: 26** (hook 7 + shot 2 9 + shot 4 6 + CTA 4). Fact used: rechargeable. Opening motion: weighs a banana in one hand against a bag of frozen berries in the other.
@@ -302,6 +344,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): She holds the same white bot
 Every shot shows the presenter or the presenter's hands with the bottle blender; no empty establishing shots, no shots of the library or the lawn without her, no other people.
 
 Low-key, deadpan energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Bright open shade, soft daylight from her left, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the blender's sound in shot 3 and quiet outdoor campus tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M2, amassar o saco à mão.** Ela aperta um saco de frutas congeladas com banana entre as mãos e nada cede: a tentativa falhada mostra o problema sem dizer nada do produto. Palavras faladas no total com esta abertura: 25.
+
+```
+Shot 1 (0-3.5 s): The phone is propped on the open backpack on the bench, at chest height; tight framing on her face and her hands held up in front of her chest. The bottle blender is not visible in this shot: it stands on the bench below the frame. The frame opens mid-motion: she is squeezing a plain clear zip bag of frozen berries and banana slices between her two palms, kneading it hard, and nothing gives: the berries stay whole and rattle like pebbles inside the closed bag. She stops, holds the bag up by one corner, and looks at the lens with a straight face. The bag stays closed and nothing spills. She says in American English, deadpan: "This is not how smoothies work."
 ```
 
 ## 9. mixerpro_mealprep: Sunday prep counter, containers lined up
@@ -338,6 +386,12 @@ Every shot shows the presenter or the presenter's hands with the bottle blender;
 Calm, satisfying energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft white daylight from a window on her left, even and bright, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the blender's sound in shot 3 and quiet kitchen room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M5, cliques da marmita.** Três tampas fecham em ritmo, clique, clique, clique, e a quarta peça da fila é a garrafa: som satisfatório e uma pequena surpresa. Palavras faladas no total com esta abertura: 26.
+
+```
+Shot 1 (0-3.5 s): The phone is propped on the butcher-block counter against the wooden cutting board, low; close framing on her hands and the row of plain clear meal-prep containers, the white bottle blender standing at the end of the row. The frame opens mid-motion: she is pressing the lids onto three containers one after another, each closing with a crisp click, in an even rhythm. Her hand reaches the white bottle, the last thing in the row, taps its closed silver cap twice and turns the bottle a quarter turn so the whole frozen fruit and the ice cubes knock softly against the clear wall. Nothing leaks. The sound is clear and close: three lid clicks, two taps on metal, a soft clink of ice. Her face leans into the top of the frame, eyes to the lens. She says in American English, calm and warm: "Last one in the row blends."
+```
+
 ## 10. mixerpro_mealprep: kitchen sink, big blender in parts drying
 **File:** `mixerpro_mealprep_kitchensink_hookA_kenji-f370_v1`
 **Spoken words: 28** (hook 7 + shot 2 10 + shot 4 7 + CTA 4). Fact used: you drink from the same bottle. Opening motion: towel-dries a dripping big blender jug and flips the towel over his shoulder.
@@ -370,6 +424,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): He holds the same white bott
 Every shot shows the presenter or the presenter's hands with the bottle blender; no empty establishing shots, no shots from outside the kitchen, no shots of the sink without him.
 
 Calm, satisfying energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft daylight from the left, even and gentle, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only his voice, the blender's sound in shot 3 and quiet kitchen room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M2, a louça do liquidificador grande.** Ele tira o copo grande da pia e a água escorre-lhe pelo braço e pela camisa: bagunça real, que vem do liquidificador velho. Palavras faladas no total com esta abertura: 28.
+
+```
+Shot 1 (0-3.5 s): The phone is propped on the counter on the far side of the sink, at chest height; tight framing on his face, his chest and the sink edge. The bottle blender is not visible in this shot: it stands on the counter next to the dish rack, outside the frame. The frame opens mid-motion: he is lifting the big blender's tall jug out of the sink with both hands, and the soapy water left inside it sloshes over the rim, runs down his forearm and splashes the front of his rust-coloured henley. He freezes, looks down at his wet shirt, then up at the lens, and sets the dripping jug on the dish rack with the other wet parts. He says in American English, calm and a little tired: "One smoothie. This is the washing up."
 ```
 
 ## 11. mixerpro_pink: pilates studio lobby after class
@@ -406,6 +466,12 @@ Every shot shows the presenter or the presenter's hands with the bottle blender;
 Bright, playful energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft, bright daylight from a high window on her left, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the blender's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M6, coisas que a internet me fez comprar, edição rosa.** A garrafa rosa balança num dedo em frente à lente, como um pêndulo: movimento no primeiro quadro e formato de tendência sem citar plataforma. Palavras faladas no total com esta abertura: 28.
+
+```
+Shot 1 (0-3.5 s): The phone is propped on the bench against the pink canvas tote, at face height; close framing. A pink towel already lies on the bench beside her. The frame opens mid-motion: the pale pink bottle blender swings gently from one of her fingers by its ring handle, like a pendulum, right in front of the lens, the silver cap closed and the whole frozen strawberries visible through the clear body, while her eyes follow it from side to side behind it. She catches it with her other hand under the round base and holds it still beside her face, eyes to the lens. Nothing leaks. She says in American English, playful, mock-serious: "Things the internet made me buy, pink edition."
+```
+
 ## 12. mixerpro_pink: pastel home desk, matching pink setup
 **File:** `mixerpro_pink_pasteldesk_hookA_yuna-9ab4_v1`
 **Spoken words: 27** (hook 7 + shot 2 9 + shot 4 7 + CTA 4). Fact used: wireless charging. Opening motion: nudges a grey big blender jug out of frame and sets the pink bottle in its place.
@@ -438,6 +504,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): She holds the same pale pink
 Every shot shows the presenter or the presenter's hands with the bottle blender; no empty establishing shots, no shots from outside the room, no shots of the desk without her.
 
 Bright, playful energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft, even daylight from a window on her right, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the blender's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M14, o elástico rosa no copo cinzento.** Ela põe um elástico de cabelo rosa no copo cinzento do liquidificador e avalia: gesto estranho que só faz sentido quando a garrafa rosa aparece. Palavras faladas no total com esta abertura: 25.
+
+```
+Shot 1 (0-3.5 s): The phone is propped on the desk against the pink pen pot, at face height; tight framing on her face and the big grey blender jug in front of her on the pink desk mat. The bottle blender is not visible in this shot, and the flat white charging pad stays outside the frame. The frame opens mid-motion: she is stretching a plain pink hair scrunchie around the middle of the big grey jug, like dressing it up. She lets go, leans back, tilts her head and studies it, then shakes her head and slides the jug, scrunchie and all, sideways across the mat until it is out of frame. She says in American English, playful, mock-disappointed: "Nope. Still not pink enough."
 ```
 
 ## Notas do A6 (não verificado)

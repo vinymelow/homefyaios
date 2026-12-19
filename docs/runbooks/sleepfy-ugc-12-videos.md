@@ -52,6 +52,12 @@ Every shot shows the presenter or his hands with the mask; no empty establishing
 Quiet, dry energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Low blue-grey cabin light from above with a soft glow from a reading light on his right, no flash. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only his voice, the soft rain audio from the mask in shots 3 and 4 and a quiet, steady cabin hum: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M14, quebra de padrão pura.** Ele abre a gola do suéter, olha lá dentro e sacode a barra até cair um fone no colo: ninguém entende a cena até o corte 2. Palavras faladas no total com esta abertura: 27.
+
+```
+Shot 1 (0-3.5 s): Tight selfie framing in the dim cabin, the phone held at arm's length in his own hand, framing only his face, neck and upper chest, already in motion in the first frame: with his free hand he is pulling the neck of his charcoal sweater wide open and peering straight down inside it, chin on his chest. He lets go, shakes the hem of the sweater twice, and a small plain black earbud with no logo drops out from under it into his lap. He does not pick it up; both his ears are empty. The grey sleep mask is not visible in this shot: it lies out of frame on the empty seat beside him, and he picks it up only in shot 2. He lifts his eyes to the lens with a flat expression and says in American English, dry and quiet: "Don't ask. It's a red-eye."
+```
+
 ## 2. sleepfy_flyer: layover gate seat, a call through the mask
 **File:** `sleepfy_flyer_layovergate_hookA_priya-b27c_v1`
 **Spoken words: 29** (hook 7 + shot 2 11 + shot 4 7 + CTA 4). Fact used: built-in microphone for calls. Opening motion: pulls a knotted ball of earphone cable out of a blazer pocket. Hook A type: problem in action.
@@ -82,6 +88,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): The mask is off again and he
 Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the terminal without her, no other people, no shots of a phone screen.
 
 Calm, dry energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft white daylight from the large window on her left, even and diffuse. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the phone's vibration buzz and the soft rain audio from the mask in shot 3 and very quiet gate room tone: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M8, pergunta ao público.** O nó de fio balança como um pêndulo colado na lente e, quando sai da frente, ela pergunta direto a quem assiste. Palavras faladas no total com esta abertura: 28.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing at the gate, the phone held at arm's length in her own hand, framing her face and shoulders, already in motion in the first frame: a tight knotted ball of plain black wired earphones with no logo swings like a pendulum right in front of the lens, large and out of focus, dangling from her free hand by one end. She lowers the knot to chin height so her face comes into focus behind it, eyes to the lens, one eyebrow raised, then drops the knot onto the seat beside her. The grey sleep mask is not visible in this shot: it lies out of frame on her lap below the frame, and she picks it up only in shot 2. She says in American English, dry, straight to the viewer: "Still untangling earbuds before every call?"
 ```
 
 ## 3. sleepfy_audiobook: bed, lamp off, an audiobook night
@@ -116,6 +128,12 @@ Every shot shows the presenter or his hands with the mask; no empty establishing
 Calm, quiet energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Low, warm light from a hallway door on his left, soft shadows, no lamp and no flash. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only his voice, the soft rain audio from the mask in shots 3 and 4 and quiet night room tone: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M9, confissão ou opinião contrária.** Ele sacode o travesseiro no ar, um fone cai no edredom e ele admite que estava errado sobre fone na cama: é opinião, não relato de resultado. Palavras faladas no total com esta abertura: 29.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing in the dim bedroom, the phone propped against his raised knees under the duvet, framing his face, shoulders and both hands, already in motion in the first frame: he is holding the white pillow up in front of his chest by two corners and shaking it hard. A small plain black earbud with no logo drops out of the pillowcase onto the light-grey duvet. He tucks the pillow back behind him, picks the earbud up between two fingers, looks at it, and sets it down on the duvet out of frame; both his ears are empty. The grey sleep mask is not visible in this shot: it lies out of frame on the duvet beside his leg, and he picks it up only in shot 2. He looks to the lens and says in American English, calm, with a small sigh: "I was wrong about earbuds in bed."
+```
+
 ## 4. sleepfy_audiobook: porch hammock, Sunday afternoon
 **File:** `sleepfy_audiobook_porchhammock_hookA_rosa-c508_v1`
 **Spoken words: 29** (hook 6 + shot 2 12 + shot 4 7 + CTA 4). Fact used: works with iOS and Android phones. Opening motion: hangs over the hammock edge, arm stretched to an earbud on the porch boards, just out of reach. Hook A type: problem in action.
@@ -146,6 +164,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): The mask is off again and he
 Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the porch or the garden without her.
 
 Easy, relaxed energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft afternoon shade under the porch roof with warm sun on the garden behind her. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the soft rain audio from the mask in shots 3 and 4 and quiet outdoor afternoon tone with a few distant birds: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M1, lista do que já tentou.** Com a rede balançando ela mostra as duas gambiarras, o punho da manga e a mão fechada, e o fone escorrega da palma mesmo assim. Palavras faladas no total com esta abertura: 31.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing from above her shoulder, the phone held at arm's length in her own hand, framing her face, shoulder and free hand against the cream hammock, already in motion in the first frame: the hammock is swaying and she is pulling a small plain black earbud with no logo out of the rolled cuff of her shirt sleeve with her free hand. She closes her fist around it, holds the fist up to the lens and opens it; on the next sway the earbud rolls off her open palm and over the hammock edge, out of frame. She watches it go and lets the empty hand drop; both her ears are empty. The grey sleep mask is not visible in this shot: it lies out of frame on her stomach below the frame, and she picks it up only in shot 2. She looks to the lens and says in American English, relaxed and amused: "Tried my sleeve. Tried my fist. Still dropped."
 ```
 
 ## 5. sleepfy_day_shift: bedroom at noon, sun through the blinds
@@ -180,6 +204,12 @@ Every shot shows the presenter or his hands with the mask; no empty establishing
 Low-key, deadpan energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Hard noon sun in bright stripes through the blinds from his right, the rest of the room in soft shade. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only his voice, the soft rain audio from the mask in shots 3 and 4 and quiet daytime room tone: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M1, lista do que já tentou.** Ele tenta prender uma toalha na persiana, ela despenca, e ele cai de costas com o braço sobre os olhos: a lista das gambiarras de quem deita ao meio-dia. Palavras faladas no total com esta abertura: 29.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing from above the pillow, the phone held at arm's length in his own hand, framing his face, one shoulder and the top of the pillow, already in motion in the first frame: he is half sitting up and pressing a plain white bath towel against the top of the closed blinds beside the bed with his free hand. He lets go; the towel slides straight down and drops out of frame onto the far side of the bed, and the hard bright stripes of sunlight come back across the pillow. He drops back onto the pillow and lays his forearm across his eyes, then lifts the arm just enough to look at the lens. The grey sleep mask is not visible in this shot: it lies out of frame on the sheet beside him, and he picks it up only in shot 2. He says in American English, deadpan: "Tried a towel. Tried my arm. Still noon."
+```
+
 ## 6. sleepfy_day_shift: truck sleeper cab at a rest stop, midday
 **File:** `sleepfy_dayshift_sleepercab_hookA_deb-a81e_v1`
 **Spoken words: 30** (hook 8 + shot 2 11 + shot 4 7 + CTA 4). Fact used: charges over USB (from the product page). Opening motion: tugs the sleeper-cab curtain shut and it slides back open, twice. Hook A type: problem in action.
@@ -210,6 +240,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): The mask is off again and he
 Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the front of the cab, no shots from outside the truck.
 
 Low-key, deadpan energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. A hard blade of noon sun from the curtain gap on her left, the rest of the bunk in dim soft shade. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the soft rain audio from the mask in shots 3 and 4 and quiet parked-cab tone with faint distant traffic: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M14, quebra de padrão pura.** O quadro abre todo tapado por um cobertor cinza a mexer; ela levanta a ponta e espreita de dentro, séria, sem explicar nada até o corte 2. Palavras faladas no total com esta abertura: 29.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing on the bunk, the phone held at arm's length in her own hand. The first frame is already in motion and shows no face: the whole frame is filled with moving plain grey blanket fabric, because she is sitting with the blanket pulled over her head and over the phone like a tent. Within the first second she lifts the front edge of the blanket with her free hand like a tent flap, and her face appears under it, eyes to the lens, completely flat expression, a hard blade of noon sun from the half-open curtain falling across her cheek. She pushes the blanket back off her head so it drops onto the bunk behind her; the curtain stays half open. The grey sleep mask is not visible in this shot: it lies out of frame on the pillow behind her, and she picks it up only in shot 2. She says in American English, deadpan: "Yes, I'm under a blanket. It's noon."
 ```
 
 ## 7. sleepfy_rain_sounds: living-room floor, candles, rain sounds
@@ -244,6 +280,12 @@ Every shot shows the presenter or her hands with the mask; no empty establishing
 Calm, quiet energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm, low candlelight from behind and a soft lamp glow from her left, no flash. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the soft rain audio from the mask in shots 3 and 4 and quiet evening room tone: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M8, pergunta ao público.** Ela tamborila os dez dedos na mesa baixa, um som de chuva feito à mão, vira para a câmera e faz a pergunta: abertura puxada pelo som, calma. Palavras faladas no total com esta abertura: 29.
+
+```
+Shot 1 (0-3.5 s): Close framing on the floor, the phone propped low on the cream rug in front of her and tilted up, framing her face, shoulders and both hands, already in motion in the first frame: she is turned half away from the lens toward the low wooden table and is drumming all ten fingertips lightly and quickly on its edge, a soft, even patter like rain on wood; the two candles glow just beyond her hands. The patter is the only sound for the first second. She stops, lays both hands in her lap and turns her face to the lens. The grey sleep mask is not visible in this shot: it lies out of frame on the floor cushion beside her, and she picks it up only in shot 2. She says in American English, calm and sincere, straight to the viewer: "Do you listen to rain sounds, too?"
+```
+
 ## 8. sleepfy_rain_sounds: reading nook, rain on the window
 **File:** `sleepfy_rainsounds_readingnook_hookA_omar-e94b_v1`
 **Spoken words: 30** (hook 7 + shot 2 11 + shot 4 8 + CTA 4). Fact used: two colours, black and silver. Opening motion: lowers the phone speaker-down into an empty mug and leans an ear to it. Hook A type: problem in action, as a question.
@@ -274,6 +316,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): The mask is off again and he
 Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the window or the nook without him.
 
 Calm, quiet energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft grey daylight from the rainy window on his right, gentle shade on the left. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only his voice, the soft rain audio from the mask in shots 3 and 4 and quiet room tone with a very faint patter of rain on the glass: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M9, confissão ou opinião contrária.** Ele encosta o ouvido no vidro molhado da janela, de olhos fechados, afasta-se e confessa o hábito: é um costume, não um resultado. Palavras faladas no total com esta abertura: 31.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing in the armchair, the phone held at arm's length in his own hand, framing his face, one shoulder and the rain-streaked window beside him, already in motion in the first frame: he is leaning sideways out of the armchair until his ear and temple rest against the window pane, eyes closed, raindrops running down the glass next to his face; only a very faint patter of rain on the glass is heard. The glass shows only grey, with no clear reflection. He holds it one beat, then pulls his head back from the glass, opens his eyes and turns to the lens with a small, slightly guilty look. The grey sleep mask is not visible in this shot: it lies out of frame on the armrest beside the closed book, and he picks it up only in shot 2. He says in American English, calm and quiet: "Confession: I play rain sounds while it rains."
 ```
 
 ## 9. sleepfy_couples: bed at midnight, partner's lamp on off screen
@@ -308,6 +356,12 @@ Every shot shows the presenter or her hands with the mask; no empty establishing
 Playful, low-key energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. A warm lamp glow from off screen on her right, the rest of the room dark, no flash. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the soft rain audio from the mask in shots 3 and 4 and quiet night room tone: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M14, quebra de padrão pura.** Ela equilibra um travesseiro em pé como um muro ao lado da cabeça e ele tomba devagar em cima do rosto dela: o motivo só fica claro depois. Palavras faladas no total com esta abertura: 28.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing from above the pillow, the phone held at arm's length in her own left hand, framing her face and the pillow around it, a warm lamp glow already on from off screen on her right, already in motion in the first frame: with her right hand she is standing a second plain white pillow upright on its long edge right beside her head, on the side the glow comes from, like a small wall, concentrating hard. She lets go; the pillow wobbles and tips slowly over onto her face. She slides it off toward her chest with one hand, eyes to the lens, the glow back on her cheek. Nothing and nobody else is on the bed beside her. The grey sleep mask is not visible in this shot: it lies out of frame under the edge of the duvet, and she picks it up only in shot 2. She says in American English, low and playfully exasperated: "Building a wall. Don't ask why."
+```
+
 ## 10. sleepfy_couples: couch, partner gaming off screen
 **File:** `sleepfy_couples_couchgaming_hookA_tyler-0b7d_v1`
 **Spoken words: 28** (hook 5 + shot 2 12 + shot 4 7 + CTA 4). Fact used: works with iOS and Android phones. Opening motion: drops a throw cushion flat over his own face. Hook A type: problem in action.
@@ -338,6 +392,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): The mask is off again and he
 Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the television, no shots of the other end of the couch, no second person.
 
 Playful, low-key energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Flickering cool light from off screen on his left and a dim warm floor lamp behind him, no flash. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only his voice, the soft rain audio from the mask in shots 3 and 4 and quiet room tone with faint controller button clicks from off screen: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M1, lista do que já tentou.** Ele puxa a manta de tricô por cima da cabeça, depois o capuz por cima dos olhos, e os cliques do comando continuam: a lista do que já tentou no sofá. Palavras faladas no total com esta abertura: 31.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing on the couch, the phone held at arm's length in his own hand, framing his face and shoulders, flickering cool light from off screen on his left and rapid controller button clicks off screen, already in motion in the first frame: with his free hand he yanks the knitted blanket up from his legs right over his head, and the flickering light shows through the gaps in the knit. One beat later he drags the blanket back down to his legs, pulls the hood of his dark-green hoodie up and tugs its front edge down over his eyes with his fist; the clicks carry on unchanged. He pushes the hood back off his head and looks to the lens; the mustard cushion stays on his chest. The grey sleep mask is not visible in this shot: it lies out of frame on the couch beside his hip, and he picks it up only in shot 2. He says in American English, playfully resigned: "Tried the blanket. Tried the hood. Still gaming."
 ```
 
 ## 11. sleepfy_dorm: dorm bunk, roommate's desk light on off screen
@@ -372,6 +432,12 @@ Every shot shows the presenter or her hands with the mask; no empty establishing
 Low-key, deadpan energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. A bright white desk light from off screen on her left, the bunk otherwise in soft shadow, no flash. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the soft rain audio from the mask in shots 3 and 4 and quiet dorm room tone: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M9, confissão ou opinião contrária.** Ela põe óculos de sol na cama, de noite, com a luz da secretária na cara, e confessa o hábito sem mexer um músculo. Palavras faladas no total com esta abertura: 29.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing on the lower bunk, the phone held at arm's length in her own hand, framing her face and shoulders under the wooden rail of the upper bunk, the bright white desk light from off screen on her left full on her face, already in motion in the first frame: with her free hand she is sliding a pair of plain black sunglasses with matte dark lenses, no logo and no reflection, onto her face. She settles them with one finger and stares at the lens through them for a beat, completely deadpan, then takes them off and drops them onto the blanket out of frame. A plain grey towel lies crumpled on the blue blanket beside her, already fallen from the rail above. The grey sleep mask is not visible in this shot: it lies out of frame on the pillow behind her, and she picks it up only in shot 2. She says in American English, deadpan and low: "Confession: I wear sunglasses to bed here."
+```
+
 ## 12. sleepfy_dorm: campus library beanbag between classes
 **File:** `sleepfy_dorm_librarybeanbag_hookA_kai-92ae_v1`
 **Spoken words: 28** (hook 7 + shot 2 11 + shot 4 6 + CTA 4). Fact used: adjustable fit. Opening motion: pulls the hoodie drawstrings until the hood closes over his face. Hook A type: problem in action.
@@ -402,6 +468,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): The mask is off again and he
 Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the library without him, no other people.
 
 Low-key, deadpan energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Bright, even white ceiling light from above, flat and shadowless. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only his voice, the soft rain audio from the mask in shots 3 and 4 and very quiet library room tone: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M8, pergunta ao público.** Ele se deixa cair de costas no pufe, a imagem sacode, tapa a luz do teto com a mochila e pergunta direto a quem assiste. Palavras faladas no total com esta abertura: 27.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing under bright ceiling light, the phone held at arm's length in his own hand, framing his face and shoulders, already in motion in the first frame: he is dropping backward into the grey beanbag, the image jolts once and the beanbag swells up around his shoulders as he lands. He squints straight up at the ceiling light, lifts the plain black backpack above his face with his free hand as a shade for one beat, then lowers it back beside him and turns his eyes to the lens with a flat expression; his hood stays down. The grey sleep mask is not visible in this shot: it lies out of frame on the beanbag beside his hip, and he picks it up only in shot 2. He says in American English, deadpan and soft, straight to the viewer: "Ever tried napping under library lights?"
 ```
 
 ## Notas do A6 (não verificado)

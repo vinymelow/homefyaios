@@ -1,5 +1,7 @@
 # Browfy — prompts do Dreamina (página de vendas)
 
+> **Para gerar, usar os documentos únicos:** `paginas-produto-videos.md` e `paginas-produto-imagens.md` (os prompts foram copiados para lá em 19/12/2026). Este ficheiro fica como histórico do estado da página.
+
 Página: seção `sections/pdp-browfy.liquid` no tema rascunho **"WAREHOUSE + Browfy (rascunho 2026-12-08)"**. Cada arquivo entra num campo da seção (editor do tema → Browfy page). Campo vazio = some da página.
 
 ## Como fazer (para todos)

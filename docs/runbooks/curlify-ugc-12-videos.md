@@ -50,6 +50,12 @@ Every shot shows the presenter or her hands with the curler; no empty establishi
 Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft white daylight from a window on her left, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M11, a alegria do último minuto.** Ela sacode o cabelo a rir, já em movimento no primeiro quadro, e a frase é de emoção, não de produto; o modelador só entra no fim. Palavras faladas no total com esta abertura: 26.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing, front camera held at arm's length in her own left hand, face, neckline and the ivory dress straps in frame, eyes to the lens. In the very first frame she is already shaking her head lightly from side to side with a breathy, happy laugh, so her long straight dark-brown hair is swinging across her shoulders; the hair stays completely straight. She settles, looks into the lens, and her right hand rises into the bottom of the frame holding the white curler upright, so the curler is in view only from about 2.5 s into the shot. No hair goes into the curler in this shot. She says in American English, soft and happy, while her hair is still settling: "The joy of one last quiet minute."
+```
+
 ## 2. curlify_wedding: guest on a garden bench at the venue
 **File:** `curlify_wedding_gardenbench_hookA_joy-3b86_v1`
 **Spoken words: 27** (hook 7 + shot 2 10 + shot 4 6 + CTA 4). Fact used: three colors. Opening motion: pulls the curler out of a clutch.
@@ -80,6 +86,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest
 Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots of the garden without her.
 
 Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Dappled late-morning sun through leaves from her right, soft shade on the other side. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet outdoor room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M3, resultado primeiro.** O cacho pronto cai do modelador no segundo 0 e balança perto da lente; quem vê quer saber como foi feito num banco de jardim. Palavras faladas no total com esta abertura: 27.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing, front camera held at arm's length in her own left hand, eyes to the lens, the white curler held upright in her right hand beside her head. In the very first frame one front strand of her hair is just dropping out of the top slot of the curler as one small finished curl; it bounces once, and she tilts her head so the curl swings toward the lens and fills the middle of the frame, then she lowers the curler a little. This is the only curl: all her other hair is long and completely straight. This one curl stays in place in every later shot, and the strand curled in shot 3 is a second one beside it. She says in American English, bright and a little amused: "This curl just happened on a bench."
 ```
 
 ## 3. curlify_date: cinema lobby, date night
@@ -114,6 +126,12 @@ Every shot shows the presenter or her hands with the curler; no empty establishi
 Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm, dim lobby light from overhead pendant lamps, soft and slightly golden, no flash. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M5, satisfatório puxado pelo som.** Sem fala: unha a descer pela textura acolchoada, dois toques e um clique de botão, bem perto da lente; o som estranho no silêncio do cinema segura o dedo. Palavras faladas no total com esta abertura: 19.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing, front camera held at arm's length in her own left hand, her face and shoulders in the background, the white curler held upright in her right hand very close to the lens in the foreground, sharp and filling the lower half of the frame. In the very first frame her thumbnail is already dragging slowly down the quilted diamond texture on the lower half of the curler, making a fine, crisp ticking sound. Her fingertip then taps the glossy white top twice, two soft hollow taps, and her thumb clicks one of the two small round rose-gold buttons once with one clear click; the small display glows softly with no readable digits. She watches the lens with one raised eyebrow and a small closed-mouth smile. No hair goes into the curler in this shot. She does not speak in this shot: the only sounds are the ticking of her nail on the quilted texture, the two taps, the one button click and quiet room tone.
+```
+
 ## 4. curlify_date: front porch, waiting for the ride to dinner
 **File:** `curlify_date_frontporch_hookA_hana-e810_v1`
 **Spoken words: 26** (hook 7 + shot 2 9 + shot 4 6 + CTA 4). Fact used: six heat levels. Opening motion: draws the curler from a coat pocket and swings it up.
@@ -144,6 +162,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest
 Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the porch.
 
 Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft evening daylight from the left, a warm porch lamp glow behind her, natural shade on the other side. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet outdoor evening tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M14, quebra de padrão.** O cabelo todo está caído sobre o rosto como uma cortina e ela espreita por um olho; não dá para entender até o Shot 2, e é engraçado. Palavras faladas no total com esta abertura: 26.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing, front camera held at arm's length in her own left hand, tight on her head and shoulders, the collar of the camel coat in frame, the porch lamp glowing behind her. In the very first frame all of her long straight black hair is flipped forward over her face like a curtain, hiding it completely, and the fingers of her right hand are already parting it in the middle, so one eye appears and looks straight into the lens; she then pushes the hair back over one shoulder with a small laugh. The hair stays completely straight. The hair curler is not visible in this shot: it stays in her coat pocket, out of frame. She says in American English, deadpan and then amused: "Hi. Yes. There's a plan under here."
 ```
 
 ## 5. curlify_family: supermarket, by the cart in a quiet aisle
@@ -178,6 +202,12 @@ Every shot shows the presenter or her hands with the curler; no empty establishi
 Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Even, soft overhead store light with a little daylight, no harsh shadows. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet store room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M14, quebra de padrão.** Ela segura uma mecha lisa debaixo do nariz como um bigode, séria, no meio do corredor; absurdo e inofensivo, só faz sentido quando o modelador aparece no Shot 2. Palavras faladas no total com esta abertura: 25.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing, front camera held at arm's length in her own left hand, tight on her face and shoulders, the mustard cardigan in frame, the cart handle just out of frame. In the very first frame her right hand is already holding one long strand of her own straight black hair flat across her upper lip like a moustache; she wiggles it once from side to side with a completely serious face, eyes to the lens, then lets it drop back over her shoulder, perfectly straight, and breaks into a small wry smile. The hair curler is not visible in this shot: it stays in the canvas tote on the cart handle, out of frame. She says in American English, deadpan: "Grocery run. I got bored. Watch."
+```
+
 ## 6. curlify_family: sideline bench at a kids' soccer field (no children visible)
 **File:** `curlify_family_soccerbench_hookA_tasha-b604_v1`
 **Spoken words: 25** (hook 6 + shot 2 9 + shot 4 6 + CTA 4). Fact used: three colors. Opening motion: sets a thermos down and picks the curler up in the same move.
@@ -208,6 +238,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest
 Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots of the field without her, no children, no other people.
 
 Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Bright, clear morning daylight from the right, soft shade on the left. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet outdoor room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M11, a alegria do banco vazio.** Ela inclina a cabeça para o sol com um suspiro longo, já em movimento no primeiro quadro; a frase é de emoção e o modelador só sobe no fim. Palavras faladas no total com esta abertura: 26.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing, front camera held at arm's length in her own left hand, face and shoulders in frame, the cream puffer vest visible, the green field far out of focus behind her. In the very first frame her head is already tipping back toward the morning sun, eyes closing, with one long, slow, contented exhale, and her long straight hair slides back off her shoulder. She brings her head back down, opens her eyes to the lens with an easy half smile, and her right hand lifts the white curler from the bench up into the bottom of the frame, so the curler is in view only from about 2.5 s into the shot. No hair goes into the curler in this shot. She says in American English, easygoing and content: "The joy of a quiet sideline bench."
 ```
 
 ## 7. curlify_travel: passenger seat of a moving car
@@ -242,6 +278,12 @@ Every shot shows the presenter or her hands with the curler; no empty establishi
 Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Moving daylight through the side window from the left, soft flickers of light and shade across her face as the car travels. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and a quiet steady road hum: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M14, quebra de padrão.** Ela sopra uma mecha que cai no nariz, a mecha sobe e volta ao mesmo sítio, duas vezes, de cara séria; estranho e engraçado, e mostra o cabelo liso sem dizer nada do produto. Palavras faladas no total com esta abertura: 26.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing, front camera held at arm's length in her own left hand, tight on her face and shoulders, the seatbelt across her chest, the window scenery streaming past behind her. In the very first frame one front strand of her straight black hair hangs down over her nose and she is already blowing it upward with a sharp puff of breath; the strand floats up and falls back to exactly the same place. She does it once more with the same result, then looks flatly into the lens and tucks the strand behind her ear with her right hand. The hair stays completely straight. The hair curler is not visible in this shot: it stays in her lap, out of frame. She says in American English, deadpan with a hint of a smile: "Still straight. Every single mile. Watch."
+```
+
 ## 8. curlify_travel: seated at an airport gate, carry-on beside her
 **File:** `curlify_travel_airportgate_hookA_layla-c75a_v1`
 **Spoken words: 26** (hook 6 + shot 2 9 + shot 4 7 + CTA 4). Fact used: three colors. Opening motion: unzips the carry-on's front pocket and pulls the curler out.
@@ -272,6 +314,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest
 Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots of the terminal without her, no other people.
 
 Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft white daylight from the large window on her left, even and diffuse. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and very quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M3, resultado primeiro.** O cacho pronto enche o quadro no segundo 0 e só depois ela recua e aparece o rosto; a pergunta que fica é como fez isso no portão de embarque. Palavras faladas no total com esta abertura: 27.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing, front camera held at arm's length in her own left hand, starting very close: in the very first frame one small finished curl at the front of her dark-brown hair fills the frame, still bouncing, having just dropped out of the top slot of the white curler held upright in her right hand right beside it. She then moves the phone back to normal selfie distance so her face, her shoulders and the curler are all in frame, eyes to the lens. This is the only curl: all her other hair is long and completely straight. This one curl stays in place in every later shot, and the strand curled in shot 3 is a second one beside it. She says in American English, calm and upbeat: "Yes, this curl happened at the airport."
 ```
 
 ## 9. curlify_work: office desk, video call
@@ -306,6 +354,12 @@ Every shot shows the presenter or her hands with the curler; no empty establishi
 Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft daylight from a window on her right mixed with even white ceiling light. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M5, satisfatório puxado pelo som.** Sem fala: o modelador pousa na mesa com uma batida surda, a unha sobe pela textura e um botão faz clique; som limpo de escritório vazio, em close. Palavras faladas no total com esta abertura: 21.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing, front camera held at arm's length in her own left hand, her face and shoulders in the background, the light-wood desktop in the foreground close to the lens. In the very first frame her right hand is already bringing the white curler down, and it lands upright on the desktop with one soft, solid knock, sharp and close to the lens. Keeping her hand on it, she runs her thumbnail slowly up the quilted diamond texture on its lower half with a fine, crisp ticking sound, then her thumb clicks one of the two small round rose-gold buttons once with one clear click; the small display glows softly with no readable digits. She looks from the curler up into the lens with a dry, composed half smile. No hair goes into the curler in this shot. She does not speak in this shot: the only sounds are the one knock on the wood, the ticking of her nail on the quilted texture, the one button click and quiet room tone.
+```
+
 ## 10. curlify_work: coffee shop corner, job interview
 **File:** `curlify_work_coffeecorner_hookA_skye-a3d0_v1`
 **Spoken words: 25** (hook 6 + shot 2 8 + shot 4 7 + CTA 4). Fact used: three colors. Opening motion: closes a leather folder and picks the curler up from on top of it.
@@ -336,6 +390,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest
 Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots from outside the coffee shop, no other people.
 
 Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft window light from the left with warm coffee-shop tones, gentle shade on the right. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and very quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M3, resultado primeiro.** O cacho acabado de cair do modelador balança no primeiro quadro, antes de qualquer explicação; resultado pequeno e real, feito ali na mesa. Palavras faladas no total com esta abertura: 26.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing, front camera held at arm's length in her own left hand, face and shoulders in frame, the charcoal blazer visible, eyes to the lens. In the very first frame the white curler, held upright in her right hand beside her cheek, is already lowering, and one front strand of her hair has just dropped out of its top slot as one small, neat finished curl that is still bouncing; she gives one small nod so the curl bounces again, close to the lens. This is the only curl: all her other hair is long and completely straight. This one curl stays in place in every later shot, and the strand curled in shot 3 is a second one beside it. She says in American English, calm and quietly pleased: "This little curl? Made at this table."
 ```
 
 ## 11. curlify_active: yoga mat in a studio, class over
@@ -370,6 +430,12 @@ Every shot shows the presenter or her hands with the curler; no empty establishi
 Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft morning daylight from a high window on her left, bright and even. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M5, satisfatório puxado pelo som.** Sem fala: os dedos batem um a um na parte acolchoada e um botão faz clique, com uma expiração lenta; som de textura no silêncio do estúdio. Palavras faladas no total com esta abertura: 19.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing, front camera held at arm's length in her own left hand, her face and shoulders in the background as she sits cross-legged on the mat, the white curler held upright in her right hand very close to the lens in the foreground, sharp and filling the lower half of the frame. In the very first frame her fingers are already drumming one by one down the quilted diamond texture on the lower half of the curler, four soft muffled taps, while she lets out one slow, audible breath. Her thumbnail then slides once across the diamonds with a fine ticking sound, and her thumb clicks one of the two small round rose-gold buttons once with one clear click; the small display glows softly with no readable digits. She smiles calmly at the lens. No hair goes into the curler in this shot. She does not speak in this shot: the only sounds are the four taps, her one slow breath, the ticking of her nail, the one button click and quiet room tone.
+```
+
 ## 12. curlify_active: campsite picnic table, morning
 **File:** `curlify_active_picnictable_hookA_meg-d27b_v1`
 **Spoken words: 28** (hook 7 + shot 2 10 + shot 4 7 + CTA 4). Fact used: cordless. Opening motion: pushes up a fleece sleeve while a strand is already sliding in.
@@ -400,6 +466,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): Curler held upright at chest
 Every shot shows the presenter or her hands with the curler; no empty establishing shots, no shots of the tent or the trees without her, no other people.
 
 Calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft early sun low from the right through the trees, natural shade on the other side. Ordinary phone image quality, not colour graded, natural skin texture, slight handheld shake. Audio is only her voice, the curler's sound in shot 3 and quiet outdoor room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M11, a alegria da manhã lenta.** Ela ergue a caneca a fumegar num brinde para a lente, já em movimento, e diz uma frase de emoção; o modelador só entra no fim. Palavras faladas no total com esta abertura: 28.
+
+```
+Shot 1 (0-3.5 s): Close selfie framing, front camera held at arm's length in her own left hand, face and shoulders in frame, the rust fleece visible, the tent and pines softly out of focus behind her. In the very first frame her right hand is already lifting the plain enamel mug toward the lens in a small toast, a thin curl of steam drifting up through the morning light. She sets the mug back down on the table with a soft knock, and the same hand picks the white curler up from the table beside the mug and raises it into the bottom of the frame, so the curler is in view only from about 2.5 s into the shot. No hair goes into the curler in this shot, and her hair stays completely straight. She says in American English, relaxed and amused, as she lifts the mug: "The joy of a slow camp morning."
 ```
 
 ## Notas do A6 (não verificado)

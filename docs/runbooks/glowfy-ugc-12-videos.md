@@ -50,6 +50,12 @@ Every shot shows the presenter or his hands with the ball; no empty establishing
 Upbeat, playful energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Deep-blue dusk light with the hard white floodlight from behind and above, his face lit softly by the last daylight. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the bounce of the ball in shot 3 and quiet outdoor evening tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M7, reação à câmera.** Ele chega correndo, trava e olha espantado para algo no chão fora do quadro; a pessoa fica para ver o que é. Palavras faladas no total com esta abertura: 25.
+
+```
+Shot 1 (0-3.5 s): The phone stays leaned low against the gym bag, looking up; tight framing on his face and shoulders, the floodlight visible above his shoulder. The Glowfy Ball is not visible in this shot, and the brown ball is not visible either. In frame 1 he is already jogging in toward the lens and pulling up short, his head snapping down and to one side toward something on the court outside the frame. His eyebrows go up, he leans toward it with his hands on his knees, then flicks his eyes to the lens and points off-frame at it. He says in American English, surprised, half laughing: "Hold up. What is that ball doing?"
+```
+
 ## 2. glowfy_night_court: parking-lot hoop lit by car headlights
 **File:** `glowfy_night_court_parkinglot_hookA_diego-b730_v1`
 **Spoken words: 26** (hook 7 + shot 2 9 + shot 4 6 + CTA 4). Fact used: it reflects light (headlights). Opening motion: the old brown ball rolls away under the parked car and he lifts the holographic ball into the headlights.
@@ -80,6 +86,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): Ball held at chest height in
 Every shot shows the presenter or his hands with the ball; no empty establishing shots, no shots of the car or the lot without him, no shots from inside the car. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
 
 Upbeat, hyped energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with the hard white headlights from behind and to one side and a soft spill of light on his face from a lot lamp out of frame. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the bounce of the ball in shot 3 and quiet night-time outdoor tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M14, quebra de padrão pura.** Ele aparece agachado a lustrar o farol do carro com a manga, sem bola nenhuma; é estranho e engraçado, e só no corte 2 se percebe que o farol é a luz da bola. Palavras faladas no total com esta abertura: 25.
+
+```
+Shot 1 (0-3.5 s): The phone stays leaned low against the water bottle on the asphalt; framing on his upper body beside the front of the parked car, both headlights visible in frame. The Glowfy Ball is not visible in this shot, and the brown ball is not visible either. In frame 1 he is already crouched next to one lit headlight, carefully buffing its glass with the cuff of his sleeve in small quick circles, like polishing something precious. He leans back to check his work, then glances over his shoulder to the lens. He says in American English, deadpan, as if this were normal: "Hang on. Lighting crew's almost ready."
 ```
 
 ## 3. glowfy_creator: garage at night, phone flash on a tripod
@@ -114,6 +126,12 @@ Every shot shows the presenter or his hands with the ball; no empty establishing
 Upbeat, hyped energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. A dim garage with one hard white phone flash from the tripod beside him and a low warm glow from a lamp out of frame. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the bounce of the ball in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M10, unboxing.** As mãos já estão a abrir uma caixa lisa colada à lente, com o flash ligado; quando as abas abrem, a luz bate na bola lá dentro. Palavras faladas no total com esta abertura: 28.
+
+```
+Shot 1 (0-3.5 s): The phone stays standing on the workbench at chest height; close framing on his hands and chest, his face at the top of the frame, the tripod phone visible beside him with its flash already on. In frame 1 his hands are already pulling open the flaps of a plain, unprinted kraft cardboard box held close to the lens, with no label, no tape printing and no text. As the flaps fold back, the flash reaches inside and the top of the holographic ball in the box reflects rainbow bands, while the part still inside the box stays purple-blue. He tips the open box toward the lens so the ball is in full view by about 2 s and looks to the lens. He says in American English, fast and playful: "Okay, unboxing this with the flash on."
+```
+
 ## 4. glowfy_creator: driveway at night with a ring light
 **File:** `glowfy_creator_ringlight_hookA_zoe-5d08_v1`
 **Spoken words: 29** (hook 8 + shot 2 10 + shot 4 7 + CTA 4). Fact used: holographic cover with a hexagon pattern. Opening motion: the ball rolls toward the lens and she swings the ring light around onto it.
@@ -144,6 +162,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): Ball held at chest height in
 Every shot shows the presenter or her hands with the ball; no empty establishing shots, no shots of the driveway or the ring light without her. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
 
 Upbeat, playful energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with the soft white ring light from one side as the main light on her and on the ball, the background dark. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only her voice, the bounce of the ball in shot 3 and quiet night-time outdoor tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M4, demo com contraste.** A bola já vem a subir do escuro e muda de roxa para arco-íris no instante em que entra na luz do ring light; o contraste acontece no primeiro segundo. Palavras faladas no total com esta abertura: 28.
+
+```
+Shot 1 (0-3.5 s): The phone stays leaned low against the wooden crate, looking up; framing on her from the knees up, the lit ring light visible beside her, facing her. In frame 1 the holographic ball is already in the air, tossed straight up from her hands in the shadow below the ring light, muted purple-blue. As it rises level with the ring light its lit side turns to rainbow bands that slide across the hexagons; as it drops back below the light it returns to purple-blue. She catches it in both hands by about 2 s, lifts it once more into the light and looks to the lens. She says in American English, playful: "Same ball. Watch what the light does."
 ```
 
 ## 5. glowfy_gift: kitchen table, half-wrapped box, flash reveal
@@ -178,6 +202,12 @@ Every shot shows the presenter or her hands with the ball; no empty establishing
 Warm, calm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft warm kitchen light from a ceiling lamp, plus the small hard white phone flashlight on the ball from shot 3 on. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only her voice, the bounce of the ball in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M10, unboxing.** Ela inclina a caixa lisa para a lente e afasta o papel, como quem deixa espreitar o presente antes de embrulhar; a curiosidade segura o olhar. Palavras faladas no total com esta abertura: 26.
+
+```
+Shot 1 (0-3.5 s): The phone stays leaned against the ceramic jar on the kitchen table; table-height framing, close on her hands and the box, her face above it. In frame 1 her hands are already tipping the open plain kraft cardboard box toward the lens and folding back its flaps and the loose kraft paper, so the lens looks straight inside. The holographic ball sits in the box, muted purple and blue with a faint sheen under the warm kitchen lamp, in full view by about 1.5 s. The folded grey hoodie stays untouched at the edge of the table and no phone flashlight is on yet. She glances over her shoulder as if checking nobody is coming, then looks to the lens. She says in American English, in a warm, conspiratorial half whisper: "Peek inside before I wrap it."
+```
+
 ## 6. glowfy_gift: living room by the window, phone-flash test
 **File:** `glowfy_gift_livingroom_hookA_walt-07ab_v1`
 **Spoken words: 27** (hook 7 + shot 2 9 + shot 4 7 + CTA 4). Fact used: size 7. Opening motion: holds a folded hoodie up in front of the lens and drops it to reveal the ball.
@@ -208,6 +238,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): Ball held at chest height, t
 Every shot shows the presenter or his hands with the ball; no empty establishing shots, no shots of the room or the window without him. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
 
 Warm, relaxed energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Dim blue early-evening window light from one side, plus the small hard white phone flashlight on the ball from shot 3 on. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the bounce of the ball in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M7, reação à câmera.** Ele atira o moletom por cima do ombro sem tirar os olhos de algo fora do quadro; a reação de um homem contido faz querer ver o que ele viu. Palavras faladas no total com esta abertura: 27.
+
+```
+Shot 1 (0-3.5 s): The phone stays standing on the windowsill at chest height; tight framing on his face and shoulders. The Glowfy Ball is not visible in this shot. In frame 1 he is already tossing the folded navy hoodie back over his shoulder, where it flies out of frame, while his eyes are locked on something low and to one side, outside the frame. He pushes his glasses up, leans toward it with his eyebrows raised, then turns to the lens and beckons with two fingers. He says in American English, dry, quietly impressed: "Okay, forget the hoodie. Look at this."
 ```
 
 ## 7. glowfy_sneakers: sneaker shelf at night, flash photo
@@ -242,6 +278,12 @@ Every shot shows the presenter or his hands with the ball; no empty establishing
 Cool, low-key energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. A dim bedroom with one soft warm lamp on the shelf, plus the small hard white phone flashlight on the ball from shot 2 on. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the bounce of the ball in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M14, quebra de padrão pura.** Ele limpa um tênis com uma escova de dentes, com cuidado exagerado, e lança um olhar de lado à bola marrom empoeirada; é esquisito e a razão só chega no corte 2. Palavras faladas no total com esta abertura: 27.
+
+```
+Shot 1 (0-3.5 s): The phone stays standing on the shelf on the opposite wall at chest height; framing on his face, his hands and the sneaker shelf beside him. The Glowfy Ball is not visible in this shot; the dull brown ball sits in the gap between the sneakers. In frame 1 he is already holding one plain white sneaker close to his face and scrubbing its sole with a plain toothbrush in tiny, very careful strokes, far more care than a shoe needs. He blows on it, sets it back on the shelf perfectly straight, then slowly turns his eyes sideways to the dusty brown ball and points the toothbrush at it. He says in American English, flat and cool: "Everything here gets cleaned. Except that."
+```
+
 ## 8. glowfy_sneakers: city rooftop at night
 **File:** `glowfy_sneakers_rooftop_hookA_mina-68d2_v1`
 **Spoken words: 24** (hook 6 + shot 2 9 + shot 4 5 + CTA 4). Fact used: holographic cover with a hexagon pattern. Opening motion: lets the old brown ball drop and bounce away, and swings her phone light onto the holographic ball under her arm.
@@ -272,6 +314,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): Ball held at chest height, t
 Every shot shows the presenter or her hands with the ball; no empty establishing shots, no shots of the skyline or the rooftop without her. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
 
 Cool, low-key energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with a soft glow on her face from a stairwell lamp out of frame and the small hard white phone flashlight on the ball. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only her voice, the bounce of the ball in shot 3 and a quiet, distant city hum: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M4, demo com contraste.** A bola já gira no chão como um pião, escura, e a lanterna do telefone passa por cima: as faixas de cor rodam com ela. Movimento e contraste desde o primeiro quadro. Palavras faladas no total com esta abertura: 24.
+
+```
+Shot 1 (0-3.5 s): The phone stays standing on the parapet ledge at chest height; framing on her crouched in the middle of the rooftop, well away from the edge, city lights behind her. The brown ball is not visible in this shot. In frame 1 the holographic ball is already spinning in place on the concrete floor in front of her, muted purple-blue in the dim light, her hand just leaving it. With her other hand she sweeps the phone flashlight, in frame, down onto the spinning ball: by about 1.5 s the lit side reflects rainbow bands that whirl around with the spin, while the side away from the light stays purple-blue. She looks up to the lens. She says in American English, cool, almost a shrug: "Plain ball, right? Phone light on."
 ```
 
 ## 9. glowfy_home_hoop: driveway hoop at night, headlights on
@@ -306,6 +354,12 @@ Every shot shows the presenter or his hands with the ball; no empty establishing
 Relaxed, easy energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with the hard white headlights from behind and a warm porch light from the front on his face. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the bounce of the ball in shot 3 and quiet night-time outdoor tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M4, demo com contraste.** A bola rola do lado escuro da entrada para dentro do feixe dos faróis e muda de roxa para arco-íris enquanto rola; a troca de cor é o gancho. Palavras faladas no total com esta abertura: 27.
+
+```
+Shot 1 (0-3.5 s): The phone stays leaned low against the bucket on the driveway; low framing along the concrete, his legs and then his upper body in frame, the two headlights visible behind him. In frame 1 the holographic ball is already rolling slowly across the concrete from the dark side of the driveway, muted purple-blue. It rolls into the headlight beam and its lit side turns to rainbow bands that slide across the hexagons as it rolls, while the side away from the headlights stays purple-blue. He walks beside it, bends down and stops it with one hand in the beam by about 2 s, then looks to the lens. He says in American English, relaxed: "Looks purple. Then the headlights hit it."
+```
+
 ## 10. glowfy_home_hoop: backyard slab under the porch floodlight
 **File:** `glowfy_home_hoop_backyard_hookA_rosa-d4c7_v1`
 **Spoken words: 27** (hook 7 + shot 2 10 + shot 4 6 + CTA 4). Fact used: purple and blue by day (normal light). Opening motion: pushes the back screen door open with her hip and bounces the ball out into the porch light.
@@ -336,6 +390,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): Ball held at chest height un
 Every shot shows the presenter or her hands with the ball; no empty establishing shots, no shots of the yard, the door or the hoop without her. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
 
 Relaxed, easy energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with the hard white porch floodlight from above and behind and a soft warm spill from the house on her face. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only her voice, the bounce of the ball in shot 3 and quiet backyard night tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M14, quebra de padrão pura.** Ela sai de costas pela porta, na ponta dos pés, com um pano de prato no ombro e o dedo nos lábios; parece fuga e só depois se percebe que é para ir jogar. Palavras faladas no total com esta abertura: 27.
+
+```
+Shot 1 (0-3.5 s): The phone stays leaned on the low back step, looking up toward the door; framing on her from the knees up, the porch floodlight visible above the door. The Glowfy Ball is not visible in this shot. In frame 1 she is already backing out through the screen door on tiptoe, a plain dish towel over her shoulder, easing the door shut behind her with both hands so it makes no noise. She turns, sees the lens, freezes for a beat and puts one finger to her lips. She says in American English, in a playful whisper: "Shh. I'm supposed to be doing dishes."
 ```
 
 ## 11. glowfy_nba_fans: couch on game night, halftime
@@ -370,6 +430,12 @@ Every shot shows the presenter or his hands with the ball; no empty establishing
 Upbeat, hyped energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm living-room light from a table lamp beside the couch, plus the small hard white phone flashlight on the ball from shot 2 on. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the bounce of the ball in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+**Abertura B (troca só o Shot 1): M7, reação à câmera.** Ele dá um salto no sofá, a pipoca voa, e ele fica a olhar para algo ao lado do sofá em vez de olhar para o jogo; o fã que larga o jogo desperta curiosidade. Palavras faladas no total com esta abertura: 26.
+
+```
+Shot 1 (0-3.5 s): The phone stays standing on the coffee table, facing the couch; tight framing on his face and shoulders, the popcorn bowl at the edge of the frame. The Glowfy Ball is not visible in this shot, and the brown ball is not visible either. In frame 1 he is already jolting upright on the couch, a few pieces of popcorn jumping out of the bowl, his head turning away from the lens toward something beside the couch, outside the frame. He stares at it with his mouth open, a piece of popcorn stopped halfway to his mouth, then looks back to the lens and points off-frame at it. He says in American English, hyped, disbelieving: "Forget the game. What is that?"
+```
+
 ## 12. glowfy_nba_fans: parking lot after a game
 **File:** `glowfy_nba_fans_postgamelot_hookA_sione-f26e_v1`
 **Spoken words: 28** (hook 7 + shot 2 11 + shot 4 6 + CTA 4). Fact used: it reflects light (point a light at it). Opening motion: tosses the old ball past the lens into the open trunk.
@@ -400,6 +466,12 @@ Shot 5 (jump cut, 17-20 s, same framing as shot 1): Ball held at chest height, t
 Every shot shows the presenter or his hands with the ball; no empty establishing shots, no shots of the lot or the car without him, no shots of any building. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
 
 Upbeat, hyped energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with a tall lot lamp lighting his face from the front and the small hard white phone flashlight on the ball. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the bounce of the ball in shot 3 and quiet night-time outdoor tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+**Abertura B (troca só o Shot 1): M10, unboxing.** Visto de dentro do porta-malas, ele abre uma caixa lisa mesmo à frente da lente com a lanterna apontada para dentro; a bola aparece na luz assim que as abas abrem. Palavras faladas no total com esta abertura: 25.
+
+```
+Shot 1 (0-3.5 s): The phone stays standing on the floor of the open trunk, looking out; close framing on his hands and chest, his face above, the lot lamps soft behind him. The brown ball is not visible in this shot. A plain, unprinted kraft cardboard box with no label and no text sits on the trunk floor right in front of the lens. In frame 1 his left hand is already flipping its flaps open while his right hand holds the phone, in frame, with its flashlight pointing into the box. As the flaps fold back the beam lands on the holographic ball inside and its lit top reflects rainbow bands, while the part still inside the box stays purple-blue. He lifts the ball out in one hand into the beam, in full view by about 2 s, and looks to the lens. He says in American English, hyped, grinning: "Postgame unboxing. Trunk edition."
 ```
 
 ## Notas do A6 (não verificado)
