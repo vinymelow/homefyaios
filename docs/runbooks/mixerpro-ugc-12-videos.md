@@ -13,8 +13,8 @@ Rodada do A6 em 19/12/2026, modo manual. Formato igual ao de `curlify-ugc-12-vid
 | `mixerpro_mealprep` (marmitas, receitas) | 9. bancada de domingo | 10. pia com o liquidificador grande |
 | `mixerpro_pink` (estética rosa) | 11. recepção do pilates | 12. mesa pastel em casa |
 
-- Uso: Seedance 2.6 no Dreamina, 9:16, 20 s, áudio ligado, foto do produto anexada, um prompt por vídeo.
-- Foto: **White** nos vídeos 1 a 10, **Pink** nos vídeos 11 e 12. Uma cor por vídeo.
+- Uso: Seedance 2.6 no Dreamina, 9:16, 20 s, áudio ligado, folha de referência do produto anexada (`anexos/folhas-referencia/`), um prompt por vídeo.
+- Folha: `mixerpro-white-folha-referencia.jpg` nos vídeos 1 a 10, `mixerpro-pink-folha-referencia.jpg` nos vídeos 11 e 12. Uma cor por vídeo.
 - Só o gancho A entra na primeira rodada. Na edição, pôr o gancho escrito na tela nos 3 primeiros segundos.
 - Conferir cada vídeo:
   - mesma pessoa em todos os cortes, ninguém mais com rosto;
@@ -41,7 +41,7 @@ Rodada do A6 em 19/12/2026, modo manual. Formato igual ao de `curlify-ugc-12-vid
 ```
 A phone-filmed creator video, front camera, handheld, shot standing beside an open car door in a gym parking lot in one session and edited into five jump cuts. Vertical 9:16, exactly 20 seconds.
 
-Reference: the attached image is a photo of ONE product, MixerPro, a portable bottle blender. Use its exact shape, colours, parts and proportions. Do not copy the photo's background, the hands or the fruit in it. It is a single bottle: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, MixerPro, a portable bottle blender, photographed from several angles (full bottle, close-ups of the lid, the ring handle, the ribbed sleeve and the base). Use its exact shape, colours, parts and proportions. Do not copy the backgrounds, the hands or the fruit in it. It is a single bottle: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Black man in his early thirties with dark-brown skin, a short fade haircut and a short trimmed beard, an ordinary everyday look, not a model. He wears a plain charcoal sleeveless training top with no logo and a small grey towel over one shoulder, his skin slightly shiny after a workout. He stands beside the open driver's door of a plain silver car in a gym parking lot in the late afternoon: a plain black gym bag sits on the driver's seat, and the lot and a low plain building are far out of focus behind him. No licence plates, no signs, no car badges, no other cars close by, no car windows or mirrors reflecting anything in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -75,7 +75,7 @@ High, happy energy. He talks at a relaxed, unhurried pace with a short breath be
 ```
 A phone-filmed creator video, front camera, handheld, shot sitting on a bench in an empty gym locker room in one session and edited into five jump cuts. Vertical 9:16, exactly 20 seconds.
 
-Reference: the attached image is a photo of ONE product, MixerPro, a portable bottle blender. Use its exact shape, colours, parts and proportions. Do not copy the photo's background, the hands or the fruit in it. It is a single bottle: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, MixerPro, a portable bottle blender, photographed from several angles (full bottle, close-ups of the lid, the ring handle, the ribbed sleeve and the base). Use its exact shape, colours, parts and proportions. Do not copy the backgrounds, the hands or the fruit in it. It is a single bottle: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Pacific Islander woman in her late twenties with warm brown skin and thick black hair in a high ponytail, an ordinary everyday look, not a model. She wears a plain teal tank top and black leggings with no logos. She sits on a plain wooden bench in an empty gym locker room: a plain navy gym bag stands open beside her on the bench, and a row of plain closed grey lockers is softly out of focus behind her. The room is empty: no other people, no locker numbers, no signs, no mirrors, no glass and no reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -109,7 +109,7 @@ High, playful energy. She talks at a relaxed, unhurried pace with a short breath
 ```
 A phone-filmed creator video, front camera, handheld, shot at an office desk at lunchtime in one session and edited into five jump cuts. Vertical 9:16, exactly 20 seconds.
 
-Reference: the attached image is a photo of ONE product, MixerPro, a portable bottle blender. Use its exact shape, colours, parts and proportions. Do not copy the photo's background, the hands or the fruit in it. It is a single bottle: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, MixerPro, a portable bottle blender, photographed from several angles (full bottle, close-ups of the lid, the ring handle, the ribbed sleeve and the base). Use its exact shape, colours, parts and proportions. Do not copy the backgrounds, the hands or the fruit in it. It is a single bottle: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a South Asian man in his early forties with medium-brown skin, short black hair with some grey at the temples and thin-framed glasses, an ordinary everyday look, not a model. He wears a light-blue button-up shirt with the sleeves rolled once. He sits at a tidy light-wood office desk at lunchtime: an open plain lunch container with a plain sandwich in it, a plain ceramic mug, and, beside them, the white bottle blender standing on a flat white ring-shaped wireless charging pad with a thin white cable running off the desk. The open-plan office behind him is empty and softly out of focus. No laptop, no monitors, no screens, no phone, no papers with writing, and no mirror or reflective surface in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -143,7 +143,7 @@ Calm, dry energy. He talks at a relaxed, unhurried pace with a short breath betw
 ```
 A phone-filmed creator video, front camera, handheld, shot at the counter of a coworking kitchen at lunchtime in one session and edited into five jump cuts. Vertical 9:16, exactly 20 seconds.
 
-Reference: the attached image is a photo of ONE product, MixerPro, a portable bottle blender. Use its exact shape, colours, parts and proportions. Do not copy the photo's background, the hands or the fruit in it. It is a single bottle: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, MixerPro, a portable bottle blender, photographed from several angles (full bottle, close-ups of the lid, the ring handle, the ribbed sleeve and the base). Use its exact shape, colours, parts and proportions. Do not copy the backgrounds, the hands or the fruit in it. It is a single bottle: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Black woman in her mid thirties with deep-brown skin and shoulder-length box braids, an ordinary everyday look, not a model. She wears a mustard knit sweater and small gold hoop earrings. She stands at a plain white counter in a coworking kitchen at lunchtime: a wooden shelf with plain white mugs and a green plant are softly out of focus behind her. The microwave and the people waiting for it stay off screen to her left at all times: they are only a faint microwave hum, one beep and a soft warm glow from that side. No other people, no faces, no hands, no signs, no notice boards, no screens, no packaging with printing, and no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -177,7 +177,7 @@ Calm, dry energy. She talks at a relaxed, unhurried pace with a short breath bet
 ```
 A phone-filmed creator video, front camera, handheld, shot sitting on the lowered tailgate of a pickup truck at a trailhead in one session and edited into five jump cuts. Vertical 9:16, exactly 20 seconds.
 
-Reference: the attached image is a photo of ONE product, MixerPro, a portable bottle blender. Use its exact shape, colours, parts and proportions. Do not copy the photo's background, the hands or the fruit in it. It is a single bottle: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, MixerPro, a portable bottle blender, photographed from several angles (full bottle, close-ups of the lid, the ring handle, the ribbed sleeve and the base). Use its exact shape, colours, parts and proportions. Do not copy the backgrounds, the hands or the fruit in it. It is a single bottle: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a white man in his mid fifties with a weathered fair face, short grey hair under a plain olive cap with no logo and a short grey beard, an ordinary everyday look, not a model. He wears a faded red-and-black flannel shirt over a grey tee. He sits on the lowered tailgate of a plain dark-green pickup truck at a dirt trailhead in the morning: a plain day pack and a small plain cooler sit beside him on the tailgate, and pine trees and a dirt path are softly out of focus behind him. No other people, no other vehicles, no licence plates, no truck badges, no trail signs, and no mirror or reflective surface in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -211,7 +211,7 @@ Easy, upbeat energy. He talks at a relaxed, unhurried pace with a short breath b
 ```
 A phone-filmed creator video, front camera, handheld, shot at a campsite picnic table in the morning in one session and edited into five jump cuts. Vertical 9:16, exactly 20 seconds.
 
-Reference: the attached image is a photo of ONE product, MixerPro, a portable bottle blender. Use its exact shape, colours, parts and proportions. Do not copy the photo's background, the hands or the fruit in it. It is a single bottle: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, MixerPro, a portable bottle blender, photographed from several angles (full bottle, close-ups of the lid, the ring handle, the ribbed sleeve and the base). Use its exact shape, colours, parts and proportions. Do not copy the backgrounds, the hands or the fruit in it. It is a single bottle: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Chinese American woman in her late thirties with light skin and straight black hair tucked under a plain cream knit beanie, an ordinary everyday look, not a model. She wears a plain forest-green fleece jacket with no logo. She sits at a weathered wooden picnic table at a campsite in the early morning: the white bottle blender stands on the table from the first frame, next to a plain enamel mug, and a plain orange tent and tall pine trees are softly out of focus behind her, with a little morning mist. No other people, no vehicles, no signs, and no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -245,7 +245,7 @@ Light, upbeat energy. She talks at a relaxed, unhurried pace with a short breath
 ```
 A phone-filmed creator video, front camera, handheld, shot at a small desk in a college dorm room in one session and edited into five jump cuts. Vertical 9:16, exactly 20 seconds.
 
-Reference: the attached image is a photo of ONE product, MixerPro, a portable bottle blender. Use its exact shape, colours, parts and proportions. Do not copy the photo's background, the hands or the fruit in it. It is a single bottle: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, MixerPro, a portable bottle blender, photographed from several angles (full bottle, close-ups of the lid, the ring handle, the ribbed sleeve and the base). Use its exact shape, colours, parts and proportions. Do not copy the backgrounds, the hands or the fruit in it. It is a single bottle: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Latino man aged about twenty-two with light-brown skin and short curly dark hair, an ordinary everyday look, not a model. He wears a plain heather-grey hoodie with no logo. He sits at a small, cluttered dorm-room desk in the daytime: a pile of thick textbooks with blank covers and plain spines, a desk lamp, and a plain backpack on the floor. A single bed with a plain blue blanket and a bare wall are softly out of focus behind him. No posters, no screens, no laptop, no phone, no writing on anything, and no mirror or reflective surface in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -279,7 +279,7 @@ Low-key, deadpan energy. He talks at a relaxed, unhurried pace with a short brea
 ```
 A phone-filmed creator video, front camera, handheld, shot sitting on a bench outside a college library in one session and edited into five jump cuts. Vertical 9:16, exactly 20 seconds.
 
-Reference: the attached image is a photo of ONE product, MixerPro, a portable bottle blender. Use its exact shape, colours, parts and proportions. Do not copy the photo's background, the hands or the fruit in it. It is a single bottle: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, MixerPro, a portable bottle blender, photographed from several angles (full bottle, close-ups of the lid, the ring handle, the ribbed sleeve and the base). Use its exact shape, colours, parts and proportions. Do not copy the backgrounds, the hands or the fruit in it. It is a single bottle: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is an Arab American woman aged about twenty-three with olive skin and long wavy dark-brown hair, an ordinary everyday look, not a model. She wears a light-wash denim jacket over a plain white tee. She sits on a plain wooden bench outside a college library in the daytime: a plain canvas backpack sits open beside her with the white bottle blender standing next to it on the bench, and a red-brick wall and a green lawn are far out of focus behind her. No other students, no faces, no signs, no building names, no bikes with branding, no glass doors, and no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -313,7 +313,7 @@ Low-key, deadpan energy. She talks at a relaxed, unhurried pace with a short bre
 ```
 A phone-filmed creator video, front camera, handheld, shot at a kitchen counter during Sunday meal prep in one session and edited into five jump cuts. Vertical 9:16, exactly 20 seconds.
 
-Reference: the attached image is a photo of ONE product, MixerPro, a portable bottle blender. Use its exact shape, colours, parts and proportions. Do not copy the photo's background, the hands or the fruit in it. It is a single bottle: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, MixerPro, a portable bottle blender, photographed from several angles (full bottle, close-ups of the lid, the ring handle, the ribbed sleeve and the base). Use its exact shape, colours, parts and proportions. Do not copy the backgrounds, the hands or the fruit in it. It is a single bottle: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Mexican American woman in her early fifties with light-tan skin and dark hair with silver streaks pulled into a low bun, an ordinary everyday look, not a model. She wears a plain oatmeal linen apron over a navy tee. She stands at a butcher-block kitchen counter on a bright Sunday: a neat row of plain clear meal-prep containers with no labels, filled with cut vegetables and rice, and a wooden cutting board. At one end of the counter are the parts of a generic big countertop blender with no brand and no markings: a tall jug, a lid, a blade ring and a heavy base. The white bottle blender stands at the other end. A white tiled wall is softly out of focus behind her. No packaging with printing, no screens, no other people, and no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -347,7 +347,7 @@ Calm, satisfying energy. She talks at a relaxed, unhurried pace with a short bre
 ```
 A phone-filmed creator video, front camera, handheld, shot standing at a kitchen sink in one session and edited into five jump cuts. Vertical 9:16, exactly 20 seconds.
 
-Reference: the attached image is a photo of ONE product, MixerPro, a portable bottle blender. Use its exact shape, colours, parts and proportions. Do not copy the photo's background, the hands or the fruit in it. It is a single bottle: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, MixerPro, a portable bottle blender, photographed from several angles (full bottle, close-ups of the lid, the ring handle, the ribbed sleeve and the base). Use its exact shape, colours, parts and proportions. Do not copy the backgrounds, the hands or the fruit in it. It is a single bottle: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Japanese American man in his mid forties with light skin and short black hair greying at the sides, an ordinary everyday look, not a model. He wears a plain rust-coloured henley with the sleeves pushed up. He stands at a kitchen sink: a dish rack beside it holds the wet parts of a generic big countertop blender with no brand and no markings (a tall jug, a lid, a blade ring), and the white bottle blender stands on the counter next to the rack. Pale cabinets are softly out of focus behind him. The window above the sink is out of frame. No dish-soap bottles or packaging with printing, no screens, no other people, and no mirror, glass or reflective surface in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -381,7 +381,7 @@ Calm, satisfying energy. He talks at a relaxed, unhurried pace with a short brea
 ```
 A phone-filmed creator video, front camera, handheld, shot sitting on a bench in a pilates studio lobby after class in one session and edited into five jump cuts. Vertical 9:16, exactly 20 seconds.
 
-Reference: the attached image is a photo of ONE product, MixerPro, a portable bottle blender. Use its exact shape, colours, parts and proportions. Do not copy the photo's background, the hands or the fruit in it. It is a single bottle: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, MixerPro, a portable bottle blender, photographed from several angles (full bottle, close-ups of the lid, the ring handle, the ribbed sleeve and the base). Use its exact shape, colours, parts and proportions. Do not copy the backgrounds, the hands or the fruit in it. It is a single bottle: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a white woman in her late twenties with fair skin and blonde hair in a high bun, an ordinary everyday look, not a model. She wears a plain blush-pink long-sleeve athletic top and pale-pink leggings with no logos. She sits on a light-wood bench in a bright pilates studio lobby after class: a plain pink canvas tote stands open beside her, and a cream wall, a potted plant and a rolled pink mat are softly out of focus behind her. The lobby is empty: no other people, no reception desk signs, no screens, no readable text, no mirrors, no glass doors and no reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -415,7 +415,7 @@ Bright, playful energy. She talks at a relaxed, unhurried pace with a short brea
 ```
 A phone-filmed creator video, front camera, handheld, shot at a pastel home desk in one session and edited into five jump cuts. Vertical 9:16, exactly 20 seconds.
 
-Reference: the attached image is a photo of ONE product, MixerPro, a portable bottle blender. Use its exact shape, colours, parts and proportions. Do not copy the photo's background, the hands or the fruit in it. It is a single bottle: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, MixerPro, a portable bottle blender, photographed from several angles (full bottle, close-ups of the lid, the ring handle, the ribbed sleeve and the base). Use its exact shape, colours, parts and proportions. Do not copy the backgrounds, the hands or the fruit in it. It is a single bottle: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Korean American woman in her mid twenties with light skin and shoulder-length black hair with soft bangs, an ordinary everyday look, not a model. She wears a plain pale-pink knit cardigan over a white tee. She sits at a white home desk with a matching pastel-pink setup: a plain pink desk mat, a plain pink mug, a pink pen pot and a small vase of pink flowers, and a flat white ring-shaped wireless charging pad with a thin white cable running off the desk. In the middle of all the pink stands one generic big grey countertop blender jug with no brand and no markings. A pale wall with a plain pegboard is softly out of focus behind her. No keyboard, no monitor, no screens, no phone, no readable text, and no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 

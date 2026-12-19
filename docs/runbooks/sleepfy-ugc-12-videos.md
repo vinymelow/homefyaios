@@ -13,7 +13,7 @@ Rodada do A6 em 19/12/2026. 6 conjuntos, 2 vídeos cada, **cada vídeo abre no m
 | `sleepfy_couples` (casal no mesmo quarto) | 9. cama, abajur do par ligado | 10. sofá, par jogando | luz / jogo do par à meia-noite | brincalhão |
 | `sleepfy_dorm` (estudantes com colega de quarto) | 11. beliche do dormitório | 12. pufe da biblioteca | luz sempre acesa | seco, com piada |
 
-- Uso: Seedance 2.6 no Dreamina, 9:16, 20 s, áudio ligado, foto do produto anexada, um prompt por vídeo.
+- Uso: Seedance 2.6 no Dreamina, 9:16, 20 s, áudio ligado, folha de referência do produto anexada (`anexos/folhas-referencia/`), um prompt por vídeo.
 - Foto a anexar: só a `1.jpg` (máscara prata, fundo branco, limpa). A `2.jpg` tem rosto de modelo e a `3.jpg` tem logo Bluetooth, ícones e outro rosto: não anexar. Por isso os 12 vídeos usam a cor **prata**; o preto só é dito (vídeos 8 e 11).
 - Só o gancho A entra na primeira rodada. Na edição, pôr o gancho escrito na tela nos 3 primeiros segundos.
 - Um fato por vídeo, além do nome do tipo ("Bluetooth sleep mask", como está na página): Bluetooth (1), microfone (2), toca o áudio do celular (3, 7), iOS e Android (4, 10), ajuste (5, 12), carga USB (6), duas cores (8, 11), tecido macio (9).
@@ -29,7 +29,7 @@ Rodada do A6 em 19/12/2026. 6 conjuntos, 2 vídeos cada, **cada vídeo abre no m
 ```
 A phone-filmed creator video, front camera, handheld, shot in a window seat on a night flight with the cabin lights dimmed in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Sleepfy, a grey sleep mask on a plain white background. Use its exact shape, colours and details, not the background. It is a single mask: never show more than one, and never show the product photo itself or its white background.
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Black man in his late thirties with deep-brown skin, an ordinary everyday look, not a model, short black hair and a short neat beard. He wears a plain charcoal crewneck sweater with no logo. He sits in a window seat on a night flight: the window shade beside him is pulled down, the cabin lights are dimmed to a low blue-grey, and the seat back behind him is plain dark fabric. The seat next to him is empty. No other passengers, no faces, no crew, no seat-back screens, no safety card, no signs, no readable text and no logos are in frame. He is the only person in the video and is the same person in every shot. The phone is plain and dark with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
 
@@ -61,7 +61,7 @@ Quiet, dry energy. He talks at a relaxed, unhurried pace with a short breath bet
 ```
 A phone-filmed creator video, front camera, handheld, shot in a seat at a quiet airport gate during a layover in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Sleepfy, a grey sleep mask on a plain white background. Use its exact shape, colours and details, not the background. It is a single mask: never show more than one, and never show the product photo itself or its white background.
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a South Asian woman in her early forties with warm-brown skin, an ordinary everyday look, not a model, and shoulder-length black hair tucked behind her ears. She wears a navy blazer over a plain grey tee with no logo. She sits in a seat at a quiet airport gate during a layover, a plain black backpack with no tag on the empty seat beside her. Rows of empty grey seats and a tall window of soft daylight are far out of focus behind her. No other travellers, no faces, no aircraft details, no signs, no departure screens, no readable text, no logos and no mirror or glass reflection are in frame. She is the only person in the video and is the same person in every shot. The phone is plain and dark with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
 
@@ -93,7 +93,7 @@ Calm, dry energy. She talks at a relaxed, unhurried pace with a short breath bet
 ```
 A phone-filmed creator video, front camera, handheld, shot in bed at night with the bedside lamp off in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Sleepfy, a grey sleep mask on a plain white background. Use its exact shape, colours and details, not the background. It is a single mask: never show more than one, and never show the product photo itself or its white background.
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a white man in his early fifties with fair skin, an ordinary everyday look, not a model, short grey-brown hair and light stubble. He wears a plain navy henley with no logo. He sits propped against a plain upholstered headboard in bed at night, a white pillow behind him and a light-grey duvet over his legs. The bedside lamp is off; the room is lit only by low, warm light from a hallway door left ajar off screen. He is alone in the bed and in the room. No books with readable covers, no screens, no readable text, no logos and no mirror are in frame. He is the only person in the video and is the same person in every shot. The phone is plain and dark with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
 
@@ -125,7 +125,7 @@ Calm, quiet energy. He talks at a relaxed, unhurried pace with a short breath be
 ```
 A phone-filmed creator video, front camera, handheld, shot lying in a hammock on a house porch on a Sunday afternoon in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Sleepfy, a grey sleep mask on a plain white background. Use its exact shape, colours and details, not the background. It is a single mask: never show more than one, and never show the product photo itself or its white background.
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Latina woman in her mid forties with light-tan skin, an ordinary everyday look, not a model, and wavy dark-brown hair in a low loose bun. She wears a plain white linen shirt with the sleeves rolled. She lies in a plain cream woven-cotton hammock on a wooden house porch on a Sunday afternoon: grey porch boards below, a potted fern and a white railing softly out of focus, a garden beyond. No other people, no house number, no cars, no signs, no readable text, no logos and no glass or mirror are in frame. She is the only person in the video and is the same person in every shot. The phone is plain and dark with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
 
@@ -157,7 +157,7 @@ Easy, relaxed energy. She talks at a relaxed, unhurried pace with a short breath
 ```
 A phone-filmed creator video, front camera, handheld, shot lying on a bed in a bedroom at noon with the sun coming through the blinds in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Sleepfy, a grey sleep mask on a plain white background. Use its exact shape, colours and details, not the background. It is a single mask: never show more than one, and never show the product photo itself or its white background.
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Filipino man in his early thirties with light-brown skin, an ordinary everyday look, not a model, and short black hair, slightly flattened as after a long shift. He wears a plain heather-grey tee with no logo. He lies on a bed with white sheets in a small bedroom at noon: white slatted blinds on the window beside the bed are closed, but hard bright stripes of sunlight come through the slats and fall across the pillow and the wall. He is alone. No uniform, no badge, no clock, no screens, no readable text, no logos and no mirror are in frame. He is the only person in the video and is the same person in every shot. The phone is plain and dark with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
 
@@ -189,7 +189,7 @@ Low-key, deadpan energy. He talks at a relaxed, unhurried pace with a short brea
 ```
 A phone-filmed creator video, front camera, handheld, shot on the bunk of a truck sleeper cab parked at a rest stop at midday in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Sleepfy, a grey sleep mask on a plain white background. Use its exact shape, colours and details, not the background. It is a single mask: never show more than one, and never show the product photo itself or its white background.
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a white woman in her mid fifties with fair, lightly weathered skin, an ordinary everyday look, not a model, and short grey-blonde hair. She wears a plain red-and-black flannel shirt over a white tee, with no logo. She sits on the bunk of a truck sleeper cab parked at a rest stop at midday: a plain grey blanket and pillow on the bunk, padded grey cab walls, and a plain dark curtain on a rail beside her that separates the bunk from the bright front of the cab. The truck is parked with the engine off. No dashboard, no steering wheel, no screens, no road signs, no licence plates, no other people, no readable text and no logos are in frame. She is the only person in the video and is the same person in every shot. The phone is plain and dark with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
 
@@ -221,7 +221,7 @@ Low-key, deadpan energy. She talks at a relaxed, unhurried pace with a short bre
 ```
 A phone-filmed creator video, front camera, handheld, shot sitting on a living-room floor in the evening with candles lit in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Sleepfy, a grey sleep mask on a plain white background. Use its exact shape, colours and details, not the background. It is a single mask: never show more than one, and never show the product photo itself or its white background.
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Chinese American woman in her late twenties with light skin, an ordinary everyday look, not a model, and long black hair in a loose low ponytail. She wears a plain oatmeal knit sweater. She sits cross-legged on a cream rug on a living-room floor in the evening, a plain floor cushion beside her; two plain white pillar candles burn on a low wooden table behind her and a sofa is softly out of focus. She is alone. No television, no screens, no books with readable covers, no readable text, no logos and no mirror are in frame. She is the only person in the video and is the same person in every shot. The phone is plain and dark with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
 
@@ -253,7 +253,7 @@ Calm, quiet energy. She talks at a relaxed, unhurried pace with a short breath b
 ```
 A phone-filmed creator video, front camera, handheld, shot in an armchair in a reading nook on a rainy afternoon in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Sleepfy, a grey sleep mask on a plain white background. Use its exact shape, colours and details, not the background. It is a single mask: never show more than one, and never show the product photo itself or its white background.
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Middle Eastern man in his mid thirties with olive skin, an ordinary everyday look, not a model, short dark hair and a short trimmed beard. He wears a plain rust-coloured cardigan over a white tee. He sits in a worn green armchair in a reading nook on a rainy afternoon: a window beside him streaked with raindrops, a wooden windowsill with an empty plain ceramic mug, and a closed book with a blank cover on the armrest. The view through the window is only grey and out of focus. He is alone. No screens, no readable text, no book titles, no logos and no mirror or clear reflection are in frame. He is the only person in the video and is the same person in every shot. The phone is plain and dark with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
 
@@ -285,7 +285,7 @@ Calm, quiet energy. He talks at a relaxed, unhurried pace with a short breath be
 ```
 A phone-filmed creator video, front camera, handheld, shot in bed at midnight, with a bedside lamp on somewhere off screen in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Sleepfy, a grey sleep mask on a plain white background. Use its exact shape, colours and details, not the background. It is a single mask: never show more than one, and never show the product photo itself or its white background.
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Black woman in her early thirties with deep-brown skin, an ordinary everyday look, not a model, and short natural curls. She wears a plain sage-green sleep tee. She lies on her side of a bed at midnight, a white pillow under her head and a white duvet up to her shoulders. Her partner is never seen: the partner is only a warm lamp glow coming from off screen on her right. No second person, no hand, no arm, no shoulder and no shape under the duvet beside her ever appears. No lamp in frame, no screens, no clock, no readable text, no logos and no mirror are in frame. She is the only person in the video and is the same person in every shot. The phone is plain and dark with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
 
@@ -317,7 +317,7 @@ Playful, low-key energy. She talks at a relaxed, unhurried pace with a short bre
 ```
 A phone-filmed creator video, front camera, handheld, shot lying on one end of a living-room couch late at night in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Sleepfy, a grey sleep mask on a plain white background. Use its exact shape, colours and details, not the background. It is a single mask: never show more than one, and never show the product photo itself or its white background.
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a white man in his late twenties with fair skin and freckles, an ordinary everyday look, not a model, and messy sandy-blond hair. He wears a plain dark-green hoodie with no logo. He lies back on one end of a grey fabric couch late at night, a mustard throw cushion on his chest and a knitted blanket over his legs. His partner is never seen: the partner is only flickering cool light from a television off screen on his left and the sound of rapid controller button clicks. No second person, no hand, no controller, no television and no screen ever appears in frame. No readable text, no logos and no mirror are in frame. He is the only person in the video and is the same person in every shot. The phone is plain and dark with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
 
@@ -349,7 +349,7 @@ Playful, low-key energy. He talks at a relaxed, unhurried pace with a short brea
 ```
 A phone-filmed creator video, front camera, handheld, shot on the lower bunk of a college dorm room at night in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Sleepfy, a grey sleep mask on a plain white background. Use its exact shape, colours and details, not the background. It is a single mask: never show more than one, and never show the product photo itself or its white background.
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Latina college student aged twenty-two with light-brown skin, an ordinary everyday look, not a model, and long dark-brown hair in one loose braid. She wears an oversized plain light-grey sweatshirt with no print. She sits on the lower bunk of a college dorm room at night: a plain blue blanket and a white pillow, the wooden rail of the upper bunk just above her head, a painted cinder-block wall behind her. Her roommate is never seen: the roommate is only a bright white desk light shining from off screen on her left. No second person, no desk, no laptop, no posters, no screens, no readable text, no logos and no mirror are in frame. She is the only person in the video and is the same person in every shot. The phone is plain and dark with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
 
@@ -381,7 +381,7 @@ Low-key, deadpan energy. She talks at a relaxed, unhurried pace with a short bre
 ```
 A phone-filmed creator video, front camera, handheld, shot sunk into a beanbag in a quiet corner of a campus library between classes in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Sleepfy, a grey sleep mask on a plain white background. Use its exact shape, colours and details, not the background. It is a single mask: never show more than one, and never show the product photo itself or its white background.
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Native Hawaiian college student aged twenty-three with warm-brown skin, an ordinary everyday look, not a model, and short wavy black hair. He wears a plain forest-green hoodie with white drawstrings and no print. He is sunk into a large plain grey beanbag in a quiet corner of a campus library between classes, a plain black backpack beside him; bright, even white ceiling light fills the space, and the bookshelves behind him are far out of focus, reduced to soft blocks of colour. The corner is empty. No other students, no faces, no signs, no screens, no laptops, no readable book spines, no readable text, no logos and no mirror or glass reflection are in frame. He is the only person in the video and is the same person in every shot. The phone is plain and dark with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
 

@@ -15,7 +15,7 @@ Rodada do A6 em 19/12/2026. Seis conjuntos, dois vídeos cada, **cada vídeo um 
 | `pedify_spa_night` (spa em casa, autocuidado) | 9. banho à luz de vela | 10. cama, máscara facial |
 | `pedify_barefoot` (hobbies descalços (dança, ioga)) | 11. em casa, pós-aula de dança | 12. tapete de ioga na sala |
 
-- Uso: Seedance 2.6 no Dreamina, 9:16, 20 s, áudio ligado (voz nativa), foto do produto anexada (`1.jpg`, vista principal), um prompt por vídeo.
+- Uso: Seedance 2.6 no Dreamina, 9:16, 20 s, áudio ligado (voz nativa), folha de referência do produto anexada (`anexos/folhas-referencia/`) (`1.jpg`, vista principal), um prompt por vídeo.
 - Só o gancho A entra na primeira rodada. Legenda e gancho escrito entram na edição, nunca gerados.
 - Conferir cada vídeo: mesma pessoa em todos os cortes e ninguém mais com rosto; produto igual à foto (rosa, anel rosé liso, rolo cinza, LED na base do rolo, um só, sem fio); rolo GIRANDO e LED aceso na demo; pé limpo, saudável, 5 dedos, de lado, sobre a toalha, só no corte 3; pele igual do início ao fim (sem pó, sem flocos, sem antes/depois); escova e tampa transparente no corte 4; uma voz, "Pedify" (PED-ih-fy) e "Homefy" bem ditos; zumbido do rolo na demo; sem texto, logo ou música.
 - Em aberto: escova e tampa não aparecem nas 3 fotos (aparência descrita só pelo texto da página: anexar foto real se o modelo errar); o botão de ligar não aparece em foto nenhuma (o prompt não mostra botão); as fotos mostram rolo cinza, branco e preto (a página fala em 3 rolos: travei o cinza da foto principal); sim do dono à apresentadora de IA (Q-33); etiqueta de IA na Meta; auditoria A5; "callus" está no nome do produto na loja, mas não é dito em nenhum vídeo.
@@ -29,7 +29,7 @@ Rodada do A6 em 19/12/2026. Seis conjuntos, dois vídeos cada, **cada vídeo um 
 ```
 A phone-filmed creator video, front camera, the phone propped on a dresser at chest height, slight wobble, shot in a bedroom while packing for a trip in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Pedify. Use its exact shape, colours and details, not its background and not any text in the image. It is a single device: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, Pedify, photographed from several angles (full device, close-ups of the roller and of the light, and its accessories). Use its exact shape, colours and details, not the backgrounds or the feet in the sheet. It is a single device: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a white woman in her early thirties with fair skin and light freckles, an ordinary everyday look, not a model, and a light-brown chin-length bob. She wears a plain coral T-shirt and loose light-grey lounge shorts with no logos. She sits on the edge of a made bed with plain white bedding in a bright bedroom: an open plain navy carry-on suitcase lies on the bed, overfilled with folded clothes, a pair of plain tan sandals on top, and a folded white towel beside it. A pale wall and a wooden nightstand are softly out of focus behind her. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -61,7 +61,7 @@ Upbeat, easy energy. She talks at a relaxed, unhurried pace with a short breath 
 ```
 A phone-filmed creator video, front camera, the phone propped on a small balcony table, slight wobble, shot on a hotel balcony on a sunny vacation morning in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Pedify. Use its exact shape, colours and details, not its background and not any text in the image. It is a single device: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, Pedify, photographed from several angles (full device, close-ups of the roller and of the light, and its accessories). Use its exact shape, colours and details, not the backgrounds or the feet in the sheet. It is a single device: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is an Indian American woman in her late twenties with medium-brown skin, an ordinary everyday look, not a model, and long black hair in one loose side braid. She wears a loose white linen shirt with the sleeves rolled up and plain denim shorts with no logos. She is on a small hotel balcony: a plain wicker chair with a folded white towel on a low footstool in front of it, a pair of plain blue flip-flops near the open balcony door, and a pale sky with soft blurred palm fronds beyond a plain white railing. No glass in frame, no signs, no other balconies with people, and no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -93,7 +93,7 @@ Upbeat, sunny energy. She talks at a relaxed, unhurried pace with a short breath
 ```
 A phone-filmed creator video, front camera, the phone propped on the bathroom counter, slight wobble, shot sitting on the edge of a bathtub at home on a Sunday in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Pedify. Use its exact shape, colours and details, not its background and not any text in the image. It is a single device: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, Pedify, photographed from several angles (full device, close-ups of the roller and of the light, and its accessories). Use its exact shape, colours and details, not the backgrounds or the feet in the sheet. It is a single device: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Chinese American woman in her mid thirties with light skin, an ordinary everyday look, not a model, and black hair twisted up in a plain tortoiseshell claw clip. She wears a soft grey sweatshirt with no logo and black joggers rolled up to the calf. She sits on the wide edge of a plain white bathtub in a small bright bathroom with white tiles: five small nail polish bottles in soft pinks and reds, with plain caps and no labels, stand on the tub edge beside her, and a folded white towel lies over the tub edge. No mirror, no glass and no reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -125,7 +125,7 @@ Chatty, light energy. She talks at a relaxed, unhurried pace with a short breath
 ```
 A phone-filmed creator video, front camera, the phone propped on the coffee table, slight wobble, shot on a living-room couch in the evening in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Pedify. Use its exact shape, colours and details, not its background and not any text in the image. It is a single device: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, Pedify, photographed from several angles (full device, close-ups of the roller and of the light, and its accessories). Use its exact shape, colours and details, not the backgrounds or the feet in the sheet. It is a single device: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Latina woman in her mid forties with light-tan skin, an ordinary everyday look, not a model, and shoulder-length curly dark-brown hair. She wears an olive-green knit cardigan over a plain white T-shirt and soft beige lounge pants. She sits on a beige fabric couch in a cosy living room: a plain zipped fabric nail-kit pouch on her lap, a folded white towel on the couch cushion beside her, a knitted throw over the armrest. A soft shifting glow from a television falls on her from the front; the television itself is behind the phone and is never in frame. No screens, no readable text, no logos and no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -157,7 +157,7 @@ Chatty, relaxed energy. She talks at a relaxed, unhurried pace with a short brea
 ```
 A phone-filmed creator video, front camera, the phone propped on the porch floor, low, slight wobble, shot on the front-porch steps of a house after a long run in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Pedify. Use its exact shape, colours and details, not its background and not any text in the image. It is a single device: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, Pedify, photographed from several angles (full device, close-ups of the roller and of the light, and its accessories). Use its exact shape, colours and details, not the backgrounds or the feet in the sheet. It is a single device: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Black man in his late thirties with deep-brown skin, an ordinary everyday look, not a model, short cropped hair and a short beard. He wears a plain grey running T-shirt, black running shorts with no logos and a plain black sports watch with a dark screen. He sits on the top step of a wooden front porch in the early morning: plain grey running shoes on his feet, a folded white towel on the step beside him, a plain steel water bottle, a wooden railing and a potted plant softly out of focus. No house number, no cars, no signs, no glass door and no mirror or reflective surface in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -189,7 +189,7 @@ Calm, steady energy. He talks at a relaxed, unhurried pace with a short breath b
 ```
 A phone-filmed creator video, front camera, the phone propped low against a stack of books on the floor, slight wobble, shot sitting on a living-room floor at home on race day in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Pedify. Use its exact shape, colours and details, not its background and not any text in the image. It is a single device: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, Pedify, photographed from several angles (full device, close-ups of the roller and of the light, and its accessories). Use its exact shape, colours and details, not the backgrounds or the feet in the sheet. It is a single device: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a white woman in her early fifties with fair skin, an ordinary everyday look, not a model, and grey-blonde hair in a low ponytail. She wears a plain teal long-sleeve running top and black running tights with no logos, no race bib and no numbers. She sits on a plain cream rug on a living-room floor, her back against a grey couch: a low wooden coffee table beside her, a folded white towel on the rug, plain running shoes set aside. Around her neck hangs a plain round bronze medal on a solid blue ribbon, with no engraving, no text and no logo. No screens, no readable text and no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -221,7 +221,7 @@ Calm, content energy. She talks at a relaxed, unhurried pace with a short breath
 ```
 A phone-filmed creator video, front camera, the phone propped on the dashboard mount, engine off, car parked, slight wobble, shot in the driver's seat of a parked car after a long work shift in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Pedify. Use its exact shape, colours and details, not its background and not any text in the image. It is a single device: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, Pedify, photographed from several angles (full device, close-ups of the roller and of the light, and its accessories). Use its exact shape, colours and details, not the backgrounds or the feet in the sheet. It is a single device: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Black woman in her early thirties with medium-brown skin, an ordinary everyday look, not a model, and long braids gathered in a high bun. She wears a plain dark-green polo work shirt with no logo and no name tag, and plain black work trousers. She sits in the driver's seat of a parked car with the engine off and the seat pushed back, the door beside her open to a quiet, empty parking lot far out of focus: plain white sneakers on her feet, a folded white towel on the passenger seat. The steering wheel is only a dark edge at the bottom of the frame. No mirrors, no dashboard screen, no licence plates, no signs, no other people and no reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -253,7 +253,7 @@ Low, deadpan energy. She talks at a relaxed, unhurried pace with a short breath 
 ```
 A phone-filmed creator video, front camera, the phone propped on the coffee table, slight wobble, shot on a living-room couch at home after a long shift in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Pedify. Use its exact shape, colours and details, not its background and not any text in the image. It is a single device: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, Pedify, photographed from several angles (full device, close-ups of the roller and of the light, and its accessories). Use its exact shape, colours and details, not the backgrounds or the feet in the sheet. It is a single device: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Filipino man in his early forties with light-brown skin, an ordinary everyday look, not a model, and short black hair with a little grey at the temples. He wears plain navy scrubs with no logo, no badge and no name tag. He is in a simple living room in the evening: a dark-grey couch with two mustard throw pillows, a folded white towel on the couch cushion, a small side table with a lamp, and the pink foot file lying on the side table. No screens, no readable text, no logos, no medical equipment and no mirror or reflective surface in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -285,7 +285,7 @@ Low, deadpan energy. He talks at a relaxed, unhurried pace with a short breath b
 ```
 A phone-filmed creator video, front camera, the phone propped on the bathroom counter, slight wobble, shot sitting on the edge of a bathtub at home on a candle-lit evening in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Pedify. Use its exact shape, colours and details, not its background and not any text in the image. It is a single device: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, Pedify, photographed from several angles (full device, close-ups of the roller and of the light, and its accessories). Use its exact shape, colours and details, not the backgrounds or the feet in the sheet. It is a single device: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Middle Eastern woman in her late thirties with olive skin, an ordinary everyday look, not a model, and dark wavy hair pinned up in a loose bun. She wears a plain cream waffle bathrobe, closed and tied, over a plain T-shirt. She sits on the wide edge of a white bathtub in a dim, warm bathroom: one unlit plain pillar candle on the tub edge, a folded white towel over the tub edge, a small green plant, soft steam in the air. No mirror, no glass, no labels on any bottle and no reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -317,7 +317,7 @@ Calm, slow energy. She talks at a relaxed, unhurried pace with a short breath be
 ```
 A phone-filmed creator video, front camera, the phone propped on a pillow at the foot of the bed, slight wobble, shot sitting on a bed at home in the evening in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Pedify. Use its exact shape, colours and details, not its background and not any text in the image. It is a single device: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, Pedify, photographed from several angles (full device, close-ups of the roller and of the light, and its accessories). Use its exact shape, colours and details, not the backgrounds or the feet in the sheet. It is a single device: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a mixed-race woman of twenty-two with light-brown skin, an ordinary everyday look, not a model, and dark curly hair pulled up in a plain satin scrunchie. She wears an oversized plain lavender T-shirt and grey cotton shorts. A plain white sheet face mask covers her face in every shot, with openings for the eyes and the mouth. She sits cross-legged on a bed with plain sage-green bedding: two pillows against a plain headboard, a folded white towel on the duvet in front of her. A soft shifting glow from a show playing on a screen behind the phone falls on her; the screen is never in frame and the show is never heard. No screens, no readable text, no logos and no mirror or reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -349,7 +349,7 @@ Calm, sleepy energy. She talks at a relaxed, unhurried pace with a short breath 
 ```
 A phone-filmed creator video, front camera, the phone propped on a low shelf by the door, slight wobble, shot in the entry hall of an apartment, just home from a dance class in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Pedify. Use its exact shape, colours and details, not its background and not any text in the image. It is a single device: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, Pedify, photographed from several angles (full device, close-ups of the roller and of the light, and its accessories). Use its exact shape, colours and details, not the backgrounds or the feet in the sheet. It is a single device: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Japanese American woman of twenty-six with light skin, an ordinary everyday look, not a model, and straight black hair in a high ponytail with a few loose strands. She wears a loose plain grey sweatshirt off one shoulder over a black dance top, and black leggings with no logos. She is in a small apartment entry hall with a light wooden floor: a plain black duffel bag on her shoulder, a low wooden bench against a white wall, a folded white towel on the bench, a row of plain coat hooks. No mirror, no glass, no posters, no readable text and no reflective surface in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
@@ -381,7 +381,7 @@ Calm, winding-down energy. She talks at a relaxed, unhurried pace with a short b
 ```
 A phone-filmed creator video, front camera, the phone propped low against a floor cushion, slight wobble, shot on a yoga mat in a living room at home after a yoga flow in one session and edited into five jump cuts.
 
-Reference: the attached image is a photo of ONE product, Pedify. Use its exact shape, colours and details, not its background and not any text in the image. It is a single device: never show more than one.
+Reference: the attached image is a reference sheet of ONE product, Pedify, photographed from several angles (full device, close-ups of the roller and of the light, and its accessories). Use its exact shape, colours and details, not the backgrounds or the feet in the sheet. It is a single device: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
 
 The presenter is a Hispanic man of fifty-five with tan skin, an ordinary everyday look, not a model, short grey hair and a trimmed grey beard. He wears a plain charcoal T-shirt and loose dark-blue joggers with no logos. He kneels on a plain dark-green yoga mat on a light wooden living-room floor: a cork yoga block, a folded white towel on the mat, a large potted plant and a plain white wall softly out of focus behind him, and the pink foot file lying on the floor beside the mat. No screens, no readable text, no logos and no mirror or reflective surface in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
 
