@@ -1422,6 +1422,52 @@ Contrato de T-701 a T-703. O dono conecta as contas pelo Painel; o segredo vai d
 - **Tudo pelo Conexões (M11, T-1118; ADR-053, G-188).** O catálogo também guarda CONFIGURAÇÃO (`secret: false`; `CredentialState.kind = 'setting'`): `shopify.shop_domain`, `evolution.url`, `evolution.instance`, `evolution.owner_number` (`OPERATOR_WHATSAPP`), `r2.endpoint` (o ID da conta ou o endereço S3), `r2.bucket`, `meta.ad_account_id`; e os segredos que a API usa para CONFERIR o que chega: `shopify.client_secret`, mais o par de LEITURA do R2 (`r2.access_key_read`, `r2.secret_key_read`) e `healthchecks.ping_url` (agendador). O formato é conferido na gravação (`validateCredentialValue`, `pattern`, `minLength`, `example`; 400 com a frase do campo, sem o valor). A API abre a lista fechada `API_READABLE_SLOTS` (ADR-052 ampliada; o banco repete, migração 0036). Cada serviço tem um teste só de leitura no processo que usa a credencial (executor, agentes, agendador, API; §17.6). **Boot degradado:** sem a credencial a integração fica DESLIGADA e o processo sobe; cada processo grava o estado das integrações em `process_integrations` pela função `report_process_integrations()` (o processo vem do papel da conexão). **Recarga:** o vigia do cofre recarrega o processo por dentro (`VAULT_ON_CHANGE=reload`, padrão; `VAULT_WATCH_SECONDS`, padrão 15): o mesmo PID, `reloads` sobe na tela Saúde.
 - **Shopify por Client ID + Client secret (T-1119; ADR-058, G-198).** Campos novos no catálogo: `shopify.client_id` (configuração; leitores `scheduler`, `executor`), `shopify.write_client_id` (configuração; `executor`) e `shopify.write_client_secret` (escrita; `executor`); `shopify.client_secret` passa a ter os leitores `api`, `scheduler`, `executor` (um valor salvo antes desta versão só existe para a API: o dono salva de novo). Nenhum campo da Shopify tem `agents` como leitor, e não existe campo para o token obtido. `CredentialSlotDefinition.group` (o subtítulo do campo na tela) e `CREDENTIAL_SERVICE_GUIDES` (o guia curto do serviço) vêm do catálogo; a resposta de `/api/credentials` não muda. Integração desligada: `missing` lista a metade que falta do par, ou o par inteiro, e a frase cita o token fixo como alternativa. **Testar conexão:** `shopify.client_id` e `shopify.client_secret` (agendador) e `shopify.write_client_id` e `shopify.write_client_secret` (executor) fazem a troca e a mesma leitura de loja e escopos; frases em `shopifyRefusalMessage` (`credentials/probes.ts`): "A Shopify recusou o Client ID ou o secret. Copie de novo do Dev Dashboard.", "Este app não pode gerar token para esta loja: o app e a loja precisam estar na mesma organização.", "O app de leitura tem escopo de escrita (write_…). Crie um app só de leitura.", "Conectada: <loja>, escopos de leitura conferidos.". **Testes:** `test/connectors/shopify.token.test.ts` (contrato com as fixtures de `test/fixtures/shopify-oauth/`, escritas a partir da documentação; memória, uma troca por vez, renovação, 401 com uma repetição, cada classe de erro, destino fixo, o secret e o token fora de logs e erros, os dois apps com token obtido), `test/config.test.ts` e `test/config-executor.test.ts` (precedência, campos que faltam, mesmo app), `test/credentials/t1118-probes.test.ts` (as frases, contra a Shopify falsa de rede), `test/credentials/vault-reader.test.ts` (leitores por processo), `packages/contracts/test/credentials.test.ts` (catálogo e guia) e `apps/jarvis/test/components/connections-home.test.tsx` (a ficha).
 
+### 10.12 X6 — Comentário vira DM com o link (M15; ADR-073)
+
+Contrato de T-1602 a T-1611. **Planejado: nada disto está construído ainda.** Os nomes abaixo são contrato; mudá-los exige alterar esta seção no mesmo pull request.
+
+- **Ligação post → produto.**
+  - Proposta `social.link_post` (`platform`: `instagram` | `facebook`; `postId`; `productGid`; `url` com UTM; `keyword`), aprovada pelo dono num cartão (INV-002).
+  - Desligar com `social.unlink_post`.
+  - Tabela `social_post_links`, só-acréscimo (INV-009). A ligação vigente é a mais nova; o desligamento é uma linha nova.
+- **Entrada.**
+  - `GET /webhooks/meta/social`: verificação inicial com `meta_social.verify_token`.
+  - `POST /webhooks/meta/social` no `alfred-api`:
+    - `X-Hub-Signature-256` conferida com `meta_social.app_secret`, em tempo constante;
+    - corpo com tamanho máximo, validado por schema;
+    - fora do contrato = 400 e nada gravado.
+  - O texto do comentário é dado não confiável (INV-004): normalizado e comparado com `social.yaml` `keywords`, e **não é guardado**.
+  - Tabela `social_comments`:
+    - `comment_id` único;
+    - `post_id`;
+    - `commenter_hash` (HMAC do id com um segredo do processo);
+    - `matched`;
+    - `received_at`.
+- **Política** `POL-SOCIAL-001`, reavaliada pelo X6 no envio. Para enviar, é preciso:
+  - ligação aprovada e ativa;
+  - comentário com no máximo `social.yaml` `window_days` (≤ 7, o limite da Meta);
+  - menos de `daily_dm_cap` DMs no dia (UTC);
+  - kill switch desligado.
+- **Envio.**
+  - Fila `executor.x6`, consumida só pelo `alfred-executor`, com chave = `comment_id`.
+  - Tabela `social_messages`, `UNIQUE (comment_id)`: o estado é gravado ANTES do efeito, como o X3, §10.4.
+  - O texto da DM vem de `social.yaml` `dm_text`, com o link da ligação. Nunca vem do comentário.
+  - Resposta pública opcional: `social.yaml` `public_reply`.
+  - `rollback_ref`:
+    - DM: `{ "kind": "none", "reason": "dm_irreversivel" }`;
+    - resposta pública: `{ "kind": "social.delete_reply", "replyId" }`.
+  - Erro da Meta ou resposta fora do contrato: `social.dm.skipped` com o motivo, sem reenviar às cegas (INV-011).
+- **Conector** `connectors/meta-social/`:
+  - versão da Graph API fixada (INV-007), conferida no T-1603;
+  - escritor importado só pelo executor (lint, INV-001);
+  - serviço falso `fake-meta-social` só com `CONNECTORS_MODE=fake` (INV-013).
+- **Cofre** (§10.11):
+  - `meta_social.page_token_write`: escrita, só `executor`;
+  - `meta_social.app_secret`: só `api`;
+  - `meta_social.verify_token`, `meta_social.page_id`, `meta_social.ig_user_id`: configuração.
+- **Eventos** (§6.3): `social.post.linked`, `social.post.unlinked`, `social.comment.received`, `social.dm.sent`, `social.dm.skipped`, `social.reply.posted`. Nenhum payload leva o texto do comentário, o nome ou o @ de quem comentou.
+- **Parâmetros** em `knowledge/ops/social.yaml`: `keywords`, `dm_text`, `public_reply` (ligado e texto), `daily_dm_cap`, `window_days`.
+
 ## 11. API HTTP, tempo real e autenticação
 
 O Jarvis e o Alfred são servidos na mesma origem interna (`https://hq.<sua-tailnet>.ts.net`): o Caddy interno manda `/api/*` e `/auth/*` para o `alfred-api` e o resto para o Jarvis. Mesma origem significa cookie simples, sem CORS e sem token no navegador. Desde o M13 (ADR-056) há uma SEGUNDA origem, `https://jarvis.homefyshop.online`, com o mesmo roteamento mas atrás do login Google (§11.4); a Tailscale segue como reserva, sem portão.
@@ -1838,6 +1884,8 @@ O ativo a proteger é o dinheiro (conta de anúncios e margem), seguido da reput
 ### 16.2 Dados pessoais
 
 O Alfred guarda o mínimo sobre clientes da loja: `orders_snapshot` tem id do pedido, linhas, totais, país e estado, e **não** tem nome, e-mail, telefone ou endereço. Comunicação com clientes fica no Klaviyo e na Shopify. Como você opera a partir de Portugal uma loja que vende nos EUA, confirme com quem cuida da parte jurídica da loja se a política de privacidade precisa mencionar o processamento automatizado (pendência P6).
+
+Comentários de redes sociais (M15, ADR-073): só o id do comentário e um hash do id de quem comentou, para não mandar duas DMs à mesma pessoa pelo mesmo comentário. Nunca o texto, o nome, o @ ou a foto.
 
 ### 16.3 Registros
 
