@@ -21,6 +21,7 @@ import {
   renderBriefing,
   type BriefingData,
   type BriefingDeps,
+  type SocialBriefing,
 } from '../../src/channels/briefing';
 import type { ChannelLimits } from '../../src/channels/limits';
 import { loadChannelLimits } from '../../src/channels/limits';
@@ -48,6 +49,9 @@ const LIMITS: ChannelLimits = {
   passkeyAboveCents: 10_000,
 };
 
+/** O parâmetro de `social.yaml` (T-1610): dois dias seguidos fazem uma falha de DM "se repetir". */
+const SOCIAL = { briefing_repeat_days: 2 };
+
 describe('qual briefing é qual', () => {
   it('antes do meio-dia é da manhã; de lá em diante, da noite', () => {
     expect(briefingKindOf('08:30')).toBe('morning');
@@ -73,9 +77,78 @@ function data(over: Partial<BriefingData> = {}): BriefingData {
     capCents: 4000,
     cardWindows: ['18:30', '20:00'],
     retro: null,
+    social: null,
     ...over,
   };
 }
+
+describe('as DMs do comentário I WANT (M15; T-1610)', () => {
+  const social = (over: Partial<SocialBriefing> = {}): SocialBriefing => ({
+    sent: 9,
+    sentBefore: 5,
+    skippedBy: {},
+    repeating: [],
+    ...over,
+  });
+  const bullets = (text: string) => text.split('\n').filter((l) => l.startsWith('•'));
+
+  it('as DMs de ontem entram em "Melhorou", ao lado das de anteontem', () => {
+    const text = renderBriefing(data({ social: social() }));
+    expect(text).toContain('• Melhorou: 9 DMs com o link ontem (anteontem: 5).');
+    expect(text).not.toContain('Deu errado');
+  });
+
+  it('as que não saíram entram em "Deu errado", por motivo, em português', () => {
+    const text = renderBriefing(
+      data({
+        social: social({ sent: 1, sentBefore: 0, skippedBy: { no_link: 3, meta_rejected: 1 } }),
+      }),
+    );
+    expect(text).toContain(
+      '• Deu errado: 4 DMs não saíram ontem (post sem ligação 3, a Meta recusou 1).',
+    );
+    expect(text).toContain('• Melhorou: 1 DM com o link ontem (anteontem: 0).');
+    expect(text).not.toMatch(/no_link|meta_rejected/);
+  });
+
+  it('a mesma falha em dias seguidos vira alerta, antes da contagem de ontem', () => {
+    const text = renderBriefing(
+      data({
+        social: social({
+          skippedBy: { meta_rejected: 2 },
+          repeating: [{ reason: 'meta_rejected', days: 3 }],
+        }),
+      }),
+    );
+    expect(text).toContain(
+      '• Deu errado: DM: "a Meta recusou" se repete há 3 dias; 2 DMs não saíram ontem (a Meta recusou 2).',
+    );
+  });
+
+  it('as ações concluídas e as DMs dividem o mesmo marcador: continuam no máximo cinco', () => {
+    const text = renderBriefing(
+      data({
+        killswitchLevel: 1,
+        succeeded: { count: 3, before: 1 },
+        running: { count: 1, products: ['Escorredor'] },
+        social: social({ skippedBy: { daily_cap: 4 } }),
+      }),
+    );
+    expect(text).toContain(
+      '• Melhorou: 3 ações concluídas nas últimas 12 h (antes: 1); 9 DMs com o link ontem (anteontem: 5).',
+    );
+    expect(bullets(text).length).toBeLessThanOrEqual(5);
+  });
+
+  it('sem DM ontem nem anteontem, nada de "0 DMs" em "Melhorou"; sem dado social, nada sobre DMs', () => {
+    expect(
+      renderBriefing(
+        data({ social: social({ sent: 0, sentBefore: 0, skippedBy: { too_old: 1 } }) }),
+      ),
+    ).not.toContain('Melhorou');
+    expect(renderBriefing(data())).not.toContain('DM');
+  });
+});
 
 describe('o texto (função pura dos dados, no formato do Manual §5.1)', () => {
   it('dia calmo: uma linha do dia, o custo contra o teto e nenhum cartão — sem inventar vendas nem anúncios', () => {
@@ -347,6 +420,7 @@ beforeAll(async () => {
     jobs: queue,
     limits: LIMITS,
     channels: { ...DEFAULT_CHANNELS },
+    social: SOCIAL,
     clock: () => NOW,
   };
 });
@@ -398,7 +472,12 @@ describe('a leitura do banco', () => {
       [messageId, first.approvalId, `card:${first.approvalId}`],
     );
 
-    const gathered = await gatherBriefing(api, { kind: 'morning', now: NOW, limits: LIMITS });
+    const gathered = await gatherBriefing(api, {
+      kind: 'morning',
+      now: NOW,
+      limits: LIMITS,
+      social: SOCIAL,
+    });
     const mine = gathered.cards.filter((c) => c.code === first.code || c.code === second.code);
     expect(mine.map((c) => c.code)).toEqual([first.code, second.code]);
     expect(mine[0]).toMatchObject({
@@ -420,7 +499,12 @@ describe('a leitura do banco', () => {
         new Date(NOW.getTime() - 86_400_000),
       ],
     );
-    const gathered = await gatherBriefing(api, { kind: 'evening', now: NOW, limits: LIMITS });
+    const gathered = await gatherBriefing(api, {
+      kind: 'evening',
+      now: NOW,
+      limits: LIMITS,
+      social: SOCIAL,
+    });
     expect(gathered.costMicros.today).toBeGreaterThanOrEqual(1_500_000);
     expect(gathered.costMicros.yesterday).toBeGreaterThanOrEqual(700_000);
     expect(gathered.capCents).toBe(4000);
@@ -434,7 +518,12 @@ describe('a leitura do banco', () => {
       payload: { component: 'meta', detail: 'último sucesso há 7 h' },
     });
     await raiseKillswitch(api, { level: 1, reason: 'teste do briefing', actor: 'operator' });
-    const gathered = await gatherBriefing(api, { kind: 'morning', now: NOW, limits: LIMITS });
+    const gathered = await gatherBriefing(api, {
+      kind: 'morning',
+      now: NOW,
+      limits: LIMITS,
+      social: SOCIAL,
+    });
     expect(gathered.degraded).toContain('meta');
     expect(gathered.killswitchLevel).toBe(1);
     expect(renderBriefing(gathered)).toContain('kill switch no nível 1 (sem escala)');
@@ -455,9 +544,125 @@ describe('a leitura do banco', () => {
       `UPDATE actions SET status = 'failed', error = 'Shopify userErrors: título inválido', finished_at = $2 WHERE proposal_id = $1`,
       [proposalId, new Date(NOW.getTime() - 2 * 3_600_000)],
     );
-    const gathered = await gatherBriefing(api, { kind: 'morning', now: NOW, limits: LIMITS });
+    const gathered = await gatherBriefing(api, {
+      kind: 'morning',
+      now: NOW,
+      limits: LIMITS,
+      social: SOCIAL,
+    });
     expect(gathered.failures.count).toBeGreaterThanOrEqual(1);
     expect(gathered.failures.examples.join(' ')).toContain('Shopify userErrors: título inválido');
+  });
+});
+
+describe('as DMs na leitura do banco (M15; T-1610)', () => {
+  /** Um comentário e a DM dele, criada no instante dado (o dia é o do relógio de Lisboa). */
+  let n = 0;
+  async function dm(
+    at: string,
+    status: 'sent' | 'skipped',
+    reason: string | null = null,
+    linkId: string | null = null,
+  ): Promise<void> {
+    n += 1;
+    const commentId = `1781600000000${String(n).padStart(4, '0')}`;
+    await rig.admin.query(
+      `INSERT INTO social_comments (platform, comment_id, post_id, commenter_hash, matched, commented_at)
+       VALUES ('instagram', $1, '17900000000016100', $2, true, $3)`,
+      [commentId, `h:${'c'.repeat(64)}`, at],
+    );
+    await rig.admin.query(
+      `INSERT INTO social_messages (id, platform, comment_id, link_id, status, skip_reason, mode, rollback_ref, created_at, updated_at)
+       VALUES ($1, 'instagram', $2, $3, $4, $5, $6, $7, $8, $8)`,
+      [
+        uuidv7(),
+        commentId,
+        linkId,
+        status,
+        reason,
+        status === 'sent' ? 'fake' : null,
+        status === 'sent' ? '{"kind":"none","reason":"dm_irreversivel"}' : null,
+        at,
+      ],
+    );
+  }
+
+  it('ontem e anteontem no dia do dono, os motivos de ontem e a falha que se repete', async () => {
+    const productId = await seedProduct(rig, 'Browfy');
+    const proposalId = uuidv7();
+    await rig.admin.query(
+      `INSERT INTO proposals (id, proposed_by, action_type, target, payload, rationale, risk, money_at_risk_cents, expires_at)
+       VALUES ($1, 'operator', 'social.link_post', $2::jsonb, $3::jsonb, 'x', 'low', 0, now() + interval '1 day')`,
+      [
+        proposalId,
+        JSON.stringify({ type: 'social_post', platform: 'instagram', postId: '17900000000016100' }),
+        JSON.stringify({
+          productId,
+          link: 'https://homefyshop.online/products/browfy',
+          postUrl: null,
+        }),
+      ],
+    );
+    const linkId = uuidv7();
+    await rig.admin.query(
+      `INSERT INTO social_post_links (id, platform, post_id, product_id, link, proposal_id, linked_at)
+       VALUES ($1, 'instagram', '17900000000016100', $2, 'https://homefyshop.online/products/browfy', $3, '2026-10-10T00:00:00Z')`,
+      [linkId, productId, proposalId],
+    );
+
+    // Ontem (15/10 em Lisboa): 00:30 de Lisboa ainda é 14/10 em UTC, e conta como ontem.
+    await dm('2026-10-14T23:30:00Z', 'sent', null, linkId);
+    await dm('2026-10-15T10:00:00Z', 'sent', null, linkId);
+    await dm('2026-10-15T11:00:00Z', 'skipped', 'meta_rejected', linkId);
+    await dm('2026-10-15T12:00:00Z', 'skipped', 'no_link');
+    await dm('2026-10-15T13:00:00Z', 'skipped', 'too_old', linkId);
+    // Anteontem (14/10) e antes: a Meta recusou três dias seguidos; "post sem ligação" também, mas não é falha.
+    await dm('2026-10-14T10:00:00Z', 'sent', null, linkId);
+    await dm('2026-10-14T11:00:00Z', 'skipped', 'meta_rejected', linkId);
+    await dm('2026-10-14T12:00:00Z', 'skipped', 'no_link');
+    await dm('2026-10-14T13:00:00Z', 'skipped', 'credential_missing', linkId);
+    await dm('2026-10-13T10:00:00Z', 'skipped', 'meta_rejected', linkId);
+    // Hoje (16/10) não entra: o briefing da manhã fala de ontem.
+    await dm('2026-10-16T09:00:00Z', 'sent', null, linkId);
+    await dm('2026-10-16T09:30:00Z', 'skipped', 'meta_rejected', linkId);
+
+    const gathered = await gatherBriefing(api, {
+      kind: 'morning',
+      now: NOW,
+      limits: LIMITS,
+      social: SOCIAL,
+    });
+    expect(gathered.social).toEqual({
+      sent: 2,
+      sentBefore: 1,
+      skippedBy: { meta_rejected: 1, no_link: 1, too_old: 1 },
+      repeating: [{ reason: 'meta_rejected', days: 3 }],
+    });
+    const text = renderBriefing(gathered);
+    expect(text).toContain('DM: "a Meta recusou" se repete há 3 dias');
+    expect(text).toContain(
+      '3 DMs não saíram ontem (post sem ligação 1, comentário antigo demais 1, a Meta recusou 1)',
+    );
+    expect(text).toContain('2 DMs com o link ontem (anteontem: 1)');
+
+    // Com quatro dias exigidos, três não bastam; a noite e a voz (sem o parâmetro) não leem as DMs.
+    expect(
+      (
+        await gatherBriefing(api, {
+          kind: 'morning',
+          now: NOW,
+          limits: LIMITS,
+          social: { briefing_repeat_days: 4 },
+        })
+      ).social?.repeating,
+    ).toEqual([]);
+    expect(
+      (await gatherBriefing(api, { kind: 'evening', now: NOW, limits: LIMITS, social: SOCIAL }))
+        .social,
+    ).toBeNull();
+    expect(
+      (await gatherBriefing(api, { kind: 'morning', now: NOW, limits: LIMITS })).social,
+    ).toBeNull();
   });
 });
 
@@ -477,11 +682,17 @@ describe('a retro semanal na leitura do banco (M7)', () => {
   it('a manhã lê a retro recente; a noite não a lê; a retro velha (mais de 36 h) não entra', async () => {
     await insert('w-velha', new Date(NOW.getTime() - 40 * 3_600_000), ['velha', 'velha', 'velha']);
     expect(
-      (await gatherBriefing(api, { kind: 'morning', now: NOW, limits: LIMITS })).retro,
+      (await gatherBriefing(api, { kind: 'morning', now: NOW, limits: LIMITS, social: SOCIAL }))
+        .retro,
     ).toBeNull();
 
     await insert('w-nova', new Date(NOW.getTime() - 2 * 3_600_000), ['nova 1', 'nova 2', 'nova 3']);
-    const morning = await gatherBriefing(api, { kind: 'morning', now: NOW, limits: LIMITS });
+    const morning = await gatherBriefing(api, {
+      kind: 'morning',
+      now: NOW,
+      limits: LIMITS,
+      social: SOCIAL,
+    });
     expect(morning.retro).toEqual({
       from: '2026-10-19',
       to: '2026-10-25',
@@ -491,7 +702,8 @@ describe('a retro semanal na leitura do banco (M7)', () => {
       'Semana de 19/10 a 25/10: nova 1 nova 2 nova 3',
     );
     expect(
-      (await gatherBriefing(api, { kind: 'evening', now: NOW, limits: LIMITS })).retro,
+      (await gatherBriefing(api, { kind: 'evening', now: NOW, limits: LIMITS, social: SOCIAL }))
+        .retro,
     ).toBeNull();
   });
 });

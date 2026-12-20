@@ -26,6 +26,10 @@ daily_dm_cap: 200
 # Quantos dias depois do comentário a DM ainda pode sair. A Meta aceita até 7: este valor nunca passa disso.
 window_days: 7
 
+# O briefing da manhã avisa quando a MESMA falha (a Meta recusou, fora do contrato, sem token, teto do dia, comentário antigo) aparece
+# este número de dias seguidos, até ontem. "Post sem ligação" não conta: não é falha, é alguém pedindo num post que você não ligou.
+briefing_repeat_days: 2
+
 # O link montado pela API a partir do handle do produto. `{handle}`, `{source}` e `{content}` são os únicos marcadores.
 # `{source}` = instagram ou facebook. `{content}` = o utm_content do calendário (browfy_001), ou <plataforma>_<id do post> se o dono não der.
 link_template: "https://homefyshop.online/products/{handle}?utm_source={source}&utm_medium=organic&utm_campaign=reels_i_want&utm_content={content}"

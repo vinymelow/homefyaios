@@ -110,6 +110,7 @@ describe('o texto falado', () => {
       running: { count: 0, products: [] },
       costMicros: { today: 1_240_000, yesterday: 0 },
       capCents: 4000,
+      social: null,
       cardWindows: ['18:30', '20:00'],
       retro: null,
     };

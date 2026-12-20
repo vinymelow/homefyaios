@@ -56,11 +56,16 @@ describe('social.yaml', () => {
       public_reply: { enabled: false, text: 'Sent!' },
       daily_dm_cap: 10,
       window_days: 7,
+      briefing_repeat_days: 2,
       link_template: 'https://homefyshop.online/products/{handle}?c={content}',
     };
     const yaml = (o: unknown) => JSON.stringify(o);
     expect(() => parseSocialConfig(yaml(base))).not.toThrow();
     expect(() => parseSocialConfig(yaml({ ...base, window_days: 8 }))).toThrow(SocialConfigError);
+    // Um dia só não é "repetir": o aviso precisa de pelo menos 2 dias seguidos.
+    expect(() => parseSocialConfig(yaml({ ...base, briefing_repeat_days: 1 }))).toThrow(
+      SocialConfigError,
+    );
     expect(() => parseSocialConfig(yaml({ ...base, keywords: ['I WANT!'] }))).toThrow(
       SocialConfigError,
     );

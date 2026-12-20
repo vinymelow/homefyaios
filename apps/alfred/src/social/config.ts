@@ -36,6 +36,8 @@ const SocialFile = z.strictObject({
   }),
   daily_dm_cap: z.number().int().min(1).max(5_000),
   window_days: z.number().int().min(1).max(META_PRIVATE_REPLY_MAX_DAYS),
+  /** O briefing avisa quando a mesma falha se repete este número de dias seguidos (T-1610). */
+  briefing_repeat_days: z.number().int().min(2).max(14),
   link_template: z
     .string()
     .min(20)

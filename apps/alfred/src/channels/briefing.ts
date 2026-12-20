@@ -23,11 +23,13 @@ import {
   parseLocalDate,
 } from '@homefy/core';
 import { getKillswitch, withTransaction, type Pool, type Queryable } from '@homefy/db';
+import { SOCIAL_SKIP_REASONS, type SocialSkipReason } from '@homefy/contracts/social';
 import type { ChannelsConfig } from '../config';
 import type { DailySchedule } from '../jobs/daily';
 import { emit } from '../ledger/emit';
 import { noopLogger, type Logger } from '../lib/logger';
 import type { JobQueue } from '../lib/queue';
+import type { SocialConfig } from '../social/config';
 import { defineWorker } from '../lib/worker';
 import { actionLabel, formatMicros, formatSpan, formatUsd, formatWhen, oneLine } from './format';
 import type { ChannelLimits } from './limits';
@@ -91,7 +93,41 @@ export interface BriefingData {
   cardWindows: readonly string[];
   /** A retro da semana que o A8 acabou de gravar (M7; só o briefing da manhã a usa); `null` sem retro recente. */
   retro: { from: string; to: string; note: readonly string[] } | null;
+  /** As DMs do comentário `I WANT` de ONTEM (M15; T-1610; só o briefing da manhã); `null` na noite e sem nada para contar. */
+  social: SocialBriefing | null;
 }
+
+/** O que o briefing da manhã diz das DMs (ADR-073: "quantas saíram ontem e se alguma falhou"). Dia = calendário do dono. */
+export interface SocialBriefing {
+  sent: number;
+  /** As enviadas anteontem: a comparação que existe. */
+  sentBefore: number;
+  /** As que não saíram ontem, por motivo. */
+  skippedBy: Partial<Record<SocialSkipReason, number>>;
+  /** A mesma falha em `briefing_repeat_days` dias seguidos ou mais, até ontem: motivo e quantos dias. */
+  repeating: { reason: SocialSkipReason; days: number }[];
+}
+
+/**
+ * Os motivos que contam como falha que se repete. `no_link` fica de fora: é alguém pedindo num post que o dono não ligou, não um defeito
+ * (e aparece na lista de ontem do mesmo jeito).
+ */
+const SOCIAL_FAILURES: readonly SocialSkipReason[] = SOCIAL_SKIP_REASONS.filter(
+  (r) => r !== 'no_link',
+);
+
+/** Por que a DM não saiu, na voz do dono: o vocabulário da tela Social do Jarvis (`lib/social-labels.ts`), mais curto para o WhatsApp. */
+export const SOCIAL_SKIP_TEXT: Record<SocialSkipReason, string> = {
+  no_link: 'post sem ligação',
+  too_old: 'comentário antigo demais',
+  daily_cap: 'teto do dia',
+  credential_missing: 'sem token de envio',
+  meta_rejected: 'a Meta recusou',
+  meta_unexpected: 'resposta estranha da Meta',
+};
+
+/** Até quantos dias para trás o briefing procura uma falha que se repete. */
+const SOCIAL_STREAK_LOOKBACK_DAYS = 14;
 
 /** A retro vale para o briefing por este tempo: ela é gravada na madrugada de segunda e o briefing sai às 08:30 em Portugal. */
 const RETRO_FRESH_MS = 36 * 3_600_000;
@@ -103,6 +139,8 @@ export async function gatherBriefing(
     kind: BriefingKind;
     now: Date;
     limits: Pick<ChannelLimits, 'ownerTimeZone' | 'aiDailyCapCents' | 'cardWindows'>;
+    /** Sem ele (o status falado da voz), as DMs não são lidas: `social` sai `null`. O briefing de verdade sempre o passa. */
+    social?: Pick<SocialConfig, 'briefing_repeat_days'>;
   },
 ): Promise<BriefingData> {
   const { now } = options;
@@ -193,6 +231,10 @@ export async function gatherBriefing(
   const yesterdayBounds = dayBoundsUtc(addDays(today, -1), tz);
   const costToday = await costBetween(db, todayBounds.start, todayBounds.end);
   const costYesterday = await costBetween(db, yesterdayBounds.start, yesterdayBounds.end);
+  const social =
+    options.kind === 'morning' && options.social !== undefined
+      ? await gatherSocial(db, { today, tz, repeatDays: options.social.briefing_repeat_days })
+      : null;
 
   return {
     kind: options.kind,
@@ -226,7 +268,70 @@ export async function gatherBriefing(
     retro: retroRow
       ? { from: retroRow.period.from, to: retroRow.period.to, note: retroRow.owner_note }
       : null,
+    social,
   };
+}
+
+/**
+ * As DMs de ontem e de anteontem (`social_messages.created_at`, no dia do dono, como o teto diário) e as falhas que se repetem. `sending`
+ * não entra: ainda não é nem enviada nem pulada. Sem nada para contar (nenhuma DM, nenhum pulo, nenhuma repetição), `null`: o briefing
+ * não ganha uma linha vazia.
+ */
+async function gatherSocial(
+  db: Queryable,
+  options: { today: string; tz: string; repeatDays: number },
+): Promise<SocialBriefing | null> {
+  const { today, tz } = options;
+  const yesterday = dayBoundsUtc(addDays(today, -1), tz);
+  const before = dayBoundsUtc(addDays(today, -2), tz);
+  const counts = await db.query<{
+    status: 'sent' | 'skipped';
+    reason: SocialSkipReason | null;
+    n: number;
+    current: boolean;
+  }>(
+    `SELECT status, skip_reason AS reason, count(*)::int AS n, created_at >= $2 AS current
+       FROM social_messages
+      WHERE created_at >= $1 AND created_at < $3 AND status IN ('sent', 'skipped')
+      GROUP BY 1, 2, 4`,
+    [before.start, yesterday.start, yesterday.end],
+  );
+  let sent = 0;
+  let sentBefore = 0;
+  const skippedBy: Partial<Record<SocialSkipReason, number>> = {};
+  for (const row of counts.rows) {
+    if (row.status === 'sent') {
+      if (row.current) sent += row.n;
+      else sentBefore += row.n;
+    } else if (row.current && row.reason !== null) {
+      skippedBy[row.reason] = (skippedBy[row.reason] ?? 0) + row.n;
+    }
+  }
+
+  // Os dias (do dono) em que cada falha apareceu, nas últimas duas semanas até ontem; a sequência conta de ontem para trás.
+  const from = dayBoundsUtc(addDays(today, -SOCIAL_STREAK_LOOKBACK_DAYS), tz).start;
+  const days = await db.query<{ reason: SocialSkipReason; day: string }>(
+    `SELECT DISTINCT skip_reason AS reason, to_char(created_at AT TIME ZONE $3, 'YYYY-MM-DD') AS day
+       FROM social_messages
+      WHERE status = 'skipped' AND skip_reason = ANY($4::text[]) AND created_at >= $1 AND created_at < $2`,
+    [from, yesterday.end, tz, SOCIAL_FAILURES],
+  );
+  const seen = new Set(days.rows.map((r) => `${r.reason}:${r.day}`));
+  const repeating: SocialBriefing['repeating'] = [];
+  for (const reason of SOCIAL_FAILURES) {
+    let streak = 0;
+    while (
+      streak < SOCIAL_STREAK_LOOKBACK_DAYS &&
+      seen.has(`${reason}:${addDays(today, -1 - streak)}`)
+    ) {
+      streak += 1;
+    }
+    if (streak >= options.repeatDays) repeating.push({ reason, days: streak });
+  }
+
+  const skipped = Object.values(skippedBy).reduce((sum, n) => sum + n, 0);
+  if (sent === 0 && sentBefore === 0 && skipped === 0 && repeating.length === 0) return null;
+  return { sent, sentBefore, skippedBy, repeating };
 }
 
 /** `2026-10-19` → `19/10`. */
@@ -294,14 +399,34 @@ export function renderBriefing(data: BriefingData): string {
   }
   if (data.degraded.length > 0)
     wrong.push(`atenção em ${data.degraded.map((c) => oneLine(c, 30)).join(', ')}`);
+  // M15 (T-1610): as DMs que não saíram ontem, por motivo, e a falha que se repete (o mais grave primeiro: a repetição).
+  const social = data.social;
+  if (social) {
+    for (const r of social.repeating) {
+      wrong.push(`DM: "${SOCIAL_SKIP_TEXT[r.reason]}" se repete há ${r.days} dias`);
+    }
+    const reasons = SOCIAL_SKIP_REASONS.filter((r) => (social.skippedBy[r] ?? 0) > 0);
+    if (reasons.length > 0) {
+      const total = reasons.reduce((sum, r) => sum + (social.skippedBy[r] ?? 0), 0);
+      const why = reasons.map((r) => `${SOCIAL_SKIP_TEXT[r]} ${social.skippedBy[r]}`).join(', ');
+      wrong.push(`${plural(total, 'DM não saiu', 'DMs não saíram')} ontem (${why})`);
+    }
+  }
   if (wrong.length > 0) lines.push(`• Deu errado: ${wrong.join('; ')}.`);
 
-  // 3. O que melhorou
+  // 3. O que melhorou (com as DMs de ontem, quando houve: o número ao lado do de anteontem)
+  const better: string[] = [];
   if (data.succeeded.count > 0) {
-    lines.push(
-      `• Melhorou: ${plural(data.succeeded.count, 'ação concluída', 'ações concluídas')} nas últimas 12 h (antes: ${data.succeeded.before}).`,
+    better.push(
+      `${plural(data.succeeded.count, 'ação concluída', 'ações concluídas')} nas últimas 12 h (antes: ${data.succeeded.before})`,
     );
   }
+  if (social && (social.sent > 0 || social.sentBefore > 0)) {
+    better.push(
+      `${plural(social.sent, 'DM com o link', 'DMs com o link')} ontem (anteontem: ${social.sentBefore})`,
+    );
+  }
+  if (better.length > 0) lines.push(`• Melhorou: ${better.join('; ')}.`);
 
   // 4. O que está rodando
   if (data.running.count > 0) {
@@ -344,6 +469,8 @@ export interface BriefingDeps {
   jobs: JobQueue;
   limits: ChannelLimits;
   channels: ChannelsConfig;
+  /** De `knowledge/ops/social.yaml`: quantos dias seguidos fazem uma falha de DM "se repetir" (T-1610). */
+  social: Pick<SocialConfig, 'briefing_repeat_days'>;
   logger?: Logger;
   clock?: () => Date;
   pollingIntervalSeconds?: number;
@@ -391,7 +518,12 @@ export async function handleBriefing(
       `channels:briefing:${job.kind}:${period}`,
     ]);
     const text = renderBriefing(
-      await gatherBriefing(tx, { kind: job.kind, now, limits: deps.limits }),
+      await gatherBriefing(tx, {
+        kind: job.kind,
+        now,
+        limits: deps.limits,
+        social: deps.social,
+      }),
     );
     const queued = await enqueueOwnerMessage(
       tx,

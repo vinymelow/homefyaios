@@ -20,6 +20,7 @@ import { registerInboundWorker } from './channels/inbound';
 import { loadChannelLimits } from './channels/limits';
 import { registerPlannerWorker } from './channels/planner';
 import { CHANNEL_QUEUES, X3_QUEUE } from './channels/queues';
+import { loadSocialConfig } from './social/config';
 import { X6_QUEUE } from './social/queues';
 import { VoiceSweeper } from './channels/voice/session';
 import { ConfigError, describeConfig, loadApiConfig } from './config';
@@ -107,6 +108,8 @@ async function boot(context: BootContext): Promise<Running> {
     const applier = new RevisionApplier({ prompts: assembleAll(), dependents: studio.dependents });
     // M12 (ADR-054 ponto 5): a regra única de aprovação (`approval.passkey_above_usd`) vem do mesmo arquivo dos canais; inválido impede o boot.
     const limits = loadChannelLimits(config.timeZones.operator); // cota, silêncio, horários e a passkey: arquivo inválido impede o boot
+    // M15 (ADR-073): `social.yaml` lido uma vez, para o webhook, a tela Social e o briefing; inválido impede o boot (INV-011).
+    const social = loadSocialConfig();
     const engine = new PolicyEngine({
       effects: { 'agent.apply_revision': applier },
       pool,
@@ -187,6 +190,7 @@ async function boot(context: BootContext): Promise<Running> {
       jobs: queue,
       limits,
       channels: config.channels,
+      social, // as DMs de ontem e a falha que se repete (M15, T-1610)
       logger,
     };
     await registerBriefingWorker(briefingDeps);
@@ -220,6 +224,7 @@ async function boot(context: BootContext): Promise<Running> {
       creatives,
       videoProviders,
       channelLimits: limits,
+      social,
       // O cofre (M7; ADR-045): a API só tem as chaves PÚBLICAS dos processos leitores (cifra selada); sem elas, os campos ficam não graváveis.
       vault: new CredentialVault({ pool, publicKeys: loadVaultPublicKeys(process.env) }),
       // A rota de teste do briefing (G-90) existe só com ALLOW_TEST_INJECTION=1 (INV-017); o servidor a registra ou não.
