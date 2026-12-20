@@ -383,6 +383,11 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     executor_rw: ['SELECT'],
     scheduler_rw: ['SELECT'],
   },
+  // ADR-074: o espelho dos posts publicados. Só o agendador o lê da Meta (token de leitura) e o grava; a API mostra.
+  social_posts: {
+    api_rw: ['SELECT'],
+    scheduler_rw: ['SELECT', 'INSERT', 'UPDATE(permalink,caption,media_kind,synced_at)'],
+  },
   social_comment_replies: {
     api_rw: ['SELECT'],
     executor_rw: ['SELECT', 'INSERT'],

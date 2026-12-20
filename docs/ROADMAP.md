@@ -424,7 +424,7 @@ Pedido do dono em 20/12/2026. Palavra: **"I want"**. Sem LLM no caminho.
 | T-1604 | Vigia, executor X3, aviso diário de falha, "Testar conexão" | T-1603 | Fluxo ponta a ponta contra a Meta falsa | Feito (20/12/2026) |
 | T-1605 | API `/api/social` e tela Social no Jarvis | T-1602 | Testes da API e da navegação | Feito (20/12/2026) |
 | T-1606 | Primeiro envio REAL: app da Meta, permissões, webhooks e um comentário de teste num post ligado | Portão M15 | O direct chega com o link certo; `social.comment.replied` com `rollbackRef` real | Aguarda o dono |
-| T-1607 | Ler os posts recentes (link e legenda) para escolher na tela em vez de colar o id | T-1606 | Leitura com token só de leitura | Não começou |
+| T-1607 | Ler os posts recentes (link e legenda) para escolher na tela em vez de colar o id (ADR-074: o ClickUp publica, o Jarvis lista) | T-1605 | Leitura com token só de leitura; `test/social/posts.test.ts` | Feito (20/12/2026) contra a Meta falsa; real no portão |
 | T-1608 | Aviso ao dono de post com "I want" sem produto | T-1606 | Um aviso por post, não por comentário | Não começou |
 | T-1609 | Resposta pública no comentário ("Te mandei no direct") | Decisão do dono | Só depois que a DM sai | Aguarda o dono |
 | T-1610 | Ligação automática pelo código na legenda | Decisão do dono | O código liga o post sem o dono | Aguarda o dono |
@@ -446,7 +446,7 @@ Fonte: Especificação §1.2, §1.3, §19 e a lista de pendências P1 a P9.
 | M8 | App de fulfillment (**P4**). Contas TikTok e Google: só depois de o ciclo do Meta ser validado com a conta real (G-181); o TikTok Ads é o próximo, e o Google Ads só se provar que vale |
 | M11 | Para a VPS (ADR-051): publicar as imagens no main (CI), DNS `alfred` → IP da VPS (**P9**), token do GitHub classic só `read:packages`, Tailscale com MagicDNS e HTTPS ligados, o comando único do `docs/runbooks/vps-install.md`; depois, as chaves pela tela Conexões. Ainda pelo terminal (G-187, Q-22): client secret da Shopify, Evolution, R2 e a conta da Meta |
 | M13 | DNS `A` `jarvis.homefyshop.online` → IP da VPS (o mesmo do `alfred`), antes de atualizar; credencial OAuth "Aplicativo da Web" no Google Cloud (consentimento Externo em modo Teste, o seu Gmail como usuário de teste, URI de redirecionamento `https://jarvis.homefyshop.online/auth/google/callback`); atualizar pelo Jarvis; client id e client secret em Conexões e o e-mail em Ajustes (pela Tailscale); convite da passkey do domínio; OK da Q-25 (`docs/runbooks/jarvis-dominio.md`) |
-| M15 | Instagram Profissional ligado à Página do Facebook; app da Meta em modo Live com `instagram_manage_messages`, `instagram_manage_comments`, `pages_messaging`, `pages_read_engagement`, `pages_manage_metadata`; webhooks `comments` (Instagram) e `feed` (Página) em `https://alfred.homefyshop.online/webhooks/meta`; em Conexões: segredo do app, token de verificação, token da Página, id da Página e id do Instagram |
+| M15 | Instagram Profissional ligado à Página do Facebook; app da Meta em modo Live com `instagram_manage_messages`, `instagram_manage_comments`, `pages_messaging`, `pages_read_engagement`, `pages_manage_metadata`; webhooks `comments` (Instagram) e `feed` (Página) em `https://alfred.homefyshop.online/webhooks/meta`; em Conexões: segredo do app, token de verificação, token da Página (envio), **token de LEITURA da Página** (`instagram_basic`, `pages_show_list`, `pages_read_engagement`; ADR-074), id da Página e id do Instagram |
 
 ## 5. O que não construir agora
 

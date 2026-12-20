@@ -93,6 +93,9 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   'social.post.linked': ['social'],
   'social.post.unlinked': ['social'],
   'social.comment.replied': ['social'],
+  // ADR-074: o pedido de leitura e a lista de posts publicados lida de novo.
+  'social.posts.sync_requested': ['social'],
+  'social.posts.synced': ['social'],
   // M11 (ADR-049): a queixa, a lição e as revisões. O cartão "Aprender isto?" nasce como proposta (`approvals`); aplicar ou rejeitar muda o
   // cartão; a queixa e o pedido de construção só entram no feed (o Ledger e o Núcleo, sempre relidos).
   // A tela Agentes (T-1108, T-1109) mostra os cartões, o histórico, os agentes criados e os pedidos de construção.

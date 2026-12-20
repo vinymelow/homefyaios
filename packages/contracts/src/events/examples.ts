@@ -266,6 +266,8 @@ export const EVENT_EXAMPLES: { [T in EventType]: z.input<(typeof EVENTS)[T]['pay
     platform: 'facebook',
     postId: '104000000000001_200000000000002',
   },
+  'social.posts.sync_requested': {},
+  'social.posts.synced': { trigger: 'schedule', found: 24, added: 2 },
   'social.comment.replied': {
     commentId: '0197a5c0-0000-7000-8000-0000000000e1',
     proposalId: '0197a5c0-0000-7000-8000-0000000000e4',

@@ -9,7 +9,9 @@ import {
   SocialLinkSaved,
   SocialLinkView,
   SocialOverview,
+  SocialPostsRefreshed,
   type SocialLinkRequest,
+  type SocialMediaKind,
   type SocialPlatform,
 } from '@homefy/contracts/social';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -18,6 +20,14 @@ import { apiGet, apiPost } from './api';
 export const PLATFORM_LABEL: Record<SocialPlatform, string> = {
   instagram: 'Instagram',
   facebook: 'Facebook',
+};
+
+export const MEDIA_KIND_LABEL: Record<SocialMediaKind, string> = {
+  reel: 'Reel',
+  video: 'Vídeo',
+  image: 'Foto',
+  carousel: 'Carrossel',
+  text: 'Texto',
 };
 
 export const useSocialOverview = () =>
@@ -39,6 +49,18 @@ export function useDeactivateLink() {
   return useMutation({
     mutationFn: (linkId: string) =>
       apiPost(`/api/social/links/${linkId}/deactivate`, {}, SocialLinkView),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['social'] }),
+  });
+}
+
+/**
+ * "Atualizar agora" (ADR-074): pede ao agendador que leia de novo os posts publicados (pelo ClickUp ou não). A lista chega pelo SSE
+ * (`social.posts.synced` invalida `['social']`); o pedido repetido em 30 s não pede outra leitura.
+ */
+export function useRefreshPosts() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost('/api/social/posts/refresh', {}, SocialPostsRefreshed),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['social'] }),
   });
 }

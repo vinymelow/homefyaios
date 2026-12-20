@@ -48,6 +48,11 @@ export interface SocialWatcherDeps {
   config?: () => SocialConfig;
   clock?: () => Date;
   logger?: Logger;
+  /**
+   * ADR-074: "I want" num post que ainda não tem produto e que a lista não conhece (acabou de sair pelo ClickUp) pede uma leitura dos posts, para
+   * ele aparecer no Jarvis. Sem leitor de posts ligado, nada.
+   */
+  requestPostsSync?: (post: { platform: string; postId: string }) => Promise<void>;
 }
 
 export type ProposeOutcome =
@@ -128,13 +133,21 @@ export async function handleSocialEvent(
   if (event.type === 'social.comment.received') {
     const commentId = (event.payload as { commentId?: unknown }).commentId;
     if (typeof commentId !== 'string') return 0;
-    return withTransaction(deps.pool, async (tx) => {
+    const result = await withTransaction(deps.pool, async (tx) => {
       const comment = await loadComment(tx, commentId);
-      if (!comment) return 0;
+      if (!comment) return null;
       const outcome = await proposeReply(tx, comment, { config, now, event });
       log.info({ commentId, outcome }, 'comentário com a palavra: vigia social');
-      return outcome === 'proposed' ? 1 : 0;
+      return { comment, outcome };
     });
+    if (result === null) return 0;
+    if (result.outcome === 'no_product' && deps.requestPostsSync !== undefined) {
+      await deps.requestPostsSync({
+        platform: result.comment.platform,
+        postId: result.comment.postId,
+      });
+    }
+    return result.outcome === 'proposed' ? 1 : 0;
   }
 
   if (event.type === 'social.post.linked') {

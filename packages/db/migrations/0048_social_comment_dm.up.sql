@@ -5,7 +5,11 @@
 --  · `social_comments`: os comentários que CASARAM com a palavra, só com os ids que a Meta usa para responder. Sem o texto e sem quem comentou
 --    (INV-004, §16.2). Só-acréscimo; a Meta reentregando o mesmo comentário bate na chave única.
 --  · `social_comment_replies`: a resposta privada que o executor X3 mandou. Só-acréscimo; UMA por comentário (a Meta também só aceita uma).
---  · os eventos `social.comment.received`, `social.post.linked`, `social.post.unlinked` e `social.comment.replied`.
+--  · `social_posts` (ADR-074): o espelho dos posts publicados na Página e no Instagram (pelo ClickUp ou por qualquer outro lugar), que o agendador
+--    lê com o token SÓ de leitura, para o dono escolher o produto de cada post sem colar id. O começo da legenda é dado de fora (INV-004): só é
+--    mostrado ao dono. Espelho: o agendador acrescenta e atualiza; nada é apagado.
+--  · os eventos `social.comment.received`, `social.post.linked`, `social.post.unlinked`, `social.posts.sync_requested`, `social.posts.synced` e
+--    `social.comment.replied`.
 
 CREATE TABLE social_post_links (
   id          uuid PRIMARY KEY,
@@ -45,6 +49,21 @@ CREATE TABLE social_comment_replies (
 );
 CREATE INDEX social_comment_replies_created_idx ON social_comment_replies (created_at);
 
+CREATE TABLE social_posts (
+  platform       text NOT NULL CHECK (platform IN ('instagram', 'facebook')),
+  post_id        text NOT NULL CHECK (post_id ~ '^[0-9]{1,32}(_[0-9]{1,32})?$'),
+  permalink      text CHECK (permalink IS NULL OR (permalink ~ '^https://' AND char_length(permalink) <= 500)),
+  caption        text NOT NULL DEFAULT '' CHECK (char_length(caption) <= 200),
+  media_kind     text NOT NULL CHECK (media_kind IN ('reel', 'video', 'image', 'carousel', 'text')),
+  published_at   timestamptz NOT NULL,
+  first_seen_at  timestamptz NOT NULL DEFAULT now(),
+  synced_at      timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (platform, post_id)
+);
+CREATE INDEX social_posts_published_idx ON social_posts (published_at DESC);
+CREATE TRIGGER social_posts_no_delete BEFORE DELETE ON social_posts FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
+CREATE TRIGGER social_posts_no_truncate BEFORE TRUNCATE ON social_posts FOR EACH STATEMENT EXECUTE FUNCTION forbid_mutation();
+
 CREATE TRIGGER social_comments_append_only BEFORE UPDATE OR DELETE ON social_comments FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
 CREATE TRIGGER social_comments_no_truncate BEFORE TRUNCATE ON social_comments FOR EACH STATEMENT EXECUTE FUNCTION forbid_mutation();
 CREATE TRIGGER social_comment_replies_append_only BEFORE UPDATE OR DELETE ON social_comment_replies FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
@@ -57,6 +76,8 @@ INSERT INTO event_types (type, added_in) VALUES
   ('social.comment.received', '0048'),
   ('social.post.linked', '0048'),
   ('social.post.unlinked', '0048'),
+  ('social.posts.sync_requested', '0048'),
+  ('social.posts.synced', '0048'),
   ('social.comment.replied', '0048');
 
 -- A API confere o webhook da Meta (ADR-073 ponto 2): o app secret e o token de verificação entram na lista FECHADA do que ela abre do cofre.

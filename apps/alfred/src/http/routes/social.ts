@@ -1,7 +1,9 @@
 /**
  * O comentário → direct na API do Jarvis (M15; ADR-073 ponto 3; IMPLEMENTATION.md §11.2):
  *
- *   GET  /api/social                        as palavras, os posts ligados, os posts com "I want" ainda SEM produto e o envio das últimas 24 h
+ *   GET  /api/social                        as palavras, os posts PUBLICADOS (ADR-074), os ligados, os com "I want" ainda SEM produto e o envio
+ *                                           das últimas 24 h
+ *   POST /api/social/posts/refresh          "Atualizar agora": pede ao agendador que leia os posts publicados (ADR-074)
  *   POST /api/social/links                  o dono liga um post a um produto (ligar de novo troca o produto e reativa)
  *   POST /api/social/links/:id/deactivate   o dono desliga a ligação: comentários novos do post não recebem link
  *
@@ -13,6 +15,8 @@ import {
   SocialLinkSaved,
   SocialLinkView,
   SocialOverview,
+  SocialPostsRefreshed,
+  type SocialMediaKind,
   type SocialPlatform,
 } from '@homefy/contracts/social';
 import { Uuid } from '@homefy/contracts';
@@ -32,6 +36,86 @@ export interface SocialRouteDeps {
 
 const MAX_LINKS = 200;
 const MAX_UNLINKED = 100;
+const MAX_POSTS = 100;
+/** Dois "Atualizar agora" dentro deste intervalo viram um pedido só. */
+const REFRESH_DEBOUNCE_SECONDS = 30;
+
+interface PostRow {
+  platform: SocialPlatform;
+  post_id: string;
+  permalink: string | null;
+  caption: string;
+  media_kind: SocialMediaKind;
+  published_at: Date;
+  link_id: string | null;
+  product_id: string | null;
+  product_title: string | null;
+  product_live: boolean | null;
+  link_active: boolean | null;
+  comments: string;
+  replied: string;
+}
+
+/** Os posts publicados nos últimos `list_days` dias, com a ligação (se houver) e as contagens. */
+async function loadPosts(db: Queryable, since: Date) {
+  const { rows } = await db.query<PostRow>(
+    `SELECT s.platform, s.post_id, s.permalink, s.caption, s.media_kind, s.published_at,
+            l.id AS link_id, l.product_id, p.title AS product_title,
+            (p.shopify_status = 'ACTIVE' AND p.removed_at IS NULL AND coalesce(p.handle, '') <> '') AS product_live,
+            l.active AS link_active,
+            (SELECT count(*) FROM social_comments c WHERE c.platform = s.platform AND c.post_id = s.post_id) AS comments,
+            (SELECT count(*) FROM social_comments c JOIN social_comment_replies r ON r.comment_id = c.id
+              WHERE c.platform = s.platform AND c.post_id = s.post_id) AS replied
+       FROM social_posts s
+       LEFT JOIN social_post_links l ON l.platform = s.platform AND l.post_id = s.post_id
+       LEFT JOIN products p ON p.id = l.product_id
+      WHERE s.published_at > $1
+      ORDER BY s.published_at DESC
+      LIMIT ${MAX_POSTS}`,
+    [since],
+  );
+  return rows.map((r) => ({
+    platform: r.platform,
+    postId: r.post_id,
+    permalink: r.permalink,
+    caption: r.caption,
+    mediaKind: r.media_kind,
+    publishedAt: r.published_at.toISOString(),
+    link:
+      r.link_id === null
+        ? null
+        : {
+            id: r.link_id,
+            productId: r.product_id,
+            productTitle: r.product_title,
+            productLive: r.product_live === true,
+            active: r.link_active === true,
+          },
+    comments: Number(r.comments),
+    replied: Number(r.replied),
+  }));
+}
+
+/** Se o agendador está lendo os posts (o que ele relatou em `process_integrations`), a última leitura e o último pedido do dono. */
+async function loadPostsSync(db: Queryable) {
+  const integration = await db.query<{ state: 'on' | 'off'; missing: string[] }>(
+    `SELECT state, missing FROM process_integrations
+      WHERE process = 'alfred-scheduler' AND integration = 'meta_social_posts'`,
+  );
+  const synced = await db.query<{ at: Date | null }>(
+    `SELECT max(synced_at) AS at FROM social_posts`,
+  );
+  const requested = await db.query<{ at: Date | null }>(
+    `SELECT max(ts) AS at FROM events WHERE type = 'social.posts.sync_requested'`,
+  );
+  const row = integration.rows[0];
+  return {
+    state: row?.state ?? 'unknown',
+    missing: row?.missing ?? [],
+    syncedAt: synced.rows[0]?.at?.toISOString() ?? null,
+    requestedAt: requested.rows[0]?.at?.toISOString() ?? null,
+  };
+}
 
 interface LinkRow {
   id: string;
@@ -109,8 +193,11 @@ export function registerSocialRoutes(api: FastifyInstance, deps: SocialRouteDeps
       `SELECT count(*) AS n FROM social_comment_replies WHERE created_at > $1::timestamptz - interval '24 hours'`,
       [clock().toISOString()],
     );
+    const postsSince = new Date(clock().getTime() - social.posts.list_days * 86_400_000);
     return SocialOverview.parse({
       keywords: social.keywords,
+      posts: await loadPosts(pool, postsSince),
+      postsSync: await loadPostsSync(pool),
       links: links.rows.map(viewOf),
       unlinked: unlinked.rows.map((r) => ({
         platform: r.platform,
@@ -120,6 +207,39 @@ export function registerSocialRoutes(api: FastifyInstance, deps: SocialRouteDeps
       })),
       sentLast24h: Number(sent.rows[0]?.n ?? 0),
       dailyCap: social.max_replies_per_day,
+    });
+  });
+
+  // "Atualizar agora" (ADR-074): só registra o pedido; quem lê a Meta é o agendador, com o token de leitura (a API não tem token da Meta).
+  api.post('/social/posts/refresh', async (request, reply) => {
+    return runIdempotent(pool, request, reply, 'POST /api/social/posts/refresh', {}, async (tx) => {
+      // O relógio do banco (o mesmo do `ts` do evento), não o do processo.
+      const recent = await tx.query<{ ts: Date }>(
+        `SELECT ts FROM events WHERE type = 'social.posts.sync_requested'
+            AND ts > now() - make_interval(secs => $1)
+          ORDER BY ts DESC LIMIT 1`,
+        [REFRESH_DEBOUNCE_SECONDS],
+      );
+      const existing = recent.rows[0];
+      if (existing) {
+        return {
+          status: 202,
+          body: SocialPostsRefreshed.parse({ requestedAt: existing.ts.toISOString() }),
+        };
+      }
+      await emit(tx, {
+        type: 'social.posts.sync_requested',
+        subject: { type: 'social_posts', id: 'published' },
+        actor: 'operator',
+        payload: {},
+      });
+      const at = await tx.query<{ now: Date }>('SELECT now() AS now');
+      return {
+        status: 202,
+        body: SocialPostsRefreshed.parse({
+          requestedAt: (at.rows[0] as { now: Date }).now.toISOString(),
+        }),
+      };
     });
   });
 

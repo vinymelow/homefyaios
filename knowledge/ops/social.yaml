@@ -26,3 +26,14 @@ reply_window_hours: 160
 
 # Safety cap: at most this many replies in any 24 h window (spam waves, bots). Above it, the reply waits for your card.
 max_replies_per_day: 500
+
+# The list of published posts in Jarvis → Social (ADR-074). You publish through ClickUp (or anywhere); the scheduler reads the latest posts of the
+# Page and of the Instagram account with the READ-ONLY Page token, so you pick the product of each post from a list instead of pasting an id.
+posts:
+  # Read every N minutes (must divide 1440), at this minute offset of the store clock. "Atualizar agora" in Jarvis reads at once.
+  sync_every_minutes: 30
+  sync_minute_offset: 7
+  # How many recent posts to read per platform on each pass (Graph API max 50).
+  per_platform: 25
+  # The list shows posts published in the last N days (older ones keep their link; they just leave the list).
+  list_days: 45

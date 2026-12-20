@@ -1170,6 +1170,24 @@ export const socialPostLinks = pgTable(
   (t) => [unique().on(t.platform, t.postId)],
 );
 
+/** O espelho dos posts publicados na Página e no Instagram (ADR-074; migração 0048). O agendador lê e grava; nada é apagado. */
+export const socialPosts = pgTable(
+  'social_posts',
+  {
+    platform: text('platform').notNull().$type<'instagram' | 'facebook'>(),
+    postId: text('post_id').notNull(),
+    permalink: text('permalink'),
+    caption: text('caption').notNull().default(''),
+    mediaKind: text('media_kind')
+      .notNull()
+      .$type<'reel' | 'video' | 'image' | 'carousel' | 'text'>(),
+    publishedAt: tstz('published_at').notNull(),
+    firstSeenAt: tstz('first_seen_at').notNull().defaultNow(),
+    syncedAt: tstz('synced_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.platform, t.postId] })],
+);
+
 /** Os comentários que casaram com a palavra (M15; ADR-073; migração 0048). Só os ids; sem texto nem autor (INV-004). Só-acréscimo. */
 export const socialComments = pgTable(
   'social_comments',
@@ -1506,6 +1524,7 @@ export const allTables = {
   retentionReplySends,
   retentionKlaviyoDrafts,
   socialPostLinks,
+  socialPosts,
   socialComments,
   socialCommentReplies,
   deliveryAdjustments,

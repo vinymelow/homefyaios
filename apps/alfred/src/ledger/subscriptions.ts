@@ -58,6 +58,7 @@ const retentionSignalWatcher: Subscriber = {
 };
 
 const socialWatcher: Subscriber = { name: 'social-comment-watcher', queue: SOCIAL_QUEUES.comment };
+const postsReader: Subscriber = { name: 'social-posts-reader', queue: SOCIAL_QUEUES.posts };
 
 export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   // M1: a Shopify avisou que um produto nasceu, mudou ou teve o estoque alterado. O worker relê o produto na loja.
@@ -112,4 +113,6 @@ export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   // M15 (ADR-073): o comentário "I want" e a ligação de um post a um produto acordam o vigia social, que abre a resposta privada (sem modelo).
   'social.comment.received': [socialWatcher],
   'social.post.linked': [socialWatcher],
+  // ADR-074: o "Atualizar agora" do dono acorda a leitura dos posts publicados.
+  'social.posts.sync_requested': [postsReader],
 });

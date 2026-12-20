@@ -71,6 +71,10 @@ import { registerOrchestratorWorkers } from './orchestrator/workers';
 import { registerLearningWatcher } from './learning/watcher';
 import { registerSignalWatcher } from './retention/signal-watcher';
 import { registerSocialWatcher } from './social/watcher';
+import { loadSocialConfig, postsSyncTimes } from './social/config';
+import { registerPostsSyncWorker, requestPostsSyncFor } from './social/posts-sync';
+import { SOCIAL_QUEUES } from './social/queues';
+import { createSchedulerMetaPosts } from './connectors/meta-social/reader-access';
 import { allQueueSpecs } from './queues';
 
 const SHUTDOWN_GRACE_MS = 20_000;
@@ -168,6 +172,10 @@ async function boot(context: BootContext): Promise<Running> {
         logger,
       });
     }
+    // A lista dos posts publicados (ADR-074): o dono publica pelo ClickUp; o agendador lê com o token SÓ de leitura e o Jarvis mostra. Sem o
+    // token em Conexões não há leitor e nada é agendado (INV-011). `social.yaml` inválido impede o boot.
+    const socialConfig = loadSocialConfig();
+    const metaPosts = createSchedulerMetaPosts(config.metaSocialPosts);
     const discovery = loadDiscoveryConfig();
     // A retro semanal do A8 (M7, G-177): dia e hora de arquivo; arquivo inválido impede o boot (INV-011).
     const insights = loadInsightsConfig();
@@ -212,6 +220,15 @@ async function boot(context: BootContext): Promise<Running> {
         },
         // A regra teste→escala (M12; ADR-055 §5; T-1210): todo dia, no relógio da loja. O scheduler lê `limits` e as métricas e ele mesmo consome.
         testVerdictSchedule(adsConfig, config.timeZones.store),
+        ...(metaPosts === null
+          ? []
+          : postsSyncTimes(socialConfig).map((at) => ({
+              name: `social.posts.${at.replace(':', '')}`,
+              at,
+              timeZone: config.timeZones.store,
+              queue: SOCIAL_QUEUES.posts,
+              data: { trigger: 'schedule' },
+            }))),
       ],
     });
     daily.start();
@@ -265,7 +282,29 @@ async function boot(context: BootContext): Promise<Running> {
       jobs: queue,
       logger,
       pollingIntervalSeconds: queuePollSeconds(process.env),
+      ...(metaPosts === null
+        ? {}
+        : {
+            requestPostsSync: async (post: { platform: string; postId: string }) => {
+              await requestPostsSyncFor(queue, pool, post);
+            },
+          }),
     });
+    if (metaPosts !== null) {
+      await registerPostsSyncWorker({
+        pool,
+        jobs: queue,
+        reader: metaPosts.reader,
+        logger,
+        pollingIntervalSeconds: queuePollSeconds(process.env),
+      });
+      // Uma leitura ao subir (e a cada recarga do cofre): a lista aparece sem esperar o próximo horário.
+      await queue.send(
+        SOCIAL_QUEUES.posts,
+        { trigger: 'schedule' },
+        { singletonKey: 'posts-sync' },
+      );
+    }
     await registerInsightPrepareWorker({
       jobs: queue,
       db: pool,

@@ -988,6 +988,24 @@ export const EVENTS = {
     actors: ['operator'],
     consumers: ['Jarvis'],
   }),
+  /** O dono pediu "Atualizar agora" na lista de posts (ADR-074): o agendador lê os posts publicados fora da hora marcada. */
+  'social.posts.sync_requested': defineEvent({
+    payload: strict({}),
+    subjects: ['social_posts'],
+    actors: ['operator'],
+    consumers: ['leitor de posts'],
+  }),
+  /** O agendador leu os posts publicados (ADR-074). `added` são os novos desde a leitura anterior. */
+  'social.posts.synced': defineEvent({
+    payload: strict({
+      trigger: z.enum(['schedule', 'owner', 'comment']),
+      found: z.number().int().min(0),
+      added: z.number().int().min(0),
+    }),
+    subjects: ['social_posts'],
+    actors: ['system'],
+    consumers: ['Jarvis'],
+  }),
   /** O executor X3 mandou a resposta privada com o link do produto. `mode` diz se foi a Meta de verdade ou a falsa. */
   'social.comment.replied': defineEvent({
     payload: strict({

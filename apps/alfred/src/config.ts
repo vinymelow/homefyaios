@@ -42,6 +42,7 @@ import { ULTRAVOX_API_ORIGIN } from './connectors/ultravox/version';
 import { DEFECT_KINDS, type DefectKind } from './connectors/video/fake/defects';
 import { parseFakeMetaUrl } from './connectors/meta/fake/remote';
 import type { MetaReadConfig } from './connectors/meta';
+import type { MetaPostsReadConfig } from './connectors/meta-social/reader-access';
 import { parseFakeWinningHunterUrl } from './connectors/winninghunter/fake/remote';
 import type { LogLevel } from './lib/log';
 import { findWriteCredentials } from './security/write-credentials';
@@ -1008,6 +1009,57 @@ export function readMetaSocialWebhook(
   return { appSecret: appSecret as string, verifyToken: verifyToken as string };
 }
 
+const META_SOCIAL_ID = /^[0-9]{5,32}$/;
+const MIN_META_PAGE_TOKEN_LENGTH = 32;
+
+/**
+ * A leitura dos posts publicados no AGENDADOR (ADR-074): o token SÓ de leitura da Página e os ids da Página e do Instagram, de Conexões. Com conectores
+ * falsos, a Meta falsa em memória; com reais, sem algum dos três a lista não é lida (e o Jarvis diz o que falta). Nunca derruba o boot (ADR-053).
+ */
+export function readMetaPostsRead(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  wiring: Wiring,
+): MetaPostsReadConfig {
+  const missing = missingSlots(base.get, [
+    'META_PAGE_TOKEN_READ',
+    'META_PAGE_ID',
+    'META_IG_USER_ID',
+  ]);
+  if (mode !== 'real' || base.isLocal || base.nodeEnv === 'test') {
+    if (wiring.gated && missing.length > 0) {
+      wiring.integrations.off('meta_social_posts', { missing });
+      return { mode: 'off' };
+    }
+    wiring.integrations.on('meta_social_posts', { simulated: true });
+    return { mode: 'fake' };
+  }
+  const pageToken = base.get('META_PAGE_TOKEN_READ');
+  const pageId = base.get('META_PAGE_ID');
+  const igUserId = base.get('META_IG_USER_ID');
+  if (pageToken === undefined || pageId === undefined || igUserId === undefined) {
+    wiring.integrations.off('meta_social_posts', { missing });
+    return { mode: 'off' };
+  }
+  if (pageToken.length < MIN_META_PAGE_TOKEN_LENGTH) {
+    wiring.integrations.off('meta_social_posts', {
+      detail: 'O token de leitura da Página parece incompleto.',
+    });
+    return { mode: 'off' };
+  }
+  if (!META_SOCIAL_ID.test(pageId) || !META_SOCIAL_ID.test(igUserId)) {
+    wiring.integrations.off('meta_social_posts', {
+      detail: 'Os IDs da Página e da conta do Instagram são só números.',
+    });
+    return { mode: 'off' };
+  }
+  wiring.integrations.on('meta_social_posts', {
+    simulated: false,
+    detail: 'Lê os posts publicados para você escolher o produto de cada um.',
+  });
+  return { mode: 'real', pageToken, pageId, igUserId };
+}
+
 /**
  * `R2_ENDPOINT` aceita o endereço S3 do R2 ou só o ID da conta (32 caracteres hexadecimais), como a tela Conexões pede (ADR-053).
  */
@@ -1331,6 +1383,8 @@ export interface SchedulerConfig {
   shopify: ShopifyReadConfig;
   /** A leitura da Meta (M6; ADR-047): contas, entidades e insights, com o token SÓ de leitura. `off` sem conta conectada (INV-011). */
   meta: MetaReadConfig;
+  /** A lista dos posts publicados (ADR-074), com o token SÓ de leitura da Página. `off` sem ele (INV-011). */
+  metaSocialPosts: MetaPostsReadConfig;
   catalog: CatalogConfig;
   /** O orquestrador do Product Engine (M2). */
   orchestrator: OrchestratorConfig;
@@ -1811,6 +1865,7 @@ export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
   const wiring = readWiring(base, connectorsMode, problems);
   const shopify = readShopifyRead(base, connectorsMode, problems, wiring);
   const meta = readMetaRead(base, connectorsMode, problems, wiring);
+  const metaSocialPosts = readMetaPostsRead(base, connectorsMode, wiring);
   const catalog = readCatalog(base, problems);
   const orchestrator = readOrchestrator(base, problems);
   if (ping !== undefined) wiring.integrations.on('healthchecks', { simulated: false });
@@ -1831,6 +1886,7 @@ export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
     connectorsMode,
     shopify: Object.freeze(shopify),
     meta: Object.freeze(meta),
+    metaSocialPosts: Object.freeze(metaSocialPosts),
     catalog: Object.freeze(catalog),
     orchestrator: Object.freeze(orchestrator),
     integrations: Object.freeze(wiring.integrations.list()),

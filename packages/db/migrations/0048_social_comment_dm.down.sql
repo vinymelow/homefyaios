@@ -10,10 +10,13 @@ BEGIN
 END
 $$;
 DELETE FROM event_types WHERE added_in = '0048'
-  AND type IN ('social.comment.received', 'social.post.linked', 'social.post.unlinked', 'social.comment.replied');
+  AND type IN ('social.comment.received', 'social.post.linked', 'social.post.unlinked', 'social.posts.sync_requested',
+               'social.posts.synced', 'social.comment.replied');
 DROP TABLE IF EXISTS social_comment_replies;
 DROP TABLE IF EXISTS social_comments;
 DROP TABLE IF EXISTS social_post_links;
+-- O espelho dos posts publicados (ADR-074) não é histórico: a Meta é a fonte, e o agendador o lê de novo.
+DROP TABLE IF EXISTS social_posts;
 ALTER TABLE credential_versions DROP CONSTRAINT credential_api_reads_only_listed;
 ALTER TABLE credential_versions ADD CONSTRAINT credential_api_reads_only_listed
   CHECK (reader <> 'api' OR (NOT is_write AND (service || '.' || field) IN (

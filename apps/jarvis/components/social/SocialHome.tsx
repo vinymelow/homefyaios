@@ -1,15 +1,22 @@
 'use client';
 
-import type { SocialPlatform, SocialUnlinkedPost } from '@homefy/contracts/social';
-import { Link2, Link2Off, MessageCircle } from 'lucide-react';
+import type {
+  SocialPlatform,
+  SocialPostsSync,
+  SocialPostView,
+  SocialUnlinkedPost,
+} from '@homefy/contracts/social';
+import { ExternalLink, Link2, Link2Off, MessageCircle, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { errorMessage } from '@/lib/api';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatTime } from '@/lib/format';
 import {
+  MEDIA_KIND_LABEL,
   parsePostId,
   PLATFORM_LABEL,
   useDeactivateLink,
   useLinkPost,
+  useRefreshPosts,
   useSocialOverview,
 } from '@/lib/social';
 import { selectIsStale, useJarvisStore } from '@/lib/store';
@@ -19,8 +26,9 @@ import { PageHead } from '../ui/page-head';
 import { ErrorState, Skeleton, StaleBanner } from '../ui/states';
 
 /**
- * A tela Social (M15; ADR-073): quem comenta a palavra num post recebe no direct o link do produto DAQUELE post. O dono liga cada post ao produto;
- * ligar é a aprovação. Comentário num anúncio criado pelo Alfred já sabe o produto (não precisa ligar). Curta e escaneável (pedido do dono).
+ * A tela Social (M15; ADR-073, ADR-074): quem comenta a palavra num post recebe no direct o link do produto DAQUELE post. O ClickUp publica; o
+ * Alfred lê os posts publicados (token só de leitura) e a tela lista cada um com a escolha do produto. Ligar é a aprovação. O id colado à mão fica
+ * como reserva. Curta e escaneável (pedido do dono).
  */
 export function SocialHome() {
   const overview = useSocialOverview();
@@ -49,7 +57,16 @@ export function SocialHome() {
             Enviados nas últimas 24 h: <strong>{overview.data.sentLast24h}</strong> de{' '}
             {overview.data.dailyCap}
           </p>
-          <Unlinked posts={overview.data.unlinked} onPick={setPrefill} />
+          <Published posts={overview.data.posts} sync={overview.data.postsSync} />
+          <Unlinked
+            posts={overview.data.unlinked.filter(
+              (u) =>
+                !overview.data.posts.some(
+                  (p) => p.platform === u.platform && p.postId === u.postId,
+                ),
+            )}
+            onPick={setPrefill}
+          />
           <LinkForm
             key={prefill ? `${prefill.platform}:${prefill.postId}` : 'new'}
             prefill={prefill}
@@ -70,6 +87,173 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+function useLiveProducts() {
+  const products = useAllProducts(null);
+  return products.products.filter((p) => !p.removed && p.shopifyStatus === 'ACTIVE');
+}
+
+function SyncStatus({ sync }: { sync: SocialPostsSync }) {
+  if (sync.state === 'off') {
+    return (
+      <span className="text-attention" data-testid="social-sync-off">
+        Leitura desligada. Cole o token de LEITURA da Página em Conexões → Direct automático.
+      </span>
+    );
+  }
+  return (
+    <span className="text-dim" data-testid="social-sync">
+      {sync.syncedAt ? `Lido às ${formatTime(sync.syncedAt)}` : 'Ainda não lido'} · a cada 30 min
+    </span>
+  );
+}
+
+/** Os posts publicados (pelo ClickUp ou não), mais novos primeiro; cada um com o produto ligado ou a escolha. */
+function Published({ posts, sync }: { posts: readonly SocialPostView[]; sync: SocialPostsSync }) {
+  const refresh = useRefreshPosts();
+  const live = useLiveProducts();
+  return (
+    <Section title="Posts publicados">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <SyncStatus sync={sync} />
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={sync.state === 'off' || refresh.isPending}
+          onClick={() => refresh.mutate()}
+          data-testid="social-refresh"
+        >
+          <RefreshCw aria-hidden className="size-4" />
+          Atualizar agora
+        </Button>
+      </div>
+      {refresh.isError ? (
+        <span role="alert" className="text-sm text-attention">
+          {errorMessage(refresh.error)}
+        </span>
+      ) : null}
+      {refresh.isSuccess ? (
+        <span role="status" className="text-sm text-dim">
+          Pedido. A lista se atualiza sozinha.
+        </span>
+      ) : null}
+      {posts.length === 0 ? (
+        <p className="text-sm text-dim">Nenhum post lido ainda.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-border" data-testid="social-posts">
+          {posts.map((p) => (
+            <PostRow key={`${p.platform}:${p.postId}`} post={p} live={live} />
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+function PostRow({
+  post,
+  live,
+}: {
+  post: SocialPostView;
+  live: readonly { id: string; title: string }[];
+}) {
+  const link = useLinkPost();
+  const deactivate = useDeactivateLink();
+  const [productId, setProductId] = useState('');
+  const linked = post.link?.active ? post.link : null;
+  const waiting = post.comments - post.replied;
+
+  return (
+    <li className="flex flex-col gap-2 py-3 text-sm" data-testid="social-post">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-dim">
+        <strong className="text-text">{PLATFORM_LABEL[post.platform]}</strong>
+        <span>{MEDIA_KIND_LABEL[post.mediaKind]}</span>
+        <span>{formatDateTime(post.publishedAt)}</span>
+        {post.comments > 0 ? (
+          <span>
+            <MessageCircle aria-hidden className="mr-1 inline size-3" />
+            {post.replied}/{post.comments} enviados
+          </span>
+        ) : null}
+        {post.permalink ? (
+          <a
+            href={post.permalink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 underline"
+          >
+            <ExternalLink aria-hidden className="size-3" />
+            Abrir
+          </a>
+        ) : null}
+      </div>
+      <p className="line-clamp-2 break-words">{post.caption || '(sem legenda)'}</p>
+      {linked ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span data-testid="social-post-linked">
+            <Link2 aria-hidden className="mr-1 inline size-4" />→{' '}
+            <strong>{linked.productTitle}</strong>
+            {linked.productLive ? '' : ' · produto fora do ar (ninguém recebe)'}
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={deactivate.isPending}
+            onClick={() => deactivate.mutate(linked.id)}
+          >
+            <Link2Off aria-hidden className="size-4" />
+            Desligar
+          </Button>
+        </div>
+      ) : (
+        <form
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (productId) {
+              link.mutate({ platform: post.platform, postId: post.postId, productId });
+            }
+          }}
+        >
+          {waiting > 0 ? (
+            <span className="text-attention">
+              <strong>{waiting}</strong> esperando o link
+            </span>
+          ) : null}
+          <select
+            value={productId}
+            onChange={(e) => setProductId(e.target.value)}
+            aria-label="Produto deste post"
+            className="min-w-0 flex-1 rounded-(--radius-control) border border-border bg-bg p-2 text-sm"
+            data-testid="social-post-product"
+          >
+            <option value="">Escolha o produto…</option>
+            {live.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title}
+              </option>
+            ))}
+          </select>
+          <Button
+            type="submit"
+            size="sm"
+            variant="primary"
+            disabled={!productId || link.isPending}
+            data-testid="social-post-link"
+          >
+            <Link2 aria-hidden className="size-4" />
+            Ligar
+          </Button>
+          {link.isError ? (
+            <span role="alert" className="text-attention">
+              {errorMessage(link.error)}
+            </span>
+          ) : null}
+        </form>
+      )}
+    </li>
+  );
+}
+
 function Unlinked({
   posts,
   onPick,
@@ -79,7 +263,7 @@ function Unlinked({
 }) {
   if (posts.length === 0) return null;
   return (
-    <Section title="Sem produto — gente esperando o link">
+    <Section title="Fora da lista — gente esperando o link">
       <ul className="flex flex-col gap-2" data-testid="social-unlinked">
         {posts.map((p) => (
           <li
@@ -107,15 +291,14 @@ function Unlinked({
 
 function LinkForm({ prefill }: { prefill: { platform: SocialPlatform; postId: string } | null }) {
   const link = useLinkPost();
-  const products = useAllProducts(null);
+  const live = useLiveProducts();
   const [platform, setPlatform] = useState<SocialPlatform>(prefill?.platform ?? 'instagram');
   const [post, setPost] = useState(prefill?.postId ?? '');
   const [productId, setProductId] = useState('');
   const postId = parsePostId(post);
-  const live = products.products.filter((p) => !p.removed && p.shopifyStatus === 'ACTIVE');
 
   return (
-    <Section title="Ligar post → produto">
+    <Section title="Post fora da lista? Ligar pelo ID">
       <form
         className="flex flex-col gap-3"
         onSubmit={(e) => {
@@ -147,8 +330,7 @@ function LinkForm({ prefill }: { prefill: { platform: SocialPlatform; postId: st
           />
           {post !== '' && postId === null ? (
             <span className="text-xs text-attention">
-              Link do Instagram não traz o ID. Espere o primeiro comentário: o post aparece em “Sem
-              produto”.
+              Link do Instagram não traz o ID. Toque em “Atualizar agora”: o post aparece na lista.
             </span>
           ) : null}
         </label>

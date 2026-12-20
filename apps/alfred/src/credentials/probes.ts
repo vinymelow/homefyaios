@@ -5,6 +5,8 @@
  */
 import { isMetaError } from '../connectors/meta';
 import { createMetaReaderFor } from '../connectors/meta';
+import { isMetaSocialError } from '../connectors/meta-social/errors';
+import { createSchedulerMetaPosts } from '../connectors/meta-social/reader-access';
 import { createShopifyReaderFor } from '../connectors/shopify';
 import { isShopifyError, type ShopifyError } from '../connectors/shopify/errors';
 import { ConfigError, loadSchedulerConfig } from '../config';
@@ -107,6 +109,39 @@ const metaAccounts: Probe = async (env) => {
   }
 };
 
+/** ADR-074: o token de LEITURA da Página lê a lista de posts (a chamada que o Jarvis usa); nada é publicado nem enviado. */
+const metaPosts: Probe = async (env) => {
+  try {
+    const config = loadSchedulerConfig(env);
+    const off = offMessage(config.integrations.find((i) => i.integration === 'meta_social_posts'));
+    if (off !== null) return { ok: false, message: off };
+    const meta = createSchedulerMetaPosts(config.metaSocialPosts);
+    if (meta === null) return { ok: false, message: 'A Página ainda não está conectada.' };
+    const posts = await meta.reader.listRecentPosts(5);
+    return {
+      ok: true,
+      message:
+        posts.length === 1
+          ? 'A Meta respondeu: 1 post recente legível.'
+          : `A Meta respondeu: ${String(posts.length)} posts recentes legíveis.`,
+    };
+  } catch (error) {
+    if (error instanceof ConfigError) return { ok: false, message: CONFIG_PROBLEM };
+    if (isMetaSocialError(error)) {
+      return {
+        ok: false,
+        message:
+          error.reason === 'unauthorized'
+            ? 'A Meta recusou o token de leitura da Página.'
+            : error.retryable
+              ? 'A Meta não respondeu agora.'
+              : 'A Meta não devolveu os posts: confira se o Instagram está ligado à Página.',
+      };
+    }
+    throw error;
+  }
+};
+
 /** O que o agendador sabe testar hoje. Campo fora desta lista não tem botão "Testar" (`testReader` ausente no catálogo). */
 export const SCHEDULER_PROBES: Readonly<Record<string, Probe>> = {
   'shopify.token_read': shopifyShop,
@@ -115,4 +150,5 @@ export const SCHEDULER_PROBES: Readonly<Record<string, Probe>> = {
   'shopify.client_secret': shopifyShop,
   'meta.token_read': metaAccounts,
   'meta.ad_account_id': metaAccounts,
+  'meta_social.page_token_read': metaPosts,
 };

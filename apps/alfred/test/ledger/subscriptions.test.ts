@@ -37,6 +37,7 @@ describe('assinaturas', () => {
       'policy.evaluate',
       'retention.signal',
       'social.comment',
+      'social.posts',
     ]);
     const withConsumers = Object.entries(SUBSCRIPTIONS)
       .filter(([, subs]) => subs.length > 0)
@@ -73,6 +74,7 @@ describe('assinaturas', () => {
       'shopify.product.updated',
       'social.comment.received',
       'social.post.linked',
+      'social.posts.sync_requested',
       'store.signal.received',
     ]);
   });

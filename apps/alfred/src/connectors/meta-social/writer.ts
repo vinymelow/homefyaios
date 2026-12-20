@@ -11,9 +11,17 @@
 import type { SocialPlatform } from '@homefy/contracts/social';
 import { z } from 'zod';
 import { MetaSocialError } from './errors';
-import { GRAPH_API_ORIGIN, GRAPH_API_VERSION } from './version';
+import {
+  DEFAULT_TIMEOUT_MS,
+  graphCall,
+  META_ID,
+  refusal,
+  type FetchApi,
+  type GraphRequest,
+} from './graph';
+import { GRAPH_API_ORIGIN } from './version';
 
-export type FetchApi = (url: string, init: RequestInit) => Promise<Response>;
+export type { FetchApi } from './graph';
 
 export interface PrivateReplyInput {
   platform: SocialPlatform;
@@ -46,38 +54,11 @@ export interface MetaSocialWriterOptions {
   fetch?: FetchApi;
 }
 
-const DEFAULT_TIMEOUT_MS = 15_000;
 const MAX_TEXT = 1_000;
-const ID = /^[0-9]{1,32}(_[0-9]{1,32})?$/;
 
 const SendResponse = z.looseObject({ message_id: z.string().min(1).max(200).optional() });
-const ErrorResponse = z.looseObject({
-  error: z.looseObject({ code: z.number().optional(), error_subcode: z.number().optional() }),
-});
 
-/** Códigos da Graph API que pedem "tente depois": limites de chamada e falha temporária. */
-const TRANSIENT_CODES = new Set([1, 2, 4, 17, 32, 341, 613]);
-/** Token inválido ou sem permissão. */
-const AUTH_CODES = new Set([10, 102, 190, 200, 294]);
-
-/** Da recusa da Graph API ao erro do conector. A mensagem é do Alfred, nunca o que a Meta disse (INV-004). */
-function refusal(status: number, json: unknown, rejected: string): MetaSocialError {
-  const code = ErrorResponse.safeParse(json).data?.error.code;
-  if (status === 429 || status >= 500 || (code !== undefined && TRANSIENT_CODES.has(code))) {
-    return new MetaSocialError('unavailable', 'A Meta pediu para tentar depois.', {
-      retryable: true,
-      status,
-    });
-  }
-  if (status === 401 || status === 403 || (code !== undefined && AUTH_CODES.has(code))) {
-    return new MetaSocialError(
-      'unauthorized',
-      'A Meta recusou o token da Página (vencido ou sem a permissão de mensagens).',
-      { status },
-    );
-  }
-  return new MetaSocialError('rejected', rejected, { status });
-}
+const UNAUTHORIZED = 'A Meta recusou o token da Página (vencido ou sem a permissão de mensagens).';
 
 export function createMetaSocialWriter(options: MetaSocialWriterOptions): MetaSocialWriter {
   const origin = options.origin ?? GRAPH_API_ORIGIN;
@@ -87,39 +68,16 @@ export function createMetaSocialWriter(options: MetaSocialWriterOptions): MetaSo
     ['pageId', options.pageId],
     ['igUserId', options.igUserId],
   ] as const) {
-    if (!ID.test(id)) throw new Error(`meta-social: ${name} inválido`);
+    if (!META_ID.test(id)) throw new Error(`meta-social: ${name} inválido`);
   }
 
-  async function call(
-    path: string,
-    init: { method: 'GET' | 'POST'; headers?: Record<string, string>; body?: string },
-  ): Promise<{ response: Response; json: unknown }> {
-    let response: Response;
-    try {
-      response = await doFetch(`${origin}/${GRAPH_API_VERSION}/${path}`, {
-        ...init,
-        headers: {
-          ...init.headers,
-          authorization: `Bearer ${options.pageToken}`,
-        },
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-    } catch (error) {
-      const timedOut = error instanceof Error && error.name === 'TimeoutError';
-      throw new MetaSocialError(
-        timedOut ? 'timeout' : 'network',
-        timedOut ? 'A Meta não respondeu a tempo.' : 'Não consegui falar com a Meta.',
-        { retryable: true, cause: error },
-      );
-    }
-    const json: unknown = await response.json().catch(() => null);
-    return { response, json };
-  }
+  const call = (path: string, init: GraphRequest) =>
+    graphCall({ origin, token: options.pageToken, timeoutMs, fetch: doFetch }, path, init);
 
   return {
     mode: options.mode,
     async sendPrivateReply(input) {
-      if (!ID.test(input.commentId)) {
+      if (!META_ID.test(input.commentId)) {
         throw new MetaSocialError('rejected', 'O id do comentário não é um id da Meta.');
       }
       const text = input.text.trim();
@@ -141,16 +99,19 @@ export function createMetaSocialWriter(options: MetaSocialWriterOptions): MetaSo
         }
         return { messageId: parsed.data.message_id ?? null };
       }
-      throw refusal(
-        response.status,
-        json,
-        'A Meta recusou esta resposta (o comentário pode ter passado do prazo, sido apagado ou já respondido).',
-      );
+      throw refusal(response.status, json, {
+        unauthorized: UNAUTHORIZED,
+        rejected:
+          'A Meta recusou esta resposta (o comentário pode ter passado do prazo, sido apagado ou já respondido).',
+      });
     },
     async checkPage() {
       const { response, json } = await call(`${options.pageId}?fields=id`, { method: 'GET' });
       if (!response.ok)
-        throw refusal(response.status, json, 'A Meta não reconheceu a Página com este token.');
+        throw refusal(response.status, json, {
+          unauthorized: UNAUTHORIZED,
+          rejected: 'A Meta não reconheceu a Página com este token.',
+        });
     },
   };
 }

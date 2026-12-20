@@ -325,6 +325,12 @@ const DESCRIBERS: Describers = {
   'social.post.unlinked': () => neutral('Post desligado: comentários novos não recebem link'),
   'social.comment.replied': (p) =>
     neutral(p.mode === 'real' ? 'Link enviado no direct' : 'Link enviado no direct (falso)'),
+  // ADR-074: a lista de posts publicados (o ClickUp publica; o Alfred só lê).
+  'social.posts.sync_requested': () => neutral('Pedido: ler os posts publicados'),
+  'social.posts.synced': (p) =>
+    neutral(
+      p.added > 0 ? `Posts lidos: ${p.added} novo(s)` : `Posts lidos: ${p.found}, nenhum novo`,
+    ),
   // M12 (ADR-055 §2 e §3): "Ajustar" uma entrega.
   'delivery.adjusted': (p) =>
     warn(

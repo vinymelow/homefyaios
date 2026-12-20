@@ -108,6 +108,7 @@ beforeAll(async () => {
     META_AD_ACCOUNT_ID: 'act_1000000000001',
     // M15 (ADR-073): a Página do comentário → direct (no modo falso, a Meta falsa em memória).
     META_PAGE_TOKEN_WRITE: 'meta-pagina-0123456789abcdefghijklmnop',
+    META_PAGE_TOKEN_READ: 'meta-pagina-leitura-0123456789abcdefghij',
     META_PAGE_ID: '104000000000001',
     META_IG_USER_ID: '17841400000000001',
     VIDEO_FAKE_URL: video.url,

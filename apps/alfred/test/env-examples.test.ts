@@ -265,6 +265,12 @@ describe('segredos locais gerados por init-secrets.mjs', () => {
       shopify: ['shopify.shop_domain', 'shopify.client_id', 'shopify.client_secret'],
       meta: ['meta.token_read', 'meta.ad_account_id'],
       healthchecks: ['healthchecks.ping_url'],
+      // ADR-074: a lista de posts publicados espera o token de LEITURA da Página.
+      meta_social_posts: [
+        'meta_social.page_token_read',
+        'meta_social.page_id',
+        'meta_social.ig_user_id',
+      ],
     });
     expect(off(loadAgentsConfig(load('agents')).integrations)).toEqual({
       anthropic: ['anthropic.api_key'],

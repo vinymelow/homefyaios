@@ -33,6 +33,18 @@ const SocialFile = z.strictObject({
   utm: z.strictObject({ medium: UtmValue, campaign: UtmValue }),
   reply_window_hours: z.number().int().min(1).max(167),
   max_replies_per_day: z.number().int().min(1).max(5_000),
+  // ADR-074: a lista dos posts publicados.
+  posts: z.strictObject({
+    sync_every_minutes: z
+      .number()
+      .int()
+      .min(15)
+      .max(1440)
+      .refine((n) => 1440 % n === 0, 'precisa dividir 1440 (o dia em minutos)'),
+    sync_minute_offset: z.number().int().min(0).max(59),
+    per_platform: z.number().int().min(1).max(50),
+    list_days: z.number().int().min(1).max(365),
+  }),
 });
 
 export type SocialConfig = z.infer<typeof SocialFile>;
@@ -55,6 +67,16 @@ export function parseSocialConfig(text: string): SocialConfig {
     );
   }
   return parsed.data;
+}
+
+/** Os horários `HH:MM` da leitura dos posts no dia (ADR-074), a partir de `posts.sync_every_minutes` e do deslocamento. */
+export function postsSyncTimes(config: SocialConfig): string[] {
+  const { sync_every_minutes: every, sync_minute_offset: offset } = config.posts;
+  const out: string[] = [];
+  for (let m = offset % every; m < 1440; m += every) {
+    out.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+  }
+  return out;
 }
 
 export function loadSocialConfig(file = knowledgePath('ops', 'social.yaml')): SocialConfig {
