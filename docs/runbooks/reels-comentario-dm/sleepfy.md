@@ -281,7 +281,7 @@ Calm, tidy energy. She talks at a relaxed, unhurried pace with a short breath be
 **File:** `sleepfy_reel_balcony_anil_v1`
 **Abertura:** M9, confissão ou opinião contrária. **Palavras faladas:** 48. **Ângulo:** mostra como funciona.
 **Legenda do post:** A sleep mask with Bluetooth audio and the buttons right on it. Works with iOS and Android phones. Comment I WANT and we'll DM you the link.
-**Texto na tela (edição):** I was wrong about sleep masks / `Comment I WANT` nos últimos 5 s.
+**Texto na tela (edição):** Okay, so wrong about sleep masks / `Comment I WANT` nos últimos 5 s.
 
 ```
 A phone-filmed creator video, front camera, phone propped on a small side table, shot on a lounger on an apartment balcony in the late afternoon in one session and edited into six jump cuts.
@@ -294,7 +294,7 @@ There is one sleep mask and it never changes: one soft, padded band of silver-gr
 
 Voice: a deep, unhurried man's voice in his mid fifties, warm and slightly amused at himself. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as SLEEP-fy.
 
-Shot 1 (0-3 s): Chest-up framing from the side table, already in motion in the first frame: he holds a thin plain black satin eye mask by its elastic string, stretched between two hands like a rubber band, and flicks it away so it flies out of frame over the side of the lounger. He watches it go, then turns to the lens with a small shrug. The grey sleep mask is not visible in this shot: it lies out of frame on the cushion beside his leg, and he picks it up only in shot 2. He says in American English, warm and amused: "I was wrong about sleep masks."
+Shot 1 (0-3 s): Chest-up framing from the side table, already in motion in the first frame: he holds a thin plain black satin eye mask by its elastic string, stretched between two hands like a rubber band, and flicks it away so it flies out of frame over the side of the lounger. He watches it go, then turns to the lens with a small shrug. The grey sleep mask is not visible in this shot: it lies out of frame on the cushion beside his leg, and he picks it up only in shot 2. He says in American English, warm and amused: "Okay, so wrong about sleep masks."
 
 Shot 2 (jump cut, 3-8 s): Same lounger, a little closer. He picks the grey sleep mask up from the cushion beside him. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "Turns out this one plays audio. This is Sleepfy, a Bluetooth sleep mask."
 
@@ -3515,7 +3515,7 @@ Easygoing, friendly, relaxed energy. He talks at a relaxed, unhurried pace with 
 - Celular apoiado (não na mão) nos 10: no fecho a pessoa segura a máscara e aponta para baixo, precisa das duas mãos. Os 12 anúncios são selfie na mão; aqui muda de propósito.
 - Vídeo 6 usa o botão do meio (play/pause) em cena. O botão está na folha de referência, mas a função não está na lista de fatos: confirmar na página antes de gerar, ou trocar o corte 4.
 - Vídeos 3 e 10 trocam chuva por ondas / lareira com um toque no celular (fato: toca o áudio do celular). Risco: o Seedance pode não trocar o som no corte, ou pôr música.
-- Vídeos 4 e 10 mostram chamada (microfone). Risco de segunda voz; no 4 ele "fala na chamada" no corte 5, sem resposta audível. Vídeo 6 abre com "I was wrong about sleep masks" (opinião, não uso): o A5 decide pela C-18.
+- Vídeos 4 e 10 mostram chamada (microfone). Risco de segunda voz; no 4 ele "fala na chamada" no corte 5, sem resposta audível. Vídeo 6 abre com "Okay, so wrong about sleep masks" (opinião, não uso): o A5 decide pela C-18.
 - Não usei as duas cores (só máscara cinza), nem bloquear luz, cancelar ruído ou dormir. Ajuste (1, 9) fica com as mãos atrás da cabeça, fora de vista; USB (5) só é dito, porque fecho e entrada não aparecem na folha.
 - Conferir em cada render: uma só pessoa, máscara única e cinza com o painel sempre do mesmo lado, tela de celular nunca visível, caixa do 7 sem impressão, dedo a apontar para baixo no fecho, nenhuma legenda desenhada.
 
