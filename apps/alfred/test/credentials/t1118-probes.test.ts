@@ -55,10 +55,13 @@ describe('cada campo testável tem a sonda no processo que o usa (ADR-053)', () 
     }
   });
 
-  it('todo serviço de Conexões tem um teste, menos o sinal de vida (mandar um ping já é o efeito, não uma leitura)', () => {
+  it('todo serviço de Conexões tem um teste, menos o sinal de vida (mandar um ping já é o efeito, não uma leitura) e a Meta social (o teste nasce com a Graph conferida, T-1612)', () => {
     const services = new Set(CREDENTIAL_SLOTS.map((s) => s.service));
     const tested = new Set(CREDENTIAL_SLOTS.filter((s) => s.testReader).map((s) => s.service));
-    expect([...services].filter((s) => !tested.has(s))).toEqual(['healthchecks']);
+    expect([...services].filter((s) => !tested.has(s)).sort()).toEqual([
+      'healthchecks',
+      'meta_social',
+    ]);
   });
 });
 

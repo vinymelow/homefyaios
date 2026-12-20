@@ -21,6 +21,7 @@ import { ACTION_KLAVIYO_DRAFT, type RetentionKlaviyoExecutor } from './retention
 import { ACTION_VIDEO } from './x5';
 import { ACTION_IMAGE } from './x5-images';
 import { enqueueX5 } from './x5-worker';
+import { X6_ACTIONS, type X6Executor } from './x6-social';
 
 /** O job da varredura: ids, como os do despachante. O que vem do despachante é um `EventJob`. */
 export interface SweepJob {
@@ -49,6 +50,8 @@ export interface ExecutorWorkerOptions {
   retention?: RetentionReplyExecutor;
   /** O rascunho no Klaviyo (T-730; ADR-071): com a chave do Klaviyo (real) ou em modo falso. Sem ele a proposta aprovada espera. */
   klaviyo?: RetentionKlaviyoExecutor;
+  /** O X6 (M15; ADR-073): ligar e desligar um post do produto. Não precisa da Meta (só grava a ligação), então está sempre ligado. */
+  social?: X6Executor;
   logger?: Logger;
   /** De quanto em quanto tempo olhar a fila quando está vazia, em segundos. Os testes encurtam. */
   pollingIntervalSeconds?: number;
@@ -118,6 +121,15 @@ export async function registerExecutorWorker(options: ExecutorWorkerOptions): Pr
         }
         const klaviyoOutcome = await options.klaviyo.run(proposalId, eventId);
         log.info({ proposalId, ...klaviyoOutcome }, 'rascunho do Klaviyo tratado pelo X3');
+        return;
+      }
+      if (X6_ACTIONS.includes(actionType)) {
+        if (!options.social) {
+          log.warn({ proposalId }, 'proposta do X6 liberada, mas o X6 não está ligado: ela espera');
+          return;
+        }
+        const socialOutcome = await options.social.run(proposalId, eventId);
+        log.info({ proposalId, ...socialOutcome }, 'proposta de post tratada pelo X6');
         return;
       }
       if (X2_ACTIONS.includes(actionType)) {

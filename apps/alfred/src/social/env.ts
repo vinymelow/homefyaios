@@ -3,7 +3,7 @@
  * (ADR-045/052/053); a variável é a reserva. Cada processo lê SÓ o seu:
  *  - `alfred-api`: o segredo do app (confere a assinatura do webhook), o token de verificação (o aperto de mão) e os ids da Página e da conta
  *    do Instagram (só comentários delas entram);
- *  - `alfred-executor`: o token da Página que ENVIA (`_WRITE`, só ele) e o id da Página.
+ *  - `alfred-executor`: o token da Página que ENVIA e o id da Página (`executors/social-env.ts`: a variável de escrita só existe lá, INV-001).
  * Faltando qualquer peça, a parte fica DESLIGADA (`null`): o webhook recusa e nada sai (INV-011). Formato errado impede o boot.
  */
 type Get = (name: string) => string | undefined;
@@ -17,13 +17,7 @@ export interface MetaSocialWebhookConfig {
   igUserId: string | null;
 }
 
-export interface MetaSocialSendConfig {
-  pageId: string;
-  /** Contém segredo: nunca registrar. */
-  pageTokenWrite: string;
-}
-
-const NUMERIC_ID = /^[0-9]{5,40}$/;
+export const NUMERIC_ID = /^[0-9]{5,40}$/;
 
 export function readMetaSocialWebhook(
   get: Get,
@@ -47,16 +41,4 @@ export function readMetaSocialWebhook(
     problems.push('META_SOCIAL_IG_USER_ID deve ser só dígitos');
   if (appSecret === undefined || verifyToken === undefined || pageId === undefined) return null;
   return { appSecret, verifyToken, pageId, igUserId };
-}
-
-export function readMetaSocialSend(get: Get, problems: string[]): MetaSocialSendConfig | null {
-  const pageId = get('META_SOCIAL_PAGE_ID');
-  const pageTokenWrite = get('META_SOCIAL_PAGE_TOKEN_WRITE');
-  if (pageId !== undefined && !NUMERIC_ID.test(pageId))
-    problems.push('META_SOCIAL_PAGE_ID deve ser só dígitos');
-  if (pageTokenWrite !== undefined && !/^[A-Za-z0-9_-]{20,1024}$/.test(pageTokenWrite)) {
-    problems.push('META_SOCIAL_PAGE_TOKEN_WRITE fora do formato');
-  }
-  if (pageId === undefined || pageTokenWrite === undefined) return null;
-  return { pageId, pageTokenWrite };
 }

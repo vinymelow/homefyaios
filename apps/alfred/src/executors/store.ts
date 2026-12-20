@@ -20,7 +20,7 @@ import { PROPOSAL_COLUMNS, toStored, type ProposalSql } from '../policy/stored';
  * `actions.executor`, o ator dos eventos e o prefixo da chave de idempotência (uma proposta, uma ação, ADR-036 ponto 3).
  */
 export interface ExecutorIdentity {
-  id: 'X1' | 'X2' | 'X3' | 'X5';
+  id: 'X1' | 'X2' | 'X3' | 'X5' | 'X6';
   actor: string;
   keyPrefix: string;
 }
@@ -29,6 +29,8 @@ export const X2_IDENTITY: ExecutorIdentity = { id: 'X2', actor: 'executor:X2', k
 /** X3 é o executor de mensagens de saída (WhatsApp do dono e, no M12, a resposta FALSA a cliente): mesma família, chaves por `proposalId` distintas. */
 export const X3_IDENTITY: ExecutorIdentity = { id: 'X3', actor: 'executor:X3', keyPrefix: 'x3' };
 export const X5_IDENTITY: ExecutorIdentity = { id: 'X5', actor: 'executor:X5', keyPrefix: 'x5' };
+/** X6 é o comentário que vira DM (M15; ADR-073): liga e desliga posts (propostas) e envia a DM (fila própria, uma por comentário). */
+export const X6_IDENTITY: ExecutorIdentity = { id: 'X6', actor: 'executor:X6', keyPrefix: 'x6' };
 
 export const EXECUTOR_ACTOR = X1_IDENTITY.actor;
 export const EXECUTOR_ID = X1_IDENTITY.id;

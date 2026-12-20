@@ -22,7 +22,7 @@ import {
   META_SOCIAL_GRAPH_VERSION,
 } from '../../../src/connectors/meta-social/version';
 
-const SECRET = 'fake-meta-app-secret-not-real';
+const SECRET = 'example-meta-app-secret-not-real';
 const NOW = new Date('2026-12-20T18:30:00Z');
 
 const IG_BODY = {

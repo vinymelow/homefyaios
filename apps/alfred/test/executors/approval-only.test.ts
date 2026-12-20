@@ -13,17 +13,19 @@ import { X1_ACTIONS } from '../../src/executors/x1';
 import { X2_ACTIONS } from '../../src/executors/x2-actions';
 import { ACTION_KLAVIYO_DRAFT } from '../../src/executors/retention-klaviyo';
 import { RETENTION_ACTIONS } from '../../src/executors/retention-reply';
+import { X6_ACTIONS } from '../../src/executors/x6-social';
 import { ACTION_IMAGE } from '../../src/policy/image-facts';
 import { ACTION_VIDEO } from '../../src/policy/video-facts';
 
 describe('quem cumpre cada ação', () => {
-  it('toda ação com `execution: executor` tem um executor (X1, X2, X3 de retenção e do Klaviyo, ou X5 de vídeo e de imagem), e nenhuma outra tem', () => {
+  it('toda ação com `execution: executor` tem um executor (X1, X2, X3 de retenção e do Klaviyo, X5 de vídeo e de imagem, ou X6 do post), e nenhuma outra tem', () => {
     for (const action of PROPOSAL_ACTION_TYPES) {
       const hasExecutor =
         X1_ACTIONS.includes(action) ||
         X2_ACTIONS.includes(action) ||
         RETENTION_ACTIONS.includes(action) ||
         action === ACTION_KLAVIYO_DRAFT ||
+        X6_ACTIONS.includes(action) ||
         action === ACTION_VIDEO ||
         action === ACTION_IMAGE;
       expect(hasExecutor, action).toBe(PROPOSAL_CONTRACTS[action].execution === 'executor');

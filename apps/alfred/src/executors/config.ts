@@ -47,7 +47,7 @@ import type { MediaWriteConfig } from '../connectors/storage/writer-access';
 import { parseFakeVideoUrl } from '../connectors/video/fake/remote';
 import type { VideoWriteConfig } from '../connectors/video/writer-access';
 import type { LogLevel } from '../lib/log';
-import { readMetaSocialSend, type MetaSocialSendConfig } from '../social/env';
+import { readMetaSocialSend, type MetaSocialSendConfig } from './social-env';
 
 type Env = Readonly<Record<string, string | undefined>>;
 type NodeEnv = 'development' | 'test' | 'production';

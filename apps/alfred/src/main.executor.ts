@@ -47,6 +47,14 @@ import { loadExecutorConfig } from './executors/config';
 import { EXECUTOR_QUEUES } from './executors/queues';
 import { ExecutorSweeper } from './executors/sweeper';
 import { registerExecutorWorker } from './executors/worker';
+import { X6Executor } from './executors/x6-social';
+import { registerX6Worker, X6Sweeper } from './executors/x6-worker';
+import { META_SOCIAL_CONTRACT_VERIFIED } from './connectors/meta-social/version';
+import {
+  createFakeMetaSocialWriter,
+  createMetaSocialWriter,
+} from './connectors/meta-social/writer';
+import { loadSocialConfig } from './social/config';
 import { RetentionReplyExecutor } from './executors/retention-reply';
 import { RetentionKlaviyoExecutor } from './executors/retention-klaviyo';
 import {
@@ -109,6 +117,7 @@ async function boot(context: BootContext): Promise<Running> {
       ? [config.media.accessKeyWrite, config.media.secretKeyWrite]
       : []),
     ...(config.klaviyoKey ? [config.klaviyoKey] : []),
+    ...(config.metaSocial ? [config.metaSocial.pageTokenWrite] : []),
   ];
   const logger = createLogger({ level: config.logLevel, service: 'executor', secrets });
   const pool = createPool(config.databaseUrl, { max: 6, applicationName: 'alfred-executor' });
@@ -166,6 +175,7 @@ async function boot(context: BootContext): Promise<Running> {
       EXECUTOR_QUEUES.run,
       EXECUTOR_QUEUES.x3,
       EXECUTOR_QUEUES.x5,
+      EXECUTOR_QUEUES.x6,
       credentialTestQueue('executor'),
       ...(config.dreamina ? [DREAMINA_QUEUE] : []),
     ]);
@@ -230,19 +240,44 @@ async function boot(context: BootContext): Promise<Running> {
             storeTimeZone: config.timeZones.store,
             logger,
           });
+    // O X6 (M15; ADR-073): o comentário que vira DM. Em modo falso, a Meta falsa; em modo real, SÓ com o token da Página e o contrato da Graph
+    // conferido numa conta de teste (T-1612): até lá toda DM é pulada com `credential_missing` (INV-007, INV-011). Ligar e desligar post não
+    // precisam da Meta, então o X6 está sempre de pé.
+    const social = new X6Executor({
+      pool,
+      writer:
+        config.connectorsMode === 'fake'
+          ? createFakeMetaSocialWriter()
+          : config.metaSocial !== null && META_SOCIAL_CONTRACT_VERIFIED
+            ? createMetaSocialWriter({
+                pageId: config.metaSocial.pageId,
+                pageToken: config.metaSocial.pageTokenWrite,
+              })
+            : null,
+      policy,
+      social: loadSocialConfig(), // arquivo inválido impede o boot
+      ownerTimeZone: config.timeZones.operator,
+      staleSeconds: config.executor.staleSeconds,
+      logger,
+    });
     await registerExecutorWorker({
       jobs: queue,
       db: pool,
       executor,
+      social,
       videoEnabled: true,
       ...(x2 ? { ads: x2 } : {}),
       ...(retention ? { retention } : {}),
       ...(klaviyo ? { klaviyo } : {}),
       logger,
     });
+    await registerX6Worker({ jobs: queue, db: pool, executor: social, logger });
+    const x6Sweeper = new X6Sweeper({ executor: social, jobs: queue, logger });
+    x6Sweeper.start();
+    stops.push(() => x6Sweeper.stop());
     const sweeper = new ExecutorSweeper({
       executor,
-      ...(x2 ? { also: [x2] } : {}),
+      also: [...(x2 ? [x2] : []), social],
       jobs: queue,
       intervalMs: config.executor.sweepIntervalSeconds * 1000,
       logger,
