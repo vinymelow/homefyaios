@@ -547,6 +547,19 @@ export const CREDENTIAL_SERVICE_GUIDES: Readonly<Record<string, CredentialServic
       'O app que você já tem com write_themes não serve: crie um só de leitura.',
     ],
   },
+  // M15 (ADR-073): o comentário "I want" → direct com o link do produto do post.
+  meta_social: {
+    title: 'Comentou "I want" → recebe no direct o link do produto do post.',
+    lines: [
+      'Antes: Instagram Profissional ligado à Página do Facebook; app da Meta em modo Live.',
+      'Permissões do app: instagram_manage_messages, instagram_manage_comments, pages_messaging, pages_read_engagement, pages_manage_metadata.',
+      'Webhooks: "comments" (Instagram) e "feed" (Página) em https://alfred.homefyshop.online/webhooks/meta.',
+      'Chave secreta do app: developers.facebook.com → o app → Configurações → Básico.',
+      'Token de verificação: invente um (16+ letras e números) e cole o MESMO aqui e na tela de webhooks da Meta.',
+      'Token da Página: Gerenciador de Negócios → Usuários do sistema → gerar token com as permissões acima.',
+      'Depois: ligue cada post ao produto em Social.',
+    ],
+  },
 };
 
 export type CredentialSlot = (typeof CREDENTIAL_SLOTS)[number];

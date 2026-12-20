@@ -139,6 +139,8 @@ export const SERVICE_LABEL: Record<string, string> = {
   healthchecks: 'Alerta de VPS fora do ar (healthchecks.io)',
   // M13 (ADR-056): o login Google que protege o Jarvis no domínio.
   google_login: 'Login Google (Jarvis no domínio)',
+  // M15 (ADR-073): o comentário "I want" → direct.
+  meta_social: 'Direct automático (Instagram e Facebook)',
 };
 
 /** Quem usa cada campo, como o dono lê (ADR-053: o processo recarrega sozinho ao salvar, sem reiniciar). */
