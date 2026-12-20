@@ -1430,49 +1430,48 @@ Contrato de T-701 a T-703. O dono conecta as contas pelo Painel; o segredo vai d
 
 ### 10.12 X6 — Comentário vira DM com o link (M15; ADR-073)
 
-Contrato de T-1602 a T-1611. **Planejado: nada disto está construído ainda.** Os nomes abaixo são contrato; mudá-los exige alterar esta seção no mesmo pull request.
+Contrato de T-1602 a T-1611. **Construído em modo falso (T-1602 a T-1608, 20/12/2026); o real espera o portão (T-1612).** Os nomes abaixo são contrato; mudá-los exige alterar esta seção no mesmo pull request.
 
 - **Ligação post → produto.**
-  - Proposta `social.link_post` (`platform`: `instagram` | `facebook`; `postId`; `productGid`; `url` com UTM; `keyword`), aprovada pelo dono num cartão (INV-002).
-  - Desligar com `social.unlink_post`.
-  - Tabela `social_post_links`, só-acréscimo (INV-009). A ligação vigente é a mais nova; o desligamento é uma linha nova.
+  - `POST /api/social/links` (`platform`: `instagram` | `facebook`; `postId`; `productId`; `utmContent` opcional; `postUrl` opcional) abre a proposta `social.link_post` (alvo `social_post`; carga `productId`, `link`, `postUrl`). O link sai do catálogo (`products.handle`) e de `social.yaml` `link_template`; o produto precisa estar `ACTIVE` na loja e ter endereço.
+  - `POST /api/social/links/:id/unlink` abre `social.unlink_post` (carga `linkId`).
+  - `POL-SOCIAL-001` (`social.link_post`, nível 4: sempre o cartão do dono; fatos `social.post_unlinked` e `social.product_live`). `POL-SOCIAL-002` (`social.unlink_post`, nível 0 para o dono; fato `social.link_active`). O X6 reavalia a política na execução (INV-002).
+  - Tabela `social_post_links`: uma ligação ativa por post (índice único parcial). Nunca apagada (INV-006): desligar grava `unlinked_at` e `unlink_proposal_id` uma vez só (gatilho).
+  - `GET /api/social/posts`: os posts ligados com as contas (comentários com a palavra, DMs, pulos por motivo), as DMs de hoje e o teto.
 - **Entrada.**
-  - `GET /webhooks/meta/social`: verificação inicial com `meta_social.verify_token`.
+  - `GET /webhooks/meta/social`: devolve `hub.challenge` só com `hub.verify_token` = `meta_social.verify_token`; senão 403.
   - `POST /webhooks/meta/social` no `alfred-api`:
-    - `X-Hub-Signature-256` conferida com `meta_social.app_secret`, em tempo constante;
-    - corpo com tamanho máximo, validado por schema;
-    - fora do contrato = 400 e nada gravado.
-  - O texto do comentário é dado não confiável (INV-004): normalizado e comparado com `social.yaml` `keywords`, e **não é guardado**.
-  - Tabela `social_comments`:
-    - `comment_id` único;
-    - `post_id`;
-    - `commenter_hash` (HMAC do id com um segredo do processo);
-    - `matched`;
-    - `received_at`.
-- **Política** `POL-SOCIAL-001`, reavaliada pelo X6 no envio. Para enviar, é preciso:
-  - ligação aprovada e ativa;
-  - comentário com no máximo `social.yaml` `window_days` (≤ 7, o limite da Meta);
-  - menos de `daily_dm_cap` DMs no dia (UTC);
-  - kill switch desligado.
+    - `X-Hub-Signature-256` conferida com `meta_social.app_secret` sobre o corpo bruto, em tempo constante; errada ou app não conectado = 401 e nada gravado;
+    - corpo com tamanho máximo, validado por schema; só comentários da Página (`meta_social.page_id`) e da conta do Instagram (`meta_social.ig_user_id`); o que a própria conta escreve é ignorado;
+    - fora do contrato = 200 e um `health.degraded` por dia (um 4xx faria a Meta desligar a assinatura), nada gravado.
+  - O texto do comentário é dado não confiável (INV-004): normalizado e comparado com `social.yaml` `keywords`, e **não é guardado** nem registrado.
+  - Tabela `social_comments`, só-acréscimo, chave `(platform, comment_id)`: `post_id`, `commenter_hash` (HMAC do id com o segredo do app), `matched`, `commented_at`, `received_at`.
+  - Comentário novo = linha + `social.comment.received` (ator `meta`); se bateu, job em `executor.x6` na mesma transação.
+- **Guardas de cada envio**, no X6, numa transação travada, com os números de `social.yaml`:
+  - ligação ativa para o post (senão `no_link`);
+  - comentário com no máximo `window_days` (≤ 7, o limite da Meta; senão `too_old`);
+  - menos de `daily_dm_cap` DMs no dia do dono (`sending` + `sent` desde a meia-noite no fuso do dono; senão `daily_cap`);
+  - credencial de envio (senão `credential_missing`);
+  - kill switch abaixo do nível 2 (o worker adia o job).
 - **Envio.**
-  - Fila `executor.x6`, consumida só pelo `alfred-executor`, com chave = `comment_id`.
-  - Tabela `social_messages`, `UNIQUE (comment_id)`: o estado é gravado ANTES do efeito, como o X3, §10.4.
+  - Fila `executor.x6` (`short`), consumida só pelo `alfred-executor`, com chave `<plataforma>:<comment_id>`. A varredura do X6 reenfileira o comentário com a palavra sem linha, dentro da janela.
+  - Tabela `social_messages`, `UNIQUE (platform, comment_id)`: a linha nasce `sending` (ou já `skipped` com o motivo) ANTES do efeito. `skipped` é final; uma linha `sending` parada (o envio caiu no meio) vira `skipped` `meta_unexpected`, sem reenviar.
   - O texto da DM vem de `social.yaml` `dm_text`, com o link da ligação. Nunca vem do comentário.
-  - Resposta pública opcional: `social.yaml` `public_reply`.
+  - Resposta pública opcional: `social.yaml` `public_reply`, depois da DM.
   - `rollback_ref`:
     - DM: `{ "kind": "none", "reason": "dm_irreversivel" }`;
     - resposta pública: `{ "kind": "social.delete_reply", "replyId" }`.
-  - Erro da Meta ou resposta fora do contrato: `social.dm.skipped` com o motivo, sem reenviar às cegas (INV-011).
+  - Erro da Meta: `skipped` com `meta_rejected` (recusou) ou `meta_unexpected` (fora do ar ou resposta estranha), sem reenviar às cegas (INV-011).
 - **Conector** `connectors/meta-social/`:
-  - versão da Graph API fixada (INV-007), conferida no T-1603;
-  - escritor importado só pelo executor (lint, INV-001);
-  - serviço falso `fake-meta-social` só com `CONNECTORS_MODE=fake` (INV-013).
+  - Graph API `v24.0` fixada com `META_SOCIAL_CONTRACT_VERIFIED = false` (INV-007): em modo real o X6 fica sem escritor (toda DM pulada com `credential_missing`) até a conferência numa conta de teste (T-1612);
+  - escritor importado só pelo executor (INV-001);
+  - Meta falsa dentro do processo com `CONNECTORS_MODE=fake` (INV-013); o serviço falso de rede fica para o e2e (T-1611).
 - **Cofre** (§10.11):
   - `meta_social.page_token_write`: escrita, só `executor`;
-  - `meta_social.app_secret`: só `api`;
-  - `meta_social.verify_token`, `meta_social.page_id`, `meta_social.ig_user_id`: configuração.
+  - `meta_social.app_secret` e `meta_social.verify_token`: só `api`;
+  - `meta_social.page_id`: `api` e `executor`; `meta_social.ig_user_id`: `api` (configuração, não segredos).
 - **Eventos** (§6.3): `social.post.linked`, `social.post.unlinked`, `social.comment.received`, `social.dm.sent`, `social.dm.skipped`, `social.reply.posted`. Nenhum payload leva o texto do comentário, o nome ou o @ de quem comentou.
-- **Parâmetros** em `knowledge/ops/social.yaml`: `keywords`, `dm_text`, `public_reply` (ligado e texto), `daily_dm_cap`, `window_days`.
+- **Parâmetros** em `knowledge/ops/social.yaml`: `keywords`, `dm_text`, `public_reply` (ligado e texto), `daily_dm_cap`, `window_days`, `link_template`.
 
 ## 11. API HTTP, tempo real e autenticação
 
@@ -1538,6 +1537,9 @@ O Jarvis e o Alfred são servidos na mesma origem interna (`https://hq.<sua-tail
 | `POST /api/retention/drafts` | `{ flow }` → `202 { requestId, flow }`. O dono pede um rascunho; a API só enfileira `retention.draft` (idempotente; com um pedido esperando, `409 retention.draft_pending`; sem fila, `503`). |
 | `POST /api/retention/drafts/:id/pasted` | `{}` → `{ draftId, pastedAt }`. Registra que o dono colou o rascunho no Klaviyo (uma vez por rascunho; repetir devolve o primeiro registro) e grava `retention.draft.pasted` como `operator`. |
 | `POST /api/retention/drafts/:id/klaviyo` | `{}` → `{ draftId, proposalId }`. Abre o cartão "Criar rascunho no Klaviyo" (`retention.klaviyo_draft`, origem `operator`, 7 dias; 201) ou devolve o aberto (200); 404 sem rascunho; 409 `retention.klaviyo_already_created`. Quem cria é o X3, depois da aprovação (ADR-071). |
+| `GET /api/social/posts` | Os posts ligados a um produto (M15; ADR-073; §10.12): `{ posts: [{ linkId, platform, postId, productId, productTitle, link, linkedAt, unlinkedAt, matched, sent, skipped, skippedBy }], sentToday, dailyCap }`. As ativas primeiro; até 500. | — |
+| `POST /api/social/links` | `{ platform, postId, productId, utmContent?, postUrl? }` → `{ proposalId }`. Abre o cartão "Ligar post" (`social.link_post`, origem `operator`, 7 dias; 201) ou devolve o aberto (200); 404 sem produto; 409 `social.product_not_live` (produto não ativo ou sem endereço) e `social.post_already_linked`. Quem grava a ligação é o X6, depois da aprovação. | `Idempotency-Key` |
+| `POST /api/social/links/:id/unlink` | `{}` → `{ proposalId }`. Abre `social.unlink_post` (automático para o dono, POL-SOCIAL-002; 201) ou devolve o aberto (200); 404 sem ligação; 409 `social.link_already_unlinked`. | `Idempotency-Key` |
 | `POST /api/feedback` | `OwnerFeedback` (`{ target: { kind, id }, text, channel }`) → `201 { feedbackId, agent, redo: { status: queued\|not_available, detail } }`. "Reportar falha" (M11, T-1105): grava `owner_feedback` e `feedback.reported` (`operator`) e pede a versão seguinte ao agente dono pelo mesmo caminho do pedido daquela entrega; alvo inexistente `404 feedback.target_not_found`. |
 | `POST /api/agents/revisions/:id/approve` | `{}` → `{ revisionId, outcome: applied\|regression\|voided, reason, failedCase, undoRevisionId: null }`. "1 Sim" no cartão "Aprender isto?" (M11, T-1106): passkey recente (`403 auth.recent_passkey_required` antes de olhar o pedido); responde pelo motor do cartão; a regressão (T-1107) pode segurar com o caso. Revisão sem cartão `409 revision.no_card`; desconhecida `404 revision.not_found`. |
 | `POST /api/agents/revisions/:id/reject` | `{ note? }` ou `{ adjust }` → `{ outcome: rejected\|adjusting, … }`. "2 Não" ou "3 Ajustar" (rejeita e pede outra lição ao Instrutor com o ajuste); sem passkey. |
