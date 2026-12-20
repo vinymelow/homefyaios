@@ -13,6 +13,7 @@ import { formatBytes, formatCents, formatMicroUsd } from './format';
 import { CONTROL_COMMAND_LABEL, CONTROL_REFUSAL_TEXT } from './product-engine';
 import { LEVEL_LABEL } from './killswitch';
 import { STAGE_LABEL } from './pipeline';
+import { SOCIAL_SKIP } from './social-labels';
 
 export type Tone = 'neutral' | 'warn' | 'alert';
 export interface EventDescription {
@@ -31,16 +32,6 @@ export const actorLabel = (actor: string): string =>
   Object.hasOwn(ACTOR, actor)
     ? (ACTOR[actor] as string)
     : actor.replace(/^(agent|engine|executor):/, '');
-
-/** Por que a DM não saiu (ADR-073 ponto 5), na voz do dono. */
-const SOCIAL_SKIP: Record<string, string> = {
-  no_link: 'post sem ligação aprovada',
-  too_old: 'comentário antigo demais',
-  daily_cap: 'teto do dia atingido',
-  credential_missing: 'sem token de envio',
-  meta_rejected: 'a Meta recusou',
-  meta_unexpected: 'resposta da Meta fora do contrato',
-};
 
 const DECISION: Record<string, string> = {
   approve: 'aprovada',

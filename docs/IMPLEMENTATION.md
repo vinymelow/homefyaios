@@ -1430,7 +1430,7 @@ Contrato de T-701 a T-703. O dono conecta as contas pelo Painel; o segredo vai d
 
 ### 10.12 X6 — Comentário vira DM com o link (M15; ADR-073)
 
-Contrato de T-1602 a T-1611. **Construído em modo falso (T-1602 a T-1608, 20/12/2026); o real espera o portão (T-1612).** Os nomes abaixo são contrato; mudá-los exige alterar esta seção no mesmo pull request.
+Contrato de T-1602 a T-1611. **Construído em modo falso (T-1602 a T-1609, 20/12/2026); o real espera o portão (T-1612).** Os nomes abaixo são contrato; mudá-los exige alterar esta seção no mesmo pull request.
 
 - **Ligação post → produto.**
   - `POST /api/social/links` (`platform`: `instagram` | `facebook`; `postId`; `productId`; `utmContent` opcional; `postUrl` opcional) abre a proposta `social.link_post` (alvo `social_post`; carga `productId`, `link`, `postUrl`). O link sai do catálogo (`products.handle`) e de `social.yaml` `link_template`; o produto precisa estar `ACTIVE` na loja e ter endereço.
@@ -1472,6 +1472,11 @@ Contrato de T-1602 a T-1611. **Construído em modo falso (T-1602 a T-1608, 20/12
   - `meta_social.page_id`: `api` e `executor`; `meta_social.ig_user_id`: `api` (configuração, não segredos).
 - **Eventos** (§6.3): `social.post.linked`, `social.post.unlinked`, `social.comment.received`, `social.dm.sent`, `social.dm.skipped`, `social.reply.posted`. Nenhum payload leva o texto do comentário, o nome ou o @ de quem comentou.
 - **Parâmetros** em `knowledge/ops/social.yaml`: `keywords`, `dm_text`, `public_reply` (ligado e texto), `daily_dm_cap`, `window_days`, `link_template`.
+- **Jarvis** (T-1609): a tela **Social** (`/social`, grupo Operação e menu Ajustes).
+  - Mostra as DMs de hoje contra o teto e, por post ligado: produto, plataforma e id, link da DM, "Pediram" (comentários com a palavra), DMs enviadas, puladas com o motivo em português, ativo ou desligado.
+  - "Ligar post": o dono cola o link (ou o id) do post, escolhe um produto **ativo e com endereço** (busca em `GET /api/products?q=`) e, se quiser, o código do calendário (`utmContent`). O id sai do link do Facebook (`/posts/<id>`, `/reel/<id>`, `story_fbid`); o link do Instagram não traz o id da Meta, então o dono cola o id à parte (G-243).
+  - "Desligar" pede `social.unlink_post`. Nada é enviado da tela (INV-001).
+  - Código: `lib/social.ts`, `lib/social-labels.ts` (os motivos, sem dependências: a tela não carrega `describe-event`), `components/social/SocialHome.tsx`. O SSE relê `['social']` a cada `social.*`.
 
 ## 11. API HTTP, tempo real e autenticação
 

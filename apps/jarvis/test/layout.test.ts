@@ -51,6 +51,7 @@ describe('a navegação por modo', () => {
       '/creatives',
       '/anuncios',
       '/email',
+      '/social',
       '/biblioteca',
       '/agentes',
       '/conexoes',

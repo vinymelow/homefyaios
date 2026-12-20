@@ -51,6 +51,7 @@ describe('Nav', () => {
       'Criativos',
       'Anúncios',
       'E-mail',
+      'Social',
       'Biblioteca',
       'Agentes',
       'Conexões',
@@ -65,6 +66,7 @@ describe('Nav', () => {
       '/creatives',
       '/anuncios',
       '/email',
+      '/social',
       '/biblioteca',
       '/agentes',
       '/conexoes',
@@ -92,6 +94,7 @@ describe('Nav', () => {
       '/creatives',
       '/anuncios',
       '/email',
+      '/social',
       '/biblioteca',
     ]);
     expect(
