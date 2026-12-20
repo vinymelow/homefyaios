@@ -43,19 +43,19 @@ A frase final é sempre: `Want one? Comment I WANT and I'll send you the link.`
 
 40 a 52 palavras faladas por vídeo.
 
-## Documentos
+## Índice
 
 | Produto | Documento | Vídeos | Folha de referência |
 |---|---|---|---|
-| Curlify | [curlify.md](curlify.md) | 10 | `curlify-folha-referencia.jpg` |
-| Browfy | [browfy.md](browfy.md) | 10 | `browfy-folha-referencia.jpg` |
-| LiftPro | [liftpro.md](liftpro.md) | 10 | `liftpro-folha-referencia.jpg` |
-| MixerPro | [mixerpro.md](mixerpro.md) | 10 | `mixerpro-white-folha-referencia.jpg` |
-| Pedify | [pedify.md](pedify.md) | 10 | `pedify-folha-referencia.jpg` |
-| Glowfy Ball | [glowfy.md](glowfy.md) | 10 | `glowfy-folha-referencia.jpg` |
-| Sleepfy | [sleepfy.md](sleepfy.md) | 10 | `sleepfy-folha-referencia.jpg` |
-| Musclefy | [musclefy.md](musclefy.md) | 10 | `musclefy-folha-referencia.jpg` |
-| Vacuum Turbo | [vacuum.md](vacuum.md) | 10 | `vacuum-folha-referencia.jpg` |
-| Digital Spoon Scale | [spoon.md](spoon.md) | 10 | `spoon-folha-referencia.jpg` |
+| Curlify | [curlify.md](curlify.md) | 40 | `curlify-folha-referencia.jpg` |
+| Browfy | [browfy.md](browfy.md) | 40 | `browfy-folha-referencia.jpg` |
+| LiftPro | [liftpro.md](liftpro.md) | 40 | `liftpro-folha-referencia.jpg` |
+| MixerPro | [mixerpro.md](mixerpro.md) | 40 | `mixerpro-white-folha-referencia.jpg` |
+| Pedify | [pedify.md](pedify.md) | 40 | `pedify-folha-referencia.jpg` |
+| Glowfy Ball | [glowfy.md](glowfy.md) | 40 | `glowfy-folha-referencia.jpg` |
+| Sleepfy | [sleepfy.md](sleepfy.md) | 40 | `sleepfy-folha-referencia.jpg` |
+| Musclefy | [musclefy.md](musclefy.md) | 40 | `musclefy-folha-referencia.jpg` |
+| Vacuum Turbo | [vacuum.md](vacuum.md) | 40 | `vacuum-folha-referencia.jpg` |
+| Digital Spoon Scale | [spoon.md](spoon.md) | 40 | `spoon-folha-referencia.jpg` |
 
-Total: **100 vídeos**.
+Total: **400 vídeos**.
