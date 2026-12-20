@@ -39,6 +39,7 @@ import { FAKE_R2_BUCKET } from './connectors/storage/fake/keys';
 import type { MediaReadConfig } from './connectors/storage/reader-access';
 import { parseFakeUltravoxUrl } from './connectors/ultravox/fake/remote';
 import { ULTRAVOX_API_ORIGIN } from './connectors/ultravox/version';
+import { readMetaSocialWebhook, type MetaSocialWebhookConfig } from './social/env';
 import { DEFECT_KINDS, type DefectKind } from './connectors/video/fake/defects';
 import { parseFakeMetaUrl } from './connectors/meta/fake/remote';
 import type { MetaReadConfig } from './connectors/meta';
@@ -166,6 +167,8 @@ export interface ApiConfig {
   media: MediaReadConfig | null;
   /** O convite de primeiro acesso e a tela Ajustes (M11; ADR-051): prazo do convite e quando a saúde da VPS avisa. */
   system: SystemOpsConfig;
+  /** O webhook de comentários da Meta (M15; ADR-073): `null` = sem as credenciais em Conexões; o webhook recusa tudo (INV-011). */
+  metaSocial: MetaSocialWebhookConfig | null;
   /** O que ligou e o que ficou desligado por falta de credencial (ADR-053): a tela Saúde e o `/readyz` mostram. */
   integrations: readonly IntegrationReport[];
   logLevel: LogLevel;
@@ -1234,6 +1237,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
   const media = readMediaRead(base, wiring, problems);
   const system = readSystemOps(base, problems);
   const accessGate = readAccessGate(base, wiring, publicOrigin, problems);
+  const metaSocial = readMetaSocialWebhook(get, problems);
 
   if (problems.length > 0) throw new ConfigError(problems);
 
@@ -1263,6 +1267,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     attachments: Object.freeze(attachments),
     media: media === null ? null : Object.freeze(media),
     system: Object.freeze(system),
+    metaSocial: metaSocial === null ? null : Object.freeze(metaSocial),
     integrations: Object.freeze(wiring.integrations.list()),
     logLevel,
   });

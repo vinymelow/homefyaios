@@ -47,6 +47,7 @@ import type { MediaWriteConfig } from '../connectors/storage/writer-access';
 import { parseFakeVideoUrl } from '../connectors/video/fake/remote';
 import type { VideoWriteConfig } from '../connectors/video/writer-access';
 import type { LogLevel } from '../lib/log';
+import { readMetaSocialSend, type MetaSocialSendConfig } from '../social/env';
 
 type Env = Readonly<Record<string, string | undefined>>;
 type NodeEnv = 'development' | 'test' | 'production';
@@ -183,6 +184,8 @@ export interface ExecutorConfig {
   meta: MetaWriteConfig;
   /** A chave do Klaviyo: "testar conexão" e o escritor de RASCUNHOS (T-730; ADR-071). Contém segredo: nunca registrar. */
   klaviyoKey: string | null;
+  /** O envio das DMs (M15; ADR-073): o token da Página que escreve e o id dela. `null` = sem credencial: em modo real nada sai (INV-011). */
+  metaSocial: MetaSocialSendConfig | null;
   /** O que ligou e o que ficou desligado por falta de credencial (ADR-053): a tela Saúde mostra. */
   integrations: readonly IntegrationReport[];
   logLevel: LogLevel;
@@ -914,6 +917,7 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
     }
   }
 
+  const metaSocial = readMetaSocialSend(base.get, problems);
   if (problems.length > 0) throw new ConfigError(problems);
   return Object.freeze({
     env: base.env,
@@ -935,6 +939,7 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
     x5: Object.freeze(x5),
     meta: Object.freeze(meta),
     klaviyoKey: base.get('KLAVIYO_API_KEY_WRITE') ?? null,
+    metaSocial: metaSocial === null ? null : Object.freeze(metaSocial),
     integrations: Object.freeze(wiring.integrations.list()),
     logLevel: base.logLevel,
   });

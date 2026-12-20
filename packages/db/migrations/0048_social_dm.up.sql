@@ -7,7 +7,8 @@
 --    comentou e se bateu com a palavra. NUNCA o texto, o nome nem o @ (INV-004; IMPLEMENTATION §16.2).
 --  · `social_messages`: uma DM por comentário, PARA SEMPRE (UNIQUE): a linha nasce `sending` ANTES do efeito e termina `sent` ou `skipped`, com
 --    o motivo. Uma DM não se apaga (`rollback_ref` = `{"kind":"none","reason":"dm_irreversivel"}`); a resposta pública, sim.
---  · O cofre: a API passa a abrir `meta_social.app_secret` (confere a assinatura do webhook) e `meta_social.verify_token` (o aperto de mão).
+--  · O cofre: a API passa a abrir `meta_social.app_secret` (confere a assinatura do webhook), `meta_social.verify_token` (o aperto de mão) e
+--    os ids da Página e da conta do Instagram (só comentários delas entram).
 --    O token que ENVIA (`meta_social.page_token_write`) é de escrita: só o executor (regra que o banco já impõe, 0026).
 
 INSERT INTO event_types (type, added_in) VALUES
@@ -143,5 +144,5 @@ ALTER TABLE credential_versions ADD CONSTRAINT credential_api_reads_only_listed
     'shopify.shop_domain', 'shopify.client_secret', 'evolution.owner_number', 'r2.endpoint', 'r2.bucket',
     'r2.access_key_read', 'r2.secret_key_read', 'ultravox.api_key', 'ultravox.voice',
     'google_login.client_id', 'google_login.client_secret',
-    'meta_social.app_secret', 'meta_social.verify_token'
+    'meta_social.app_secret', 'meta_social.verify_token', 'meta_social.page_id', 'meta_social.ig_user_id'
   )));
