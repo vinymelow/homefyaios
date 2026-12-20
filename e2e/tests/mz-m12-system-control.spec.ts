@@ -336,6 +336,7 @@ test('JARVIS_LAYOUT=classic (a reserva do M12): a barra antiga volta, com o Núc
     'Criativos',
     'Anúncios',
     'E-mail',
+    'Social',
     'Biblioteca',
     'Agentes',
     'Conexões',
