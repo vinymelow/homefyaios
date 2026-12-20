@@ -1430,7 +1430,7 @@ Contrato de T-701 a T-703. O dono conecta as contas pelo Painel; o segredo vai d
 
 ### 10.12 X6 — Comentário vira DM com o link (M15; ADR-073)
 
-Contrato de T-1602 a T-1611. **Construído em modo falso (T-1602 a T-1610, 20/12/2026); o real espera o portão (T-1612).** Os nomes abaixo são contrato; mudá-los exige alterar esta seção no mesmo pull request.
+Contrato de T-1602 a T-1611. **Construído em modo falso (T-1602 a T-1611, 20/12/2026); o real espera o portão (T-1612).** Os nomes abaixo são contrato; mudá-los exige alterar esta seção no mesmo pull request.
 
 - **Ligação post → produto.**
   - `POST /api/social/links` (`platform`: `instagram` | `facebook`; `postId`; `productId`; `utmContent` opcional; `postUrl` opcional) abre a proposta `social.link_post` (alvo `social_post`; carga `productId`, `link`, `postUrl`). O link sai do catálogo (`products.handle`) e de `social.yaml` `link_template`; o produto precisa estar `ACTIVE` na loja e ter endereço.
@@ -1481,6 +1481,12 @@ Contrato de T-1602 a T-1611. **Construído em modo falso (T-1602 a T-1610, 20/12
   - "Ligar post": o dono cola o link (ou o id) do post, escolhe um produto **ativo e com endereço** (busca em `GET /api/products?q=`) e, se quiser, o código do calendário (`utmContent`). O id sai do link do Facebook (`/posts/<id>`, `/reel/<id>`, `story_fbid`); o link do Instagram não traz o id da Meta, então o dono cola o id à parte (G-243).
   - "Desligar" pede `social.unlink_post`. Nada é enviado da tela (INV-001).
   - Código: `lib/social.ts`, `lib/social-labels.ts` (os motivos, sem dependências: a tela não carrega `describe-event`), `components/social/SocialHome.tsx`. O SSE relê `['social']` a cada `social.*`.
+- **Meta falsa de rede e e2e** (T-1611; INV-013):
+  - `fake-meta-social` (`main.fake-meta-social.ts`, `connectors/meta-social/fake/service.ts`; porta 4090, no e2e 4191; só `compose.fake.yml`). Atende `POST /v24.0/<página>/messages` e `/<comentário>/replies|comments` como a Graph: confere a versão fixada e a FORMA do `Bearer` (anota só os 4 últimos caracteres), aceita uma resposta privada por comentário. Controle do teste: `POST /__fake/faults` (`{ target: dm|reply, kind: http|bad_body, status }`), `POST /__fake/reset`, `GET /__fake/state`.
+  - `META_SOCIAL_FAKE_URL` no executor (só com `CONNECTORS_MODE=fake`): o X6 usa o **adaptador HTTP de verdade** contra a falsa (`createMetaSocialWriter({ fakeOrigin })`, envio gravado como `fake`) e exige o token **como em produção**: sem `meta_social.page_token_write` no cofre, toda DM é `credential_missing`. Sem a variável, segue a falsa de processo (testes de unidade).
+  - Pilha local e e2e (`init-secrets.mjs`): `api.env` ganha `META_SOCIAL_APP_SECRET` e `META_SOCIAL_VERIFY_TOKEN` sorteados e a Página/conta de mentira; `executor.env` ganha `META_SOCIAL_FAKE_URL` e `META_SOCIAL_PAGE_ID`. O token que envia nunca nasce em arquivo: o dono (ou o teste) o salva em Conexões. O executor nativo do e2e passa a ter `VAULT_PRIVATE_KEY_EXECUTOR`, como o do Compose.
+  - A cópia de recursos do e2e (`e2e/stack/resources.ts`) baixa `daily_dm_cap` para 3, para o teste chegar ao teto.
+  - `e2e/tests/mz-m15-social.spec.ts`: aperto de mão e assinatura (401 sem gravar), "Ligar post" → cartão → ligação, `credential_missing` sem token, token em Conexões → DM + resposta pública + Ledger, webhook repetido sem 2.ª DM, comentário que não bate, os cinco motivos de pulo (`no_link`, `too_old`, `meta_rejected`, `meta_unexpected`, `daily_cap`), tela Social (números, motivos em português, acessibilidade, orçamento de JS) e "Desligar".
 
 ## 11. API HTTP, tempo real e autenticação
 

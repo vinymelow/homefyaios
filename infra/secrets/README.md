@@ -36,8 +36,8 @@ guarda no R2 falso, que não pedem credencial de verdade. A chave da Ultravox (`
 ter o quê: existe **só** no `api.env` (INV-026), e o boot dos outros processos a recusa.
 
 Só em desenvolvimento e testes existem também `fake-shopify.env`, `fake-evolution.env`, `fake-ultravox.env`, `fake-video.env`,
-`fake-r2.env` e `fake-winninghunter.env` (os serviços das plataformas falsas de rede: a loja, ADR-037; o WhatsApp, ADR-039; a voz, ADR-040; o provedor de vídeo e o
-armazenamento dos vídeos, ADR-041 ponto 14; o WinningHunter, só de leitura, ADR-044 §4; `infra/compose.fake.yml`), sem modelo `.env.example` de propósito: eles nunca existem em
+`fake-r2.env`, `fake-winninghunter.env`, `fake-meta.env` e `fake-meta-social.env` (os serviços das plataformas falsas de rede: a loja, ADR-037; o WhatsApp, ADR-039; a voz, ADR-040; o provedor de vídeo e o
+armazenamento dos vídeos, ADR-041 ponto 14; o WinningHunter, só de leitura, ADR-044 §4; a Meta dos anúncios, ADR-047; a Meta das DMs, ADR-073 e T-1611; `infra/compose.fake.yml`), sem modelo `.env.example` de propósito: eles nunca existem em
 homologação nem produção (INV-013). O gerador local os preenche com a porta e com o que cada serviço precisa para falar com o
 `alfred-api`: a loja e o WhatsApp falsos assinam o que entregam com o mesmo segredo que o `api.env` usa para conferir
 (`SHOPIFY_CLIENT_SECRET`, `EVOLUTION_WEBHOOK_SECRET`), e a voz falsa recebe o endereço interno do `alfred-api` onde chama as ferramentas

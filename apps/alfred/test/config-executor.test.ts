@@ -839,3 +839,24 @@ describe('a Dreamina no executor (M11, ADR-050): a CLI fixada, o volume privado 
     });
   });
 });
+
+describe('a Meta das DMs falsa de rede (M15; T-1611; INV-013)', () => {
+  it('META_SOCIAL_FAKE_URL vira a origem; sem ela, a falsa de processo (null)', () => {
+    expect(loadExecutorConfig({ DATABASE_URL: DB }).metaSocialFakeUrl).toBeNull();
+    expect(
+      loadExecutorConfig({ DATABASE_URL: DB, META_SOCIAL_FAKE_URL: 'http://fake-meta-social:4090' })
+        .metaSocialFakeUrl,
+    ).toBe('http://fake-meta-social:4090');
+  });
+
+  it('só vale com conectores falsos e na forma http://host:porta', () => {
+    expect(problemsOf({ ...REAL, META_SOCIAL_FAKE_URL: 'http://fake-meta-social:4090' })).toContain(
+      'META_SOCIAL_FAKE_URL só vale com CONNECTORS_MODE=fake (INV-013)',
+    );
+    for (const bad of ['https://graph.facebook.com', 'http://x:1/v24.0', 'http://u:p@x:1']) {
+      expect(problemsOf({ DATABASE_URL: DB, META_SOCIAL_FAKE_URL: bad }), bad).toEqual([
+        'META_SOCIAL_FAKE_URL deve ser http://host:porta, sem credencial, caminho ou parâmetros',
+      ]);
+    }
+  });
+});

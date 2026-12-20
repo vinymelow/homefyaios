@@ -2684,6 +2684,42 @@ export function loadFakeMetaConfig(env: Env = process.env): FakeMetaConfig {
   });
 }
 
+/**
+ * O `fake-meta-social` (M15; T-1611): a Meta das DMs FALSA de rede. Mesmas travas da `fake-meta` (INV-013): só conectores falsos, só local, e
+ * nenhum token de verdade no ambiente dele (ele não confere tokens: só a forma, e anota os 4 últimos caracteres).
+ */
+export function loadFakeMetaSocialConfig(env: Env = process.env): FakeMetaConfig {
+  const problems: string[] = [];
+  const base = readEnvironment(env, 'fake-meta-social', problems);
+  const mode = base.oneOf('CONNECTORS_MODE', CONNECTORS_MODES) ?? 'fake';
+  if (mode !== 'fake')
+    problems.push('a Meta falsa das DMs só roda com CONNECTORS_MODE=fake (INV-013)');
+  if (!base.isLocal) {
+    problems.push(
+      'a Meta falsa das DMs só roda com ALFRED_ENV=local (INV-013): staging e produção usam a Meta de verdade',
+    );
+  }
+  // Um `META_SOCIAL_PAGE_TOKEN_WRITE` aqui já derruba o boot em `readEnvironment` (INV-001: `_WRITE` só no executor).
+  const port = ((): number => {
+    const raw = base.get('PORT');
+    if (raw === undefined) return 4090;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 65_535) {
+      problems.push('PORT deve ser um inteiro entre 1 e 65535');
+      return 4090;
+    }
+    return n;
+  })();
+  if (problems.length > 0) throw new ConfigError(problems);
+  return Object.freeze({
+    env: base.env,
+    nodeEnv: base.nodeEnv,
+    host: base.get('HOST') ?? '127.0.0.1',
+    port,
+    logLevel: base.logLevel,
+  });
+}
+
 /** Resumo para o log de partida: sem segredos, sem a URL do banco. */
 export function describeConfig(config: ApiConfig): Record<string, unknown> {
   return {

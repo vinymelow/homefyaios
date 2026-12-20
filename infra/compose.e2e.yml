@@ -86,3 +86,5 @@ services:
     ports: ['127.0.0.1:${E2E_FAKE_WINNINGHUNTER_PORT:-4160}:4060']
   fake-meta:
     ports: ['127.0.0.1:${E2E_FAKE_META_PORT:-4170}:4070']
+  fake-meta-social:
+    ports: ['127.0.0.1:${E2E_FAKE_META_SOCIAL_PORT:-4191}:4090']

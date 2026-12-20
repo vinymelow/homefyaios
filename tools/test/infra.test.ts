@@ -359,6 +359,14 @@ describe('INV-013 · as plataformas falsas de rede (Evolution, Ultravox, provedo
       port: 4070,
       e2e: 4170,
     },
+    // M15 (T-1611): a Meta das DMs; o executor (o X6) envia por ela com o adaptador de verdade.
+    {
+      name: 'fake-meta-social',
+      entry: 'main.fake-meta-social',
+      env: 'fake-meta-social.env',
+      port: 4090,
+      e2e: 4191,
+    },
   ] as const;
 
   it.each(FAKES)(
@@ -372,7 +380,7 @@ describe('INV-013 · as plataformas falsas de rede (Evolution, Ultravox, provedo
       expect(service.env_file).toEqual([{ path: `\${SECRETS_DIR:-secrets}/${fake.env}` }]);
       expect(compose('compose.e2e.yml').services[fake.name]).toEqual({
         ports: [
-          `127.0.0.1:\${E2E_${fake.name.toUpperCase().replace('-', '_')}_PORT:-${fake.e2e}}:${fake.port}`,
+          `127.0.0.1:\${E2E_${fake.name.toUpperCase().replaceAll('-', '_')}_PORT:-${fake.e2e}}:${fake.port}`,
         ],
       });
     },
@@ -400,6 +408,7 @@ describe('INV-013 · as plataformas falsas de rede (Evolution, Ultravox, provedo
       'fake-video': { condition: 'service_healthy' },
       'fake-r2': { condition: 'service_healthy' },
       'fake-meta': { condition: 'service_healthy' },
+      'fake-meta-social': { condition: 'service_healthy' },
     });
     // A ingestão (M6) lê a Meta falsa: o scheduler só sobe depois dela, como depois da loja.
     expect(services['alfred-scheduler']?.depends_on).toEqual({
@@ -820,6 +829,7 @@ describe('infra/scripts/init-secrets.mjs', () => {
       'api.env',
       'executor.env',
       'fake-evolution.env',
+      'fake-meta-social.env',
       'fake-meta.env',
       'fake-r2.env',
       'fake-shopify.env',

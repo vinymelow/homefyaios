@@ -34,6 +34,8 @@ import {
   FAKE_META_ACCOUNT,
   FAKE_META_PORT,
   FAKE_META_URL,
+  FAKE_META_SOCIAL_PORT,
+  FAKE_META_SOCIAL_URL,
   FAKE_WINNINGHUNTER_PORT,
   FAKE_WINNINGHUNTER_URL,
   FAKE_SHOPIFY_PORT,
@@ -67,6 +69,9 @@ export async function setupNative(): Promise<() => Promise<void>> {
   process.env.E2E_SHOPIFY_CLIENT_SECRET = randomBytes(24).toString('base64url');
   // O segredo do webhook do WhatsApp desta execução: a Alfred o confere e a Evolution falsa assina com ele.
   process.env.E2E_EVOLUTION_WEBHOOK_SECRET = randomBytes(24).toString('base64url');
+  // O segredo do app da Meta e o token de verificação do webhook de comentários (M15): só letras e números, a forma que o api aceita.
+  process.env.E2E_META_SOCIAL_APP_SECRET = randomBytes(24).toString('hex');
+  process.env.E2E_META_SOCIAL_VERIFY_TOKEN = randomBytes(16).toString('hex');
   // O cofre de credenciais desta execução (M7): um par de chaves por processo leitor; o api recebe só as públicas.
   for (const reader of VAULT_READERS) {
     const pair = generateVaultKeyPair();
@@ -232,6 +237,20 @@ export async function setupNative(): Promise<() => Promise<void>> {
       FAKE_GOOGLE_REDIRECT_URIS: `${JARVIS_PUBLIC_ORIGIN}/auth/google/callback`,
     },
   );
+  // A Meta das DMs falsa (M15; T-1611): o executor (o X6) envia por ela; o teste confere o que chegou.
+  const fakeMetaSocial = start(
+    'fake-meta-social',
+    NODE,
+    ['--import', 'tsx', 'apps/alfred/src/main.fake-meta-social.ts'],
+    {
+      NODE_ENV: 'development',
+      ALFRED_ENV: 'local',
+      LOG_LEVEL: 'info',
+      CONNECTORS_MODE: 'fake',
+      HOST: '127.0.0.1',
+      PORT: String(FAKE_META_SOCIAL_PORT),
+    },
+  );
   const fakes = [
     fakeShopify,
     fakeEvolution,
@@ -240,6 +259,7 @@ export async function setupNative(): Promise<() => Promise<void>> {
     fakeR2,
     fakeWinningHunter,
     fakeMeta,
+    fakeMetaSocial,
     fakeGoogle,
   ];
   try {
@@ -250,6 +270,7 @@ export async function setupNative(): Promise<() => Promise<void>> {
     await waitForUrl('fake-r2', `${FAKE_R2_URL}/healthz`, fakeR2);
     await waitForUrl('fake-winninghunter', `${FAKE_WINNINGHUNTER_URL}/healthz`, fakeWinningHunter);
     await waitForUrl('fake-meta', `${FAKE_META_URL}/healthz`, fakeMeta);
+    await waitForUrl('fake-meta-social', `${FAKE_META_SOCIAL_URL}/healthz`, fakeMetaSocial);
     await waitForUrl('fake-google', `${FAKE_GOOGLE_URL}/healthz`, fakeGoogle);
   } catch (error) {
     await Promise.all(fakes.map((p) => stop(p)));

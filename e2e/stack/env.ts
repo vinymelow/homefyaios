@@ -49,6 +49,16 @@ export const FAKE_META_URL = `http://127.0.0.1:${FAKE_META_PORT}`;
 /** A conta de fábrica da Meta falsa (em dólar), a única que a pilha de teste liga. */
 export const FAKE_META_ACCOUNT = 'act_1000000000001';
 /**
+ * A Meta das DMs FALSA (M15; T-1611): o executor (o X6) envia a resposta privada e a pública por ela com o adaptador de verdade; o teste
+ * confere o que chegou (`GET /__fake/state`) e injeta recusa ou corpo fora do contrato (`POST /__fake/faults`).
+ */
+// 4191, não 4190: a 4190 está na lista de portas que o `fetch` recusa ("bad port", padrão Fetch).
+export const FAKE_META_SOCIAL_PORT = Number(process.env.E2E_FAKE_META_SOCIAL_PORT ?? 4191);
+export const FAKE_META_SOCIAL_URL = `http://127.0.0.1:${FAKE_META_SOCIAL_PORT}`;
+/** A Página e a conta do Instagram de mentira (as mesmas de `infra/scripts/init-secrets.mjs`). */
+export const META_SOCIAL_PAGE_ID = '100000000000001';
+export const META_SOCIAL_IG_USER_ID = '17841400000000001';
+/**
  * O Google FALSO do login do domínio do Jarvis (M13; ADR-056), só na pilha nativa: a API troca o código e busca as chaves nele, e o navegador é
  * redirecionado ao `/authorize` dele. O "app do Google Cloud" falso (client id e chave de teste, claramente falsos) é o que o `alfred-api` recebe.
  */
@@ -103,6 +113,13 @@ export const SHOPIFY_CLIENT_SECRET = (): string => required('E2E_SHOPIFY_CLIENT_
  * provar que um segredo errado é recusado sem gravar nada.
  */
 export const EVOLUTION_WEBHOOK_SECRET = (): string => required('E2E_EVOLUTION_WEBHOOK_SECRET');
+
+/**
+ * O segredo do app da Meta (o api confere `X-Hub-Signature-256` com ele) e o token de verificação do webhook de comentários (M15). Na pilha
+ * nativa o setup sorteia; no Compose são os do api.env. O teste assina os comentários com o segredo, como a Meta faria.
+ */
+export const META_SOCIAL_APP_SECRET = (): string => required('E2E_META_SOCIAL_APP_SECRET');
+export const META_SOCIAL_VERIFY_TOKEN = (): string => required('E2E_META_SOCIAL_VERIFY_TOKEN');
 
 /**
  * As chaves do cofre de credenciais desta execução (ADR-045; `VAULT_PUBLIC_KEY_*` no api, `VAULT_PRIVATE_KEY_*` no processo leitor). Na pilha
@@ -163,6 +180,11 @@ export const apiEnv = (databaseUrl: string): Record<string, string> => ({
   CHANNELS_QUIET_HOURS_OVERRIDE: 'off',
   // Os vídeos (M5): o api só LÊ o arquivo, pelo proxy do vídeo, no R2 falso (as chaves são as constantes da falsa).
   R2_ENDPOINT: FAKE_R2_URL,
+  // As DMs (M15): o api confere o webhook de comentários; o token que ENVIA fica só no executor (cofre).
+  META_SOCIAL_APP_SECRET: META_SOCIAL_APP_SECRET(),
+  META_SOCIAL_VERIFY_TOKEN: META_SOCIAL_VERIFY_TOKEN(),
+  META_SOCIAL_PAGE_ID,
+  META_SOCIAL_IG_USER_ID,
   RESOURCES_DIR: RESOURCES_DIR(),
   // O cofre de credenciais (M7): só as chaves PÚBLICAS dos leitores; a API cifra e não consegue mais abrir. A exceção (M11; ADR-052): o par
   // da própria API, que só abre a chave da Ultravox; sem supervisor no teste, o vigia só avisa quando o cofre muda.

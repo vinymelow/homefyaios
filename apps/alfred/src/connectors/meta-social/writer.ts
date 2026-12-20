@@ -66,12 +66,18 @@ export function createMetaSocialWriter(options: {
   pageToken: string;
   fetch?: FetchLike;
   timeoutMs?: number;
+  /**
+   * A Meta FALSA de rede (`fake-meta-social`, T-1611; INV-013): o mesmo adaptador HTTP, contra `http://host:porta`. Só a monta quem está com
+   * `CONNECTORS_MODE=fake` (o config recusa o resto); o envio fica gravado como `fake`.
+   */
+  fakeOrigin?: string;
 }): MetaSocialWriter {
   const call = options.fetch ?? ((url, init) => fetch(url, init));
+  const origin = options.fakeOrigin ?? META_GRAPH_ORIGIN;
   const post = async <T>(path: string, body: unknown, shape: z.ZodType<T>): Promise<T> => {
     let res: Response;
     try {
-      res = await call(`${META_GRAPH_ORIGIN}${path}`, {
+      res = await call(`${origin}${path}`, {
         method: 'POST',
         headers: {
           authorization: `Bearer ${options.pageToken}`,
@@ -95,7 +101,7 @@ export function createMetaSocialWriter(options: {
     return parsed.data;
   };
   return {
-    mode: 'real',
+    mode: options.fakeOrigin === undefined ? 'real' : 'fake',
     async sendPrivateReply(input) {
       return (
         await post(

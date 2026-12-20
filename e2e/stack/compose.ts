@@ -12,6 +12,7 @@ import {
   ALFRED_URL,
   COMPOSE_PROJECT,
   FAKE_EVOLUTION_PORT,
+  FAKE_META_SOCIAL_PORT,
   FAKE_R2_PORT,
   FAKE_META_PORT,
   FAKE_WINNINGHUNTER_PORT,
@@ -52,6 +53,7 @@ const composeEnv = (): NodeJS.ProcessEnv => ({
   E2E_FAKE_R2_PORT: String(FAKE_R2_PORT),
   E2E_FAKE_WINNINGHUNTER_PORT: String(FAKE_WINNINGHUNTER_PORT),
   E2E_FAKE_META_PORT: String(FAKE_META_PORT),
+  E2E_FAKE_META_SOCIAL_PORT: String(FAKE_META_SOCIAL_PORT),
   // O arquivo de controle do atualizador FALSO (M11), montado só de leitura no contêiner dele (compose.e2e.yml).
   E2E_UPDATER_DIR: UPDATER_DIR,
 });
@@ -78,6 +80,7 @@ export function composeUp(): {
   dbName: string;
   shopifyClientSecret: string;
   evolutionWebhookSecret: string;
+  metaSocial: { appSecret: string; verifyToken: string };
   vault: Record<string, string>;
 } {
   rmSync(SECRETS_DIR, { recursive: true, force: true });
@@ -119,6 +122,13 @@ export function composeUp(): {
   // O segredo do webhook do WhatsApp: a Evolution falsa assina com ele (o mesmo valor, no fake-evolution.env) e o teste prova a recusa de outro.
   const evolutionWebhookSecret = /^EVOLUTION_WEBHOOK_SECRET=(.+)$/m.exec(apiEnv)?.[1];
   if (!evolutionWebhookSecret) throw new Error('api.env sem EVOLUTION_WEBHOOK_SECRET');
+  // As DMs (M15): o teste assina o comentário com o segredo do app, como a Meta, e faz o aperto de mão com o token de verificação.
+  const metaSocial = {
+    appSecret: /^META_SOCIAL_APP_SECRET=(.+)$/m.exec(apiEnv)?.[1] ?? '',
+    verifyToken: /^META_SOCIAL_VERIFY_TOKEN=(.+)$/m.exec(apiEnv)?.[1] ?? '',
+  };
+  if (!metaSocial.appSecret || !metaSocial.verifyToken)
+    throw new Error('api.env sem META_SOCIAL_APP_SECRET ou META_SOCIAL_VERIFY_TOKEN');
   // As chaves do cofre (M7): as PÚBLICAS estão no api.env; a privada de cada leitor, no .env do processo dele. O teste usa a privada para abrir o que o api cifrou.
   const vault: Record<string, string> = {};
   for (const reader of ['executor', 'agents', 'scheduler', 'api'] as const) {
@@ -136,6 +146,7 @@ export function composeUp(): {
     dbName,
     shopifyClientSecret,
     evolutionWebhookSecret,
+    metaSocial,
     vault,
   };
 }

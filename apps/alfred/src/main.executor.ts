@@ -247,7 +247,16 @@ async function boot(context: BootContext): Promise<Running> {
       pool,
       writer:
         config.connectorsMode === 'fake'
-          ? createFakeMetaSocialWriter()
+          ? // A falsa de rede (T-1611) exige o token como a de verdade; sem ela, a falsa de processo, sem rede.
+            config.metaSocialFakeUrl === null
+            ? createFakeMetaSocialWriter()
+            : config.metaSocial === null
+              ? null
+              : createMetaSocialWriter({
+                  pageId: config.metaSocial.pageId,
+                  pageToken: config.metaSocial.pageTokenWrite,
+                  fakeOrigin: config.metaSocialFakeUrl,
+                })
           : config.metaSocial !== null && META_SOCIAL_CONTRACT_VERIFIED
             ? createMetaSocialWriter({
                 pageId: config.metaSocial.pageId,

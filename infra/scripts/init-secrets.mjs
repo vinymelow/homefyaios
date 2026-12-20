@@ -103,6 +103,18 @@ const FAKE_META_URL = 'http://fake-meta:4070';
 /** A conta de anúncios da Meta falsa (a conta de fábrica dela, em dólar). */
 const FAKE_META_ACCOUNT = 'act_1000000000001';
 /**
+ * A Meta das DMs FALSA (M15; T-1611): o executor (o X6) envia por ela com o adaptador de verdade. O api confere o webhook de comentários com
+ * o segredo do app (sorteado aqui; o teste assina com ele) e o token de verificação. A Página e a conta do Instagram são ids de mentira. O
+ * token que ENVIA não nasce aqui: o dono o salva em Conexões (cofre, só o executor lê); sem ele, toda DM é pulada (`credential_missing`).
+ */
+const FAKE_META_SOCIAL_URL = 'http://fake-meta-social:4090';
+const FAKE_META_SOCIAL_PAGE_ID = '100000000000001';
+const FAKE_META_SOCIAL_IG_USER_ID = '17841400000000001';
+/** O segredo do app e o token de verificação: só letras e números (a forma que o api aceita). */
+const alnum = (bytes) => randomBytes(bytes).toString('hex');
+const metaSocialAppSecret = alnum(24);
+const metaSocialVerifyToken = alnum(16);
+/**
  * O client secret com que o api confere a assinatura dos webhooks da Shopify. A loja falsa assina com ESTE mesmo valor o
  * webhook que entrega depois de uma escrita, como a Shopify faz: por isso ele entra no api.env e no fake-shopify.env.
  */
@@ -168,6 +180,11 @@ const files = {
     `ULTRAVOX_FAKE_URL=${FAKE_ULTRAVOX_URL}`,
     // O vídeo (M5): o api só LÊ o arquivo, pelo proxy `GET /api/creatives/:id/media`, no R2 falso. Sem chave de verdade aqui.
     `R2_ENDPOINT=${FAKE_R2_URL}`,
+    // As DMs (M15): conferir o webhook de comentários da Meta falsa. Nenhum token de envio aqui (INV-001).
+    `META_SOCIAL_APP_SECRET=${metaSocialAppSecret}`,
+    `META_SOCIAL_VERIFY_TOKEN=${metaSocialVerifyToken}`,
+    `META_SOCIAL_PAGE_ID=${FAKE_META_SOCIAL_PAGE_ID}`,
+    `META_SOCIAL_IG_USER_ID=${FAKE_META_SOCIAL_IG_USER_ID}`,
     // O cofre (M7): só as chaves PÚBLICAS, para cifrar o que o dono digita na tela Conexões. A API não consegue decifrar.
     `VAULT_PUBLIC_KEY_EXECUTOR=${vault.executor.publicKey}`,
     `VAULT_PUBLIC_KEY_AGENTS=${vault.agents.publicKey}`,
@@ -219,6 +236,9 @@ const files = {
     // Os anúncios (M6): o X2 cria rascunhos PAUSADOS na Meta FALSA. Nenhuma variável de escrita de verdade nasce aqui (INV-001).
     `META_MCP_FAKE_URL=${FAKE_META_URL}`,
     `META_AD_ACCOUNT_ID=${FAKE_META_ACCOUNT}`,
+    // As DMs (M15): o X6 envia pela Meta falsa de rede; o token da Página vem do cofre (Conexões), nunca daqui.
+    `META_SOCIAL_FAKE_URL=${FAKE_META_SOCIAL_URL}`,
+    `META_SOCIAL_PAGE_ID=${FAKE_META_SOCIAL_PAGE_ID}`,
     // O cofre (M7): a chave PRIVADA só deste processo. Abre as credenciais de ESCRITA que o dono conectar, por isso é tratada como uma
     // delas (INV-001); o vigia só avisa quando o cofre muda.
     `VAULT_PRIVATE_KEY_EXECUTOR=${vault.executor.privateKey}`,
@@ -291,6 +311,15 @@ const files = {
     'LOG_LEVEL=info',
     'HOST=0.0.0.0',
     'PORT=4070',
+  ],
+  // A Meta das DMs falsa (infra/compose.fake.yml): escuta na rede do Compose; não fala com o banco nem guarda token.
+  'fake-meta-social.env': [
+    'NODE_ENV=production',
+    'ALFRED_ENV=local',
+    'CONNECTORS_MODE=fake',
+    'LOG_LEVEL=info',
+    'HOST=0.0.0.0',
+    'PORT=4090',
   ],
   'jarvis.env': ['ALFRED_INTERNAL_URL=http://alfred-api:3001'],
   // O atualizador (M11; ADR-051) FALSO: local e testes não têm o socket do Docker; ele só grava a saúde da máquina e anda com o pedido.
