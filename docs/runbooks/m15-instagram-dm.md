@@ -46,7 +46,8 @@ Depois de salvar: nada a reiniciar (o cofre recarrega sozinho, `VAULT_ON_CHANGE=
 
 ## 5. Decisões do dono antes do real
 
-- [ ] **Q-40 (ponte):** responder à mão até o real ligar? Teto diário (sugestão: 200) e a resposta pública "Sent!" ligada?
+- [x] **Q-40 (c):** teto de 200 DMs por dia e resposta pública "Sent!" ligada (decisão do dono, 20/12/2026).
+- [ ] **Q-40 (a/b) (ponte):** responder à mão até o real ligar, ou pagar uma ponte?
 - [ ] **G-243:** o Alfred passa a achar sozinho o id do Reel a partir do link (uma leitura a mais na Meta)? Até lá, cola-se o id.
 - [ ] **Versão da Graph API:** a fixada é `v24.0`; a mais nova é `v27.0` (04/11/2026). Sugestão: subir para `v27.0` no mesmo PR
       que liga o real.

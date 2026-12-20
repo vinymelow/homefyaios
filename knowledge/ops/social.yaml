@@ -15,12 +15,12 @@ keywords:
 dm_text: "Here you go! 👉 {link}"
 
 # A resposta pública curta no comentário, para quem vê saber que a DM saiu. `enabled: false` desliga.
-# Padrão ligado: recomendação da Q-40 (c), à espera da resposta do dono.
+# Ligado: decisão do dono na Q-40 (c), 20/12/2026.
 public_reply:
   enabled: true
   text: "Sent! Check your DMs 📩"
 
-# O teto de DMs por dia (fuso do dono). Acima dele, nada sai (social.dm.skipped, daily_cap). Padrão 200/dia: recomendação da Q-40 (c).
+# O teto de DMs por dia (fuso do dono). Acima dele, nada sai (social.dm.skipped, daily_cap). 200/dia: decisão do dono na Q-40 (c), 20/12/2026.
 daily_dm_cap: 200
 
 # Quantos dias depois do comentário a DM ainda pode sair. A Meta aceita até 7: este valor nunca passa disso.
