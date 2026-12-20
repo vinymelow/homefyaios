@@ -2699,7 +2699,7 @@ export function loadFakeMetaSocialConfig(env: Env = process.env): FakeMetaConfig
       'a Meta falsa das DMs só roda com ALFRED_ENV=local (INV-013): staging e produção usam a Meta de verdade',
     );
   }
-  // Um `META_SOCIAL_PAGE_TOKEN_WRITE` aqui já derruba o boot em `readEnvironment` (INV-001: `_WRITE` só no executor).
+  // O token de envio da página aqui já derruba o boot em `readEnvironment` (INV-001: credencial de escrita só no executor).
   const port = ((): number => {
     const raw = base.get('PORT');
     if (raw === undefined) return 4090;
