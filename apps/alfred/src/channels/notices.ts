@@ -97,6 +97,11 @@ export function actionFailedNotice(
   return `Falhou${code === null ? '' : ` ${cardTag(code, productTitle)}`}: ${actionType}. Motivo: ${oneLine(error, 200)}. Nada mais acontece sem você.`;
 }
 
+/** O direct automático do comentário falhou (M15; ADR-073): um aviso por dia, sem o que a Meta respondeu (INV-004). */
+export function socialReplyFailedNotice(error: string): string {
+  return `Direct automático falhou hoje: ${oneLine(error, 200)}. Os próximos seguem tentando; veja em Social no Jarvis.`;
+}
+
 export function actionRolledBackNotice(
   code: number | null,
   productTitle: string | null | undefined,

@@ -106,6 +106,10 @@ beforeAll(async () => {
     META_MCP_TOKEN_READ: 'meta-leitura-0123456789abcdef',
     META_MCP_TOKEN_WRITE: 'meta-escrita-0123456789abcdef',
     META_AD_ACCOUNT_ID: 'act_1000000000001',
+    // M15 (ADR-073): a Página do comentário → direct (no modo falso, a Meta falsa em memória).
+    META_PAGE_TOKEN_WRITE: 'meta-pagina-0123456789abcdefghijklmnop',
+    META_PAGE_ID: '104000000000001',
+    META_IG_USER_ID: '17841400000000001',
     VIDEO_FAKE_URL: video.url,
     KLING_API_KEY_WRITE: 'kling-acesso-0123456789',
     KLING_API_SECRET_WRITE: 'kling-segredo-0123456789',

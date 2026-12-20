@@ -1153,6 +1153,58 @@ export const retentionReplySends = pgTable('retention_reply_sends', {
   sentAt: tstz('sent_at').notNull().defaultNow(),
 });
 
+/** A ligação post → produto que o dono faz no Jarvis (M15; ADR-073; migração 0048). Uma por post; desligar é `active = false`, nunca apagar. */
+export const socialPostLinks = pgTable(
+  'social_post_links',
+  {
+    id: uuid('id').primaryKey(),
+    platform: text('platform').notNull().$type<'instagram' | 'facebook'>(),
+    postId: text('post_id').notNull(),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id),
+    active: boolean('active').notNull().default(true),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+    updatedAt: tstz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.platform, t.postId)],
+);
+
+/** Os comentários que casaram com a palavra (M15; ADR-073; migração 0048). Só os ids; sem texto nem autor (INV-004). Só-acréscimo. */
+export const socialComments = pgTable(
+  'social_comments',
+  {
+    id: uuid('id').primaryKey(),
+    platform: text('platform').notNull().$type<'instagram' | 'facebook'>(),
+    commentId: text('comment_id').notNull(),
+    postId: text('post_id').notNull(),
+    adId: text('ad_id'),
+    commentedAt: tstz('commented_at').notNull(),
+    receivedAt: tstz('received_at').notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.platform, t.commentId)],
+);
+
+/** A resposta privada que o X3 mandou (M15; ADR-073; migração 0048). Uma por comentário; só-acréscimo. */
+export const socialCommentReplies = pgTable('social_comment_replies', {
+  id: uuid('id').primaryKey(),
+  commentId: uuid('comment_id')
+    .notNull()
+    .unique()
+    .references(() => socialComments.id),
+  proposalId: uuid('proposal_id')
+    .notNull()
+    .references(() => proposals.id),
+  productId: uuid('product_id')
+    .notNull()
+    .references(() => products.id),
+  source: text('source').notNull().$type<'post' | 'ad'>(),
+  mode: text('mode').notNull().$type<'real' | 'fake'>(),
+  messageId: text('message_id'),
+  rollbackRef: text('rollback_ref').notNull(),
+  createdAt: tstz('created_at').notNull().defaultNow(),
+});
+
 /** "Aprovar ou Ajustar" (M12; ADR-055 §3; migração 0038): cada "Ajustar" de uma entrega, para a média de "certo de primeira". Só-acréscimo. */
 export const deliveryAdjustments = pgTable(
   'delivery_adjustments',
@@ -1453,6 +1505,9 @@ export const allTables = {
   retentionReplyDrafts,
   retentionReplySends,
   retentionKlaviyoDrafts,
+  socialPostLinks,
+  socialComments,
+  socialCommentReplies,
   deliveryAdjustments,
   ownerFeedback,
   agentRevisions,

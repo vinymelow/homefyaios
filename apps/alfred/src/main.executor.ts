@@ -49,6 +49,9 @@ import { ExecutorSweeper } from './executors/sweeper';
 import { registerExecutorWorker } from './executors/worker';
 import { RetentionReplyExecutor } from './executors/retention-reply';
 import { RetentionKlaviyoExecutor } from './executors/retention-klaviyo';
+import { SocialReplyExecutor } from './executors/social-reply';
+import { createExecutorMetaSocial } from './connectors/meta-social/writer-access';
+import { loadSocialConfig } from './social/config';
 import {
   createFakeKlaviyoDraftWriter,
   createKlaviyoDraftWriter,
@@ -109,6 +112,7 @@ async function boot(context: BootContext): Promise<Running> {
       ? [config.media.accessKeyWrite, config.media.secretKeyWrite]
       : []),
     ...(config.klaviyoKey ? [config.klaviyoKey] : []),
+    ...(config.metaSocial.mode === 'real' ? [config.metaSocial.pageToken] : []),
   ];
   const logger = createLogger({ level: config.logLevel, service: 'executor', secrets });
   const pool = createPool(config.databaseUrl, { max: 6, applicationName: 'alfred-executor' });
@@ -230,6 +234,12 @@ async function boot(context: BootContext): Promise<Running> {
             storeTimeZone: config.timeZones.store,
             logger,
           });
+    // O comentário → direct (M15; ADR-073): o token da Página só aqui (INV-001). Sem ele a proposta liberada espera. Arquivo inválido impede o boot.
+    loadSocialConfig();
+    const metaSocial = createExecutorMetaSocial(config.metaSocial);
+    const social = metaSocial
+      ? new SocialReplyExecutor({ pool, writer: metaSocial.writer, policy, logger })
+      : undefined;
     await registerExecutorWorker({
       jobs: queue,
       db: pool,
@@ -238,6 +248,7 @@ async function boot(context: BootContext): Promise<Running> {
       ...(x2 ? { ads: x2 } : {}),
       ...(retention ? { retention } : {}),
       ...(klaviyo ? { klaviyo } : {}),
+      ...(social ? { social } : {}),
       logger,
     });
     const sweeper = new ExecutorSweeper({

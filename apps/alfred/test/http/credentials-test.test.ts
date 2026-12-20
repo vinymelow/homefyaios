@@ -125,6 +125,8 @@ describe('POST /api/credentials/:service/:field/test', () => {
       'meta.ad_account_id',
       'meta.token_read',
       'meta.token_write',
+      // M15 (ADR-073): o token da Página do comentário → direct lê a Página (nada é enviado).
+      'meta_social.page_token_write',
       'r2.access_key',
       'r2.access_key_read',
       'r2.endpoint',

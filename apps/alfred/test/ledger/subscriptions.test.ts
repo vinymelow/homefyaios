@@ -24,7 +24,7 @@ describe('assinaturas', () => {
     expect(queuesOf(subs)).toEqual(['q.a', 'q.b']);
   });
 
-  it('os consumidores são o catálogo (M1), o orquestrador, o motor de políticas (M2), o executor (M3), os canais do WhatsApp (M4), o motor de criativos (M5) e o vigia da lição (M11)', () => {
+  it('os consumidores são o catálogo (M1), o orquestrador, o motor de políticas (M2), o executor (M3), os canais do WhatsApp (M4), o motor de criativos (M5), o vigia da lição (M11) e o vigia social (M15)', () => {
     expect(queuesOf(SUBSCRIPTIONS)).toEqual([
       'catalog.inventory.sync',
       'catalog.product.sync',
@@ -36,6 +36,7 @@ describe('assinaturas', () => {
       'orchestrator.events',
       'policy.evaluate',
       'retention.signal',
+      'social.comment',
     ]);
     const withConsumers = Object.entries(SUBSCRIPTIONS)
       .filter(([, subs]) => subs.length > 0)
@@ -70,6 +71,8 @@ describe('assinaturas', () => {
       'shopify.inventory.updated',
       'shopify.product.created',
       'shopify.product.updated',
+      'social.comment.received',
+      'social.post.linked',
       'store.signal.received',
     ]);
   });

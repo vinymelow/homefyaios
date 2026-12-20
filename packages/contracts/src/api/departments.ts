@@ -66,6 +66,8 @@ const BY_PREFIX: readonly (readonly [prefix: string, id: DepartmentId])[] = [
   ['ads.', 'ads_test'],
   ['klaviyo.', 'retention'],
   ['retention.', 'retention'],
+  // Comentário → direct (M15; ADR-073): é conversa com o cliente depois do conteúdo, como o e-mail e o SMS.
+  ['social.', 'retention'],
 ];
 
 /**

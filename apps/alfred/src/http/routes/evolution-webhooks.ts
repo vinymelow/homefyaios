@@ -1,6 +1,6 @@
 /**
  * `POST /webhooks/evolution/:slug` (T-403; ADR-039 ponto 2; RECONCILIATION G-81; INV-004, INV-025). A porta pública do Alfred para
- * o WhatsApp: o Caddy da borda publica só `/webhooks/shopify/*`, `/webhooks/evolution/*` e `/voice/tools/*`.
+ * o WhatsApp: o Caddy da borda publica só `/webhooks/shopify/*`, `/webhooks/evolution/*`, `/webhooks/meta` e `/voice/tools/*`.
  *
  * O que a rota FAZ, nesta ordem, e o que NUNCA faz:
  *  1. confere `X-Evolution-Secret` em tempo constante ANTES de ler o corpo. Errado ou ausente: 401, e nada mais acontece (nada é

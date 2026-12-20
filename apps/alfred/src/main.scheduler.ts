@@ -70,6 +70,7 @@ import { Sweeper } from './orchestrator/sweeper';
 import { registerOrchestratorWorkers } from './orchestrator/workers';
 import { registerLearningWatcher } from './learning/watcher';
 import { registerSignalWatcher } from './retention/signal-watcher';
+import { registerSocialWatcher } from './social/watcher';
 import { allQueueSpecs } from './queues';
 
 const SHUTDOWN_GRACE_MS = 20_000;
@@ -255,6 +256,13 @@ async function boot(context: BootContext): Promise<Running> {
       pool,
       jobs: queue,
       cardTtlHours: config.orchestrator.proposalTtlHours,
+      logger,
+      pollingIntervalSeconds: queuePollSeconds(process.env),
+    });
+    // M15 (ADR-073): o comentário "I want" vira a proposta da resposta privada com o link do produto do post (sem modelo; o X3 envia).
+    await registerSocialWatcher({
+      pool,
+      jobs: queue,
       logger,
       pollingIntervalSeconds: queuePollSeconds(process.env),
     });

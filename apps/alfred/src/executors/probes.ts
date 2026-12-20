@@ -6,13 +6,16 @@
  *  - R2: `HEAD` de uma chave que não existe (nenhum objeto gravado);
  *  - Meta: a lista de ferramentas do MCP conferida contra o lock (nenhuma escrita);
  *  - Kling e Veo: a consulta de um pedido que não existe (nada é criado nem cobrado);
- *  - Klaviyo: `GET /api/accounts/` (nenhum perfil, lista ou campanha).
+ *  - Klaviyo: `GET /api/accounts/` (nenhum perfil, lista ou campanha);
+ *  - Página da Meta (comentário → direct, ADR-073): `GET {Página}?fields=id` (nenhuma mensagem).
  * A frase é do Alfred: nunca o segredo, nunca o que a plataforma disse (INV-004, INV-008). Mora em `executors/` porque monta escritores
  * (a barreira de lint dos `writer*`).
  */
 import { checkKlaviyoKey, fakeKlaviyoCheck } from '../connectors/klaviyo/account';
 import { createExecutorEvolution } from '../connectors/evolution/writer-access';
 import { isMetaError } from '../connectors/meta';
+import { isMetaSocialError } from '../connectors/meta-social/errors';
+import { createExecutorMetaSocial } from '../connectors/meta-social/writer-access';
 import { createMetaWriterFor } from '../connectors/meta/writer-access';
 import { isShopifyError } from '../connectors/shopify/errors';
 import { createExecutorShopify } from '../connectors/shopify/writer-access';
@@ -159,6 +162,30 @@ const klaviyo = withConfig(async (config) => {
   return config.connectorsMode === 'real' ? checkKlaviyoKey({ key }) : fakeKlaviyoCheck(key);
 });
 
+const metaSocial = withConfig(async (config) => {
+  const missing = off(config, 'meta_social');
+  if (missing !== null) return missing;
+  const meta = createExecutorMetaSocial(config.metaSocial);
+  if (meta === null) return CONFIG_PROBLEM;
+  try {
+    await meta.writer.checkPage();
+    return { ok: true, message: 'A Meta reconheceu a Página com este token (nada foi enviado).' };
+  } catch (error) {
+    if (isMetaSocialError(error)) {
+      return {
+        ok: false,
+        message:
+          error.reason === 'unauthorized'
+            ? 'A Meta recusou o token da Página.'
+            : error.retryable
+              ? 'A Meta não respondeu agora.'
+              : 'A Meta não reconheceu a Página com este token.',
+      };
+    }
+    throw error;
+  }
+});
+
 /** O que o executor sabe testar. Campo fora desta lista não tem botão "Testar" (`testReader` ausente no catálogo). */
 export const EXECUTOR_PROBES: Readonly<Record<string, Probe>> = {
   'shopify.token_write': shopifyWrite,
@@ -172,4 +199,5 @@ export const EXECUTOR_PROBES: Readonly<Record<string, Probe>> = {
   'kling.api_key': video('kling'),
   'veo.api_key': video('veo'),
   'klaviyo.api_key': klaviyo,
+  'meta_social.page_token_write': metaSocial,
 };

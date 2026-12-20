@@ -8,6 +8,7 @@ import { AdLevel } from './ads';
 import { VideoProviderId } from './creatives';
 import { ImageProviderId } from './page-assets';
 import { RetentionFlow } from './agents/retention-draft';
+import { MetaObjectId, SocialLinkSource, SocialPlatform } from './social';
 import { MicroUsd, NonNegativeCents, Platform, ShopifyGid, Uuid, type Risk } from './primitives';
 
 const strict = z.strictObject;
@@ -314,6 +315,24 @@ export const KlaviyoDraftPayload = strict({
 });
 
 /**
+ * Responder no direct quem comentou "I want" (M15; ADR-073): o executor X3 manda UMA resposta privada com o link do produto daquele post. Nasce do
+ * agendador (`system`) e a política libera sozinha (POL-SOCIAL-001) quando o comentário está no prazo, o produto está ativo e o teto do dia não
+ * estourou: a aprovação do dono é a ligação do post (ou o cartão do anúncio).
+ */
+export const CommentReplyTarget = strict({
+  type: z.literal('social_comment'),
+  /** A linha de `social_comments`. */
+  commentId: Uuid,
+});
+export const CommentReplyPayload = strict({
+  platform: SocialPlatform,
+  /** O post (ou a mídia do anúncio) comentado. */
+  postId: MetaObjectId,
+  productId: Uuid,
+  source: SocialLinkSource,
+});
+
+/**
  * Como cada tipo de ação se cumpre. `executor`: um executor (X1 a X5) escreve no mundo e grava o `rollback_ref` (INV-003). `approval`:
  * a própria aprovação é o efeito e ninguém executa nada (ADR-043); a proposta fica em `approved` e o varredor de prazos não a vence,
  * porque vencer uma proposta cujo efeito já aconteceu faria o cartão decidido mudar para "venceu sem resposta".
@@ -450,6 +469,13 @@ export const PROPOSAL_CONTRACTS = {
   'retention.klaviyo_draft': {
     target: KlaviyoDraftTarget,
     payload: KlaviyoDraftPayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'executor' satisfies ProposalExecution,
+  },
+  /** A resposta privada a um comentário "I want" (M15; ADR-073): uma mensagem, o link do produto; não gasta dinheiro. */
+  'social.comment_reply': {
+    target: CommentReplyTarget,
+    payload: CommentReplyPayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
     execution: 'executor' satisfies ProposalExecution,
   },

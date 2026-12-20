@@ -486,8 +486,8 @@ invariants:
     statement: >
       Toda imagem de terceiros é fixada por digest; as imagens rodam como o usuário node, com sistema de arquivos só
       de leitura, sem capacidades e sem novos privilégios; o banco não tem porta publicada; toda porta publicada
-      escuta só em 127.0.0.1, e só o Caddy (que na internet expõe apenas /webhooks/shopify/*, /webhooks/evolution/* e
-      /voice/tools/*) recebe tráfego de fora. Cada processo recebe só o arquivo de segredos dele.
+      escuta só em 127.0.0.1, e só o Caddy (que na internet expõe apenas /webhooks/shopify/*, /webhooks/evolution/*,
+      /webhooks/meta e /voice/tools/*) recebe tráfego de fora. Cada processo recebe só o arquivo de segredos dele.
     source: ["IMPLEMENTATION.md §4.2, §4.4 e §16.1", "ADR-020"]
     mechanisms:
       - { kind: test, path: tools/test/infra.test.ts, milestone: M0, status: present }

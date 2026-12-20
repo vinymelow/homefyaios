@@ -370,6 +370,24 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     executor_rw: ['SELECT', 'INSERT'],
     scheduler_rw: ['SELECT'],
   },
+  // Comentário → direct (M15; ADR-073). A ligação post → produto é ato do DONO, gravado pela API (trocar o produto ou desligar: UPDATE, nunca
+  // DELETE). O comentário que casou entra pelo webhook da Meta, na API (só-acréscimo, sem texto nem autor). A resposta enviada é do executor X3,
+  // o único com o token da Página (INV-001). O agendador lê tudo para abrir as propostas.
+  social_post_links: {
+    api_rw: ['SELECT', 'INSERT', 'UPDATE(product_id,active,updated_at)'],
+    executor_rw: ['SELECT'],
+    scheduler_rw: ['SELECT'],
+  },
+  social_comments: {
+    api_rw: ['SELECT', 'INSERT'],
+    executor_rw: ['SELECT'],
+    scheduler_rw: ['SELECT'],
+  },
+  social_comment_replies: {
+    api_rw: ['SELECT'],
+    executor_rw: ['SELECT', 'INSERT'],
+    scheduler_rw: ['SELECT'],
+  },
   // Aprendizado e estúdio de agentes (M11; ADR-049): tudo só-acréscimo. A queixa, a decisão sobre uma revisão, o caso de regressão e o registro de
   // agentes são atos do DONO, gravados pela API. O Instrutor (processo dos agentes) só propõe: grava revisões e pedidos de construção, nunca as
   // decisões (aplicar é do dono, ADR-049 §3). O carregador de prompts, no processo dos agentes, lê as revisões aplicadas. O executor não toca.

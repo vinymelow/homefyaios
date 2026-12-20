@@ -18,6 +18,7 @@ import type { X2Executor } from './x2';
 import { X2_ACTIONS } from './x2-actions';
 import { ACTION_SEND_REPLY, type RetentionReplyExecutor } from './retention-reply';
 import { ACTION_KLAVIYO_DRAFT, type RetentionKlaviyoExecutor } from './retention-klaviyo';
+import { ACTION_SOCIAL_REPLY, type SocialReplyExecutor } from './social-reply';
 import { ACTION_VIDEO } from './x5';
 import { ACTION_IMAGE } from './x5-images';
 import { enqueueX5 } from './x5-worker';
@@ -49,6 +50,8 @@ export interface ExecutorWorkerOptions {
   retention?: RetentionReplyExecutor;
   /** O rascunho no Klaviyo (T-730; ADR-071): com a chave do Klaviyo (real) ou em modo falso. Sem ele a proposta aprovada espera. */
   klaviyo?: RetentionKlaviyoExecutor;
+  /** O comentário → direct (M15; ADR-073): com o token da Página (real) ou a Meta falsa. Sem ele a proposta liberada espera (INV-011). */
+  social?: SocialReplyExecutor;
   logger?: Logger;
   /** De quanto em quanto tempo olhar a fila quando está vazia, em segundos. Os testes encurtam. */
   pollingIntervalSeconds?: number;
@@ -118,6 +121,18 @@ export async function registerExecutorWorker(options: ExecutorWorkerOptions): Pr
         }
         const klaviyoOutcome = await options.klaviyo.run(proposalId, eventId);
         log.info({ proposalId, ...klaviyoOutcome }, 'rascunho do Klaviyo tratado pelo X3');
+        return;
+      }
+      if (actionType === ACTION_SOCIAL_REPLY) {
+        if (!options.social) {
+          log.warn(
+            { proposalId },
+            'direct do comentário liberado, mas a Página não está conectada (Conexões): ele espera',
+          );
+          return;
+        }
+        const socialOutcome = await options.social.run(proposalId, eventId);
+        log.info({ proposalId, ...socialOutcome }, 'direct do comentário tratado pelo X3');
         return;
       }
       if (X2_ACTIONS.includes(actionType)) {

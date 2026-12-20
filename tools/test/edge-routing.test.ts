@@ -272,6 +272,7 @@ describe.skipIf(!hasDocker())('borda (Caddy)', () => {
     it.each([
       '/webhooks/shopify/orders-paid',
       '/webhooks/evolution/messages',
+      '/webhooks/meta',
       '/voice/tools/get_state',
     ])('%s chega à Alfred', async (path) => {
       const res = await reach(PUBLIC, path, { method: 'POST', body: Buffer.from('{}') });
@@ -290,6 +291,8 @@ describe.skipIf(!hasDocker())('borda (Caddy)', () => {
       '/_next/static/chunks/app.js',
       '/webhooks/shopify', // sem a barra: não é o prefixo
       '/webhooks/outro/x',
+      '/webhooks/meta/x', // ADR-073: só o caminho exato
+      '/webhooks/metax',
       '/voice/tools', // idem
       '/voice/session',
       '/healthz',

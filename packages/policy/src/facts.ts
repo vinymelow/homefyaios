@@ -102,6 +102,15 @@ export const FACT_CATALOG = {
   'retention_reply.pending': 'boolean',
   // T-730 (ADR-071; POL-KLAVIYO-001): o rascunho do A9 existe e ainda não foi criado no Klaviyo.
   'retention_klaviyo.pending': 'boolean',
+  // Comentário → direct (M15; ADR-073; POL-SOCIAL-001)
+  /** O comentário existe e ainda não recebeu a resposta privada (a Meta só aceita uma). */
+  'social_reply.pending': 'boolean',
+  /** O comentário ainda está no prazo (`reply_window_hours` de `social.yaml`, abaixo dos 7 dias da Meta). */
+  'social_reply.within_window': 'boolean',
+  /** O produto da proposta ainda é o do post (ou do anúncio) e está ATIVO na loja, com `handle`: nunca o link de um rascunho. */
+  'social_reply.product_live': 'boolean',
+  /** As respostas das últimas 24 h estão abaixo do teto de `social.yaml` (`max_replies_per_day`). */
+  'social_reply.under_daily_cap': 'boolean',
 } as const satisfies Record<string, FactType>;
 
 export type FactPath = keyof typeof FACT_CATALOG;

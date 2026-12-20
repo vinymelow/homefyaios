@@ -249,6 +249,32 @@ export const EVENT_EXAMPLES: { [T in EventType]: z.input<(typeof EVENTS)[T]['pay
     campaignId: 'FAKEC1',
     rollbackRef: 'fake:klaviyo:campaign:FAKEC1;template:FAKET1',
   },
+  'social.comment.received': {
+    commentId: '0197a5c0-0000-7000-8000-0000000000e1',
+    platform: 'instagram',
+    postId: '17895695668004550',
+    adId: null,
+  },
+  'social.post.linked': {
+    linkId: '0197a5c0-0000-7000-8000-0000000000e2',
+    platform: 'facebook',
+    postId: '104000000000001_200000000000002',
+    productId: '0197a5c0-0000-7000-8000-0000000000e3',
+  },
+  'social.post.unlinked': {
+    linkId: '0197a5c0-0000-7000-8000-0000000000e2',
+    platform: 'facebook',
+    postId: '104000000000001_200000000000002',
+  },
+  'social.comment.replied': {
+    commentId: '0197a5c0-0000-7000-8000-0000000000e1',
+    proposalId: '0197a5c0-0000-7000-8000-0000000000e4',
+    platform: 'instagram',
+    productId: '0197a5c0-0000-7000-8000-0000000000e3',
+    source: 'post',
+    mode: 'fake',
+    rollbackRef: 'fake:meta:message:m_1',
+  },
   'store.signal.received': {
     signalId: '0197a5c0-0000-7000-8000-0000000000d1',
     kind: 'presale_question',

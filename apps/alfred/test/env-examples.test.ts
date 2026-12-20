@@ -254,6 +254,8 @@ describe('segredos locais gerados por init-secrets.mjs', () => {
       media_read: ['r2.endpoint', 'r2.bucket', 'r2.access_key_read', 'r2.secret_key_read'],
       // M13 (ADR-056): o domínio do Jarvis existe desde a instalação; o portão fica desligado até o dono conectar o Google em Conexões.
       access_gate: ['google_login.client_id', 'google_login.client_secret'],
+      // M15 (ADR-073): o comentário → direct fica desligado até o dono colar o segredo do app e o token de verificação da Meta.
+      meta_social_webhook: ['meta_social.app_secret', 'meta_social.verify_token'],
     });
     expect(api.webauthn.origins.map((o) => o.origin)).toEqual([
       'https://homefy.tail1234.ts.net',

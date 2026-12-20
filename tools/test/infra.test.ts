@@ -654,11 +654,11 @@ describe('INV-024 · cadeia de suprimentos e superfície mínima', () => {
 });
 
 describe('Caddyfile', () => {
-  it('o site público lista exatamente os três prefixos (webhooks Shopify e Evolution, ferramentas de voz) e responde 404 ao resto', () => {
+  it('o site público lista exatamente os quatro caminhos (webhooks Shopify, Evolution e Meta; ferramentas de voz; ADR-073) e responde 404 ao resto', () => {
     const routes = read('infra/caddy/routes.caddy');
     const publicSite = /\(public_site\) \{([\s\S]*?)\n\}\n/.exec(routes)?.[1] ?? '';
     expect(publicSite).toContain(
-      '@public path /webhooks/shopify/* /webhooks/evolution/* /voice/tools/*',
+      '@public path /webhooks/shopify/* /webhooks/evolution/* /voice/tools/* /webhooks/meta',
     );
     expect(publicSite).toContain('respond "Not Found" 404');
     expect(publicSite).not.toMatch(/\/api|\/auth/);
@@ -711,12 +711,12 @@ describe('o Jarvis no domínio (M13; ADR-056)', () => {
     expect(site.indexOf('forward_auth')).toBeGreaterThan(site.indexOf('handle {'));
   });
 
-  it('o site interno (Tailscale) continua sem portão e o público continua com os três prefixos', () => {
+  it('o site interno (Tailscale) continua sem portão e o público continua com os quatro caminhos', () => {
     const internal = /\(internal_site\) \{([\s\S]*?)\n\}\n/.exec(routes())?.[1] ?? '';
     expect(internal).not.toContain('forward_auth');
     expect(internal).not.toContain('/auth/google');
     expect(routes()).toContain(
-      '@public path /webhooks/shopify/* /webhooks/evolution/* /voice/tools/*',
+      '@public path /webhooks/shopify/* /webhooks/evolution/* /voice/tools/* /webhooks/meta',
     );
   });
 

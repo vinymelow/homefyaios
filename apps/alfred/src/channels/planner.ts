@@ -30,6 +30,7 @@ import { formatCard } from './format';
 import type { ChannelLimits } from './limits';
 import {
   actionFailedNotice,
+  socialReplyFailedNotice,
   actionRolledBackNotice,
   actionSucceededNotice,
   autoAllowedNotice,
@@ -174,6 +175,8 @@ async function onApprovalExpired(ctx: Ctx): Promise<PlannerOutcome> {
   return 'expired_notice';
 }
 
+const SOCIAL_REPLY = 'social.comment_reply';
+
 async function onAction(ctx: Ctx): Promise<PlannerOutcome> {
   const type = ctx.event.type as 'action.succeeded' | 'action.failed' | 'action.rolled_back';
   const { rows } = await ctx.tx.query<{
@@ -204,6 +207,26 @@ async function onAction(ctx: Ctx): Promise<PlannerOutcome> {
       (await cardWasSent(ctx.tx, action.approval_id)));
 
   let body: string;
+  if (
+    type === 'action.failed' &&
+    action.action_type === SOCIAL_REPLY &&
+    action.approval_id === null
+  ) {
+    // O direct do comentário (M15; ADR-073 ponto 6): podem ser centenas por dia, então UM aviso de falha por dia (no fuso do dono). O resto fica
+    // no Ledger e na tela; o dono não recebe uma mensagem por comentário.
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: ctx.limits.ownerTimeZone }).format(
+      ctx.now,
+    );
+    await enqueue(
+      ctx,
+      quietAware(ctx, {
+        kind: 'alert',
+        body: socialReplyFailedNotice(parsePayload('action.failed', ctx.event.payload).error),
+        dedupeKey: `social-reply-failed:${day}`,
+      }),
+    );
+    return 'action_notice';
+  }
   if (type === 'action.failed') {
     // A falha o dono precisa saber, tenha ele acompanhado pelo WhatsApp ou não.
     const payload = parsePayload('action.failed', ctx.event.payload);

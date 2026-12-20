@@ -88,6 +88,11 @@ const BY_TYPE: Partial<Record<EventType, readonly string[]>> = {
   'retention.draft.pasted': ['retention'],
   // T-730: o rascunho no Klaviyo nasceu; a tela E-mail mostra o estado.
   'retention.klaviyo.drafted': ['retention'],
+  // M15 (ADR-073): o comentário "I want", a ligação do post ao produto e o direct enviado; a tela Social relê.
+  'social.comment.received': ['social'],
+  'social.post.linked': ['social'],
+  'social.post.unlinked': ['social'],
+  'social.comment.replied': ['social'],
   // M11 (ADR-049): a queixa, a lição e as revisões. O cartão "Aprender isto?" nasce como proposta (`approvals`); aplicar ou rejeitar muda o
   // cartão; a queixa e o pedido de construção só entram no feed (o Ledger e o Núcleo, sempre relidos).
   // A tela Agentes (T-1108, T-1109) mostra os cartões, o histórico, os agentes criados e os pedidos de construção.

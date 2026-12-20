@@ -148,6 +148,8 @@ export interface ApiConfig {
   connectorsMode: ConnectorsMode;
   /** Como a API confere os webhooks da Shopify (T-103). */
   shopify: ShopifyWebhookConfig;
+  /** Como a API confere o webhook dos comentários do Instagram e do Facebook (M15; ADR-073). */
+  metaSocial: MetaSocialWebhookConfig;
   allowTestInjection: boolean;
   /** O motor de políticas (E3) que roda dentro da API (M2; ADR-033). */
   policy: PolicySettings;
@@ -963,6 +965,50 @@ function readShopifyWebhooks(
 }
 
 /**
+ * O webhook dos comentários da Meta na API (M15; ADR-073 ponto 2). Os dois valores vêm de Conexões (`meta_social.*`). Sem eles a integração
+ * fica DESLIGADA: a verificação do endpoint e todo POST são recusados (INV-011), e a API sobe do mesmo jeito. Contém segredo: nunca registrar.
+ */
+export interface MetaSocialWebhookConfig {
+  /** A chave secreta do app: confere `X-Hub-Signature-256`. `null`: não conectada. */
+  appSecret: string | null;
+  /** O token que a Meta devolve na verificação do endpoint (`hub.verify_token`). `null`: não conectado. */
+  verifyToken: string | null;
+}
+
+const META_APP_SECRET_PATTERN = /^[a-f0-9]{32}$/;
+const META_VERIFY_TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
+
+export function readMetaSocialWebhook(
+  base: EnvironmentBase,
+  wiring: Wiring,
+): MetaSocialWebhookConfig {
+  const rawSecret = base.get('META_APP_SECRET');
+  const rawToken = base.get('META_WEBHOOK_VERIFY_TOKEN');
+  const appSecret = isPlaceholder(rawSecret) ? undefined : rawSecret;
+  const verifyToken = isPlaceholder(rawToken) ? undefined : rawToken;
+  const missing = [
+    ...(appSecret === undefined ? ['meta_social.app_secret'] : []),
+    ...(verifyToken === undefined ? ['meta_social.verify_token'] : []),
+  ];
+  let detail: string | null = null;
+  if (appSecret !== undefined && !META_APP_SECRET_PATTERN.test(appSecret)) {
+    detail = 'A chave secreta do app não tem o formato da Meta (32 caracteres hexadecimais).';
+  } else if (verifyToken !== undefined && !META_VERIFY_TOKEN_PATTERN.test(verifyToken)) {
+    detail = 'O token de verificação precisa de 16 a 128 letras, números, _ ou -.';
+  }
+  if (missing.length > 0 || detail !== null) {
+    wiring.integrations.off('meta_social_webhook', {
+      missing,
+      detail:
+        detail ?? 'Sem a chave do app e o token de verificação, nenhum comentário é recebido.',
+    });
+    return { appSecret: null, verifyToken: null };
+  }
+  wiring.integrations.on('meta_social_webhook', { simulated: !wiring.real });
+  return { appSecret: appSecret as string, verifyToken: verifyToken as string };
+}
+
+/**
  * `R2_ENDPOINT` aceita o endereço S3 do R2 ou só o ID da conta (32 caracteres hexadecimais), como a tela Conexões pede (ADR-053).
  */
 export function normalizeR2Endpoint(raw: string): string {
@@ -1211,6 +1257,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
   const connectorsMode = readConnectorsMode(base, problems);
   const wiring = readWiring(base, connectorsMode, problems);
   const shopify = readShopifyWebhooks(base, wiring, problems);
+  const metaSocial = readMetaSocialWebhook(base, wiring);
 
   const allowTestInjection = ((): boolean => {
     const raw = get('ALLOW_TEST_INJECTION');
@@ -1255,6 +1302,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     timeZones: Object.freeze(timeZones),
     connectorsMode,
     shopify: Object.freeze(shopify),
+    metaSocial: Object.freeze(metaSocial),
     allowTestInjection,
     policy: Object.freeze(policy),
     whatsapp: Object.freeze(whatsapp),

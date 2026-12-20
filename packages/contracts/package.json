@@ -13,6 +13,7 @@
     "./insights": "./src/insights.ts",
     "./dashboard": "./src/dashboard.ts",
     "./retention": "./src/retention.ts",
+    "./social": "./src/social.ts",
     "./learning": "./src/learning.ts",
     "./agents": "./src/agents/index.ts",
     "./playbook": "./src/playbook.ts",

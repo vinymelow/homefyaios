@@ -32,6 +32,7 @@ Ordem de leitura do estado atual: seção 2 (marcos), seção 3 (tickets), seç�
 | **M12** Jarvis "voz primeiro" e System Control (ADR-054) | Escuta sempre ligada no computador (palavra "Jarvis" local, sessão paga só ao chamar), botão no celular, comandos de voz novos (só leitura e proposta), uma regra só para aprovar, home Jarvis + System Control com 7 departamentos e números reais, telas técnicas em Ajustes, menos cartões sem dinheiro | "Jarvis, como estamos?" responde com os números do dia; "Jarvis, aprova o 214" com prova falada cai no Ledger; "mostra os anúncios do Pedify" abre a vista; os 7 departamentos mostram números das tabelas ou "sem dados"; e2e nas duas pilhas | A fazer | A fazer |
 | **M13** Jarvis no domínio próprio, atrás de login Google de UMA conta (ADR-056) | `jarvis.homefyshop.online` com certificado próprio, portão Google (code + PKCE + state + nonce) só para o e-mail do dono, passkey por origem, ficha "Login Google" em Conexões e lista de e-mails em Ajustes; Tailscale segue como reserva | E-mail errado não entra; o certo entra e ainda pede a passkey; sem portão nada chega ao Jarvis nem à API; sem credencial o domínio responde 503; a Tailscale não passa pelo portão; passkey por origem; uma VPS já instalada recebe o host novo pela atualização | **Aceito em falso** quando o e2e (nativo e imagens) e a CI ficarem verdes (T-1301 a T-1311) | Depende de você: DNS `A` `jarvis` → IP da VPS, credencial OAuth no Google Cloud, atualizar pelo Jarvis, colar as credenciais em Conexões (pela Tailscale), cadastrar o e-mail em Ajustes, convite da passkey do domínio (`docs/runbooks/jarvis-dominio.md`) e o OK da Q-25 |
 | **M14** Research (A11) (ADR-057) | Agente que garimpa e tria os candidatos ANTES do A1: relata fatos e portões; a nota, os eliminatórios, a saturação, a economia e a decisão são contas do código; números em `research.yaml`; nota e decisão na tela Descoberta | Num lote, quem o código manda parar não gasta o A1 e aparece em "Descartados pelo Research" com o motivo; o resto vem pela nota; se o Research não roda, o lote sai igual a antes e diz por quê; os 6 casos determinísticos do pacote do dono passam | **Construído em falso** (testes de unidade, de banco e de componente; o e2e do M5a foi ajustado e ainda não rodou) | Depende da conta do Winning Hunter (P-05) e do primeiro garimpo real do dono; os nomes das ferramentas do pacote não estão verificados; a fase 2 (MCP fixado) só depois disso |
+| **M15** Comentário → direct (ADR-073) | Quem comenta "I want" num post do Instagram ou da Página recebe no direct o link do produto daquele post: webhook assinado, ligação post → produto no Jarvis, vigia, `POL-SOCIAL-001`, executor X3 com a Graph API v26.0 | Um comentário real num post ligado recebe o link certo, com UTM, uma vez só; post sem produto não manda nada | **Construído** (contra a Meta falsa, 20/12/2026) | A fazer (portão abaixo) |
 
 Alguns critérios dependem de tempo (14 dias de modo sombra, 30 dias sem incidente) ou de dados reais. **Nenhum código os antecipa**, e este roteiro não os marca como aceitos até acontecerem.
 
@@ -411,6 +412,23 @@ Pedido do dono em 15/11/2026, com dois documentos (`docs/formacoes/`). Não é u
 | T-1537 | Gasto de anúncio real do dia: ligar a conta da Meta em leitura (hoje `metrics_daily` só recebe da Meta falsa) para o `store_numbers` responder "quanto investimos hoje" | ADR-072 ponto 2; M6 | Teste de contrato | Espera a credencial de leitura da Meta |
 | T-1538 | O Jarvis manda trabalho aos departamentos pela conversa além de vídeos e plano de anúncios: pedir pesquisa, página, e-mail; cada pedido vira proposta e cartão | ADR-072 ponto 3; ADR-054 | e2e por pedido | Não começou |
 
+### M15 — Comentário → direct (ADR-073; G-242)
+
+Pedido do dono em 20/12/2026. Palavra: **"I want"**. Sem LLM no caminho.
+
+| Ticket | Entrega | Depende de | Aceite | Estado |
+| --- | --- | --- | --- | --- |
+| T-1601 | ADR-073, G-242, IMPLEMENTATION (§6.3, §10.12, §11.2, variáveis), M15 no roteiro | — | `pnpm check:rules` verde | Feito (20/12/2026) |
+| T-1602 | Contratos (`social`, `social.comment_reply`, 4 eventos), migração `0048`, papéis, `social.yaml`, `POL-SOCIAL-001` e os fatos | T-1601 | Testes de contrato e de banco | Feito (20/12/2026) |
+| T-1603 | Webhook `/webhooks/meta` (assinatura, só o que casa, sem texto), conector `meta-social` (v26.0) e a Meta falsa, Caddy | T-1602 | `test/social/flow.test.ts`; borda do Caddy | Feito (20/12/2026) |
+| T-1604 | Vigia, executor X3, aviso diário de falha, "Testar conexão" | T-1603 | Fluxo ponta a ponta contra a Meta falsa | Feito (20/12/2026) |
+| T-1605 | API `/api/social` e tela Social no Jarvis | T-1602 | Testes da API e da navegação | Feito (20/12/2026) |
+| T-1606 | Primeiro envio REAL: app da Meta, permissões, webhooks e um comentário de teste num post ligado | Portão M15 | O direct chega com o link certo; `social.comment.replied` com `rollbackRef` real | Aguarda o dono |
+| T-1607 | Ler os posts recentes (link e legenda) para escolher na tela em vez de colar o id | T-1606 | Leitura com token só de leitura | Não começou |
+| T-1608 | Aviso ao dono de post com "I want" sem produto | T-1606 | Um aviso por post, não por comentário | Não começou |
+| T-1609 | Resposta pública no comentário ("Te mandei no direct") | Decisão do dono | Só depois que a DM sai | Aguarda o dono |
+| T-1610 | Ligação automática pelo código na legenda | Decisão do dono | O código liga o post sem o dono | Aguarda o dono |
+
 ## 4. Portões: o que o dono precisa fornecer antes de cada marco tocar o real
 
 Fonte: Especificação §1.2, §1.3, §19 e a lista de pendências P1 a P9.
@@ -428,6 +446,7 @@ Fonte: Especificação §1.2, §1.3, §19 e a lista de pendências P1 a P9.
 | M8 | App de fulfillment (**P4**). Contas TikTok e Google: só depois de o ciclo do Meta ser validado com a conta real (G-181); o TikTok Ads é o próximo, e o Google Ads só se provar que vale |
 | M11 | Para a VPS (ADR-051): publicar as imagens no main (CI), DNS `alfred` → IP da VPS (**P9**), token do GitHub classic só `read:packages`, Tailscale com MagicDNS e HTTPS ligados, o comando único do `docs/runbooks/vps-install.md`; depois, as chaves pela tela Conexões. Ainda pelo terminal (G-187, Q-22): client secret da Shopify, Evolution, R2 e a conta da Meta |
 | M13 | DNS `A` `jarvis.homefyshop.online` → IP da VPS (o mesmo do `alfred`), antes de atualizar; credencial OAuth "Aplicativo da Web" no Google Cloud (consentimento Externo em modo Teste, o seu Gmail como usuário de teste, URI de redirecionamento `https://jarvis.homefyshop.online/auth/google/callback`); atualizar pelo Jarvis; client id e client secret em Conexões e o e-mail em Ajustes (pela Tailscale); convite da passkey do domínio; OK da Q-25 (`docs/runbooks/jarvis-dominio.md`) |
+| M15 | Instagram Profissional ligado à Página do Facebook; app da Meta em modo Live com `instagram_manage_messages`, `instagram_manage_comments`, `pages_messaging`, `pages_read_engagement`, `pages_manage_metadata`; webhooks `comments` (Instagram) e `feed` (Página) em `https://alfred.homefyshop.online/webhooks/meta`; em Conexões: segredo do app, token de verificação, token da Página, id da Página e id do Instagram |
 
 ## 5. O que não construir agora
 

@@ -29,16 +29,17 @@
 	}
 }
 
-# PÚBLICO (internet): SÓ os três prefixos que as plataformas precisam alcançar. Todo o resto é 404, sem chegar à Alfred.
+# PÚBLICO (internet): SÓ os quatro caminhos que as plataformas precisam alcançar. Todo o resto é 404, sem chegar à Alfred.
 #   /webhooks/shopify/*    Shopify  (HMAC + deduplicação)
 #   /webhooks/evolution/*  Evolution API / WhatsApp (cabeçalho secreto + remetente único)
 #   /voice/tools/*         ferramentas de voz da Ultravox (token por chamada)
+#   /webhooks/meta         comentários do Instagram e do Facebook (assinatura X-Hub-Signature-256; ADR-073)
 (public_site) {
 	import security_headers
 	request_body {
 		max_size 2MB
 	}
-	@public path /webhooks/shopify/* /webhooks/evolution/* /voice/tools/*
+	@public path /webhooks/shopify/* /webhooks/evolution/* /voice/tools/* /webhooks/meta
 	handle @public {
 		import to_alfred
 	}

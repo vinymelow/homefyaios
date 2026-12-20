@@ -36,6 +36,7 @@ import {
 } from '../creatives';
 import { ACCESS_GATE_DENIAL_REASONS, EmailHash, MaskedEmail } from '../access';
 import { BackupRef, ReleaseVersion, RunningVersion, SYSTEM_UPDATE_PHASES } from '../system';
+import { MetaObjectId, SocialLinkSource, SocialPlatform } from '../social';
 
 export { SUBJECT_TYPES, SubjectType, RUN_CONTROL_REFUSALS, type RunControlRefusal } from './types';
 import { RUN_CONTROL_REFUSALS, type EventTypeName, type SubjectType } from './types';
@@ -948,6 +949,61 @@ export const EVENTS = {
     consumers: ['Jarvis'],
   }),
   /** A resposta foi "enviada" pelo executor em modo FALSO (CONNECTORS_MODE=fake), depois da aprovação do dono. Nunca a de verdade (ADR-055 §6). */
+  // --- Comentário → direct (M15; ADR-073) ---------------------------------------------------------
+  /**
+   * Um comentário com a palavra de `social.yaml` ("I want") chegou pelo webhook assinado da Meta. Só os ids: o texto e quem comentou nunca são
+   * guardados (INV-004). `adId` vem quando o comentário foi num anúncio (o produto sai de `ad_entities`).
+   */
+  'social.comment.received': defineEvent({
+    payload: strict({
+      commentId: Uuid,
+      platform: SocialPlatform,
+      postId: MetaObjectId,
+      adId: MetaObjectId.nullable(),
+    }),
+    subjects: ['social_comment'],
+    actors: ['meta'],
+    consumers: ['vigia social', 'Jarvis'],
+  }),
+  /** O dono ligou (ou trocou) um post a um produto. Os comentários do post ainda no prazo passam a receber o link. */
+  'social.post.linked': defineEvent({
+    payload: strict({
+      linkId: Uuid,
+      platform: SocialPlatform,
+      postId: MetaObjectId,
+      productId: Uuid,
+    }),
+    subjects: ['social_post_link'],
+    actors: ['operator'],
+    consumers: ['vigia social', 'Jarvis'],
+  }),
+  /** O dono desligou a ligação de um post: comentários novos dele não recebem link. */
+  'social.post.unlinked': defineEvent({
+    payload: strict({
+      linkId: Uuid,
+      platform: SocialPlatform,
+      postId: MetaObjectId,
+    }),
+    subjects: ['social_post_link'],
+    actors: ['operator'],
+    consumers: ['Jarvis'],
+  }),
+  /** O executor X3 mandou a resposta privada com o link do produto. `mode` diz se foi a Meta de verdade ou a falsa. */
+  'social.comment.replied': defineEvent({
+    payload: strict({
+      commentId: Uuid,
+      proposalId: Uuid,
+      platform: SocialPlatform,
+      productId: Uuid,
+      source: SocialLinkSource,
+      mode: z.enum(['real', 'fake']),
+      rollbackRef: z.string().max(200),
+    }),
+    subjects: ['social_comment'],
+    actors: ['executor:X3'],
+    consumers: ['Jarvis'],
+  }),
+
   'retention.reply.sent': defineEvent({
     payload: strict({
       replyId: Uuid,

@@ -1,0 +1,28 @@
+# Comment → DM parameters (M15; ADR-073) — read by the app, never hard-coded (CLAUDE.md "Conceito antes de código").
+# Owner: you. Basis: owner request of 20/12/2026 ("I want" is the word); study docs/estudos/comentario-para-direct.md.
+#
+# Someone comments one of the keywords on an Instagram or Facebook post; the Alfred sends ONE private reply (Meta allows one per comment, within
+# 7 days) with the link of the product of THAT post. The product comes from the owner's post → product link (Jarvis) or from the ad the X2 created.
+# Nothing here spends money. The comment text is never stored (INV-004).
+
+# Whole-phrase match after normalizing (lowercase, no accents, punctuation and emoji ignored). "I want!!", "i WANT this 😍" match; "want" alone does not.
+keywords:
+  - "i want"
+
+# The public store: the link is <store_url>/products/<handle> (only ACTIVE products with a handle; never a draft page).
+store_url: "https://homefyshop.online"
+
+# The DM, in English (the store sells to US, CA, GB, NZ, AU). {title} and {url} are filled by code; nothing else is allowed.
+# No price, no delivery promise, no claim: the product page says it.
+message_template: "Here's the link to {title}: {url}\n\nAny questions, just reply here."
+
+# UTM on every link, so the dashboard can tell which post sold. utm_source is the platform; utm_content is the post id.
+utm:
+  medium: "social_dm"
+  campaign: "comment_to_dm"
+
+# Meta allows the private reply up to 7 days (168 h) after the comment. We stop earlier, so a reply in the queue never hits the wall.
+reply_window_hours: 160
+
+# Safety cap: at most this many replies in any 24 h window (spam waves, bots). Above it, the reply waits for your card.
+max_replies_per_day: 500
