@@ -336,6 +336,8 @@ test('JARVIS_LAYOUT=classic (a reserva do M12): a barra antiga volta, com o Núc
     'Criativos',
     'Anúncios',
     'E-mail',
+    // M15 (ADR-073): a tela Social (comentário → direct).
+    'Social',
     'Biblioteca',
     'Agentes',
     'Conexões',
