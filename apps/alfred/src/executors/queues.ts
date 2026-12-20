@@ -6,6 +6,7 @@
  */
 import type { QueueSpec } from '@homefy/db';
 import { X3_QUEUE } from '../channels/queues';
+import { X6_QUEUE } from '../social/queues';
 
 export const EXECUTOR_QUEUES = {
   /** Uma proposta liberada (pela política ou pelo dono) à espera da escrita. */
@@ -17,6 +18,11 @@ export const EXECUTOR_QUEUES = {
    * a alimenta é o próprio X5 (com `start_after`) e a varredura; a chave de deduplicação é o id do criativo.
    */
   x5: 'executor.x5',
+  /**
+   * O comentário com a palavra à espera da DM (X6; M15, ADR-073 ponto 4). Alimentada pelo webhook do `alfred-api` (na transação que grava
+   * o comentário) e pela varredura do X6; a chave de deduplicação é `<plataforma>:<id do comentário>`.
+   */
+  x6: X6_QUEUE,
 } as const;
 
 export const EXECUTOR_QUEUE_SPECS: readonly QueueSpec[] = [
@@ -55,5 +61,15 @@ export const EXECUTOR_QUEUE_SPECS: readonly QueueSpec[] = [
     retryDelaySeconds: 15,
     retryBackoff: true,
     expireInSeconds: 900,
+  },
+  // O X6 grava a linha `sending` ANTES do envio (uma por comentário, para sempre): tentar de novo nunca manda duas DMs. `short`, pelo
+  // mesmo motivo do X3 (G-100). Expira cedo: a janela da Meta é de dias, mas a DM que demora horas já perdeu o momento.
+  {
+    name: EXECUTOR_QUEUES.x6,
+    policy: 'short',
+    retryLimit: 3,
+    retryDelaySeconds: 15,
+    retryBackoff: true,
+    expireInSeconds: 300,
   },
 ];

@@ -1,0 +1,14 @@
+# Desligar um post do seu produto (social.unlink_post, X6; ADR-073 ponto 5; M15). Desligar só REDUZ o que sai (novos comentários deixam de
+# receber DM), por isso começa liberado, sem cartão, quando o pedido é do dono (origem operator). A condição confere que a ligação ainda está
+# ativa. Continuam valendo, no instante da execução, o kill switch e as proibições. Nada é apagado: a ligação ganha a data do fim (INV-006).
+id: POL-SOCIAL-002
+version: 1.0.0
+action: social.unlink_post
+min_level_for_auto: 0
+allow_if:
+  - { fact: proposal.origin, op: eq, value: operator }
+  - { fact: social.link_active, op: eq, value: true }
+approval:
+  expires_in: 1d
+  max_defers: 0
+  push: jarvis

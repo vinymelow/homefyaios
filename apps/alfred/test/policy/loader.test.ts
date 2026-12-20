@@ -51,6 +51,8 @@ describe('knowledge/policies compila', () => {
       'POL-REPLY-001',
       'POL-REVERT-001',
       'POL-ROUND-001',
+      'POL-SOCIAL-001',
+      'POL-SOCIAL-002',
       'POL-TESTCUTOFF-001',
       'POL-VIDEO-001',
     ]);
@@ -526,5 +528,42 @@ describe('reverter uma publicação (POL-REVERT-001, G-65)', () => {
       snapshot({ killswitch: { level: 3 }, facts: OWNER_REVERT }),
     );
     expect(d).toMatchObject({ decision: 'DENY', ruleIds: ['KILL-3'] });
+  });
+});
+
+describe('comentário vira DM (POL-SOCIAL-001 e 002; ADR-073)', () => {
+  const LINK_OK = {
+    'proposal.origin': 'operator',
+    'social.post_unlinked': true,
+    'social.product_live': true,
+  } as const;
+
+  it('ligar um post: sempre o cartão do dono (nível 4), com os fatos em ordem', () => {
+    const d = decide('social.link_post', snapshot({ facts: LINK_OK }));
+    expect(d).toMatchObject({ decision: 'REQUIRE_APPROVAL', ruleIds: ['POL-SOCIAL-001'] });
+    expect(d.failed ?? []).toEqual([]);
+  });
+
+  it.each([
+    ['post que já tem ligação ativa', 'social.post_unlinked', false],
+    ['produto fora da loja', 'social.product_live', false],
+    ['um agente propondo', 'proposal.origin', 'agent:A6'],
+  ] as const)('%s: a condição falha (a aprovação não vale)', (_what, fact, bad) => {
+    const d = decide('social.link_post', snapshot({ facts: { ...LINK_OK, [fact]: bad } }));
+    expect(d.decision).toBe('REQUIRE_APPROVAL');
+    expect(d.failed?.map((c) => c.fact)).toEqual([fact]);
+  });
+
+  it('desligar, pedido do dono, com a ligação ativa: libera sozinho', () => {
+    const d = decide(
+      'social.unlink_post',
+      snapshot({ facts: { 'proposal.origin': 'operator', 'social.link_active': true } }),
+    );
+    expect(d).toMatchObject({ decision: 'ALLOW', ruleIds: ['POL-SOCIAL-002'] });
+  });
+
+  it('desligar sem provar que a ligação está ativa: não libera (INV-011)', () => {
+    const d = decide('social.unlink_post', snapshot({ facts: { 'proposal.origin': 'operator' } }));
+    expect(d.decision).toBe('REQUIRE_APPROVAL');
   });
 });

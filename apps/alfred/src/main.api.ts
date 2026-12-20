@@ -20,6 +20,7 @@ import { registerInboundWorker } from './channels/inbound';
 import { loadChannelLimits } from './channels/limits';
 import { registerPlannerWorker } from './channels/planner';
 import { CHANNEL_QUEUES, X3_QUEUE } from './channels/queues';
+import { X6_QUEUE } from './social/queues';
 import { VoiceSweeper } from './channels/voice/session';
 import { ConfigError, describeConfig, loadApiConfig } from './config';
 import { CredentialVault } from './credentials/vault-store';
@@ -134,6 +135,7 @@ async function boot(context: BootContext): Promise<Running> {
       CHANNEL_QUEUES.outbound,
       CHANNEL_QUEUES.briefing,
       X3_QUEUE,
+      X6_QUEUE, // M15: o webhook de comentários enfileira a DM
       DISCOVERY_QUEUES.batch,
       credentialTestQueue('api'),
     ]);

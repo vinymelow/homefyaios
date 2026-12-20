@@ -73,6 +73,8 @@ export interface TestAppOptions {
     | 'jobs'
     | 'vault'
     | 'departments'
+    | 'metaSocialLimiter'
+    | 'social'
   >;
 }
 

@@ -68,6 +68,9 @@ import { registerProductEngineRoutes } from './routes/product-engine';
 import { registerProductRoutes } from './routes/products';
 import { registerRunRoutes } from './routes/runs';
 import { registerShopifyWebhookRoutes } from './routes/shopify-webhooks';
+import { registerMetaSocialWebhookRoutes } from './routes/meta-social-webhooks';
+import { registerSocialRoutes } from './routes/social';
+import { loadSocialConfig, type SocialConfig } from '../social/config';
 import { registerStreamRoutes, type StreamRouteDeps } from './routes/stream';
 import { registerTestEventRoutes, type BriefingTrigger } from './routes/test-events';
 import { registerAttachmentRoutes } from './routes/attachments';
@@ -115,6 +118,10 @@ export interface ServerDeps {
   evolutionLimiter?: RateLimiter;
   /** Limitador por IP das ferramentas de voz (padrão: 120 por minuto por IP). Os testes injetam o seu. */
   voiceToolsLimiter?: RateLimiter;
+  /** Limitador por IP do webhook de comentários da Meta (M15; padrão: 600 por minuto por IP: um Reel viral comenta em rajada). */
+  metaSocialLimiter?: RateLimiter;
+  /** `knowledge/ops/social.yaml` (M15; ADR-073): as palavras, o molde do link e o teto diário. Padrão: o arquivo. */
+  social?: SocialConfig;
   /** A Ultravox da voz. Padrão: a que a configuração manda (`createUltravoxFor`); `null` = voz desligada. Os testes injetam a deles. */
   ultravox?: UltravoxClient | null;
   /** Os parâmetros dos canais (fuso do dono, teto de custo de IA). O processo (`main.api.ts`) passa os que carregou no boot. */
@@ -216,6 +223,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   const videoProviders = deps.videoProviders ?? loadVideoProviders();
   const creatives = deps.creatives ?? loadCreativesConfig();
   const ads = deps.ads ?? loadAdsConfig();
+  const social = deps.social ?? loadSocialConfig();
   const media =
     deps.media !== undefined
       ? deps.media
@@ -277,6 +285,16 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     pool: deps.pool,
     whatsapp: deps.config.whatsapp,
     limiter: deps.evolutionLimiter ?? createRateLimiter({ windowMs: 60_000, max: 300 }),
+    ...(deps.clock === undefined ? {} : { clock: deps.clock }),
+  });
+
+  // Webhook de comentários da Meta (M15; ADR-073; T-1605): público pela borda, autenticado pela assinatura, FORA de /api (sem sessão nem CSRF).
+  registerMetaSocialWebhookRoutes(app, {
+    pool: deps.pool,
+    meta: deps.config.metaSocial,
+    social,
+    jobs: deps.jobs ?? null,
+    limiter: deps.metaSocialLimiter ?? createRateLimiter({ windowMs: 60_000, max: 600 }),
     ...(deps.clock === undefined ? {} : { clock: deps.clock }),
   });
 
@@ -404,6 +422,12 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       });
       registerInsightRoutes(api, { pool: deps.pool });
       registerRetentionRoutes(api, { pool: deps.pool, jobs: deps.jobs });
+      // M15 (ADR-073; T-1606): ligar um post a um produto (cartão) e as contas do comentário que vira DM.
+      registerSocialRoutes(api, {
+        pool: deps.pool,
+        social,
+        ownerTimeZone: deps.config.timeZones.operator,
+      });
       // M11 (ADR-049): "Reportar falha" e o cartão da lição.
       registerLearningRoutes(api, {
         pool: deps.pool,

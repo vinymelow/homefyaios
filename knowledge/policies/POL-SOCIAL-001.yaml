@@ -1,0 +1,17 @@
+# Ligar um post (Reel do Instagram ou post da Página) a um produto (social.link_post, X6; ADR-073 pontos 2 e 5; M15). Depois de ligado, quem
+# comentar a palavra de knowledge/ops/social.yaml recebe por DM o link do produto (com a UTM do calendário). Nada liga sozinho
+# (min_level_for_auto 4): o dono aprova o cartão. Sem resposta no prazo, o post fica sem DM (INV-011). As condições conferem, no cartão e de novo
+# na execução, que o post não tem outra ligação ativa e que o produto está ativo na loja com endereço (link que não abre é DM inútil).
+# O envio de cada DM tem as guardas do X6 (janela de 7 dias da Meta, teto diário, credencial): elas não passam por cartão.
+id: POL-SOCIAL-001
+version: 1.0.0
+action: social.link_post
+min_level_for_auto: 4
+allow_if:
+  - { fact: proposal.origin, op: eq, value: operator }
+  - { fact: social.post_unlinked, op: eq, value: true }
+  - { fact: social.product_live, op: eq, value: true }
+approval:
+  expires_in: 7d
+  max_defers: 2
+  push: jarvis

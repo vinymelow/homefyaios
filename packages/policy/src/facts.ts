@@ -102,6 +102,13 @@ export const FACT_CATALOG = {
   'retention_reply.pending': 'boolean',
   // T-730 (ADR-071; POL-KLAVIYO-001): o rascunho do A9 existe e ainda não foi criado no Klaviyo.
   'retention_klaviyo.pending': 'boolean',
+  // Comentário vira DM (M15; ADR-073; POL-SOCIAL-001 e 002)
+  /** O post ainda não tem ligação ativa com um produto: ligar não troca o link de um post que já manda DM (POL-SOCIAL-001). */
+  'social.post_unlinked': 'boolean',
+  /** O produto do cartão está ativo na loja e tem endereço: o link da DM abre (POL-SOCIAL-001). */
+  'social.product_live': 'boolean',
+  /** A ligação que o pedido desliga existe e ainda está ativa (POL-SOCIAL-002). */
+  'social.link_active': 'boolean',
 } as const satisfies Record<string, FactType>;
 
 export type FactPath = keyof typeof FACT_CATALOG;
