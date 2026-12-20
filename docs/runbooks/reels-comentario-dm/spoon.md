@@ -1,4 +1,4 @@
-# Digital Spoon Scale: 40 Reels de 30 s (comenta `I WANT`)
+# Digital Spoon Scale: 70 Reels de 30 s (comenta `I WANT`)
 
 Como usar, regras e avisos: [README.md](README.md). Folha de referência a anexar: `docs/runbooks/anexos/folhas-referencia/spoon-folha-referencia.jpg`.
 
@@ -44,6 +44,36 @@ Como usar, regras e avisos: [README.md](README.md). Folha de referência a anexa
 38. Sunday brunch seed blend for the bagels (M5)
 39. after-dinner coffee, three scoops of three sizes (M8)
 40. kitchen closing time, the bowl comes off at the sink (M4)
+41. office kitchenette, the nine a.m. pot is too strong (M7)
+42. dorm desk in finals week, coffee by the bottle cap (M9)
+43. camper van morning, beans before the view (M5)
+44. campsite breakfast, the mug trick and the pancake mix (M14)
+45. picnic blanket lemonade, the sugar gets weighed (M3)
+46. cooking at a friend's place, no measuring cups in any drawer (M1)
+47. back at the parents' house, Dad's soup spoon of coffee (M8)
+48. holiday cookie afternoon, sprinkles in every corner (M11)
+49. party snack table, the popcorn seasoning shaker (M6)
+50. lunch-break unboxing at the office break-room table (M10)
+51. Sunday meal prep, five jars of dry soup mix (M3)
+52. holiday rental kitchen, the ladle is the measuring cup (M2)
+53. bake-sale baking lesson, four dozen cupcakes on a school night (M8)
+54. holiday cookie break, the parcel opened with floury hands (M10)
+55. dorm floor kitchen, rice measured with a mug, a lid and a fork (M1)
+56. camper van at dusk, a spoon with a number on its handle (M4)
+57. open-air unboxing at a park picnic table (M10)
+58. a friend's spice cabinet, opened for the first time (M7)
+59. holiday snowball cookies and the powdered-sugar cloud (M2)
+60. winter party prep, setting up the hot chocolate bar (M11)
+61. campsite dinner at dusk, quinoa for a very small pot (M8)
+62. Mom's kitchen, decoding Grandma's teacup of flour (M6)
+63. moving day in a tiny rental, the one box that matters (M10)
+64. bake-sale morning, brownies cut and batch two on the way (M3)
+65. Sunday evening, chia seeds into five breakfast jars (M5)
+66. party at six, dip duty and a party blower (M14)
+67. a baker friend's kitchen, giant flour sack and a small spoon (M4)
+68. dorm room, a care package from home (M11)
+69. rainy afternoon in the van, popcorn kernels by the palm (M9)
+70. Sunday night lunchboxes, no two handfuls of raisins alike (M8)
 
 ---
 
@@ -1487,6 +1517,1086 @@ Every shot shows the presenter or the presenter's hands with the spoon scale or 
 Quiet, relaxed, end-of-the-day energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm light from a lamp above the sink, a dark window behind the phone, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only his voice, the click of the bowl and the tap water in shot 1, the beans and the button clicks in shots 3 and 4 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+### 41. spoon_reel: office kitchenette, the nine a.m. pot is too strong
+**File:** `spoon_reel_officecoffee_monique_v1`
+**Abertura:** M7, reação à câmera. **Palavras faladas:** 49. **Ângulo:** problema e solução.
+**Legenda do post:** Every office has one pot of coffee nobody can finish. The next one gets weighed by the scoop. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Who made this coffee? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a plain paper-towel roll, shot in a small office kitchenette at nine in the morning in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Black woman in her early forties with medium-brown skin, short natural curls and plain round glasses, an ordinary everyday look, not a model. She wears a plain burgundy blouse with no print. She stands at a narrow grey laminate counter in an office kitchenette: a plain black drip coffee maker with no logo and no lit screen, switched off, its glass carafe half full of very dark coffee; a plain steel tin of ground coffee with its lid off; a plain white mug; and a small plain white bowl with an open white paper coffee filter standing in it; plain white cupboards and a plain cork board with nothing pinned on it softly out of focus behind her. The black spoon scale lies on the counter behind the coffee tin, out of sight, until shot 2. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: she holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a dry, warm woman's voice in her early forties, amused and a little weary. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-shoulders framing across the counter, the glass carafe in the foreground. The frame opens mid-sip: she is already lowering the plain white mug from her lips, her eyes go wide, her shoulders give one small shudder and she stares into the mug, then at the carafe, then straight into the lens. She says in American English, flat: "Okay, who made the coffee this strong?"
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. She sets the mug down, reaches behind the coffee tin, lifts the black spoon into view and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. She says in American English: "Next pot gets this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands, the spoon and the open steel tin of ground coffee on the counter. Her thumb presses one of the three small buttons once. She dips the bowl of the spoon into the tin and lifts it out heaped with dark ground coffee, the top of the handle turned away from the lens while she scoops, and a little of it slides back into the tin. She holds the spoon level and turns the top of the handle to the lens: the display shows 8.0 and stays exactly 8.0 until the end of the shot. She does not speak; the sound is clear: one small button click, then the soft dry shush of ground coffee sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the spoon over the counter. The ground coffee is already in the paper filter in the small white bowl, a low dark mound, and the spoon is empty; the top of the handle faces the lens and the display shows 0.0 for the whole shot. Her thumb presses one of the three small buttons once, with a small click, and she moves the empty spoon toward the open coffee tin, stopping just above it as the shot ends. She says in American English: "Buttons right on the handle. One press, then the next scoop."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and shoulders. The black spoon lies on the counter with the display turned away from the lens. She holds the small white bowl with the filter of dry ground coffee in both hands, breathes in over it, glances at the dark carafe and raises one eyebrow at the lens. She says in American English, dry: "Every scoop gets a number now. The break room may recover."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in her right hand, the glass carafe in the foreground in front of her, the top of the handle turned away from the lens so the display is not seen. With the other hand she points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the mug or the ground coffee; no empty establishing shots, no shots from outside the kitchenette, no coffee being brewed and no steam.
+
+Dry, amused, start-of-the-workday energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Flat cool ceiling light of an office mixed with daylight from a window on her right, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only her voice, the ground coffee and the button click in shot 3, the button click in shot 4 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 42. spoon_reel: dorm desk in finals week, coffee by the bottle cap
+**File:** `spoon_reel_dormfinals_jonah_v1`
+**Abertura:** M9, confissão ou opinião contrária. **Palavras faladas:** 44. **Ângulo:** comparação (tampinha de garrafa contra esta).
+**Legenda do post:** A bottle cap is not a measuring tool, even in finals week. The spoon with a display is. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Coffee measured by bottle cap / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the desk against a stack of plain closed notebooks, shot at a dorm-room desk late in the evening during finals week in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white man of twenty-two with fair skin, a mop of curly brown hair and tired eyes, an ordinary everyday look, not a model. He wears a plain heather-grey hoodie with no print. He sits at a small pale wooden dorm desk: a plain white electric kettle with no logo, switched off; a plain glass jar of dark instant coffee granules with its lid off; a plain white mug; one plain white plastic bottle cap; a closed plain laptop with no logo pushed to the side; a plain cream wall and the corner of a plain bed softly out of focus behind him. The black spoon scale is inside the top desk drawer, out of sight, until shot 2. No mirror or reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: he holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a quick, slightly hoarse young man's voice of twenty-two, self-mocking. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the desk, the white mug in the foreground. The frame opens mid-motion: he is already tipping instant coffee granules from a small plastic bottle cap toward the mug, and half of them miss and bounce across the desk. He looks at the scattered granules, then up into the lens. He says in American English, deadpan: "Confession: finals coffee was measured by bottle cap."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. He flicks the bottle cap onto the desk, pulls the top drawer open, lifts the black spoon out and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. He says in American English: "Upgrade: this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his hands, the spoon and the open glass jar of instant coffee on the desk. His thumb presses one of the three small buttons once. He dips the bowl of the spoon into the jar and lifts it out with a small heap of dark instant coffee granules, the top of the handle turned away from the lens while he scoops, and a few granules roll off and drop back into the jar. He holds the spoon level and turns the top of the handle to the lens: the display shows 4.0 and stays exactly 4.0 until the end of the shot. He does not speak; the sound is clear: one small button click, then the light dry crackle of coffee granules sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands over the desk. In his left hand he holds up the empty plastic bottle cap between two fingers; in his right he holds the black spoon level beside it, still holding the small heap of coffee granules, with the top of the handle toward the lens. The display shows 4.0 for the whole shot. He lifts the bottle cap a little, then the black spoon, and shrugs. He says in American English: "The cap says nothing. The handle shows a number."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and shoulders. He tips the granules from the black spoon into the white mug, the display turned away from the lens, lays the spoon on the desk and pats the stack of closed notebooks beside the phone twice. The kettle stays switched off. He says in American English, tired but pleased: "Three chapters left. At least the coffee makes sense."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in his right hand, the white mug in the foreground in front of him, the top of the handle turned away from the lens so the display is not seen. With the other hand he points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the bottle cap or the coffee granules; no empty establishing shots, no shots from outside the dorm room, no water poured and no steam.
+
+Tired, self-mocking, late-night study energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm light from one desk lamp on his left, the rest of the room dim, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only his voice, the granules bouncing on the desk in shot 1, the granules and the button click in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 43. spoon_reel: camper van morning, beans before the view
+**File:** `spoon_reel_vanmorning_wren_v1`
+**Abertura:** M5, satisfatório, puxado pelo som. **Palavras faladas:** 42. **Ângulo:** rotina (café da manhã na van).
+**Legenda do post:** Different parking spot every morning, same sound of beans in the spoon. The number is on the handle. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Van mornings sound like this / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the galley counter against a plain enamel jug, shot at the small galley counter inside a camper van in the early morning in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white woman in her mid-thirties with sun-freckled fair skin and sandy hair in a messy bun, an ordinary everyday look, not a model. She wears a plain rust-coloured fleece with no logo. She stands at a small pale wooden galley counter inside a camper van with the sliding door open beside her: a plain steel tin of whole coffee beans with its lid off; a plain steel hand coffee grinder with no logo, its top open; and a plain cream enamel mug; green trees softly out of focus through the open door behind her. The black spoon scale is in her right hand from the first frame. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: she holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a low, calm woman's voice in her mid-thirties, unhurried and content. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Tight framing: the black spoon in her right hand in the foreground over the open tin of beans, her fingers wrapped over the top of the handle so the display is covered, her face just above it with her eyes down on the tin. The frame opens mid-scoop: the spoon is already coming up out of the beans, heaped, and dark beans cascade off both sides back into the tin. At about 2 s she looks up into the lens and breathes in slowly through her nose with a small smile. She does not speak; the sound is loud and clear: the bright dry rattle of coffee beans tumbling off the spoon into the steel tin.
+
+Shot 2 (jump cut, 3-8 s): Same place, a little wider, face and shoulders. She tips the beans back into the tin, holds the empty black spoon up beside her face and turns the top of the handle to the lens, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. She says in American English: "Van mornings start with this digital spoon scale from Homefy. Listen."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands, the spoon and the open steel tin of beans on the galley counter. Her thumb presses one of the three small buttons once. She dips the bowl of the spoon into the tin and lifts it out heaped with dark whole coffee beans, the top of the handle turned away from the lens while she scoops, and a few beans roll off and drop back into the tin. She holds the spoon level and turns the top of the handle to the lens: the display shows 15.0 and stays exactly 15.0 until the end of the shot. She does not speak; the sound is clear: one small button click, then the crisp dry rattle of coffee beans sliding into the plastic bowl of the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands over the galley counter. She tips the beans from the spoon into the open top of the steel hand grinder, where they land with a bright ringing rattle, the top of the handle turned away from the lens. Then she holds the handle in one hand, grips the empty bowl of the spoon with the other and pulls it straight off the end of the handle with a soft click, holding the two pieces apart with the display still turned away. She says in American English: "Small kitchen, so the bowl comes off for a quick clean."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and shoulders. The bowl is clicked back onto the handle and the spoon lies on the counter with the display turned away from the lens. She holds the steel grinder against her chest and turns its crank slowly, with a low grinding crunch, looks out through the open door, then back at the lens. She says in American English, content: "Same number as yesterday morning. Completely different view, though."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in her right hand, the open tin of beans on the counter in front of her, the top of the handle turned away from the lens so the display is not seen. With the other hand she points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the beans or the grinder; no empty establishing shots, no shots from outside the van, no coffee being brewed, no flame and no steam.
+
+Calm, slow, fresh-air morning energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft cool morning daylight from the open sliding door on her left, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only her voice, the beans in shots 1, 3 and 4, the button click in shot 3, the soft click of the bowl in shot 4, the grinder in shot 5 and faint birdsong from outside: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 44. spoon_reel: campsite breakfast, the mug trick and the pancake mix
+**File:** `spoon_reel_campsitepancakes_tevita_v1`
+**Abertura:** M14, quebra de padrão pura. **Palavras faladas:** 45. **Ângulo:** mostra como funciona.
+**Legenda do post:** Camp pancakes start with the dry mix, weighed one spoonful at a time on a picnic table. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Campsite skills. Now, pancakes. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the picnic table against a plain steel water bottle, shot at a wooden picnic table on a campsite in the morning in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Tongan-American man in his early forties with brown skin, a broad build and short black hair, an ordinary everyday look, not a model. He wears a plain grey long-sleeve henley with no print. He stands behind a weathered wooden picnic table on a campsite: a plain single-burner camp stove with no logo, not lit, with a plain steel pan on it; a plain clear zip bag of pale pancake mix with its top open; a plain blue enamel bowl, empty; and a plain white enamel mug, empty; a plain green tent and pine trunks softly out of focus behind him. The black spoon scale lies on the table behind the blue enamel bowl, out of sight, until shot 2. No mirror or reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: he holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a deep, easy man's voice in his early forties, deadpan and friendly. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the picnic table. The frame opens mid-motion: the empty white enamel mug is already in the air above his right hand, turning over once; he catches it by the handle without looking at it, his eyes on the lens the whole time, and sets it down on the table with a small knock. He says in American English, deadpan: "Campsite skills. Now, pancakes."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. He reaches behind the blue enamel bowl, lifts the black spoon into view and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. He says in American English: "The real trick is this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his hands, the spoon and the open zip bag of pancake mix on the picnic table. His thumb presses one of the three small buttons once. He dips the bowl of the spoon into the bag and lifts it out heaped with pale pancake mix, the top of the handle turned away from the lens while he scoops, and a little of the powder sifts back into the bag. He holds the spoon level and turns the top of the handle to the lens: the display shows 30.0 and stays exactly 30.0 until the end of the shot. He does not speak; the sound is clear: one small button click, then the soft dry hush of fine powder sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands and the spoon over the picnic table. The pancake mix is already in the blue enamel bowl, a pale heap, and the spoon is empty; the top of the handle faces the lens and the display shows 0.0 for the whole shot. His thumb presses one of the three small buttons once, with a small click, and he moves the empty spoon toward the open zip bag, stopping just above it as the shot ends. He says in American English: "Buttons sit right here on the handle. One press, next scoop."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and shoulders. The black spoon lies on the table with the display turned away from the lens. He tilts the blue enamel bowl to show the taller pale heap of dry mix inside, looks over at the unlit stove and the empty pan, then at the lens. He says in American English, amused: "Dry part, done. The flipping part needs more practice."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in his right hand, the blue enamel bowl on the table in front of him, the top of the handle turned away from the lens so the display is not seen. With the other hand he points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the mug or the pancake mix; no empty establishing shots, no shots away from the picnic table, the stove is never lit, no flame and nothing cooking.
+
+Relaxed, deadpan, outdoors-in-the-morning energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Clear morning daylight filtered through trees, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only his voice, the mug set down in shot 1, the powder and the button click in shot 3, the button click in shot 4 and quiet outdoor ambience with faint birdsong: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 45. spoon_reel: picnic blanket lemonade, the sugar gets weighed
+**File:** `spoon_reel_picniclemonade_luz_v1`
+**Abertura:** M3, resultado primeiro. **Palavras faladas:** 45. **Ângulo:** rotina (limonada do piquenique).
+**Legenda do post:** Lemonade made on the blanket: lemons, water and sugar weighed by the spoonful. No sink needed. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Lemonade made on the blanket / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the blanket against a plain wicker picnic basket, shot on a picnic blanket in a park in the afternoon in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Latina woman in her mid-twenties with light-brown skin and long wavy dark hair worn half up, an ordinary everyday look, not a model. She wears a plain white T-shirt with no print. She kneels on a plain blue picnic blanket spread on grass in a park: a large plain glass jar with a plain steel screw lid, full of pale lemonade with lemon slices; a smaller plain glass jar of water with lemon slices, its lid off and lying beside it; a plain glass jar of white sugar with its lid off; and a folded plain cloth napkin; green grass and tree trunks softly out of focus behind her. The black spoon scale lies on the blanket beside the jar of sugar from the first frame. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: she holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a bright, light woman's voice in her mid-twenties, cheerful and relaxed. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Low framing across the blanket: the large jar of lemonade fills the foreground, sharp and close, with her face and shoulders just behind it. The frame opens mid-motion: both her hands are already shaking the closed jar up and down, the lemon slices tumbling inside. She stops, holds the jar still toward the lens and grins. She says in American English, happy: "Picnic lemonade, shaken right on the blanket."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. She sets the large jar down, picks up the black spoon from beside the jar of sugar and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. She says in American English: "The sugar part: this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands, the spoon and the open glass jar of sugar on the blanket. Her thumb presses one of the three small buttons once. She dips the bowl of the spoon into the jar and lifts it out full of white sugar, the top of the handle turned away from the lens while she scoops, and a few grains slide off and fall back into the jar. She holds the spoon level and turns the top of the handle to the lens: the display shows 12.0 and stays exactly 12.0 until the end of the shot. She does not speak; the sound is clear: one small button click, then the fine dry hiss of sugar sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands over the blanket. She holds the spoon above the smaller jar of lemon water, without touching the water, and tips the sugar in, the top of the handle turned away from the lens. Then she holds the handle in one hand, grips the empty bowl of the spoon with the other and pulls it straight off the end of the handle with a soft click, and wipes the inside of the loose bowl once with the folded cloth napkin, the handle held apart with the display still turned away. She says in American English: "No sink out here. The bowl comes off and wipes clean."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and shoulders. The bowl is clicked back onto the handle and the spoon lies on the blanket with the display turned away from the lens. She screws the lid onto the smaller jar, gives it two shakes and sets it down beside the large jar. She says in American English, playful: "Jar two, for whoever shows up late."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in her right hand, the large jar of lemonade in the foreground as in shot 1, the top of the handle turned away from the lens so the display is not seen. With the other hand she points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the sugar or the jars of lemonade; no empty establishing shots, no shots away from the blanket, nobody drinking, and the spoon never touches the water.
+
+Sunny, light, easy afternoon energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Bright soft afternoon daylight in open shade under a tree, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only her voice, the lemonade sloshing in shots 1 and 5, the sugar and the button click in shot 3, the soft click of the bowl in shot 4 and quiet park ambience: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 46. spoon_reel: cooking at a friend's place, no measuring cups in any drawer
+**File:** `spoon_reel_friendsdrawers_nadia_v1`
+**Abertura:** M1, lista do que já tentou. **Palavras faladas:** 49. **Ângulo:** problema e solução.
+**Legenda do post:** Someone else's kitchen, three drawers, zero measuring cups. One spoon from the tote bag sorts dinner. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** A ladle. A mug. A funnel. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a plain fruit bowl, shot at the counter of a friend's kitchen in the early evening in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is an Egyptian-American woman in her early thirties with olive skin and shoulder-length dark curly hair, an ordinary everyday look, not a model. She wears a plain light-denim shirt with the sleeves rolled up and no logo. She stands at a white counter in a bright, unfamiliar kitchen in the early evening: one drawer below the counter standing open; a plain steel pot on a wooden trivet on the counter, not on a stove; a plain glass jar of small orange-red dry lentils with its lid off; a plain coffee mug and a plain white plastic funnel on the counter; and her plain canvas tote bag standing at the end of the counter; pale green cabinets softly out of focus behind her. The black spoon scale is inside the canvas tote bag, out of sight, until shot 2. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: she holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a lively, slightly husky woman's voice in her early thirties, exasperated and funny. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the counter, the steel pot in the foreground. The frame opens mid-motion: she is already pulling a big steel soup ladle out of the open drawer and dropping it on the counter beside the mug and the funnel with a clatter, then she bumps the drawer shut with her hip and looks at the three things, then at the lens. She says in American English, flat: "A ladle. A mug. A funnel. No measuring cups."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. She reaches into the canvas tote bag, lifts the black spoon out and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. She says in American English: "Friend's kitchen, so bring this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands, the spoon and the open glass jar of lentils on the counter. Her thumb presses one of the three small buttons once. She dips the bowl of the spoon into the jar and lifts it out full of small orange-red lentils, the top of the handle turned away from the lens while she scoops, and a few lentils slide off and drop back into the jar. She holds the spoon level and turns the top of the handle to the lens: the display shows 28.0 and stays exactly 28.0 until the end of the shot. She does not speak; the sound is clear: one small button click, then the fine dry patter of lentils pouring into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the spoon over the counter. The lentils are already in the steel pot, a thin orange layer on the bottom, and the spoon is empty; the top of the handle faces the lens and the display shows 0.0 for the whole shot. Her thumb presses one of the three small buttons once, with a small click, and she moves the empty spoon toward the open jar of lentils, stopping just above it as the shot ends. She says in American English: "The buttons are on the handle. Press once, scoop again."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and shoulders. The black spoon lies on the counter with the display turned away from the lens. She pulls the drawer open again and puts the ladle, the mug and the funnel back into it one after another, each exactly straight, then closes it gently with two fingers. She says in American English, whispering, amused: "Everything else goes back exactly where it was. Hopefully."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in her right hand, the steel pot in the foreground in front of her, the top of the handle turned away from the lens so the display is not seen. With the other hand she points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the lentils or the things from the drawer; no empty establishing shots, no shots from outside the kitchen, nothing cooking on a stove.
+
+Lively, slightly exasperated, good-humoured energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm early-evening daylight from a window on her left, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only her voice, the ladle clattering in shot 1, the lentils and the button clicks in shots 3 and 4, the drawer in shot 5 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 47. spoon_reel: back at the parents' house, Dad's soup spoon of coffee
+**File:** `spoon_reel_dadssoupspoon_marcus_v1`
+**Abertura:** M8, pergunta ao público. **Palavras faladas:** 47. **Ângulo:** comparação (colher de sopa contra esta).
+**Legenda do post:** Every family has one: the soup spoon that measures the coffee. This one shows a number instead. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Coffee by the soup spoon? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a plain ceramic cookie jar, shot at the counter of his parents' kitchen in the morning in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Black man in his mid-forties with dark-brown skin, short hair greying at the temples and a trimmed goatee, an ordinary everyday look, not a model. He wears a plain navy quarter-zip sweater with no logo. He stands at a worn butcher-block counter in an older family kitchen in the morning: a plain white drip coffee maker with no logo and no lit screen, switched off, its filter basket swung open with a white paper filter inside; a plain red tin of ground coffee with its lid off; and one big ordinary steel soup spoon; oak cabinets and plain cream curtains softly out of focus behind him. The black spoon scale lies on the counter behind the red coffee tin, out of sight, until shot 2. No mirror or reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: he holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a deep, smooth man's voice in his mid-forties, fond and teasing. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the counter, the red coffee tin in the foreground. The frame opens mid-motion: he is already lifting the big steel soup spoon out of the tin, piled unevenly with ground coffee, and grounds slide off one side back into the tin. He holds the soup spoon up, squints at it, then looks into the lens. He says in American English, teasing: "Whose dad measures coffee with a soup spoon?"
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. He tips the soup spoon out into the tin and lays it on the counter, reaches behind the tin, lifts the black spoon into view and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. He says in American English: "Visiting home with this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his hands, the spoon and the open red tin of ground coffee on the counter. His thumb presses one of the three small buttons once. He dips the bowl of the spoon into the tin and lifts it out heaped with dark ground coffee, the top of the handle turned away from the lens while he scoops, and a little of it slides back into the tin. He holds the spoon level and turns the top of the handle to the lens: the display shows 10.0 and stays exactly 10.0 until the end of the shot. He does not speak; the sound is clear: one small button click, then the soft dry shush of ground coffee sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands over the counter. In his left hand he holds up the empty steel soup spoon; in his right he holds the black spoon level beside it, still heaped with ground coffee, with the top of the handle toward the lens. The display shows 10.0 for the whole shot. He lifts the soup spoon a little and shakes his head, then lifts the black spoon and nods. He says in American English: "Soup spoon: a mystery. This one shows a number."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and shoulders. He tips the ground coffee from the black spoon into the paper filter, the display turned away from the lens, swings the filter basket shut, and glances over his shoulder toward a doorway out of frame before leaning in to the lens. He says in American English, lowered voice, amused: "Dad's soup spoon stays. It just lost the coffee job."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in his right hand, the red coffee tin in the foreground in front of him, the top of the handle turned away from the lens so the display is not seen. With the other hand he points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the soup spoon or the ground coffee; no empty establishing shots, no shots from outside the kitchen, no coffee being brewed and no steam.
+
+Fond, teasing, slow family-morning energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft morning daylight through the curtains on his right, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only his voice, the ground coffee and the button click in shot 3, the filter basket closing in shot 5 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 48. spoon_reel: holiday cookie afternoon, sprinkles in every corner
+**File:** `spoon_reel_holidaysprinkles_agnes_v1`
+**Abertura:** M11, frase de emoção. **Palavras faladas:** 49. **Ângulo:** três coisas.
+**Legenda do post:** Holiday cookies, and sprinkles absolutely everywhere. Three things about the spoon that weighs them. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Sprinkles in every corner / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the island against a plain cake stand, shot at a kitchen island on a December afternoon in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white woman in her mid-fifties with fair skin, a silver chin-length bob and plain reading glasses pushed up on her head, an ordinary everyday look, not a model. She wears a plain dark-green apron over a plain cream sweater with no print. She stands at a pale wooden kitchen island on a December afternoon: a wire cooling rack of plain round sugar cookies with smooth white icing; a plain glass jar of red and green sprinkles with its lid off; and a small plain white bowl, empty; loose sprinkles scattered over the island; a plain string of small warm lights softly out of focus on the wall behind her. The black spoon scale is in her right hand from the first frame. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: she holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a cheerful, slightly breathy woman's voice in her mid-fifties, warm and self-amused. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the island, the rack of iced cookies in the foreground. The frame opens mid-motion: she is already shaking sprinkles from the fingers of her left hand over the iced cookies, and red and green sprinkles bounce off the rack and skitter across the island. The black spoon is in her right hand, the top of the handle turned away from the lens so the display is not seen. She looks up into the lens, laughing. She says in American English, laughing: "The joy of sprinkles in every corner."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. She brings the empty black spoon up beside her face and turns it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. She says in American English: "Holiday baking with this digital spoon scale from Homefy. Three things."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands, the spoon and the open glass jar of sprinkles on the island. Her thumb presses one of the three small buttons once. She dips the bowl of the spoon into the jar and lifts it out full of red and green sprinkles, the top of the handle turned away from the lens while she scoops, and a few sprinkles spill off and drop back into the jar. She holds the spoon level and turns the top of the handle to the lens: the display shows 10.0 and stays exactly 10.0 until the end of the shot. She does not speak; the sound is clear: one small button click, then the bright tiny rattle of sprinkles pouring into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the spoon over the island. The sprinkles are already in the small white bowl and the spoon is empty; the top of the handle faces the lens and the display shows 0.0. Her thumb presses one of the three small buttons once, with a small click. Then she turns the top of the handle away from the lens, grips the bowl of the spoon with her other hand and pulls it straight off the end of the handle with a soft click, holding the two pieces apart. While the display is seen it shows only 0.0. She says in American English: "It weighs. Buttons on the handle. And the bowl comes off."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and shoulders. The bowl is clicked back onto the handle and the spoon lies on the island with the display turned away from the lens. She looks down at the sprinkles scattered over the island, brushes a few together with the side of her hand, gives up and looks at the lens. She says in American English, amused: "The sweeping-up part is still done the old way."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in her right hand, the rack of iced cookies in the foreground in front of her, the top of the handle turned away from the lens so the display is not seen. With the other hand she points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the sprinkles or the cookies; no empty establishing shots, no shots from outside the kitchen, no oven in use.
+
+Cheerful, festive, a little chaotic energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft grey winter daylight from a window on her left with the warm glow of the small lights behind, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only her voice, the sprinkles bouncing in shot 1, the sprinkles and the button click in shot 3, the button click and the soft click of the bowl in shot 4 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 49. spoon_reel: party snack table, the popcorn seasoning shaker
+**File:** `spoon_reel_partypopcorn_kofi_v1`
+**Abertura:** M6, formato de tendência. **Palavras faladas:** 44. **Ângulo:** mostra como funciona.
+**Legenda do post:** The hosting hack nobody asked for: weigh the popcorn seasoning once, then make the same shaker every time. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Hosting hack nobody asked for / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a stack of plain paper plates, shot at a kitchen counter in the late afternoon before a party in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Ghanaian-American man in his early thirties with dark skin and short twists, an ordinary everyday look, not a model. He wears a plain orange short-sleeve button shirt with no print. He stands at a white kitchen counter in the late afternoon: a large plain wooden bowl full of plain popped popcorn; a small plain glass jar of red-orange seasoning powder, a mix of paprika and salt, with its lid off; a small plain glass shaker, empty, with its perforated steel lid lying beside it; and a stack of plain paper cups; plain paper streamers in two colours softly out of focus on the wall behind him. The black spoon scale lies on the counter beside the empty shaker from the first frame. No mirror or reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: he holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: an upbeat, clear man's voice in his early thirties, playful and confident. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the counter, the big bowl of popcorn in the foreground. The frame opens mid-motion: one piece of popcorn is already in the air above his face; he catches it in his mouth, chews once, and points one finger at the lens. He says in American English, playful: "Party hosting hack nobody asked for."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. He picks up the black spoon from beside the empty shaker and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. He says in American English: "Step one: this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his hands, the spoon and the open jar of seasoning on the counter. His thumb presses one of the three small buttons once. He dips the bowl of the spoon into the jar and lifts it out with a small heap of red-orange seasoning powder, the top of the handle turned away from the lens while he scoops, and a little of the powder sifts back into the jar. He holds the spoon level and turns the top of the handle to the lens: the display shows 7.0 and stays exactly 7.0 until the end of the shot. He does not speak; the sound is clear: one small button click, then the very soft dry hush of fine powder sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands and the spoon over the counter. The seasoning is already in the small glass shaker, a red-orange layer at the bottom, and the spoon is empty; the top of the handle faces the lens and the display shows 0.0 for the whole shot. His thumb presses one of the three small buttons once, with a small click, and he moves the empty spoon toward the open jar of seasoning, stopping just above it as the shot ends. He says in American English: "Note the number, press a button, scoop the next one."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and shoulders. The black spoon lies on the counter with the display turned away from the lens. The steel lid is on the shaker; he shakes it three times over the bowl of popcorn, a fine red-orange dust falling, and tosses the popcorn once with his free hand. He says in American English, pleased: "Guests arrive at seven. The popcorn is already winning."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in his right hand, the big bowl of popcorn in the foreground in front of him, the top of the handle turned away from the lens so the display is not seen. With the other hand he points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the seasoning or the popcorn; no empty establishing shots, no shots from outside the kitchen, no drinks and no guests.
+
+Upbeat, playful, pre-party energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm late-afternoon daylight from a window on his right, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only his voice, the powder and the button click in shot 3, the button click in shot 4, the shaker in shot 5 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 50. spoon_reel: lunch-break unboxing at the office break-room table
+**File:** `spoon_reel_breakroomunboxing_linh_v1`
+**Abertura:** M10, unboxing. **Palavras faladas:** 46. **Ângulo:** unboxing (caixa lisa, sem impressão).
+**Legenda do post:** The parcel came to the office, so it got opened at lunch. First thing weighed: desk almonds. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Lunch break unboxing / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the table against a plain lunch bag, shot at a table in an office break room at lunchtime in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Vietnamese-American woman in her early thirties with light skin and black hair in a low ponytail, an ordinary everyday look, not a model. She wears a plain light-grey blazer over a plain white T-shirt. She sits at a plain white table in an office break room at lunchtime: a small plain brown cardboard box with no print and no label, closed with one strip of plain brown paper tape; a plain glass jar of whole almonds with its lid off; and a plain closed lunch container; plain grey chairs and a tall green plant softly out of focus behind her. The black spoon scale is inside the closed box, wrapped in plain white tissue paper, until shot 2. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: she holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a clear, quick woman's voice in her early thirties, quietly excited. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the table, the small plain brown box in the foreground. The frame opens mid-motion: her thumbnail is already under the strip of paper tape and she rips it off the box in one pull with a loud tearing sound, the flaps popping open. The spoon is not seen yet, only white tissue paper inside the box. She looks up into the lens with wide eyes. She says in American English, hushed, excited: "Package came to the office. Lunch break unboxing."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. She lifts the black spoon out of the white tissue paper, drops the tissue back into the box and turns the spoon in front of the lens: the deep oval bowl, then the top of the handle with the gold-framed display and the three small buttons. The display shows 0.0 for the whole shot. She says in American English: "It's this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands, the spoon and the open glass jar of almonds on the table. Her thumb presses one of the three small buttons once. She dips the bowl of the spoon into the jar and lifts it out heaped with whole almonds, the top of the handle turned away from the lens while she scoops, and two almonds roll off and drop back into the jar. She holds the spoon level and turns the top of the handle to the lens: the display shows 18.0 and stays exactly 18.0 until the end of the shot. She does not speak; the sound is clear: one small button click, then the hard woody rattle of almonds sliding into the plastic bowl of the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands over the table. She tips the almonds from the spoon back into the glass jar, the top of the handle turned away from the lens. Then she holds the handle in one hand, grips the empty bowl of the spoon with the other and pulls it straight off the end of the handle with a soft click, holding the two pieces apart and turning the loose bowl over once, the display still turned away. She says in American English, surprised: "And the bowl pulls right off the handle for washing."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and shoulders. The bowl is clicked back onto the handle; she holds the whole spoon in her right hand with the display turned away from the lens. She glances over her shoulder toward the room out of frame, then slides the spoon halfway under her blazer and looks back at the lens. She says in American English, conspiratorial: "Back to the desk before anyone asks to borrow it."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in her right hand, the open plain brown box in the foreground in front of her, the top of the handle turned away from the lens so the display is not seen. With the other hand she points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the box, the spoon scale or the almonds; no empty establishing shots, no shots from outside the break room, no other people and no screens.
+
+Quick, hushed, quietly excited energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Even cool office ceiling light with daylight from a window on her left, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only her voice, the tape tearing in shot 1, the almonds and the button click in shot 3, the soft click of the bowl in shot 4 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 51. spoon_reel: Sunday meal prep, five jars of dry soup mix
+**File:** `spoon_reel_soupjars_idris_v1`
+**Abertura:** M3, resultado primeiro. **Palavras faladas:** 46. **Ângulo:** rotina (preparo da semana).
+**Legenda do post:** Sunday prep: five jars of dry soup mix, one for each weeknight, every layer weighed by the spoonful. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Five soup jars, five weeknights / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a plain wooden knife block, shot at a kitchen counter on a Sunday afternoon in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Somali-American man in his mid-thirties with dark-brown skin, short black hair and a thin beard, an ordinary everyday look, not a model. He wears a plain white long-sleeve T-shirt with no print. He stands at a grey stone kitchen counter on a Sunday afternoon: five identical plain glass jars in a row, each holding the same three dry layers, orange lentils, yellow split peas and white rice, their plain steel lids lying beside them; a plain clear bag of yellow split peas with its top open; and a small plain steel bowl, empty; plain white cabinets softly out of focus behind him. The black spoon scale lies on the counter beside the bag of split peas from the first frame. No mirror or reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: he holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a calm, even man's voice in his mid-thirties, organised and quietly pleased. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Low framing across the counter: the row of five layered jars fills the foreground, sharp and close, with his face and shoulders just behind it. The frame opens mid-motion: he is already pushing the fifth jar into line with one finger and then runs his open hand along above the whole row. He looks over the jars into the lens. He says in American English, satisfied: "Five soup jars. One for every weeknight."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. He picks up the black spoon from beside the bag of split peas and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. He says in American English: "Sunday routine with this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his hands, the spoon and the open bag of yellow split peas on the counter. His thumb presses one of the three small buttons once. He dips the bowl of the spoon into the bag and lifts it out full of yellow split peas, the top of the handle turned away from the lens while he scoops, and a few peas roll off and drop back into the bag. He holds the spoon level and turns the top of the handle to the lens: the display shows 24.0 and stays exactly 24.0 until the end of the shot. He does not speak; the sound is clear: one small button click, then the hard dry patter of split peas pouring into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands and the spoon over the counter. The split peas are already in the small steel bowl and the spoon is empty; the top of the handle faces the lens and the display shows 0.0 for the whole shot. His thumb presses one of the three small buttons once, with a small click, and he moves the empty spoon toward the open bag of split peas, stopping just above it as the shot ends. He says in American English: "Buttons on the handle. One press between scoops, that's it."
+
+Shot 5 (jump cut, 20-25 s): Back to the low framing over the row of jars, his face and hands behind it. The black spoon lies on the counter with the display turned away from the lens. He screws a steel lid onto the last jar, taps the lid twice and counts along the row with one finger. He says in American English, dry: "Monday through Friday, handled. Saturday is on its own."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in his right hand, the row of five layered jars in the foreground as in shot 1, the top of the handle turned away from the lens so the display is not seen. With the other hand he points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the split peas or the jars; no empty establishing shots, no shots from outside the kitchen, nothing cooking on a stove.
+
+Calm, organised, quietly pleased energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft even afternoon daylight from a window on his left, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only his voice, the split peas and the button click in shot 3, the button click in shot 4, the lid in shot 5 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 52. spoon_reel: holiday rental kitchen, the ladle is the measuring cup
+**File:** `spoon_reel_rentalladle_paige_v1`
+**Abertura:** M2, problema acontecendo. **Palavras faladas:** 47. **Ângulo:** comparação (concha contra esta).
+**Legenda do post:** Holiday rentals come with one ladle and no measuring cups. The spoon in the beach bag shows a number. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** The ladle is the measuring cup / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a plain ceramic vase, shot in the small kitchen of a holiday rental in the evening in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white woman in her mid-forties with lightly tanned skin and shoulder-length auburn hair, an ordinary everyday look, not a model. She wears a plain coral linen shirt with no print. She stands at a short bare white counter in the small kitchen of a holiday rental in the evening: a plain steel pot on a wooden board on the counter, not on a stove; a plain clear bag of white rice with its top open; one large steel soup ladle; and a plain straw beach bag standing at the end of the counter; a bare white wall with one plain wicker lamp softly out of focus behind her. The black spoon scale is inside the straw beach bag, out of sight, until shot 2. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: she holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a bright, wry woman's voice in her mid-forties, relaxed and joking. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the counter, the steel pot in the foreground. The frame opens mid-motion: she is already holding the big ladle over the pot, piled high with white rice, and the rice is sliding off both sides and scattering across the counter. She freezes with the ladle in the air and looks at the lens. She says in American English, flat: "Vacation rental. The ladle is the measuring cup."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. She lays the ladle on the counter, reaches into the straw beach bag, lifts the black spoon out and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. She says in American English: "Plan B: this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands, the spoon and the open bag of rice on the counter. Her thumb presses one of the three small buttons once. She dips the bowl of the spoon into the bag and lifts it out full of white rice, the top of the handle turned away from the lens while she scoops, and a few grains slide off and fall back into the bag. She holds the spoon level and turns the top of the handle to the lens: the display shows 27.0 and stays exactly 27.0 until the end of the shot. She does not speak; the sound is clear: one small button click, then the fine dry hiss of rice pouring into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands over the counter. In her left hand she holds up the empty steel ladle; in her right she holds the black spoon level beside it, still full of white rice, with the top of the handle toward the lens. The display shows 27.0 for the whole shot. She tilts the ladle from side to side and shrugs, then lifts the black spoon a little higher. She says in American English: "Ladle: no clue. Spoon: a number, right on the handle."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and shoulders. She tips the rice from the black spoon into the steel pot, the display turned away from the lens, and lays the spoon on the counter. With the side of her hand she sweeps the scattered rice into her other palm and closes her fingers over it. She says in American English, amused: "Dinner's sorted. The rice on the counter stays a secret."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in her right hand, the steel pot in the foreground in front of her, the top of the handle turned away from the lens so the display is not seen. With the other hand she points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the ladle or the rice; no empty establishing shots, no shots from outside the kitchen, nothing cooking on a stove.
+
+Relaxed, wry, holiday-evening energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm light from the wicker lamp and a ceiling light, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only her voice, the rice scattering in shot 1, the rice and the button click in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 53. spoon_reel: bake-sale baking lesson, four dozen cupcakes on a school night
+**File:** `spoon_reel_bakesalecupcakes_carmen_v1`
+**Abertura:** M8, pergunta ao público. **Palavras faladas:** 51. **Ângulo:** três coisas.
+**Legenda do post:** Bake sale tomorrow, four dozen cupcakes tonight, one small helper learning to bake. Three things about the spoon that helps. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Four dozen cupcakes. Tonight. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a plain flour canister, shot at a kitchen counter on a weeknight evening during a baking lesson for a school bake sale in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Latina woman in her early forties with light-brown skin and dark hair in a high bun, a smudge of flour on one cheek, an ordinary everyday look, not a model. She wears a plain lilac T-shirt with no print. She stands at a white kitchen counter on a weeknight evening: two plain steel twelve-cup muffin tins, one already lined with plain white paper cases and one half lined; a loose stack of plain white paper cases; a large plain glass mixing bowl half full of white flour with a wire whisk leaning in it; a small plain round tin of white baking powder with its lid off; and a small plain child-size apron draped over a wooden stool beside her; plain blue cabinets softly out of focus behind her. The black spoon scale lies on the counter beside the tin of baking powder from the first frame. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: she holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a quick, warm woman's voice in her early forties, cheerful under pressure. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the counter, the two muffin tins in the foreground. The frame opens mid-motion: she is already dropping paper cases into the half-lined tin one after another, fast, like dealing cards, and one case misses and rolls across the counter. She stops with a case in her hand and looks up into the lens. She says in American English, wide-eyed: "Ever baked four dozen cupcakes on a school night?"
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. She puts the paper case down, picks up the black spoon from beside the tin of baking powder and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. She says in American English: "Bake sale helper: this digital spoon scale from Homefy. Three things."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands, the spoon and the open tin of baking powder on the counter. Her thumb presses one of the three small buttons once. She dips the bowl of the spoon into the tin and lifts it out with a small heap of white baking powder, the top of the handle turned away from the lens while she scoops, and a little of the powder sifts back into the tin. She holds the spoon level and turns the top of the handle to the lens: the display shows 6.0 and stays exactly 6.0 until the end of the shot. She does not speak; the sound is clear: one small button click, then the very soft dry hush of fine powder sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the spoon over the counter. The baking powder is already in the mixing bowl, a small white heap on the flour, and the spoon is empty; the top of the handle faces the lens and the display shows 0.0. Her thumb presses one of the three small buttons once, with a small click. Then she turns the top of the handle away from the lens, grips the bowl of the spoon with her other hand and pulls it straight off the end of the handle with a soft click, holding the two pieces apart. While the display is seen it shows only 0.0. She says in American English: "One, it weighs. Two, buttons on the handle. Three, the bowl comes off."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and shoulders. The bowl is clicked back onto the handle and the spoon lies on the counter with the display turned away from the lens. She gives the dry flour three turns with the wire whisk, looks at the two empty muffin tins, then at the lens, and blows a strand of hair off her face. She says in American English, deadpan: "Four dozen. No pressure. None at all."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in her right hand, the two muffin tins in the foreground in front of her, the top of the handle turned away from the lens so the display is not seen. With the other hand she points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the muffin tins or the mixing bowl; no empty establishing shots, no shots from outside the kitchen, no child and no other person in frame, no oven in use.
+
+Cheerful, quick, slightly frazzled energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm light from a ceiling lamp above the counter, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only her voice, the paper cases in shot 1, the powder and the button click in shot 3, the button click and the soft click of the bowl in shot 4, the whisk in shot 5 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 54. spoon_reel: holiday cookie break, the parcel opened with floury hands
+**File:** `spoon_reel_cookiebreakbox_stefan_v1`
+**Abertura:** M10, unboxing. **Palavras faladas:** 46. **Ângulo:** unboxing (caixa lisa, sem impressão).
+**Legenda do post:** Somewhere between batch one and batch two, a small plain box arrived. First job: walnuts. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Cookie break. Delivery. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a plain rolling pin stand, shot at a kitchen counter on a December evening between two batches of cookies in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a German-American man in his early fifties with fair skin, thinning grey-blond hair and a clean-shaven face, an ordinary everyday look, not a model. He wears a plain dark-red apron over a plain grey T-shirt, with flour on his hands. He stands at a flour-dusted wooden kitchen counter on a December evening: a plain baking sheet lined with plain baking paper and covered with rows of round balls of raw cookie dough; a small plain brown cardboard box with no print and no label, closed with one strip of plain brown paper tape; a plain glass jar of chopped walnuts with its lid off; and a small plain white bowl, empty; a dark window with one plain candle-shaped lamp softly out of focus behind him. The black spoon scale is inside the closed box, wrapped in plain white tissue paper, until shot 2. No mirror or reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: he holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a steady, cheerful man's voice in his early fifties, plain-spoken and pleased. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the counter, the small plain brown box in the foreground. The frame opens mid-motion: he is already clapping the flour off his hands in a small white puff, and he pulls the strip of paper tape off the box with a loud ripping sound, leaving a floury thumbprint on the cardboard as the flaps pop open. The spoon is not seen yet, only white tissue paper inside. He looks up into the lens, grinning. He says in American English, eager: "Cookie break. Something just got delivered."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. He lifts the black spoon out of the white tissue paper, drops the tissue back into the box and turns the spoon in front of the lens: the deep oval bowl, then the top of the handle with the gold-framed display and the three small buttons. The display shows 0.0 for the whole shot. He says in American English: "Finally: this digital spoon scale from Homefy. Display on the handle."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his hands, the spoon and the open glass jar of chopped walnuts on the counter. His thumb presses one of the three small buttons once. He dips the bowl of the spoon into the jar and lifts it out heaped with chopped walnuts, the top of the handle turned away from the lens while he scoops, and a few pieces roll off and drop back into the jar. He holds the spoon level and turns the top of the handle to the lens: the display shows 13.0 and stays exactly 13.0 until the end of the shot. He does not speak; the sound is clear: one small button click, then the soft woody rattle of chopped walnuts sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands over the counter. He tips the walnuts from the spoon into the small white bowl, the top of the handle turned away from the lens. Then he holds the handle in one hand, grips the empty bowl of the spoon with the other and pulls it straight off the end of the handle with a soft click, holding the two pieces apart and turning the loose bowl over once, the display still turned away. He says in American English: "The bowl clicks off, so washing it is easy."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and shoulders. The bowl is clicked back onto the handle and the spoon lies on the counter with the display turned away from the lens. He takes a pinch of chopped walnuts from the small white bowl and presses it onto one ball of raw dough on the baking sheet, then another. He says in American English, pleased: "First job: walnuts for batch two. Good timing, box."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in his right hand, the open plain brown box in the foreground in front of him, the top of the handle turned away from the lens so the display is not seen. With the other hand he points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the box, the spoon scale or the walnuts; no empty establishing shots, no shots from outside the kitchen, no oven in use.
+
+Cheerful, steady, festive-evening energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm light from a pendant lamp above the counter, the window dark, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only his voice, the clap and the tape tearing in shot 1, the walnuts and the button click in shot 3, the soft click of the bowl in shot 4 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 55. spoon_reel: dorm floor kitchen, rice measured with a mug, a lid and a fork
+**File:** `spoon_reel_dormricecooker_bao_v1`
+**Abertura:** M1, lista do que já tentou. **Palavras faladas:** 45. **Ângulo:** problema e solução.
+**Legenda do post:** Shared dorm kitchen, one rice cooker and no measuring cup in sight. One spoon replaces the mug, the lid and the fork. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Dorm measuring tools / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a plain steel kettle, shot at the counter of a shared dorm kitchen in the evening in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Chinese-American man of twenty-two with light skin, straight black hair with a fringe and plain round glasses, an ordinary everyday look, not a model. He wears a plain black T-shirt with no print. He stands at a plain stainless-steel counter in a shared dorm kitchen in the evening: a small plain white rice cooker with no logo and no lit screen, switched off, its lid open and its steel inner pot inside; a plain clear bag of white rice with its top open; a plain mug, a plain steel jar lid and a plain white plastic fork; plain pale-yellow wall tiles softly out of focus behind him. The black spoon scale lies on the counter behind the rice cooker, out of sight, until shot 2. No mirror or reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: he holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a soft, dry young man's voice of twenty-two, deadpan and quick. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the counter, the open rice cooker in the foreground. The frame opens mid-motion: he is already setting the mug down beside the rice cooker with a knock, then the steel jar lid beside it with a ring, and he holds the plastic fork up next to his face, looks at it, then at the lens. He says in American English, deadpan: "Dorm measuring tools: a mug, a lid, a fork."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. He drops the fork into the mug, reaches behind the rice cooker, lifts the black spoon into view and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. He says in American English: "Or just one: this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his hands, the spoon and the open bag of rice on the counter. His thumb presses one of the three small buttons once. He dips the bowl of the spoon into the bag and lifts it out full of white rice, the top of the handle turned away from the lens while he scoops, and a few grains slide off and fall back into the bag. He holds the spoon level and turns the top of the handle to the lens: the display shows 26.0 and stays exactly 26.0 until the end of the shot. He does not speak; the sound is clear: one small button click, then the fine dry hiss of rice pouring into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands and the spoon over the counter. The rice is already in the steel inner pot of the rice cooker, a thin white layer, and the spoon is empty; the top of the handle faces the lens and the display shows 0.0 for the whole shot. His thumb presses one of the three small buttons once, with a small click, and he moves the empty spoon toward the open bag of rice, stopping just above it as the shot ends. He says in American English: "One scoop in. Press a button, go again."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and shoulders. The black spoon lies on the counter with the display turned away from the lens. He closes the lid of the rice cooker with one finger, without switching it on, picks up the mug, takes the fork out of it and looks into the empty mug. He says in American English, deadpan: "The mug goes back to being a mug."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in his right hand, the rice cooker in the foreground in front of him, the top of the handle turned away from the lens so the display is not seen. With the other hand he points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the rice or the mug, lid and fork; no empty establishing shots, no shots from outside the dorm kitchen, the rice cooker stays switched off, no steam.
+
+Deadpan, quick, student-evening energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Flat white ceiling light of a shared kitchen, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only his voice, the mug and the lid set down in shot 1, the rice and the button clicks in shots 3 and 4 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 56. spoon_reel: camper van at dusk, a spoon with a number on its handle
+**File:** `spoon_reel_vandusk_gus_v1`
+**Abertura:** M4, demo com contraste. **Palavras faladas:** 49. **Ângulo:** três coisas.
+**Legenda do post:** A van kitchen has room for very few things. Three reasons this spoon gets to stay. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** A spoon with a number / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the galley counter against a plain enamel plate, shot at the galley counter inside a camper van at dusk in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white man in his mid-fifties with weathered fair skin and a short grey beard, an ordinary everyday look, not a model. He wears a plain navy beanie and a plain tan canvas shirt with no logo. He stands at a narrow dark wooden galley counter inside a camper van at dusk: a plain steel pan on a small hob that is not lit; a small plain glass jar of coarse white salt flakes with its lid off; a small plain glass jar of whole black peppercorns with its lid off; and one small plain steel hook on the wooden wall beside him at shoulder height; plain cream curtains drawn over the van window softly out of focus behind him. The black spoon scale is in his right hand from the first frame. No mirror or reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: he holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a low, gravelly man's voice in his mid-fifties, slow and dry. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Tight framing: the black spoon is held level in his right hand close to the lens, a small heap of coarse white salt flakes in its bowl and the top of the handle facing the lens; his face is just behind it. The display shows 3.0 for the whole shot. The frame opens mid-motion: the index finger of his left hand is already sliding in from the side to point at the gold-framed display, and he leans in toward the lens. He says in American English, dry: "A spoon with a number on its handle."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little wider, face and shoulders. The salt is already in the steel pan and the spoon is empty; he holds it up beside his face with the top of the handle to the lens, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. He says in American English: "Van kitchen essential: this digital spoon scale from Homefy. Three things."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his hands, the spoon and the open jar of peppercorns on the galley counter. His thumb presses one of the three small buttons once. He dips the bowl of the spoon into the jar and lifts it out with a small heap of whole black peppercorns, the top of the handle turned away from the lens while he scoops, and two peppercorns roll off and drop back into the jar. He holds the spoon level and turns the top of the handle to the lens: the display shows 5.0 and stays exactly 5.0 until the end of the shot. He does not speak; the sound is clear: one small button click, then the tiny hard rattle of peppercorns rolling into the plastic bowl of the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands and the spoon over the galley counter. The peppercorns are already in the steel pan with the salt and the spoon is empty; the top of the handle faces the lens and the display shows 0.0. His thumb presses one of the three small buttons once, with a small click. Then he turns the top of the handle away from the lens, grips the bowl of the spoon with his other hand and pulls it straight off the end of the handle with a soft click, holding the two pieces apart. While the display is seen it shows only 0.0. He says in American English: "It weighs. The buttons are right here. The bowl comes off."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and shoulders. The bowl is clicked back onto the handle. He lifts the whole spoon and hangs it by the round hole at the end of its handle on the small steel hook on the wall beside him, the display turned away from the lens, and gives it one small push so it swings. He says in American English, dry: "And it hangs on a hook. Van approved."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in his right hand, the two small jars on the counter in front of him, the top of the handle turned away from the lens so the display is not seen. With the other hand he points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the salt or the peppercorns; no empty establishing shots, no shots from outside the van, the hob is never lit, no flame and nothing cooking.
+
+Slow, dry, end-of-the-day energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm light from one small strip lamp under the van cupboard, blue dusk behind the curtains, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only his voice, the peppercorns and the button click in shot 3, the button click and the soft click of the bowl in shot 4 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 57. spoon_reel: open-air unboxing at a park picnic table
+**File:** `spoon_reel_picnictableunboxing_imani_v1`
+**Abertura:** M10, unboxing. **Palavras faladas:** 47. **Ângulo:** unboxing (caixa lisa, sem impressão).
+**Legenda do post:** Picked up on the way to the picnic and opened on the picnic table. The peanuts went first. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Unboxing at the picnic / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the picnic table against a plain cooler box, shot at a wooden picnic table in a park in the late morning in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Black woman in her mid-twenties with dark skin and short tapered natural hair, an ordinary everyday look, not a model. She wears a plain white tank top under a plain open denim jacket with no logo. She sits at a wooden picnic table in a park in the late morning: a small plain brown cardboard box with no print and no label, closed with one strip of plain brown paper tape; a plain round steel tub of roasted peanuts with its lid off; and a folded plain green cloth; grass and tree trunks softly out of focus behind her. The black spoon scale is inside the closed box, wrapped in plain white tissue paper, until shot 2. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: she holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a bright, easy woman's voice in her mid-twenties, upbeat and a little cheeky. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the picnic table, the small plain brown box in the foreground. The frame opens mid-motion: she is already pulling the strip of paper tape off the box with a loud ripping sound and the flaps spring open, a corner of white tissue paper lifting in the breeze. The spoon is not seen yet. She looks up into the lens, grinning. She says in American English, excited: "Picked this up on the way to the picnic."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. She lifts the black spoon out of the white tissue paper, pushes the tissue back into the box and turns the spoon in front of the lens: the deep oval bowl, then the top of the handle with the gold-framed display and the three small buttons. The display shows 0.0 for the whole shot. She says in American English: "Open-air unboxing: this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands, the spoon and the open steel tub of peanuts on the picnic table. Her thumb presses one of the three small buttons once. She dips the bowl of the spoon into the tub and lifts it out heaped with roasted peanuts, the top of the handle turned away from the lens while she scoops, and two peanuts roll off and drop back into the tub. She holds the spoon level and turns the top of the handle to the lens: the display shows 16.0 and stays exactly 16.0 until the end of the shot. She does not speak; the sound is clear: one small button click, then the light hollow rattle of peanuts sliding into the plastic bowl of the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the spoon over the picnic table. The peanuts are already back in the steel tub and the spoon is empty; the top of the handle faces the lens and the display shows 0.0 for the whole shot. She runs one fingertip along the row of three small buttons without pressing them, then her thumb presses one of the buttons once, with a small click. She says in American English: "Three little buttons, right under the display. Easy reach."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and shoulders. She holds the black spoon in her right hand with the display turned away from the lens, takes one peanut from the tub with her left hand and eats it, then looks around the empty table and back at the lens. She says in American English, cheeky: "First picnic guest to arrive: a spoon. Sorry, potato salad."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in her right hand, the open plain brown box in the foreground in front of her, the top of the handle turned away from the lens so the display is not seen. With the other hand she points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the box, the spoon scale or the peanuts; no empty establishing shots, no shots away from the picnic table, no other people.
+
+Upbeat, cheeky, sunny energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Bright late-morning daylight in open shade under trees, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only her voice, the tape tearing in shot 1, the peanuts and the button click in shot 3, the button click in shot 4 and quiet park ambience: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 58. spoon_reel: a friend's spice cabinet, opened for the first time
+**File:** `spoon_reel_friendsspicecabinet_mariam_v1`
+**Abertura:** M7, reação à câmera. **Palavras faladas:** 46. **Ângulo:** mostra como funciona.
+**Legenda do post:** Cooking at a friend's place means meeting their spice cabinet. The spoon keeps the paprika under control. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Whose spice cabinet is this? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a plain wooden pepper mill, shot at the counter of a friend's kitchen in the afternoon in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Pakistani-American woman in her late thirties with warm brown skin and long dark hair in a single braid, an ordinary everyday look, not a model. She wears a plain mustard-yellow tunic top with no print. She stands at a pale stone counter in a friend's kitchen in the afternoon: an upper cabinet at the edge of the frame with its plain white door closed, its inside never seen; a small plain glass jar of red paprika with its lid off on the counter; a small plain white bowl, empty; a wooden cutting board with one whole brown onion on it; and her plain grey cloth shoulder bag on the counter; plain white wall tiles softly out of focus behind her. The black spoon scale is inside the cloth shoulder bag, out of sight, until shot 2. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: she holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a warm, expressive woman's voice in her late thirties, amused and a little scandalised. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-shoulders framing across the counter, the cabinet at the edge of the frame. The frame opens mid-motion: she has just swung the plain white cabinet door open toward the lens, so the door hides the inside of the cabinet; her eyebrows shoot up, she leans back with one hand flat on her chest, staring into the cabinet, then turns her head slowly to the lens. She says in American English, scandalised: "Whose spice cabinet looks like this?"
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. She pushes the cabinet door shut, reaches into the cloth shoulder bag, lifts the black spoon out and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. She says in American English: "Cooking at a friend's place. Brought this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands, the spoon and the open jar of paprika on the counter. Her thumb presses one of the three small buttons once. She dips the bowl of the spoon into the jar and lifts it out with a small heap of red paprika, the top of the handle turned away from the lens while she scoops, and a little of the red powder sifts back into the jar. She holds the spoon level and turns the top of the handle to the lens: the display shows 5.0 and stays exactly 5.0 until the end of the shot. She does not speak; the sound is clear: one small button click, then the very soft dry hush of fine powder sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the spoon over the counter. The paprika is already in the small white bowl, a small red heap, and the spoon is empty; the top of the handle faces the lens and the display shows 0.0 for the whole shot. Her thumb presses one of the three small buttons once, with a small click, and she moves the empty spoon toward the open jar of paprika, stopping just above it as the shot ends. She says in American English: "Press a button, next scoop. Everything happens on the handle."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and shoulders. The black spoon lies on the counter with the display turned away from the lens. She looks sideways at the closed cabinet, presses one fingertip against its door as if to make sure it stays shut, and looks back at the lens with wide eyes. She says in American English, whispering: "Keeping that door closed. Nobody saw anything."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in her right hand, the small jar of paprika and the white bowl on the counter in front of her, the top of the handle turned away from the lens so the display is not seen. With the other hand she points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the paprika or the cabinet door; no empty establishing shots, no shots from outside the kitchen, the inside of the cabinet is never seen, nothing cooking on a stove.
+
+Expressive, amused, a little scandalised energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft afternoon daylight from a window on her right, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only her voice, the cabinet door in shots 1 and 2, the powder and the button clicks in shots 3 and 4 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 59. spoon_reel: holiday snowball cookies and the powdered-sugar cloud
+**File:** `spoon_reel_snowballcookies_esther_v1`
+**Abertura:** M2, problema acontecendo. **Palavras faladas:** 44. **Ângulo:** problema e solução.
+**Legenda do post:** Powdered sugar goes everywhere every December. Scooping it by the spoonful is the calmer way. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Powdered sugar. Every December. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a plain ceramic mixing jug, shot at a kitchen counter on a December evening in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Nigerian-American woman in her mid-forties with deep-brown skin and braids pinned up in a bun, an ordinary everyday look, not a model. She wears a plain cream apron over a plain black T-shirt. She stands at a dark stone kitchen counter on a December evening: a plain white plate of small round pale baked cookies; a plain white paper bag of powdered sugar with its top folded shut and no print; and a wide shallow plain grey bowl, empty; a plain evergreen branch in a plain glass jar softly out of focus on a shelf behind her. The black spoon scale lies on the counter beside the shallow grey bowl from the first frame. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: she holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a rich, warm woman's voice in her mid-forties, long-suffering and funny. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the counter, the paper bag of powdered sugar in the foreground. The frame opens mid-motion: she is already pulling the folded top of the paper bag open with both hands and a white puff of powdered sugar bursts up out of it, dusting her apron and her chin. She freezes with her eyes shut, then opens one eye at the lens. She says in American English, flat: "Powdered sugar. Every single December."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. She sets the bag down, picks up the black spoon from beside the shallow bowl and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. She says in American English: "Calmer way: this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands, the spoon and the open paper bag of powdered sugar on the counter. Her thumb presses one of the three small buttons once. She dips the bowl of the spoon into the bag and lifts it out with a soft heap of white powdered sugar, the top of the handle turned away from the lens while she scoops, and a little of it sifts back into the bag. She holds the spoon level and turns the top of the handle to the lens: the display shows 11.0 and stays exactly 11.0 until the end of the shot. She does not speak; the sound is clear: one small button click, then the very soft dry hush of powdered sugar sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands over the counter. She tips the powdered sugar from the spoon into the wide shallow bowl, slowly, with no puff, the top of the handle turned away from the lens. Then she holds the handle in one hand, grips the empty bowl of the spoon with the other and pulls it straight off the end of the handle with a soft click, holding the two pieces apart with the display still turned away. She says in American English: "Sugar dust in the spoon? The bowl comes off for washing."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and shoulders, a little white dust still on her chin and apron. The bowl is clicked back onto the handle and the spoon lies on the counter with the display turned away from the lens. She rolls one small cookie in the shallow bowl of powdered sugar and holds the white-coated cookie up to the lens, then looks down at her apron. She says in American English, amused: "Snowball cookies. The apron is also a snowball now."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in her right hand, the paper bag of powdered sugar in the foreground in front of her, the top of the handle turned away from the lens so the display is not seen. With the other hand she points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the powdered sugar or the cookies; no empty establishing shots, no shots from outside the kitchen, no oven in use.
+
+Warm, long-suffering, festive energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm light from a ceiling lamp above the counter, the room behind dim, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only her voice, the paper bag and the puff in shot 1, the powdered sugar and the button click in shot 3, the soft click of the bowl in shot 4 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 60. spoon_reel: winter party prep, setting up the hot chocolate bar
+**File:** `spoon_reel_hotchocolatebar_sienna_v1`
+**Abertura:** M11, frase de emoção. **Palavras faladas:** 49. **Ângulo:** mostra como funciona.
+**Legenda do post:** Hot chocolate bar for a winter party: cocoa weighed by the spoonful, marshmallows by the handful. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Hot chocolate bar, incoming / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the sideboard against a plain cake tin, shot at a dining-room sideboard on a winter afternoon before a party in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white woman in her late twenties with fair skin and long strawberry-blond hair worn loose, an ordinary everyday look, not a model. She wears a plain cream turtleneck sweater with no print. She stands behind a dark wooden sideboard in a dining room on a winter afternoon: a row of six plain white mugs; a plain glass jar of dark cocoa powder with its lid off; a plain glass jar of white mini marshmallows with its lid off; and a large plain steel pot, empty, standing on a cork trivet; a plain wall with a plain paper garland softly out of focus behind her. The black spoon scale is in her right hand from the first frame. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: she holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a light, bubbly woman's voice in her late twenties, excited and quick. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the sideboard, the row of white mugs in the foreground. The frame opens mid-motion: she is already dropping white mini marshmallows from her left hand into the mugs one after another, and two marshmallows bounce off a rim and roll along the sideboard. The black spoon is in her right hand, the top of the handle turned away from the lens so the display is not seen. She looks up into the lens, beaming. She says in American English, delighted: "The thrill of setting up a hot chocolate bar."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. She brings the empty black spoon up beside her face and turns it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. She says in American English: "Here's the cocoa part, with this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands, the spoon and the open glass jar of cocoa powder on the sideboard. Her thumb presses one of the three small buttons once. She dips the bowl of the spoon into the jar and lifts it out heaped with dark cocoa powder, the top of the handle turned away from the lens while she scoops, and a little of the powder sifts back into the jar. She holds the spoon level and turns the top of the handle to the lens: the display shows 9.0 and stays exactly 9.0 until the end of the shot. She does not speak; the sound is clear: one small button click, then the very soft dry hush of cocoa powder sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the spoon over the sideboard. The cocoa powder is already in the large steel pot, a dark heap on the bottom, and the spoon is empty; the top of the handle faces the lens and the display shows 0.0 for the whole shot. Her thumb presses one of the three small buttons once, with a small click, and she moves the empty spoon toward the open jar of cocoa powder, stopping just above it as the shot ends. She says in American English: "Cocoa goes in the pot. One press, then scoop again."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and shoulders. The black spoon lies on the sideboard with the display turned away from the lens. She takes a handful of mini marshmallows from the jar, drops them into the nearest mug and puts one in her mouth, shrugging at the lens. She says in American English, cheeky: "Marshmallows, though? Those get measured by the handful."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in her right hand, the row of white mugs in the foreground in front of her, the top of the handle turned away from the lens so the display is not seen. With the other hand she points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the cocoa powder or the mugs and marshmallows; no empty establishing shots, no shots from outside the dining room, no milk, no stove, no steam and no guests.
+
+Bubbly, excited, pre-party energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft grey winter daylight from a window on her left with one warm table lamp, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only her voice, the marshmallows in shots 1 and 5, the cocoa powder and the button click in shot 3, the button click in shot 4 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 61. spoon_reel: campsite dinner at dusk, quinoa for a very small pot
+**File:** `spoon_reel_camppot_mateo_v1`
+**Abertura:** M8, pergunta ao público. **Palavras faladas:** 44. **Ângulo:** rotina (jantar no acampamento).
+**Legenda do post:** A camp pot holds a lot less than it looks. The quinoa gets weighed by the spoonful before it goes in. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** How much fits a tiny pot? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the camp table against a plain steel thermos, shot at a folding camp table on a campsite at dusk in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Mexican-American man in his mid-thirties with tan skin, short black hair and a moustache, an ordinary everyday look, not a model. He wears a plain green puffer vest over a plain grey long-sleeve top with no logo. He sits behind a small folding aluminium camp table on a campsite at dusk: a very small plain steel camp pot with a folding handle; a plain clear zip bag of pale dry quinoa with its top open; a plain battery lantern giving a warm glow, with no flame; and a folded plain red bandana; the dark shape of a plain tent and tree trunks softly out of focus behind him. The black spoon scale lies on the camp table beside the zip bag from the first frame. No mirror or reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: he holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a relaxed, friendly man's voice in his mid-thirties, easy and a little amused. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the camp table. The frame opens mid-motion: he is already lifting the very small steel pot up beside his face and holding his closed fist next to it to compare the two, the fist nearly as big as the pot. He looks from the pot to the lens. He says in American English, curious: "How much quinoa fits a pot this tiny?"
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. He sets the pot down, picks up the black spoon from beside the zip bag and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. He says in American English: "Camp dinner routine: this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his hands, the spoon and the open zip bag of quinoa on the camp table. His thumb presses one of the three small buttons once. He dips the bowl of the spoon into the bag and lifts it out full of pale dry quinoa, the top of the handle turned away from the lens while he scoops, and a few grains slide off and fall back into the bag. He holds the spoon level and turns the top of the handle to the lens: the display shows 23.0 and stays exactly 23.0 until the end of the shot. He does not speak; the sound is clear: one small button click, then the fine dry hiss of quinoa pouring into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands over the camp table. He tips the quinoa from the spoon into the small steel pot, where it lands with a bright ringing patter, the top of the handle turned away from the lens. Then he holds the handle in one hand, grips the empty bowl of the spoon with the other and pulls it straight off the end of the handle with a soft click, and wipes the inside of the loose bowl once with the folded red bandana, the handle held apart with the display still turned away. He says in American English: "After dinner the bowl comes off and wipes clean."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and shoulders. The bowl is clicked back onto the handle and the spoon lies on the table with the display turned away from the lens. He tilts the small pot toward the lens to show a modest pale layer of dry quinoa inside, with plenty of room above it, and nods. He says in American English, amused: "Two scoops. The pot survives another night."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in his right hand, the small steel pot on the table in front of him, the top of the handle turned away from the lens so the display is not seen. With the other hand he points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the quinoa or the small pot; no empty establishing shots, no shots away from the camp table, no campfire, no flame, no stove and nothing cooking.
+
+Relaxed, easy, end-of-a-day-outdoors energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Blue dusk light with the warm glow of the battery lantern on his left, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only his voice, the quinoa and the button click in shot 3, the quinoa in the pot and the soft click of the bowl in shot 4 and quiet evening outdoor ambience with faint crickets: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 62. spoon_reel: Mom's kitchen, decoding Grandma's teacup of flour
+**File:** `spoon_reel_grandmasteacup_colette_v1`
+**Abertura:** M6, formato de tendência. **Palavras faladas:** 45. **Ângulo:** problema e solução.
+**Legenda do post:** Grandma's recipe says one teacup of flour. Nobody knows which teacup. The spoon gives it a number. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Decoding Grandma's recipe / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a plain ceramic utensil crock, shot at the counter of her mother's kitchen on a Sunday afternoon in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white woman in her late thirties with fair skin and a dark-brown wavy bob, an ordinary everyday look, not a model. She wears a plain teal cardigan over a plain white top. She stands at a cream tiled counter in an older family kitchen on a Sunday afternoon: two different teacups, one small plain white one and one wide plain blue one; a plain steel canister of white flour with its lid off; a plain glass mixing bowl, empty; and an old cream recipe card lying face down, its blank back up; a plain lace-edged curtain softly out of focus behind her. The black spoon scale lies on the counter behind the flour canister, out of sight, until shot 2. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: she holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a clear, lively woman's voice in her late thirties, curious and wry. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the counter. The frame opens mid-motion: she already holds the small white teacup in one hand and the wide blue teacup in the other and is raising and lowering them in turn like the two pans of a balance, frowning from one to the other. She stops and looks into the lens. She says in American English, mock-serious: "Decoding Grandma's recipe: one teacup of flour."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. She sets both teacups down, reaches behind the flour canister, lifts the black spoon into view and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. She says in American English: "Which teacup? Ask this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands, the spoon and the open canister of flour on the counter. Her thumb presses one of the three small buttons once. She dips the bowl of the spoon into the canister and lifts it out heaped with white flour, the top of the handle turned away from the lens while she scoops, and a little flour sifts back into the canister. She holds the spoon level and turns the top of the handle to the lens: the display shows 17.0 and stays exactly 17.0 until the end of the shot. She does not speak; the sound is clear: one small button click, then the soft dry hush of flour sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the spoon over the counter. The flour is already in the glass mixing bowl, a small white heap, and the spoon is empty; the top of the handle faces the lens and the display shows 0.0 for the whole shot. Her thumb presses one of the three small buttons once, with a small click, and she moves the empty spoon toward the open canister of flour, stopping just above it as the shot ends. She says in American English: "Count the scoops, press once between each. No teacup needed."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and shoulders. The black spoon lies on the counter with the display turned away from the lens. She picks up the old recipe card, keeping its blank back toward the lens, taps it against the small white teacup and shrugs. She says in American English, wry: "Grandma's teacup stays a mystery. The flour doesn't."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in her right hand, the two teacups on the counter in front of her, the top of the handle turned away from the lens so the display is not seen. With the other hand she points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the teacups or the flour; no empty establishing shots, no shots from outside the kitchen, the written side of the recipe card is never seen, no oven in use.
+
+Curious, wry, Sunday-afternoon energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft afternoon daylight through the curtain on her left, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only her voice, the flour and the button click in shot 3, the button click in shot 4 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 63. spoon_reel: moving day in a tiny rental, the one box that matters
+**File:** `spoon_reel_movingday_otis_v1`
+**Abertura:** M10, unboxing. **Palavras faladas:** 47. **Ângulo:** unboxing (caixa lisa, sem impressão).
+**Legenda do post:** First night in the new place, forty boxes still taped shut. The small plain one got opened first. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** The one box that matters / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a plain roll of packing paper, shot in the tiny kitchen of a rental flat on the evening of moving day in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Black man in his early fifties with dark-brown skin, a shaved head and a short grey beard, an ordinary everyday look, not a model. He wears a plain grey sweatshirt with the sleeves pushed up and no logo. He stands at a short empty white counter in a tiny rental kitchen on the evening of moving day: one large plain brown moving box with no print standing open on the counter; a plain clear bag of small pale dry orzo pasta with its top open; and a plain steel pot on a wooden board on the counter, not on a stove; a stack of plain brown moving boxes with no print softly out of focus behind him. The black spoon scale is inside a small plain brown cardboard box with no print and no label, closed with one strip of plain brown paper tape, wrapped in plain white tissue paper; that small box sits inside the large moving box until shot 1. No mirror or reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: he holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a deep, tired, good-humoured man's voice in his early fifties. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the counter, the large open moving box in the foreground. The frame opens mid-motion: he is already lifting the small plain brown box up out of the large moving box, and he tears the strip of paper tape off it with a loud ripping sound so the flaps pop open. The spoon is not seen yet, only white tissue paper inside. He looks up into the lens, relieved. He says in American English, relieved: "Moving day. Found the one box that matters."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. He lifts the black spoon out of the white tissue paper, drops the small box back into the large one and turns the spoon in front of the lens: the deep oval bowl, then the top of the handle with the gold-framed display and the three small buttons. The display shows 0.0 for the whole shot. He says in American English: "Forget the plates. It's this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his hands, the spoon and the open bag of orzo on the counter. His thumb presses one of the three small buttons once. He dips the bowl of the spoon into the bag and lifts it out full of small pale dry orzo pasta, the top of the handle turned away from the lens while he scoops, and a few pieces slide off and fall back into the bag. He holds the spoon level and turns the top of the handle to the lens: the display shows 29.0 and stays exactly 29.0 until the end of the shot. He does not speak; the sound is clear: one small button click, then the hard fine rattle of dry orzo pouring into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands over the counter. He tips the orzo from the spoon into the steel pot, where it lands with a bright ringing patter, the top of the handle turned away from the lens. Then he holds the handle in one hand, grips the empty bowl of the spoon with the other and pulls it straight off the end of the handle with a soft click, holding the two pieces apart with the display still turned away. He says in American English: "The bowl comes off for cleaning. Sponge is still packed somewhere."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and shoulders. The bowl is clicked back onto the handle; he holds the whole spoon in his right hand with the display turned away from the lens. He looks over his shoulder at the stack of moving boxes behind him, then back at the lens, and lets out a long breath. He says in American English, tired, amused: "First dinner, measured. Forty boxes to go."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in his right hand, the large open moving box in the foreground in front of him, the top of the handle turned away from the lens so the display is not seen. With the other hand he points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the boxes, the spoon scale or the orzo; no empty establishing shots, no shots from outside the kitchen, nothing cooking on a stove.
+
+Tired, relieved, good-humoured energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. One bare warm ceiling bulb above the counter, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only his voice, the tape tearing in shot 1, the orzo and the button click in shot 3, the orzo in the pot and the soft click of the bowl in shot 4 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 64. spoon_reel: bake-sale morning, brownies cut and batch two on the way
+**File:** `spoon_reel_bakesalebrownies_keisha_v1`
+**Abertura:** M3, resultado primeiro. **Palavras faladas:** 50. **Ângulo:** três coisas.
+**Legenda do post:** Bake sale brownies, cut and ready to bag, with a second batch on the way. Three things about the spoon behind them. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Bake sale brownies, ready / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a plain glass storage jar, shot at a kitchen counter on the morning of a school bake sale in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Black woman in her early thirties with medium-brown skin and a shoulder-length twist-out, an ordinary everyday look, not a model. She wears a plain pink sweatshirt with no print. She stands at a white kitchen counter in the morning: a plain steel baking tray of dark brownies already cut into neat squares, with a plain steel spatula resting on its edge; a plain white canister of flour with its lid off; a plain glass mixing bowl, empty; and a stack of small plain white paper bags with no print; plain grey cabinets softly out of focus behind her. The black spoon scale lies on the counter beside the flour canister from the first frame. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: she holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a bright, confident woman's voice in her early thirties, cheerful and a bit mischievous. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Low framing across the counter: the tray of cut brownies fills the foreground, sharp and close, with her face and shoulders just behind it. The frame opens mid-motion: she is already sliding the steel spatula under one corner square and lifting it up out of the tray toward the lens. She looks over the brownie into the lens. She says in American English, proud: "Bake sale brownies, cut and ready to bag."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. She lowers the brownie back into the tray, picks up the black spoon from beside the flour canister and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. She says in American English: "Batch two needs this digital spoon scale from Homefy. Three things."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands, the spoon and the open canister of flour on the counter. Her thumb presses one of the three small buttons once. She dips the bowl of the spoon into the canister and lifts it out heaped with white flour, the top of the handle turned away from the lens while she scoops, and a little flour sifts back into the canister. She holds the spoon level and turns the top of the handle to the lens: the display shows 20.0 and stays exactly 20.0 until the end of the shot. She does not speak; the sound is clear: one small button click, then the soft dry hush of flour sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the spoon over the counter. The flour is already in the glass mixing bowl, a small white heap, and the spoon is empty; the top of the handle faces the lens and the display shows 0.0. Her thumb presses one of the three small buttons once, with a small click. Then she turns the top of the handle away from the lens, grips the bowl of the spoon with her other hand and pulls it straight off the end of the handle with a soft click, holding the two pieces apart. While the display is seen it shows only 0.0. She says in American English: "Weighs each scoop. Buttons on the handle. Bowl pops off."
+
+Shot 5 (jump cut, 20-25 s): Back to the low framing over the tray, her face and hands behind it. The bowl is clicked back onto the handle and the spoon lies on the counter with the display turned away from the lens. She slides one brownie square into a small white paper bag and folds the top over, then lifts the corner square on the spatula again and eyes it. She says in American English, mischievous: "One for the sale. This corner piece is quality control."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in her right hand, the tray of cut brownies in the foreground as in shot 1, the top of the handle turned away from the lens so the display is not seen. With the other hand she points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the brownies or the flour; no empty establishing shots, no shots from outside the kitchen, no child and no other person in frame, no oven in use.
+
+Cheerful, confident, busy-morning energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Bright morning daylight from a window on her right, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only her voice, the flour and the button click in shot 3, the button click and the soft click of the bowl in shot 4, the paper bag in shot 5 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 65. spoon_reel: Sunday evening, chia seeds into five breakfast jars
+**File:** `spoon_reel_chiajars_sujin_v1`
+**Abertura:** M5, satisfatório, puxado pelo som. **Palavras faladas:** 44. **Ângulo:** rotina (preparo da semana).
+**Legenda do post:** Five breakfast jars on Sunday evening, each with the same scoop of chia seeds. The sound alone is worth it. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Sunday prep sounds like this / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a plain wooden bread board, shot at a kitchen counter on a Sunday evening in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Korean-American woman in her late twenties with light skin and straight shoulder-length black hair with a soft fringe, an ordinary everyday look, not a model. She wears a plain oatmeal-coloured knit sweater with no print. She stands at a pale wooden kitchen counter on a Sunday evening: five small identical plain glass jars in a row, empty, with their plain steel lids lying behind them; and a plain glass jar of black chia seeds with its lid off; a plain white wall and a shelf of plain white bowls softly out of focus behind her. The black spoon scale is in her right hand from the first frame. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: she holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a soft, even woman's voice in her late twenties, calm and precise in manner. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Tight framing: the black spoon in her right hand in the foreground over the first small glass jar, her fingers wrapped over the top of the handle so the display is covered, her face just above it with her eyes down on the jar. The frame opens mid-pour: she is already tilting the spoon and tiny black chia seeds run off its tip into the jar in a thin stream. At about 2 s the spoon is empty and she looks up into the lens with a small nod. She does not speak; the sound is loud and clear: the fine bright ticking hiss of tiny seeds hitting the bottom of the glass jar.
+
+Shot 2 (jump cut, 3-8 s): Same place, a little wider, face and shoulders. She holds the empty black spoon up beside her face and turns the top of the handle to the lens, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. She says in American English: "Sunday prep for five breakfasts, with this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands, the spoon and the open glass jar of chia seeds on the counter. Her thumb presses one of the three small buttons once. She dips the bowl of the spoon into the jar and lifts it out full of tiny black chia seeds, the top of the handle turned away from the lens while she scoops, and a few seeds slide off and fall back into the jar. She holds the spoon level and turns the top of the handle to the lens: the display shows 14.0 and stays exactly 14.0 until the end of the shot. She does not speak; the sound is clear: one small button click, then the fine dry whisper of tiny seeds sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the spoon over the row of small jars. The chia seeds are already in the second small jar, a thin black layer like the one in the first jar, and the spoon is empty; the top of the handle faces the lens and the display shows 0.0 for the whole shot. Her thumb presses one of the three small buttons once, with a small click, and she moves the empty spoon toward the open jar of chia seeds, stopping just above it as the shot ends. She says in American English: "Jar two. Press a button, scoop, and on to jar three."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and shoulders. The black spoon lies on the counter with the display turned away from the lens. All five small jars now hold the same thin black layer of dry chia seeds; she nudges the last jar into line with one fingertip and leans down to look along the row at eye level. She says in American English, quietly pleased: "Five jars, five matching layers. Weirdly satisfying to look at."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in her right hand, the row of five small jars in front of her, the top of the handle turned away from the lens so the display is not seen. With the other hand she points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the chia seeds or the small jars; no empty establishing shots, no shots from outside the kitchen, no milk and no liquid poured.
+
+Calm, tidy, Sunday-evening energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm light from one lamp under the cabinet on her right, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only her voice, the chia seeds in shots 1 and 3, the button clicks in shots 3 and 4 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 66. spoon_reel: party at six, dip duty and a party blower
+**File:** `spoon_reel_partydip_rafael_v1`
+**Abertura:** M14, quebra de padrão pura. **Palavras faladas:** 47. **Ângulo:** mostra como funciona.
+**Legenda do post:** Triple batch of dip for a party at six. The dry mix gets weighed a spoonful at a time, with fanfare. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Party at six. Dip duty. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a plain stack of serving bowls, shot at a kitchen counter in the afternoon before a party in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Brazilian-American man in his early forties with tan skin and curly dark hair greying at the sides, an ordinary everyday look, not a model. He wears a plain teal polo shirt with no logo. He stands at a pale grey kitchen counter in the afternoon: a large plain white mixing bowl, empty; a plain glass jar of dry dip mix, dried onion flakes and green herbs, with its lid off; a plain white tub with a plain white lid, closed, with no label; and one plain yellow paper party blower; three plain balloons in two colours softly out of focus behind him. The black spoon scale lies on the counter behind the large white mixing bowl, out of sight, until shot 2. No mirror or reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: he holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a warm, lively man's voice in his early forties, mock-solemn and funny. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-shoulders framing across the counter. The frame opens mid-motion: the yellow paper party blower is already in his mouth and fully unrolled straight toward the lens with a short loud honk; it curls back up, he lets it drop from his lips into his hand, and his face stays completely serious. He says in American English, mock-solemn: "Party at six. Dip duty starts now."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. He lays the party blower on the counter, reaches behind the large white bowl, lifts the black spoon into view and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. He says in American English: "Secret weapon: this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his hands, the spoon and the open jar of dry dip mix on the counter. His thumb presses one of the three small buttons once. He dips the bowl of the spoon into the jar and lifts it out heaped with dry onion flakes and green herbs, the top of the handle turned away from the lens while he scoops, and a few flakes drift off and fall back into the jar. He holds the spoon level and turns the top of the handle to the lens: the display shows 8.5 and stays exactly 8.5 until the end of the shot. He does not speak; the sound is clear: one small button click, then the light papery rustle of dried flakes sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands and the spoon over the counter. The dip mix is already in the large white bowl, a small dry heap on the bottom, and the spoon is empty; the top of the handle faces the lens and the display shows 0.0 for the whole shot. His thumb presses one of the three small buttons once, with a small click, and he moves the empty spoon toward the open jar of dip mix, stopping just above it as the shot ends. He says in American English: "Triple batch, so: press a button, scoop, repeat. Count on fingers."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and shoulders. The black spoon lies on the counter with the display turned away from the lens. He holds up three fingers of one hand, puts the yellow party blower back in his mouth and gives one short honk toward the lens, then takes it out. He says in American English, pleased: "Three scoops in. The guests will never know the math."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in his right hand, the large white mixing bowl on the counter in front of him, the top of the handle turned away from the lens so the display is not seen. With the other hand he points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the dip mix or the party blower; no empty establishing shots, no shots from outside the kitchen, the white tub stays closed, no drinks and no guests.
+
+Lively, mock-solemn, pre-party energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Bright afternoon daylight from a window on his left, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only his voice, the party blower in shots 1 and 5, the dried flakes and the button click in shot 3, the button click in shot 4 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 67. spoon_reel: a baker friend's kitchen, giant flour sack and a small spoon
+**File:** `spoon_reel_floursack_dmitri_v1`
+**Abertura:** M4, demo com contraste. **Palavras faladas:** 47. **Ângulo:** três coisas.
+**Legenda do post:** A friend who bakes bread keeps flour by the sack. The smallest scale in the kitchen handles it a spoonful at a time. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Giant sack. Very small scale. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the counter against a plain bread tin, shot at the counter of a friend's kitchen on a weekend morning in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Russian-American man in his mid-forties with pale skin, short brown hair and plain rectangular glasses, an ordinary everyday look, not a model. He wears a plain charcoal sweater with no logo. He stands at a wide wooden counter in a friend's kitchen on a weekend morning: a very large plain brown paper sack of white flour standing on the counter, as tall as his chest, with its top rolled open and no print; a plain cream ceramic mixing bowl, empty; and a folded plain linen cloth; plain open shelves with plain bread baskets softly out of focus behind him. The black spoon scale is in his right hand from the first frame. No mirror or reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: he holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a calm, slightly nasal man's voice in his mid-forties, deadpan and precise in manner. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the counter, the huge flour sack beside him filling the left half of the frame. The frame opens mid-motion: his right arm is already down inside the open top of the sack to the elbow, and he draws it out holding the small black spoon heaped with white flour, his fingers wrapped over the top of the handle so the display is covered. He holds the small spoon up beside the huge sack and looks at the lens. He says in American English, deadpan: "Giant flour sack. Very small scale."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. He tips the flour back into the sack, holds the empty black spoon toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. He says in American English: "A friend bakes bread. Enter this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his hands, the spoon and the open top of the flour sack on the counter. His thumb presses one of the three small buttons once. He dips the bowl of the spoon into the sack and lifts it out heaped with white flour, the top of the handle turned away from the lens while he scoops, and a little flour sifts back into the sack. He holds the spoon level and turns the top of the handle to the lens: the display shows 18.0 and stays exactly 18.0 until the end of the shot. He does not speak; the sound is clear: one small button click, then the soft dry hush of flour sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands and the spoon over the counter. The flour is already in the cream mixing bowl, a small white heap, and the spoon is empty; the top of the handle faces the lens and the display shows 0.0. His thumb presses one of the three small buttons once, with a small click. Then he turns the top of the handle away from the lens, grips the bowl of the spoon with his other hand and pulls it straight off the end of the handle with a soft click, holding the two pieces apart. While the display is seen it shows only 0.0. He says in American English: "Three things: it weighs, buttons on the handle, bowl comes off."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and shoulders beside the sack. The bowl is clicked back onto the handle; he holds the whole spoon in his right hand with the display turned away from the lens. He looks up and down the huge sack, pats its side twice with his free hand, raising a tiny puff of flour, and looks at the lens. He says in American English, deadpan: "At this rate, the sack lasts until spring."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in his right hand, the huge flour sack beside him as in shot 1, the top of the handle turned away from the lens so the display is not seen. With the other hand he points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the flour sack or the mixing bowl; no empty establishing shots, no shots from outside the kitchen, no oven in use.
+
+Calm, deadpan, weekend-morning energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft bright morning daylight from a window on his right, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only his voice, the paper sack rustling in shot 1, the flour and the button click in shot 3, the button click and the soft click of the bowl in shot 4 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 68. spoon_reel: dorm room, a care package from home
+**File:** `spoon_reel_carepackage_pablo_v1`
+**Abertura:** M11, frase de emoção. **Palavras faladas:** 46. **Ângulo:** unboxing (caixa lisa, sem impressão).
+**Legenda do post:** Nothing beats mail in a dorm. This box had granola in it, and a spoon that weighs it. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** The joy of dorm mail / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the desk against a plain desk lamp base, shot at a dorm-room desk in the afternoon in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Colombian-American man of twenty-two with light-brown skin and short dark wavy hair, an ordinary everyday look, not a model. He wears a plain maroon sweatshirt with no print. He sits at a plain white dorm desk in the afternoon: a medium plain brown cardboard box with no print and no label, closed with one strip of plain brown paper tape; and a plain white bowl, empty; a plain grey wall and the edge of a plain bookshelf softly out of focus behind him. The black spoon scale is inside the closed box, wrapped in plain white tissue paper, lying on top of a plain clear bag of golden granola clusters with no print, until shot 2. No mirror or reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: he holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a bright, quick young man's voice of twenty-two, warm and a bit goofy. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the desk. The frame opens mid-motion: he is already hugging the plain brown box against his chest with one arm and ripping the strip of paper tape off it with the other hand, with a loud tearing sound, and he sets the box down on the desk as the flaps pop open. The spoon is not seen yet, only white tissue paper inside. He looks into the lens, beaming. He says in American English, delighted: "The joy of mail in a dorm."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. He lifts the clear bag of granola out of the box and sets it on the desk, then lifts the black spoon out of the white tissue paper and turns it in front of the lens: the deep oval bowl, then the top of the handle with the gold-framed display and the three small buttons. The display shows 0.0 for the whole shot. He says in American English: "Inside: granola, and this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his hands, the spoon and the clear bag of granola, its top now open, on the desk. His thumb presses one of the three small buttons once. He dips the bowl of the spoon into the bag and lifts it out heaped with golden granola clusters, the top of the handle turned away from the lens while he scoops, and one cluster tumbles off and drops back into the bag. He holds the spoon level and turns the top of the handle to the lens: the display shows 17.0 and stays exactly 17.0 until the end of the shot. He does not speak; the sound is clear: one small button click, then the crunchy dry rattle of granola clusters sliding into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands over the desk. He tips the granola from the spoon into the plain white bowl, the top of the handle turned away from the lens. Then he holds the handle in one hand, grips the empty bowl of the spoon with the other and pulls it straight off the end of the handle with a soft click, holding the two pieces apart and turning the loose bowl over once, the display still turned away. He says in American English: "Bowl comes off for washing. Even in a dorm sink."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and shoulders. The bowl is clicked back onto the handle; he holds the whole spoon in his right hand with the display turned away from the lens. With his left hand he takes one granola cluster from the white bowl and eats it with a loud crunch, then glances toward the door out of frame and back at the lens. He says in American English, conspiratorial: "Care package of the semester. Nobody tell the roommate."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in his right hand, the open plain brown box on the desk in front of him, the top of the handle turned away from the lens so the display is not seen. With the other hand he points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the box, the spoon scale or the granola; no empty establishing shots, no shots from outside the dorm room, no other people.
+
+Bright, goofy, happy energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft afternoon daylight from a window on his left, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only his voice, the tape tearing in shot 1, the granola and the button click in shot 3, the soft click of the bowl in shot 4, the crunch in shot 5 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 69. spoon_reel: rainy afternoon in the van, popcorn kernels by the palm
+**File:** `spoon_reel_vanpopcorn_frank_v1`
+**Abertura:** M9, confissão ou opinião contrária. **Palavras faladas:** 43. **Ângulo:** comparação (punhado na mão contra esta).
+**Legenda do post:** Rain on the van roof and a pot waiting for popcorn. A palm of kernels is a guess; the spoon shows a number. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Van popcorn was a gamble / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the galley counter against a plain steel mug, shot at the galley counter inside a camper van on a rainy afternoon in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Filipino-American man in his mid-forties with medium-brown skin and short black hair, an ordinary everyday look, not a model. He wears a plain olive rain jacket open over a plain grey T-shirt. He stands at a small pale galley counter inside a camper van on a rainy afternoon: a plain steel pot with its lid on, standing on a small hob that is not lit; a plain glass jar of golden popcorn kernels with its lid off; and one closed drawer under the counter; a van window streaked with rain, grey and softly out of focus, behind him. The black spoon scale is inside the drawer under the counter, out of sight, until shot 2. No mirror or reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: he holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a mellow, good-natured man's voice in his mid-forties, relaxed and joking. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the galley counter, the steel pot in the foreground. The frame opens mid-pour: he is already tipping the glass jar over his cupped left palm and the popcorn kernels overflow it, pinging off the steel pot lid and bouncing across the counter. He tilts the jar upright and looks at the lens. He says in American English, sheepish: "Confession: van popcorn was always a kernel gamble."
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. He funnels the kernels from his palm back into the jar, pulls the drawer open, lifts the black spoon out and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. He says in American English: "Now there's this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his hands, the spoon and the open jar of popcorn kernels on the galley counter. His thumb presses one of the three small buttons once. He dips the bowl of the spoon into the jar and lifts it out full of golden popcorn kernels, the top of the handle turned away from the lens while he scoops, and a few kernels roll off and drop back into the jar. He holds the spoon level and turns the top of the handle to the lens: the display shows 25.0 and stays exactly 25.0 until the end of the shot. He does not speak; the sound is clear: one small button click, then the hard bright rattle of kernels pouring into the plastic bowl of the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands over the galley counter. In his left hand he holds up his cupped palm with a small loose pile of kernels in it; in his right he holds the black spoon level beside it, still full of kernels, with the top of the handle toward the lens. The display shows 25.0 for the whole shot. He bounces the palm once as if guessing its weight, then lifts the black spoon a little higher. He says in American English: "A palm is a guess. The handle shows a number."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and shoulders. He lifts the lid of the steel pot, tips the kernels from the black spoon into it with a bright ringing rattle, the display turned away from the lens, and puts the lid back on. The hob stays unlit. He looks at the rainy window behind him, then at the lens. He says in American English, content: "Rain outside, popcorn inside. Solid afternoon."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in his right hand, the steel pot in the foreground in front of him, the top of the handle turned away from the lens so the display is not seen. With the other hand he points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the kernels or the pot; no empty establishing shots, no shots from outside the van, the hob is never lit, no flame and no popcorn popping.
+
+Mellow, cosy, rainy-day energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft grey daylight from the rainy window with one warm lamp inside the van, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only his voice, the kernels in shots 1, 3 and 5, the button click in shot 3 and soft steady rain on the van roof: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 70. spoon_reel: Sunday night lunchboxes, no two handfuls of raisins alike
+**File:** `spoon_reel_lunchboxraisins_noor_v1`
+**Abertura:** M8, pergunta ao público. **Palavras faladas:** 43. **Ângulo:** problema e solução.
+**Legenda do post:** Five lunchboxes and no two handfuls of raisins the same size. One weighed scoop per box settles it. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Is any handful the same? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone propped on the table against a plain fruit bowl, shot at a kitchen table on a Sunday night in one session and edited into six jump cuts. Vertical 9:16, exactly 30 seconds.
+
+Reference: the attached image is a reference sheet of ONE product, a black digital spoon scale, photographed from several angles (full spoon, bowl, display and buttons on the handle, bowl detached). Use its exact shape, colours and details, not the backgrounds, the food or the white spoon in the sheet. It is a single spoon: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Malaysian-American woman in her early forties with light-brown skin, wearing a plain dusty-rose headscarf, an ordinary everyday look, not a model. She wears a plain white long-sleeve blouse. She stands at a wooden kitchen table on a Sunday night: five small plain steel lunch tins in a row with their lids off and lying behind them, each tin empty except for a few plain round crackers; and a plain glass jar of dark raisins with its lid off; plain pale-green cabinets softly out of focus behind her. The black spoon scale lies on the table behind the jar of raisins, out of sight, until shot 2. No mirror or reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no animals, no readable text and no logos anywhere.
+
+There is one spoon scale and it never changes: one black plastic measuring spoon about as long as a hand and a half, with a deep oval bowl at one end and a flat straight handle; on the top of the handle near the bowl a small rectangular grey display in a pale gold frame, showing one short number; below the display three small round black buttons; a round hanging hole at the end of the handle. No logo, no text other than the short number on the display.
+
+How the spoon is used: she holds it by the handle with the bowl level, and what is in the bowl is weighed and shown as a short number on the display. Whenever the display is seen it shows only one short plain number, the one named in that shot, with no letters, no words and no symbols around it, and the number never flickers, counts up or changes during a shot. The spoon touches only dry ingredients, and the handle never goes into or under water. Every jar, tin, bag, box and container in the video is plain, with no label and no print.
+
+Voice: a gentle, clear woman's voice in her early forties, patient and quietly funny. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says Homefy as HOME-fy.
+
+Shot 1 (0-3 s): Face-and-hands framing across the table, the row of lunch tins in the foreground. The frame opens mid-motion: she is already dropping a big handful of raisins into the first tin, then a much smaller handful into the second. She looks from the first tin to the second, then up into the lens. She says in American English, wry: "Five lunchboxes. Is any handful the same?"
+
+Shot 2 (jump cut, 3-8 s): Same place, a little closer. She scoops the raisins out of the two tins back into the jar, reaches behind the jar, lifts the black spoon into view and holds it toward the lens with the top of the handle up, so the gold-framed display and the three small buttons are clearly seen. The display shows 0.0 for the whole shot. She says in American English: "Not even close. So: this digital spoon scale from Homefy."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands, the spoon and the open glass jar of raisins on the table. Her thumb presses one of the three small buttons once. She dips the bowl of the spoon into the jar and lifts it out heaped with dark raisins, the top of the handle turned away from the lens while she scoops, and two raisins roll off and drop back into the jar. She holds the spoon level and turns the top of the handle to the lens: the display shows 19.0 and stays exactly 19.0 until the end of the shot. She does not speak; the sound is clear: one small button click, then the soft dull patter of raisins dropping into the spoon.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the spoon over the row of lunch tins. The raisins are already in the first lunch tin, a neat dark heap beside the crackers, and the spoon is empty; the top of the handle faces the lens and the display shows 0.0 for the whole shot. Her thumb presses one of the three small buttons once, with a small click, and she moves the empty spoon toward the open jar of raisins, stopping just above it as the shot ends. She says in American English: "Same number for every box. One press between scoops."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and shoulders. The black spoon lies on the table with the display turned away from the lens. All five lunch tins now hold a similar dark heap of raisins beside the crackers; she presses the steel lids onto the tins one after another with small clicks and stacks two of them. She says in American English, amused: "Fewer raisin negotiations at lunch. Probably."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She looks straight into the lens, holding the same black spoon scale upright by the handle at chest height in her right hand, the row of lunch tins in the foreground in front of her, the top of the handle turned away from the lens so the display is not seen. With the other hand she points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the spoon in hand.
+
+Every shot shows the presenter or the presenter's hands with the spoon scale, the raisins or the lunch tins; no empty establishing shots, no shots from outside the kitchen, no child and no other person in frame.
+
+Gentle, patient, quietly funny energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm light from a pendant lamp above the table, the window dark, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone steady on its prop. Audio is only her voice, the raisins and the button click in shot 3, the button click in shot 4, the lids in shot 5 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
 ---
 
 ## Notas dos redatores (para o A5 e para o dono)
@@ -1506,3 +2616,11 @@ Quiet, relaxed, end-of-the-day energy. He talks at a relaxed, unhurried pace wit
 - **Risco de geração:** números do visor a mudar, a concha destacada a virar segunda colher (14, 15, 18, 19, 24, 29, 31, 34, 37, 40) e o cabo perto da água (12, 22, 25, 30, 32, 40). No 25 a colher não pode tocar no fermento.
 - **Números do visor são inventados** (não medidos) e nenhuma fala cita peso, precisão ou unidade. A fala "there's a white too" (27) só vale se a cor branca estiver à venda.
 - **Ração:** os vídeos de animais falam só de pesar a colherada; nada de dieta nem de quantidade recomendada. Passar pelo A5 e pela etiqueta de IA antes de publicar.
+
+### Notas (Spoon, vídeos 41-70)
+- Nenhuma fala diz o que cada botão faz: só "press a button" / "one press". No Shot 4 de "um toque" o visor fica em 0.0 o tempo todo; se o dono quiser mostrar a função de zerar, é preciso confirmar antes qual botão faz o quê.
+- Vídeo 56: a colher é pendurada num gancho pelo furo do cabo e a fala diz "it hangs on a hook". O furo está no bloqueio do produto, mas "pendurar" não está na lista de fatos permitidos: confirmar ou trocar a fala do Shot 5.
+- Risco de render: números do visor (ex.: 8.5, 30.0) podem sair trocados ou a piscar; em 56 o visor aparece já no Shot 1 (3.0), o mais arriscado. Conferir todos os planos em que o visor é visto.
+- Exteriores (44, 45, 57, 61): fogareiro e fogão nunca acesos, sem chama; em 45 a colher não toca a água (o açúcar é virado de cima). Conferir que o modelo não molha o cabo.
+- Falas com "Picked this up" (57), "Brought" (58) e "Visiting home with" (47) não usam "I/my/me", mas sugerem posse: o A5 decide se passam na C-18.
+- 53 e 64 (venda de bolos da escola) e 70 (lancheiras) citam crianças só no contexto; nenhuma criança aparece. 49, 60 e 66 são festas sem bebida alcoólica.

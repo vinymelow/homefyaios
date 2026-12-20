@@ -1,4 +1,4 @@
-# Musclefy: 40 Reels de 30 s (comenta `I WANT`)
+# Musclefy: 70 Reels de 30 s (comenta `I WANT`)
 
 Como usar, regras e avisos: [README.md](README.md). Folha de referência a anexar: `docs/runbooks/anexos/folhas-referencia/musclefy-folha-referencia.jpg`.
 
@@ -44,6 +44,36 @@ Como usar, regras e avisos: [README.md](README.md). Folha de referência a anexa
 38. upstairs landing in the morning, everything laid out on a towel (M3)
 39. movie-room recliner at night, the outlet behind the couch (M2)
 40. piano bench in the music room, the box that rattles (M14)
+41. gym floor mat corner before opening rush, the gym bag poll (M8)
+42. locker-room bench after class, the bag that explodes (M2)
+43. track bleachers at dusk, the long zip (M5)
+44. tennis court-side bench in the morning, everything else is dead (M1)
+45. trailhead gate at sunrise, first one there (M11)
+46. parked car at dusk, one small number glowing (M4)
+47. office break room at lunch, more than coffee (M9)
+48. hotel room right after check-in, the bed flop (M14)
+49. campsite camp chair in the morning, the camping-bin check (M6)
+50. office desk before the gift swap, one last look inside the box (M10)
+51. yoga studio lobby bench before class, one little circle (M7)
+52. bike shop workbench after closing, the wrong Allen key (M1)
+53. a friend's garage gym on a Saturday, things found on the shelf (M6)
+54. park bench after a morning run, one tidy case (M3)
+55. outdoor basketball court ledge in the late afternoon, the cable tangle (M2)
+56. passenger seat with the door open at the sports-field lot, it rides shotgun (M8)
+57. office break-room counter on a late shift, the one-button coffee machine (M1)
+58. hotel desk on checkout morning, packing day in three things (M6)
+59. campsite log by lantern light, it changes pace on its own (M4)
+60. park picnic shelter before a birthday, the crooked bow (M10)
+61. gym bench by the rack late in the evening, one attachment is never enough (M9)
+62. track infield at midday, what's in the coach's kit bag (M8)
+63. pickup tailgate outside a birthday dinner, wrapped already (M3)
+64. hotel room floor on the last morning, the suitcase that won't close (M2)
+65. tent doorway at dawn, two zippers and a hum (M5)
+66. sports-field clubhouse bench, the end-of-season gift for the coach (M10)
+67. park pull-up bars at lunchtime, dropping in for one demo (M14)
+68. yoga studio lobby floor after an evening class, the slow walk out (M11)
+69. bike shop front bench before opening, all of that fits in there (M7)
+70. a friend's brand-new garage gym in the evening, the gift left on the bench (M10)
 
 ---
 
@@ -1487,6 +1517,1086 @@ Every shot shows the presenter or her hands with the massage gun, its heads or i
 Deadpan, gently comic energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft afternoon daylight from the left and a lit wall lamp, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only her voice, the low steady hum of the gun's motor whenever the gun is on, and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+### 41. musclefy_reel: gym floor mat corner before opening rush, the gym bag poll
+**File:** `musclefy_reel_gymfloor_desmond_v1`
+**Abertura:** M8, pergunta ao público. **Palavras faladas:** 48. **Ângulo:** três coisas.
+**Legenda do post:** Three things about one cordless massage gun, straight out of a gym bag. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** What lives in your gym bag? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up against a kettlebell on the floor and never held by anyone else, shot on an exercise mat in the corner of an empty gym early in the morning in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Black man in his early forties with dark-brown skin, a shaved head and a short beard flecked with grey, an ordinary everyday look, not a model. He wears a plain grey T-shirt and plain black training shorts that end above the knee, with plain white socks and plain black trainers. He sits on a plain blue exercise mat on the black rubber floor in the corner of an empty gym: a plain painted concrete wall and a low rack of plain black kettlebells with no markings softly out of focus behind him. Beside him on the mat is a plain dark-green gym bag, unzipped; the closed black zip case, with the massage gun and all its heads inside, is in the bag at the start. No mirror, no window glass, no screen and no reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. His face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and he never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a deep, warm man's voice in his early forties, easy and a little amused. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped on the floor at his seated eye level: the open gym bag in the foreground, his face and upper body behind it. In the very first frame he is already tipping the open bag toward the lens with both hands and peering down into it; he gives it one shake, raises his eyebrows and looks up into the lens. He says in American English, amused: "Quick poll: what actually lives in your gym bag?"
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. He pulls the black zip case out of the bag, unzips it on the mat and lifts the gun out by its handle, ball head on, holding it beside his face while his other hand pats the case. He says in American English: "Three things about Musclefy, a cordless massage gun. One: the case."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his right thigh in the black shorts and his right hand with the gun, the blue mat under him, his face out of frame. The gun is on. He rests the ball head lightly on the big muscle on top of his thigh, halfway between hip and knee, and glides it slowly up toward the hip and back down in long even strokes, never stopping and never reaching the knee. He does not speak; only the clear, low, steady hum of the motor in the empty gym.
+
+Shot 4 (jump cut, 14-20 s): Close on his hands above the open case on the mat, his chin in frame. The gun is off. He takes the ball head off the front of the gun, lays it in the case, picks the flat head out of the case and seats it on the front of the gun, then turns the flat head toward the lens. He says in American English: "Two: six heads. They swap right at the front."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and upper body. He turns the gun so the teal ring and the small round touch panel on the back face the lens and taps the panel with his forefinger; the hum starts and steps up in pitch with each tap. He glances into the bag, then at the lens, with a small grin. He says in American English, dry: "Three: four speeds. That's the whole poll, honestly."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The gun is off; the open case and the gym bag sit on the mat beside him. He looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or his hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the gym corner, no other people.
+
+Easy, amused energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Even white ceiling light and a little grey early daylight from high windows out of frame, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only his voice, the low steady hum of the gun's motor whenever the gun is on, and quiet empty-gym room tone with a faint ventilation hum: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 42. musclefy_reel: locker-room bench after class, the bag that explodes
+**File:** `musclefy_reel_lockerbench_noor_v1`
+**Abertura:** M2, problema acontecendo. **Palavras faladas:** 42. **Ângulo:** problema e solução.
+**Legenda do post:** Everything in the gym bag is loose. Except the one thing that zips into its own case. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Everything in this bag is loose / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on the shelf of an open locker opposite the bench and never held by anyone else, shot on a wooden bench in an empty locker room after an evening class in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Lebanese-American woman in her late twenties with olive skin and long dark wavy hair in a low ponytail, an ordinary everyday look, not a model. She wears a plain lilac T-shirt and plain black leggings, with plain white trainers. She sits on a slatted wooden bench in an empty locker room: a row of plain grey metal lockers with closed doors, no numbers and no labels, softly out of focus behind her, and a plain tiled floor. On her lap at the start is a plain black duffel bag, unzipped and upside down in her hands; inside it are a plain white towel, a plain steel water bottle, a few hair ties, loose plain socks and one plain rubber sandal, and at the very bottom the closed black zip case with the massage gun and all its heads inside. No mirror, no glass and no reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. Her face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and she never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a bright, quick woman's voice in her late twenties, dry and a little exasperated. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped at her seated eye level: the bench, her face and upper body, the lockers behind. In the very first frame she is already shaking the upside-down duffel over the bench: the towel, the water bottle, the hair ties, the socks and the sandal tumble out across the wood, the bottle rolls with a hollow clatter, and one sock lands on her knee. She looks at the pile, then into the lens. She says in American English, flat: "Everything in this bag is loose. Everything."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. She reaches into the bottom of the duffel and lifts out the black zip case, the one thing that stayed shut, unzips it on her knees and opens it toward the lens: the matte-black gun lies inside with its ball head on, the other five black heads beside it. She lifts the gun out by its handle. She says in American English: "Except this. Musclefy, a massage gun, zipped in its own case."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her left thigh in the black leggings and her right hand with the gun, the wooden bench under her, her face out of frame. The gun is on. She rests the ball head lightly on the big muscle on top of her thigh, over the leggings, and glides it slowly from mid-thigh up toward the hip and back in long even strokes, never stopping and never reaching the knee. She does not speak; only the clear, low, steady hum of the motor in the tiled room.
+
+Shot 4 (jump cut, 14-20 s): Close on her hands and the open case on her knees, her chin in frame. The gun is off. She lays the gun back in the case beside the other five heads, presses the lid down and zips the case shut in one pull. She says in American English: "Six heads, one gun, one zipper. Done."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and upper body. With her forearm she sweeps the towel, the bottle and the hair ties back into the duffel and sets the zipped case on top; then she picks the single sock off her knee with two fingers, holds it up and looks at it. She says in American English, dry: "The socks, though? Still a mystery."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She has unzipped the case again and taken the gun out; the packed duffel sits on the bench beside her with the single sock on top. She looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or her hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the locker room, no other people.
+
+Dry, quick energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Flat white ceiling light, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only her voice, the low steady hum of the gun's motor whenever the gun is on, and the clatter of the bag's contents on the bench in shot 1 and quiet locker-room room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 43. musclefy_reel: track bleachers at dusk, the long zip
+**File:** `musclefy_reel_trackbleachers_mateo_v1`
+**Abertura:** M5, satisfatório puxado pelo som. **Palavras faladas:** 42. **Ângulo:** mostra como funciona.
+**Legenda do post:** Sound on: one zip, one hum, four speeds, on an empty track. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Sound on for the zip / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on a plain drawstring bag on the bleacher step and never held by anyone else, shot on the lowest row of bleachers beside an empty running track at dusk in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Latino man in his early thirties with tan skin, short black hair and a clean-shaven face, an ordinary everyday look, not a model. He wears a plain light-grey T-shirt and plain black running shorts that end above the knee, with plain grey running shoes. He sits on the lowest row of plain aluminium bleachers beside an empty red running track at dusk: the curve of the track and a dark line of trees softly out of focus behind him, with no lane numbers, no scoreboard and no signs in view. The closed black zip case, with the massage gun and all its heads inside, lies on the metal bleacher seat beside him from the first frame. No mirror, no glass and no reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. His face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and he never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a calm, mid-pitched man's voice in his early thirties, relaxed and a little playful. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): Close framing on the black zip case on the aluminium bleacher seat and his two hands, his knee at the edge of the frame. In the very first frame his fingers are already pulling the zipper: one long, crisp zip all the way round the case, then the lid drops open onto the metal with a small ringing tap. He lifts the gun out by its handle, ball head on, and taps the round touch panel on the back; the motor starts. He does not speak; only the long zip, the small ringing tap on the bleacher and then the low steady hum of the motor.
+
+Shot 2 (jump cut, 3-8 s): The phone is at his seated eye level: his face and upper body, the open case on the bleacher beside him, the track behind. The gun is off. He holds it up beside his face, ball head pointing up, and tips his head toward the empty lanes. He says in American English: "Sound on. That's Musclefy, a cordless massage gun, on a totally empty track."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his right lower leg, bare below the running shorts, his ankle resting across his left knee, and his right hand with the gun; his face is out of frame. The gun is on. He rests the ball head lightly on the back of his calf, on bare skin, and glides it slowly from mid-calf up toward the knee and back down, never stopping and never reaching the knee or the ankle bone. He does not speak; only the clear, low, steady hum of the motor over a few evening crickets.
+
+Shot 4 (jump cut, 14-20 s): His hands at chest height, his chin and shoulders in frame. He turns the gun so the teal ring and the small round touch panel on the back face the lens and taps the panel four times, slowly; the hum steps up in pitch with each tap. He says in American English: "Four speeds. Each tap on the back, one step up."
+
+Shot 5 (jump cut, 20-25 s): Same framing as shot 2. The gun is off. He lays it in the open case on the bleacher, closes the lid and pulls the zipper all the way round in one long pull, then looks at the lens with a grin. He says in American English, playful: "And yes, that zipper is half the show."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The framing is the same close view of the bleacher seat as shot 1, tilted up a little so his face is in frame above it. He has taken the gun out again; the case lies open on the seat. He looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or his hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the bleachers, no other people.
+
+Relaxed, playful energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft blue-orange dusk light from an open sky, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only his voice, the low steady hum of the gun's motor whenever the gun is on, and the zip of the case and its tap on the metal bleacher in shots 1 and 5, and a few evening crickets: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 44. musclefy_reel: tennis court-side bench in the morning, everything else is dead
+**File:** `musclefy_reel_tenniscourt_siobhan_v1`
+**Abertura:** M1, lista do que já tentou. **Palavras faladas:** 46. **Ângulo:** comparação (adivinhar a bateria contra ver o número).
+**Legenda do post:** Speaker: dead. Watch: dead. This one shows its battery level right on the handle. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Dead. Dead. Who knows. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up against a plain tennis-ball can with no label on the bench and never held by anyone else, shot on a bench beside an empty tennis court in the morning in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white woman in her late forties with freckled fair skin and shoulder-length auburn hair under a plain white visor, an ordinary everyday look, not a model. She wears a plain white sleeveless sports top and plain navy shorts that end above the knee, with plain white tennis shoes. She sits on a green wooden bench beside an empty green hard court: a chain-link fence and the sagging net softly out of focus behind her, with no banners, no scoreboard and no signs. On the bench beside her is a plain grey tennis bag, unzipped. Inside it at the start are a small plain black portable speaker with no logo, a plain black sports watch with a dark blank face, a plain white earbud case with no logo, and the closed black zip case with the massage gun and all its heads inside. No mirror, no glass and no reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. Her face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and she never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a clear, dry woman's voice in her late forties, brisk and wry. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped on the bench at her seated eye level: her face and upper body, the open tennis bag beside her. In the very first frame she is already pulling the small black speaker out of the bag; she presses its button with her thumb, nothing happens, and she drops it on the bench; then the watch with its dark blank face, dropped beside it; then the white earbud case, which she shakes beside her ear and drops too. She says in American English, deadpan, one item per drop: "Speaker: dead. Watch: dead. Earbuds: who knows."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. She pulls the black zip case out of the tennis bag, unzips it on her lap and lifts the gun out by its handle, ball head on; she tilts the lower handle toward the lens, where the small white number glows steadily. She says in American English: "Musclefy, a cordless massage gun, just shows its battery on the handle."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her left upper arm, bare below the sleeveless top, and her right hand with the gun; her face is out of frame. The gun is on. She rests the ball head lightly on the outer muscle of her upper arm, halfway between shoulder and elbow, and glides it slowly up toward the shoulder muscle and back down, never stopping and never reaching the elbow or the neck. She does not speak; only the clear, low, steady hum of the motor over quiet morning birdsong.
+
+Shot 4 (jump cut, 14-20 s): Her hands at chest height, her chin and shoulders in frame. She turns the gun so the teal ring and the small round touch panel on the back face the lens and taps the panel twice; the hum steps up once with each tap. She says in American English: "Touch panel on the back, four speeds, no guessing."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and upper body. The gun is off in her right hand, the small white number still showing on the handle. With her left hand she picks up the black speaker and presses its button once more; nothing happens; she sets it down and lifts the gun a little higher instead. She says in American English, wry: "One thing courtside that tells the truth."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The gun is off; the speaker, the watch and the earbud case lie in a row on the bench beside her. She looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or her hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the court side, no other people.
+
+Brisk, wry energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Clear, low morning sunlight from one side, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only her voice, the low steady hum of the gun's motor whenever the gun is on, and quiet morning birdsong and the small knocks of the gadgets dropped on the wooden bench in shot 1: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 45. musclefy_reel: trailhead gate at sunrise, first one there
+**File:** `musclefy_reel_trailgate_kofi_v1`
+**Abertura:** M11, frase de emoção. **Palavras faladas:** 49. **Ângulo:** rotina.
+**Legenda do post:** First one at the trailhead: cordless, battery level on the handle, zipped back in its case before the first step. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** First one at the trailhead / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on a flat-topped wooden fence post and never held by anyone else, shot on a boulder beside a wooden trail gate at sunrise, before a hike in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Ghanaian-American man in his mid-thirties with dark skin and short locs, an ordinary everyday look, not a model. He wears a plain burnt-orange long-sleeve T-shirt and plain grey hiking shorts that end above the knee, with plain brown hiking boots. He is at a wide flat boulder beside a weathered wooden trail gate at sunrise: low mist over a dirt path and dark fir trees softly out of focus behind him, with no trail sign, no map board and no car in view. He carries a plain green daypack; the closed black zip case, with the massage gun and all its heads inside, is in the daypack at the start. No mirror, no glass and no reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. His face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and he never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a low, unhurried man's voice in his mid-thirties, quiet and content. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped at his seated eye level: the boulder, the wooden gate at the edge of the frame, the misty path behind. In the very first frame he is already swinging the green daypack off his shoulder in a wide arc; it lands on the boulder with a soft thud, he drops down to sit beside it, breathes out a small cloud in the cold air and looks into the lens with a half-smile. He says in American English, quietly: "That feeling of being first at the trailhead."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. He unzips the daypack, takes out the black zip case, unzips it on his knees and lifts the gun out by its handle, ball head on, holding it beside his face. He says in American English: "Pre-hike idea: Musclefy. A cordless massage gun, so it goes anywhere."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his left thigh, the hem of the grey shorts and his right hand with the gun, the grey stone of the boulder under him, his face out of frame. The gun is on. He rests the ball head lightly on the big muscle on top of his thigh and glides it slowly from mid-thigh up toward the hip and back in long even strokes, never stopping and never reaching the knee. He does not speak; only the clear, low, steady hum of the motor over the first dawn birdsong.
+
+Shot 4 (jump cut, 14-20 s): His hands at chest height, his chin in frame. The gun is off. He tilts the lower handle toward the lens, where the small white number glows steadily, and taps beside it with his thumb. He says in American English: "Battery level's right on the handle. Checked before the trail, not after."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and upper body. He lays the gun in the case, zips it shut, drops it into the daypack, zips the pack and swings it onto his back, glancing once down the empty path. He says in American English, content: "Zipped, packed, and still first one here."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He has taken the gun out of the daypack once more; the pack sits on the boulder beside him with its top open. He looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or his hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the trail gate, no other people.
+
+Quiet, content energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Low golden sunrise light through thin mist, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only his voice, the low steady hum of the gun's motor whenever the gun is on, and the first dawn birdsong and the soft thud of the daypack on the stone in shot 1: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 46. musclefy_reel: parked car at dusk, one small number glowing
+**File:** `musclefy_reel_parkedcar_linh_v1`
+**Abertura:** M4, demo com contraste. **Palavras faladas:** 46. **Ângulo:** mostra como funciona.
+**Legenda do post:** Dark car, one small glowing number: that's the battery level, right on the handle. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** What's glowing in this car? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on the dashboard above the steering wheel and never held by anyone else, shot in the driver's seat of a parked car with the engine off, in an emptying parking lot at dusk in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Vietnamese-American woman in her early thirties with light-tan skin and black hair twisted up in a plain claw clip, an ordinary everyday look, not a model. She wears a plain cream sweatshirt and plain olive jogger trousers. She sits in the driver's seat of a parked car with the engine off at dusk: a plain dark-grey seat and headrest behind her and, through the side window, only the dim blur of an empty parking lot and a darkening sky. The car interior is dim at the start; the dashboard is dark with no lit screen and no badges, and the rear-view mirror and both side mirrors are out of frame. The open black zip case with the other five heads lies on the passenger seat; the massage gun, ball head on, is in her right hand below the frame at the start. No mirror and no readable display is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. Her face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and she never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a soft, even woman's voice in her early thirties, calm and quietly amused. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped on the dashboard at her eye level: her face and upper body in the dim car, lit only by the last blue light from the windows. In the very first frame she is already raising the gun up into view by its handle: in the dimness the small white number on the lower handle and the soft teal light of the ring are the brightest things in the frame. She holds the handle close to the lens and looks past it into the lens. She says in American English, quietly: "Dark car. One small number, glowing."
+
+Shot 2 (jump cut, 3-8 s): Same framing. She reaches up with her free hand and switches on the cabin light above her, which fills the car with soft warm light; the gun is now clearly visible, matte black with its ball head on, and she tilts the lower handle toward the lens again. She says in American English: "That's the battery level on Musclefy, a cordless massage gun."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her right thigh in the olive joggers and her right hand with the gun, the edge of the car seat in frame, her face out of frame. The gun is on. She rests the ball head lightly on the big muscle on top of her thigh, over the joggers, and glides it slowly from mid-thigh up toward the hip and back in long even strokes, never stopping and never reaching the knee. She does not speak; only the clear, low, steady hum of the motor in the closed, quiet car.
+
+Shot 4 (jump cut, 14-20 s): Her hands at chest height in the warm cabin light, her chin in frame. She turns the gun so the teal ring and the small round touch panel on the back face the lens and taps the panel once; the hum changes from a steady note to a slow rise and fall that runs by itself. She says in American English: "Touch panel on the back. Three automatic modes, one tap each."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and upper body. The gun is off. She looks at the small white number on the handle, then down at the dark dashboard in front of her, then back at the lens with a small shrug. She says in American English, amused: "Shows more than this dashboard does right now."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The cabin light is still on; the open case lies on the passenger seat. She looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or her hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the car, no other people.
+
+Calm, quietly amused energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Dim blue dusk light through the car windows in shot 1, then the soft warm cabin light of the car, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only her voice, the low steady hum of the gun's motor whenever the gun is on, and the muffled quiet of a closed parked car: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 47. musclefy_reel: office break room at lunch, more than coffee
+**File:** `musclefy_reel_breakroom_gus_v1`
+**Abertura:** M9, confissão ou opinião contrária. **Palavras faladas:** 46. **Ângulo:** rotina.
+**Legenda do post:** Lunch-break idea: one cordless massage gun, speed one, back in its case before the salad. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Break rooms: not just coffee / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up against a plain napkin dispenser on the table and never held by anyone else, shot at a small table in an empty office break room at lunch in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white man in his early fifties with ruddy fair skin, thinning grey hair and a grey moustache, an ordinary everyday look, not a model. He wears a plain light-blue button-up shirt with the sleeves rolled to the elbow and plain charcoal trousers. He sits on a plain chair at a small round white table in an empty office break room: a plain white wall, a counter with a plain black coffee maker and a stack of plain white mugs, and a plain white fridge with nothing on its door, softly out of focus behind him. On the table are a plain clear lunch container with a green salad and a fork, and, in his hands at the start, the closed black zip case with the massage gun and all its heads inside. No mirror, no screen, no noticeboard and no reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. His face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and he never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a gravelly, good-humoured man's voice in his early fifties, deadpan and unhurried. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped on the table at his seated eye level: the table top in the foreground, his face and upper body behind it. In the very first frame he is already pushing the salad container aside across the table with the back of one hand and planting the black zip case in its place with a firm thump; he folds his hands on top of the case and looks into the lens. He says in American English, deadpan: "Hot take: break rooms are for more than coffee."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. He unzips the case, opens the lid toward the lens to show the gun and the heads inside, and lifts the gun out by its handle, ball head on, holding it beside his face. He says in American English: "Lunch-break idea: Musclefy. A cordless massage gun, case and all."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his right thigh in the charcoal trousers and his right hand with the gun, the edge of the plain chair in frame, his face out of frame. The gun is on. He rests the ball head lightly on the big muscle on top of his thigh, over the trousers, and glides it slowly from mid-thigh up toward the hip and back in long even strokes, never stopping and never reaching the knee. He does not speak; only the clear, low, steady hum of the motor over the faint hum of the fridge.
+
+Shot 4 (jump cut, 14-20 s): His hands at chest height above the table, his chin in frame. He turns the gun so the teal ring and the small round touch panel on the back face the lens and taps the panel until the hum drops to its lowest, softest level; he glances toward the door out of frame and back. He says in American English, lowering his voice: "Four speeds. Speed one, because people are working."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and upper body. The gun is off. He lays it in the case, zips the case shut, slides it to the edge of the table, pulls the salad container back in front of him and lifts one limp forkful, looking at it without joy. He says in American English, deadpan: "Zipped up. Now, back to this sad salad."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He has unzipped the case and taken the gun out again; the salad container sits at his elbow. He looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or his hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the break room, no other people.
+
+Deadpan, unhurried energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Flat white office ceiling light, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only his voice, the low steady hum of the gun's motor whenever the gun is on, and the faint hum of the fridge and the thump of the case on the table in shot 1: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 48. musclefy_reel: hotel room right after check-in, the bed flop
+**File:** `musclefy_reel_hotelcheckin_imani_v1`
+**Abertura:** M14, quebra de padrão pura. **Palavras faladas:** 45. **Ângulo:** três coisas.
+**Legenda do post:** Checked in, shoes off, three things about a massage gun that travels in its own case. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Checked in. Three things. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on the desk facing the bed and never held by anyone else, shot on the bed of a hotel room in the late afternoon, minutes after check-in in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Black woman in her late thirties with medium-dark skin and short natural curls, an ordinary everyday look, not a model. She wears a plain white T-shirt and plain black travel joggers, with plain grey socks and no shoes. She is in a hotel room: a wide bed with plain white bedding and a plain upholstered grey headboard, a plain beige wall with no pictures, and a luggage rack beside the bed holding a small plain grey suitcase with no tags and no stickers, its lid closed but unzipped. The closed black zip case, with the massage gun and all its heads inside, is in the suitcase at the start. The television, the mirror and the window are out of frame, and no glass or reflective surface is in view. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. Her face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and she never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a warm, lively woman's voice in her late thirties, playful and relaxed. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped on the desk at the height of the mattress: the whole bed across the frame, the suitcase on its rack at the edge. In the very first frame she is already in mid-fall, dropping backward onto the bed with her arms flung wide; she lands flat, the white duvet puffs up around her, she bounces once, sits straight up and points at the lens with a grin. She says in American English, playful: "Checked in. Shoes off. Now, three things."
+
+Shot 2 (jump cut, 3-8 s): Closer on her, sitting on the edge of the bed beside the luggage rack. She flips the suitcase lid open, takes the black zip case out from on top of the folded clothes, unzips it on her knees and lifts the gun out by its handle, ball head on, holding it beside her face. She says in American English: "Thing one: Musclefy travels in its own zip case."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her right lower leg in the black joggers, her ankle resting across her left knee, and her right hand with the gun; the white bedding is under her and her face is out of frame. The gun is on. She rests the ball head lightly on the back of her calf, over the joggers, and glides it slowly from mid-calf up toward the knee and back down, never stopping and never reaching the knee or the ankle bone. She does not speak; only the clear, low, steady hum of the motor in the hushed hotel room.
+
+Shot 4 (jump cut, 14-20 s): Her hands at chest height, her chin in frame. The gun is off. She tilts the lower handle toward the lens, where the small white number glows steadily, and circles it once with her fingertip. She says in American English: "Thing two: battery level, right there on the handle."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and upper body on the edge of the bed. She taps the round touch panel on the back and the hum starts; she lifts the running gun high above her head and lowers it again in a slow arc, nothing trailing from the handle. She says in American English, pleased: "Thing three: cordless. Nothing plugged in while it runs."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The gun is off. She sits in the middle of the bed again, the duvet rumpled around her, the open suitcase on its rack at the edge of the frame. She looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or her hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the hotel room, no other people.
+
+Playful, relaxed energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft late-afternoon daylight from a window out of frame and one warm bedside lamp, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only her voice, the low steady hum of the gun's motor whenever the gun is on, and quiet hotel-room room tone and the soft whump of the duvet in shot 1: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 49. musclefy_reel: campsite camp chair in the morning, the camping-bin check
+**File:** `musclefy_reel_campchair_arjun_v1`
+**Abertura:** M6, formato de tendência. **Palavras faladas:** 46. **Ângulo:** três coisas.
+**Legenda do post:** Camping bin check: what made the cut, and three reasons why. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Camping bin check / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on the lid of a plain cooler and never held by anyone else, shot in a folding camp chair in front of a tent at a campsite in the morning in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is an Indian-American man in his late twenties with brown skin, thick black hair and a short beard, an ordinary everyday look, not a model. He wears a plain forest-green hoodie and plain tan shorts that end above the knee, with plain grey trail shoes. He sits in a plain dark-blue folding camp chair in front of a plain grey dome tent at a wooded campsite: pine trunks and a patch of morning sun on the ground softly out of focus behind him, with no car, no sign and no other tents in view. On the ground between his feet is a plain clear plastic storage bin with a snap-on lid; inside it are a plain white enamel mug, a plain headlamp, a coil of plain rope and the closed black zip case with the massage gun and all its heads inside. No mirror, no glass and no reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. His face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and he never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a friendly, upbeat man's voice in his late twenties, quick and cheerful. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped on the cooler at his seated eye level: the plastic bin in the foreground, his face and upper body behind it. In the very first frame his hands are already popping the corners of the bin lid, which comes off with a loud plastic snap; he flings the lid aside like a frisbee out of frame and leans over the open bin, then looks up into the lens. He says in American English, cheerful: "Camping bin check. What made the cut?"
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. He lifts the enamel mug out and sets it on the ground, then pulls out the black zip case, unzips it on his knees and lifts the gun out by its handle, ball head on, holding it beside his face. He says in American English: "Musclefy made it. A massage gun, and three reasons why."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his left thigh, the hem of the tan shorts and his right hand with the gun, the dark-blue fabric of the camp chair under him, his face out of frame. The gun is on. He rests the ball head lightly on the big muscle on top of his thigh and glides it slowly from mid-thigh up toward the hip and back in long even strokes, never stopping and never reaching the knee. He does not speak; only the clear, low, steady hum of the motor over quiet morning birdsong.
+
+Shot 4 (jump cut, 14-20 s): Back to his face and upper body. The gun is off. He swings it once through the open air beside him, nothing trailing from the handle, then taps the open zip case on his knee twice with his free hand. He says in American English: "One, cordless. Two, it lives in its own case."
+
+Shot 5 (jump cut, 20-25 s): His hands at chest height, his chin in frame. He tilts the lower handle toward the lens, where the small white number glows steadily, and points at it with his little finger; he glances at the trees around him and back. He says in American English: "Three, the battery level shows. Out here, that matters."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The gun is off; the open bin sits between his feet with the mug on the ground beside it. He looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or his hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the campsite, no other people.
+
+Upbeat, cheerful energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Clear morning sunlight filtered through the pines, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only his voice, the low steady hum of the gun's motor whenever the gun is on, and quiet morning birdsong and the plastic snap of the bin lid in shot 1: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 50. musclefy_reel: office desk before the gift swap, one last look inside the box
+**File:** `musclefy_reel_giftswap_marisol_v1`
+**Abertura:** M10, unboxing. **Palavras faladas:** 45. **Ângulo:** unboxing.
+**Legenda do post:** Office gift swap: a last look inside the box before the ribbon goes on. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Gift swap pick, last look / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up against the base of a desk lamp and never held by anyone else, shot at an office desk in the late afternoon, just before a team gift swap in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Latina woman in her mid-forties with light-brown skin and shoulder-length dark curly hair with one grey streak, an ordinary everyday look, not a model. She wears a plain emerald-green blouse with short sleeves and plain black trousers. She sits at a plain white office desk: a plain grey partition wall behind her, a plain pen cup and a plain desk lamp, with no monitor, no papers, no calendar and no name plate in frame. On the desk in front of her is a plain unprinted white cardboard gift box with a lift-off lid, no label and no markings, with plain white tissue paper inside, and beside it a loose length of plain red ribbon; the closed black zip case, with the massage gun and all its heads inside, is in the box. No mirror, no screen and no reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. Her face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and she never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a warm, slightly husky woman's voice in her mid-forties, conspiratorial and amused. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped on the desk and looks slightly up: the white box fills the lower half of the frame, her face above it. In the very first frame her hands are already lifting the lid straight up off the box; it comes free with a soft cardboard pop, she sets it aside, and with two fingers she parts the white tissue paper, glancing over her shoulder and back at the lens. She says in American English, in a low conspiratorial voice: "Office gift swap. This one's getting wrapped."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer on her hands and the box. She lifts the black zip case out of the tissue paper, unzips it and opens it toward the lens: the matte-black gun lies inside with its ball head on, the other five black heads beside it. She lifts the gun out by its handle. She says in American English: "Inside: Musclefy. A massage gun in its own zip case."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her left upper arm, bare below the short sleeve of the green blouse, and her right hand with the gun; her face is out of frame. The gun is on. She rests the ball head lightly on the outer muscle of her upper arm, halfway between shoulder and elbow, and glides it slowly up toward the shoulder muscle and back down, never stopping and never reaching the elbow or the neck. She does not speak; only the clear, low, steady hum of the motor in the quiet office.
+
+Shot 4 (jump cut, 14-20 s): Close on her hands and the open case on the desk, her chin in frame. The gun is off and back in the case. She runs one fingertip along the black heads in the case, touching each in turn, then taps the round touch panel on the back of the gun. She says in American English: "Six heads, all in the case. Four speeds."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and upper body. She zips the case shut, lays it in the tissue paper, fits the lid on the box and pulls the red ribbon around it into a tight bow, patting the top of the box once. She says in American English, amused: "Somebody on this floor is getting a good one."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The ribbon lies untied on the desk again and the lid is off: she has taken the gun out of the box one more time, and the open case rests in the tissue paper. She looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or her hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the office, no other people.
+
+Conspiratorial, amused energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft late-afternoon daylight from a window out of frame and the warm light of the desk lamp, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only her voice, the low steady hum of the gun's motor whenever the gun is on, and quiet open-office room tone and the soft pop of the box lid in shot 1: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 51. musclefy_reel: yoga studio lobby bench before class, one little circle
+**File:** `musclefy_reel_yogalobby_wes_v1`
+**Abertura:** M7, reação à câmera. **Palavras faladas:** 48. **Ângulo:** mostra como funciona.
+**Legenda do post:** The whole control is one small touch panel on the back. Tap, and it changes. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Wait, that's the whole control? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up in an empty wooden cubby opposite the bench and never held by anyone else, shot on a bench in the empty lobby of a yoga studio a few minutes before a morning class in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white man in his late twenties with fair skin, sandy-blond hair tied in a small bun and a light beard, an ordinary everyday look, not a model. He wears a plain sage-green T-shirt and plain black shorts that end above the knee, and he is barefoot. He sits on a low wooden bench in the empty lobby of a yoga studio: a wall of plain open wooden cubbies holding a few rolled plain mats, a plain white wall and one leafy potted plant softly out of focus behind him, with no sign, no schedule board and no poster in view. A rolled plain grey yoga mat leans on the bench beside him, and the open black zip case with the other five heads lies on the bench; the massage gun, ball head on, is in his hands from the first frame. No mirror, no glass door and no reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. His face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and he never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a soft, light man's voice in his late twenties, curious and hushed, as if a class is about to begin next door. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped at his seated eye level: the bench, his face and upper body, the cubbies behind. In the very first frame he is already turning the gun over in both hands so its back end comes round to face him; he stops, his eyebrows go up, he leans in toward the small round panel inside the teal ring, then looks up into the lens. He says in American English, hushed: "Wait. The whole control is one little circle?"
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. He turns the gun so the teal ring and the small round touch panel on the back face the lens and holds it steady beside his face, tracing the ring once with his fingertip. He says in American English: "This is Musclefy, a cordless massage gun. Touch panel on the back."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his left upper arm, bare below the sleeve of the green T-shirt, and his right hand with the gun; his face is out of frame. The gun is on. He rests the ball head lightly on the outer muscle of his upper arm, halfway between shoulder and elbow, and glides it slowly up toward the shoulder muscle and back down, never stopping and never reaching the elbow or the neck. He does not speak; only the clear, low, steady hum of the motor in the hushed lobby.
+
+Shot 4 (jump cut, 14-20 s): His hands at chest height, his chin in frame. The gun is on, its back toward the lens. He taps the round touch panel once and the steady hum turns into a slow rise and fall that runs by itself; he lifts his finger away and holds his free hand open beside the gun. He says in American English: "Tap again: three automatic modes. It changes pace by itself."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and upper body. He switches the gun off, glances toward the studio door out of frame, lays the gun in the case on the bench and tucks the rolled mat under his arm. He says in American English, almost whispering: "Okay, class is starting. Going quiet now."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He has picked the gun up again; the rolled mat leans on the bench beside him and the open case lies on the bench. He looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or his hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the lobby, no other people.
+
+Curious, hushed energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft morning daylight from a skylight out of frame and one warm floor lamp, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only his voice, the low steady hum of the gun's motor whenever the gun is on, and very quiet lobby room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 52. musclefy_reel: bike shop workbench after closing, the wrong Allen key
+**File:** `musclefy_reel_bikeshop_thandi_v1`
+**Abertura:** M1, lista do que já tentou. **Palavras faladas:** 47. **Ângulo:** comparação (ferramentas soltas contra um estojo).
+**Legenda do post:** A bench where nothing is ever in its place, and one gun whose six heads always are. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Allen key. Wrong Allen key. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on a shelf above the workbench and never held by anyone else, shot at the workbench of a small bike shop in the evening, after closing in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Black woman in her early thirties with deep-brown skin and short curls on top with closely cut sides, an ordinary everyday look, not a model. She wears a plain black canvas work apron with no logo over a plain grey T-shirt, and plain khaki work shorts that end above the knee. She sits on a plain metal shop stool at a scarred wooden workbench in a small bike shop after closing: a pegboard with a few plain hand tools and one bicycle frame with no decals in a repair stand softly out of focus behind her, with no signs, no price tags and no posters in view. Scattered across the bench are plain Allen keys, plain plastic tire levers and a plain rag; the closed black zip case, with the massage gun and all its heads inside, is on a low shelf under the bench at the start. No mirror, no shop window and no reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. Her face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and she never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a low, dry woman's voice in her early thirties, tired in a funny way. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped a little above the bench and looks slightly down: the cluttered bench top in the foreground, her face and upper body behind it. In the very first frame she is already rummaging through the scatter with both hands; she holds up an Allen key and drops it with a clink, holds up a tire lever and drops it, holds up a second Allen key, tries its size against her fingertip, shakes her head and drops it too. She says in American English, flat, one item per clink: "Allen key. Tire lever. Wrong Allen key."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. She pushes the tools aside with her forearm, lifts the black zip case from under the bench onto the cleared space, unzips it and opens it toward the lens: the matte-black gun with its ball head on, the other five black heads beside it. She lifts the gun out by its handle. She says in American English: "Meanwhile, Musclefy: a massage gun with every piece in one case."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her right thigh, the hem of the khaki shorts and her right hand with the gun, the edge of the metal stool in frame, her face out of frame. The gun is on. She rests the ball head lightly on the big muscle on top of her thigh and glides it slowly from mid-thigh up toward the hip and back in long even strokes, never stopping and never reaching the knee. She does not speak; only the clear, low, steady hum of the motor in the closed, quiet shop.
+
+Shot 4 (jump cut, 14-20 s): Close on her hands above the open case on the bench, her chin in frame. The gun is off. She takes the ball head off the front of the gun and lays it back in the case, picks the flat head out of the case and seats it on the front of the gun. She says in American English: "Six heads. Swap one, and the old one goes right back."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and upper body. She lays the gun in the case and zips it shut in one pull; then she looks across the scatter of tools, picks up one Allen key, squints at it and lets it drop. She says in American English, dry: "If only the bench had a zipper."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She has unzipped the case and taken the gun out again, ball or flat head fitted; the tools still lie scattered across the bench. She looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or her hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the bike shop, no other people.
+
+Dry, tired-but-amused energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm light from one hanging work lamp above the bench, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only her voice, the low steady hum of the gun's motor whenever the gun is on, and the small metal clinks of the tools on the wooden bench in shots 1 and 5, and quiet shop room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 53. musclefy_reel: a friend's garage gym on a Saturday, things found on the shelf
+**File:** `musclefy_reel_friendsgarage_nikolai_v1`
+**Abertura:** M6, formato de tendência. **Palavras faladas:** 44. **Ângulo:** mostra como funciona.
+**Legenda do post:** Things found in a friend's garage gym: chalk, a jump rope, and this. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Found in a friend's garage gym / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on a stack of weight plates and never held by anyone else, shot on a wooden jump box in a friend's garage gym on a Saturday morning in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white man in his mid-forties with pale skin, cropped dark hair going grey at the temples and light stubble, an ordinary everyday look, not a model. He wears a plain charcoal T-shirt and plain grey sweat shorts that end above the knee, with plain black trainers. He is in a friend's garage gym: black rubber floor tiles, a plain steel rack with plain black plates that have no markings, and a closed plain white garage door softly out of focus behind him. He sits on a plain wooden jump box beside a plywood shelf; on the shelf are a block of white chalk, a coiled plain black jump rope and the closed black zip case with the massage gun and all its heads inside. No mirror, no window, no poster and no reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. His face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and he never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a deep, dry man's voice in his mid-forties, slow and amused. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped at his seated eye level: his face and upper body, the plywood shelf beside him. In the very first frame he is already lifting things off the shelf: the chalk block, held up in a small puff of white dust and set down on the box; the jump rope, which uncoils and drops to the floor; then his hand closes on the black zip case and he holds it up beside his face. He says in American English, amused: "Things found in a friend's garage gym."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. He unzips the case on his knees and lifts the gun out by its handle, ball head on, turning it once in the light. He says in American English: "Chalk, jump rope, and this: Musclefy. A cordless massage gun."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his left thigh, the hem of the grey shorts and his right hand with the gun, the wooden box under him, his face out of frame. The gun is on. He rests the ball head lightly on the big muscle on top of his thigh and glides it slowly from mid-thigh up toward the hip and back in long even strokes, never stopping and never reaching the knee. He does not speak; only the clear, low, steady hum of the motor, slightly echoing in the garage.
+
+Shot 4 (jump cut, 14-20 s): His hands at chest height, his chin and shoulders in frame. He turns the gun so the teal ring and the small round touch panel on the back face the lens and taps the panel three times, slowly; the hum steps up in pitch with each tap. He says in American English: "Touch panel on the back. Four speeds, one tap apart."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and upper body. The gun is off. He lays it in the case, zips the case and reaches over to set it back on the plywood shelf; his hand stays on it a moment longer than needed before he lets go. He says in American English, dry: "Going back on the shelf. Probably."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He has taken the gun off the shelf and out of its case again; the chalk block sits on the box beside him and the jump rope lies on the floor. He looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or his hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the garage, no other people.
+
+Slow, amused energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Flat white light from two ceiling strip lamps, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only his voice, the low steady hum of the gun's motor whenever the gun is on, and quiet garage room tone with a slight echo: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 54. musclefy_reel: park bench after a morning run, one tidy case
+**File:** `musclefy_reel_parkbench_keiko_v1`
+**Abertura:** M3, resultado primeiro. **Palavras faladas:** 48. **Ângulo:** problema e solução.
+**Legenda do post:** A small running backpack, six loose heads? No: one tidy zip case. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** One tidy case / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up against a plain steel water bottle at the far end of the bench and never held by anyone else, shot on a park bench beside a gravel path in the morning, after a run in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Japanese-American woman in her early fifties with light skin and a chin-length black bob with one grey streak, an ordinary everyday look, not a model. She wears a plain light-blue long-sleeve running top and plain black running shorts that end above the knee, with plain white running shoes. She sits on a wooden park bench beside a gravel path: a wide lawn and tall leafy trees softly out of focus behind her, with no sign, no bin and no other people in view. A small plain navy running backpack sits on the bench beside her, unzipped. In her hands at the start is the open black zip case, with the massage gun, ball head on, and the other five heads lying neatly inside. No mirror, no glass and no reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. Her face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and she never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a gentle, precise woman's voice in her early fifties, quietly pleased. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): In the very first frame the open black zip case fills the whole frame, held right up to the lens: the matte-black gun with its ball head on and the other five black heads lying side by side inside. The case is already moving back; she lowers it slowly to her lap and her face appears above it, looking into the lens with a small satisfied nod. The phone is at her seated eye level. She says in American English, pleased: "This is what one tidy case looks like."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. She lifts the gun out of the case by its handle, holds it beside her face and, with her other hand, tips the open case toward the lens so the five heads show. She says in American English: "It's Musclefy, a massage gun. Six heads, none loose in the backpack."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her right lower leg, bare below the running shorts, her ankle resting across her left knee, and her right hand with the gun; her face is out of frame. The gun is on. She rests the ball head lightly on the back of her calf, on bare skin, and glides it slowly from mid-calf up toward the knee and back down, never stopping and never reaching the knee or the ankle bone. She does not speak; only the clear, low, steady hum of the motor over quiet park birdsong.
+
+Shot 4 (jump cut, 14-20 s): Her hands at chest height, her chin in frame. The gun is off. She tilts the lower handle toward the lens, where the small white number glows steadily, and taps beside it with one fingertip. She says in American English: "Battery level on the handle, so no guessing at the park."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and upper body. She lays the gun in the case, zips it shut in one smooth pull, slides the case into the navy backpack and pats the backpack twice. She says in American English, pleased: "One zip. The whole thing's packed."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The framing is her face and upper body at seated eye level, as at the end of shot 1. She has taken the gun out again; the open case rests on her lap. She looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or her hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the park, no other people.
+
+Quietly pleased, tidy energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft morning sunlight through the leaves, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only her voice, the low steady hum of the gun's motor whenever the gun is on, and quiet park birdsong: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 55. musclefy_reel: outdoor basketball court ledge in the late afternoon, the cable tangle
+**File:** `musclefy_reel_courtledge_emeka_v1`
+**Abertura:** M2, problema acontecendo. **Palavras faladas:** 46. **Ângulo:** problema e solução.
+**Legenda do post:** Every cable in the bag is tangled. This one has no cable to tangle. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Why is every cable tangled? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on a plain orange basketball wedged against the fence and never held by anyone else, shot on a low concrete ledge beside an empty outdoor basketball court in the late afternoon in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Nigerian-American man of twenty-three with dark skin and a high-top fade, an ordinary everyday look, not a model. He wears a plain yellow T-shirt and plain black basketball shorts that end above the knee, with plain white high-top trainers. He sits on a low concrete ledge beside an empty outdoor basketball court: a chain-link fence and a hoop with a plain white backboard softly out of focus behind him, with no painted words on the court, no banners and no other people in view. A plain grey drawstring gym sack lies open on the ledge beside him; inside it are a big tangle of plain black and white charging cables and earphones and the closed black zip case with the massage gun and all its heads inside. No mirror, no glass and no reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. His face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and he never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a bright, young man's voice in his early twenties, loose and funny. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped at his seated eye level: his face and upper body, the gym sack beside him. In the very first frame his hand is already coming up out of the sack with the whole tangle of cables hooked on two fingers; it swings and dangles in front of his face like a bird's nest, he gives it one hopeless shake and looks through it into the lens. He says in American English, baffled: "Why is every cable in this bag tangled?"
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. He drops the tangle on the ledge, pulls the black zip case out of the sack, unzips it on his knees and lifts the gun out by its handle, ball head on, holding it beside his face. He says in American English: "Zero cables on this one. Musclefy, a cordless massage gun."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his right thigh, the hem of the black shorts and his right hand with the gun, the grey concrete ledge under him, his face out of frame. The gun is on. He rests the ball head lightly on the big muscle on top of his thigh and glides it slowly from mid-thigh up toward the hip and back in long even strokes, never stopping and never reaching the knee. He does not speak; only the clear, low, steady hum of the motor over a light breeze.
+
+Shot 4 (jump cut, 14-20 s): Back to his face and upper body. The gun is on at a low hum. He swings it slowly through the air beside him in a wide loop, nothing trailing from the handle, then turns its back to the lens and taps the round touch panel once; the hum steps up. He says in American English: "No cord while it runs. Just four speeds and a touch panel."
+
+Shot 5 (jump cut, 20-25 s): Same framing. The gun is off in his right hand. With two fingers of his left hand he picks the tangle of cables up off the ledge, holds it at arm's length and lets it drop back into the gym sack. He says in American English, funny: "That thing can stay tangled."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The gun is off; the gym sack with the tangle of cables inside lies on the ledge beside him. He looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or his hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the court side, no other people.
+
+Loose, funny energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm, low late-afternoon sunlight, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only his voice, the low steady hum of the gun's motor whenever the gun is on, and a light breeze and distant city hum: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 56. musclefy_reel: passenger seat with the door open at the sports-field lot, it rides shotgun
+**File:** `musclefy_reel_fieldlot_fern_v1`
+**Abertura:** M8, pergunta ao público. **Palavras faladas:** 48. **Ângulo:** problema e solução.
+**Legenda do post:** Gym bag forgotten again? One zip case that just stays in the car. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Forgot the gym bag again? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on a plain folding stool standing on the gravel beside the open car door and never held by anyone else, shot in the front passenger seat of a parked car with the door open, in a gravel lot beside sports fields early on a Saturday in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white woman in her mid-thirties with fair freckled skin and a strawberry-blond braid over one shoulder, an ordinary everyday look, not a model. She wears a plain grey zip hoodie and plain black shorts that end above the knee, with plain grey trainers. She sits sideways in the front passenger seat of a parked car with the door wide open and her feet out on the gravel: the plain dark seat and the edge of the open door around her, and a mown field with a white goal frame softly out of focus beyond, with no badges, no number plate and no other people in view. The engine is off, the dashboard is dark, and the mirrors are out of frame. The closed black zip case, with the massage gun and all its heads inside, is in the footwell behind her feet at the start. No mirror, no lit screen and no reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. Her face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and she never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a cheerful, slightly rueful woman's voice in her mid-thirties, quick and friendly. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is at her seated eye level outside the open door: her face and upper body framed by the door opening. In the very first frame she is already leaning far over into the back seat, only her back and braid in view; she comes back up empty-handed, drops into the seat, turns both palms up and looks into the lens. She says in American English, rueful: "Who else forgets the gym bag every week?"
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. She reaches down into the footwell, lifts out the black zip case, unzips it on her knees and takes the gun out by its handle, ball head on, holding it beside her face. She says in American English: "So this stays in the car. Musclefy, a massage gun, in one case."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her left thigh, the hem of the black shorts and her right hand with the gun, the edge of the car seat under her, her face out of frame. The gun is on. She rests the ball head lightly on the big muscle on top of her thigh and glides it slowly from mid-thigh up toward the hip and back in long even strokes, never stopping and never reaching the knee. She does not speak; only the clear, low, steady hum of the motor over quiet morning air and a far-off bird.
+
+Shot 4 (jump cut, 14-20 s): Her hands at chest height, her chin in frame. The gun is off. She tilts the lower handle toward the lens, where the small white number glows steadily, and taps beside it with her thumb. She says in American English: "Battery level's on the handle, so it's never a surprise."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and upper body. She lays the gun in the case and zips it shut, turns in the seat, sets the case upright on the seat beside her hip, pulls the seat belt across it and clicks the buckle, then pats the case. She says in American English, cheerful: "Buckled in. It rides shotgun now."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She has unbuckled the case and taken the gun out again; the open case lies on her lap. She looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or her hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the car, no other people.
+
+Cheerful, rueful energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Cool, bright early-morning daylight, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only her voice, the low steady hum of the gun's motor whenever the gun is on, and quiet open-air morning ambience and the click of the seat-belt buckle in shot 5: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 57. musclefy_reel: office break-room counter on a late shift, the one-button coffee machine
+**File:** `musclefy_reel_coffeecounter_santiago_v1`
+**Abertura:** M1, lista do que já tentou. **Palavras faladas:** 42. **Ângulo:** comparação (um botão só contra quatro velocidades).
+**Legenda do post:** The coffee machine has one button. This has four speeds and three automatic modes. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** One button. One strength. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up against a stack of plain white mugs on the counter and never held by anyone else, shot on a high stool at the counter of an empty office break room late in the evening, during a late shift in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Latino man in his late thirties with medium-brown skin, wavy black hair and a moustache, an ordinary everyday look, not a model. He wears a plain maroon crewneck sweater and plain grey chino trousers. He sits on a plain high stool at the counter of an empty office break room late in the evening: plain white wall cabinets and a dark doorway softly out of focus behind him. On the counter beside him stands a plain black coffee machine with a single round button, no display and no markings, with a plain white mug under its spout; next to it lies the closed black zip case with the massage gun and all its heads inside. No mirror, no screen, no noticeboard, no window and no reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. His face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and he never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a smooth, tired man's voice in his late thirties, deadpan and friendly. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped on the counter at his seated eye level: the coffee machine at one edge of the frame, his face and upper body beside it. In the very first frame his finger is already pressing the machine's single round button; it clicks, the machine gurgles and a thin stream of coffee starts into the white mug, and he turns to the lens with a flat look, counting on three fingers. He says in American English, deadpan: "One button. One size. One strength."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. He slides the black zip case in front of him, unzips it and lifts the gun out by its handle, ball head on; he turns its back toward the lens and taps the round touch panel twice, and a low hum starts and steps up once. He says in American English: "Meanwhile Musclefy, a cordless massage gun, went with four speeds."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his right thigh in the grey chinos and his right hand with the gun, the edge of the high stool in frame, his face out of frame. The gun is on. He rests the ball head lightly on the big muscle on top of his thigh, over the trousers, and glides it slowly from mid-thigh up toward the hip and back in long even strokes, never stopping and never reaching the knee. He does not speak; only the clear, low, steady hum of the motor in the silent break room.
+
+Shot 4 (jump cut, 14-20 s): His hands at chest height, his chin in frame, the coffee machine at the edge of the frame. The gun is on, its back toward the lens. He taps the touch panel once more and the steady hum turns into a slow rise and fall that runs by itself; he tips his head toward the coffee machine. He says in American English, deadpan: "And three automatic modes. The coffee machine could never."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and upper body. The gun is off in his right hand. With his left hand he picks the full white mug up from under the spout, takes one sip, considers it and gives a small shrug. He says in American English, dry: "Still drinking the coffee, though. Obviously."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The gun is off; the white mug stands on the counter beside the open case. He looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or his hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the break room, no other people.
+
+Deadpan, friendly energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Flat white ceiling light with the room beyond in shadow, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only his voice, the low steady hum of the gun's motor whenever the gun is on, and the click and gurgle of the coffee machine in shot 1 and quiet late-night office room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 58. musclefy_reel: hotel desk on checkout morning, packing day in three things
+**File:** `musclefy_reel_hotelcheckout_laleh_v1`
+**Abertura:** M6, formato de tendência. **Palavras faladas:** 44. **Ângulo:** três coisas.
+**Legenda do post:** Packing day, three-thing edition: one case, six heads, no cord. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Packing day: three things / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up against the plain desk lamp and never held by anyone else, shot at the desk of a hotel room on checkout morning in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is an Iranian-American woman in her late twenties with light-olive skin and long dark hair worn half up, an ordinary everyday look, not a model. She wears a plain white oversized shirt with the sleeves rolled above the elbow and plain black bike shorts that end above the knee. She sits on a plain desk chair at a plain wooden hotel desk on checkout morning: a plain cream wall, a made bed with white bedding and a plain closed curtain softly out of focus behind her. On the desk stands a plain tan canvas weekend bag, wide open and half packed with folded plain clothes; beside it lies the closed black zip case with the massage gun and all its heads inside. The mirror, the television and the window glass are out of frame, and no reflective surface is in view. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. Her face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and she never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a clear, lively woman's voice in her late twenties, quick and organised. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped on the desk at her seated eye level: the open weekend bag in the foreground, her face and upper body behind it. In the very first frame a rolled plain T-shirt is already in the air, tossed from her hand; it drops neatly into the open bag, a second roll follows it, and she dusts her palms together and looks into the lens. She says in American English, brisk: "Packing day: the three-thing edition."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. She picks up the black zip case, holds it flat on her palm beside her face, then unzips it and lifts the gun out by its handle, ball head on. She says in American English: "Thing one: Musclefy, a massage gun that packs as one case."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her right thigh, the hem of the black bike shorts and her right hand with the gun, the edge of the desk chair in frame, her face out of frame. The gun is on. She rests the ball head lightly on the big muscle on top of her thigh and glides it slowly from mid-thigh up toward the hip and back in long even strokes, never stopping and never reaching the knee. She does not speak; only the clear, low, steady hum of the motor in the quiet hotel room.
+
+Shot 4 (jump cut, 14-20 s): Close on her hands and the open case on the desk, her chin in frame. The gun is off and lies in the case. She tips the open case toward the lens so the gun and the five other black heads show, and runs one fingertip along them. She says in American English: "Thing two: six heads, and they all ride inside."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and upper body. She lifts the gun once more and turns it in the air to show the bare handle with nothing attached, lays it back in the case, zips the case shut and drops it into the weekend bag. She says in American English, brisk: "Thing three: cordless. Okay, zipping up, checking out."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She has taken the case out of the bag and the gun out of the case again; the weekend bag stands open on the desk. She looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or her hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the hotel room, no other people.
+
+Brisk, organised energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft morning daylight through the closed curtain and the warm desk lamp, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only her voice, the low steady hum of the gun's motor whenever the gun is on, and quiet hotel-room room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 59. musclefy_reel: campsite log by lantern light, it changes pace on its own
+**File:** `musclefy_reel_lanternlog_tobias_v1`
+**Abertura:** M4, demo com contraste. **Palavras faladas:** 46. **Ângulo:** mostra como funciona.
+**Legenda do post:** Nobody's touching the panel and the pace keeps changing: that's an automatic mode. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Nobody's touching it / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on a tree stump beside a camping lantern and never held by anyone else, shot on a log seat at a campsite just after dark, by the light of one lantern in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white man in his mid-thirties with light skin, brown curly hair and a full beard, an ordinary everyday look, not a model. He wears a plain rust-brown overshirt over a plain cream T-shirt and plain olive shorts that end above the knee, with plain brown boots. He sits on a thick fallen log at a campsite just after dark: a plain grey tent and dark tree trunks softly out of focus behind him, lit only by one plain battery camping lantern that stands on a stump just out of frame beside the phone. There is no fire, no car and no other tent in view. The open black zip case with the other five heads lies on the log beside him; the massage gun, ball head on, is in his right hand from the first frame. No mirror, no glass and no reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. His face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and he never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a soft, low man's voice in his mid-thirties, quiet and wondering. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is at his seated eye level: his face and upper body in the warm lantern light against the dark trees. In the very first frame he is already holding the running gun out toward the lens by the very end of its handle, his other hand raised open and empty beside it, no finger near the round panel on the back; the hum is rising and falling in a slow wave by itself. He looks from the gun to the lens. He says in American English, quietly: "Nobody's touching it. It's changing pace anyway."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. He brings the gun in beside his face, still running in its slow rise and fall, and nods toward it. He says in American English: "That's an automatic mode on Musclefy, a cordless massage gun."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his left lower leg, bare below the olive shorts, his ankle resting across his right knee, and his right hand with the gun, in warm lantern light; his face is out of frame. The gun is on at a steady speed. He rests the ball head lightly on the back of his calf, on bare skin, and glides it slowly from mid-calf up toward the knee and back down, never stopping and never reaching the knee or the ankle bone. He does not speak; only the clear, low, steady hum of the motor over night crickets.
+
+Shot 4 (jump cut, 14-20 s): His hands at chest height, his chin in frame. He turns the gun so the teal ring and the small round touch panel on the back face the lens, softly lit, and taps the panel twice; the hum changes its pattern once with each tap. He says in American English: "Three of those modes, plus four speeds, from this one panel."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and upper body. He switches the gun off; the hum stops and the crickets fill the silence. He looks slowly around at the dark trees, then at the lens, with a small smile. He says in American English, quietly: "And now it's just the crickets again."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The gun is off; the open case lies on the log beside him in the lantern light. He looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or his hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the campsite, no other people.
+
+Quiet, wondering energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm light from one battery lantern beside the phone, darkness beyond, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only his voice, the low steady hum of the gun's motor whenever the gun is on, and steady night crickets: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 60. musclefy_reel: park picnic shelter before a birthday, the crooked bow
+**File:** `musclefy_reel_picnicshelter_jada_v1`
+**Abertura:** M10, unboxing. **Palavras faladas:** 43. **Ângulo:** unboxing.
+**Legenda do post:** A last gift check before the birthday guests arrive: zip case, six heads, no cord. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Birthday gift check / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up against a stack of plain paper cups on the table and never held by anyone else, shot at a wooden table under a park picnic shelter in the early afternoon, before a birthday picnic in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Black woman of twenty-three with brown skin and long box braids tied back with a plain scarf, an ordinary everyday look, not a model. She wears a plain sleeveless yellow sundress. She sits at a long wooden table under the timber roof of a park picnic shelter: three plain balloons in solid colours tied to a post, a stack of plain paper plates and open lawn softly out of focus behind her, with no banner, no sign and no other people in view. On the table in front of her is a plain unprinted kraft-brown cardboard gift box with a lift-off lid, no label and no markings, tied with plain white twine in a bow, with plain white tissue paper inside; the closed black zip case, with the massage gun and all its heads inside, is in the box. No mirror, no glass and no reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. Her face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and she never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a bright, bubbly woman's voice in her early twenties, quick and excited. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped on the table and looks slightly up: the kraft box fills the lower half of the frame, her face above it. In the very first frame her fingers are already pulling one end of the twine bow; it whips loose and falls away, she lifts the lid off with both hands and peeks in, then looks at the lens with wide eyes. She says in American English, excited: "Birthday gift check before anyone shows up."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer on her hands and the box. She lifts the black zip case out of the tissue paper, unzips it and opens it toward the lens: the matte-black gun with its ball head on, the other five black heads beside it. She lifts the gun out by its handle. She says in American English: "It's Musclefy. A massage gun, six heads, own zip case."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her right upper arm, bare in the sleeveless dress, and her left hand with the gun; her face is out of frame. The gun is on. She rests the ball head lightly on the outer muscle of her upper arm, halfway between shoulder and elbow, and glides it slowly up toward the shoulder muscle and back down, never stopping and never reaching the elbow or the neck. She does not speak; only the clear, low, steady hum of the motor over a light breeze in the trees.
+
+Shot 4 (jump cut, 14-20 s): Her hands at chest height, her chin in frame. She turns the gun so the teal ring and the small round touch panel on the back face the lens, taps the panel once so the hum steps up, then lifts the gun to show the bare handle with nothing attached. She says in American English: "Touch panel on the back, and it's cordless."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and upper body. The gun is off. She zips it into its case, lays the case in the tissue paper, fits the lid on and ties the twine in a new bow that comes out lopsided; she tilts her head at it. She says in American English, laughing a little: "Bow's a little crooked. Gift's still great."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The twine lies loose on the table again and the lid is off: she has taken the gun out of the box one more time, and the open case rests in the tissue paper. She looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or her hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the picnic shelter, no other people.
+
+Bubbly, excited energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Bright open shade under the shelter roof on a sunny afternoon, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only her voice, the low steady hum of the gun's motor whenever the gun is on, and a light breeze in the trees and distant park ambience: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 61. musclefy_reel: gym bench by the rack late in the evening, one attachment is never enough
+**File:** `musclefy_reel_rackbench_hiro_v1`
+**Abertura:** M9, confissão ou opinião contrária. **Palavras faladas:** 43. **Ângulo:** comparação (uma cabeça só contra seis).
+**Legenda do post:** Hot take: one attachment is never enough. This one comes with six heads. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Hot take: one is never enough / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on the seat of a second bench facing him and never held by anyone else, shot on a flat weight bench beside a rack in an empty gym late in the evening in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Japanese-American man in his early forties with light-tan skin, short black hair and a goatee, an ordinary everyday look, not a model. He wears a plain black T-shirt and plain grey training shorts that end above the knee, with plain black trainers. He sits astride a plain flat weight bench with black padding beside a plain steel rack in an empty gym late in the evening: a plain cinder-block wall and a row of plain black plates with no markings softly out of focus behind him. The closed black zip case, with the massage gun and all its heads inside, lies on the bench in front of him from the first frame. No mirror, no window, no screen and no reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. His face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and he never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a level, confident man's voice in his early forties, dry and matter-of-fact. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped at his seated eye level, looking along the bench: the black case in the foreground, his face and upper body behind it. In the very first frame he is already scooting forward along the bench toward the lens in two quick hops, until his face is close; he holds up one finger, shakes his head slowly and drops the hand flat onto the case. He says in American English, matter-of-fact: "Hot take: one attachment is never enough."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little further back. He unzips the case and opens it toward the lens: the matte-black gun with its ball head on, the other five black heads beside it. He lifts the gun out by its handle and holds it beside his face. He says in American English: "Musclefy, a cordless massage gun, comes with six heads."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his right thigh, the hem of the grey shorts and his right hand with the gun, the black bench padding under him, his face out of frame. The gun is on. He rests the ball head lightly on the big muscle on top of his thigh and glides it slowly from mid-thigh up toward the hip and back in long even strokes, never stopping and never reaching the knee. He does not speak; only the clear, low, steady hum of the motor in the empty gym.
+
+Shot 4 (jump cut, 14-20 s): Close on his hands above the open case on the bench, his chin in frame. The gun is off. He points to the heads in the case one after another as he names them, then takes the ball head off the front of the gun and seats the flat head in its place. He says in American English: "Ball, flat, bullet, fork, the soft one. Pick."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and upper body. The gun is on at a low hum with the flat head fitted, and he glides it slowly along the top of his left thigh, over the shorts, always moving; with his free hand he holds up one finger, then opens the whole hand. He says in American English, dry: "Old way: one head, forever. This way: options."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The gun is off; the open case with the other heads lies on the bench in front of him. He looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or his hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the gym, no other people.
+
+Dry, matter-of-fact energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Even white ceiling light, the far end of the gym dim, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only his voice, the low steady hum of the gun's motor whenever the gun is on, and quiet empty-gym room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 62. musclefy_reel: track infield at midday, what's in the coach's kit bag
+**File:** `musclefy_reel_trackinfield_odette_v1`
+**Abertura:** M8, pergunta ao público. **Palavras faladas:** 43. **Ângulo:** três coisas.
+**Legenda do post:** In the kit bag today: cones, a whistle, and a massage gun with six heads, four speeds and its own case. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** What's in the kit bag? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up against an upturned orange cone on the grass and never held by anyone else, shot sitting on the infield grass beside an empty running track at midday, after a practice in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Haitian-American woman of fifty-five with dark skin and short grey natural hair, an ordinary everyday look, not a model. She wears a plain teal windbreaker with the sleeves pushed up and plain navy shorts that end above the knee, with plain white trainers, and a plain silver whistle on a plain black cord around her neck. She sits on the infield grass beside an empty red running track at midday: the curve of the track and a low grass bank softly out of focus behind her, with no lane numbers, no scoreboard and no other people in view. Beside her lies a plain black mesh kit bag holding a stack of plain orange cones and the closed black zip case with the massage gun and all its heads inside. No mirror, no glass and no reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. Her face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and she never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a strong, warm woman's voice in her mid-fifties, brisk and kind. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped on the grass at her seated eye level: the mesh kit bag in the foreground, her face and upper body behind it. In the very first frame she is already tipping the mesh bag up by its bottom corners; the orange cones slide out and tumble across the grass toward the lens, one rolling in a slow circle, and the black zip case slides out last. She looks into the lens. She says in American English, brisk: "Coaches: what's in the kit bag today?"
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. She flicks the whistle on its cord with one finger, picks up the black zip case, unzips it on her lap and lifts the gun out by its handle, ball head on, holding it beside her face. She says in American English: "Cones, a whistle, and Musclefy, a cordless massage gun."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her left lower leg, bare below the navy shorts, stretched out on the grass with the knee bent up, and her right hand with the gun; her face is out of frame. The gun is on. She rests the ball head lightly on the back of her calf, on bare skin, and glides it slowly from mid-calf up toward the knee and back down, never stopping and never reaching the knee or the ankle bone. She does not speak; only the clear, low, steady hum of the motor over a light midday breeze.
+
+Shot 4 (jump cut, 14-20 s): Close on her hands and the open case on the grass, her chin in frame. The gun is off. She touches the row of black heads in the case, taps the round touch panel on the back of the gun, then lays the gun in the case and closes the lid halfway. She says in American English, counting them off: "Six heads. Four speeds. All in one zip case."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and upper body. She lifts the whistle halfway to her lips, looks at the empty track, lowers it again and lets it drop on its cord, then starts stacking the orange cones one into another. She says in American English, kind: "No whistle needed. Practice is over anyway."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She has taken the gun out of the case again; the cones stand in one stack on the grass beside the mesh bag. She looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or her hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the infield, no other people.
+
+Brisk, kind energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. High, bright midday sunlight with short shadows, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only her voice, the low steady hum of the gun's motor whenever the gun is on, and a light breeze over an open field: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 63. musclefy_reel: pickup tailgate outside a birthday dinner, wrapped already
+**File:** `musclefy_reel_tailgate_cyrus_v1`
+**Abertura:** M3, resultado primeiro. **Palavras faladas:** 45. **Ângulo:** unboxing.
+**Legenda do post:** Wrapped already, so here's what's under the lid. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Wrapped. Here's what's inside. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up against the side wall of the pickup bed and never held by anyone else, shot at the lowered tailgate of a parked pickup in a quiet parking lot at dusk, before a birthday dinner in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a mixed-race man in his early thirties with light-brown skin, short curly dark hair and a clean-shaven face, an ordinary everyday look, not a model. He wears a plain white T-shirt and plain black jeans. He stands at the lowered tailgate of a plain grey pickup parked in a quiet lot at dusk: a plain brick wall and one warm street lamp softly out of focus behind him, with no badges, no number plate, no signs and no other people in view. On the tailgate stands a gift box whose lift-off lid and base are each wrapped separately in plain unprinted kraft-brown paper, with a plain green ribbon tied in a bow on the lid, no tag and no markings; inside, in plain white tissue paper, is the closed black zip case with the massage gun and all its heads. The truck's windows, lights and mirrors are out of frame, and no reflective surface is in view. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. His face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and he never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a relaxed, friendly man's voice in his early thirties, easy and a little sly. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped on the tailgate and looks slightly up. In the very first frame the wrapped gift box with its green bow fills the frame and is already turning: his hand spins it slowly on the tailgate so every plain side shows. The spin stops with the bow toward the lens and his face comes into frame above the box. He says in American English, sly: "Wrapped already. But here's what's inside."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little wider on his hands and upper body. He lifts the wrapped lid straight up with the bow still on it and sets it aside, takes the black zip case out of the tissue paper, unzips it and lifts the gun out by its handle, ball head on, tipping the open case toward the lens with his other hand. He says in American English: "Musclefy. A cordless massage gun, heads and case included."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his left upper arm, bare below the sleeve of the white T-shirt, and his right hand with the gun; his face is out of frame. The gun is on. He rests the ball head lightly on the outer muscle of his upper arm, halfway between shoulder and elbow, and glides it slowly up toward the shoulder muscle and back down, never stopping and never reaching the elbow or the neck. He does not speak; only the clear, low, steady hum of the motor over the quiet of the lot.
+
+Shot 4 (jump cut, 14-20 s): His hands at chest height, his chin in frame. He tilts the lower handle toward the lens, where the small white number glows steadily in the dusk, then turns the gun to show the teal ring and the small round touch panel on the back. He says in American English: "Battery level on the handle. Four speeds on the back."
+
+Shot 5 (jump cut, 20-25 s): Back to the framing of shot 2. The gun is off. He zips it into its case, lays the case in the tissue paper and lowers the wrapped lid back onto the box, straightening the green bow with two fingers. He says in American English, sly: "Lid on. Acting surprised later is somebody else's job."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The wrapped lid with its bow stands on the tailgate beside the open box: he has taken the gun out one more time. He looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or his hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the parking lot, no other people.
+
+Easy, sly energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft blue dusk light with the warm glow of one street lamp, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only his voice, the low steady hum of the gun's motor whenever the gun is on, and quiet parking-lot ambience with far-off traffic: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 64. musclefy_reel: hotel room floor on the last morning, the suitcase that won't close
+**File:** `musclefy_reel_suitcase_maeve_v1`
+**Abertura:** M2, problema acontecendo. **Palavras faladas:** 45. **Ângulo:** problema e solução.
+**Legenda do post:** The suitcase won't close. The one thing in it that packed right: a massage gun in its own zip case. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** It closed on the way here / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on the carpet against the leg of the luggage rack and never held by anyone else, shot on the floor at the foot of the bed in a hotel room on the last morning of a trip in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white woman in her early forties with pale skin and black wavy shoulder-length hair with a fringe, an ordinary everyday look, not a model. She wears a plain mustard-yellow cardigan over a plain white T-shirt and plain blue jeans, with plain grey socks and no shoes. She is on the plain beige carpet at the foot of a hotel bed with white bedding: a plain pale wall softly out of focus behind her. On the carpet lies a plain navy hard-shell suitcase with no tags and no stickers, overfull, its lid bulging and its zipper half open, with a corner of a plain shirt sticking out; the closed black zip case, with the massage gun and all its heads inside, is in the suitcase on top of the clothes at the start. The mirror, the television and the window are out of frame, and no reflective surface is in view. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. Her face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and she never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a quick, expressive woman's voice in her early forties, exasperated and funny. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped low on the carpet: the navy suitcase across the foreground, her face and upper body above it. In the very first frame she is already sitting on the bulging suitcase lid, bouncing on it twice while she hauls at the zipper pull with both hands; the zipper does not move, the lid springs back up under her, and she stops and looks into the lens. She says in American English, exasperated: "This suitcase closed fine on the way here."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. She slides off onto the carpet, flips the suitcase lid open on a heap of plain clothes, lifts the black zip case off the top of the heap and holds it up, then unzips it and takes the gun out by its handle, ball head on. She says in American English: "One thing packed right: Musclefy. A massage gun, one case."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her left thigh in the blue jeans and her right hand with the gun as she sits on the foot of the bed, the white bedding under her, her face out of frame. The gun is on. She rests the ball head lightly on the big muscle on top of her thigh, over the jeans, and glides it slowly from mid-thigh up toward the hip and back in long even strokes, never stopping and never reaching the knee. She does not speak; only the clear, low, steady hum of the motor in the quiet hotel room.
+
+Shot 4 (jump cut, 14-20 s): Close on her hands and the open case on her knees, her chin in frame. The gun is off and back in the case. She tips the case toward the lens so the gun and the five other black heads show, gives it one small shake, and nothing moves out of place. She says in American English: "Six heads in here, and none of them wandering off."
+
+Shot 5 (jump cut, 20-25 s): Back to the low framing of shot 1. The suitcase is now zipped shut with no shirt sticking out, and she sits on top of it, a little out of breath, with the zipped black case on her lap. She says in American English, funny: "Closed. Nobody ask about the souvenirs."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She still sits on the closed suitcase; she has unzipped the case on her lap and taken the gun out again. She looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or her hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the hotel room, no other people.
+
+Exasperated, funny energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft morning daylight from a window out of frame, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only her voice, the low steady hum of the gun's motor whenever the gun is on, and quiet hotel-room room tone and the creak of the suitcase shell in shot 1: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 65. musclefy_reel: tent doorway at dawn, two zippers and a hum
+**File:** `musclefy_reel_tentdoor_tevita_v1`
+**Abertura:** M5, satisfatório puxado pelo som. **Palavras faladas:** 43. **Ângulo:** rotina.
+**Legenda do post:** Dawn at camp, sound on: tent zip, case zip, speed one. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Sound on: dawn at camp / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on a plain folding camp stool outside the tent and never held by anyone else, shot in the open doorway of a tent at a campsite at dawn in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Tongan-American man in his late thirties with brown skin, a broad build and black hair tied in a short bun, an ordinary everyday look, not a model. He wears a plain grey hoodie and plain black shorts that end above the knee, and he is barefoot. He sits in the doorway of a plain orange dome tent at a campsite at dawn, his legs out on a plain green groundsheet: dewy grass and dark pine trunks softly out of focus around the tent, with no car, no sign and no other tents in view. At the start the tent door is zipped shut with him inside; the closed black zip case, with the massage gun and all its heads inside, is in his hands inside the tent. A plain white enamel mug stands on the groundsheet outside the door. No mirror, no glass and no reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. His face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and he never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a deep, gentle man's voice in his late thirties, soft and still half asleep. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is at the height of the tent door: the zipped orange door panel fills the frame. In the very first frame the door zipper is already running upward from the inside with one long, crisp zip; the flap falls open and he leans out into the grey dawn light, sets the black zip case on his knees and pulls its zipper round in a second, shorter zip. He lifts the gun out by its handle, ball head on, and taps the round touch panel on the back; the motor starts. He does not speak; only the long zip of the tent, the shorter zip of the case and then the low steady hum of the motor.
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer on his face and upper body in the doorway. The gun is off. He holds it up beside his face, ball head pointing up, and squints out at the morning. He says in American English, softly: "Morning at camp, sound on. This is Musclefy, a cordless massage gun."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his right lower leg, bare below the black shorts, stretched out on the green groundsheet with the knee bent up, and his right hand with the gun; his face is out of frame. The gun is on. He rests the ball head lightly on the back of his calf, on bare skin, and glides it slowly from mid-calf up toward the knee and back down, never stopping and never reaching the knee or the ankle bone. He does not speak; only the clear, low, steady hum of the motor over the first dawn birdsong.
+
+Shot 4 (jump cut, 14-20 s): His hands at chest height, his chin in frame. He turns the gun so the teal ring and the small round touch panel on the back face the lens and taps the panel until the hum drops to its lowest, softest level; he puts one finger to his lips. He says in American English, in a low voice: "Four speeds. Speed one, since the next tent over is asleep."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and upper body in the doorway. The gun is off. He lays it in the case, zips the case shut, sets it just inside the tent and picks the empty white enamel mug up off the groundsheet, looking into it. He says in American English, softly: "Zipped back in its case. Now, where's that coffee?"
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The tent door hangs open around him and he sits in the doorway; he has taken the gun out of its case again, and the empty mug stands on the groundsheet. He looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or his hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the campsite, no other people.
+
+Soft, sleepy energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Cool grey-pink dawn light, no direct sun yet, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only his voice, the low steady hum of the gun's motor whenever the gun is on, and the two zips in shot 1 and the first dawn birdsong: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 66. musclefy_reel: sports-field clubhouse bench, the end-of-season gift for the coach
+**File:** `musclefy_reel_clubhouse_anjali_v1`
+**Abertura:** M10, unboxing. **Palavras faladas:** 47. **Ângulo:** unboxing.
+**Legenda do post:** A quick peek at the end-of-season gift for the coach before it goes in the bag. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Coach's gift: quick peek / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on a plain folding table opposite the bench and never held by anyone else, shot on a wooden bench in an empty sports-field clubhouse in the late afternoon, before an end-of-season get-together in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is an Indian-American woman in her mid-thirties with medium-brown skin and a long black braid, an ordinary everyday look, not a model. She wears a plain red short-sleeve T-shirt and plain black shorts that end above the knee, with plain white trainers. She sits on a wooden bench in an empty clubhouse beside a sports field: a plain timber wall with a row of empty plain coat hooks softly out of focus behind her, with no team photos, no trophies, no noticeboard and no other people in view. On her knees is a plain unprinted white cardboard box with fold-over flaps, no label and no markings, with plain white tissue paper inside; the closed black zip case, with the massage gun and all its heads inside, is in the box. A plain kraft-paper gift bag with plain handles stands on the bench beside her. No mirror, no window glass and no reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. Her face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and she never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a warm, quick woman's voice in her mid-thirties, cheerful and a little secretive. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped at the height of her knees and looks slightly up: the white box fills the lower half of the frame, her face above it. In the very first frame her thumbs are already flipping the two top flaps of the box open, one after the other, with two soft cardboard snaps; she lifts a corner of the tissue paper, checks the door out of frame and leans toward the lens. She says in American English, in a quick low voice: "End-of-season gift for the coach. Quick peek."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer on her hands and the box. She lifts the black zip case out of the tissue paper, unzips it and opens it toward the lens: the matte-black gun with its ball head on, the other five black heads beside it. She lifts the gun out by its handle. She says in American English: "Musclefy. A massage gun in a zip case, six heads inside."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her left upper arm, bare below the sleeve of the red T-shirt, and her right hand with the gun; her face is out of frame. The gun is on. She rests the ball head lightly on the outer muscle of her upper arm, halfway between shoulder and elbow, and glides it slowly up toward the shoulder muscle and back down, never stopping and never reaching the elbow or the neck. She does not speak; only the clear, low, steady hum of the motor in the empty clubhouse.
+
+Shot 4 (jump cut, 14-20 s): Her hands at chest height, her chin in frame. The gun is off. She lifts it to show the bare handle with nothing attached, then tilts the lower handle toward the lens, where the small white number glows steadily. She says in American English: "Cordless, and the battery level shows on the handle."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and upper body. She zips the gun into its case, lays the case in the tissue paper, folds the box flaps shut and lowers the box into the kraft gift bag on the bench, then counts on her fingers with a look of mock worry. She says in American English, cheerful: "Now to get the whole team to chip in."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The box is back on her knees with its flaps open: she has taken the gun out one more time, and the gift bag stands empty on the bench beside her. She looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or her hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the clubhouse, no other people.
+
+Cheerful, secretive energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm late-afternoon daylight from a doorway out of frame, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only her voice, the low steady hum of the gun's motor whenever the gun is on, and quiet clubhouse room tone and the two soft snaps of the box flaps in shot 1: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 67. musclefy_reel: park pull-up bars at lunchtime, dropping in for one demo
+**File:** `musclefy_reel_pullupbars_barrett_v1`
+**Abertura:** M14, quebra de padrão pura. **Palavras faladas:** 43. **Ângulo:** mostra como funciona.
+**Legenda do post:** One quick demo at the park: tap the back for the next speed, read the battery on the handle. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Dropping in: one demo / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on a plain steel sit-up bench and never held by anyone else, shot at an outdoor fitness station with pull-up bars in a park at lunchtime in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white man in his late twenties with tanned skin and a buzz cut, an ordinary everyday build and look, not a model. He wears a plain heather-blue T-shirt and plain black shorts that end above the knee, with plain grey trainers. He is at an outdoor fitness station in a park at lunchtime: plain grey steel pull-up bars over a bed of wood chips, with a lawn and trees softly out of focus behind, and no sign, no instruction board and no other people in view. A second plain steel bench with a flat wooden seat stands under the bars; the closed black zip case, with the massage gun and all its heads inside, lies on that bench from the first frame. No mirror, no glass and no reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. His face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and he never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: an energetic, friendly man's voice in his late twenties, quick and a little breathless at first. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped at about waist height and looks slightly up at the bars: at the very first frame only his legs are in view, hanging straight down from the top of the frame and swinging a little. He lets go and drops into frame, lands in a crouch on the wood chips with a soft crunch, pops up until his face is close to the lens and brushes his palms together. He says in American English, a little breathless: "Dropping in with one quick demo."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. He sits down on the wooden bench under the bars, picks up the black zip case, unzips it and lifts the gun out by its handle, ball head on; he turns the gun so its back end faces the lens. He says in American English: "This is Musclefy, a cordless massage gun. Watch the back."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his right thigh, the hem of the black shorts and his right hand with the gun, the wooden bench seat under him, his face out of frame. The gun is on. He rests the ball head lightly on the big muscle on top of his thigh and glides it slowly from mid-thigh up toward the hip and back in long even strokes, never stopping and never reaching the knee. He does not speak; only the clear, low, steady hum of the motor over quiet park ambience.
+
+Shot 4 (jump cut, 14-20 s): His hands at chest height, his chin in frame. The gun is on with its back toward the lens: the teal ring and the small round touch panel. He taps the panel once, waits, and taps again; the hum steps up in pitch with each tap. He says in American English: "One tap, next speed. Four of them."
+
+Shot 5 (jump cut, 20-25 s): Same framing. The gun is off. He tilts the lower handle toward the lens, where the small white number glows steadily, points at it, then gives the lens a quick nod. He says in American English, quick: "And the handle shows the battery. That's the demo."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He stands under the bars again with his face close to the lens, the gun off in his hand; the open case lies on the bench behind him. He looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or his hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the fitness station, no other people.
+
+Energetic, friendly energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Bright midday sunlight with leaf shade moving on the ground, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only his voice, the low steady hum of the gun's motor whenever the gun is on, and quiet park ambience and the crunch of wood chips in shot 1: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 68. musclefy_reel: yoga studio lobby floor after an evening class, the slow walk out
+**File:** `musclefy_reel_yogaafterclass_zainab_v1`
+**Abertura:** M11, frase de emoção. **Palavras faladas:** 46. **Ângulo:** rotina.
+**Legenda do post:** After class: mat rolled, three automatic modes, case zipped. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** After the last pose / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on the bottom shelf of a plain wooden shoe rack and never held by anyone else, shot on the floor of a yoga studio lobby in the evening, just after a class has emptied out in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Pakistani-American woman in her late forties with light-brown skin and dark hair in a low bun with a few silver strands, an ordinary everyday look, not a model. She wears a plain plum long-sleeve top and loose plain grey jogger trousers, and she is barefoot. She kneels and then sits on the pale wooden floor of an empty yoga studio lobby in the evening: a plain cream wall, two round plain floor cushions and one paper floor lamp softly out of focus behind her, with no sign, no schedule board and no other people in view. A plain purple yoga mat lies half rolled on the floor in front of her, and a plain canvas tote bag with no print stands beside her; the closed black zip case, with the massage gun and all its heads inside, is in the tote at the start. No mirror, no glass door and no reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. Her face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and she never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a calm, low woman's voice in her late forties, slow and warm. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped near the floor: the pale floorboards in the foreground, her face and upper body beyond. In the very first frame she is already giving the half-rolled purple mat a firm push with both hands; it rolls itself up as it travels across the floor straight toward the lens and stops just short of it, and she sits back on her heels and looks over it into the lens. She says in American English, slowly: "That slow walk out after the last pose."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. She sits cross-legged, pulls the tote to her side, takes the black zip case out of it, unzips it on her lap and lifts the gun out by its handle, ball head on, holding it beside her face. She says in American English: "After-class idea: Musclefy. A cordless massage gun, straight from the tote."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her right lower leg in the grey joggers, the knee bent up and the foot flat on the floorboards, and her right hand with the gun; her face is out of frame. The gun is on. She rests the ball head lightly on the back of her calf, over the joggers, and glides it slowly from mid-calf up toward the knee and back down, never stopping and never reaching the knee or the ankle bone. She does not speak; only the clear, low, steady hum of the motor in the hushed lobby.
+
+Shot 4 (jump cut, 14-20 s): Her hands at chest height, her chin in frame. The gun is on, its back toward the lens. She taps the round touch panel once and the steady hum turns into a slow rise and fall that runs by itself; she lowers her tapping hand to her knee. She says in American English: "Three automatic modes. Pick one and let it run."
+
+Shot 5 (jump cut, 20-25 s): Back to her face and upper body. The gun is off. She zips it into its case, slips the case into the canvas tote, tucks the rolled purple mat under one arm and gives the empty lobby a small wave. She says in American English, warmly: "Mat rolled, case zipped. Good night, lobby."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): She sits on the floor again with the rolled mat lying in front of her near the lens; she has taken the gun out of the tote and its case once more. She looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or her hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the lobby, no other people.
+
+Calm, slow, warm energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm light from one paper floor lamp, the evening dark beyond, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only her voice, the low steady hum of the gun's motor whenever the gun is on, and very quiet lobby room tone and the soft rumble of the mat rolling across the floor in shot 1: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 69. musclefy_reel: bike shop front bench before opening, all of that fits in there
+**File:** `musclefy_reel_shopbench_lorenzo_v1`
+**Abertura:** M7, reação à câmera. **Palavras faladas:** 45. **Ângulo:** mostra como funciona.
+**Legenda do post:** One zip case, one gun, six heads that swap at the front. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** All of that fits in there? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on the plain front counter and never held by anyone else, shot on a bench by the front counter of a small bike shop in the morning, before opening in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is an Italian-American man in his early fifties with olive skin, salt-and-pepper curly hair and a short grey beard, an ordinary everyday look, not a model. He wears a plain dark-green short-sleeve work shirt with no name patch and plain tan shorts that end above the knee, with plain black trainers. He sits on a plain wooden bench beside the front counter of a small bike shop before opening: a row of bicycles with no decals and a plain white wall softly out of focus behind him, with no signs, no price tags and no posters in view, and the shop window and door out of frame. A plain white paper cup with no print stands on the bench beside him. On his knees at the start, below the frame, is the open black zip case with the massage gun, ball head on, and the other five heads inside. No mirror, no glass and no reflective surface is in frame. He is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. His face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and he never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a rough, cheerful man's voice in his early fifties, expressive and unhurried. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped on the counter at his seated eye level: his face and upper body, his hands and the case just below the bottom edge of the frame. In the very first frame he is already staring down at something on his knees out of frame, his head pulling back in a slow double take; he looks at the lens, looks down again, and points downward with both forefingers. He says in American English, astonished: "Wait. All of that fits in there?"
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer. He lifts the open black zip case up into view and tips it toward the lens: the matte-black gun with its ball head on and the other five black heads lying side by side. He lifts the gun out by its handle. He says in American English: "Musclefy, a massage gun, plus six heads, in one zip case."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his left thigh, the hem of the tan shorts and his right hand with the gun, the wooden bench under him, his face out of frame. The gun is on. He rests the ball head lightly on the big muscle on top of his thigh and glides it slowly from mid-thigh up toward the hip and back in long even strokes, never stopping and never reaching the knee. He does not speak; only the clear, low, steady hum of the motor in the quiet shop.
+
+Shot 4 (jump cut, 14-20 s): Close on his hands above the open case on his knees, his chin in frame. The gun is off. He takes the ball head off the front of the gun, lays it in the case, picks the flat head out of the case and seats it on the front of the gun, then holds the gun up. He says in American English: "Heads swap at the front. Pull, push, done."
+
+Shot 5 (jump cut, 20-25 s): Back to his face and upper body. He lays the gun in the case, closes the lid and zips it all the way round, then turns the closed case over in his hands and looks at it with narrowed eyes, as if it had done a trick. He says in American English, cheerful: "And it all zips shut again. Suspiciously tidy."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): He has unzipped the case and taken the gun out again; the open case rests on his knees and the paper cup stands on the bench beside him. He looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. He says in American English: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or his hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the bike shop, no other people.
+
+Expressive, cheerful energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft morning daylight from the shop window out of frame, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only his voice, the low steady hum of the gun's motor whenever the gun is on, and quiet shop room tone before opening: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 70. musclefy_reel: a friend's brand-new garage gym in the evening, the gift left on the bench
+**File:** `musclefy_reel_garagegift_pilar_v1`
+**Abertura:** M10, unboxing. **Palavras faladas:** 46. **Ângulo:** unboxing.
+**Legenda do post:** A gift for a friend's brand-new garage gym, opened for one last peek. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Gift for a new garage gym / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped up on a rack of plain dumbbells and never held by anyone else, shot beside a flat bench in a friend's newly set-up garage gym in the evening, before the friend gets home in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Musclefy, a handheld percussion massage gun, with its six massage heads and carrying case, photographed from several angles. Use its exact shape, colours and details. Ignore the brand word printed on the gun and the blue ripple graphic around the head in the sheet: the gun in the video has no logo and no text, and nothing glows around the head. It is a single gun: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Spanish-American woman in her late twenties with light skin and long straight brown hair in a high ponytail, an ordinary everyday look, not a model. She wears a plain peach T-shirt and plain grey shorts that end above the knee, with plain white trainers. She kneels and sits beside a plain flat workout bench with black padding in a friend's newly set-up garage gym: new black rubber floor mats, a low rack of plain dumbbells with no markings and a closed plain grey garage door softly out of focus behind her. On the bench is a plain unprinted kraft-brown cardboard box with fold-over flaps, no label and no markings, with plain white tissue paper inside and a loose length of plain blue ribbon beside it; the closed black zip case, with the massage gun and all its heads inside, is in the box. No mirror, no window, no poster and no reflective surface is in frame. She is the only person in the video and is the same person in every shot. There are no other people, no readable text and no logos anywhere.
+
+There is one massage gun and it never changes: one matte-black handheld percussion gun shaped like a T, a short horizontal barrel on top of a straight round handle; a teal ring around the back end of the barrel with a small round touch panel on the back face; one black ball-shaped massage head on a short stem at the front; a small white digital number on the lower handle; no cord. Its six heads are black: two balls, one flat, one bullet, one U-shaped fork and one soft ribbed head. A black zip case holds the heads.
+
+How the gun is used: the massage head rests lightly on one large muscle and glides slowly along it, always moving; it never stays on one spot and it never touches the neck, head, face, spine, knee, elbow, ankle or any joint. Her face stays calm and neutral whenever the gun is on: no wincing, no grimace, no sigh, no closed eyes, and she never rubs or holds any part of the body before or after. This is an ordinary routine moment, not a treatment. When the gun is on, the head shows only a slight motion blur; nothing glows around it, and the touch panel shows soft teal light with no readable words.
+
+Voice: a light, warm woman's voice in her late twenties, excited and a little hushed. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as MUSS-el-fy.
+
+Shot 1 (0-3 s): The phone is propped at the height of the bench: the kraft box fills the lower half of the frame, her face above it. In the very first frame her hands are already folding back the box flaps, which spring open with a soft cardboard snap; she pulls the tissue paper apart with a rustle and looks from the box to the lens with a grin. She says in American English, a little hushed: "Gift for a brand-new garage gym. Peek."
+
+Shot 2 (jump cut, 3-8 s): Same framing, a little closer on her hands and the box. She lifts the black zip case out of the tissue paper, unzips it on the bench and lifts the gun out by its handle, ball head on, glancing round at the gym and back. She says in American English: "Musclefy, a cordless massage gun. Seems right for the room."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her right thigh, the hem of the grey shorts and her right hand with the gun as she sits on the end of the bench, the black padding under her, her face out of frame. The gun is on. She rests the ball head lightly on the big muscle on top of her thigh and glides it slowly from mid-thigh up toward the hip and back in long even strokes, never stopping and never reaching the knee. She does not speak; only the clear, low, steady hum of the motor, slightly echoing in the garage.
+
+Shot 4 (jump cut, 14-20 s): Her hands at chest height, her chin in frame. She turns the gun so the teal ring and the small round touch panel on the back face the lens and taps the panel twice; the hum steps up, then turns into a slow rise and fall that runs by itself. She says in American English: "Four speeds, three automatic modes, all from the back panel."
+
+Shot 5 (jump cut, 20-25 s): Back to the framing of shot 1. The gun is off. She zips it into its case, lays the case in the tissue paper, folds the flaps shut, ties the blue ribbon round the box and slides the box to the exact middle of the bench, then sits back with her hands on her hips. She says in American English, pleased: "Sitting right there when the door rolls up."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The blue ribbon lies loose on the bench and the flaps are open again: she has taken the gun out of the box one more time. She looks into the lens, holds the massage gun upright in one hand at chest height, ball or fitted head pointing up, and with the other hand points one finger straight down toward the bottom of the frame. She says in American English: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the gun in hand.
+
+Every shot shows the presenter or her hands with the massage gun, its heads or its case; no empty establishing shots, no shots from outside the garage, no other people.
+
+Excited, slightly hushed energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Flat white light from new ceiling strip lamps, no studio lights. Ordinary phone image quality, not colour graded, natural skin texture, the phone standing still. Audio is only her voice, the low steady hum of the gun's motor whenever the gun is on, and quiet garage room tone with a slight echo and the snap of the box flaps in shot 1: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
 ---
 
 ## Notas dos redatores (para o A5 e para o dono)
@@ -1506,3 +2616,11 @@ Deadpan, gently comic energy. She talks at a relaxed, unhurried pace with a shor
 - C-18: nenhum "I/my/me" fora da frase final. Mas 24 ("Part of the evening routine now") e 11, 29, 33 mostram a pistola guardada na casa, o que sugere posse sem dizer. 28 abre com "Confession: figured..." (sujeito oculto). O A5 decide.
 - Conferir à mão em cada render: cabeça sempre em movimento, só coxa, panturrilha e braço (não usei ombro), longe de joelho e cotovelo, rosto neutro. Vídeo 34 mostra a cabeça em U só encaixada, nunca no corpo. Vídeo 15: ela cantarola de olhos abertos; se fechar os olhos com a pistola ligada, descartar.
 - Riscos de render: marca "Booster" e o brilho azul da folha; contagem de cabeças (12, 14 e 38 pedem fila de 5 + 1 na pistola); número da bateria mudando entre cortes; vidro e reflexo em 19 (jardim de inverno) e 24 (janela com cortina fechada); meias deslizando em 30 pode sair como queda.
+
+### Notas (Musclefy, vídeos 41-70)
+- Mundo temático: fora de casa e em trânsito. Lugares públicos (academia, vestiário, pista, quadra, parque, estúdio de ioga, loja de bicicleta) estão sempre vazios no prompt; o render pode pôr gente ao fundo ou espelho de academia. Conferir cada take.
+- Presentes (50, 60, 63, 66, 70): a apresentadora é quem dá o presente e faz uma "última olhada" na caixa lisa, para não sugerir que é dona. Ela testa a pistola no braço ou na coxa antes de embrulhar: o dono ou o A5 decide se isso passa. No 53 a pistola é "achada" na academia de um amigo.
+- Suposições fora do pacote, iguais às dos lotes anteriores: modo automático soa como "sobe e desce sozinho" (46, 51, 57, 59, 68, 70; no 59 é o próprio gancho); troca de cabeça puxando e encaixando na frente (41, 52, 61, 69); velocidade mais baixa volta com toques no painel (47, 65); nomes das cabeças ditos no 61 ("ball, flat, bullet, fork, the soft one"). Conferir com o produto real.
+- Frases a rever: 56 "So this stays in the car" e 49 "it lives in its own case" ficam perto de sugerir posse; 60 "Gift's still great" é elogio leve; 48 "Nothing plugged in while it runs" (não diz que dispensa carregar). Sem "I/my/me" fora da CTA.
+- Riscos de render: número branco no cabo pode sair ilegível ou mudar (44, 45, 46, 48, 49, 54, 56, 63, 66, 67); carro (46, 56, 63) pode mostrar retrovisor, emblema ou painel aceso; cenas no escuro (46 e 59) podem perder a forma da pistola; no 67 a queda da barra pode sair exagerada.
+- Zona do corpo: só coxa, panturrilha e parte externa do braço, sempre em movimento, rosto neutro. Nenhuma fala cita dor, alívio, recuperação ou tensão, e a pistola nunca encosta em objeto.

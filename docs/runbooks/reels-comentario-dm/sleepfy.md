@@ -1,4 +1,4 @@
-# Sleepfy: 40 Reels de 30 s (comenta `I WANT`)
+# Sleepfy: 70 Reels de 30 s (comenta `I WANT`)
 
 Como usar, regras e avisos: [README.md](README.md). Folha de referência a anexar: `docs/runbooks/anexos/folhas-referencia/sleepfy-folha-referencia.jpg`.
 
@@ -44,6 +44,36 @@ Como usar, regras e avisos: [README.md](README.md). Folha de referência a anexa
 38. dining table in the evening, brown paper torn off, sound first (M5)
 39. upstairs landing on vacuum day, fingers in the ears (M2)
 40. sun patch on the kitchen floor on Sunday, three things (M11)
+41. daytime flight, aisle seat, one earbud cord in one knot (M2)
+42. night train, forward-facing window seat, a three-step routine (M11)
+43. bus terminal bench before dawn, backpack pillow and hoodie (M1)
+44. highway rest stop, passenger seat, the coffee run takes a while (M9)
+45. hotel bed after check-in, a plain box carried through two airports (M10)
+46. hostel lower bunk behind a towel curtain, three things (M14)
+47. airport gate at dawn, delayed again, too much gear (M7)
+48. camping tent in the late afternoon, the zipper closes the day (M5)
+49. dorm desk chair at night, dorm things that make sense (M6)
+50. aunt's pull-out sofa bed, a pile of cushions, already set up (M3)
+51. night-shift break room at three a.m., earbuds out of the locker (M8)
+52. beach towel under an umbrella, zero sand so far (M11)
+53. campsite hammock between two pines, the swing test (M4)
+54. hotel desk the night before a family visit, wrapping a gift (M14)
+55. morning commuter train, the left earbud escapes again (M2)
+56. hotel luggage rack, things in the carry-on that earn their spot (M6)
+57. airport gate floor by the charging pillar, the good pocket (M5)
+58. grocery-store parking lot, passenger seat reclined all the way (M14)
+59. dorm-room floor, a plain box straight from the mailroom (M10)
+60. lakeside camp chair, earbuds and a bandana retired (M9)
+61. just boarded, window seat, too much gear on one lap (M1)
+62. sleeper-train top berth, already set up (M3)
+63. overnight bus, back row, the seat eats earbuds (M8)
+64. campsite picnic table in the morning, the one unopened box (M10)
+65. hotel bed in a bathrobe, one earbud lost in the duvet (M7)
+66. hostel top bunk, the roll test (M4)
+67. dorm common-room couch between classes (M9)
+68. night-shift break-room table, the gift-swap box with a bow (M10)
+69. low beach chair under an umbrella, unrolled from a towel, three things (M5)
+70. beach-hostel porch hammock, big headphones lose to sideways (M2)
 
 ---
 
@@ -1407,6 +1437,1026 @@ Every shot shows the presenter or her hands with the mask; no empty establishing
 Lazy, happy energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. One bright, warm rectangle of morning sunlight from her left, with soft room light around it, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only her voice, the soft rain audio from the mask in shots 3, 4 and 5 and the low hum of the refrigerator: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+### 41. sleepfy_reel: daytime flight, aisle seat, one earbud cord in one knot
+**File:** `sleepfy_reel_planeaisle_rafael_v1`
+**Abertura:** M2, problema acontecendo. **Palavras faladas:** 47. **Ângulo:** problema e solução.
+**Legenda do post:** Aisle seat, daytime flight, and an earbud cord tied in one big knot. Sleepfy is a Bluetooth sleep mask with the audio built in. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** One cord. One giant knot. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the fold-down tray table against a plain paper cup, shot in an aisle seat on a daytime flight in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Latino man aged thirty-four with light-brown skin, an ordinary everyday look, not a model, short black wavy hair and a trimmed moustache. He wears a plain olive-green zip sweater with no logo. He sits in an aisle seat on a daytime flight: the seat back behind him is plain dark-blue fabric, the fold-down tray table in front of him is down and the cabin is evenly lit. The seat next to him is empty and holds his plain grey backpack. No other passengers, no faces, no crew, no seat-back screens, no safety card, no signs, no readable text, no logos and no mirror or glass reflection are in frame. He is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a warm, mid-range man's voice in his mid thirties, patient and dry, speaking quietly as on a plane, not whispering. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the tray table, already in motion in the first frame: he holds up a white earbud cord tied into one dense knot the size of a walnut and picks at it with the fingernails of both hands, squinting; the knot does not give. He lets it dangle from one finger and looks at the lens, flat. The grey sleep mask is not visible in this shot: it is inside the plain grey backpack on the empty seat beside him, and he takes it out only in shot 2. He says in American English, dry and patient: "Row twenty-three. One earbud cord. One knot."
+
+Shot 2 (jump cut, 3-8 s): Same seat, a little closer. He drops the knotted cord into the backpack on the empty seat and from the same backpack brings out the grey sleep mask. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "No more of that. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; he lays the phone face-down on the tray table. With both hands he pulls the grey mask on over his head and settles it over both eyes, control patch at his temple. Exactly as the mask settles over his eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. He does not speak; only the faint, muffled hum starting and the low, steady cabin drone.
+
+Shot 4 (jump cut, 14-20 s): Back to his head and shoulders, the grey mask still on over both eyes, control patch at his temple, his mouth and lower face clearly visible. He raises both open hands beside his head and turns them over once, slowly, showing that nothing hangs from the mask and nothing is in his hands. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, dry: "Bluetooth audio built in. Nothing left to knot."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. He leans back into the seat with the grey mask on over both eyes and rests both hands flat on the tray table, which holds only the paper cup and the face-down phone. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, deadpan, with the hint of a smile: "Audio's on. Tray table's clear. Knot stays in the bag."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside his face, front side to the lens; the hum has stopped. He looks straight into the lens and with his other hand points one index finger straight down toward the bottom of the frame, and holds the point. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the aisle or the cabin, no shots of a phone screen.
+
+Dry, patient, quietly amused energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Even, cool cabin light from above with soft daylight from a window that is outside the frame, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only his voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and the low, steady cabin drone: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 42. sleepfy_reel: night train, forward-facing window seat, a three-step routine
+**File:** `sleepfy_reel_nighttrain_mei_v1`
+**Abertura:** M11, frase de emoção. **Palavras faladas:** 46. **Ângulo:** rotina.
+**Legenda do post:** A forward-facing seat on a night train and a three-step routine. Sleepfy is a Bluetooth sleep mask that plays whatever the phone plays. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Night train, forward-facing seat / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the fold-down table against a plain steel water bottle, shot in a forward-facing window seat on a night train in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Chinese American woman aged twenty-seven with light skin, an ordinary everyday look, not a model, and straight black hair cut to the chin. She wears a plain rust-orange knit cardigan over a plain white tee, no logo. She sits in a forward-facing window seat on a night train: a plain grey high seat back behind her, a small fold-down table in front of her, and warm, low carriage lighting. The window is outside the frame on her right and is never seen. The seat beside her is empty and holds her plain canvas tote bag. The carriage sways very slightly. No other passengers, no faces, no staff, no screens, no route maps, no signs, no tickets, no readable text, no logos and no mirror or glass reflection are in frame. She is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a light, clear woman's voice in her late twenties, content and a little playful, speaking quietly as on a night train, not whispering. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the fold-down table, already in motion in the first frame: she drops down into the seat with a small bounce, wriggles her shoulders back into the seat back and pats both armrests twice with flat hands, delighted, then looks at the lens. The grey sleep mask is not visible in this shot: it is inside the plain canvas tote on the empty seat beside her, and she takes it out only in shot 2. She says in American English, happy and quiet: "The joy of a forward-facing train seat."
+
+Shot 2 (jump cut, 3-8 s): Same seat, a little closer. She reaches into the canvas tote on the empty seat and brings out the grey sleep mask. She holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. She says in American English: "Night-train routine, step one. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; she lays the phone face-down on the fold-down table. With both hands she pulls the grey mask on over her head and settles it over both eyes, control patch at her temple. Exactly as the mask settles over her eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. She does not speak; only the faint, muffled hum starting and the soft, regular rumble of the train on the rails.
+
+Shot 4 (jump cut, 14-20 s): Back to her head and shoulders, the grey mask still on over both eyes, control patch at her temple, her mouth and lower face clearly visible. Without taking the mask off, she lifts the plain dark phone from the table with its back to the lens, holds it up beside her shoulder for a second and lays it face-down again. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, content: "Step two: it plays whatever the phone plays."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. She leans back into the high seat back with the grey mask on over both eyes and folds her hands in her lap, swaying very slightly with the carriage. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, quietly pleased, with a small smile: "Step three: lean back. Next stop is hours away."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside her face, front side to the lens; the hum has stopped. She looks straight into the lens and with her other hand points one index finger straight down toward the bottom of the frame, and holds the point. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the window or the landscape, no shots of the carriage aisle.
+
+Content, quietly playful energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm, low carriage light from above, soft shadows, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only her voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and the soft, regular rumble of the train on the rails: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 43. sleepfy_reel: bus terminal bench before dawn, backpack pillow and hoodie
+**File:** `sleepfy_reel_busterminal_kofi_v1`
+**Abertura:** M1, lista do que já tentou. **Palavras faladas:** 50. **Ângulo:** comparação (jeito antigo x este).
+**Legenda do post:** A bus terminal bench before dawn: backpack as a pillow, hoodie as a blanket, or one mask. Sleepfy is a Bluetooth sleep mask with an adjustable fit. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Backpack pillow. Hoodie blanket. Classic. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on top of an upright plain black rolling suitcase, against its raised handle, shot on a waiting bench in a bus terminal before dawn in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Ghanaian American man aged twenty-nine with dark-brown skin, an ordinary everyday look, not a model, a short fade haircut and a short beard. He wears a plain mustard-yellow hoodie with no logo. He is on a plain metal waiting bench in a bus terminal before dawn: a plain pale tiled wall behind the bench, cool overhead lighting, and a plain dark-green backpack on the bench beside him. The rest of the bench is empty. No other travellers, no faces, no staff, no buses, no departure boards, no signs, no posters, no vending machines, no readable text, no logos and no mirror or glass reflection are in frame. He is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a deep, relaxed man's voice in his late twenties, good-humoured and unhurried. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the suitcase, already in motion in the first frame: he lies along the bench with his head on the plain dark-green backpack, punches the backpack twice like a bad pillow, then drags the hood of the mustard hoodie down over his whole face with both hands. He pushes the hood back up with one finger and looks at the lens. The grey sleep mask is not visible in this shot: it is inside the backpack under his head, and he takes it out only in shot 2. He says in American English, good-humoured, flat: "Backpack as a pillow. Hoodie as a blanket. Classic."
+
+Shot 2 (jump cut, 3-8 s): Same bench, a little closer. He sits up, pulls the backpack onto his lap, unzips it and brings out the grey sleep mask. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "Old way, meet new way. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; he lays the phone face-down on the bench beside him. With both hands he pulls the grey mask on over his head and settles it over both eyes, control patch at his temple. Exactly as the mask settles over his eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. He does not speak; only the faint, muffled hum starting and quiet, echoing terminal room tone with a distant engine idling.
+
+Shot 4 (jump cut, 14-20 s): Back to his head and shoulders, the grey mask still on over both eyes, control patch at his temple, his mouth and lower face clearly visible, the hood down on his shoulders. Both hands go behind his head, out of sight, for one small adjusting tug, and come back down. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, amused: "The fit is adjustable. Hoodie strings never were."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. He sits upright on the bench with the grey mask on over both eyes, the backpack standing on his lap with both arms wrapped loosely around it. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, deadpan, with the hint of a smile: "Bus leaves at six. Audio's on. Backpack's just a backpack."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside his face, front side to the lens; the hum has stopped. He looks straight into the lens and with his other hand points one index finger straight down toward the bottom of the frame, and holds the point. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the terminal hall, no shots of buses or boards.
+
+Relaxed, good-humoured energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Cool, even overhead terminal light, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only his voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and quiet, echoing terminal room tone with a distant engine idling: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 44. sleepfy_reel: highway rest stop, passenger seat, the coffee run takes a while
+**File:** `sleepfy_reel_reststop_abby_v1`
+**Abertura:** M9, confissão ou opinião contrária. **Palavras faladas:** 46. **Ângulo:** rotina.
+**Legenda do post:** Road trip, rest stop, passenger seat. Sleepfy is a Bluetooth sleep mask that charges over USB. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** The passenger seat is the best seat / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the dashboard against the base of the windshield, shot in the passenger seat of a car parked at a highway rest stop in the afternoon in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white woman aged forty-one with fair, lightly freckled skin, an ordinary everyday look, not a model, and shoulder-length auburn hair tucked behind her ears. She wears a plain grey sweatshirt with no logo. She sits in the passenger seat of a parked car at a highway rest stop in the afternoon: a plain dark fabric seat and headrest behind her, the engine off, the driver's seat empty, and soft daylight through the side window, which shows only pale sky. A plain glovebox is below the frame in front of her. No other people, no faces, no dashboard screen, no map, no licence plates, no road signs, no buildings, no readable text, no logos and no mirror reflection are in frame; the rear-view mirror is above the frame and never seen. She is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a bright, slightly husky woman's voice in her early forties, matter-of-fact and amused. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the dashboard, already in motion in the first frame: she slides the passenger seat backward on its rail with a clunk, kicks her socked feet up out of frame toward the dashboard edge and laces her fingers behind her head, settling in like a queen. She looks at the lens. The grey sleep mask is not visible in this shot: it is in the glovebox below the frame, and she takes it out only in shot 2. She says in American English, matter-of-fact: "Honestly? The passenger seat is the best seat."
+
+Shot 2 (jump cut, 3-8 s): Same seat, a little closer. She leans forward, reaches down to the glovebox below the frame and brings up the grey sleep mask. She holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. She says in American English: "Rest-stop routine. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; she lays the phone face-down on her knee. With both hands she pulls the grey mask on over her head and settles it over both eyes, control patch at her temple. Exactly as the mask settles over her eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. She does not speak; only the faint, muffled hum starting and quiet parked-car room tone with a faint, distant rush of highway traffic.
+
+Shot 4 (jump cut, 14-20 s): Back to her head and shoulders, the grey mask still on over both eyes, control patch at her temple, her mouth and lower face clearly visible. With one hand she points a thumb down toward the centre console below the frame, twice, without looking. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, amused: "It charges over USB, like everything else in this car."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. She reclines against the headrest with the grey mask on over both eyes, arms folded loosely, the driver's seat beside her still empty. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, dry, with a small smile: "Coffee run's still going. Audio's on. No rush."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside her face, front side to the lens; the hum has stopped. She looks straight into the lens and with her other hand points one index finger straight down toward the bottom of the frame, and holds the point. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the rest stop or the road, no shots from outside the car.
+
+Matter-of-fact, amused energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft afternoon daylight through the side window on her right, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only her voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and quiet parked-car room tone with a faint, distant rush of highway traffic: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 45. sleepfy_reel: hotel bed after check-in, a plain box carried through two airports
+**File:** `sleepfy_reel_hotelbed_omar_v1`
+**Abertura:** M10, unboxing. **Palavras faladas:** 43. **Ângulo:** unboxing.
+**Legenda do post:** A plain box, carried unopened through two airports, finally opened on a hotel bed. Sleepfy is a Bluetooth sleep mask in soft plush fabric. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Unopened through two airports / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the nightstand against the base of the bedside lamp, shot on a hotel bed just after check-in in the evening in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is an Arab American man aged forty-five with olive skin, an ordinary everyday look, not a model, short black hair greying at the temples and a short salt-and-pepper beard. He wears a plain light-blue button-down shirt, untucked, with no logo. He sits cross-legged on a made hotel bed with a plain white duvet in the evening: a plain padded beige headboard behind him and warm light from a bedside lamp. On the duvet in front of him is one small plain brown cardboard box with no print, no label and no tape markings. No other people, no television, no room number, no key card, no hotel stationery, no luggage tags, no readable text, no logos and no mirror or glass reflection are in frame. He is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a calm, low man's voice in his mid forties, tired from travel and quietly pleased. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the nightstand, already in motion in the first frame: he holds the small plain brown cardboard box up beside his ear and shakes it twice; something soft shifts inside with a dull, muffled thump. He sets it on the duvet and slides both thumbs under the lid flaps. The grey sleep mask is not visible in this shot: it is inside the closed box, and it comes out only in shot 2. He says in American English, tired and dry: "Plain box, carried through two airports unopened."
+
+Shot 2 (jump cut, 3-8 s): Same bed, a little closer. He folds the plain flaps of the box open, lifts the grey sleep mask out and pushes the empty box aside on the duvet. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "Finally. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; he lays the phone face-down on the duvet. With both hands he pulls the grey mask on over his head and settles it over both eyes, control patch at his temple. Exactly as the mask settles over his eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. He does not speak; only the faint, muffled hum starting and a faint, steady air-conditioning hum.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his head and shoulders, the grey mask still on over both eyes, control patch at his temple, his mouth and lower face clearly visible. With the flat of one hand he slowly strokes the plush from the front of the mask around toward the back of his head, and the short pile shifts under his palm. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, pleased: "Soft plush fabric, front to back. Very hotel."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. He sits against the padded headboard with the grey mask on over both eyes; without looking, he picks up the empty plain box from the duvet and lowers it out of frame over the side of the bed. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, deadpan, with the hint of a smile: "Box goes in the suitcase. Mask stays right here."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside his face, front side to the lens; the hum has stopped. He looks straight into the lens and with his other hand points one index finger straight down toward the bottom of the frame, and holds the point. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the rest of the hotel room, no shots of a phone screen.
+
+Tired, quietly pleased energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm, low light from the bedside lamp on his left, soft shadows, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only his voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and a faint, steady air-conditioning hum: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 46. sleepfy_reel: hostel lower bunk behind a towel curtain, three things
+**File:** `sleepfy_reel_hostelbunk_thandi_v1`
+**Abertura:** M14, quebra de padrão pura. **Palavras faladas:** 44. **Ângulo:** três coisas.
+**Legenda do post:** A lower bunk, a towel for a curtain, and three things about one mask. Sleepfy is a Bluetooth sleep mask in soft plush fabric with an adjustable fit. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Lower bunk. Towel curtain. Suite. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped at the foot of the bunk mattress against a rolled plain blanket, shot in the lower bunk of a hostel dorm room in the evening in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Black South African woman aged twenty-four with deep-brown skin, an ordinary everyday look, not a model, and short natural hair. She wears a plain teal long-sleeved tee with no logo. She sits in the lower bunk of a plain metal bunk bed in a hostel dorm room in the evening: a plain white pillow, a plain grey blanket, the dark underside of the upper bunk just above her head, and a plain pale wall along one side. One plain dark-blue towel hangs from the upper bunk frame as a curtain across the open side of the bunk, to one side of the frame. A small plain mesh pocket hangs on the wall beside the pillow. No other people, no faces, no other bunks, no lockers with numbers, no screens, no posters, no readable text, no logos and no mirror or glass reflection are in frame. She is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a bright, quick woman's voice in her mid twenties, playful, speaking a little low as in a shared room, not whispering. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the foot of the bunk, already odd in the first frame: the dark-blue towel curtain fills most of the frame and two hands grip its edge from behind; she whips it aside in one sweep like a stage curtain and leans out with a grand open-palmed flourish. The grey sleep mask is not visible in this shot: it is in the plain mesh pocket on the wall beside the pillow, and she takes it out only in shot 2. She says in American English, playful and proud: "Lower bunk. Towel curtain. Basically a suite."
+
+Shot 2 (jump cut, 3-8 s): Same bunk, a little closer, the towel curtain pushed to the side. She reaches to the mesh pocket on the wall and brings out the grey sleep mask. She holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. She says in American English: "Three things. One: this is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; she lays the phone face-down on the blanket. With both hands she pulls the grey mask on over her head and settles it over both eyes, control patch at her temple. Exactly as the mask settles over her eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. She does not speak; only the faint, muffled hum starting and quiet dorm room tone with a faint ceiling fan.
+
+Shot 4 (jump cut, 14-20 s): Back to her head and shoulders, the grey mask still on over both eyes, control patch at her temple, her mouth and lower face clearly visible. She brushes two fingertips across the plush on the front of the mask, then both hands go behind her head, out of sight, for one small adjusting tug, and come back down. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, brisk: "Two: soft plush fabric. Three: the fit adjusts."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. She lies back on the white pillow with the grey mask on over both eyes and, without looking, reaches out with one hand and draws the dark-blue towel curtain halfway across the open side of the bunk. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, deadpan, with a small smile: "That's all three. Audio's on. Curtain closes now."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside her face, front side to the lens; the hum has stopped. She looks straight into the lens and with her other hand points one index finger straight down toward the bottom of the frame, and holds the point. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the rest of the dorm room, no shots of other bunks.
+
+Playful, brisk energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm, dim light from a small clip-on reading light above the pillow, soft shadows, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only her voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and quiet dorm room tone with a faint ceiling fan: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 47. sleepfy_reel: airport gate at dawn, delayed again, too much gear
+**File:** `sleepfy_reel_gatedelay_oskar_v1`
+**Abertura:** M7, reação à câmera. **Palavras faladas:** 47. **Ângulo:** problema e solução.
+**Legenda do post:** Delayed at the gate with a neck pillow, earbuds and an eye mask to juggle. Sleepfy is a Bluetooth sleep mask that plays whatever the phone plays. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Delayed. Again. Of course. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on top of his upright plain grey carry-on suitcase, against its raised handle, shot in a seat at an airport gate at dawn in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white man aged fifty-two with fair skin, an ordinary everyday look, not a model, thinning sandy-grey hair and rimless glasses pushed up on his forehead. He wears a plain navy quilted vest over a plain grey long-sleeved shirt, no logo. He sits in a plain black gate seat at an airport at dawn: a plain pale-grey wall behind the row of seats, cool overhead lighting, and the seats on both sides of him empty. A plain grey neck pillow hangs around his neck and a plain black shoulder bag sits on the seat to his left. The departure board is outside the frame, above and to his right, and is never seen. No other travellers, no faces, no staff, no departure boards, no gate numbers, no signs, no boarding passes, no aircraft, no readable text, no logos and no mirror or glass reflection are in frame. He is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a low, even man's voice in his early fifties, resigned and dry. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the suitcase, already in motion in the first frame: he looks up and to his right at something outside the frame, his shoulders drop and he lets out one long breath through his nose; then he slowly turns the same flat stare to the lens while a white earbud cord and the plain grey neck pillow slide off his shoulder together. The grey sleep mask is not visible in this shot: it is inside the plain black shoulder bag on the seat beside him, and he takes it out only in shot 2. He says in American English, resigned and flat: "Delayed. Again. Of course it is."
+
+Shot 2 (jump cut, 3-8 s): Same seat, a little closer. He drops the neck pillow and the earbud cord onto the empty seat on his right, reaches into the black shoulder bag on his left and brings out the grey sleep mask. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "Pillow, earbuds, eye mask: too much. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; he lays the phone face-down on his knee. With both hands he pulls the grey mask on over his head and settles it over both eyes, control patch at his temple. Exactly as the mask settles over his eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. He does not speak; only the faint, muffled hum starting and soft, echoing gate-area room tone with a distant rolling suitcase.
+
+Shot 4 (jump cut, 14-20 s): Back to his head and shoulders, the grey mask still on over both eyes, control patch at his temple, his mouth and lower face clearly visible. Without taking the mask off, he lifts the plain dark phone with its back to the lens, holds it beside the mask for a second and lays it face-down on his knee again. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, dry: "It plays whatever the phone plays. One thing to carry."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. He sits back in the gate seat with the grey mask on over both eyes, arms folded, chin slightly raised toward where the board is, outside the frame. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, deadpan, with the hint of a smile: "Board still says delayed. Audio's on. Fine."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside his face, front side to the lens; the hum has stopped. He looks straight into the lens and with his other hand points one index finger straight down toward the bottom of the frame, and holds the point. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the departure board, no shots of the terminal or the runway.
+
+Resigned, dry energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Cool, even overhead terminal light with a pale dawn glow from windows that are outside the frame, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only his voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and soft, echoing gate-area room tone with a distant rolling suitcase: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 48. sleepfy_reel: camping tent in the late afternoon, the zipper closes the day
+**File:** `sleepfy_reel_tentzip_tavita_v1`
+**Abertura:** M5, satisfatório puxado pelo som. **Palavras faladas:** 47. **Ângulo:** mostra como funciona.
+**Legenda do post:** Tent zipped, sleeping bag out, power bank charged. Sleepfy is a Bluetooth sleep mask that charges over USB. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** That zipper means the day is over / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the tent floor against a plain steel water bottle, shot inside a small camping tent in the late afternoon in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Samoan man aged thirty-six with warm brown skin, a broad build, an ordinary everyday look, not a model, and black hair tied in a short bun. He wears a plain forest-green fleece pullover with no logo. He sits cross-legged inside a small dome tent in the late afternoon: plain orange tent fabric all around, glowing softly with daylight, a plain dark-blue sleeping bag unrolled beside him, a plain grey stuff sack, a small plain unlit camping lantern and a plain black power bank on the tent floor. The tent door is behind the filming phone and its zipper is at the edge of the frame. No other people, no campsite, no other tents, no screens, no maps, no readable text, no logos and no mirror or glass reflection are in frame. He is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a deep, soft man's voice in his mid thirties, easygoing and warm. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Close framing, already in motion in the first frame: his hand pulls the tent door zipper shut along the edge of the frame in one long, slow pull with a loud, crisp zip, and the orange fabric closes. He then sits back into chest-up framing and lifts the grey sleep mask out of the plain grey stuff sack beside him, squeezing the plush once in his fist near the lens with a soft fabric rustle. Only the mask's silver-grey plush is seen; its control patch faces away from the lens in this shot. He says in American English, easygoing: "That zipper means the day is over."
+
+Shot 2 (jump cut, 3-8 s): Same spot, chest-up. He turns the grey sleep mask around in his hands. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "Here's how this works. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; he lays the phone face-down on the sleeping bag. With both hands he pulls the grey mask on over his head and settles it over both eyes, control patch at his temple. Exactly as the mask settles over his eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. He does not speak; only the faint, muffled hum starting and the soft flutter of the tent fabric in a light breeze and a few distant birds.
+
+Shot 4 (jump cut, 14-20 s): Back to his head and shoulders, the grey mask still on over both eyes, control patch at his temple, his mouth and lower face clearly visible. Without looking, he reaches down, picks up the plain black power bank from the tent floor, holds it up beside his shoulder for a second and sets it down next to the unlit lantern. Nothing is plugged into the mask. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, warm: "It charges over USB. Same power bank as the lantern."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. He lies back onto the dark-blue sleeping bag with the grey mask on over both eyes and one arm behind his head, the orange tent fabric glowing behind him. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, relaxed, with a small smile: "Sleeping bag, audio on. Camp can run itself."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside his face, front side to the lens; the hum has stopped. He looks straight into the lens and with his other hand points one index finger straight down toward the bottom of the frame, and holds the point. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the campsite or the outside of the tent, no shots of a phone screen.
+
+Easygoing, warm energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft, warm orange daylight filtered through the tent fabric, even and shadowless, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only his voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and the soft flutter of the tent fabric in a light breeze, a few distant birds and the single loud tent zipper at the start of shot 1: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 49. sleepfy_reel: dorm desk chair at night, dorm things that make sense
+**File:** `sleepfy_reel_dormdesk_hyun_v1`
+**Abertura:** M6, formato de tendência. **Palavras faladas:** 48. **Ângulo:** três coisas.
+**Legenda do post:** Dorm things that just make sense, part one. Sleepfy is a Bluetooth sleep mask with built-in audio, a built-in microphone and USB charging. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Dorm things that just make sense / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the desk against a plain white mug, shot at a desk in a dorm room at night in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Korean American man aged twenty-two with light skin, an ordinary everyday look, not a model, and black hair with a slightly grown-out fringe. He wears a plain heather-grey crewneck sweatshirt with no logo. He sits in a plain black desk chair at a dorm-room desk at night: a plain pale cinder-block wall behind him, a plain desk lamp with a warm bulb at the edge of the frame, and a closed plain laptop pushed to the back of the desk. The desk has one drawer, below the frame. No other people, no roommate, no posters, no calendar, no open screens, no books with print, no readable text, no logos and no mirror or glass reflection are in frame. He is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a relaxed, slightly flat young man's voice in his early twenties, deadpan and friendly. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the desk, already in motion in the first frame: he rolls into frame on the desk chair from the side, stops himself with one hand on the desk edge and holds the grey sleep mask up beside his face in the other hand like evidence, front side to the lens, eyebrows raised. He says in American English, deadpan and friendly: "Dorm things that just make sense, part one."
+
+Shot 2 (jump cut, 3-8 s): Same desk, a little closer. He brings the grey sleep mask in front of his chest. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "This is Sleepfy, a Bluetooth sleep mask. Three reasons."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; he lays the phone face-down on the desk. With both hands he pulls the grey mask on over his head and settles it over both eyes, control patch at his temple. Exactly as the mask settles over his eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. He does not speak; only the faint, muffled hum starting and quiet dorm room tone with a faint hallway murmur.
+
+Shot 4 (jump cut, 14-20 s): Back to his head and shoulders, the grey mask still on over both eyes, control patch at his temple, his mouth and lower face clearly visible. He counts on the fingers of one raised hand, one, two, three, as he speaks. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, deadpan: "One: audio's built in. Two: a built-in microphone. Three: USB charging."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. He leans the desk chair back until it creaks, the grey mask on over both eyes, both hands clasped on his stomach. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, flat, with a small smile: "Desk chair leans back. Audio's on. Part two later."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside his face, front side to the lens; the hum has stopped. He looks straight into the lens and with his other hand points one index finger straight down toward the bottom of the frame, and holds the point. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the rest of the dorm room, no shots of a laptop or phone screen.
+
+Deadpan, friendly energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm light from the desk lamp on his left, soft shadows, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only his voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and quiet dorm room tone with a faint hallway murmur and one chair creak in shot 5: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 50. sleepfy_reel: aunt's pull-out sofa bed, a pile of cushions, already set up
+**File:** `sleepfy_reel_auntsofabed_rosa_v1`
+**Abertura:** M3, resultado primeiro. **Palavras faladas:** 47. **Ângulo:** mostra como funciona.
+**Legenda do post:** The pull-out sofa bed at Aunt Carol's, fully operational. Sleepfy is a Bluetooth sleep mask that plays whatever the phone plays. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Sofa bed at Aunt Carol's / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the coffee table against a plain ceramic vase, shot on a pull-out sofa bed in a relative's living room at night in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Mexican American woman aged forty-eight with tan skin, an ordinary everyday look, not a model, and dark hair with a few grey strands in a low ponytail. She wears a plain burgundy cotton pajama top with no logo. She is on a pull-out sofa bed in a relative's living room at night: a plain thin mattress with a plain pale-yellow sheet and a plain knitted cream blanket, the sofa's plain brown back behind her head, and a pile of plain cushions in mixed solid colours stacked around her. One table lamp with a plain shade glows at the edge of the frame. No other people, no family photos, no television, no screens, no books with print, no readable text, no logos and no mirror or glass reflection are in frame. She is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a warm, slightly raspy woman's voice in her late forties, amused and low, as in a house where others are in bed. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the coffee table, with the result already in the first frame: she lies propped on the pile of cushions, already wearing the grey sleep mask over both eyes, control patch at her temple, blanket up to her chest. She raises one arm straight up and gives a slow, solemn thumbs-up, then lets the arm flop back onto a cushion, which slides off the bed. She says in American English, low and amused, mask on: "Sofa bed at Aunt Carol's. Fully operational."
+
+Shot 2 (jump cut, 3-8 s): Same sofa bed, a little closer. The mask is now off. She sits up against the cushions. She holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. She says in American English: "How it works: this is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; she lays the phone face-down on the blanket. With both hands she pulls the grey mask on over her head and settles it over both eyes, control patch at her temple. Exactly as the mask settles over her eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. She does not speak; only the faint, muffled hum starting and quiet night-time house room tone with a ticking wall clock that is never seen.
+
+Shot 4 (jump cut, 14-20 s): Back to her head and shoulders, the grey mask still on over both eyes, control patch at her temple, her mouth and lower face clearly visible. Without taking the mask off, she lifts the plain dark phone from the blanket with its back to the lens, gives it one small wave beside her head and lays it face-down again. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, amused: "Pick anything on the phone. It plays in the mask."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. She sinks back into the pile of cushions with the grey mask on over both eyes and pulls one more cushion onto her stomach, hugging it. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, deadpan, with a small smile: "Nine cushions, one mask. Audio's on. Goodnight, Aunt Carol."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): In this shot the mask is not on her face. The mask is off again and held up in one hand beside her face, front side to the lens; the hum has stopped. She looks straight into the lens and with her other hand points one index finger straight down toward the bottom of the frame, and holds the point. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the rest of the living room, no shots of a phone screen.
+
+Warm, amused, low-voiced energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm, low light from the table lamp on her right, soft shadows, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only her voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and quiet night-time house room tone with a ticking clock: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 51. sleepfy_reel: night-shift break room at three a.m., earbuds out of the locker
+**File:** `sleepfy_reel_breakroom_curtis_v1`
+**Abertura:** M8, pergunta ao público. **Palavras faladas:** 47. **Ângulo:** problema e solução.
+**Legenda do post:** Break at three a.m. and half of it goes to untangling earbuds. Sleepfy is a Bluetooth sleep mask with built-in audio and an adjustable fit. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Break at 3 a.m.? Still untangling? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the break-room table against a plain steel lunch container, shot in a staff break room during a night shift in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Black man aged fifty with dark-brown skin, an ordinary everyday look, not a model, a shaved head and a short grey goatee. He wears a plain charcoal work polo shirt with no logo and no name badge. He sits on a plain plastic chair at a plain laminate table in a staff break room during a night shift: a plain off-white wall behind him, cool fluorescent light from above, and a plain dark-blue lunch bag on the table. A vending machine hums outside the frame and is never seen. No other people, no faces, no notice board, no posters, no wall clock, no schedules, no vending machine, no screens, no name badge, no readable text, no logos and no mirror or glass reflection are in frame. He is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a deep, gravelly man's voice around fifty, tired, steady and wry. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the table, already in motion in the first frame: he pulls a tangled clump of white earbud cord out of his polo shirt pocket and holds it up between finger and thumb at arm's length, like something found in a drain, then looks past it at the lens. The grey sleep mask is not visible in this shot: it is inside the plain dark-blue lunch bag on the table, and he takes it out only in shot 2. He says in American English, tired and wry: "Break at three a.m.? Still untangling earbuds?"
+
+Shot 2 (jump cut, 3-8 s): Same table, a little closer. He drops the tangled cord on the table, unzips the dark-blue lunch bag and brings out the grey sleep mask. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "Half the break, gone. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; he lays the phone face-down on the table. With both hands he pulls the grey mask on over his head and settles it over both eyes, control patch at his temple. Exactly as the mask settles over his eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. He does not speak; only the faint, muffled hum starting and the steady hum of a vending machine and fluorescent lights.
+
+Shot 4 (jump cut, 14-20 s): Back to his head and shoulders, the grey mask still on over both eyes, control patch at his temple, his mouth and lower face clearly visible. Both hands go behind his head, out of sight, for one small adjusting tug, and come back down onto the table. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, steady: "The fit is adjustable, and the audio's built in."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. He leans back in the plastic chair with the grey mask on over both eyes, arms crossed over his chest, the tangled cord lying untouched on the table. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, deadpan, with the hint of a smile: "Fifteen minutes. Audio's on. Vending machine can hum along."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside his face, front side to the lens; the hum has stopped. He looks straight into the lens and with his other hand points one index finger straight down toward the bottom of the frame, and holds the point. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the workplace beyond the break room, no shots of a clock or a phone screen.
+
+Tired, steady, wry energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Cool, flat fluorescent light from above, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only his voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and the steady hum of a vending machine and fluorescent lights: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 52. sleepfy_reel: beach towel under an umbrella, zero sand so far
+**File:** `sleepfy_reel_beachtowel_sofia_v1`
+**Abertura:** M11, frase de emoção. **Palavras faladas:** 45. **Ângulo:** rotina.
+**Legenda do post:** A beach towel with zero sand on it, for now. Sleepfy is a Bluetooth sleep mask in soft plush fabric. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** A towel with zero sand. So far. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the lid of a plain white cooler against a plain steel water bottle, shot on a beach towel in the shade of a beach umbrella in the afternoon in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Brazilian American woman aged thirty with golden-tan skin, an ordinary everyday look, not a model, and long wavy brown hair in a loose braid. She wears a plain white linen shirt, open over a plain coral tank top, no logo. She is on a plain wide sky-blue beach towel spread on pale sand in the shade of a plain cream beach umbrella in the afternoon; the umbrella's pole is at the edge of the frame. Behind her is only pale sand and a soft, bright haze. A plain straw tote bag sits on the corner of the towel. The sea is outside the frame and is only heard. No other beachgoers, no faces, no boats, no buildings, no signs, no bottles with labels, no books with print, no readable text, no logos and no mirror or glass reflection are in frame. She is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a sunny, relaxed woman's voice around thirty, lightly teasing. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the cooler, already in motion in the first frame: kneeling on the towel, she smooths its last corner flat with both palms, then lifts both hands away and holds them up, fingers spread, like someone who has just finished a card tower. She looks at the lens, proud. The grey sleep mask is not visible in this shot: it is inside the plain straw tote on the corner of the towel, and she takes it out only in shot 2. She says in American English, proud and teasing: "Nothing beats a towel with zero sand. So far."
+
+Shot 2 (jump cut, 3-8 s): Same towel, a little closer. She sits back on her heels, reaches into the straw tote and brings out the grey sleep mask. She holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. She says in American English: "Beach routine. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; she lays the phone face-down on the towel beside her knee. With both hands she pulls the grey mask on over her head and settles it over both eyes, control patch at her temple. Exactly as the mask settles over her eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. She does not speak; only the faint, muffled hum starting and slow, soft waves breaking outside the frame and a light breeze.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her head and shoulders, the grey mask still on over both eyes, control patch at her temple, her mouth and lower face clearly visible. With one hand she strokes the plush on the front of the mask, and with the other she pats the towel beside her, comparing. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, teasing: "Soft plush fabric. Softer than this towel, honestly."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. She lies on her back on the sky-blue towel in the umbrella's shade with the grey mask on over both eyes, hands folded on her stomach; a little sand has drifted onto one corner of the towel. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, relaxed, with a small smile: "Waves out there. Audio in here. Sand: pending."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside her face, front side to the lens; the hum has stopped. She looks straight into the lens and with her other hand points one index finger straight down toward the bottom of the frame, and holds the point. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the sea or the horizon, no shots of other people on the beach.
+
+Sunny, relaxed, teasing energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Bright, soft shade under the umbrella with sunlit sand behind her, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only her voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and slow, soft waves breaking outside the frame and a light breeze: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 53. sleepfy_reel: campsite hammock between two pines, the swing test
+**File:** `sleepfy_reel_camphammock_ben_v1`
+**Abertura:** M4, demo com contraste. **Palavras faladas:** 43. **Ângulo:** mostra como funciona.
+**Legenda do post:** The hammock swing test: nothing dangling. Sleepfy is a Bluetooth sleep mask with built-in audio and an adjustable fit. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Hammock test: nothing dangling / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on a plain folding camp stool against a plain enamel mug, shot in a hammock strung between two pine trees at a campsite in the afternoon in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white man aged twenty-seven with fair skin, an ordinary everyday look, not a model, curly ginger hair and a short ginger beard. He wears a plain faded-red flannel shirt with no logo. He lies in a plain olive-green fabric hammock strung between two pine trunks at a campsite in the afternoon, a few hand-widths above a ground of brown pine needles. Behind him are only blurred green branches and dappled light. A plain olive stuff pouch hangs from the hammock's edge beside his hip. No other campers, no tents, no vehicles, no trail markers, no signs, no readable text, no logos and no mirror or glass reflection are in frame. He is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a cheerful, slightly nasal man's voice in his late twenties, enthusiastic and self-mocking. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the camp stool, already in motion in the first frame: he lies in the hammock already wearing the grey sleep mask over both eyes, control patch at his temple, and swings the hammock in wide arcs from side to side by shifting his weight, both empty hands held up and open above his chest. Nothing hangs from the mask and nothing swings loose. He says in American English, enthusiastic, mask on: "Hammock test. Big swing. Nothing dangling."
+
+Shot 2 (jump cut, 3-8 s): Same hammock, a little closer, the swing slowed. The mask is now off. He sits up in the hammock with his legs over the side. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "Because there's no cord. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; he lays the phone face-down in the plain olive pouch at the hammock's edge, with its back still to the lens. With both hands he pulls the grey mask on over his head and settles it over both eyes, control patch at his temple. Exactly as the mask settles over his eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. He does not speak; only the faint, muffled hum starting and wind in the pine branches and the soft creak of the hammock ropes.
+
+Shot 4 (jump cut, 14-20 s): Back to his head and shoulders, the grey mask still on over both eyes, control patch at his temple, his mouth and lower face clearly visible. Both hands go behind his head, out of sight, for one small adjusting tug, and come back to grip the hammock edges. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, cheerful: "Bluetooth audio built in, and the fit adjusts."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. He lies back in the hammock with the grey mask on over both eyes and sets it swinging again in gentle arcs, hands behind his head. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, self-mocking, with a small smile: "Still swinging. Audio's still on. Test passed."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): In this shot the mask is not on his face. The mask is off again and held up in one hand beside his face, front side to the lens; the hum has stopped. He looks straight into the lens and with his other hand points one index finger straight down toward the bottom of the frame, and holds the point. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the campsite, the tent or the trees alone, no shots of a phone screen.
+
+Cheerful, self-mocking energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft, dappled afternoon daylight through pine branches, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only his voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and wind in the pine branches and the soft creak of the hammock ropes: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 54. sleepfy_reel: hotel desk the night before a family visit, wrapping a gift
+**File:** `sleepfy_reel_giftwrap_nadia_v1`
+**Abertura:** M14, quebra de padrão pura. **Palavras faladas:** 48. **Ângulo:** três coisas.
+**Legenda do post:** Three reasons this one gets wrapped. Sleepfy is a Bluetooth sleep mask in soft plush fabric that charges over USB. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Gift wrapping got competitive / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the desk against the base of the desk lamp, shot at a hotel-room desk in the evening, the night before a family visit in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Lebanese American woman aged thirty-eight with olive skin, an ordinary everyday look, not a model, and thick dark curly hair to her shoulders. She wears a plain cream turtleneck sweater with no logo. She sits at a plain wooden hotel-room desk in the evening: closed plain grey curtains behind her and a desk lamp with a warm shade. On the desk are one open plain white gift box with its lid beside it, a sheet of plain white tissue paper, a roll of plain red ribbon, plain scissors and one large plain red bow. The plain unprinted gift box and tissue are the only packaging. No other people, no gift tags, no cards, no wrapping paper with print, no television, no hotel stationery, no readable text, no logos and no mirror or glass reflection are in frame. She is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a quick, warm woman's voice in her late thirties, wry and a little conspiratorial. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the desk, already odd in the first frame: the large plain red bow is stuck in the middle of her forehead and a length of red ribbon is wound around one wrist; she stares at the lens without moving for a beat, then peels the bow off her forehead with two fingers and sticks it on the lid of the plain white gift box. The grey sleep mask is not visible in this shot: it lies under the sheet of plain white tissue paper on the desk, and she takes it out only in shot 2. She says in American English, completely straight-faced: "Yes, that's a bow. Gift wrapping got competitive."
+
+Shot 2 (jump cut, 3-8 s): Same desk, a little closer. She lifts the sheet of white tissue paper and picks up the grey sleep mask from under it. She holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. She says in American English: "Three reasons this gets wrapped. One: Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her hands and the mask above the desk; she does not put the mask on, because it is a gift. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; she lays the phone face-down on the desk. She lifts the grey mask in both hands to just in front of the lens, lining side toward her, front side to the lens. Exactly as she lifts it, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. She tilts her head toward the mask to listen and nods once. She does not speak; only the faint, muffled hum starting and a faint, steady air-conditioning hum.
+
+Shot 4 (jump cut, 14-20 s): Same framing on her hands and chest. She lays the grey mask front side up across one open palm and with the fingertips of the other hand strokes the plush slowly from one end of the front to the other, and the short pile shifts under her fingers. The faint, muffled hum continues quietly under the voice. She says in American English, wry: "Two: soft plush fabric. Three: it charges over USB."
+
+Shot 5 (jump cut, 20-25 s): Chest-up framing. She folds the tissue paper into the open plain white gift box and lays the grey mask on the tissue, front side up, control patch visible; she picks up the lid with the red bow on it and holds it just above the box without closing it. The faint, muffled hum continues quietly under the voice. She says in American English, conspiratorial, with a small smile: "Wrapped, with a bow. Nobody guess before the weekend."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The hum has stopped and the lid with the bow lies on the desk. She holds the open plain white gift box tilted toward the lens in one hand, the grey mask lying in it on the tissue, front side up, control patch visible. She looks straight into the lens and with her other hand points one index finger straight down toward the bottom of the frame, and holds the point. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the open box in hand.
+
+Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the rest of the hotel room, no shots of a phone screen.
+
+Wry, warm, conspiratorial energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm light from the desk lamp on her left, soft shadows, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only her voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and a faint, steady air-conditioning hum: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 55. sleepfy_reel: morning commuter train, the left earbud escapes again
+**File:** `sleepfy_reel_commutertrain_arjun_v1`
+**Abertura:** M2, problema acontecendo. **Palavras faladas:** 48. **Ângulo:** comparação (jeito antigo x este).
+**Legenda do post:** Old way: fishing for an earbud under a train seat. Sleepfy is a Bluetooth sleep mask with the audio built into the band. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** There goes the left earbud / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the narrow window ledge against a plain steel travel mug, shot in a window seat on a morning commuter train in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is an Indian American man aged thirty-three with medium-brown skin, an ordinary everyday look, not a model, neat short black hair and black rectangular glasses. He wears a plain dark-grey wool coat over a plain maroon sweater, no logo. He sits in a window seat on a morning commuter train: a plain blue high seat back behind him, pale morning light from the window, which is beside the filming phone and never seen, and a plain brown leather messenger bag on his lap. The seat beside him is empty. No other commuters, no faces, no screens, no route maps, no adverts, no signs, no tickets, no newspapers, no readable text, no logos and no mirror or glass reflection are in frame. He is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a quick, precise man's voice in his early thirties, exasperated in a polite way. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the window ledge, already in motion in the first frame: his head tips sideways against the seat's side wing and one small white wireless earbud pops out of his ear, bounces off his shoulder and drops below the frame; he grabs at the air a moment too late and leans to peer down toward the floor. He straightens and looks at the lens. The grey sleep mask is not visible in this shot: it is inside the plain brown messenger bag on his lap, and he takes it out only in shot 2. He says in American English, politely exasperated: "And there goes the left earbud. Again."
+
+Shot 2 (jump cut, 3-8 s): Same seat, a little closer. He takes the remaining earbud out of his other ear, drops it into the messenger bag, and from the same bag brings out the grey sleep mask. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "Old way: fishing under seats. New way: Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; he lays the phone face-down on the messenger bag on his lap. With both hands he pulls the grey mask on over his head and settles it over both eyes, control patch at his temple. Exactly as the mask settles over his eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. He does not speak; only the faint, muffled hum starting and the steady rumble and soft clatter of the train.
+
+Shot 4 (jump cut, 14-20 s): Back to his head and shoulders, the grey mask still on over both eyes, control patch at his temple, his glasses now folded in his coat's chest pocket, his mouth and lower face clearly visible. He tips his head sideways against the seat's side wing exactly as in shot 1, then lifts both open hands: nothing falls. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, precise and pleased: "The audio's built into the band. Nothing to drop."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. He rests against the seat's side wing with the grey mask on over both eyes and both hands flat on the messenger bag. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, deadpan, with the hint of a smile: "Forty minutes to the city. Earbud's still down there."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside his face, front side to the lens; the hum has stopped. He looks straight into the lens and with his other hand points one index finger straight down toward the bottom of the frame, and holds the point. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the train floor, the window or the carriage aisle.
+
+Politely exasperated, then pleased energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Pale, soft morning daylight from the window on his left, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only his voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and the steady rumble and soft clatter of the train: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 56. sleepfy_reel: hotel luggage rack, things in the carry-on that earn their spot
+**File:** `sleepfy_reel_luggagerack_dana_v1`
+**Abertura:** M6, formato de tendência. **Palavras faladas:** 46. **Ângulo:** três coisas.
+**Legenda do post:** Things in this carry-on that earn their spot, number one. Sleepfy is a Bluetooth sleep mask with built-in audio and a built-in microphone. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Carry-on things that earn their spot / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the seat of the desk chair against its back, shot on the edge of a hotel bed beside an open carry-on in the morning in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white woman aged fifty-five with fair skin, an ordinary everyday look, not a model, a silver-grey bob and round tortoiseshell glasses. She wears a plain black merino sweater with no logo. She sits on the edge of a made hotel bed with a plain white duvet in the morning. Beside her, on a plain folding luggage rack, a plain dark-green carry-on suitcase lies open, packed with plain rolled clothes in solid colours. A plain pale wall is behind her and soft daylight comes from a window that is outside the frame. No other people, no luggage tags, no television, no room number, no key card, no toiletries with labels, no readable text, no logos and no mirror or glass reflection are in frame. She is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a crisp, confident woman's voice in her mid fifties, brisk and dryly funny. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the desk chair, already in motion in the first frame: she plucks the grey sleep mask out of the open carry-on with one hand, front side to the lens, and with the other hand taps the rolled clothes left in the suitcase twice, like a judge tapping a table, eyebrows up. She says in American English, brisk: "Things in this carry-on that earn their spot."
+
+Shot 2 (jump cut, 3-8 s): Same spot, a little closer. She brings the grey sleep mask in front of her chest. She holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. She says in American English: "Number one: Sleepfy, a Bluetooth sleep mask. Three things about it."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; she lays the phone face-down on the duvet beside her. With both hands she pulls the grey mask on over her head and settles it over both eyes, control patch at her temple. Exactly as the mask settles over her eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. She does not speak; only the faint, muffled hum starting and quiet hotel-room tone with a faint air-conditioning hum.
+
+Shot 4 (jump cut, 14-20 s): Back to her head and shoulders, the grey mask still on over both eyes, control patch at her temple, her glasses folded in one hand, her mouth and lower face clearly visible. She taps the front of the mask lightly once, taps beside the control patch once, then brushes the plush with her fingertips. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, crisp: "Built-in audio. A built-in microphone. And soft plush fabric."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. She sits on the bed edge with the grey mask on over both eyes and, without looking, lowers the lid of the dark-green carry-on beside her halfway with one hand. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, dry, with a small smile: "One thing instead of two. Spot earned."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside her face, front side to the lens; the hum has stopped. She looks straight into the lens and with her other hand points one index finger straight down toward the bottom of the frame, and holds the point. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the rest of the hotel room, no shots of a phone screen.
+
+Brisk, dryly funny energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft, even morning daylight from a window on her left, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only her voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and quiet hotel-room tone with a faint air-conditioning hum: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 57. sleepfy_reel: airport gate floor by the charging pillar, the good pocket
+**File:** `sleepfy_reel_gatecharger_imani_v1`
+**Abertura:** M5, satisfatório puxado pelo som. **Palavras faladas:** 46. **Ângulo:** mostra como funciona.
+**Legenda do post:** Floor seat by the outlet, last boarding group. Sleepfy is a Bluetooth sleep mask that charges over USB. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Listen: the good pocket / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the floor against a plain steel water bottle, shot on the carpeted floor at an airport gate in the evening in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Black woman aged twenty-six with medium-brown skin, an ordinary everyday look, not a model, and long box braids gathered over one shoulder. She wears a plain lilac oversized sweatshirt with no logo. She sits on the plain grey carpet at an airport gate in the evening with her back against a plain white square pillar, legs stretched out. A plain black backpack stands between her knees. The rows of gate seats and the windows are outside the frame. No other travellers, no faces, no staff, no departure boards, no gate numbers, no signs, no outlets with markings, no boarding passes, no readable text, no logos and no mirror or glass reflection are in frame. She is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a smooth, low woman's voice in her mid twenties, calm and a little sly. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Close framing on her hands and the plain black backpack, already in motion in the first frame: she draws the zipper of the backpack's front pocket open in one slow pull with a crisp, even zip, slides two fingers in and eases the grey sleep mask out, the plush brushing the zipper teeth with a soft rustle. She lifts it into chest-up framing beside her face; only the silver-grey plush is seen, the control patch facing away from the lens in this shot. She says in American English, low and sly: "Listen. That's the good pocket opening."
+
+Shot 2 (jump cut, 3-8 s): Same spot, chest-up. She turns the grey sleep mask around in her hands. She holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. She says in American English: "Here's how it works. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; she lays the phone face-down on the carpet beside her. With both hands she pulls the grey mask on over her head and settles it over both eyes, control patch at her temple. Exactly as the mask settles over her eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. She does not speak; only the faint, muffled hum starting and soft, echoing gate-area room tone.
+
+Shot 4 (jump cut, 14-20 s): Back to her head and shoulders, the grey mask still on over both eyes, control patch at her temple, her mouth and lower face clearly visible, her head resting against the white pillar. She knocks twice on the pillar behind her with one knuckle. Nothing is plugged into the mask. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, calm: "It charges over USB. Hence the seat by the outlet."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. She sits against the pillar with the grey mask on over both eyes, arms wrapped around the black backpack between her knees. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, sly, with a small smile: "Floor seat, audio on. Boarding group last, anyway."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside her face, front side to the lens; the hum has stopped. She looks straight into the lens and with her other hand points one index finger straight down toward the bottom of the frame, and holds the point. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the gate seating, the windows or the terminal, no shots of a phone screen.
+
+Calm, a little sly energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Even, soft overhead terminal light, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only her voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and soft, echoing gate-area room tone and the single crisp zipper at the start of shot 1: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 58. sleepfy_reel: grocery-store parking lot, passenger seat reclined all the way
+**File:** `sleepfy_reel_groceryparking_liam_v1`
+**Abertura:** M14, quebra de padrão pura. **Palavras faladas:** 50. **Ângulo:** rotina.
+**Legenda do post:** The grocery-run routine: stay in the car. Sleepfy is a Bluetooth sleep mask that plays whatever the phone plays, no cord. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** The seat reclines all the way / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the dashboard against the base of the windshield, shot in the passenger seat of a car parked outside a grocery store in the early evening in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white Irish American man aged thirty-one with pale skin, an ordinary everyday look, not a model, messy dark-brown hair and a few days of stubble. He wears a plain black hoodie with no logo. He is in the passenger seat of a parked car in the early evening: a plain grey fabric seat and headrest, the engine off, the driver's seat empty, and soft fading daylight through the side window, which shows only pale sky. The passenger seat is reclined flat at the start. The plain door pocket beside him is below the frame. No other people, no faces, no dashboard screen, no shop fronts, no shopping carts, no licence plates, no signs, no readable text, no logos and no mirror reflection are in frame; the rear-view mirror is above the frame and never seen. He is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a soft, slow man's voice in his early thirties, deadpan with a lilt of mischief. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the dashboard, already odd in the first frame: the passenger seat is reclined flat and only the headrest edge and his two forearms, crossed on his chest, are in frame; he rises slowly and stiffly into the frame from below without using his hands, like a vampire sitting up, and stops upright, staring at the lens. The grey sleep mask is not visible in this shot: it is in the door pocket below the frame, and he takes it out only in shot 2. He says in American English, solemn and deadpan: "Yes. The seat reclines all the way."
+
+Shot 2 (jump cut, 3-8 s): Same seat, now raised halfway, a little closer. He uncrosses his arms, reaches down to the door pocket below the frame and brings up the grey sleep mask. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "Grocery-run routine: stay in the car. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; he lays the phone face-down on his chest. With both hands he pulls the grey mask on over his head and settles it over both eyes, control patch at his temple. Exactly as the mask settles over his eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. He does not speak; only the faint, muffled hum starting and quiet parked-car room tone with a distant shopping-cart rattle.
+
+Shot 4 (jump cut, 14-20 s): Back to his head and shoulders, the grey mask still on over both eyes, control patch at his temple, his mouth and lower face clearly visible. He lifts the plain dark phone from his chest with its back to the lens, draws a slow line in the air from the phone to the mask with one finger to show there is nothing between them, and lays the phone face-down on his chest again. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, deadpan: "It plays whatever the phone plays. Bluetooth, no cord."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. He lowers himself slowly back down with the half-reclined seat, the grey mask on over both eyes, arms crossed on his chest again as in shot 1. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, deadpan, with the hint of a smile: "Shopping list was long. Audio's on. Take the scenic aisle."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside his face, front side to the lens; the hum has stopped. He looks straight into the lens and with his other hand points one index finger straight down toward the bottom of the frame, and holds the point. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the parking lot or the store, no shots from outside the car.
+
+Deadpan, mischievous energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft, fading early-evening daylight through the side window on his right, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only his voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and quiet parked-car room tone with a distant shopping-cart rattle: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 59. sleepfy_reel: dorm-room floor, a plain box straight from the mailroom
+**File:** `sleepfy_reel_dormmail_kenji_v1`
+**Abertura:** M10, unboxing. **Palavras faladas:** 47. **Ângulo:** unboxing.
+**Legenda do post:** Mailroom pickup, plain box, opened on the dorm floor. Sleepfy is a Bluetooth sleep mask with no cord that charges over USB. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Mailroom pickup. Plain box. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the floor against a plain grey storage crate, shot on the floor of a dorm room in the afternoon in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Japanese American man aged twenty-three with light skin, an ordinary everyday look, not a model, and bleached-blond hair with dark roots. He wears a plain white tee under an open plain olive overshirt, no logo. He sits cross-legged on a plain grey carpet on the floor of a dorm room in the afternoon, his back against a plain wooden bed frame with a plain navy blanket hanging over its edge. A plain backpack lies beside him. On the carpet in front of him is one small plain brown cardboard box with no print, no label and no tape markings. No other people, no roommate, no posters, no shipping labels, no screens, no books with print, no readable text, no logos and no mirror or glass reflection are in frame. He is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a light, fast young man's voice in his early twenties, curious and upbeat. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the floor, already in motion in the first frame: he drops down onto the carpet with the small plain brown cardboard box in both hands, his backpack sliding off one shoulder, and immediately runs his thumbnail along the box's top seam, which splits with a short papery rip. The grey sleep mask is not visible in this shot: it is inside the box, and it comes out only in shot 2. He says in American English, upbeat: "Mailroom pickup. Plain box. Opening it right here."
+
+Shot 2 (jump cut, 3-8 s): Same spot, a little closer. He folds the plain flaps open, lifts the grey sleep mask out and sets the empty box on the carpet by his feet. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "No print anywhere. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; he lays the phone face-down on the carpet. With both hands he pulls the grey mask on over his head and settles it over both eyes, control patch at his temple. Exactly as the mask settles over his eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. He does not speak; only the faint, muffled hum starting and quiet dorm room tone with faint footsteps in the hallway.
+
+Shot 4 (jump cut, 14-20 s): Back to his head and shoulders, the grey mask still on over both eyes, control patch at his temple, his mouth and lower face clearly visible. With one fingertip he touches the three small buttons on the control patch one after another without pressing them, then lifts both open hands away from the mask. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, curious: "Three buttons, no cord, and it charges over USB."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. He leans back against the bed frame with the grey mask on over both eyes and stretches his legs out, resting both heels on the empty plain box. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, upbeat, with a small smile: "Audio's on. Box is a footrest now. Dorm life."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside his face, front side to the lens; the hum has stopped. He looks straight into the lens and with his other hand points one index finger straight down toward the bottom of the frame, and holds the point. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the rest of the dorm room, no shots of a phone screen.
+
+Curious, upbeat energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft, even afternoon daylight from a window on his left, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only his voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and quiet dorm room tone with faint footsteps in the hallway and one short cardboard rip in shot 1: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 60. sleepfy_reel: lakeside camp chair, earbuds and a bandana retired
+**File:** `sleepfy_reel_lakechair_jorge_v1`
+**Abertura:** M9, confissão ou opinião contrária. **Palavras faladas:** 49. **Ângulo:** comparação (jeito antigo x este).
+**Legenda do post:** The best part of camping is the chair. Sleepfy is a Bluetooth sleep mask in soft plush fabric. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Best part of camping: the chair / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the lid of a plain green cooler against a plain steel thermos, shot in a folding camp chair at a lakeside campsite in the afternoon in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Latino man aged fifty-five with weathered tan skin, an ordinary everyday look, not a model, short grey hair and a thick grey moustache. He wears a plain khaki button-up shirt with the sleeves rolled, no logo. He sits in a plain dark-green folding camp chair with a mesh cup holder in one arm, at a lakeside campsite in the afternoon. Behind him are only blurred reeds and pale, bright water. A plain red bandana is tied loosely around his neck and a plain canvas shoulder bag hangs from the back of the chair. No other campers, no boats, no tents, no fishing licence, no signs, no cans or bottles with labels, no readable text, no logos and no mirror or glass reflection are in frame. He is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a slow, gravelly man's voice in his mid fifties, warm, with a dry sense of humour. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the cooler, already in motion in the first frame: he lowers himself into the folding camp chair with a long, satisfied exhale, the chair creaking, slaps both armrests once and leans back until the chair's front legs lift slightly and settle again. He looks at the lens. The grey sleep mask is not visible in this shot: it is inside the plain canvas bag hanging from the back of the chair, and he takes it out only in shot 2. He says in American English, warm and dry: "Confession: the best part of camping is the chair."
+
+Shot 2 (jump cut, 3-8 s): Same chair, a little closer. He unties the red bandana from his neck and stuffs it, with a tangle of white earbud cord from his shirt pocket, into the chair's mesh cup holder; then he reaches back to the canvas bag and brings out the grey sleep mask. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "Old setup: earbuds and a bandana. New: Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; he lays the phone face-down on his knee. With both hands he pulls the grey mask on over his head and settles it over both eyes, control patch at his temple. Exactly as the mask settles over his eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. He does not speak; only the faint, muffled hum starting and small waves lapping at the shore and a light breeze in the reeds.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his head and shoulders, the grey mask still on over both eyes, control patch at his temple, his moustache and lower face clearly visible. With two fingers he brushes the plush on the front of the mask, then points the same two fingers down at the bandana in the cup holder without looking. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, dry: "Soft plush fabric. The bandana never stood a chance."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. He sits deep in the camp chair with the grey mask on over both eyes, hands folded over his stomach, boots crossed out of frame. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, deadpan, with the hint of a smile: "Fish can wait. Audio's on. Chair wins again."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside his face, front side to the lens; the hum has stopped. He looks straight into the lens and with his other hand points one index finger straight down toward the bottom of the frame, and holds the point. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the lake, the campsite or fishing gear alone, no shots of a phone screen.
+
+Warm, dry, unhurried energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft, bright afternoon daylight with a pale glare off the water behind him, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only his voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and small waves lapping at the shore, a light breeze in the reeds and one chair creak in shot 1: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 61. sleepfy_reel: just boarded, window seat, too much gear on one lap
+**File:** `sleepfy_reel_boarding_zainab_v1`
+**Abertura:** M1, lista do que já tentou. **Palavras faladas:** 49. **Ângulo:** comparação (jeito antigo x este).
+**Legenda do post:** Neck pillow, earbuds, a scarf over the eyes, or one mask. Sleepfy is a Bluetooth sleep mask with built-in audio and an adjustable fit. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Pillow. Earbuds. Scarf. Lots of gear. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the fold-down tray table against a plain steel water bottle, shot in a window seat on a plane just after boarding, in daytime in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Pakistani American woman aged thirty-five with light-brown skin, an ordinary everyday look, not a model, and long dark-brown hair in a low side ponytail. She wears a plain dusty-pink knit sweater with no logo. She sits in a window seat on a plane just after boarding, in daytime: a plain dark-grey seat back behind her, the window shade beside her pulled down, even cabin lighting, and a plain navy backpack on her lap. The seat next to her is empty. No other passengers, no faces, no crew, no seat-back screens, no safety card, no signs, no boarding pass, no readable text, no logos and no mirror or glass reflection are in frame. She is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a friendly, quick woman's voice in her mid thirties, organised and self-aware, speaking quietly as on a plane, not whispering. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the tray table, already in motion in the first frame: she pulls three things out of the navy backpack on her lap one after another and stacks them against her chest: a plain grey neck pillow, a small tangle of white earbud cord, and a plain beige scarf, which she drapes over her own head so that it covers her eyes. She lifts the scarf's edge with one finger and looks at the lens. The grey sleep mask is not visible in this shot: it is still inside the navy backpack, and she takes it out only in shot 2. She says in American English, self-aware and flat: "Neck pillow. Earbuds. Scarf over the eyes. Lots of gear."
+
+Shot 2 (jump cut, 3-8 s): Same seat, a little closer. She pulls the scarf off her head, drops it with the earbud cord onto the empty seat beside her, and from the backpack brings out the grey sleep mask. The neck pillow stays around her neck. She holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. She says in American English: "Or one thing. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; she lays the phone face-down on the tray table. With both hands she pulls the grey mask on over her head and settles it over both eyes, control patch at her temple. Exactly as the mask settles over her eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. She does not speak; only the faint, muffled hum starting and the low hum of the cabin air and soft boarding sounds, with no voices.
+
+Shot 4 (jump cut, 14-20 s): Back to her head and shoulders, the grey mask still on over both eyes, control patch at her temple, the neck pillow around her neck, her mouth and lower face clearly visible. Both hands go behind her head, out of sight, for one small adjusting tug, and come back down. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, organised: "Audio's built in, and the fit is adjustable."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. With the grey mask on over both eyes, she feels for the scarf and the earbud cord on the empty seat and pushes them down into the navy backpack on her lap, then pats the neck pillow. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, dry, with a small smile: "Earbuds and scarf go back in the bag. Pillow stays."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside her face, front side to the lens; the hum has stopped. She looks straight into the lens and with her other hand points one index finger straight down toward the bottom of the frame, and holds the point. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the aisle or the cabin, no shots of a phone screen.
+
+Friendly, organised, self-aware energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Even, cool cabin light from above, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only her voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and the low hum of the cabin air and soft boarding sounds with no voices: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 62. sleepfy_reel: sleeper-train top berth, already set up
+**File:** `sleepfy_reel_sleeperberth_paulo_v1`
+**Abertura:** M3, resultado primeiro. **Palavras faladas:** 46. **Ângulo:** mostra como funciona.
+**Legenda do post:** Top berth on a night train, already set up. Sleepfy is a Bluetooth sleep mask with a built-in microphone and no cord. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Top berth. Already set up. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the small berth shelf against the wall panel, shot in the top berth of a sleeper-train compartment at night in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Portuguese American man aged forty with olive skin, an ordinary everyday look, not a model, short dark hair and a neat dark beard with a little grey. He wears a plain dark-green long-sleeved tee with no logo. He lies in the narrow top berth of a sleeper-train compartment at night: a plain white pillow, a plain grey blanket, a plain beige wall panel close beside him and the plain ceiling close above. A small reading light glows by the pillow, and a small plain net pouch hangs on the wall panel. The berth sways gently with the train. No other passengers, no other berths, no faces, no window, no signs, no tickets, no screens, no readable text, no logos and no mirror or glass reflection are in frame. He is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a calm, deep man's voice around forty, content and understated, speaking quietly as on a night train, not whispering. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the berth shelf, with the result already in the first frame: he lies on his back in the swaying berth, already wearing the grey sleep mask over both eyes, control patch at his temple, blanket up to his chest. He lifts both fists from under the blanket and raises two slow thumbs, which sway slightly with the train. He says in American English, quiet and content, mask on: "Top berth, night train. Already set up."
+
+Shot 2 (jump cut, 3-8 s): Same berth, a little closer. The mask is now off. He props himself on one elbow, his head near the ceiling. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "Here's the setup. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; he lays the phone face-down in the plain net pouch on the wall panel, with its back still to the lens. With both hands he pulls the grey mask on over his head and settles it over both eyes, control patch at his temple. Exactly as the mask settles over his eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. He does not speak; only the faint, muffled hum starting and the deep, regular rumble of the train on the rails.
+
+Shot 4 (jump cut, 14-20 s): Back to his head and shoulders on the pillow, the grey mask still on over both eyes, control patch at his temple, his mouth and lower face clearly visible. He taps once beside the control patch with one fingertip, then sweeps a flat hand through the air beside his head from ear to shoulder: nothing is there to catch on. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, understated: "A built-in microphone, too. And no cord to snag."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. He lies on his back with the grey mask on over both eyes, blanket up to his chest, hands folded on it, swaying gently with the berth. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, content, with a small smile: "Train's rocking. Audio's on. See everyone in the morning."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): In this shot the mask is not on his face. The mask is off again and held up in one hand beside his face, front side to the lens; the hum has stopped. He looks straight into the lens and with his other hand points one index finger straight down toward the bottom of the frame, and holds the point. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the compartment below, the corridor or a window.
+
+Calm, content, understated energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm, small pool of light from the reading light by the pillow, dark beyond it, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only his voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and the deep, regular rumble of the train on the rails: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 63. sleepfy_reel: overnight bus, back row, the seat eats earbuds
+**File:** `sleepfy_reel_overnightbus_ayesha_v1`
+**Abertura:** M8, pergunta ao público. **Palavras faladas:** 47. **Ângulo:** problema e solução.
+**Legenda do post:** Overnight bus, back row, and seat cracks that eat earbuds. Sleepfy is a Bluetooth sleep mask with the audio built in. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Earbuds keep escaping too? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the fold-down tray against a plain steel water bottle, shot in the back row of an overnight bus in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Bangladeshi American woman aged twenty-nine with medium-brown skin, an ordinary everyday look, not a model, and black hair in a high messy bun. She wears a plain oatmeal-coloured oversized cardigan over a plain black tee, no logo. She sits in the back row of an overnight bus: a plain dark fabric seat back behind her, dim blue-white aisle lighting, the seats on both sides of her empty, and a plain mustard-yellow tote bag on the seat to her left. The windows are outside the frame and never seen. No other passengers, no faces, no driver, no screens, no route signs, no tickets, no readable text, no logos and no mirror or glass reflection are in frame. She is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a soft, expressive woman's voice in her late twenties, half laughing at the situation, speaking quietly as on a night bus, not whispering. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the fold-down tray, already in motion in the first frame: she digs two fingers deep into the crack between her seat cushion and the next one, feeling around with her tongue between her teeth, and pulls out one small white wireless earbud, holding it up like a caught fish. She looks at the lens. The grey sleep mask is not visible in this shot: it is inside the mustard tote bag on the seat beside her, and she takes it out only in shot 2. She says in American English, half laughing: "Overnight bus. Earbuds keep escaping too?"
+
+Shot 2 (jump cut, 3-8 s): Same seat, a little closer. She drops the earbud into the mustard tote, and from the same tote brings out the grey sleep mask. She holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. She says in American English: "Seat cracks eat them. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; she lays the phone face-down on the fold-down tray. With both hands she pulls the grey mask on over her head and settles it over both eyes, control patch at her temple. Exactly as the mask settles over her eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. She does not speak; only the faint, muffled hum starting and the steady drone of the bus engine and tyres on the road.
+
+Shot 4 (jump cut, 14-20 s): Back to her head and shoulders, the grey mask still on over both eyes, control patch at her temple, her mouth and lower face clearly visible. She pats the seat crack beside her twice with a flat hand, then raises both open hands: nothing has fallen. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, amused: "The audio's built in. Nothing for the seat to eat."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. She settles into the corner of the back row with the grey mask on over both eyes and pulls the cardigan closed across her chest. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, deadpan, with a small smile: "Six hours to go. Audio's on. Seat stays hungry."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside her face, front side to the lens; the hum has stopped. She looks straight into the lens and with her other hand points one index finger straight down toward the bottom of the frame, and holds the point. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the bus aisle, the driver or the road, no shots of a phone screen.
+
+Amused, soft-spoken energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Dim, cool blue-white light from the aisle strip above, soft and even on her face, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only her voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and the steady drone of the bus engine and tyres on the road: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 64. sleepfy_reel: campsite picnic table in the morning, the one unopened box
+**File:** `sleepfy_reel_picnictable_fern_v1`
+**Abertura:** M10, unboxing. **Palavras faladas:** 45. **Ângulo:** unboxing.
+**Legenda do post:** One unopened plain box made it to the campsite. Sleepfy is a Bluetooth sleep mask in soft plush fabric with an adjustable fit. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** One unopened box, brought camping / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the picnic table against a plain blue enamel mug, shot at a wooden picnic table at a forest campsite in the morning in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white woman aged forty-four with sun-freckled fair skin, an ordinary everyday look, not a model, and sandy-blonde hair in a short braid under a plain grey beanie. She wears a plain mustard-yellow puffer vest over a plain grey thermal shirt, no logo. She sits at a weathered wooden picnic table at a forest campsite in the morning: blurred tree trunks and soft mist behind her, and on the table one small plain brown cardboard box with no print, no label and no tape markings. No other campers, no tents, no vehicles, no camp stove with markings, no food packaging, no signs, no readable text, no logos and no mirror or glass reflection are in frame. She is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a clear, outdoorsy woman's voice in her mid forties, practical and cheerful. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the picnic table, already in motion in the first frame: she slides the small plain brown cardboard box across the wooden table toward the lens with one push, stops it with the flat of her other hand, and drums two fingers on its lid. The grey sleep mask is not visible in this shot: it is inside the closed box, and it comes out only in shot 2. She says in American English, practical and cheerful: "Brought one unopened box camping. This one."
+
+Shot 2 (jump cut, 3-8 s): Same table, a little closer. She opens the plain flaps, lifts the grey sleep mask out and pushes the empty box to the end of the table. She holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. She says in American English: "Plain cardboard, no print. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; she lays the phone face-down on the picnic table. With both hands she pulls the grey mask on over her head and settles it over both eyes, control patch at her temple. Exactly as the mask settles over her eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. She does not speak; only the faint, muffled hum starting and morning birdsong and a light wind in the trees.
+
+Shot 4 (jump cut, 14-20 s): Back to her head and shoulders, the grey mask still on over both eyes below the edge of the beanie, control patch at her temple, her mouth and lower face clearly visible. She brushes the plush on the front with her fingertips, then both hands go behind her head, out of sight, for one small adjusting tug, and come back down. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, practical: "Soft plush fabric, and the fit is adjustable."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. She sits at the picnic table with the grey mask on over both eyes, both hands resting flat on the table, the empty plain box at the far end of the table. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, cheerful, with a small smile: "Audio's on. Box is kindling now. Very efficient."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside her face, front side to the lens; the hum has stopped. She looks straight into the lens and with her other hand points one index finger straight down toward the bottom of the frame, and holds the point. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the campsite, a fire or the forest alone, no shots of a phone screen.
+
+Practical, cheerful energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft, cool, misty morning daylight, even and shadowless, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only her voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and morning birdsong and a light wind in the trees: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 65. sleepfy_reel: hotel bed in a bathrobe, one earbud lost in the duvet
+**File:** `sleepfy_reel_hotelduvet_mila_v1`
+**Abertura:** M7, reação à câmera. **Palavras faladas:** 47. **Ângulo:** problema e solução.
+**Legenda do post:** One earbud is somewhere in this hotel bed. Sleepfy is a Bluetooth sleep mask with the audio built in. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** An earbud is in this bed somewhere / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the nightstand against a plain water glass, shot in a hotel bed late at night in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Ukrainian American woman aged thirty-seven with fair skin, an ordinary everyday look, not a model, and damp light-brown hair combed straight back. She wears a plain white terry-cloth hotel bathrobe with no logo or monogram. She sits in a large hotel bed late at night: a thick plain white duvet over her legs, four plain white pillows, a plain dark upholstered headboard behind her and warm light from a wall lamp. The nightstand has one drawer, below the frame. No other people, no television, no room number, no key card, no hotel stationery, no monograms, no readable text, no logos and no mirror or glass reflection are in frame. She is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a low, slightly husky woman's voice in her late thirties, tired, with dry comic timing. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the nightstand, already in motion in the first frame: she lifts the edge of the thick white duvet high with one arm and ducks her head under it, peering into the bed, then pats the mattress beside her in three different spots. She comes back up, hair falling forward, and turns a flat, wide-eyed look to the lens with one small white wireless earbud held between two fingers, the only one she has. The grey sleep mask is not visible in this shot: it is in the nightstand drawer below the frame, and she takes it out only in shot 2. She says in American English, tired and flat: "One earbud is somewhere in this bed."
+
+Shot 2 (jump cut, 3-8 s): Same bed, a little closer. She sets the single earbud on the nightstand, reaches down to the drawer below the frame and brings up the grey sleep mask. She holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. She says in American English: "Housekeeping finds it tomorrow. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; she lays the phone face-down on the duvet. With both hands she pulls the grey mask on over her head and settles it over both eyes, control patch at her temple. Exactly as the mask settles over her eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. She does not speak; only the faint, muffled hum starting and a faint, steady air-conditioning hum.
+
+Shot 4 (jump cut, 14-20 s): Back to her head and shoulders against the pillows, the grey mask still on over both eyes, control patch at her temple, her mouth and lower face clearly visible. She shakes her head briskly from side to side twice, then opens both hands on the duvet, palms up: nothing has come loose. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, dry: "The audio's built in. Nothing to lose in the sheets."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. She sinks back into the four white pillows with the grey mask on over both eyes and pulls the duvet up to her chin with both hands. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, deadpan, with a small smile: "Audio's on. Earbud's on vacation. Good for it."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside her face, front side to the lens; the hum has stopped. She looks straight into the lens and with her other hand points one index finger straight down toward the bottom of the frame, and holds the point. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the rest of the hotel room, no shots under the duvet, no shots of a phone screen.
+
+Tired, dry, comic energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm, low light from the wall lamp on her right, soft shadows, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only her voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and a faint, steady air-conditioning hum: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 66. sleepfy_reel: hostel top bunk, the roll test
+**File:** `sleepfy_reel_topbunk_javier_v1`
+**Abertura:** M4, demo com contraste. **Palavras faladas:** 45. **Ângulo:** comparação (jeito antigo x este).
+**Legenda do post:** The top-bunk roll test: left, right, still on. Sleepfy is a Bluetooth sleep mask with built-in audio and an adjustable fit. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Top bunk roll test / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped at the foot end of the top-bunk mattress against a rolled plain towel, shot on the top bunk of a hostel dorm room in the afternoon in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Spanish man aged twenty-five with light-olive skin, an ordinary everyday look, not a model, shaggy dark hair and a silver stud in one ear. He wears a plain sky-blue tee with no logo. He is on the top bunk of a plain wooden bunk bed in a hostel dorm room in the afternoon: a plain white pillow, a plain yellow blanket, a plain white wall along one side and the plain white ceiling close above. A plain wooden guard rail runs along the open side. A plain canvas pouch is tied to the rail near the pillow. No other people, no faces, no other bunks, no lockers with numbers, no flags, no posters, no screens, no readable text, no logos and no mirror or glass reflection are in frame. He is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a lively, slightly hoarse man's voice in his mid twenties, with natural American English pronunciation and a showman's confidence. It is the same single voice in every shot, recorded on the phone microphone. He says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the foot of the bunk, already in motion in the first frame: he lies on the top bunk already wearing the grey sleep mask over both eyes, control patch at his temple, and rolls from his back onto his left side, then all the way over onto his right side, then onto his back again, cheek pressing into the pillow each time, both empty hands held up at the end. The mask stays in place through every roll. He says in American English, like a sports commentator, mask on: "Top bunk roll test. Left. Right. Still on."
+
+Shot 2 (jump cut, 3-8 s): Same bunk, a little closer. The mask is now off. He sits up cross-legged, his head just under the ceiling. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "Try that with big headphones. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; he lays the phone face-down in the plain canvas pouch tied to the rail, with its back still to the lens. With both hands he pulls the grey mask on over his head and settles it over both eyes, control patch at his temple. Exactly as the mask settles over his eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. He does not speak; only the faint, muffled hum starting and quiet dorm room tone with a faint street murmur from far below.
+
+Shot 4 (jump cut, 14-20 s): Back to his head and shoulders, the grey mask still on over both eyes, control patch at his temple, his mouth and lower face clearly visible. He counts three points on his fingers: he taps the front of the mask, tugs once behind his head with the other hand out of sight, and brushes the plush at his temple. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, confident: "Built-in audio, adjustable fit, soft all around."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. He lies down again with the grey mask on over both eyes and rolls once more onto his side, facing the lens, cheek on the pillow, one hand tucked under it. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, smug, with a small smile: "Side, back, other side. Headphones could never."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): In this shot the mask is not on his face. The mask is off again and held up in one hand beside his face, front side to the lens; the hum has stopped. He looks straight into the lens and with his other hand points one index finger straight down toward the bottom of the frame, and holds the point. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the rest of the dorm room or the lower bunk, no shots of a phone screen.
+
+Lively, showman-like energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft, even afternoon daylight from a window that is outside the frame, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only his voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and quiet dorm room tone with a faint street murmur from far below: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 67. sleepfy_reel: dorm common-room couch between classes
+**File:** `sleepfy_reel_commonroom_amara_v1`
+**Abertura:** M9, confissão ou opinião contrária. **Palavras faladas:** 46. **Ângulo:** rotina.
+**Legenda do post:** Between classes, the common-room couch beats the dorm bed. Sleepfy is a Bluetooth sleep mask that plays whatever the phone plays. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Common-room couch beats the dorm bed / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the low table against a plain steel water bottle, shot on a couch in a dorm common room around midday in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Nigerian American woman aged twenty-two with deep-brown skin, an ordinary everyday look, not a model, and shoulder-length twists held back by a plain yellow headband. She wears a plain forest-green hoodie with no logo. She is on a plain blue two-seat fabric couch in a dorm common room around midday: a plain pale wall behind the couch, soft daylight from windows that are outside the frame, and a plain black backpack on the couch beside her. The rest of the common room is outside the frame. No other students, no faces, no notice board, no posters, no television, no laptops, no books with print, no readable text, no logos and no mirror or glass reflection are in frame. She is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a bright, confident young woman's voice in her early twenties, quick and playful. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the low table, already in motion in the first frame: she vaults over the arm of the blue couch and lands lying along it with a soft thump, backpack bouncing beside her, then props her head on one hand and points at the couch cushion under her with the other, staking a claim. She looks at the lens. The grey sleep mask is not visible in this shot: it is inside the plain black backpack beside her, and she takes it out only in shot 2. She says in American English, playful and certain: "Admit it: the common-room couch beats the dorm bed."
+
+Shot 2 (jump cut, 3-8 s): Same couch, a little closer. She sits up, unzips the black backpack and brings out the grey sleep mask. She holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. She says in American English: "Between-classes routine. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; she lays the phone face-down on the couch cushion beside her. With both hands she pulls the grey mask on over her head and settles it over both eyes, control patch at her temple. Exactly as the mask settles over her eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. She does not speak; only the faint, muffled hum starting and quiet common-room tone with a distant door closing.
+
+Shot 4 (jump cut, 14-20 s): Back to her head and shoulders, the grey mask still on over both eyes just below the yellow headband, control patch at her temple, her mouth and lower face clearly visible. She points one finger down at the face-down phone on the cushion, then points the same finger at the mask. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, quick: "Phone picks the audio. Mask plays it. Simple."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. She lies along the blue couch with the grey mask on over both eyes, ankles crossed on the far arm out of frame, the backpack under one arm. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, playful, with a small smile: "Class is at two. Audio's on. Couch is claimed."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside her face, front side to the lens; the hum has stopped. She looks straight into the lens and with her other hand points one index finger straight down toward the bottom of the frame, and holds the point. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the rest of the common room, no shots of a phone screen.
+
+Bright, playful, confident energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft, even midday daylight from windows on her right, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only her voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and quiet common-room tone with a distant door closing: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 68. sleepfy_reel: night-shift break-room table, the gift-swap box with a bow
+**File:** `sleepfy_reel_giftswap_gus_v1`
+**Abertura:** M10, unboxing. **Palavras faladas:** 45. **Ângulo:** unboxing.
+**Legenda do post:** Night-shift gift swap: a plain box with a big bow. Sleepfy is a Bluetooth sleep mask in soft plush fabric with Bluetooth audio built in. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Gift swap. Plain box, big bow. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the break-room table against a plain steel thermos, shot at a break-room table during a night-shift gift swap in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white man aged forty-seven with ruddy fair skin, a heavyset build, an ordinary everyday look, not a model, short brown hair and a full brown beard. He wears a plain dark-green work fleece with no logo and no name badge. He sits at a plain grey laminate table in a staff break room at night: a plain cream wall behind him, cool overhead light, and a short string of plain warm-white fairy lights taped along the wall. On the table in front of him is one small plain white gift box with a large plain green bow on its lid, with no tag, no print and no label. No other people, no faces, no notice board, no posters, no wall clock, no gift tags, no cards, no name badge, no screens, no readable text, no logos and no mirror or glass reflection are in frame. He is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a big, friendly, rumbling man's voice in his late forties, gruff and delighted. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the table, already in motion in the first frame: he pulls the small plain white gift box toward himself with both hands, flicks the large green bow with one finger so it wobbles, then lifts the lid off with exaggerated care, pinky raised, and peers in over the edge. The grey sleep mask is not visible in this shot: it is inside the box under plain white tissue paper, and it comes out only in shot 2. He says in American English, gruff and curious: "Night-shift gift swap. Plain box, big bow."
+
+Shot 2 (jump cut, 3-8 s): Same table, a little closer. He folds the white tissue paper back, lifts the grey sleep mask out of the box and sets the lid, bow up, beside the box. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "Somebody chose well. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; he lays the phone face-down on the table. With both hands he pulls the grey mask on over his head and settles it over both eyes, control patch at his temple. Exactly as the mask settles over his eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. He does not speak; only the faint, muffled hum starting and the hum of fluorescent lights and a distant ventilation fan.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his head and shoulders, the grey mask still on over both eyes, control patch at his temple, his beard and lower face clearly visible. With one large hand he strokes the plush slowly along the front of the mask, then gives the side of his head a gentle double tap with two fingers. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, delighted: "Soft plush fabric, and Bluetooth audio built in."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. He leans back in his chair with the grey mask on over both eyes, hands folded over his stomach, the open white box and the lid with its green bow on the table in front of him. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, gruff, with a small smile: "Audio's on. The bow stays on the box. Classy."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside his face, front side to the lens; the hum has stopped. He looks straight into the lens and with his other hand points one index finger straight down toward the bottom of the frame, and holds the point. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the workplace beyond the break room, no shots of a phone screen.
+
+Gruff, delighted energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Cool overhead light with a warm glow from the fairy lights behind him, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only his voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and the hum of fluorescent lights and a distant ventilation fan: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 69. sleepfy_reel: low beach chair under an umbrella, unrolled from a towel, three things
+**File:** `sleepfy_reel_beachchair_kalani_v1`
+**Abertura:** M5, satisfatório puxado pelo som. **Palavras faladas:** 47. **Ângulo:** três coisas.
+**Legenda do post:** Waves, a low beach chair and one very soft unroll. Sleepfy is a Bluetooth sleep mask with an adjustable fit that charges over USB. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Waves. And one soft unroll. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the lid of a plain blue cooler against a plain steel water bottle, shot in a low beach chair under a beach umbrella in the morning in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Native Hawaiian woman aged forty-three with warm brown skin, an ordinary everyday look, not a model, and long black hair with a few silver strands, worn loose. She wears a plain navy long-sleeved swim shirt with no logo. She sits in a plain low wooden beach chair with a plain white canvas seat, in the shade of a plain green beach umbrella in the morning; the umbrella's pole is at the edge of the frame. Behind her is only pale sand and soft morning haze. A plain rolled orange towel lies across her lap. The sea is outside the frame and is only heard. No other beachgoers, no faces, no boats, no surfboards with graphics, no buildings, no signs, no bottles with labels, no readable text, no logos and no mirror or glass reflection are in frame. She is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a mellow, unhurried woman's voice in her early forties, warm and gently teasing. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Close framing on her lap and hands, already in motion in the first frame: over the sound of slow waves, she unrolls the plain orange towel across her knees turn by turn, the terry cloth whispering, and the grey sleep mask appears from the middle of the roll, silver-grey plush first; she lifts it and presses the plush once between both palms with a soft rustle. Only the plush is seen; the control patch faces away from the lens in this shot. She says in American English, mellow: "Listen. Waves. And one very soft unroll."
+
+Shot 2 (jump cut, 3-8 s): Chest-up framing. She turns the grey sleep mask around in her hands. She holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. She says in American English: "Three things about this. It's Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on her head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; she lays the phone face-down on the towel on her lap. With both hands she pulls the grey mask on over her head and settles it over both eyes, control patch at her temple. Exactly as the mask settles over her eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. She does not speak; only the faint, muffled hum starting and slow waves breaking outside the frame and a few distant seabirds.
+
+Shot 4 (jump cut, 14-20 s): Back to her head and shoulders, the grey mask still on over both eyes, control patch at her temple, her mouth and lower face clearly visible. Both hands go behind her head, under her hair and out of sight, for one small adjusting tug, and come back down onto the towel. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, warm: "Two: the fit is adjustable. Three: it charges over USB."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. She leans back in the low beach chair with the grey mask on over both eyes, the orange towel over her knees, her bare feet out of frame. The faint, muffled hum continues quietly under the voice. She says in American English, mask still on, gently teasing, with a small smile: "That's the list. Audio's on. Tide's somebody else's problem."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside her face, front side to the lens; the hum has stopped. She looks straight into the lens and with her other hand points one index finger straight down toward the bottom of the frame, and holds the point. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or her hands with the mask; no empty establishing shots, no shots of the sea or the horizon, no shots of other people on the beach.
+
+Mellow, warm, gently teasing energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Soft morning shade under the umbrella with bright, hazy sand behind her, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only her voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and slow waves breaking outside the frame, a few distant seabirds and the soft towel rustle in shot 1: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 70. sleepfy_reel: beach-hostel porch hammock, big headphones lose to sideways
+**File:** `sleepfy_reel_porchhammock_luka_v1`
+**Abertura:** M2, problema acontecendo. **Palavras faladas:** 46. **Ângulo:** problema e solução.
+**Legenda do post:** Big headphones in a hammock: bad idea, again. Sleepfy is a Bluetooth sleep mask with the audio built into the band. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Big headphones in a hammock / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, phone propped on the porch railing against a plain terracotta plant pot, shot in a hammock on the porch of a beach hostel in the late afternoon in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, Sleepfy, a grey sleep mask, photographed from two angles with close-ups of the button patch and of the trim and lining. Use its exact shape, colours and details. It is a single mask: never show more than one. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Croatian American man aged twenty-eight with tanned light skin, an ordinary everyday look, not a model, sun-bleached brown hair to his jaw and light stubble. He wears a plain white linen shirt with the sleeves rolled, no logo. He lies in a plain cream woven-cotton hammock hung across the corner of a wooden porch at a beach hostel in the late afternoon: plain whitewashed boards behind him and warm, low sun from one side. A plain wooden chair stands beside the hammock within arm's reach, with a plain canvas beach bag on its seat. No other guests, no faces, no surfboards with graphics, no signs, no flags, no bottles with labels, no readable text, no logos and no mirror or glass reflection are in frame. He is the only person in the video and is the same person in every shot. The filming phone stays propped in the same spot for the whole video and is never held by anyone. The phone that plays the audio is a second, plain dark phone with no logo; it is only ever seen from the back or lying face-down, and its screen is never visible.
+
+There is one sleep mask and it never changes: one soft, padded band of silver-grey plush fabric with a short velvety pile, wide at the front where it covers both eyes and continuing as one band around the head; thin black trim along the top and bottom edges; a light-blue lining on the inside; on the front, at one temple and on the same side in every shot, one small black rectangular patch with a tiny pale marking beside a small round light-blue dot, and under it three small round light-blue buttons in a row (minus, play/pause, plus); the tiny marking stays tiny and is never enlarged or made readable; no cable, no cord, no earbuds, no ear cups, no visible speakers, no lights, no lenses, no screen, no logo and no other text. It is not headphones, not a headset, not goggles and not a thin satin eye mask on an elastic string.
+
+Voice: a laid-back, slightly drawling man's voice in his late twenties, amused at himself. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as SLEEP-fy.
+
+Shot 1 (0-3 s): Chest-up framing from the porch railing, already in motion in the first frame: he lies on his side in the hammock wearing a pair of plain black over-ear headphones with no logo; the hammock fabric shoves one ear cup forward off his ear and the headband slides down across his eyebrows. He pushes it back up; it slides down again. He looks at the lens from under the headband. The grey sleep mask is not visible in this shot: it is inside the plain canvas beach bag on the chair beside the hammock, and he takes it out only in shot 2. He says in American English, amused and flat: "Big headphones in a hammock. Bad idea, again."
+
+Shot 2 (jump cut, 3-8 s): Same hammock, a little closer. He pulls the black headphones off and hangs them on the back of the wooden chair, where they stay for the rest of the video; then he reaches into the canvas beach bag on the chair and brings out the grey sleep mask. He holds the mask in both hands toward the lens, front side out, so the silver-grey plush and the small black control patch with its three round light-blue buttons face the lens. He says in American English: "Sideways never works. This is Sleepfy, a Bluetooth sleep mask."
+
+Shot 3 (jump cut, 8-14 s): Close framing on his head, shoulders and hands. One hand holds the plain dark phone with its back to the lens and the thumb taps it once; he lays the phone face-down on his chest. With both hands he pulls the grey mask on over his head and settles it over both eyes, control patch at his temple. Exactly as the mask settles over his eyes, a faint, steady, muffled hum of audio begins, low and close, as if heard from inside the mask, with no melody and no words, and it keeps playing. He does not speak; only the faint, muffled hum starting and distant surf and the slow creak of the hammock hooks.
+
+Shot 4 (jump cut, 14-20 s): Back to his head and shoulders, the grey mask still on over both eyes, control patch at his temple, his mouth and lower face clearly visible. He turns onto his side in the hammock exactly as in shot 1, the cream fabric pressing against the side of his head; the mask stays in place. He lifts one open hand. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, pleased: "The audio's built into the band. Sideways is fine."
+
+Shot 5 (jump cut, 20-25 s): Same framing, a little wider. He lies on his side in the gently swinging hammock with the grey mask on over both eyes, one arm hanging over the edge, the black headphones hanging on the chair back beside him. The faint, muffled hum continues quietly under the voice. He says in American English, mask still on, lazy, with a small smile: "Hammock's happy. Audio's on. Headphones get the chair."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): The mask is off again and held up in one hand beside his face, front side to the lens; the hum has stopped. He looks straight into the lens and with his other hand points one index finger straight down toward the bottom of the frame, and holds the point. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the mask in hand.
+
+Every shot shows the presenter or his hands with the mask; no empty establishing shots, no shots of the beach, the sea or the rest of the hostel, no shots of a phone screen.
+
+Laid-back, amused energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Warm, low late-afternoon sun from his left, soft-edged, no flash. Ordinary phone image quality, not colour graded, natural skin texture, a steady propped-phone frame. Audio is only his voice, the faint, muffled hum from the mask in shots 3, 4 and 5 and distant surf and the slow creak of the hammock hooks: one voice, no narrator, no second voice, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
 ---
 
 ## Notas dos redatores (para o A5 e para o dono)
@@ -1426,3 +2476,11 @@ Lazy, happy energy. She talks at a relaxed, unhurried pace with a short breath b
 - Troca de som com um toque no celular (13 riacho, 18 grilos, 26 cachoeira, 32 vento, 36 trem): pode não trocar no corte. 34 diz "Nothing in either ear" e 23/17 "sem fio": confirmar na página que o áudio é só na faixa.
 - 22 e 38 abrem sem fala (som de pelúcia / papel rasgando); 25 e 36 abrem com a máscara já no rosto e ela sai no corte 2. Caixas de 15, 21, 31 e 38 sem impressão: conferir. 13 é banheira seca, sem água; espelho fora de quadro.
 - Aberturas: 12 mecânicas (M1-M11 e M14), nenhuma mais de 3 vezes. Ângulos: problema 6, como funciona 5, rotina 6, comparação 5, três coisas 4, unboxing 4.
+
+### Notas (Sleepfy, vídeos 41-70)
+- O som da máscara é sempre "a faint, muffled hum" (sem chuva, ondas ou música) e ninguém atende chamada: o microfone só é dito (49, 56, 62). Os lotes 1-40 usam "rain audio" e chamadas; se quiser tudo igual, é preciso alinhar um dos lados.
+- Não usei "iOS e Android" (regra de não citar marca/plataforma), nem as duas cores, nem bloquear luz, cancelar ruído ou dormir melhor. Onde há barulho ou atraso em cena (47, 51, 63), a fala final diz que ele continua lá.
+- USB é só dito, nunca ligado à máscara (44, 48, 49, 54, 57, 59, 69): a entrada não aparece na folha. Ajuste é sempre com as mãos atrás da cabeça, fora de vista.
+- Vídeo 54 (presente): a máscara não é vestida; o zumbido toca com ela na mão e o fecho mostra a caixa aberta. Risco: o Seedance pode vesti-la mesmo assim. Conferir também as caixas lisas (45, 59, 64, 68) sem texto.
+- Riscos de render: outros passageiros em avião, trem, ônibus e portão (41, 42, 47, 55, 57, 61, 62, 63); fone preto de adereço no 70 e fones brancos em 41, 47, 51, 55, 60, 61, 63, 65 podem contaminar a máscara; 50, 53, 62 e 66 abrem já de máscara.
+- A5 decide: "Aunt Carol" (50, nome de pessoa fictícia), "Softer than this towel" (52, comparação em tom de piada), "Headphones could never" (66) e "Fifteen minutes" / "Six hours" / "Forty minutes" (51, 63, 55: duração da pausa ou da viagem, não tempo de resultado).
