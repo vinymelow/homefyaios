@@ -1394,6 +1394,61 @@ export const processIntegrations = pgTable(
   (t) => [primaryKey({ columns: [t.process, t.integration] })],
 );
 
+/** A ligação post → produto que o dono aprovou (M15; ADR-073; migração 0048). Desligar grava `unlinkedAt` uma vez; nada se apaga. */
+export const socialPostLinks = pgTable('social_post_links', {
+  id: uuid('id').primaryKey(),
+  platform: text('platform').notNull().$type<'instagram' | 'facebook'>(),
+  postId: text('post_id').notNull(),
+  productId: uuid('product_id')
+    .notNull()
+    .references(() => products.id),
+  link: text('link').notNull(),
+  proposalId: uuid('proposal_id')
+    .notNull()
+    .unique()
+    .references(() => proposals.id),
+  linkedAt: tstz('linked_at').notNull().defaultNow(),
+  unlinkedAt: tstz('unlinked_at'),
+  unlinkProposalId: uuid('unlink_proposal_id')
+    .unique()
+    .references(() => proposals.id),
+});
+
+/** O comentário que chegou pelo webhook (M15; migração 0048). Só-acréscimo; sem texto nem autor, só o hash (INV-004). */
+export const socialComments = pgTable(
+  'social_comments',
+  {
+    platform: text('platform').notNull().$type<'instagram' | 'facebook'>(),
+    commentId: text('comment_id').notNull(),
+    postId: text('post_id').notNull(),
+    commenterHash: text('commenter_hash').notNull(),
+    matched: boolean('matched').notNull(),
+    commentedAt: tstz('commented_at').notNull(),
+    receivedAt: tstz('received_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.platform, t.commentId] })],
+);
+
+/** Uma DM por comentário, para sempre (M15; migração 0048): `sending` antes do efeito, depois `sent` ou `skipped`. */
+export const socialMessages = pgTable(
+  'social_messages',
+  {
+    id: uuid('id').primaryKey(),
+    platform: text('platform').notNull().$type<'instagram' | 'facebook'>(),
+    commentId: text('comment_id').notNull(),
+    linkId: uuid('link_id').references(() => socialPostLinks.id),
+    status: text('status').notNull().$type<'sending' | 'sent' | 'skipped'>(),
+    skipReason: text('skip_reason'),
+    mode: text('mode').$type<'real' | 'fake'>(),
+    dmRef: text('dm_ref'),
+    replyId: text('reply_id'),
+    rollbackRef: text('rollback_ref'),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+    updatedAt: tstz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [unique('social_messages_one_per_comment').on(t.platform, t.commentId)],
+);
+
 /** Todas as tabelas de domínio descritas aqui (o teste de deriva percorre esta lista). */
 export const allTables = {
   eventTypes,
@@ -1453,6 +1508,9 @@ export const allTables = {
   retentionReplyDrafts,
   retentionReplySends,
   retentionKlaviyoDrafts,
+  socialPostLinks,
+  socialComments,
+  socialMessages,
   deliveryAdjustments,
   ownerFeedback,
   agentRevisions,

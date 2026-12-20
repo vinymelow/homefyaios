@@ -77,6 +77,12 @@ export const EVENT_TYPE_NAMES = [
   'store.signal.received',
   'retention.reply.drafted',
   'retention.reply.sent',
+  'social.post.linked',
+  'social.post.unlinked',
+  'social.comment.received',
+  'social.dm.sent',
+  'social.dm.skipped',
+  'social.reply.posted',
   'delivery.adjusted',
   'feedback.reported',
   'lesson.proposed',
@@ -141,6 +147,8 @@ export const SUBJECT_TYPES = [
   'access_invite',
   'passkey',
   'access_gate',
+  'social_post',
+  'social_comment',
 ] as const;
 export const SubjectType = z.enum(SUBJECT_TYPES);
 export type SubjectType = z.infer<typeof SubjectType>;

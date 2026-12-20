@@ -54,7 +54,7 @@ export interface EventDef<S extends z.ZodType = z.ZodType> {
 const defineEvent = <S extends z.ZodType>(def: EventDef<S>): EventDef<S> => def;
 const strict = <T extends z.ZodRawShape>(shape: T) => z.strictObject(shape);
 
-const Executor = z.enum(['X1', 'X2', 'X3', 'X4', 'X5']);
+const Executor = z.enum(['X1', 'X2', 'X3', 'X4', 'X5', 'X6']);
 const CredentialName = z.string().regex(/^[a-z][a-z0-9_]{1,30}$/);
 /**
  * As duas formas de um evento de credencial: a do COFRE (`vault`: os campos de versão obrigatórios, sem `requestId`) e a da SESSÃO da Dreamina
@@ -490,19 +490,19 @@ export const EVENTS = {
   'action.started': defineEvent({
     payload: strict({ actionId: Uuid, proposalId: Uuid, executor: Executor }),
     subjects: ['action'],
-    actors: ['executor:X1', 'executor:X2', 'executor:X5', 'executor:X3'],
+    actors: ['executor:X1', 'executor:X2', 'executor:X5', 'executor:X3', 'executor:X6'],
     consumers: ['Jarvis'],
   }),
   'action.succeeded': defineEvent({
     payload: strict({ actionId: Uuid, externalRef: z.string().nullable() }),
     subjects: ['action'],
-    actors: ['executor:X1', 'executor:X2', 'executor:X5', 'executor:X3'],
+    actors: ['executor:X1', 'executor:X2', 'executor:X5', 'executor:X3', 'executor:X6'],
     consumers: ['orquestrador', 'Jarvis'],
   }),
   'action.failed': defineEvent({
     payload: strict({ actionId: Uuid, error: z.string().min(1).max(1000) }),
     subjects: ['action'],
-    actors: ['executor:X1', 'executor:X2', 'executor:X5', 'executor:X3'],
+    actors: ['executor:X1', 'executor:X2', 'executor:X5', 'executor:X3', 'executor:X6'],
     consumers: ['orquestrador', 'Jarvis'],
   }),
   'action.rolled_back': defineEvent({
@@ -957,6 +957,85 @@ export const EVENTS = {
     }),
     subjects: ['retention_reply'],
     actors: ['executor:X3'],
+    consumers: ['Jarvis'],
+  }),
+
+  // --- Comentário vira DM (M15; ADR-073) ----------------------------------------------------------
+  // Sem texto do comentário nem nome de quem comentou (INV-004; §16.2): só ids, o hash e o resultado. Plataforma e motivo ficam `string` curta
+  // aqui (o conjunto fechado é imposto na origem: `@homefy/contracts/social` e os CHECK da migração 0048), pelo orçamento de JS da home (G-192).
+  /** O X6 gravou a ligação post → produto, depois da aprovação do dono (POL-SOCIAL-001). Nada foi à Meta. */
+  'social.post.linked': defineEvent({
+    payload: strict({
+      linkId: Uuid,
+      proposalId: Uuid,
+      platform: z.string().max(20),
+      postId: z.string().max(81),
+      productId: Uuid,
+    }),
+    subjects: ['social_post'],
+    actors: ['executor:X6'],
+    consumers: ['Jarvis'],
+  }),
+  /** A ligação foi desligada (`social.unlink_post`): as DMs seguintes deste post param. */
+  'social.post.unlinked': defineEvent({
+    payload: strict({
+      linkId: Uuid,
+      proposalId: Uuid,
+      platform: z.string().max(20),
+      postId: z.string().max(81),
+    }),
+    subjects: ['social_post'],
+    actors: ['executor:X6'],
+    consumers: ['Jarvis'],
+  }),
+  /** Um comentário chegou pelo webhook da Meta, com assinatura conferida. `matched`: bateu com a palavra (comparação por código, sem modelo). */
+  'social.comment.received': defineEvent({
+    payload: strict({
+      platform: z.string().max(20),
+      postId: z.string().max(81),
+      commentId: z.string().max(81),
+      matched: z.boolean(),
+    }),
+    subjects: ['social_comment'],
+    actors: ['meta'],
+    consumers: ['X6', 'Jarvis'],
+  }),
+  /** O X6 enviou a DM com o link (uma por comentário, para sempre). Uma DM não se apaga: `rollbackRef` diz isso (ADR-073 ponto 4; G-77). */
+  'social.dm.sent': defineEvent({
+    payload: strict({
+      messageId: Uuid,
+      commentId: z.string().max(81),
+      linkId: Uuid,
+      mode: z.enum(['real', 'fake']),
+      rollbackRef: z.string().max(200),
+    }),
+    subjects: ['social_comment'],
+    actors: ['executor:X6'],
+    consumers: ['Jarvis'],
+  }),
+  /** A DM não saiu, e por quê (o padrão seguro é parar, INV-011). */
+  'social.dm.skipped': defineEvent({
+    payload: strict({
+      messageId: Uuid,
+      commentId: z.string().max(81),
+      linkId: Uuid.nullable(),
+      reason: z.string().max(40),
+    }),
+    subjects: ['social_comment'],
+    actors: ['executor:X6'],
+    consumers: ['Jarvis', 'briefing'],
+  }),
+  /** A resposta pública curta ("Sent!") foi publicada no comentário. Esta se apaga: `rollbackRef` aponta a resposta. */
+  'social.reply.posted': defineEvent({
+    payload: strict({
+      messageId: Uuid,
+      commentId: z.string().max(81),
+      replyId: z.string().max(81),
+      mode: z.enum(['real', 'fake']),
+      rollbackRef: z.string().max(200),
+    }),
+    subjects: ['social_comment'],
+    actors: ['executor:X6'],
     consumers: ['Jarvis'],
   }),
 

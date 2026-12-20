@@ -97,6 +97,6 @@ export type KillswitchLevel = z.infer<typeof KillswitchLevel>;
  * 0029; ficha e runtime no T-1104); `agent:A11` é o Research (M14; ADR-057; migração 0041); `agent:U01`–`agent:U99` são os agentes criados pela tela Agentes (T-1109; migração 0031).
  */
 export const ACTOR_PATTERN =
-  '^(agent:(A(1[01]|[0-9])|U(0[1-9]|[1-9][0-9]))|engine:E[1-3]|executor:X[1-5]|operator|shopify|meta|tiktok|system)$';
+  '^(agent:(A(1[01]|[0-9])|U(0[1-9]|[1-9][0-9]))|engine:E[1-3]|executor:X[1-6]|operator|shopify|meta|tiktok|system)$';
 export const Actor = z.string().regex(new RegExp(ACTOR_PATTERN), 'ator inválido');
 export type Actor = z.infer<typeof Actor>;

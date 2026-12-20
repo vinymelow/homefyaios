@@ -66,6 +66,8 @@ const BY_PREFIX: readonly (readonly [prefix: string, id: DepartmentId])[] = [
   ['ads.', 'ads_test'],
   ['klaviyo.', 'retention'],
   ['retention.', 'retention'],
+  // M15 (ADR-073): a DM a quem comenta é conversa com cliente: Retenção.
+  ['social.', 'retention'],
 ];
 
 /**

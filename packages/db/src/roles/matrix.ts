@@ -344,6 +344,30 @@ export const TABLE_GRANTS: Record<string, Grants> = {
     executor_rw: ['SELECT', 'INSERT'],
     scheduler_rw: ['SELECT'],
   },
+  // M15 (ADR-073): comentário vira DM. A ligação post → produto: só o X6 grava (depois da aprovação do dono) e só ele a desliga (duas colunas,
+  // uma vez; o gatilho impõe). Todos leem: não tem dado de cliente.
+  social_post_links: {
+    api_rw: ['SELECT'],
+    agents_rw: ['SELECT'],
+    executor_rw: ['SELECT', 'INSERT', 'UPDATE(unlinked_at,unlink_proposal_id)'],
+    scheduler_rw: ['SELECT'],
+  },
+  // O comentário: só a API grava (o webhook, com a assinatura conferida); só-acréscimo. Tem o HASH de quem comentou: os agentes NÃO leem (INV-004).
+  social_comments: {
+    api_rw: ['SELECT', 'INSERT'],
+    executor_rw: ['SELECT'],
+    scheduler_rw: ['SELECT'],
+  },
+  // A DM: só o X6 grava, `sending` antes do efeito e o fim depois. A API e o agendador (briefing) leem; os agentes, não.
+  social_messages: {
+    api_rw: ['SELECT'],
+    executor_rw: [
+      'SELECT',
+      'INSERT',
+      'UPDATE(link_id,status,skip_reason,mode,dm_ref,reply_id,rollback_ref,updated_at)',
+    ],
+    scheduler_rw: ['SELECT'],
+  },
   retention_draft_pastes: {
     api_rw: ['SELECT', 'INSERT'],
     agents_rw: ['SELECT'],
@@ -491,6 +515,9 @@ export const FUNCTION_GRANTS: Record<string, readonly RoleName[]> = {
   actions_guard: [],
   actions_insert_guard: [],
   products_insert_guard: [],
+  // M15 (ADR-073): ligação só se desliga uma vez; DM só anda para a frente.
+  social_post_links_guard: [],
+  social_messages_guard: [],
   products_gid_guard: [],
   workflow_runs_guard: [],
   workflow_steps_guard: [],

@@ -32,6 +32,16 @@ export const actorLabel = (actor: string): string =>
     ? (ACTOR[actor] as string)
     : actor.replace(/^(agent|engine|executor):/, '');
 
+/** Por que a DM não saiu (ADR-073 ponto 5), na voz do dono. */
+const SOCIAL_SKIP: Record<string, string> = {
+  no_link: 'post sem ligação aprovada',
+  too_old: 'comentário antigo demais',
+  daily_cap: 'teto do dia atingido',
+  credential_missing: 'sem token de envio',
+  meta_rejected: 'a Meta recusou',
+  meta_unexpected: 'resposta da Meta fora do contrato',
+};
+
 const DECISION: Record<string, string> = {
   approve: 'aprovada',
   reject: 'rejeitada',
@@ -317,6 +327,16 @@ const DESCRIBERS: Describers = {
   'store.signal.received': (p) => neutral(`Sinal da loja: ${p.kind}`),
   'retention.reply.drafted': () => neutral('Rascunho de resposta'),
   'retention.reply.sent': () => neutral('Resposta enviada (falso)'),
+  // M15 (ADR-073): comentário vira DM. Sem texto do comentário nem nome de quem comentou.
+  'social.post.linked': (p) => neutral(`Post ligado a um produto (${p.platform})`),
+  'social.post.unlinked': (p) => neutral(`Post desligado (${p.platform}): as DMs dele param`),
+  'social.comment.received': (p) =>
+    neutral(p.matched ? `Comentário com a palavra (${p.platform})` : `Comentário (${p.platform})`),
+  'social.dm.sent': (p) =>
+    neutral(p.mode === 'real' ? 'DM com o link enviada' : 'DM com o link enviada (falso)'),
+  'social.dm.skipped': (p) => warn(`DM não saiu: ${SOCIAL_SKIP[p.reason] ?? p.reason}`),
+  'social.reply.posted': (p) =>
+    neutral(p.mode === 'real' ? 'Resposta pública publicada' : 'Resposta pública (falso)'),
   // M12 (ADR-055 §2 e §3): "Ajustar" uma entrega.
   'delivery.adjusted': (p) =>
     warn(

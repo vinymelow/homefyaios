@@ -8,6 +8,7 @@ import { AdLevel } from './ads';
 import { VideoProviderId } from './creatives';
 import { ImageProviderId } from './page-assets';
 import { RetentionFlow } from './agents/retention-draft';
+import { MetaObjectId, SocialPlatform, SocialProductLink } from './social';
 import { MicroUsd, NonNegativeCents, Platform, ShopifyGid, Uuid, type Risk } from './primitives';
 
 const strict = z.strictObject;
@@ -314,6 +315,29 @@ export const KlaviyoDraftPayload = strict({
 });
 
 /**
+ * Ligar um post (Reel) a um produto (M15; ADR-073 ponto 2): aprovado o cartão, quem comenta a palavra no post recebe na DM o link deste produto.
+ * O link é montado pela API a partir do catálogo, com a UTM do calendário; nunca vem do comentário (INV-004). O X6 grava a ligação; nada vai à
+ * Meta neste passo. Nasce só com a aprovação do dono (POL-SOCIAL-001, nível 4).
+ */
+export const SocialPostTarget = strict({
+  type: z.literal('social_post'),
+  platform: SocialPlatform,
+  postId: MetaObjectId,
+});
+export const SocialLinkPayload = strict({
+  productId: Uuid,
+  link: SocialProductLink,
+  postUrl: z
+    .url({ protocol: /^https$/ })
+    .max(400)
+    .nullable(),
+});
+/** Desligar a ligação de um post (ADR-073 ponto 4): as DMs seguintes param. Só reduz o que sai, então a política a libera sozinha (POL-SOCIAL-002). */
+export const SocialUnlinkPayload = strict({
+  linkId: Uuid,
+});
+
+/**
  * Como cada tipo de ação se cumpre. `executor`: um executor (X1 a X5) escreve no mundo e grava o `rollback_ref` (INV-003). `approval`:
  * a própria aprovação é o efeito e ninguém executa nada (ADR-043); a proposta fica em `approved` e o varredor de prazos não a vence,
  * porque vencer uma proposta cujo efeito já aconteceu faria o cartão decidido mudar para "venceu sem resposta".
@@ -450,6 +474,20 @@ export const PROPOSAL_CONTRACTS = {
   'retention.klaviyo_draft': {
     target: KlaviyoDraftTarget,
     payload: KlaviyoDraftPayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'executor' satisfies ProposalExecution,
+  },
+  /** Ligar um post a um produto (M15; ADR-073): o X6 grava a ligação; as DMs seguem as guardas do envio. */
+  'social.link_post': {
+    target: SocialPostTarget,
+    payload: SocialLinkPayload,
+    risk: 'low' satisfies z.infer<typeof Risk>,
+    execution: 'executor' satisfies ProposalExecution,
+  },
+  /** Desligar um post (M15; ADR-073 ponto 4): nada sai mais por ele. */
+  'social.unlink_post': {
+    target: SocialPostTarget,
+    payload: SocialUnlinkPayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
     execution: 'executor' satisfies ProposalExecution,
   },

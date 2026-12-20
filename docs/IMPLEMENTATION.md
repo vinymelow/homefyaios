@@ -714,6 +714,12 @@ Chaves de idempotência seguem formatos fixos: `shopify:wh:<X-Shopify-Webhook-Id
 | `retention.reply.drafted` | o A9 (`agent:A9`) ou o agendador (`system`, M12; assunto `retention_reply`; ADR-055 §6) | `replyId`, `signalId`, `market` | Jarvis |
 | `retention.reply.sent` | o executor (`executor:X3`, só em modo falso; assunto `retention_reply`; M12, ADR-055 §6) | `replyId`, `signalId`, `rollbackRef` | Jarvis |
 | `retention.klaviyo.drafted` | o executor (`executor:X3`; assunto `retention_draft`; ADR-071) | `draftId`, `proposalId`, `mode`, `templateIds`, `campaignId`, `rollbackRef` | Jarvis |
+| `social.post.linked` | o executor (`executor:X6`; assunto `social_post`; M15, ADR-073) | `linkId`, `proposalId`, `platform`, `postId`, `productId` | Jarvis |
+| `social.post.unlinked` | o executor (`executor:X6`; assunto `social_post`; M15, ADR-073) | `linkId`, `proposalId`, `platform`, `postId` | Jarvis |
+| `social.comment.received` | a API (`meta`, webhook com assinatura conferida; assunto `social_comment`; M15, ADR-073) | `platform`, `postId`, `commentId`, `matched` (sem texto nem autor, INV-004) | X6, Jarvis |
+| `social.dm.sent` | o executor (`executor:X6`; assunto `social_comment`; M15, ADR-073) | `messageId`, `commentId`, `linkId`, `mode`, `rollbackRef` | Jarvis |
+| `social.dm.skipped` | o executor (`executor:X6`; assunto `social_comment`; M15, ADR-073) | `messageId`, `commentId`, `linkId`, `reason` | Jarvis, briefing |
+| `social.reply.posted` | o executor (`executor:X6`; assunto `social_comment`; M15, ADR-073) | `messageId`, `commentId`, `replyId`, `mode`, `rollbackRef` | Jarvis |
 | `feedback.reported` | o dono (`operator`, pela API; assunto `owner_feedback`; M11, ADR-049) | `feedbackId`, `targetKind` (`artifact`, `creative`, `page_asset`, `insight_report`, `retention_draft` ou `agent_task`), `targetId`, `agent` (ou `null`), `channel`; o texto fica em `owner_feedback` | orquestrador, Instrutor, Jarvis |
 | `lesson.proposed` | o Instrutor (`agent:A10`) ou o A8 (lição de experimento); assunto `agent_revision`; M11 | `revisionId`, `agent`, `scope`, `rule` (uma frase), `feedbackId` (ou `null`) | Jarvis, WhatsApp |
 | `agent.revision.proposed` | o Instrutor (`agent:A10`; assunto `agent_revision`; M11), para `edit`, `create` e `disable` | `revisionId`, `agent`, `kind`, `scope`, `files` | Jarvis |

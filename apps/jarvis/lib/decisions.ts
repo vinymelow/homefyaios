@@ -32,6 +32,8 @@ const ACTION_LABEL: Record<string, string> = {
   'product.define_test_cutoff': 'Definir o corte do teste',
   'retention.send_reply': 'Responder à dúvida pré-venda',
   'retention.klaviyo_draft': 'Criar rascunho no Klaviyo',
+  'social.link_post': 'Ligar o post ao produto (quem comentar recebe o link na DM)',
+  'social.unlink_post': 'Desligar o post (as DMs dele param)',
 };
 
 /** O que a ação faz, na voz do cartão. Ação que o Jarvis ainda não conhece aparece pelo nome técnico, nunca escondida. */

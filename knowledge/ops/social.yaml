@@ -1,0 +1,31 @@
+# Comentário vira DM com o link do produto (M15) — parâmetros lidos pela app, nunca fixos no código (CLAUDE.md "Conceito antes de código").
+# Dono: você. Base: docs/adr/ADR-073-comentario-vira-dm-com-link.md; docs/RECONCILIATION.md G-242 e Q-40; docs/runbooks/calendario-reels-i-want.md.
+#
+# A comparação é por CÓDIGO, sem modelo: o comentário é normalizado (minúsculas, sem acento, sem pontuação, sem emoji, espaços únicos) e tem de
+# ser IGUAL a uma das variantes abaixo. "I WANT!!! 😍" bate com "i want"; "i want to know the price" não bate (é outra conversa).
+
+# As variantes aceitas, já normalizadas (minúsculas, sem pontuação). A mesma palavra vale em todos os posts (decisão do dono, 20/12/2026).
+keywords:
+  - "i want"
+  - "i want it"
+  - "want"
+  - "iwant"
+
+# A DM, em inglês. `{link}` é trocado pelo link do produto do post (catálogo + UTM); é o único marcador aceito.
+dm_text: "Here you go! 👉 {link}"
+
+# A resposta pública curta no comentário, para quem vê saber que a DM saiu. `enabled: false` desliga.
+# Padrão ligado: recomendação da Q-40 (c), à espera da resposta do dono.
+public_reply:
+  enabled: true
+  text: "Sent! Check your DMs 📩"
+
+# O teto de DMs por dia (fuso do dono). Acima dele, nada sai (social.dm.skipped, daily_cap). Padrão 200/dia: recomendação da Q-40 (c).
+daily_dm_cap: 200
+
+# Quantos dias depois do comentário a DM ainda pode sair. A Meta aceita até 7: este valor nunca passa disso.
+window_days: 7
+
+# O link montado pela API a partir do handle do produto. `{handle}`, `{source}` e `{content}` são os únicos marcadores.
+# `{source}` = instagram ou facebook. `{content}` = o utm_content do calendário (browfy_001), ou <plataforma>_<id do post> se o dono não der.
+link_template: "https://homefyshop.online/products/{handle}?utm_source={source}&utm_medium=organic&utm_campaign=reels_i_want&utm_content={content}"

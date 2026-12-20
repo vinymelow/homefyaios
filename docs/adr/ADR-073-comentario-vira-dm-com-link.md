@@ -1,8 +1,8 @@
 # ADR-073 — Comentário vira DM com o link do produto (Instagram e Facebook), pelo X6
 
-- **Status:** Proposta
+- **Status:** Aceita
 - **Origem:** pedido do dono em 20/12/2026. Quem comenta `I WANT` num Reel deve receber no direct o link do produto daquele Reel. O calendário dos 1000 Reels começou em 20/12/2026 (`docs/runbooks/calendario-reels-i-want.md`). Desenho inicial na conversa "Automação Instagram com envio de links" (20/12/2026).
-- **Data:** 2026-12-20
+- **Data:** 2026-12-20 (aceita pelo dono em 20/12/2026: "Aprovar e construir", em modo falso)
 - **Marco:** M15 (tickets T-1601 a T-1612 no `docs/ROADMAP.md`)
 
 ## Contexto
@@ -75,6 +75,13 @@
    - Por post: comentários que bateram, DMs enviadas, puladas e o motivo.
    - Os cliques e as vendas vêm da UTM na Shopify, já lida.
    - O briefing diz quantas DMs saíram ontem e se alguma falhou.
+
+## Notas de implementação (M15 em falso, 20/12/2026)
+
+- **Duas políticas:** `POL-SOCIAL-001` (`social.link_post`, nível 4: sempre o cartão do dono) e `POL-SOCIAL-002` (`social.unlink_post`, nível 0: desligar só reduz o que sai). As guardas de CADA envio (ligação ativa, janela, teto do dia, credencial) são do X6, no instante do envio, com os números de `social.yaml`; o kill switch adia a fila do X6 a partir do nível 2.
+- **UTM:** o dono pode dar o `utm_content` do calendário (`browfy_001`); sem ele, `<plataforma>_<id do post>`.
+- **Meta falsa:** dentro do processo (como o Klaviyo falso, ADR-071). A Meta falsa de rede fica para o e2e (T-1611).
+- **Versão da Graph API:** fixada no conector com `verified: false`; o modo real recusa ligar até ela ser conferida na documentação oficial (T-1612).
 
 ## Fora desta ADR
 
