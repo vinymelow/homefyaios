@@ -114,3 +114,6 @@ A black digital spoon scale hanging by the loop in its handle from a small brass
 1. G2, G3, P1, S2 (sem eles a página fica com as fotos do fornecedor).
 2. G1, S1, S3, C1, C2.
 3. G4, G5, G6, U1–U4, L2.
+
+- **Modelo `spoon` ligado ao produto (19/12/2026, sim do dono):** produto 7579595309194; antes o templateSuffix estava vazio (modelo padrão). Conferido ao vivo em `/products/digital-spoon-scale`. Reverter = voltar o templateSuffix para vazio.
+- **Preço "de" removido (19/12/2026, sim do dono):** 34.50 → vazio nas variantes Black e White; preço 19.99 mantido. Reverter = compareAtPrice 34.50 nas duas.

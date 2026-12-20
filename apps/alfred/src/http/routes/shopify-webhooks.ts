@@ -1,6 +1,6 @@
 /**
  * `POST /webhooks/shopify/:slug` (T-103; IMPLEMENTATION.md §10.2). A única porta pública do Alfred para a Shopify (o
- * Caddy da borda publica só `/webhooks/shopify/*`, `/webhooks/evolution/*` e `/voice/tools/*`).
+ * Caddy da borda publica só `/webhooks/shopify/*`, `/webhooks/evolution/*`, `/webhooks/meta` e `/voice/tools/*`).
  *
  * O que a rota FAZ, nesta ordem, e o que NUNCA faz:
  *  1. lê o corpo BRUTO (a assinatura é do byte exato; reserializar o JSON a invalidaria);

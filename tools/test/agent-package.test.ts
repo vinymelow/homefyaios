@@ -175,6 +175,51 @@ describe('INV-018 — pacote de agentes somente-leitura', () => {
     expect(messages(root)).toContain('read-only=true');
   });
 
+  describe('Google Ads do modo manual só em leitura (INV-001)', () => {
+    const withGoogleAds = (env: Record<string, string>, yaml?: string): string =>
+      build((f) => {
+        f['.mcp.json'] = JSON.stringify({
+          mcpServers: {
+            klaviyo: { url: 'https://mcp.klaviyo.com/mcp?read-only=true' },
+            'google-ads': { command: 'pipx', env },
+          },
+        });
+        if (yaml !== undefined) f['infra/mcp/ga.yaml'] = yaml;
+      });
+    const readOnly =
+      'namespaces:\n  customers: true\n  search: true\n  metadata: true\n  labels: false\n  assets: false\n';
+    const cfg = { GOOGLE_ADS_MCP_TOOLS_CONFIG: 'infra/mcp/ga.yaml' };
+
+    it('aceita a config que liga só leitura', () => {
+      expect(messages(withGoogleAds(cfg, readOnly))).not.toContain('google-ads');
+    });
+
+    it('rejeita servidor sem config de ferramentas (cairia no padrão com escrita)', () => {
+      expect(messages(withGoogleAds({}))).toContain('GOOGLE_ADS_MCP_TOOLS_CONFIG');
+    });
+
+    it('rejeita config que vem de variável de ambiente', () => {
+      const env = { GOOGLE_ADS_MCP_TOOLS_CONFIG: '${GA_TOOLS:-infra/mcp/ga.yaml}' };
+      expect(messages(withGoogleAds(env, readOnly))).toContain('GOOGLE_ADS_MCP_TOOLS_CONFIG');
+    });
+
+    it('rejeita config inexistente e namespaces vazios', () => {
+      expect(messages(withGoogleAds(cfg))).toContain('não existe');
+      expect(messages(withGoogleAds(cfg, 'namespaces: {}\n'))).toContain('vazio liga a escrita');
+    });
+
+    it('rejeita namespace de escrita ligado ou desconhecido', () => {
+      const out = messages(
+        withGoogleAds(
+          cfg,
+          readOnly.replace('assets: false', 'assets: true') + '  campaigns: true\n',
+        ),
+      );
+      expect(out).toContain('"assets"');
+      expect(out).toContain('"campaigns"');
+    });
+  });
+
   it('avisa sobre skill que nenhum agente usa', () => {
     const root = build((f) => {
       f['.claude/skills/orfa/SKILL.md'] = skillFile('orfa');

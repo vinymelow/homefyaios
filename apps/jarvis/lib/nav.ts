@@ -17,6 +17,7 @@ import {
   ListChecks,
   Mail,
   Megaphone,
+  MessageCircle,
   Plug,
   PackageSearch,
   Settings,
@@ -40,6 +41,7 @@ export type NavId =
   | 'creatives'
   | 'ads'
   | 'email'
+  | 'social'
   | 'library'
   | 'agents'
   | 'connections'
@@ -76,6 +78,8 @@ const ITEM: Record<NavId, NavItem> = {
   creatives: { id: 'creatives', href: '/creatives', label: 'Criativos', icon: Clapperboard },
   ads: { id: 'ads', href: '/anuncios', label: 'Anúncios', icon: Megaphone },
   email: { id: 'email', href: '/email', label: 'E-mail', icon: Mail },
+  // M15 (ADR-073): cada post ligado ao produto dele; quem comenta a palavra recebe o link no direct.
+  social: { id: 'social', href: '/social', label: 'Social', icon: MessageCircle },
   library: { id: 'library', href: '/biblioteca', label: 'Biblioteca', icon: Library },
   // M11 (ADR-049 §6): a ficha de cada agente, pedir mudança, criar e desativar.
   agents: { id: 'agents', href: '/agentes', label: 'Agentes', icon: Bot },
@@ -97,6 +101,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       ITEM.creatives,
       ITEM.ads,
       ITEM.email,
+      ITEM.social,
       ITEM.library,
     ],
   },
@@ -128,6 +133,7 @@ export const AJUSTES_ITEMS: readonly NavItem[] = [
   ITEM.creatives,
   ITEM.ads,
   ITEM.email,
+  ITEM.social,
 ];
 
 export const navGroupsFor = (layout: LayoutMode): readonly NavGroup[] =>

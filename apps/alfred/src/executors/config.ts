@@ -38,6 +38,7 @@ import {
 import { missingSlots, type IntegrationReport } from '../system/integrations';
 import { parseFakeEvolutionUrl } from '../connectors/evolution/fake/remote';
 import type { MetaWriteConfig } from '../connectors/meta/writer-access';
+import type { MetaSocialWriteConfig } from '../connectors/meta-social/writer-access';
 import { parseEvolutionUrl } from '../connectors/evolution/transport';
 import { EVOLUTION_INSTANCE_PATTERN } from '../connectors/evolution/version';
 import type { EvolutionWriteConfig } from '../connectors/evolution/writer-access';
@@ -183,6 +184,8 @@ export interface ExecutorConfig {
   meta: MetaWriteConfig;
   /** A chave do Klaviyo: "testar conexão" e o escritor de RASCUNHOS (T-730; ADR-071). Contém segredo: nunca registrar. */
   klaviyoKey: string | null;
+  /** O comentário → direct (M15; ADR-073 ponto 7): o token da Página e os ids. `off` sem eles: nenhum direct sai (INV-011). */
+  metaSocial: MetaSocialWriteConfig;
   /** O que ligou e o que ficou desligado por falta de credencial (ADR-053): a tela Saúde mostra. */
   integrations: readonly IntegrationReport[];
   logLevel: LogLevel;
@@ -577,6 +580,56 @@ function readMetaWrite(
   return { mode: 'real', accountIds, tokenWrite };
 }
 
+const META_SOCIAL_ID = /^[0-9]{5,32}$/;
+const MIN_META_PAGE_TOKEN_LENGTH = 32;
+
+/**
+ * O token da PÁGINA (`META_PAGE_TOKEN_WRITE`) e os ids da Página e da conta do Instagram (M15; ADR-073 ponto 7): só o executor os lê. Com
+ * conectores falsos vale a Meta falsa em memória (com `CONNECTIONS_REQUIRED=1`, só se os três estiverem em Conexões); com reais, faltou algo
+ * ou o formato não bate, fica `off` e nenhum direct sai, mas o processo sobe (ADR-053).
+ */
+function readMetaSocialWrite(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  wiring: Wiring,
+): MetaSocialWriteConfig {
+  const missing = missingSlots(base.get, [
+    'META_PAGE_TOKEN_WRITE',
+    'META_PAGE_ID',
+    'META_IG_USER_ID',
+  ]);
+  if (mode !== 'real' || base.isLocal || base.nodeEnv === 'test') {
+    if (wiring.gated && missing.length > 0) {
+      wiring.integrations.off('meta_social', { missing });
+      return { mode: 'off' };
+    }
+    wiring.integrations.on('meta_social', { simulated: true });
+    return { mode: 'fake' };
+  }
+  const pageToken = base.get('META_PAGE_TOKEN_WRITE');
+  const pageId = base.get('META_PAGE_ID');
+  const igUserId = base.get('META_IG_USER_ID');
+  if (pageToken === undefined || pageId === undefined || igUserId === undefined) {
+    wiring.integrations.off('meta_social', { missing });
+    return { mode: 'off' };
+  }
+  if (pageToken.length < MIN_META_PAGE_TOKEN_LENGTH) {
+    wiring.integrations.off('meta_social', { detail: 'O token da Página parece incompleto.' });
+    return { mode: 'off' };
+  }
+  if (!META_SOCIAL_ID.test(pageId) || !META_SOCIAL_ID.test(igUserId)) {
+    wiring.integrations.off('meta_social', {
+      detail: 'Os IDs da Página e da conta do Instagram são só números.',
+    });
+    return { mode: 'off' };
+  }
+  wiring.integrations.on('meta_social', {
+    simulated: false,
+    detail: 'Responde no direct quem comenta a palavra, com o link do produto do post.',
+  });
+  return { mode: 'real', pageToken, pageId, igUserId };
+}
+
 /**
  * O armazenamento do vídeo e da imagem (`R2_*`): só é lido quando há provedor. Com conectores falsos o endereço é do `fake-r2` (`R2_FAKE_URL`,
  * ou `R2_ENDPOINT` fora do modo `CONNECTIONS_REQUIRED`), ou nenhum (memória). Com conectores reais tudo vem de Conexões (ADR-053): faltou algo,
@@ -887,6 +940,7 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
   );
   const x5 = readX5Settings(base, problems);
   const meta = readMetaWrite(base, connectorsMode, wiring, problems);
+  const metaSocial = readMetaSocialWrite(base, connectorsMode, wiring);
   // O Klaviyo (T-730; ADR-071): a chave testa a conexão e cria os rascunhos que o dono aprova (template e campanha em RASCUNHO; nunca envia).
   if (base.get('KLAVIYO_API_KEY_WRITE') === undefined)
     wiring.integrations.off('klaviyo', { missing: ['klaviyo.api_key'] });
@@ -935,6 +989,7 @@ export function loadExecutorConfig(env: Env = process.env): ExecutorConfig {
     x5: Object.freeze(x5),
     meta: Object.freeze(meta),
     klaviyoKey: base.get('KLAVIYO_API_KEY_WRITE') ?? null,
+    metaSocial: Object.freeze(metaSocial),
     integrations: Object.freeze(wiring.integrations.list()),
     logLevel: base.logLevel,
   });

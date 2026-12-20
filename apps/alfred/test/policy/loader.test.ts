@@ -51,6 +51,7 @@ describe('knowledge/policies compila', () => {
       'POL-REPLY-001',
       'POL-REVERT-001',
       'POL-ROUND-001',
+      'POL-SOCIAL-001',
       'POL-TESTCUTOFF-001',
       'POL-VIDEO-001',
     ]);

@@ -63,6 +63,43 @@ function isExecutable(path: string): boolean {
   return (statSync(path).mode & 0o111) !== 0;
 }
 
+/** Namespaces de leitura do google-ads-mcp 0.0.6; tudo o que não estiver aqui tem de estar desligado (INV-001). */
+const GOOGLE_ADS_READ_NAMESPACES = new Set(['customers', 'search', 'metadata']);
+
+/**
+ * INV-001 no modo manual: o servidor `google-ads` do `.mcp.json` só pode expor ferramentas de leitura.
+ * O pacote traz ferramentas de escrita ligadas por padrão, então a config de ferramentas tem de ser
+ * explícita (sem ela o servidor cairia no padrão com escrita) e só pode ligar namespaces de leitura.
+ */
+function checkGoogleAdsReadOnly(
+  root: string,
+  env: Record<string, string>,
+): CheckResult['problems'] {
+  const prefix = '.mcp.json: o servidor google-ads (INV-001, só leitura)';
+  const path = env.GOOGLE_ADS_MCP_TOOLS_CONFIG ?? '';
+  if (!path || path.includes('$') || path.startsWith('/')) {
+    return [
+      error(`${prefix} precisa de GOOGLE_ADS_MCP_TOOLS_CONFIG fixo, relativo ao repositório`),
+    ];
+  }
+  if (!existsSync(join(root, path))) {
+    return [error(`${prefix}: a config de ferramentas ${path} não existe`)];
+  }
+  let namespaces: unknown;
+  try {
+    namespaces = (parse(read(root, path)) as { namespaces?: unknown } | null)?.namespaces;
+  } catch {
+    return [error(`${prefix}: ${path} não é um YAML válido`)];
+  }
+  if (!namespaces || typeof namespaces !== 'object' || Object.keys(namespaces).length === 0) {
+    // sem namespaces o servidor liga todas as categorias, inclusive as de escrita
+    return [error(`${prefix}: ${path} precisa listar os namespaces (vazio liga a escrita)`)];
+  }
+  return Object.entries(namespaces as Record<string, unknown>)
+    .filter(([name, value]) => !GOOGLE_ADS_READ_NAMESPACES.has(name) && value !== false)
+    .map(([name]) => error(`${prefix}: o namespace "${name}" tem de estar false em ${path}`));
+}
+
 export function checkAgentPackage(root: string): CheckResult {
   const result: CheckResult = { name: 'Pacote de agentes (INV-018)', problems: [], notes: [] };
   const add = result.problems;
@@ -233,7 +270,7 @@ export function checkAgentPackage(root: string): CheckResult {
   if (existsSync(join(root, '.mcp.json'))) {
     try {
       const mcp = JSON.parse(read(root, '.mcp.json')) as {
-        mcpServers?: Record<string, { url?: string }>;
+        mcpServers?: Record<string, { url?: string; env?: Record<string, string> }>;
       };
       const klaviyo = mcp.mcpServers?.klaviyo?.url ?? '';
       if (klaviyo && !klaviyo.includes('read-only=true')) {
@@ -241,6 +278,8 @@ export function checkAgentPackage(root: string): CheckResult {
           error('.mcp.json: o servidor do Klaviyo no modo manual precisa de ?read-only=true'),
         );
       }
+      const googleAds = mcp.mcpServers?.['google-ads'];
+      if (googleAds) add.push(...checkGoogleAdsReadOnly(root, googleAds.env ?? {}));
     } catch {
       add.push(error('.mcp.json não é um JSON válido'));
     }

@@ -1,0 +1,18 @@
+# Responder no direct quem comentou "I want" (social.comment_reply; M15, ADR-073; pedido do dono de 20/12/2026). O executor X3 manda UMA resposta
+# privada com o link do produto DAQUELE post. A aprovação do dono é a LIGAÇÃO do post ao produto (no Jarvis) ou o cartão do anúncio que o X2 criou:
+# por isso a regra libera sozinha (min_level_for_auto 0), sem um cartão por comentário. Cada condição vale de novo no instante do envio (INV-002).
+# Qualquer uma falsa, a resposta espera o seu cartão (nunca sai por omissão); sem resposta no prazo, nada sai (INV-011). Não gasta dinheiro.
+# Quem quiser aprovar cada resposta à mão sobe min_level_for_auto para 4.
+id: POL-SOCIAL-001
+version: 1.0.0
+action: social.comment_reply
+min_level_for_auto: 0
+allow_if:
+  - { fact: social_reply.pending, op: eq, value: true }
+  - { fact: social_reply.within_window, op: eq, value: true }
+  - { fact: social_reply.product_live, op: eq, value: true }
+  - { fact: social_reply.under_daily_cap, op: eq, value: true }
+approval:
+  expires_in: 1d
+  max_defers: 0
+  push: jarvis

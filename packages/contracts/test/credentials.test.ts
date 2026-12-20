@@ -50,6 +50,8 @@ describe('catálogo de credenciais', () => {
       'evolution.owner_number',
       'google_login.client_id',
       'google_login.client_secret',
+      'meta_social.app_secret',
+      'meta_social.verify_token',
       'r2.access_key_read',
       'r2.bucket',
       'r2.endpoint',

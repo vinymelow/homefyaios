@@ -14,6 +14,7 @@ import { LEARNING_QUEUES } from '../learning/queues';
 import { CATALOG_QUEUES } from '../jobs/catalog/queues';
 import { ORCHESTRATOR_QUEUES } from '../orchestrator/queues';
 import { RETENTION_QUEUES } from '../retention/queues';
+import { SOCIAL_QUEUES } from '../social/queues';
 
 export interface Subscriber {
   /** Nome estável do consumidor: entra na `singletonKey` (`<id do evento>:<nome>`). */
@@ -55,6 +56,9 @@ const retentionSignalWatcher: Subscriber = {
   name: 'retention-signal-watcher',
   queue: RETENTION_QUEUES.signal,
 };
+
+const socialWatcher: Subscriber = { name: 'social-comment-watcher', queue: SOCIAL_QUEUES.comment };
+const postsReader: Subscriber = { name: 'social-posts-reader', queue: SOCIAL_QUEUES.posts };
 
 export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   // M1: a Shopify avisou que um produto nasceu, mudou ou teve o estoque alterado. O worker relê o produto na loja.
@@ -106,4 +110,9 @@ export const SUBSCRIPTIONS: Subscriptions = makeSubscriptions({
   'retention.draft.pasted': [learningWatcher],
   // M12 (ADR-055 §6): cada sinal da loja acorda o agendador; só a dúvida pré-venda vira rascunho de resposta (os outros só ficam no painel).
   'store.signal.received': [retentionSignalWatcher],
+  // M15 (ADR-073): o comentário "I want" e a ligação de um post a um produto acordam o vigia social, que abre a resposta privada (sem modelo).
+  'social.comment.received': [socialWatcher],
+  'social.post.linked': [socialWatcher],
+  // ADR-074: o "Atualizar agora" do dono acorda a leitura dos posts publicados.
+  'social.posts.sync_requested': [postsReader],
 });

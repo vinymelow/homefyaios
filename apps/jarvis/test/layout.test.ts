@@ -35,7 +35,7 @@ describe('a navegação por modo', () => {
       'Decisões',
     ]);
     expect(AJUSTES_ITEMS.find((i) => i.id === 'nucleo')?.href).toBe('/nucleo');
-    for (const label of ['Descoberta', 'Criativos', 'Anúncios', 'E-mail']) {
+    for (const label of ['Descoberta', 'Criativos', 'Anúncios', 'E-mail', 'Social']) {
       expect(AJUSTES_ITEMS.some((i) => i.label === label)).toBe(true);
     }
   });
@@ -51,6 +51,7 @@ describe('a navegação por modo', () => {
       '/creatives',
       '/anuncios',
       '/email',
+      '/social',
       '/biblioteca',
       '/agentes',
       '/conexoes',

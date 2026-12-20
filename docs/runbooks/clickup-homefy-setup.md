@@ -55,3 +55,12 @@ Usar `task.create_many` e sempre `query` nas respostas para caber no limite diá
 Os dados que já temos (10 produtos, páginas, criativos, flows, assets, rotinas, pendências e procedimentos) estão prontos em `docs/runbooks/clickup-homefy-carga.md`. Carregar por essa ordem quando o limite voltar.
 
 **Moeda (09/12/2026):** a loja passou para USD. Na carga, mudar os campos de moeda das listas (Custo do produto, Custo de envio, Preço de venda, Orçamento diário, Gasto, CPA, Valor) de EUR para USD (`field_option`/`field` update) antes de preencher.
+
+## Prompts do Dreamina (10/12/2026)
+
+Doc **Prompts Dreamina** no Space MARKETING, com uma página por produto (Browfy, Glowfy Ball, Digital Spoon Scale): https://app.clickup.com/90122193176/docs/2kxv728r-652. A fonte continua nos runbooks `*-dreamina-prompts.md`; se um mudar, atualizar o Doc.
+
+## Prompts do Nano Banana 3, estáticos (11/12/2026)
+
+Doc "Prompts Nano Banana 3 — estáticos" no Space MARKETING: https://app.clickup.com/90122193176/docs/2kxv728r-672
+Páginas: Método e regras, Curlify, MixerPro, Furniture LiftPro. Fonte: `docs/runbooks/nb3-*.md`.

@@ -76,6 +76,12 @@ export const EVENT_TYPE_NAMES = [
   'retention.klaviyo.drafted',
   'store.signal.received',
   'retention.reply.drafted',
+  'social.comment.received',
+  'social.post.linked',
+  'social.post.unlinked',
+  'social.posts.sync_requested',
+  'social.posts.synced',
+  'social.comment.replied',
   'retention.reply.sent',
   'delivery.adjusted',
   'feedback.reported',
@@ -141,6 +147,9 @@ export const SUBJECT_TYPES = [
   'access_invite',
   'passkey',
   'access_gate',
+  'social_comment',
+  'social_post_link',
+  'social_posts',
 ] as const;
 export const SubjectType = z.enum(SUBJECT_TYPES);
 export type SubjectType = z.infer<typeof SubjectType>;

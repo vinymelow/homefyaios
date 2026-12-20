@@ -175,6 +175,9 @@ export const INTEGRATION_LABELS = {
   images: 'Imagens da página',
   klaviyo: 'Klaviyo',
   access_gate: 'Login Google (domínio do Jarvis)',
+  meta_social_webhook: 'Direct automático (receber comentários)',
+  meta_social: 'Direct automático (enviar o link)',
+  meta_social_posts: 'Direct automático (ler os posts publicados)',
 } as const;
 export type IntegrationId = keyof typeof INTEGRATION_LABELS;
 export const INTEGRATION_IDS = Object.keys(INTEGRATION_LABELS) as [

@@ -42,6 +42,7 @@ import { ULTRAVOX_API_ORIGIN } from './connectors/ultravox/version';
 import { DEFECT_KINDS, type DefectKind } from './connectors/video/fake/defects';
 import { parseFakeMetaUrl } from './connectors/meta/fake/remote';
 import type { MetaReadConfig } from './connectors/meta';
+import type { MetaPostsReadConfig } from './connectors/meta-social/reader-access';
 import { parseFakeWinningHunterUrl } from './connectors/winninghunter/fake/remote';
 import type { LogLevel } from './lib/log';
 import { findWriteCredentials } from './security/write-credentials';
@@ -148,6 +149,8 @@ export interface ApiConfig {
   connectorsMode: ConnectorsMode;
   /** Como a API confere os webhooks da Shopify (T-103). */
   shopify: ShopifyWebhookConfig;
+  /** Como a API confere o webhook dos comentários do Instagram e do Facebook (M15; ADR-073). */
+  metaSocial: MetaSocialWebhookConfig;
   allowTestInjection: boolean;
   /** O motor de políticas (E3) que roda dentro da API (M2; ADR-033). */
   policy: PolicySettings;
@@ -963,6 +966,101 @@ function readShopifyWebhooks(
 }
 
 /**
+ * O webhook dos comentários da Meta na API (M15; ADR-073 ponto 2). Os dois valores vêm de Conexões (`meta_social.*`). Sem eles a integração
+ * fica DESLIGADA: a verificação do endpoint e todo POST são recusados (INV-011), e a API sobe do mesmo jeito. Contém segredo: nunca registrar.
+ */
+export interface MetaSocialWebhookConfig {
+  /** A chave secreta do app: confere `X-Hub-Signature-256`. `null`: não conectada. */
+  appSecret: string | null;
+  /** O token que a Meta devolve na verificação do endpoint (`hub.verify_token`). `null`: não conectado. */
+  verifyToken: string | null;
+}
+
+const META_APP_SECRET_PATTERN = /^[a-f0-9]{32}$/;
+const META_VERIFY_TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
+
+export function readMetaSocialWebhook(
+  base: EnvironmentBase,
+  wiring: Wiring,
+): MetaSocialWebhookConfig {
+  const rawSecret = base.get('META_APP_SECRET');
+  const rawToken = base.get('META_WEBHOOK_VERIFY_TOKEN');
+  const appSecret = isPlaceholder(rawSecret) ? undefined : rawSecret;
+  const verifyToken = isPlaceholder(rawToken) ? undefined : rawToken;
+  const missing = [
+    ...(appSecret === undefined ? ['meta_social.app_secret'] : []),
+    ...(verifyToken === undefined ? ['meta_social.verify_token'] : []),
+  ];
+  let detail: string | null = null;
+  if (appSecret !== undefined && !META_APP_SECRET_PATTERN.test(appSecret)) {
+    detail = 'A chave secreta do app não tem o formato da Meta (32 caracteres hexadecimais).';
+  } else if (verifyToken !== undefined && !META_VERIFY_TOKEN_PATTERN.test(verifyToken)) {
+    detail = 'O token de verificação precisa de 16 a 128 letras, números, _ ou -.';
+  }
+  if (missing.length > 0 || detail !== null) {
+    wiring.integrations.off('meta_social_webhook', {
+      missing,
+      detail:
+        detail ?? 'Sem a chave do app e o token de verificação, nenhum comentário é recebido.',
+    });
+    return { appSecret: null, verifyToken: null };
+  }
+  wiring.integrations.on('meta_social_webhook', { simulated: !wiring.real });
+  return { appSecret: appSecret as string, verifyToken: verifyToken as string };
+}
+
+const META_SOCIAL_ID = /^[0-9]{5,32}$/;
+const MIN_META_PAGE_TOKEN_LENGTH = 32;
+
+/**
+ * A leitura dos posts publicados no AGENDADOR (ADR-074): o token SÓ de leitura da Página e os ids da Página e do Instagram, de Conexões. Com conectores
+ * falsos, a Meta falsa em memória; com reais, sem algum dos três a lista não é lida (e o Jarvis diz o que falta). Nunca derruba o boot (ADR-053).
+ */
+export function readMetaPostsRead(
+  base: EnvironmentBase,
+  mode: ConnectorsMode,
+  wiring: Wiring,
+): MetaPostsReadConfig {
+  const missing = missingSlots(base.get, [
+    'META_PAGE_TOKEN_READ',
+    'META_PAGE_ID',
+    'META_IG_USER_ID',
+  ]);
+  if (mode !== 'real' || base.isLocal || base.nodeEnv === 'test') {
+    if (wiring.gated && missing.length > 0) {
+      wiring.integrations.off('meta_social_posts', { missing });
+      return { mode: 'off' };
+    }
+    wiring.integrations.on('meta_social_posts', { simulated: true });
+    return { mode: 'fake' };
+  }
+  const pageToken = base.get('META_PAGE_TOKEN_READ');
+  const pageId = base.get('META_PAGE_ID');
+  const igUserId = base.get('META_IG_USER_ID');
+  if (pageToken === undefined || pageId === undefined || igUserId === undefined) {
+    wiring.integrations.off('meta_social_posts', { missing });
+    return { mode: 'off' };
+  }
+  if (pageToken.length < MIN_META_PAGE_TOKEN_LENGTH) {
+    wiring.integrations.off('meta_social_posts', {
+      detail: 'O token de leitura da Página parece incompleto.',
+    });
+    return { mode: 'off' };
+  }
+  if (!META_SOCIAL_ID.test(pageId) || !META_SOCIAL_ID.test(igUserId)) {
+    wiring.integrations.off('meta_social_posts', {
+      detail: 'Os IDs da Página e da conta do Instagram são só números.',
+    });
+    return { mode: 'off' };
+  }
+  wiring.integrations.on('meta_social_posts', {
+    simulated: false,
+    detail: 'Lê os posts publicados para você escolher o produto de cada um.',
+  });
+  return { mode: 'real', pageToken, pageId, igUserId };
+}
+
+/**
  * `R2_ENDPOINT` aceita o endereço S3 do R2 ou só o ID da conta (32 caracteres hexadecimais), como a tela Conexões pede (ADR-053).
  */
 export function normalizeR2Endpoint(raw: string): string {
@@ -1211,6 +1309,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
   const connectorsMode = readConnectorsMode(base, problems);
   const wiring = readWiring(base, connectorsMode, problems);
   const shopify = readShopifyWebhooks(base, wiring, problems);
+  const metaSocial = readMetaSocialWebhook(base, wiring);
 
   const allowTestInjection = ((): boolean => {
     const raw = get('ALLOW_TEST_INJECTION');
@@ -1255,6 +1354,7 @@ export function loadApiConfig(env: Env = process.env): ApiConfig {
     timeZones: Object.freeze(timeZones),
     connectorsMode,
     shopify: Object.freeze(shopify),
+    metaSocial: Object.freeze(metaSocial),
     allowTestInjection,
     policy: Object.freeze(policy),
     whatsapp: Object.freeze(whatsapp),
@@ -1283,6 +1383,8 @@ export interface SchedulerConfig {
   shopify: ShopifyReadConfig;
   /** A leitura da Meta (M6; ADR-047): contas, entidades e insights, com o token SÓ de leitura. `off` sem conta conectada (INV-011). */
   meta: MetaReadConfig;
+  /** A lista dos posts publicados (ADR-074), com o token SÓ de leitura da Página. `off` sem ele (INV-011). */
+  metaSocialPosts: MetaPostsReadConfig;
   catalog: CatalogConfig;
   /** O orquestrador do Product Engine (M2). */
   orchestrator: OrchestratorConfig;
@@ -1763,6 +1865,7 @@ export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
   const wiring = readWiring(base, connectorsMode, problems);
   const shopify = readShopifyRead(base, connectorsMode, problems, wiring);
   const meta = readMetaRead(base, connectorsMode, problems, wiring);
+  const metaSocialPosts = readMetaPostsRead(base, connectorsMode, wiring);
   const catalog = readCatalog(base, problems);
   const orchestrator = readOrchestrator(base, problems);
   if (ping !== undefined) wiring.integrations.on('healthchecks', { simulated: false });
@@ -1783,6 +1886,7 @@ export function loadSchedulerConfig(env: Env = process.env): SchedulerConfig {
     connectorsMode,
     shopify: Object.freeze(shopify),
     meta: Object.freeze(meta),
+    metaSocialPosts: Object.freeze(metaSocialPosts),
     catalog: Object.freeze(catalog),
     orchestrator: Object.freeze(orchestrator),
     integrations: Object.freeze(wiring.integrations.list()),

@@ -103,6 +103,12 @@ describe('boot do alfred-scheduler', () => {
     expect(rows).toEqual([
       { integration: 'healthchecks', state: 'off', missing: ['healthchecks.ping_url'] },
       { integration: 'meta', state: 'off', missing: ['meta.token_read', 'meta.ad_account_id'] },
+      // ADR-074: a lista de posts publicados espera o token de LEITURA da Página.
+      {
+        integration: 'meta_social_posts',
+        state: 'off',
+        missing: ['meta_social.page_token_read', 'meta_social.page_id', 'meta_social.ig_user_id'],
+      },
       {
         integration: 'shopify',
         state: 'off',

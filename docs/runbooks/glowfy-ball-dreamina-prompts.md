@@ -116,3 +116,15 @@ A hand holding a phone with the flash on, filming a holographic basketball on a 
 1. G2, G3, P1, S2 (sem eles a página fica com as fotos do fornecedor).
 2. G1, S1, S3, C1, C2.
 3. G4, G5, G6, U1–U4, L2.
+
+## Estado dos assets (19/12/2026)
+
+- **Recebidos (12):** G1 a G6, P1, S1 a S3, C1 e C2. Faltam U1 a U4 e L2: os cartões "Where it fits" mostram só o título e a secção "Na câmera" fica escondida.
+- **Decisão do dono (G-241):** S1 (logo "F" na bola), S2 e G6 (logo de marca no ténis) e S3 (letras na bola) entram assim mesmo. Risco aceito pelo dono.
+- **Ressalva:** no G1 o rosto aparece de perfil.
+- **P1:** o ficheiro é vertical (3:4), por isso a faixa usa `object-position: center 78%` para a bola aparecer.
+- **Fotos do fornecedor na galeria:** desligadas (`use_store_media: false`), porque têm o logo "F".
+- **Publicado (19/12/2026):** os 12 ficheiros estão ligados à secção `pdp-glowfy` no tema ao vivo (commit do tema 61dd048). Conferido em `https://homefyshop.online/products/glowfyball?view=glowfy`. Modelo `glowfy` ligado ao produto em 19/12/2026 com o sim do dono (antes: `product`; reverter = voltar o templateSuffix para `product`).
+- **Cadastro corrigido (19/12/2026, sim do dono):** título "Glowfy Ball Holographic Basketball, Size 7" (sai "Glowing"); fabricante "Homefy" (antes "Only 14 left in stock!"); descrição e SEO reescritos sem "patented", "52% off", escassez, "®" e garantia não confirmada; preço "de" 117.00 removido (preço 54.90 mantido). Conferido na loja ao vivo.
+- **Devoluções confirmadas (19/12/2026, sim do dono):** "30-day returns" e "You have 30 days from delivery to send it back." ficam. Batem com a política de reembolso da loja (30 dias após a entrega; reembolso em até 14 dias). Sem mudança no tema.
+- **"Where it fits" escondida (19/12/2026, sim do dono, publicado):** a secção só aparece quando houver pelo menos uma imagem U1–U4 (commit do tema d80afb6). Conferido ao vivo. Reverter = tirar o `{%- if … use_1 … -%}` / `{%- endif -%}` em volta da secção.

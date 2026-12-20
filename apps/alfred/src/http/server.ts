@@ -46,6 +46,7 @@ import { registerSystemRoutes } from './routes/system';
 import { registerInsightRoutes } from './routes/insights';
 import { registerDashboardRoutes } from './routes/dashboard';
 import { registerRetentionRoutes } from './routes/retention';
+import { registerSocialRoutes } from './routes/social';
 import { registerAdsPlanRoutes } from './routes/ads-plan';
 import { registerCreativeRoutes } from './routes/creatives';
 import { registerEvolutionWebhookRoutes } from './routes/evolution-webhooks';
@@ -73,6 +74,8 @@ import { registerTestEventRoutes, type BriefingTrigger } from './routes/test-eve
 import { registerAttachmentRoutes } from './routes/attachments';
 import { registerVoiceRoutes } from './routes/voice';
 import { registerVoiceToolRoutes } from './routes/voice-tools';
+import { registerMetaWebhookRoutes } from './routes/meta-webhooks';
+import { loadSocialConfig, type SocialConfig } from '../social/config';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -111,6 +114,10 @@ export interface ServerDeps {
   };
   /** Limitador por IP do webhook da Shopify (padrão: 300 por minuto por IP). Os testes injetam o seu. */
   webhookLimiter?: RateLimiter;
+  /** Limitador por IP do webhook da Meta (padrão: 300 por minuto por IP). Os testes injetam o seu. */
+  metaWebhookLimiter?: RateLimiter;
+  /** `knowledge/ops/social.yaml` (M15; ADR-073): as palavras do comentário → direct. Padrão: o arquivo, lido no boot. */
+  social?: SocialConfig;
   /** Limitador por IP do webhook da Evolution (padrão: 300 por minuto por IP: ao reconectar ela entrega o atraso de uma vez). */
   evolutionLimiter?: RateLimiter;
   /** Limitador por IP das ferramentas de voz (padrão: 120 por minuto por IP). Os testes injetam o seu. */
@@ -272,6 +279,17 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     limiter: deps.webhookLimiter ?? createRateLimiter({ windowMs: 60_000, max: 300 }),
   });
 
+  // Webhook dos comentários do Instagram e do Facebook (M15; ADR-073): público pela borda, autenticado pela assinatura, FORA de /api.
+  const social = deps.social ?? loadSocialConfig();
+  registerMetaWebhookRoutes(app, {
+    pool: deps.pool,
+    appSecret: deps.config.metaSocial.appSecret,
+    verifyToken: deps.config.metaSocial.verifyToken,
+    keywords: () => social.keywords,
+    limiter: deps.metaWebhookLimiter ?? createRateLimiter({ windowMs: 60_000, max: 300 }),
+    ...(deps.clock === undefined ? {} : { clock: deps.clock }),
+  });
+
   // Webhook do WhatsApp (T-403): público pela borda, autenticado pelo segredo do cabeçalho, FORA de /api (sem sessão nem CSRF).
   registerEvolutionWebhookRoutes(app, {
     pool: deps.pool,
@@ -404,6 +422,12 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       });
       registerInsightRoutes(api, { pool: deps.pool });
       registerRetentionRoutes(api, { pool: deps.pool, jobs: deps.jobs });
+      // M15 (ADR-073): ligar cada post ao produto dele (a aprovação do direct automático).
+      registerSocialRoutes(api, {
+        pool: deps.pool,
+        social,
+        ...(deps.clock === undefined ? {} : { clock: deps.clock }),
+      });
       // M11 (ADR-049): "Reportar falha" e o cartão da lição.
       registerLearningRoutes(api, {
         pool: deps.pool,

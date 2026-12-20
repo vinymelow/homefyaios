@@ -429,6 +429,86 @@ export const CREDENTIAL_SLOTS = [
     pattern: '^[A-Za-z0-9_-]{16,128}$',
     minLength: 16,
   }),
+  // ADR-073 (M15): comentário com "I want" vira direct com o link do produto do post. A API só CONFERE o webhook (app secret e o token de
+  // verificação da assinatura do endpoint); quem responde é o executor, com o token da PÁGINA (escrita, INV-001). ADR-074: o agendador LÊ os
+  // posts publicados (pelo ClickUp ou por qualquer outro lugar) com um token SÓ de leitura, para o dono ligar post → produto na lista. Os IDs não
+  // são segredo.
+  slot({
+    service: 'meta_social',
+    field: 'page_id',
+    label: 'Direct automático — ID da Página do Facebook',
+    help: 'Página do Facebook → Sobre → Transparência da Página → ID da Página.',
+    group: 'A Página e o Instagram',
+    readers: ['scheduler', 'executor'],
+    write: false,
+    envVar: 'META_PAGE_ID',
+    secret: false,
+    pattern: '^[0-9]{5,32}$',
+    minLength: 5,
+    example: '104000000000001',
+  }),
+  slot({
+    service: 'meta_social',
+    field: 'ig_user_id',
+    label: 'Direct automático — ID da conta do Instagram',
+    help: 'O ID da conta profissional do Instagram ligada à Página (Meta Business Suite → Configurações → Contas do Instagram).',
+    group: 'A Página e o Instagram',
+    readers: ['scheduler', 'executor'],
+    write: false,
+    envVar: 'META_IG_USER_ID',
+    secret: false,
+    pattern: '^[0-9]{5,32}$',
+    minLength: 5,
+    example: '17841400000000001',
+  }),
+  slot({
+    service: 'meta_social',
+    field: 'app_secret',
+    label: 'Direct automático — chave secreta do app',
+    help: 'Meta for Developers → o app → Configurações → Básico → Chave secreta do aplicativo. Confere que cada comentário veio da Meta.',
+    group: 'Webhook (receber comentários)',
+    readers: ['api'],
+    write: false,
+    envVar: 'META_APP_SECRET',
+    pattern: '^[a-f0-9]{32}$',
+    minLength: 32,
+  }),
+  slot({
+    service: 'meta_social',
+    field: 'verify_token',
+    label: 'Direct automático — token de verificação',
+    help: 'Uma frase longa que você inventa e cola aqui E no campo "Verificar token" do webhook do app (Meta for Developers → Webhooks).',
+    group: 'Webhook (receber comentários)',
+    readers: ['api'],
+    write: false,
+    envVar: 'META_WEBHOOK_VERIFY_TOKEN',
+    pattern: '^[A-Za-z0-9_-]{16,128}$',
+    minLength: 16,
+  }),
+  slot({
+    service: 'meta_social',
+    field: 'page_token_read',
+    label: 'Direct automático — token de LEITURA da Página',
+    help: 'Token da Página SÓ com instagram_basic, pages_show_list e pages_read_engagement (sem permissão de mensagem). Lista os posts publicados no Jarvis.',
+    group: 'Ler os posts (lista no Jarvis)',
+    readers: ['scheduler'],
+    write: false,
+    envVar: 'META_PAGE_TOKEN_READ',
+    minLength: 32,
+    testReader: 'scheduler',
+  }),
+  slot({
+    service: 'meta_social',
+    field: 'page_token_write',
+    label: 'Direct automático — token da Página',
+    help: 'Token de acesso da Página (usuário do sistema do Gerenciador de Negócios), com instagram_manage_messages e pages_messaging. Só o executor o usa.',
+    group: 'Responder (enviar o direct)',
+    readers: ['executor'],
+    write: true,
+    envVar: 'META_PAGE_TOKEN_WRITE',
+    minLength: 32,
+    testReader: 'executor',
+  }),
   slot({
     service: 'healthchecks',
     field: 'ping_url',
@@ -460,6 +540,9 @@ export const API_READABLE_SLOTS = [
   // M13 (ADR-056): o login Google do domínio do Jarvis.
   'google_login.client_id',
   'google_login.client_secret',
+  // M15 (ADR-073): conferir o webhook dos comentários (Instagram e Facebook). Nunca o token da Página.
+  'meta_social.app_secret',
+  'meta_social.verify_token',
 ] as const;
 
 /**
@@ -476,6 +559,20 @@ export const CREDENTIAL_SERVICE_GUIDES: Readonly<Record<string, CredentialServic
       'Endereço da loja: Shopify → Configurações → Domínios (termina em .myshopify.com).',
       'Em cada app, cole UM dos dois: Client ID + Client secret (app novo) OU o token fixo (app antigo).',
       'O app que você já tem com write_themes não serve: crie um só de leitura.',
+    ],
+  },
+  // M15 (ADR-073): o comentário "I want" → direct com o link do produto do post.
+  meta_social: {
+    title: 'Comentou "I want" → recebe no direct o link do produto do post.',
+    lines: [
+      'Antes: Instagram Profissional ligado à Página do Facebook; app da Meta em modo Live.',
+      'Permissões do app: instagram_manage_messages, instagram_manage_comments, pages_messaging, pages_read_engagement, pages_manage_metadata.',
+      'Webhooks: "comments" (Instagram) e "feed" (Página) em https://alfred.homefyshop.online/webhooks/meta.',
+      'Chave secreta do app: developers.facebook.com → o app → Configurações → Básico.',
+      'Token de verificação: invente um (16+ letras e números) e cole o MESMO aqui e na tela de webhooks da Meta.',
+      'Token de LEITURA: Gerenciador de Negócios → Usuários do sistema → gerar token só com instagram_basic, pages_show_list, pages_read_engagement.',
+      'Token da Página (envio): outro token do mesmo usuário, com as permissões de mensagem.',
+      'Depois: em Social, os posts publicados (pelo ClickUp ou não) aparecem sozinhos; escolha o produto de cada um.',
     ],
   },
 };

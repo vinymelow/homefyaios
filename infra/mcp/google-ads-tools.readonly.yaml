@@ -1,0 +1,12 @@
+# Google Ads MCP (google-ads-mcp==0.0.6): read-only tool set for Homefy.
+# Loaded through GOOGLE_ADS_MCP_TOOLS_CONFIG in .mcp.json. If this file is missing the
+# server refuses to start (it never falls back to the bundled config, which enables writes).
+# INV-001: no write tool may be enabled here. labels and assets are the write namespaces in
+# 0.0.6 (manage_labels, manage_label_associations, create_asset, upload_video_asset).
+# A category left out is disabled, so a write namespace added in a newer version stays off.
+namespaces:
+  customers: true # list_accessible_customers
+  search: true # search (GAQL, read)
+  metadata: true # get_resource_metadata
+  labels: false
+  assets: false

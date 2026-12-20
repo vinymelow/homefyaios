@@ -228,6 +228,8 @@ describe('as sondas do agendador (Shopify e Meta falsas)', () => {
     expect(testable).toEqual([
       'meta.ad_account_id',
       'meta.token_read',
+      // ADR-074: o token de LEITURA da Página lista os posts publicados.
+      'meta_social.page_token_read',
       // ADR-058: o par do app de leitura testa pela mesma leitura de loja e escopos (depois de trocar o par por um token).
       'shopify.client_id',
       'shopify.client_secret',

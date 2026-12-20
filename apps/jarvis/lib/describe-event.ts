@@ -317,6 +317,20 @@ const DESCRIBERS: Describers = {
   'store.signal.received': (p) => neutral(`Sinal da loja: ${p.kind}`),
   'retention.reply.drafted': () => neutral('Rascunho de resposta'),
   'retention.reply.sent': () => neutral('Resposta enviada (falso)'),
+  // M15 (ADR-073): comentário → direct. Nunca o texto nem quem comentou (INV-004).
+  'social.comment.received': (p) =>
+    neutral(`Comentário com a palavra no ${p.platform === 'instagram' ? 'Instagram' : 'Facebook'}`),
+  'social.post.linked': (p) =>
+    neutral(`Post do ${p.platform === 'instagram' ? 'Instagram' : 'Facebook'} ligado a um produto`),
+  'social.post.unlinked': () => neutral('Post desligado: comentários novos não recebem link'),
+  'social.comment.replied': (p) =>
+    neutral(p.mode === 'real' ? 'Link enviado no direct' : 'Link enviado no direct (falso)'),
+  // ADR-074: a lista de posts publicados (o ClickUp publica; o Alfred só lê).
+  'social.posts.sync_requested': () => neutral('Pedido: ler os posts publicados'),
+  'social.posts.synced': (p) =>
+    neutral(
+      p.added > 0 ? `Posts lidos: ${p.added} novo(s)` : `Posts lidos: ${p.found}, nenhum novo`,
+    ),
   // M12 (ADR-055 §2 e §3): "Ajustar" uma entrega.
   'delivery.adjusted': (p) =>
     warn(
