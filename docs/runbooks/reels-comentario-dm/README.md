@@ -47,15 +47,15 @@ A frase final é sempre: `Want one? Comment I WANT and I'll send you the link.`
 
 | Produto | Documento | Vídeos | Folha de referência |
 |---|---|---|---|
-| Curlify | [curlify.md](curlify.md) | 70 | `curlify-folha-referencia.jpg` |
+| Curlify | [curlify.md](curlify.md) | 100 | `curlify-folha-referencia.jpg` |
 | Browfy | [browfy.md](browfy.md) | 100 | `browfy-folha-referencia.jpg` |
 | LiftPro | [liftpro.md](liftpro.md) | 100 | `liftpro-folha-referencia.jpg` |
 | MixerPro | [mixerpro.md](mixerpro.md) | 100 | `mixerpro-white-folha-referencia.jpg` |
-| Pedify | [pedify.md](pedify.md) | 60 | `pedify-folha-referencia.jpg` |
-| Glowfy Ball | [glowfy.md](glowfy.md) | 80 | `glowfy-folha-referencia.jpg` |
+| Pedify | [pedify.md](pedify.md) | 70 | `pedify-folha-referencia.jpg` |
+| Glowfy Ball | [glowfy.md](glowfy.md) | 100 | `glowfy-folha-referencia.jpg` |
 | Sleepfy | [sleepfy.md](sleepfy.md) | 100 | `sleepfy-folha-referencia.jpg` |
 | Musclefy | [musclefy.md](musclefy.md) | 100 | `musclefy-folha-referencia.jpg` |
-| Vacuum Turbo | [vacuum.md](vacuum.md) | 70 | `vacuum-folha-referencia.jpg` |
+| Vacuum Turbo | [vacuum.md](vacuum.md) | 100 | `vacuum-folha-referencia.jpg` |
 | Digital Spoon Scale | [spoon.md](spoon.md) | 100 | `spoon-folha-referencia.jpg` |
 
-Total: **880 vídeos**.
+Total: **970 vídeos**.

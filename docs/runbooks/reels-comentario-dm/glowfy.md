@@ -1,4 +1,4 @@
-# Glowfy Ball: 80 Reels de 30 s (comenta `I WANT`)
+# Glowfy Ball: 100 Reels de 30 s (comenta `I WANT`)
 
 Como usar, regras e avisos: [README.md](README.md). Folha de referência a anexar: `docs/runbooks/anexos/folhas-referencia/glowfy-folha-referencia.jpg`.
 
@@ -84,6 +84,26 @@ Como usar, regras e avisos: [README.md](README.md). Folha de referência a anexa
 78. sidewalk corner at night, a neighbour checks the kid next door's first ball (M8)
 79. back alley hoop at night, the streetball regular's warm-up under the garage floodlight (M5)
 80. school-yard fence on a Saturday night, the league ball that does not get mixed up (M1)
+81. lakeside path at night, a reflective armband and the ball under the same path lamp (M3)
+82. apartment stairwell landing after homework, the ball comes down the stairs first (M14)
+83. empty tennis court on a Sunday night, three things out of the weekend league bag (M8)
+84. empty playground path at night, a dad on a late walk, everything grey but the ball (M2)
+85. wooden dock at the lake house at night, a visiting cousin's after-dinner routine (M7)
+86. empty skatepark at night, the streetball regular dribbles on the flat deck (M5)
+87. dining room the night before a birthday party, the plain box gets checked (M10)
+88. attic at night, the hidden holiday gift keeps rolling out of its hiding spot (M2)
+89. kitchen counter late at night after homework, a pencil spin and a ball spin (M11)
+90. soccer field sideline at night, a coach's three things before the evening drill (M6)
+91. apartment bike room after class, locking up and a few minutes under the tube light (M4)
+92. outside the closed neighbourhood pool fence at night, an opinion about first balls (M9)
+93. side yard after work, a watering can and the ball under the wall light (M3)
+94. camper parked beside the cousins' house, a plain box opened under the awning light (M10)
+95. front yard with white holiday lights on the hedge, three checks before the gift gets wrapped (M6)
+96. self-storage corridor at night, the aunt's holiday gift stash gets one look before wrapping (M7)
+97. pedestrian footbridge on the walk home from class, keys versus the ball under the railing lamp (M1)
+98. little league dugout at night, a coach sets up the evening drill and asks other coaches (M8)
+99. dry hockey rink pad at night, the streetball regular moves from the boards to the center (M4)
+100. community-centre entrance steps after weekend league, the bag zipper gives up (M2)
 
 ---
 
@@ -2807,6 +2827,686 @@ Every shot shows the presenter or her hands with the ball; no empty establishing
 Fed-up, then pleased energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with one hard cool white LED floodlight from behind the fence and above, no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only her voice, the soft drops of the tape, the marker and the stickers into the bag in shot 1, the bounce of the ball in shot 3 and quiet outdoor night tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
+### 81. glowfy_reel: lakeside path at night, a reflective armband and the ball under the same path lamp
+**File:** `glowfy_reel_lakesidearmband_folake_v1`
+**Abertura:** M3, resultado primeiro. **Palavras faladas:** 46. **Ângulo:** comparação (jeito antigo x este).
+**Legenda do post:** On the walk over with a neighbour kid's first basketball: the armband reflects white, the ball reflects colour. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Armband vs. ball, same lamp / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against the backrest of a plain wooden bench at the edge of the path, at seat height, looking slightly up, shot on a paved lakeside path at night in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Nigerian American woman of thirty-eight with dark-brown skin, an ordinary everyday look, not a model, with short black natural hair and small silver studs. She wears a plain black running jacket with no logo, one plain silver reflective band strapped around her upper arm, plain grey joggers and plain black sneakers with no logo. She stands on a paved path along a lake at night; behind her are a plain wooden rail and the dark, still water. Beside the path stands one plain LED lamp post, already on in frame 1 and on to the end, throwing cool white light onto the path. The lit lamp post is visible in frame in every shot. A plain wooden bench stands at the edge of the path. There are no lights on the far shore and no warm light anywhere. She is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no signs, no trail markers, no boats, no buildings on the far shore, no printing on the jacket or the band.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a warm, measured woman's voice in her late thirties. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Seat-height framing on her upper body, the lit lamp post in frame beside her. In frame 1 the holographic ball is already in her raised hand right under the lamp, turning, rainbow bands sliding across the hexagons; her other arm is raised beside it so the silver armband flashes plain white in the same light. She looks from one to the other, then to the lens. She says in American English: "Armband: white. This: every color."
+
+Shot 2 (jump cut, 3-8 s): Same spot. She lowers the armband arm and holds the ball out in both hands under the lamp, the side facing the lamp showing rainbow bands, the far side purple-blue, and glances along the path. She says in American English: "A first ball for a neighbor kid: the Glowfy Ball."
+
+Shot 3 (jump cut, 8-14 s): Framing on her hands, her legs and the ball on the paved path, the lit lamp post at the top of the frame. She dribbles the ball with her right hand, four steady bounces, away from the rail. Each time the ball rises toward the lamp its top reflects rainbow bands that slide across the hexagons; near the path it falls back to purple-blue. She does not speak; only the clear, solid bounce of the ball on the paved path, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the ball beside her armband, her face behind them, the lit lamp post in frame. She holds the ball next to the armband under the lamp and turns it slowly so the honeycomb of small hexagon cells and the thin black lines show: the band stays plain white, the lit cells show bands of colour. She says in American English: "The armband reflects one way. These hexagons split it into colors."
+
+Shot 5 (jump cut, 20-25 s): Seat-height framing, the lit lamp post in frame. She takes a few steps out of the lamp's light along the dark path, where the ball is muted purple and blue, then comes back under the lamp and the rainbow bands return. She says in American English: "Past the lamp, purple and blue. Okay, delivery time."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Seat-height framing on her upper body, the lit lamp post in frame beside her. She holds the ball against her chest with one arm, its lit side showing rainbow bands, and with her other hand points one finger straight down toward the bottom of the frame. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or her hands with the ball; no empty establishing shots, no shots of the lake, the path or the bench without her. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Warm, quietly pleased energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with one cool white LED lamp post from the side and above and dark water behind, no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only her voice, the bounce of the ball in shot 3 and quiet lakeside night tone with a faint lap of water: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 82. glowfy_reel: apartment stairwell landing after homework, the ball comes down the stairs first
+**File:** `glowfy_reel_stairwell_rico_v1`
+**Abertura:** M14, quebra de padrão pura. **Palavras faladas:** 42. **Ângulo:** mostrar como funciona.
+**Legenda do post:** The last assignment got sent. Then the ball came down the stairs under the stairwell light. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Last assignment in. Ball down. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against the bottom step of the stairwell, low, looking up the stairs, shot on the landing of an apartment building stairwell at night, right after homework in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Filipino American man of twenty-two with light-brown skin who looks younger than his age, an ordinary everyday look, not a model, with a short black undercut and a few strands falling forward. He wears a plain sage-green hoodie with no logo, plain black sweat shorts and plain black sneakers with no logo. He is on the plain concrete landing of an apartment building stairwell at night: plain painted walls, plain grey concrete stairs going up, a plain metal handrail. In the ceiling above the landing is one plain flat LED panel light, already on in frame 1 and on to the end, cool white. The lit ceiling light is visible in frame in every shot. There is no window and no warm light anywhere. He is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no floor numbers, no exit signs, no notices on the walls, no door numbers, no safety signs, no printing on the hoodie.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a quick, upbeat young man's voice in his early twenties, a little out of breath. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Low framing looking up the stairs, the lit ceiling light in frame at the top. In frame 1 the holographic ball is already bouncing down the last few steps toward the lens, one step at a time, each bounce loud on the concrete, rainbow bands flashing on its top under the light; at about 2 s his hands come down into frame and catch it right in front of the lens, and his face appears behind it. He says in American English, out of breath: "Last assignment in. Ball comes down."
+
+Shot 2 (jump cut, 3-8 s): Same spot, a little wider. He sits on the bottom step and holds the ball out under the panel light: its top shows rainbow bands, the underside stays purple-blue. He says in American English: "Ten-minute break with the Glowfy Ball."
+
+Shot 3 (jump cut, 8-14 s): Framing on his hands, his legs and the ball on the concrete landing, the lit ceiling light at the top of the frame. He stands and dribbles the ball with his right hand, four steady bounces in the middle of the landing. Each time the ball rises toward the light its top reflects rainbow bands that slide across the hexagons; near the floor it falls back to purple-blue. He does not speak; only the clear, solid bounce of the ball on the concrete landing, with a short stairwell echo, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands and the ball, his face behind it, the lit ceiling light in frame above. He holds the ball right under the panel light and turns it slowly so the honeycomb of small hexagon cells and the thin black lines show; as it turns, the bands of colour slide from cell to cell. He says in American English: "Turn it under a light, the colors slide around."
+
+Shot 5 (jump cut, 20-25 s): Low framing, the lit ceiling light in frame. He holds the ball down in the shadow under the handrail, where it is muted purple and blue, then lifts it back into the light and the rainbow bands return; he points up the stairs with his chin. He says in American English: "Under the rail, purple and blue. Break over. Back upstairs."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Low framing looking up the stairs, the lit ceiling light in frame at the top; he sits on the bottom step. He holds the ball against his chest with one arm, its lit side showing rainbow bands, and with his other hand points one finger straight down toward the bottom of the frame. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or his hands with the ball; no empty establishing shots, no shots of the stairwell, the walls or the stairs without him. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Upbeat, playful energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, indoors, with one cool white LED panel light from above and no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the bounces down the stairs in shot 1, the bounce of the ball in shot 3 and quiet stairwell tone with a slight echo: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 83. glowfy_reel: empty tennis court on a Sunday night, three things out of the weekend league bag
+**File:** `glowfy_reel_tennisbag_bianca_v1`
+**Abertura:** M8, pergunta ao público. **Palavras faladas:** 48. **Ângulo:** três coisas.
+**Legenda do post:** What actually goes in a weekend league bag? Three things, and one of them reflects the court lights. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** What's in the league bag? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against a plain black sports bag on the court, low, looking slightly up, shot on an empty outdoor tennis court at night, on the way home from weekend league in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Brazilian American woman of twenty-seven with light-brown skin, an ordinary everyday look, not a model, with long dark hair in a high ponytail. She wears a plain white zip jacket with no logo, plain black shorts and plain white sneakers with no logo. She stands on the green hard surface of an empty outdoor tennis court at night, the net taken down, a tall plain chain-link fence behind her. On a pole at the corner of the court is one plain LED floodlight, already on in frame 1 and on to the end, throwing cool white light across the court. The lit floodlight is visible in frame in every shot. Beside her on the court is an open plain black sports bag holding a plain black knee sleeve and a plain steel water bottle. There is no warm light anywhere. She is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no club name, no court signs, no banners on the fence, no printing on the bag, the sleeve or the bottle, no cars.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a lively, friendly woman's voice in her late twenties. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Low framing on her upper body, the lit floodlight in frame above the fence. In frame 1 she is already pulling the plain black knee sleeve out of the bag and tossing it onto the court in front of the lens, then looks up with raised eyebrows. She says in American English: "Weekend league, what's actually in the bag?"
+
+Shot 2 (jump cut, 3-8 s): Same spot. She sets the steel water bottle down beside the sleeve, then lifts the holographic ball out of the bag into the floodlight: its top shows rainbow bands, the underside stays purple-blue. She says in American English: "Sleeve, water, and the Glowfy Ball. That's the list."
+
+Shot 3 (jump cut, 8-14 s): Framing on her hands, her legs and the ball on the court, the lit floodlight at the top of the frame. She dribbles the ball with her right hand, four steady bounces. Each time the ball rises toward the floodlight its top reflects rainbow bands that slide across the hexagons; near the court it falls back to purple-blue. She does not speak; only the clear, solid bounce of the ball on the hard court, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the ball, her face behind it, the lit floodlight in frame. She holds the ball with her fingers spread and turns it slowly in the floodlight so the honeycomb of small hexagon cells and the thin black lines show, the lit cells showing bands of colour. She says in American English: "Number three is a full size seven with a hexagon cover."
+
+Shot 5 (jump cut, 20-25 s): Low framing, the lit floodlight in frame. She rolls the ball along the court past the sleeve and the bottle into the shadow of the bag, where it is muted purple and blue, then picks it up into the floodlight again and the rainbow bands return. She says in American English: "Sleeve and bottle, boring. This one depends on the light."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Low framing on her upper body, the lit floodlight in frame above the fence, the sleeve and the bottle beside her. She holds the ball against her hip with one arm, its lit side showing rainbow bands, and with her other hand points one finger straight down toward the bottom of the frame. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or her hands with the ball; no empty establishing shots, no shots of the court, the fence or the bag without her. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Lively, friendly energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with one hard cool white LED floodlight from the corner of the court and above, no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only her voice, the soft slap of the sleeve landing in shot 1, the bounce of the ball in shot 3 and quiet outdoor night tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 84. glowfy_reel: empty playground path at night, a dad on a late walk, everything grey but the ball
+**File:** `glowfy_reel_playgroundgrey_daniel_v1`
+**Abertura:** M2, problema acontecendo. **Palavras faladas:** 44. **Ângulo:** problema e solução.
+**Legenda do post:** Late walk after the kids' bedtime. The playground at night is all grey. One thing under the lamp is not. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Playground at night: all grey / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against the base of a plain bench beside the path, low, looking slightly up, shot on the asphalt path beside an empty neighbourhood playground at night in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Korean American man of thirty-eight with light skin, an ordinary everyday look, not a model, with short black hair, a little messy, and plain black-framed glasses. He wears a plain dark-green quilted jacket with no logo, plain grey chinos and plain white sneakers with no logo. He stands on a plain asphalt path beside an empty neighbourhood playground at night: a plain grey metal climbing frame and a plain grey slide stand behind him, colourless in the night. Beside the path stands one plain LED lamp post, already on in frame 1 and on to the end, throwing cool white light onto the path. The lit lamp post is visible in frame in every shot. There is no warm light anywhere. He is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no playground signs, no rules board, no park name, no street signs, no cars, no printing on the jacket.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a dry, gentle man's voice in his late thirties, deadpan and then amused. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Low framing on his upper body, the lit lamp post in frame beside him. In frame 1 he is already turning in a slow half circle, one arm sweeping across the grey climbing frame, the grey slide and the grey asphalt behind him, unimpressed; the ball is tucked under his other arm, on his far side, out of view. He says in American English, flat: "Playground at night. Everything is grey."
+
+Shot 2 (jump cut, 3-8 s): Same spot. He brings the holographic ball out from under his arm into the lamp light: the side facing the lamp shows rainbow bands, the far side stays purple-blue. He raises an eyebrow. He says in American English: "Except this. The Glowfy Ball under the lamp."
+
+Shot 3 (jump cut, 8-14 s): Framing on his hands, his legs and the ball on the asphalt path, the lit lamp post at the top of the frame. He dribbles the ball with his right hand, four steady bounces. Each time the ball rises toward the lamp its top reflects rainbow bands that slide across the hexagons; near the asphalt it falls back to purple-blue. He does not speak; only the clear, solid bounce of the ball on the asphalt path, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands and the ball, his face behind it, the lit lamp post in frame. He turns the ball slowly under the lamp so the honeycomb of small hexagon cells and the thin black lines show, the lit cells showing bands of colour. He says in American English: "Under the lamp, the hexagons reflect pink, green, blue."
+
+Shot 5 (jump cut, 20-25 s): Low framing, the lit lamp post in frame. He steps out of the lamp's light toward the dark playground, where the ball is muted purple and blue, then steps back under the lamp and the rainbow bands return. He smiles. He says in American English: "Outside the lamp it's purple and blue. Still not grey."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Low framing on his upper body, the lit lamp post in frame beside him. He holds the ball against his chest with one arm, its lit side showing rainbow bands, and with his other hand points one finger straight down toward the bottom of the frame. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or his hands with the ball; no empty establishing shots, no shots of the playground or the path without him. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Deadpan, then amused energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with one cool white LED lamp post from the side and above and no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the bounce of the ball in shot 3 and quiet neighbourhood night tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 85. glowfy_reel: wooden dock at the lake house at night, a visiting cousin's after-dinner routine
+**File:** `glowfy_reel_lakedock_mele_v1`
+**Abertura:** M7, reação à câmera. **Palavras faladas:** 45. **Ângulo:** rotina.
+**Legenda do post:** Visiting the cousins at the lake: dinner, dishes, then the dock, a white lantern and a ball. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Wait. The lantern does that? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against a plain wooden crate on the dock planks, low, looking slightly up, shot on a wooden dock at a lake house at night, during a family visit in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Samoan American woman of thirty with warm-brown skin, an ordinary everyday look, not a model, with long wavy black hair tied in a low bun. She wears a plain cream knit sweater with no logo, plain navy joggers and plain white sneakers with no logo. She is on a plain wooden dock at night, dark still water on both sides and a dark tree line far behind. On one dock post hangs one plain white LED camping lantern, already on in frame 1 and on to the end, cool white, lighting the planks around it. The lit lantern is visible in frame in every shot. She stays in the middle of the dock, well away from the edges. There are no lights on the far shore and no warm light anywhere. She is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no boats, no signs, no buildings with lettering, no printing on the crate, the lantern or the sweater.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a soft, cheerful woman's voice around thirty, easily delighted. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Low framing on her upper body, kneeling on the dock planks, the lit lantern on its post in frame beside her. In frame 1 she is already setting the holographic ball down on the planks right under the lantern; rainbow bands slide across its top, and she pulls her hands back, eyes wide, then looks at the lens. She says in American English, delighted: "Wait. The dock lantern does that?"
+
+Shot 2 (jump cut, 3-8 s): Same spot. She picks the ball up in both hands under the lantern, the side facing the light showing rainbow bands, the far side purple-blue. She says in American English: "Lake visit routine: dinner, dishes, dock, Glowfy Ball."
+
+Shot 3 (jump cut, 8-14 s): Framing on her hands, her legs and the ball on the wooden planks, the lit lantern at the top of the frame. She stands in the middle of the dock and dribbles the ball with her right hand, four steady bounces. Each time the ball rises toward the lantern its top reflects rainbow bands that slide across the hexagons; near the planks it falls back to purple-blue. She does not speak; only the clear, solid bounce of the ball on the wooden dock, a hollow knock on the planks, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the ball, her face behind it, the lit lantern in frame. She turns the ball slowly beside the lantern so the honeycomb of small hexagon cells and the thin black lines show, the lit cells showing bands of colour. She says in American English: "The cover is all hexagons. Each one catches the lantern."
+
+Shot 5 (jump cut, 20-25 s): Low framing, the lit lantern in frame. She turns her back to the lantern so the ball is in her own shadow, muted purple and blue, then turns back and the rainbow bands return. She laughs softly. She says in American English: "In the shadow, purple and blue. Same time tomorrow, dock."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Low framing on her upper body, kneeling on the dock planks, the lit lantern on its post in frame beside her. She holds the ball against her chest with one arm, its lit side showing rainbow bands, and with her other hand points one finger straight down toward the bottom of the frame. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or her hands with the ball; no empty establishing shots, no shots of the lake, the dock or the trees without her. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Soft, delighted energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with one cool white LED lantern from the side and dark water around, no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only her voice, the bounce of the ball in shot 3 and quiet lakeside night tone with a faint lap of water: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 86. glowfy_reel: empty skatepark at night, the streetball regular dribbles on the flat deck
+**File:** `glowfy_reel_skatepark_jade_v1`
+**Abertura:** M5, satisfatório, puxado pelo som (sem fala). **Palavras faladas:** 42. **Ângulo:** mostrar como funciona.
+**Legenda do post:** Nobody at the skatepark tonight, one floodlight on, and a ball that changes with every bounce. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Sound on. Skatepark echo. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against a plain skate obstacle block on the concrete deck, low, looking slightly up, shot at an empty concrete skatepark at night in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Chinese American woman of twenty-five with light skin, an ordinary everyday look, not a model, with a sleek black bob with blunt bangs. She wears a plain oversized white hoodie with no logo, plain black wide-leg pants and plain black sneakers with no logo. She stands on the flat concrete deck of an empty skatepark at night, the curved lip of a plain concrete bowl behind her. On a tall pole at the edge of the park is one plain LED floodlight, already on in frame 1 and on to the end, throwing cool white light across the deck. The lit floodlight is visible in frame in every shot. There are no skateboards and no warm light anywhere. She is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no graffiti, no tags, no skatepark signs, no rules board, no stickers, no printing on the hoodie.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a cool, low young woman's voice in her mid-twenties. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Low framing on her legs and the ball on the concrete deck, the lit floodlight at the top of the frame. In frame 1 the ball is already bouncing hard on the flat concrete: she pounds the holographic ball down with her right hand, three heavy bounces that echo off the empty bowl, rainbow bands flashing across its top each time it rises into the floodlight. She does not speak; the bounces and their echo carry the opening.
+
+Shot 2 (jump cut, 3-8 s): Upper-body framing, the lit floodlight in frame above her. She catches the ball and holds it up in both hands toward the floodlight, its top showing rainbow bands, the underside purple-blue. She says in American English: "Empty skatepark at night, one floodlight, and the Glowfy Ball."
+
+Shot 3 (jump cut, 8-14 s): Framing on her hands, her legs and the ball on the flat concrete deck, the lit floodlight at the top of the frame. She dribbles the ball with her right hand, four steady bounces, calmer now. Each time the ball rises toward the floodlight its top reflects rainbow bands that slide across the hexagons; near the concrete it falls back to purple-blue. She does not speak; only the clear, solid bounce of the ball on the concrete deck, with a short echo off the bowl, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the ball, her face behind it, the lit floodlight in frame. She turns the ball slowly so one half faces the floodlight and the other half faces away: the lit half shows bands of colour across the hexagon cells, the other half stays purple-blue. She says in American English: "The colors only show up where the floodlight actually hits it."
+
+Shot 5 (jump cut, 20-25 s): Low framing looking up at her, the lit floodlight in frame. She turns her back to the floodlight so the ball is in her own shadow, muted purple and blue, then turns around again and the rainbow bands return. She says in American English: "Turn away, purple and blue. Turn back, all of it."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Low framing on her upper body and legs, the lit floodlight at the top of the frame. She holds the ball against her hip with one arm, its lit side showing rainbow bands, and with her other hand points one finger straight down toward the bottom of the frame. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or her hands with the ball; no empty establishing shots, no shots of the skatepark or the bowl without her. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Cool, quietly pleased energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with one hard cool white LED floodlight from above and to the side, the far bowl in darkness, no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only her voice, the heavy bounces and their echo in shot 1, the bounce of the ball in shot 3 and quiet open-air night tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 87. glowfy_reel: dining room the night before a birthday party, the plain box gets checked
+**File:** `glowfy_reel_birthdaytable_youssef_v1`
+**Abertura:** M10, unboxing. **Palavras faladas:** 45. **Ângulo:** unboxing.
+**Legenda do post:** Birthday party tomorrow. Plates out, streamers ready, and one plain box opened early under the dining light. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Party tomorrow. Box check tonight. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against a plain stack of paper plates on the dining table, at table height, looking slightly up, shot at a dining table at home, the night before a birthday party in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is an Egyptian American man of forty-five with light-brown skin, an ordinary everyday look, not a model, with short dark curly hair greying at the sides and a trimmed beard. He wears a plain light-blue button-up shirt with the sleeves rolled, plain dark trousers and plain brown shoes. He sits at a plain wooden dining table at night. Above the table hangs one plain white LED pendant lamp, already on in frame 1 and on to the end, cool white, lighting the tabletop; the rest of the room is dim. The lit pendant lamp is visible in frame in every shot. On the table are a plain stack of white paper plates, a plain roll of solid-blue crepe streamer and one plain unprinted white cardboard box, closed with one strip of plain tape. The floor is plain wooden boards. There are no balloons and no warm light anywhere. He is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no birthday banners, no cards, no lettering on the plates or the box, no candles with numbers, no screens, no printing on the shirt.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a warm, gently teasing man's voice in his mid-forties. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Table-height framing on his upper body and the table, the lit pendant lamp in frame above. In frame 1 he is already sliding the plain white box across the table into the lamp light and peeling the strip of tape off in one pull. He says in American English, with a sly smile: "Party is tomorrow. Box check tonight."
+
+Shot 2 (jump cut, 3-8 s): Same spot. He lifts the lid and pulls the holographic ball out into the pendant light: its top shows rainbow bands, the underside stays purple-blue. He says in American English: "Plain box, no peeking. Inside, the Glowfy Ball."
+
+Shot 3 (jump cut, 8-14 s): Framing on his hands, his legs and the ball on the wooden floor beside the table, the lit pendant lamp at the top of the frame. He has stood up and dribbles the ball gently with his right hand, four steady bounces. Each time the ball rises toward the lamp its top reflects rainbow bands that slide across the hexagons; near the floor it falls back to purple-blue. He does not speak; only the clear, solid bounce of the ball on the wooden floor, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands and the ball, his face behind it, the lit pendant lamp in frame above. He turns the ball slowly under the pendant so the honeycomb of small hexagon cells and the thin black lines show, the lit cells showing bands of colour. He says in American English: "Full size seven. Hexagon cover. Colors only where light lands."
+
+Shot 5 (jump cut, 20-25 s): Table-height framing, the lit pendant lamp in frame. He sets the ball back into the box, where in the box's shadow it is muted purple and blue, and rests the lid on top, half closed. He says in American English: "Back in the box. Purple and blue till the party."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Table-height framing on his upper body and the table, the lit pendant lamp in frame above, the box beside him; he has lifted the ball out once more. He holds the ball against his chest with one arm, its lit side showing rainbow bands, and with his other hand points one finger straight down toward the bottom of the frame. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or his hands with the ball; no empty establishing shots, no shots of the room, the table or the box without him. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Warm, teasing energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, indoors, with one cool white LED pendant lamp from above and no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the pull of the tape in shot 1, the bounce of the ball in shot 3 and quiet indoor room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 88. glowfy_reel: attic at night, the hidden holiday gift keeps rolling out of its hiding spot
+**File:** `glowfy_reel_attichide_wendy_v1`
+**Abertura:** M2, problema acontecendo. **Palavras faladas:** 45. **Ângulo:** problema e solução.
+**Legenda do post:** Hiding a holiday gift in the attic works fine, unless the gift is round. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** The hiding spot has one flaw / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against a plain cardboard storage box on the attic floor, low, looking slightly up, shot in a house attic at night in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white woman of forty-four with freckled fair skin, an ordinary everyday look, not a model, with shoulder-length auburn hair pulled back in a plain clip. She wears a plain heather-blue sweatshirt with no logo, plain black leggings and plain grey sneakers with no logo. She kneels on the plain plywood floor of a house attic at night, under low sloping wooden rafters. One plain LED work light is clamped to a rafter, already on in frame 1 and on to the end, cool white, pointing down at the floor in front of her; the far corners of the attic are dark. The lit work light is visible in frame in every shot. Around her are plain cardboard storage boxes with no writing and one plain unprinted white gift box with its lid off. There is no warm light anywhere. She is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no writing on the boxes, no labels, no decorations with lettering, no posters, no printing on the sweatshirt.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a quick, wry woman's voice in her mid-forties, whispering at first. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Low framing on her upper body, kneeling, the lit work light in frame above. In frame 1 the holographic ball is already rolling out from between two storage boxes across the plywood toward the lens, rainbow bands flicking across its top as it passes under the work light; she lunges and traps it with both hands right in front of the lens. She says in American English, whispering: "The hiding spot has one flaw."
+
+Shot 2 (jump cut, 3-8 s): Same spot. She holds the trapped ball up under the work light: its top shows rainbow bands, the underside stays purple-blue. She glances toward the dark corners. She says in American English: "Holiday gift, attic hiding spot, and the Glowfy Ball rolls."
+
+Shot 3 (jump cut, 8-14 s): Framing on her hands, her legs and the ball on the plywood floor, the lit work light at the top of the frame. She stands, bent a little under the rafters, and dribbles the ball low and gently with her right hand, four steady bounces. Each time the ball rises toward the work light its top reflects rainbow bands that slide across the hexagons; near the floor it falls back to purple-blue. She does not speak; only the clear, solid bounce of the ball on the plywood attic floor, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the ball, her face behind it, the lit work light in frame above. She turns the ball slowly under the work light so the honeycomb of small hexagon cells and the thin black lines show, the lit cells showing bands of colour. She says in American English: "Under the work light the hexagons show every color."
+
+Shot 5 (jump cut, 20-25 s): Low framing, the lit work light in frame. She sets the ball into the plain white gift box, where in the box's shadow it is muted purple and blue, puts the lid on firmly and pats it twice. She says in American English, whispering: "Lid on: purple and blue, and finally not rolling."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Low framing on her upper body, kneeling, the lit work light in frame above, the closed gift box beside her; she has taken the ball back out for one more look. She holds the ball against her chest with one arm, its lit side showing rainbow bands, and with her other hand points one finger straight down toward the bottom of the frame. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or her hands with the ball; no empty establishing shots, no shots of the attic, the rafters or the boxes without her. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Wry, sneaky energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, indoors, with one cool white LED work light from above and dark corners, no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only her voice, the roll of the ball on the plywood in shot 1, the bounce of the ball in shot 3 and quiet attic room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 89. glowfy_reel: kitchen counter late at night after homework, a pencil spin and a ball spin
+**File:** `glowfy_reel_kitchenpencil_tariq_v1`
+**Abertura:** M11, frase de emoção. **Palavras faladas:** 46. **Ângulo:** comparação (jeito antigo x este).
+**Legenda do post:** After-homework break, old version: spin a pencil. New version: under the kitchen counter lights. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Textbook closed. Pencil retired. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against a plain fruit bowl on the kitchen counter, at counter height, looking slightly up, shot in a home kitchen late at night, right after homework in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Lebanese American man of twenty-two with light-olive skin who looks younger than his age, an ordinary everyday look, not a model, with thick dark wavy hair and a light moustache. He wears a plain heather-grey hoodie with no logo, plain navy sweatpants and plain grey sneakers with no logo. He stands at a plain kitchen counter late at night. Under the plain wall cabinets runs one plain LED strip light, already on in frame 1 and on to the end, cool white, lighting the counter; the rest of the kitchen is dim. The lit strip light is visible in frame in every shot. On the counter are a closed plain textbook with a blank cover, a plain yellow pencil and a plain fruit bowl. The floor is plain grey tile. There is no warm light anywhere. He is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no writing on the textbook cover, no readable pages, no appliance logos, no fridge magnets, no labels on anything, no printing on the hoodie.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a mellow, wry young man's voice in his early twenties. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Counter-height framing on his upper body, the lit strip light in frame. In frame 1 he is already shutting the textbook with a soft thump and leaning back, eyes closed for a beat, then opens them at the lens with a slow grin. He says in American English, relieved: "Best feeling: textbook closed, kitchen quiet."
+
+Shot 2 (jump cut, 3-8 s): Same spot. He spins the plain pencil on the counter, flat yellow under the strip light; then he lifts the holographic ball up from below the counter into the light, its top showing rainbow bands, the underside purple-blue. He says in American English: "Old break: spin a pencil. New break: the Glowfy Ball."
+
+Shot 3 (jump cut, 8-14 s): Framing on his hands, his legs and the ball on the tile floor beside the counter, the lit strip light at the top of the frame. He dribbles the ball softly with his right hand, four steady bounces. Each time the ball rises toward the counter its top reflects rainbow bands that slide across the hexagons; near the floor it falls back to purple-blue. He does not speak; only the clear, solid bounce of the ball on the tile floor, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hand and the ball, his face behind it, the lit strip light in frame. He spins the ball on one fingertip right under the strip light; rainbow bands race around the honeycomb of small hexagon cells and the thin black lines as it turns. He says in American English: "Spin it under a light and the colors race around."
+
+Shot 5 (jump cut, 20-25 s): Counter-height framing, the lit strip light in frame. He drops the pencil into the fruit bowl, then holds the ball low below the edge of the counter, in shadow, where it is muted purple and blue, and lifts it back into the light, the rainbow bands returning. He says in American English: "Below the counter, purple and blue. Pencil is retired."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Counter-height framing on his upper body, the lit strip light in frame. He holds the ball against his chest with one arm, its lit side showing rainbow bands, and with his other hand points one finger straight down toward the bottom of the frame. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or his hands with the ball; no empty establishing shots, no shots of the kitchen or the counter without him. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Relieved, wry energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, indoors, with one cool white LED strip light under the cabinets and a dim room around, no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the thump of the textbook in shot 1, the bounce of the ball in shot 3 and quiet kitchen night tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 90. glowfy_reel: soccer field sideline at night, a coach's three things before the evening drill
+**File:** `glowfy_reel_soccersideline_reggie_v1`
+**Abertura:** M6, formato de tendência (três coisas). **Palavras faladas:** 47. **Ângulo:** três coisas.
+**Legenda do post:** Three things for tonight's drill: cones, a whistle, and one ball that changes in the field lights. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** 3 things for tonight's drill / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against a plain mesh bag on the concrete pad by the sideline, low, looking slightly up, shot on the concrete pad beside a neighbourhood soccer field at night, before an evening drill in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Black man of fifty with dark-brown skin, an ordinary everyday look, not a model, with a shaved head and a short grey goatee. He wears a plain red windbreaker with no logo, plain black track pants and plain black sneakers with no logo, a plain silver whistle on a plain black cord. He stands on a plain concrete pad beside a plain metal team bench at the sideline of a neighbourhood soccer field at night, the dark grass of the field behind him. On a tall pole beside the pad is one plain LED field light, already on in frame 1 and on to the end, throwing cool white light over the pad and the edge of the grass. The lit field light is visible in frame in every shot. A stack of plain orange training cones sits on the pad. There are no goals with nets in frame and no warm light anywhere. He is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no field signs, no club name, no scoreboard, no banners, no printing on the bag, the cones or the windbreaker, no cars.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a deep, upbeat coach's voice, a man of fifty. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Low framing on his upper body, the lit field light in frame above. In frame 1 he is already dropping the stack of plain orange cones onto the pad with a clatter and holding up three fingers at the lens. He says in American English: "Three things for tonight's drill. Watch number three."
+
+Shot 2 (jump cut, 3-8 s): Same spot. He taps the cones with his foot, lifts the whistle on its cord, then lifts the holographic ball from the bag into the field light: its top shows rainbow bands, the underside stays purple-blue. He says in American English: "One, cones. Two, a whistle. Three, the Glowfy Ball."
+
+Shot 3 (jump cut, 8-14 s): Framing on his hands, his legs and the ball on the concrete pad, the lit field light at the top of the frame. He dribbles the ball with his right hand, four steady bounces. Each time the ball rises toward the field light its top reflects rainbow bands that slide across the hexagons; near the concrete it falls back to purple-blue. He does not speak; only the clear, solid bounce of the ball on the concrete pad, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands and the ball, his face behind it, the lit field light in frame. He holds the full-size ball with his fingers spread and turns it slowly so the honeycomb of small hexagon cells and the thin black lines show, the lit cells showing bands of colour. He says in American English: "Number three is a full size seven, all hexagons."
+
+Shot 5 (jump cut, 20-25 s): Low framing, the lit field light in frame. He rolls the ball off the pad toward the dark edge of the grass, where it is muted purple and blue, jogs after it and carries it back into the light, the rainbow bands returning. He blows one short note on the whistle. He says in American English: "Off the light, purple and blue. On it, every color."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Low framing on his upper body, the lit field light in frame above, the cones at his feet. He holds the ball against his hip with one arm, its lit side showing rainbow bands, and with his other hand points one finger straight down toward the bottom of the frame. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or his hands with the ball; no empty establishing shots, no shots of the field, the bench or the cones without him. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Upbeat, coach-like energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with one hard cool white LED field light from above and the dark field beyond, no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the clatter of the cones in shot 1, the short whistle note in shot 5, the bounce of the ball in shot 3 and quiet open-field night tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 91. glowfy_reel: apartment bike room after class, locking up and a few minutes under the tube light
+**File:** `glowfy_reel_bikeroom_minh_v1`
+**Abertura:** M4, demo com contraste. **Palavras faladas:** 45. **Ângulo:** rotina.
+**Legenda do post:** After class: bike locked, backpack down, a few minutes in the bike room under the white tube light. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Bike room. Same ball, two looks. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against a plain backpack on the concrete floor of the bike room, low, looking slightly up, shot in the ground-floor bike room of an apartment building at night, after class in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Vietnamese American man of twenty-four with light-tan skin, an ordinary everyday look, not a model, with short black hair styled up at the front. He wears a plain navy bomber jacket with no logo over a plain white tee, plain black jeans and plain white sneakers with no logo. He stands on the plain concrete floor of an apartment building bike room at night, plain painted block walls around him and a plain black bike with no logo in a plain metal rack beside him. On the ceiling is one plain LED tube light, already on in frame 1 and on to the end, cool white, lighting the middle of the room; one corner behind him stays in shadow. The lit tube light is visible in frame in every shot. There is no window and no warm light anywhere. He is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no notices on the walls, no door numbers, no signs, no stickers or brand on the bike, no printing on the backpack or the jacket.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: an easy, friendly young man's voice in his mid-twenties. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Low framing on his upper body, the lit tube light in frame above. In frame 1 the holographic ball is already moving: he swings it from the shadowy corner, where it is muted purple and blue, into the middle of the room under the tube light, where rainbow bands flash across the hexagons, and back again, twice. He says in American English: "Bike room. Same ball, two looks."
+
+Shot 2 (jump cut, 3-8 s): Same spot, a little wider, the lit tube light in frame. He clicks a plain cable lock shut on the bike with one hand, the ball tucked under his other arm, then holds the ball up in the light, its top showing rainbow bands. He says in American English: "After class: lock the bike, then the Glowfy Ball."
+
+Shot 3 (jump cut, 8-14 s): Framing on his hands, his legs and the ball on the concrete floor, the lit tube light at the top of the frame. He dribbles the ball with his right hand in the middle of the room, four steady bounces. Each time the ball rises toward the tube light its top reflects rainbow bands that slide across the hexagons; near the floor it falls back to purple-blue. He does not speak; only the clear, solid bounce of the ball on the concrete floor, with a short echo off the block walls, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands and the ball, his face behind it, the lit tube light in frame above. He turns the ball slowly under the tube light so the honeycomb of small hexagon cells and the thin black lines show, the lit cells showing bands of colour. He says in American English: "The hexagons only reflect color where the tube light reaches."
+
+Shot 5 (jump cut, 20-25 s): Low framing, the lit tube light in frame. He walks into the shadowy corner, where the ball is muted purple and blue, then back to the middle of the room, the rainbow bands returning, and picks up his backpack. He says in American English: "Corner: purple and blue. Center: all this. Okay, dinner."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Low framing on his upper body, the lit tube light in frame above, the backpack over one shoulder. He holds the ball against his chest with one arm, its lit side showing rainbow bands, and with his other hand points one finger straight down toward the bottom of the frame. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or his hands with the ball; no empty establishing shots, no shots of the bike room, the rack or the bike without him. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Easy, friendly energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, indoors, with one cool white LED tube light from above and one shadowy corner, no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the click of the lock in shot 2, the bounce of the ball in shot 3 and quiet indoor room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 92. glowfy_reel: outside the closed neighbourhood pool fence at night, an opinion about first balls
+**File:** `glowfy_reel_poolfence_dena_v1`
+**Abertura:** M9, confissão ou opinião contrária. **Palavras faladas:** 45. **Ângulo:** problema e solução.
+**Legenda do post:** Opinion: a kid's first basketball does not have to be boring. This one for the kid down the street gets a lamp check. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Unpopular opinion about first balls / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against the base of the chain-link fence on the sidewalk, low, looking slightly up, shot on the sidewalk outside the fence of a closed neighbourhood pool at night in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Native American woman of forty-five with medium-brown skin, an ordinary everyday look, not a model, with long straight black hair in a single braid over one shoulder. She wears a plain mustard-yellow fleece jacket with no logo, plain dark jeans and plain brown boots with no logo. She stands on a wide, empty concrete sidewalk outside the tall chain-link fence of a neighbourhood pool, closed for the season; behind the fence the pool is fully covered by a plain grey cover. On a post at the corner of the fence is one plain LED lamp, already on in frame 1 and on to the end, throwing cool white light over the sidewalk. The lit lamp is visible in frame in every shot. She stays on the sidewalk outside the fence the whole time. There is no warm light anywhere. She is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no pool signs, no rules board, no depth markers, no street signs, no cars, no licence plates, no printing on the jacket.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a calm, firm woman's voice in her mid-forties with a dry sense of humour. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Low framing on her upper body, the lit fence lamp in frame beside her. In frame 1 she is already turning the holographic ball slowly on her palm under the lamp, rainbow bands sliding across the hexagons, and she points at it with her other hand while looking at the lens. She says in American English, matter-of-fact: "Unpopular opinion: a first ball shouldn't be boring."
+
+Shot 2 (jump cut, 3-8 s): Same spot. She holds the ball out in both hands under the lamp, the side facing the light showing rainbow bands, the far side purple-blue, and nods along the dark street. She says in American English: "So the kid down the street gets the Glowfy Ball."
+
+Shot 3 (jump cut, 8-14 s): Framing on her hands, her legs and the ball on the sidewalk, the lit fence lamp at the top of the frame. She dribbles the ball with her right hand, four steady bounces. Each time the ball rises toward the lamp its top reflects rainbow bands that slide across the hexagons; near the sidewalk it falls back to purple-blue. She does not speak; only the clear, solid bounce of the ball on the concrete sidewalk, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the ball, her face behind it, the lit fence lamp in frame. She turns the ball slowly under the lamp so the honeycomb of small hexagon cells and the thin black lines show, the lit cells showing bands of colour. She says in American English: "Purple and blue hexagons, and color wherever light lands."
+
+Shot 5 (jump cut, 20-25 s): Low framing, the lit fence lamp in frame. She takes a few steps along the sidewalk out of the lamp's light, where the ball is muted purple and blue, then back under the lamp and the rainbow bands return. She says in American English, with a small nod: "Boring? Not under a lamp. Opinion stands."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Low framing on her upper body, the lit fence lamp in frame beside her. She holds the ball against her chest with one arm, its lit side showing rainbow bands, and with her other hand points one finger straight down toward the bottom of the frame. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or her hands with the ball; no empty establishing shots, no shots of the pool, the fence or the street without her. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Calm, firm, dry energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with one cool white LED lamp on the fence post from the side and above, no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only her voice, the bounce of the ball in shot 3 and quiet neighbourhood night tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 93. glowfy_reel: side yard after work, a watering can and the ball under the wall light
+**File:** `glowfy_reel_sideyardcan_jean_v1`
+**Abertura:** M3, resultado primeiro. **Palavras faladas:** 45. **Ângulo:** comparação (jeito antigo x este).
+**Legenda do post:** Dad's side-yard break after work. The shiniest thing out here used to be the watering can. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** This is the side yard now / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against a plain upturned flowerpot on the concrete path, low, looking slightly up, shot in the narrow side yard of a house at night, after work in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Haitian American man of thirty-six with dark-brown skin, an ordinary everyday look, not a model, with a short high-top fade and a neat beard. He wears a plain grey work polo with no logo, plain dark-blue work trousers and plain black sneakers with no logo. He stands on a plain concrete path in the narrow side yard between a house and a plain wooden fence at night. On the house wall is one plain LED wall light, already on in frame 1 and on to the end, cool white, lighting the path. The lit wall light is visible in frame in every shot. A small plain child's bike with no stickers leans against the fence, and a plain metal watering can stands on the path. There is no warm light anywhere. He is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no house number, no signs, no stickers on the bike, no printing on the watering can, the flowerpot or the polo, no cars.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a warm, laid-back man's voice in his mid-thirties, a tired dad having fun. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Low framing on his upper body, the lit wall light in frame beside him. In frame 1 the holographic ball is already turning slowly on his fingertips right under the wall light, rainbow bands sliding across the hexagons; he tips his head at it and looks at the lens. He says in American English, proudly: "This is the side yard now."
+
+Shot 2 (jump cut, 3-8 s): Same spot, a little wider. He lifts the plain metal watering can into the light with his free hand, a single flat white shine on its side, sets it down, then holds the ball up in both hands, its lit side showing rainbow bands. He says in American English: "Old shiny thing: the watering can. New one: Glowfy Ball."
+
+Shot 3 (jump cut, 8-14 s): Framing on his hands, his legs and the ball on the concrete path, the lit wall light at the top of the frame. He dribbles the ball with his right hand, four steady bounces. Each time the ball rises toward the wall light its top reflects rainbow bands that slide across the hexagons; near the path it falls back to purple-blue. He does not speak; only the clear, solid bounce of the ball on the concrete path, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands and the ball beside the watering can, his face behind them, the lit wall light in frame. He turns the ball slowly next to the can under the wall light: the can shows one plain white shine, the honeycomb of small hexagon cells and the thin black lines show bands of colour. He says in American English: "The can reflects white. These hexagons reflect colors."
+
+Shot 5 (jump cut, 20-25 s): Low framing, the lit wall light in frame. He holds the ball down in the shadow behind the watering can, where it is muted purple and blue, then lifts it back into the light and the rainbow bands return; he pats the can. He says in American English: "Away from the light, purple and blue. Can's still useful."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Low framing on his upper body, the lit wall light in frame beside him. He holds the ball against his chest with one arm, its lit side showing rainbow bands, and with his other hand points one finger straight down toward the bottom of the frame. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or his hands with the ball; no empty establishing shots, no shots of the side yard, the fence or the bike without him. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Laid-back, playful energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with one cool white LED wall light from the side and above and no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the bounce of the ball in shot 3 and quiet backyard night tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 94. glowfy_reel: camper parked beside the cousins' house, a plain box opened under the awning light
+**File:** `glowfy_reel_camperawning_hector_v1`
+**Abertura:** M10, unboxing. **Palavras faladas:** 45. **Ângulo:** unboxing.
+**Legenda do post:** Road trip to the cousins. The camper is parked, the awning light is on, and the plain box gets opened first. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Road trip to the cousins. Plain box. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against a plain folding camp chair on the concrete pad, low, looking slightly up, shot beside a small camper parked next to relatives' house at night in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Guatemalan American man of twenty-eight with light-brown skin, an ordinary everyday look, not a model, with short black wavy hair and a thin moustache. He wears a plain dark-red flannel shirt with no logo over a plain black tee, plain grey jeans and plain tan boots with no logo. He is on a plain concrete pad beside a small plain white camper at night. Under the camper's rolled-out awning runs one plain LED strip light, already on in frame 1 and on to the end, cool white, lighting the pad. The lit awning light is visible in frame in every shot. The camper's door is closed; beyond the pad, the relatives' house is only a dark shape. On the pad are a plain folding camp chair and one plain unprinted brown cardboard box with its flaps taped. There is no warm light anywhere. He is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no camper brand or model name, no decals, no licence plates, no house number, no cars, no printing on the box or the chair.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a cheerful, easygoing man's voice in his late twenties. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Low framing on his upper body, sitting on the camper's step, the lit awning light in frame above. In frame 1 he is already pulling the box up onto his knees and slicing the tape open with a car key in one quick stroke. He says in American English, grinning: "Road trip to the cousins. Plain box."
+
+Shot 2 (jump cut, 3-8 s): Same spot. He folds the flaps back and lifts the holographic ball out into the awning light: its top shows rainbow bands, the underside stays purple-blue. He says in American English: "Inside the plain box: the Glowfy Ball."
+
+Shot 3 (jump cut, 8-14 s): Framing on his hands, his legs and the ball on the concrete pad, the lit awning light at the top of the frame. He has stood up and dribbles the ball with his right hand under the awning, four steady bounces. Each time the ball rises toward the awning light its top reflects rainbow bands that slide across the hexagons; near the pad it falls back to purple-blue. He does not speak; only the clear, solid bounce of the ball on the concrete pad, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands and the ball, his face behind it, the lit awning light in frame above. He holds the ball with his fingers spread and turns it slowly so the honeycomb of small hexagon cells and the thin black lines show, the lit cells showing bands of colour. He says in American English: "Full size seven, honeycomb cover, color only where light hits."
+
+Shot 5 (jump cut, 20-25 s): Low framing, the lit awning light in frame. He steps off the pad into the dark yard, where the ball is muted purple and blue, then back under the awning and the rainbow bands return; he glances toward the dark house and laughs. He says in American English: "Under the awning, rainbow. Off the pad, purple and blue."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Low framing on his upper body, sitting on the camper's step, the lit awning light in frame above, the open box beside him. He holds the ball against his chest with one arm, its lit side showing rainbow bands, and with his other hand points one finger straight down toward the bottom of the frame. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or his hands with the ball; no empty establishing shots, no shots of the camper, the yard or the box without him. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Cheerful, easygoing energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with one cool white LED strip light under the awning from above and darkness beyond, no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the quick slit of the tape in shot 1, the bounce of the ball in shot 3 and quiet suburban night tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 95. glowfy_reel: front yard with white holiday lights on the hedge, three checks before the gift gets wrapped
+**File:** `glowfy_reel_holidayhedge_dilani_v1`
+**Abertura:** M6, formato de tendência (três coisas). **Palavras faladas:** 44. **Ângulo:** três coisas.
+**Legenda do post:** Three checks before a holiday gift gets wrapped, done under the white lights on the front hedge. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** 3 checks before wrapping / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against a plain stone edging block on the front path, low, looking slightly up, shot in a front yard decorated for the holidays at night in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Sri Lankan American woman of thirty-three with medium-brown skin, an ordinary everyday look, not a model, with long dark hair in a low ponytail and small gold studs. She wears a plain cream puffer jacket with no logo, a plain grey knit beanie, plain black jeans and plain white sneakers with no logo. She stands on a plain paved front path at night, a low hedge behind her wrapped in one long string of plain LED fairy lights, already on in frame 1 and on to the end, cool white only, not warm and not coloured. The lit hedge lights are visible in frame in every shot. The house behind is only a dark shape. There is no snow, no tree and no warm light anywhere. She is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no house number, no signs, no decorations with lettering, no inflatable characters, no cars, no licence plates, no printing on the jacket or the beanie.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a bright, organised woman's voice in her early thirties. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Low framing on her upper body, the lit hedge lights in frame behind her. In frame 1 she is already holding the holographic ball up beside the hedge lights in one hand, rainbow bands sliding across its lit side, and counting three fingers off with the other. She says in American English: "Three checks before this gets wrapped."
+
+Shot 2 (jump cut, 3-8 s): Same spot. She holds the ball in both hands with her fingers spread, close to the lights, its lit side showing rainbow bands, the far side purple-blue. She says in American English: "Holiday gift check, one: the Glowfy Ball is full size."
+
+Shot 3 (jump cut, 8-14 s): Framing on her hands, her legs and the ball on the paved path, the lit hedge lights at the top of the frame. She dribbles the ball with her right hand, four steady bounces. Each time the ball rises its side facing the hedge lights reflects rainbow bands that slide across the hexagons; the side away from them stays purple-blue. She does not speak; only the clear, solid bounce of the ball on the paved path, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the ball, her face behind it, the lit hedge lights in frame. She holds the ball close to the hedge lights and turns it slowly so the honeycomb of small hexagon cells and the thin black lines show, the lit cells showing bands of colour. She says in American English: "Two, the hexagons pick up these white lights."
+
+Shot 5 (jump cut, 20-25 s): Low framing, the lit hedge lights in frame. She steps away from the hedge onto the dark lawn edge, where the ball is muted purple and blue, then back beside the lights and the rainbow bands return; she gives a firm nod. She says in American English: "Three, away from the lights, purple and blue. Approved."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Low framing on her upper body, the lit hedge lights in frame behind her. She holds the ball against her chest with one arm, its lit side showing rainbow bands, and with her other hand points one finger straight down toward the bottom of the frame. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or her hands with the ball; no empty establishing shots, no shots of the yard, the hedge or the house without her. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Bright, organised energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with one string of cool white LED fairy lights on the hedge beside her and no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only her voice, the bounce of the ball in shot 3 and quiet winter night tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 96. glowfy_reel: self-storage corridor at night, the aunt's holiday gift stash gets one look before wrapping
+**File:** `glowfy_reel_storageunit_bernice_v1`
+**Abertura:** M7, reação à câmera. **Palavras faladas:** 48. **Ângulo:** unboxing.
+**Legenda do post:** Some aunts keep the holiday gifts at home. Some keep them in a storage unit, and check them under the corridor lights. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Oh. That's going to be hard to hide. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against a plain plastic tote on the concrete floor of the corridor, low, looking slightly up, shot in the corridor of a self-storage building at night in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Black woman of fifty with medium-brown skin, an ordinary everyday look, not a model, with short silver-grey natural curls and plain gold-rimmed glasses. She wears a plain camel wool coat with no logo over a plain black turtleneck, plain black trousers and plain black sneakers with no logo. She stands in a long, empty self-storage corridor at night: a plain concrete floor and plain grey roll-up doors with no numbers. One door behind her is rolled up, showing a small unit with plain cardboard boxes. In the ceiling above her is one plain LED tube light, already on in frame 1 and on to the end, cool white; the far ends of the corridor are dim. The lit tube light is visible in frame in every shot. On a plain tote in front of her are one plain unprinted white box with its lid on, a roll of plain solid-green wrapping paper and a plain roll of tape. There is no warm light anywhere. She is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no unit numbers, no signs, no company name, no labels on the boxes, no lettering anywhere, no printing on the coat.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a rich, playful woman's voice around fifty. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Low framing on her upper body, the lit tube light in frame above. In frame 1 she is already lifting the lid of the plain white box; a flash of rainbow colour shows from inside under the tube light. She freezes, lowers her glasses and looks straight at the lens. She says in American English, amused: "Oh. Oh, that's going to be hard to hide."
+
+Shot 2 (jump cut, 3-8 s): Same spot. She lifts the holographic ball out of the box into the tube light: its top shows rainbow bands, the underside stays purple-blue. She says in American English: "Storage unit, plain box, and the Glowfy Ball."
+
+Shot 3 (jump cut, 8-14 s): Framing on her hands, her legs and the ball on the concrete corridor floor, the lit tube light at the top of the frame. She dribbles the ball with her right hand, four steady bounces. Each time the ball rises toward the tube light its top reflects rainbow bands that slide across the hexagons; near the floor it falls back to purple-blue. She does not speak; only the clear, solid bounce of the ball on the concrete floor, with a short echo down the corridor, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the ball, her face behind it, the lit tube light in frame above. She turns the ball slowly under the tube light so the honeycomb of small hexagon cells and the thin black lines show, the lit cells showing bands of colour. She says in American English: "These tube lights hit the hexagons and out come colors."
+
+Shot 5 (jump cut, 20-25 s): Low framing, the lit tube light in frame. She sets the ball back into the box, where in the box's shadow it is muted purple and blue, puts the lid on and pulls the green paper around the box. She says in American English: "Wrapped up, purple and blue in the dark. Secret kept."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Low framing on her upper body, the lit tube light in frame above, the half-wrapped box on the tote beside her; she has taken the ball out once more. She holds the ball against her chest with one arm, its lit side showing rainbow bands, and with her other hand points one finger straight down toward the bottom of the frame. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or her hands with the ball; no empty establishing shots, no shots of the corridor, the doors or the boxes without her. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Amused, playful energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, indoors, with one cool white LED tube light from above and dim corridor ends, no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only her voice, the rustle of the paper in shot 5, the bounce of the ball in shot 3 and quiet indoor corridor tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 97. glowfy_reel: pedestrian footbridge on the walk home from class, keys versus the ball under the railing lamp
+**File:** `glowfy_reel_footbridge_maddie_v1`
+**Abertura:** M1, lista do que já tentou. **Palavras faladas:** 43. **Ângulo:** comparação (jeito antigo x este).
+**Legenda do post:** Walk home from class, old version: jingling keys. New version: a ball under the white bridge lamp. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Keys. Humming. Counting steps. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against a plain tote bag on the bridge deck, low, looking slightly up, shot on a pedestrian footbridge over a small creek at night, walking home from class in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a white woman of twenty-two with fair skin and light freckles, an ordinary everyday look, not a model, with wavy strawberry-blonde hair under a plain green knit beanie. She wears a plain oversized denim jacket with no logo over a plain grey hoodie, plain black leggings and plain white sneakers with no logo. She stands in the middle of a plain concrete pedestrian footbridge over a small creek at night, a plain metal railing on both sides, dark trees beyond. On one railing post is one plain LED lamp, already on in frame 1 and on to the end, throwing cool white light onto the deck. The lit railing lamp is visible in frame in every shot. She holds a small plain ring of keys with no fob. There is no warm light anywhere. She is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no signs, no plaques on the bridge, no trail markers, no buildings, no printing on the tote, the jacket or the beanie.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a playful, quick young woman's voice in her early twenties. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Low framing on her upper body, the lit railing lamp in frame beside her. In frame 1 she is already jingling the keys in one hand, then humming two notes, then tapping her fingers as if counting, each with a bored face at the lens. She says in American English, flat: "Keys. Humming. Counting steps. Still bored."
+
+Shot 2 (jump cut, 3-8 s): Same spot. She drops the keys into her jacket pocket and lifts the holographic ball up from the tote into the lamp light: its side facing the lamp shows rainbow bands, the far side stays purple-blue. She says in American English: "Walk home from class, new version: the Glowfy Ball."
+
+Shot 3 (jump cut, 8-14 s): Framing on her hands, her legs and the ball on the concrete bridge deck, the lit railing lamp at the top of the frame. She dribbles the ball with her right hand down the middle of the deck, four steady bounces. Each time the ball rises toward the lamp its top reflects rainbow bands that slide across the hexagons; near the deck it falls back to purple-blue. She does not speak; only the clear, solid bounce of the ball on the concrete bridge deck, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands, the keys and the ball, her face behind them, the lit railing lamp in frame. She holds the keys beside the ball under the lamp: the keys give one small white glint, while the honeycomb of small hexagon cells and the thin black lines show bands of colour as she turns the ball. She says in American English: "Keys shine white. These hexagons shine every color."
+
+Shot 5 (jump cut, 20-25 s): Low framing, the lit railing lamp in frame. She walks a few steps past the lamp toward the dark end of the bridge, where the ball is muted purple and blue, then back into the light and the rainbow bands return; she pats her pocket. She says in American English: "Past the lamp, purple and blue. Keys, you're fired."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Low framing on her upper body, the lit railing lamp in frame beside her. She holds the ball against her chest with one arm, its lit side showing rainbow bands, and with her other hand points one finger straight down toward the bottom of the frame. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or her hands with the ball; no empty establishing shots, no shots of the bridge, the creek or the trees without her. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Playful, bored then delighted energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with one cool white LED lamp on the railing post from the side and above, no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only her voice, the jingle of the keys in shot 1, the bounce of the ball in shot 3 and quiet night tone with a faint creek: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 98. glowfy_reel: little league dugout at night, a coach sets up the evening drill and asks other coaches
+**File:** `glowfy_reel_dugout_ernesto_v1`
+**Abertura:** M8, pergunta ao público. **Palavras faladas:** 45. **Ângulo:** mostrar como funciona.
+**Legenda do post:** Coaches, ever turned a ball slowly in the field lights? Evening drill setup from the dugout. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Coaches, ever tried this? / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against a plain equipment bag on the dugout bench, at seat height, looking slightly up, shot in and just outside a little league dugout at night, before an evening drill in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Cuban American man of forty-four with light-olive skin, an ordinary everyday look, not a model, with short dark hair, a receding hairline and a trimmed salt-and-pepper beard. He wears a plain black windbreaker with no logo, plain grey athletic pants and plain black sneakers with no logo, a plain silver whistle on a plain black cord. He stands on the plain concrete floor of a little league dugout at night, a plain metal bench and a plain chain-link front behind and beside him. Beyond the dugout stands one tall LED field light on a pole, already on in frame 1 and on to the end, throwing cool white light across the concrete in front of the dugout; the inside of the dugout is in partial shadow. The lit field light is visible in frame in every shot. There are no bats, no gloves and no warm light anywhere. He is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no team names, no scoreboard, no signs, no sponsor banners, no printing on the bag or the windbreaker, no cars.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a friendly, energetic coach's voice, a man in his mid-forties. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Seat-height framing on his upper body at the front of the dugout, the lit field light in frame beyond. In frame 1 he is already stepping out of the dugout's shadow into the field light with the holographic ball raised in one hand, rainbow bands sliding across its top as the light hits it. He looks at the lens and points at the ball. He says in American English: "Coaches, ever turned a ball in floodlight?"
+
+Shot 2 (jump cut, 3-8 s): Same spot. He holds the ball out in both hands in the field light, its top showing rainbow bands, the underside purple-blue. He says in American English: "Evening drill, field lights on, and the Glowfy Ball."
+
+Shot 3 (jump cut, 8-14 s): Framing on his hands, his legs and the ball on the concrete in front of the dugout, the lit field light at the top of the frame. He dribbles the ball with his right hand, four steady bounces. Each time the ball rises toward the field light its top reflects rainbow bands that slide across the hexagons; near the concrete it falls back to purple-blue. He does not speak; only the clear, solid bounce of the ball on the concrete, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands and the ball, his face behind it, the lit field light in frame. He turns the ball very slowly in the field light so the honeycomb of small hexagon cells and the thin black lines show; as it turns, the bands of colour slide from cell to cell. He says in American English: "Slow turn, and the colors slide across the hexagons."
+
+Shot 5 (jump cut, 20-25 s): Seat-height framing, the lit field light in frame. He steps back into the dugout's shadow, where the ball is muted purple and blue, then out into the light again and the rainbow bands return. He blows one short note on the whistle. He says in American English: "In the dugout shadow, purple and blue. Drill time."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Seat-height framing on his upper body at the front of the dugout, the lit field light in frame beyond. He holds the ball against his hip with one arm, its lit side showing rainbow bands, and with his other hand points one finger straight down toward the bottom of the frame. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or his hands with the ball; no empty establishing shots, no shots of the dugout, the field or the bench without him. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Friendly, energetic energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with one hard cool white LED field light from beyond the dugout and partial shadow inside it, no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the short whistle note in shot 5, the bounce of the ball in shot 3 and quiet open-field night tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 99. glowfy_reel: dry hockey rink pad at night, the streetball regular moves from the boards to the center
+**File:** `glowfy_reel_rinkpad_tou_v1`
+**Abertura:** M4, demo com contraste. **Palavras faladas:** 46. **Ângulo:** rotina.
+**Legenda do post:** No ice on the neighbourhood rink, floodlights on, and a streetball regular who uses the whole pad. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Boards in shadow. Center in light. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against the base of the plain rink boards, low, looking slightly up, shot on the dry concrete pad of an outdoor neighbourhood hockey rink at night, with no ice in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is a Hmong American man of twenty-seven with light-brown skin, an ordinary everyday look, not a model, with short black hair, a little longer on top, and a thin goatee. He wears a plain black sleeveless hoodie with no logo over a plain grey long-sleeve tee, plain black basketball shorts and plain white sneakers with no logo. He is on the dry, smooth concrete pad of an outdoor neighbourhood hockey rink at night, with no ice, low plain white boards around the edge and dark trees beyond. On a tall pole beside the rink is one plain LED floodlight, already on in frame 1 and on to the end, throwing cool white light onto the center of the pad; the strip along the boards stays in shadow. The lit floodlight is visible in frame in every shot. There are no nets and no warm light anywhere. He is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no ads on the boards, no rink name, no signs, no painted logos on the pad, no printing on the clothes.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a smooth, unhurried man's voice in his late twenties. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. He says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Low framing on his upper body, the lit floodlight in frame above. In frame 1 he is already dribbling out of the shadow by the boards, where the holographic ball is muted purple and blue, into the floodlit center, where rainbow bands flash across its top on every bounce. He says in American English: "Shadow by the boards. Then the center."
+
+Shot 2 (jump cut, 3-8 s): Same spot, in the light. He picks the ball up and holds it out in both hands toward the floodlight, its top showing rainbow bands, the underside purple-blue. He says in American English: "Rink pad, no ice, floodlight on, and the Glowfy Ball."
+
+Shot 3 (jump cut, 8-14 s): Framing on his hands, his legs and the ball on the concrete pad, the lit floodlight at the top of the frame. He dribbles the ball with his right hand in the center of the pad, four steady bounces. Each time the ball rises toward the floodlight its top reflects rainbow bands that slide across the hexagons; near the concrete it falls back to purple-blue. He does not speak; only the clear, solid bounce of the ball on the concrete pad, with a short echo off the boards, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on his hands and the ball, his face behind it, the lit floodlight in frame. He turns the ball slowly in the floodlight so the honeycomb of small hexagon cells and the thin black lines show; as it turns, the bands of colour move across the cells. He says in American English: "Hexagon cover, so every turn moves the colors."
+
+Shot 5 (jump cut, 20-25 s): Low framing, the lit floodlight in frame. He dribbles back into the shadow by the boards, where the ball is muted purple and blue, stops, and looks back at the lit center. He says in American English: "Back by the boards, purple and blue. Same time tomorrow."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Low framing on his upper body, back in the floodlit center, the lit floodlight in frame above. He holds the ball against his hip with one arm, its lit side showing rainbow bands, and with his other hand points one finger straight down toward the bottom of the frame. He says in American English exactly: "Want one? Comment I WANT and I'll send you the link." He ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or his hands with the ball; no empty establishing shots, no shots of the rink, the boards or the trees without him. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Smooth, unhurried energy. He talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with one hard cool white LED floodlight from above and a strip of shadow along the boards, no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only his voice, the bounces in shot 1, the bounce of the ball in shot 3 and quiet open-air night tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
+### 100. glowfy_reel: community-centre entrance steps after weekend league, the bag zipper gives up
+**File:** `glowfy_reel_centresteps_selam_v1`
+**Abertura:** M2, problema acontecendo. **Palavras faladas:** 44. **Ângulo:** três coisas.
+**Legenda do post:** Weekend league is over, the bag zipper is not. Three things rolled out under the wall light. Comment I WANT and we'll DM you the link.
+**Texto na tela (edição):** Zipper gave up. 3 things survived. / `Comment I WANT` nos últimos 5 s.
+
+```
+A phone-filmed creator video, front camera, the phone leaned against the bottom step, low, looking slightly up the steps, shot on the entrance steps of a community centre at night, after weekend league in one session and edited into six jump cuts.
+
+Reference: the attached image is a reference sheet of ONE product, the Glowfy Ball: the large views show it fully lit, one small view shows it in normal light (muted purple and blue), and two close-ups show the hexagon pattern and the black lines. Use its exact shape, its hexagon pattern and its black lines. Ignore the black mark near the top of the ball: the ball in the video has no logo and no letters. In the video the ball only shows those rainbow colours where a visible light hits it. It is a single ball: never show more than one holographic ball. The views are angles and close-ups of the same single product: never show the sheet layout, its grey background or its panels.
+
+The presenter is an Ethiopian American woman of twenty-nine with brown skin, an ordinary everyday look, not a model, with long black braids tied back and small silver hoops. She wears a plain black puffer jacket with no logo, plain grey sweatpants and plain white sneakers with no logo. She sits on wide plain concrete entrance steps of a community centre at night, plain closed metal doors behind her. Above the doors is one plain LED wall light, already on in frame 1 and on to the end, cool white, lighting the steps and the paved landing below. The lit wall light is visible in frame in every shot. Beside her is a plain black sports bag holding a plain steel water bottle, a plain rolled grey towel and the ball. There is no warm light anywhere. She is the only person in the video, the only face, and the same person in every shot. There are no other people, no readable text and no logos anywhere: no building name, no signs, no notices on the doors, no posters, no printing on the bag, the bottle or the towel, no cars.
+
+There is one holographic basketball and it never changes: one round, full-size size 7 basketball; its whole cover is a tight honeycomb of small hexagon cells; thin black channel lines curve around it in the usual basketball layout; in normal light the cover is a muted purple and blue with a faint sheen; only where a visible light hits it, the hexagons reflect soft bands of rainbow colour (pink, yellow, green, cyan, blue, violet) that shift as the ball turns, while the side away from the light stays purple-blue and falls into shadow. The ball has no light inside it and never glows on its own: no LEDs, no neon, no light rays, no halo, no sparkles, and where no light reaches it, it is simply dark. It is plain and unbranded: no logo, no letters, no numbers and no text anywhere on it. It is not an orange or brown ball, not a mirror ball, not a transparent ball and not a soccer ball.
+
+Voice: a wry, upbeat woman's voice in her late twenties. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as GLOW-fy ball.
+
+Shot 1 (0-3 s): Low framing on her upper body on the steps, the lit wall light in frame above. In frame 1 she is already tugging the bag's zipper; it bursts open and the bottle, the towel and the holographic ball spill out, the ball rolling down one step toward the lens, rainbow bands flashing on its top under the light. She stops it with her foot and looks at the lens. She says in American English, flat: "Zipper gave up. Three things survived."
+
+Shot 2 (jump cut, 3-8 s): Same spot. She picks up the bottle, then the towel, setting them on the step, then lifts the ball into the wall light, its top showing rainbow bands, the underside purple-blue. She says in American English: "One, water. Two, towel. Three, the Glowfy Ball."
+
+Shot 3 (jump cut, 8-14 s): Framing on her hands, her legs and the ball on the paved landing at the foot of the steps, the lit wall light at the top of the frame. She dribbles the ball with her right hand, four steady bounces. Each time the ball rises toward the wall light its top reflects rainbow bands that slide across the hexagons; near the ground it falls back to purple-blue. She does not speak; only the clear, solid bounce of the ball on the paved landing, each bounce heard.
+
+Shot 4 (jump cut, 14-20 s): Close framing on her hands and the ball, her face behind it, the lit wall light in frame. She holds the ball with her fingers spread and turns it slowly so the honeycomb of small hexagon cells and the thin black lines show, the lit cells showing bands of colour. She says in American English: "Number three: full size seven, hexagons that reflect light."
+
+Shot 5 (jump cut, 20-25 s): Low framing, the lit wall light in frame. She tucks the ball halfway into the open bag, where in the bag's shadow it is muted purple and blue, then pulls it back out into the light and the rainbow bands return. She laughs. She says in American English: "In the bag, purple and blue. Out here, all colors."
+
+Shot 6 (jump cut, 25-30 s, same framing as shot 1): Low framing on her upper body on the steps, the lit wall light in frame above, the open bag beside her. She holds the ball against her chest with one arm, its lit side showing rainbow bands, and with her other hand points one finger straight down toward the bottom of the frame. She says in American English exactly: "Want one? Comment I WANT and I'll send you the link." She ends on a small smile with the ball in hand.
+
+Every shot shows the presenter or her hands with the ball; no empty establishing shots, no shots of the steps, the doors or the bag without her. Whenever the ball shows rainbow colours, the light that causes it is visible in the same frame.
+
+Wry, upbeat energy. She talks at a relaxed, unhurried pace with a short breath between sentences, and the lips match every word. Night, with one cool white LED wall light from above the doors and no warm light anywhere. Ordinary phone image quality, not colour graded, natural skin texture, the small wobble of a propped phone. Audio is only her voice, the burst of the zipper and the clatter of the bottle in shot 1, the bounce of the ball in shot 3 and quiet outdoor night tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+```
+
 ---
 
 ## Notas dos redatores (para o A5 e para o dono)
@@ -2834,3 +3534,11 @@ Fed-up, then pleased energy. She talks at a relaxed, unhurried pace with a short
 - Lugares que encostam nos 12 anúncios (quadra com refletor, estacionamento, terraço, faróis): mudei o momento e a luz, mas o dono decide se 41, 44, 45, 48, 55, 59 e 61 estão distantes o bastante. O 43 é banco de parque com poste (o vídeo 5 era caminho de parque com luz de bicicleta).
 - Frases a validar (C-18, sem "I/my/me", mas sugerem uso próprio): "Could not wait to get home" (44), "Saved this box for the campsite" (66), "Every night it gets the spot by the lantern" (47), "Still waiting" (50). Presentes (51, 52, 53, 60, 67, 70): ninguém promete reação de quem recebe; laço e papel sempre lisos, sem etiqueta.
 - Aberturas sem fala (M5): 42 e 56, com 47 e 44 palavras. Primeiros nomes novos em relação aos 40 anteriores e aos anúncios; os lotes paralelos (71-100) podem ter repetido nome ou tipo de luz: conferir na junção.
+
+### Notas (Glowfy Ball, vídeos 71-100)
+- Mundo usado: pessoas e fases da vida, 3 vídeos por tipo (pai, estudante depois do dever, treinadora/treinador, primo em visita, universitário, presente de aniversário ou festas, primeira bola do menino vizinho, frequentador de quadra de rua, liga de fim de semana, tia embrulhando). 12 aberturas, nenhuma mais de 3 vezes; cada ângulo 5 vezes. Nada foi gerado nem passou pelo A5.
+- "Adolescente depois do dever" (72, 82, 89) virou apresentador de 22 anos "que parece mais novo", porque a regra base é 22-55. O dono confirma se serve.
+- Luz: sempre branca fria e acesa desde o 1º quadro (poste LED, refletor, faróis, lanterna, fita LED, luminária). Risco maior: 95 (cordão de luzinhas pode sair amarelo ou colorido), 75 (carro pode mostrar emblema ou placa), 94 (marca do trailer). Nenhuma segunda bola em quadro; comparação é com frisbee, braçadeira, regador, lápis ou chaves.
+- C-18 a validar: presentes e visitas sugerem compra sem dizer "I/my" ("the kid down the street gets the Glowfy Ball" 92, "A first ball for the kid next door" 78, "Nobody told auntie" 76), rotinas sugerem uso ("Same time tomorrow" 85, 99). Ninguém promete reação de quem recebe.
+- Perto dos 12 anúncios: 87 (mesa de jantar com caixa de presente; o anúncio 5 é mesa da cozinha) e 89 (cozinha, mas é bancada e pausa de estudo). O dono decide se estão distantes o bastante.
+- Aberturas sem fala (M5): 79 e 86, com 43 e 42 palavras. Cenas de risco leve: 85 (cais, ela fica no meio), 92 (piscina fechada e coberta, ela fica fora da cerca), 72 (varanda com muro alto).
