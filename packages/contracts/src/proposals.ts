@@ -8,7 +8,7 @@ import { AdLevel } from './ads';
 import { VideoProviderId } from './creatives';
 import { ImageProviderId } from './page-assets';
 import { RetentionFlow } from './agents/retention-draft';
-import { MetaObjectId, SocialPlatform, SocialProductLink } from './social';
+import { IgShortcode, MetaObjectId, SocialPlatform, SocialProductLink } from './social';
 import { MicroUsd, NonNegativeCents, Platform, ShopifyGid, Uuid, type Risk } from './primitives';
 
 const strict = z.strictObject;
@@ -319,11 +319,25 @@ export const KlaviyoDraftPayload = strict({
  * O link é montado pela API a partir do catálogo, com a UTM do calendário; nunca vem do comentário (INV-004). O X6 grava a ligação; nada vai à
  * Meta neste passo. Nasce só com a aprovação do dono (POL-SOCIAL-001, nível 4).
  */
-export const SocialPostTarget = strict({
+/** O post pelo id da Meta: o alvo de desligar (sempre nasce de uma ligação gravada) e o de ligar quando o id é conhecido. */
+export const SocialPostIdTarget = strict({
   type: z.literal('social_post'),
   platform: SocialPlatform,
   postId: MetaObjectId,
 });
+export const SocialPostTarget = z.union([
+  SocialPostIdTarget,
+  /**
+   * Um Reel do Instagram colado só pelo link (G-243): o alvo leva o código do link e o X6 acha o id na conta ao executar. A ligação gravada
+   * e os eventos levam sempre o id achado.
+   */
+  strict({
+    type: z.literal('social_post'),
+    platform: z.literal('instagram'),
+    shortcode: IgShortcode,
+  }),
+]);
+export type SocialPostTarget = z.infer<typeof SocialPostTarget>;
 export const SocialLinkPayload = strict({
   productId: Uuid,
   link: SocialProductLink,
@@ -486,7 +500,7 @@ export const PROPOSAL_CONTRACTS = {
   },
   /** Desligar um post (M15; ADR-073 ponto 4): nada sai mais por ele. */
   'social.unlink_post': {
-    target: SocialPostTarget,
+    target: SocialPostIdTarget,
     payload: SocialUnlinkPayload,
     risk: 'low' satisfies z.infer<typeof Risk>,
     execution: 'executor' satisfies ProposalExecution,

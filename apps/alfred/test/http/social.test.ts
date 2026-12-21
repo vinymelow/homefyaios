@@ -325,6 +325,46 @@ describe('/api/social (T-1606)', () => {
     ).toHaveLength(1);
   });
 
+  it('Reel colado só pelo link (G-243): o cartão leva o código, o texto diz que o id é achado na aprovação; repetir devolve o mesmo', async () => {
+    const productId = await product();
+    const body = {
+      platform: 'instagram',
+      shortcode: 'DAbcReel_-9',
+      productId,
+      utmContent: 'browfy_001',
+      postUrl: 'https://www.instagram.com/reel/DAbcReel_-9/',
+    };
+    const first = await apiPost(t, '/api/social/links', body, { cookie });
+    expect(first.statusCode).toBe(201);
+    const { proposalId } = first.json<{ proposalId: string }>();
+    expect((await apiPost(t, '/api/social/links', body, { cookie })).json()).toEqual({
+      proposalId,
+    });
+    const [proposal] = await rows<{ target: unknown; rationale: string }>(
+      `SELECT target, rationale FROM proposals WHERE id = $1`,
+      [proposalId],
+    );
+    expect(proposal?.target).toEqual({
+      type: 'social_post',
+      platform: 'instagram',
+      shortcode: 'DAbcReel_-9',
+    });
+    expect(proposal?.rationale).toContain('acha o id na conta quando você aprovar');
+  });
+
+  it('o pedido diz o id OU o código, nunca os dois nem nenhum; código só no Instagram: 400', async () => {
+    const productId = await product();
+    for (const body of [
+      { platform: 'instagram', productId },
+      { platform: 'instagram', postId: '17900000000000110', shortcode: 'DAbcReel01', productId },
+      { platform: 'facebook', shortcode: 'DAbcReel01', productId },
+      { platform: 'instagram', shortcode: 'ab c', productId },
+    ]) {
+      const res = await apiPost(t, '/api/social/links', body, { cookie });
+      expect(res.statusCode, JSON.stringify(body)).toBe(400);
+    }
+  });
+
   it('produto fora da loja ou sem endereço: 409; produto que não existe: 404', async () => {
     for (const over of [{ status: 'DRAFT' }, { handle: null }]) {
       const res = await apiPost(

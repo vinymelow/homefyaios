@@ -298,7 +298,8 @@ export const CREDENTIAL_SLOTS = [
     field: 'ig_user_id',
     label: 'Instagram/Facebook (DMs) — ID da conta do Instagram',
     help: 'O ID numérico da conta Profissional do Instagram ligada à Página (Business Suite → Configurações → Contas do Instagram).',
-    readers: ['api'],
+    // A API confere de quem é o comentário; o executor acha o id do Reel pelo código do link (G-243).
+    readers: ['api', 'executor'],
     write: false,
     envVar: 'META_SOCIAL_IG_USER_ID',
     secret: false,

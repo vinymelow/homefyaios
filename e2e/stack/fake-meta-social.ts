@@ -28,6 +28,8 @@ export interface SocialState {
   dms: SocialDm[];
   replies: SocialReply[];
   refused: { path: string; status: number }[];
+  /** Quantas páginas de mídias o X6 leu (G-243: achar o id do Reel colado só pelo link). */
+  mediaReads: number;
 }
 
 export async function metaSocialState(): Promise<SocialState> {
@@ -38,6 +40,16 @@ export async function metaSocialState(): Promise<SocialState> {
 
 export async function resetMetaSocial(): Promise<void> {
   await fetch(`${FAKE_META_SOCIAL_URL}/__fake/reset`, { method: 'POST' });
+}
+
+/** As publicações da conta do Instagram na Meta falsa (G-243): o X6 acha nelas o id do Reel colado só pelo link. */
+export async function seedMetaMedia(media: { id: string; shortcode: string }[]): Promise<void> {
+  const response = await fetch(`${FAKE_META_SOCIAL_URL}/__fake/media`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ media }),
+  });
+  if (!response.ok) throw new Error(`as mídias não foram gravadas: ${response.status}`);
 }
 
 /** A próxima DM falha: recusa da Meta (HTTP 4xx) ou resposta 200 fora do contrato. */

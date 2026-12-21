@@ -215,7 +215,7 @@ function Stat({ label, value, testId }: { label: string; value: number; testId: 
 
 /**
  * "Ligar post": cola o link (ou o id) do post, escolhe o produto; o link com a UTM sai do catálogo na API. O Facebook costuma trazer o id no
- * link; o Instagram não, e o dono cola o id à parte (G-243).
+ * link; o do Instagram traz um código, e o Alfred acha o id na conta quando o dono aprova o cartão (G-243). O id colado à mão vale mais.
  */
 function LinkPostForm() {
   const link = useLinkPost();
@@ -234,9 +234,11 @@ function LinkPostForm() {
   const query = useDebounced(product ? '' : search, 250);
   const products = useProductSearch(query);
   const idOk = POST_ID.test(postId.trim());
+  // Reel do Instagram colado só pelo link: vai o código (G-243), a não ser que o dono cole o id.
+  const byCode = postId.trim() === '' && platform === 'instagram' && parsed.shortcode !== null;
   const utmOk = utm.trim() === '' || UTM_CONTENT.test(utm.trim());
-  const ready = idOk && utmOk && product !== null;
-  const needsId = pasted.trim() !== '' && parsed.postId === null;
+  const ready = (idOk || byCode) && utmOk && product !== null;
+  const needsId = pasted.trim() !== '' && parsed.postId === null && !byCode;
 
   const onPaste = (value: string): void => {
     setPasted(value);
@@ -251,7 +253,8 @@ function LinkPostForm() {
     link.mutate(
       {
         platform,
-        postId: postId.trim(),
+        postId: byCode ? null : postId.trim(),
+        shortcode: byCode ? parsed.shortcode : null,
         productId: product.id,
         utmContent: utm.trim() === '' ? null : utm.trim(),
         postUrl: parsed.url,
@@ -325,7 +328,11 @@ function LinkPostForm() {
           aria-invalid={postId.trim() !== '' && !idOk}
           className="h-10 rounded-(--radius-control) border border-border bg-bg px-2 text-sm"
         />
-        {needsId ? (
+        {byCode ? (
+          <span className="text-xs text-dim" data-testid="post-code-hint">
+            Reel {parsed.shortcode}: o Alfred acha o id quando você aprovar. Não precisa colar.
+          </span>
+        ) : needsId ? (
           <span className="text-xs text-dim" data-testid="post-id-hint">
             Este link não traz o id. Cole o id do post (só números).
           </span>

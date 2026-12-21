@@ -26,6 +26,10 @@ daily_dm_cap: 200
 # Quantos dias depois do comentário a DM ainda pode sair. A Meta aceita até 7: este valor nunca passa disso.
 window_days: 7
 
+# Reel colado só pelo link do Instagram (G-243, decisão do dono 20/12/2026): ao aprovar o cartão, o executor acha o id do post na lista de
+# publicações da conta, das mais novas para as mais velhas, até este número. Não achou: o cartão falha e pede o id (nada é ligado).
+resolve_scan_limit: 200
+
 # O briefing da manhã avisa quando a MESMA falha (a Meta recusou, fora do contrato, sem token, teto do dia, comentário antigo) aparece
 # este número de dias seguidos, até ontem. "Post sem ligação" não conta: não é falha, é alguém pedindo num post que você não ligou.
 briefing_repeat_days: 2

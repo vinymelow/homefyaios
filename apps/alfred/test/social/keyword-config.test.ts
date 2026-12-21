@@ -56,12 +56,17 @@ describe('social.yaml', () => {
       public_reply: { enabled: false, text: 'Sent!' },
       daily_dm_cap: 10,
       window_days: 7,
+      resolve_scan_limit: 200,
       briefing_repeat_days: 2,
       link_template: 'https://homefyshop.online/products/{handle}?c={content}',
     };
     const yaml = (o: unknown) => JSON.stringify(o);
     expect(() => parseSocialConfig(yaml(base))).not.toThrow();
     expect(() => parseSocialConfig(yaml({ ...base, window_days: 8 }))).toThrow(SocialConfigError);
+    // Varrer mais de mil publicações para achar um Reel é custo sem retorno (G-243).
+    expect(() => parseSocialConfig(yaml({ ...base, resolve_scan_limit: 5_000 }))).toThrow(
+      SocialConfigError,
+    );
     // Um dia só não é "repetir": o aviso precisa de pelo menos 2 dias seguidos.
     expect(() => parseSocialConfig(yaml({ ...base, briefing_repeat_days: 1 }))).toThrow(
       SocialConfigError,

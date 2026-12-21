@@ -20,6 +20,13 @@ export type SocialPlatform = z.infer<typeof SocialPlatform>;
 export const MetaObjectId = z.string().regex(/^[0-9]{1,40}(_[0-9]{1,40})?$/, 'id da Meta inválido');
 export type MetaObjectId = z.infer<typeof MetaObjectId>;
 
+/**
+ * O código curto do Reel no link do Instagram (`instagram.com/reel/<código>/`, `/p/<código>/`; G-243). NÃO é o id da Graph API: o X6 acha o id
+ * na conta (`/<ig-user-id>/media`, campo `shortcode`) quando o cartão é aprovado. Texto do dono, mas forma fechada e curta.
+ */
+export const IgShortcode = z.string().regex(/^[A-Za-z0-9_-]{5,64}$/, 'código do post inválido');
+export type IgShortcode = z.infer<typeof IgShortcode>;
+
 /** O hash de quem comentou (sha-256 em hex, com o prefixo `h:`): só para deduplicar; nunca o nome nem o @ (ADR-073 ponto 3; §16.2). */
 export const CommenterHash = z.string().regex(/^h:[0-9a-f]{64}$/);
 
@@ -59,7 +66,10 @@ export type SocialMessageStatus = z.infer<typeof SocialMessageStatus>;
  */
 export const SocialLinkRequest = strict({
   platform: SocialPlatform,
-  postId: MetaObjectId,
+  /** O id da Meta do post, quando o link o traz (Facebook) ou o dono o cola. Sem ele, vai o `shortcode` (G-243). */
+  postId: MetaObjectId.nullable().default(null),
+  /** Só Instagram: o código do link do Reel; o X6 acha o id na aprovação (G-243). Exatamente um dos dois. */
+  shortcode: IgShortcode.nullable().default(null),
   productId: Uuid,
   /** O `utm_content` do calendário (`browfy_001`). Ausente: `<plataforma>_<id do post>`. */
   utmContent: z
@@ -73,6 +83,21 @@ export const SocialLinkRequest = strict({
     .max(400)
     .nullable()
     .default(null),
+}).superRefine((value, ctx) => {
+  if ((value.postId === null) === (value.shortcode === null)) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'informe o id do post OU o código do Reel',
+      path: ['postId'],
+    });
+  }
+  if (value.shortcode !== null && value.platform !== 'instagram') {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'o código do link só existe no Instagram',
+      path: ['shortcode'],
+    });
+  }
 });
 export type SocialLinkRequest = z.infer<typeof SocialLinkRequest>;
 

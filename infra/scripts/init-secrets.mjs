@@ -239,6 +239,8 @@ const files = {
     // As DMs (M15): o X6 envia pela Meta falsa de rede; o token da Página vem do cofre (Conexões), nunca daqui.
     `META_SOCIAL_FAKE_URL=${FAKE_META_SOCIAL_URL}`,
     `META_SOCIAL_PAGE_ID=${FAKE_META_SOCIAL_PAGE_ID}`,
+    // G-243: com a conta do Instagram, o X6 acha o id do Reel colado só pelo link (lista as mídias da conta na Meta falsa).
+    `META_SOCIAL_IG_USER_ID=${FAKE_META_SOCIAL_IG_USER_ID}`,
     // O cofre (M7): a chave PRIVADA só deste processo. Abre as credenciais de ESCRITA que o dono conectar, por isso é tratada como uma
     // delas (INV-001); o vigia só avisa quando o cofre muda.
     `VAULT_PRIVATE_KEY_EXECUTOR=${vault.executor.privateKey}`,

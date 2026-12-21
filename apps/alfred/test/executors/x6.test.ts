@@ -12,6 +12,7 @@ import { uuidv7 } from '@homefy/core';
 import { raiseKillswitch } from '@homefy/db';
 import { createTestDatabase, type TestDatabase } from '@homefy/db/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createFakeMetaSocialMediaLookup } from '../../src/connectors/meta-social/media';
 import {
   createFakeMetaSocialWriter,
   MetaSocialWriteError,
@@ -40,7 +41,10 @@ afterEach(async () => {
 });
 
 type Writer = ReturnType<typeof createFakeMetaSocialWriter>;
-function x6(options: { writer?: Writer | null; config?: Partial<SocialConfig> } = {}): {
+type Lookup = ReturnType<typeof createFakeMetaSocialMediaLookup>;
+function x6(
+  options: { writer?: Writer | null; lookup?: Lookup | null; config?: Partial<SocialConfig> } = {},
+): {
   executor: X6Executor;
   writer: Writer | null;
 } {
@@ -50,6 +54,7 @@ function x6(options: { writer?: Writer | null; config?: Partial<SocialConfig> } 
     executor: new X6Executor({
       pool: db.pool('executor_rw'),
       writer,
+      lookup: options.lookup === undefined ? null : options.lookup,
       policy,
       social: { ...baseConfig, ...options.config },
       ownerTimeZone: 'Europe/Lisbon',
@@ -71,7 +76,7 @@ async function product(): Promise<string> {
 /** A proposta como a rota a abre (origem `operator`). */
 async function propose(
   actionType: 'social.link_post' | 'social.unlink_post',
-  postId: string,
+  postId: string | { shortcode: string },
   payload: unknown,
 ): Promise<string> {
   const id = uuidv7();
@@ -81,7 +86,11 @@ async function propose(
     [
       id,
       actionType,
-      JSON.stringify({ type: 'social_post', platform: 'instagram', postId }),
+      JSON.stringify(
+        typeof postId === 'string'
+          ? { type: 'social_post', platform: 'instagram', postId }
+          : { type: 'social_post', platform: 'instagram', shortcode: postId.shortcode },
+      ),
       JSON.stringify(payload),
     ],
   );
@@ -246,6 +255,96 @@ describe('ligar e desligar um post (POL-SOCIAL-001/002)', () => {
       reason: 'no_link',
     });
     expect(writer?.dms).toHaveLength(0);
+  });
+});
+
+describe('Reel colado só pelo link: o X6 acha o id na conta (G-243)', () => {
+  const action = async (proposalId: string) =>
+    (
+      await db.admin.query<{ status: string; error: string | null; code: string | null }>(
+        `SELECT status, error, response ->> 'failureCode' AS code FROM actions WHERE proposal_id = $1`,
+        [proposalId],
+      )
+    ).rows[0];
+  const linkOf = async (proposalId: string) =>
+    (
+      await db.admin.query<{ post_id: string }>(
+        `SELECT post_id FROM social_post_links WHERE proposal_id = $1`,
+        [proposalId],
+      )
+    ).rows;
+  async function approvedByShortcode(shortcode: string): Promise<string> {
+    const proposalId = await propose(
+      'social.link_post',
+      { shortcode },
+      {
+        productId: await product(),
+        link: LINK,
+        postUrl: `https://www.instagram.com/reel/${shortcode}/`,
+      },
+    );
+    await approve(proposalId);
+    return proposalId;
+  }
+
+  it('achou na lista: a ligação e o evento levam o id da Meta, não o código', async () => {
+    const lookup = createFakeMetaSocialMediaLookup([
+      { id: '17900000000000101', shortcode: 'DAbcOutro1' },
+      { id: '17900000000000102', shortcode: 'DAbcReel_-2' },
+    ]);
+    const { executor } = x6({ lookup });
+    const proposalId = await approvedByShortcode('DAbcReel_-2');
+    expect(await executor.run(proposalId, null)).toMatchObject({ outcome: 'succeeded' });
+    expect(await linkOf(proposalId)).toEqual([{ post_id: '17900000000000102' }]);
+    const linkedEvents = await events('social.post.linked');
+    expect(linkedEvents[0]?.payload).toMatchObject({ postId: '17900000000000102' });
+  });
+
+  it('não achou entre as N mais recentes: falha pedindo o id, nada é ligado', async () => {
+    const lookup = createFakeMetaSocialMediaLookup([
+      { id: '17900000000000103', shortcode: 'DAbcOutro3' },
+      { id: '17900000000000104', shortcode: 'DAbcLonge4' },
+    ]);
+    // Teto de varredura 1: o Reel é o segundo da lista, então fica de fora.
+    const { executor } = x6({ lookup, config: { resolve_scan_limit: 1 } });
+    const proposalId = await approvedByShortcode('DAbcLonge4');
+    expect(await executor.run(proposalId, null)).toMatchObject({ outcome: 'failed' });
+    expect(await linkOf(proposalId)).toEqual([]);
+    expect(await action(proposalId)).toMatchObject({ status: 'failed', code: 'post_not_found' });
+    expect((await action(proposalId))?.error).toContain('cole o id do post');
+    expect(await events('social.post.linked')).toHaveLength(0);
+  });
+
+  it('sem o token ou sem a conta do Instagram: falha com credential_missing, sem tocar a Meta', async () => {
+    const { executor } = x6({ lookup: null });
+    const proposalId = await approvedByShortcode('DAbcSemTok5');
+    expect(await executor.run(proposalId, null)).toMatchObject({ outcome: 'failed' });
+    expect(await action(proposalId)).toMatchObject({ code: 'credential_missing' });
+    expect(await linkOf(proposalId)).toEqual([]);
+  });
+
+  it('o id achado já está ligado (pelo id, noutro cartão): falha com already_linked', async () => {
+    const lookup = createFakeMetaSocialMediaLookup([
+      { id: '17900000000000106', shortcode: 'DAbcJaLig6' },
+    ]);
+    const { executor } = x6({ lookup });
+    await linked(executor, '17900000000000106');
+    const proposalId = await approvedByShortcode('DAbcJaLig6');
+    expect(await executor.run(proposalId, null)).toMatchObject({ outcome: 'failed' });
+    expect(await action(proposalId)).toMatchObject({ code: 'already_linked' });
+    expect(await linkOf(proposalId)).toEqual([]);
+  });
+
+  it('a Meta recusou a leitura: falha com meta_rejected, nada é ligado (INV-011)', async () => {
+    const lookup = createFakeMetaSocialMediaLookup([
+      { id: '17900000000000107', shortcode: 'DAbcRecus7' },
+    ]);
+    lookup.failNext = new MetaSocialWriteError('unauthorized', 403);
+    const { executor } = x6({ lookup });
+    const proposalId = await approvedByShortcode('DAbcRecus7');
+    expect(await executor.run(proposalId, null)).toMatchObject({ outcome: 'failed' });
+    expect(await action(proposalId)).toMatchObject({ code: 'meta_rejected' });
+    expect(await linkOf(proposalId)).toEqual([]);
   });
 });
 

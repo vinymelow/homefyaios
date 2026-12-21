@@ -11,6 +11,8 @@ export interface MetaSocialSendConfig {
   pageId: string;
   /** Contém segredo: nunca registrar. */
   pageTokenWrite: string;
+  /** A conta do Instagram: sem ela, um Reel colado só pelo link não tem o id achado (G-243) e o cartão falha pedindo o id. */
+  igUserId: string | null;
 }
 
 export function readMetaSocialSend(get: Get, problems: string[]): MetaSocialSendConfig | null {
@@ -21,8 +23,11 @@ export function readMetaSocialSend(get: Get, problems: string[]): MetaSocialSend
   if (pageTokenWrite !== undefined && !/^[A-Za-z0-9_-]{20,1024}$/.test(pageTokenWrite)) {
     problems.push('META_SOCIAL_PAGE_TOKEN_WRITE fora do formato');
   }
+  const igUserId = get('META_SOCIAL_IG_USER_ID');
+  if (igUserId !== undefined && !NUMERIC_ID.test(igUserId))
+    problems.push('META_SOCIAL_IG_USER_ID deve ser só dígitos');
   if (pageId === undefined || pageTokenWrite === undefined) return null;
-  return { pageId, pageTokenWrite };
+  return { pageId, pageTokenWrite, igUserId: igUserId ?? null };
 }
 
 /**

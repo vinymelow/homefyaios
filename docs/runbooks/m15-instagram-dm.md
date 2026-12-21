@@ -40,7 +40,7 @@ Tudo abaixo é feito **pelo dono**. O Alfred não toca a conta real até o passo
 | Instagram/Facebook (DMs) — segredo do app | Painel do app → Definições → Básico → "Chave secreta do app" | só a API |
 | Instagram/Facebook (DMs) — token de verificação do webhook | O mesmo do passo 3 | só a API |
 | Instagram/Facebook (DMs) — ID da Página | Página → Sobre → Transparência (ou Graph Explorer `me/accounts`) | API e executor |
-| Instagram/Facebook (DMs) — ID da conta do Instagram | Graph Explorer: `<page-id>?fields=instagram_business_account` | só a API |
+| Instagram/Facebook (DMs) — ID da conta do Instagram | Graph Explorer: `<page-id>?fields=instagram_business_account` | API e executor (o executor acha o id do Reel pelo link, G-243) |
 
 Depois de salvar: nada a reiniciar (o cofre recarrega sozinho, `VAULT_ON_CHANGE=reload`, ADR-053).
 
@@ -48,7 +48,8 @@ Depois de salvar: nada a reiniciar (o cofre recarrega sozinho, `VAULT_ON_CHANGE=
 
 - [x] **Q-40 (c):** teto de 200 DMs por dia e resposta pública "Sent!" ligada (decisão do dono, 20/12/2026).
 - [ ] **Q-40 (a/b) (ponte):** responder à mão até o real ligar, ou pagar uma ponte?
-- [ ] **G-243:** o Alfred passa a achar sozinho o id do Reel a partir do link (uma leitura a mais na Meta)? Até lá, cola-se o id.
+- [x] **G-243:** o Alfred acha sozinho o id do Reel a partir do link (decisão do dono, 20/12/2026). Ao aprovar o cartão, o executor
+      lê as mídias da conta (`instagram_basic`, até 200). Não achou: o cartão falha e pede o id.
 - [ ] **Versão da Graph API:** a fixada é `v24.0`; a mais nova é `v27.0` (04/11/2026). Sugestão: subir para `v27.0` no mesmo PR
       que liga o real.
 

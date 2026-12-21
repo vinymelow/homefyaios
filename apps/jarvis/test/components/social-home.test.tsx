@@ -128,7 +128,7 @@ describe('Ligar post', () => {
   const active = productSummary({ title: 'Browfy Brow Pen' });
   const draft = productSummary({ title: 'Browfy Rascunho', shopifyStatus: 'DRAFT' });
 
-  it('Instagram: o link não traz o id, o dono cola o id, escolhe um produto ativo e o cartão abre', async () => {
+  it('Instagram: o dono cola o id mesmo com o link do Reel, escolhe um produto ativo e o cartão abre', async () => {
     const { api, user } = setup(
       { posts: [] },
       {
@@ -142,9 +142,12 @@ describe('Ligar post', () => {
 
     await user.type(screen.getByTestId('post-link'), 'https://www.instagram.com/reel/C9xYz/');
     expect(screen.getByRole('radio', { name: 'Instagram' })).toBeChecked();
-    expect(screen.getByTestId('post-id-hint')).toHaveTextContent('Este link não traz o id');
+    // G-243: o link do Reel basta; colar o id continua valendo e manda no pedido.
+    expect(screen.getByTestId('post-code-hint')).toHaveTextContent('Reel C9xYz');
+    expect(screen.queryByTestId('post-id-hint')).toBeNull();
 
     await user.type(screen.getByTestId('post-id'), '17895695668004550');
+    expect(screen.queryByTestId('post-code-hint')).toBeNull();
     await user.type(screen.getByTestId('product-search'), 'brow');
     // Só o produto ativo aparece: o rascunho seria recusado pela API (409).
     expect(await screen.findByTestId(`pick-${active.id}`)).toHaveTextContent('Browfy Brow Pen');
@@ -163,6 +166,7 @@ describe('Ligar post', () => {
     expect(api.to('POST /api/social/links')[0]?.body).toEqual({
       platform: 'instagram',
       postId: '17895695668004550',
+      shortcode: null,
       productId: active.id,
       utmContent: 'browfy_001',
       postUrl: 'https://www.instagram.com/reel/C9xYz/',
@@ -176,6 +180,48 @@ describe('Ligar post', () => {
     // O formulário volta vazio para o próximo post.
     expect(screen.getByTestId('post-id')).toHaveValue('');
     expect(screen.getByTestId('product-search')).toHaveValue('');
+  });
+
+  it('Instagram só com o link do Reel: o pedido leva o código e o Alfred acha o id ao aprovar (G-243)', async () => {
+    const { api, user } = setup(
+      { posts: [] },
+      {
+        'GET /api/products': () => json(200, { items: [active], nextCursor: null }),
+        'POST /api/social/links': () => json(201, { proposalId: PROPOSAL }),
+      },
+    );
+    await screen.findByTestId('social-today');
+    await user.type(
+      screen.getByTestId('post-link'),
+      'https://www.instagram.com/reel/C9xYz_AbCdE/?igsh=abc',
+    );
+    expect(screen.getByTestId('post-code-hint')).toHaveTextContent(
+      'Reel C9xYz_AbCdE: o Alfred acha o id quando você aprovar.',
+    );
+    expect(screen.getByTestId('post-id')).toHaveValue('');
+    await user.type(screen.getByTestId('product-search'), 'br');
+    await user.click(await screen.findByTestId(`pick-${active.id}`));
+    expect(screen.getByTestId('link-submit')).toBeEnabled();
+    await user.click(screen.getByTestId('link-submit'));
+
+    await waitFor(() => expect(api.to('POST /api/social/links')).toHaveLength(1));
+    expect(api.to('POST /api/social/links')[0]?.body).toMatchObject({
+      platform: 'instagram',
+      postId: null,
+      shortcode: 'C9xYz_AbCdE',
+      productId: active.id,
+    });
+    expect(await screen.findByTestId('link-sent')).toHaveTextContent('Cartão aberto.');
+  });
+
+  it('Instagram sem código no link (perfil): o dono precisa colar o id', async () => {
+    const { user } = setup({ posts: [] }, {});
+    await screen.findByTestId('social-today');
+    await user.type(screen.getByTestId('post-link'), 'https://www.instagram.com/homefy/');
+    expect(screen.getByRole('radio', { name: 'Instagram' })).toBeChecked();
+    expect(screen.getByTestId('post-id-hint')).toHaveTextContent('Este link não traz o id');
+    expect(screen.queryByTestId('post-code-hint')).toBeNull();
+    expect(screen.getByTestId('link-submit')).toBeDisabled();
   });
 
   it('Facebook: o id e a plataforma saem do link; sem código, a UTM fica com a API', async () => {

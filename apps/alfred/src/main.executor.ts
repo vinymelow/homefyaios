@@ -51,6 +51,10 @@ import { X6Executor } from './executors/x6-social';
 import { registerX6Worker, X6Sweeper } from './executors/x6-worker';
 import { META_SOCIAL_CONTRACT_VERIFIED } from './connectors/meta-social/version';
 import {
+  createFakeMetaSocialMediaLookup,
+  createMetaSocialMediaLookup,
+} from './connectors/meta-social/media';
+import {
   createFakeMetaSocialWriter,
   createMetaSocialWriter,
 } from './connectors/meta-social/writer';
@@ -260,6 +264,24 @@ async function boot(context: BootContext): Promise<Running> {
           : config.metaSocial !== null && META_SOCIAL_CONTRACT_VERIFIED
             ? createMetaSocialWriter({
                 pageId: config.metaSocial.pageId,
+                pageToken: config.metaSocial.pageTokenWrite,
+              })
+            : null,
+      // Achar o id de um Reel colado só pelo link (G-243): as mesmas travas do envio, e a conta do Instagram.
+      lookup:
+        config.connectorsMode === 'fake'
+          ? config.metaSocialFakeUrl === null
+            ? createFakeMetaSocialMediaLookup()
+            : config.metaSocial?.igUserId
+              ? createMetaSocialMediaLookup({
+                  igUserId: config.metaSocial.igUserId,
+                  pageToken: config.metaSocial.pageTokenWrite,
+                  fakeOrigin: config.metaSocialFakeUrl,
+                })
+              : null
+          : config.metaSocial?.igUserId && META_SOCIAL_CONTRACT_VERIFIED
+            ? createMetaSocialMediaLookup({
+                igUserId: config.metaSocial.igUserId,
                 pageToken: config.metaSocial.pageTokenWrite,
               })
             : null,

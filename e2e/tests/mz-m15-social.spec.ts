@@ -12,7 +12,8 @@
  *   - o mesmo webhook repetido não manda outra DM; um comentário que não é a palavra nada dispara;
  *   - os casos de parada: post sem ligação, comentário antigo, a Meta recusou, resposta fora do contrato, teto do dia;
  *   - a tela Social mostra os números e os motivos em português; desligar o post (POL-SOCIAL-002) para os envios seguintes;
- *   - acessibilidade e orçamento de JS da tela.
+ *   - acessibilidade e orçamento de JS da tela;
+ *   - o Reel colado só pelo link (G-243): o cartão leva o código; aprovado, o X6 acha o id nas mídias da conta e liga.
  *
  * Regras do registro que este arquivo impõe de ponta a ponta:
  *   INV-001  o token que envia só o executor lê (cofre);
@@ -34,6 +35,7 @@ import {
   failNextDm,
   metaSocialState,
   resetMetaSocial,
+  seedMetaMedia,
 } from '../stack/fake-meta-social';
 import { E2E_DAILY_DM_CAP } from '../stack/resources';
 import {
@@ -54,6 +56,9 @@ test.describe.configure({ mode: 'serial' });
 const base = `18${randomInt(100_000_000, 999_999_999)}`;
 const POST = `${base}01`;
 const OTHER_POST = `${base}02`;
+/** O Reel colado só pelo link (G-243): o código do link e o id que a Meta falsa devolve para ele. */
+const REEL_POST = `${base}03`;
+const REEL_CODE = `DE2e${randomBytes(4).toString('hex')}`;
 let commentSeq = 0;
 const nextComment = (): string => `${base}9${String(++commentSeq).padStart(3, '0')}`;
 /** O token da Página que o dono cola em Conexões: sorteado, nada fixo no repositório (INV-008). */
@@ -413,5 +418,67 @@ test('desligar o post (POL-SOCIAL-002, sem cartão): os comentários seguintes v
   await page.goto('/social');
   await expect(page.getByTestId(`post-state-${linkId}`)).toHaveText('Desligado');
   expect((await metaSocialState()).dms).toHaveLength(E2E_DAILY_DM_CAP);
+  expect(problems).toEqual([]);
+});
+
+test('o Reel colado só pelo link (G-243): o cartão leva o código; aprovado, o X6 acha o id na conta e liga', async () => {
+  // A conta tem mais publicações; a do Reel não é a primeira (o X6 procura, não adivinha).
+  await seedMetaMedia([
+    { id: REEL_POST, shortcode: REEL_CODE },
+    { id: `${base}04`, shortcode: `DOtr${randomBytes(4).toString('hex')}` },
+  ]);
+  const readsBefore = (await metaSocialState()).mediaReads;
+  const head = await ledgerHead();
+  await page.goto('/social');
+  await page.getByTestId('post-link').fill(`https://www.instagram.com/reel/${REEL_CODE}/?igsh=e2e`);
+  await expect(page.getByTestId('post-code-hint')).toContainText(`Reel ${REEL_CODE}`);
+  await expect(page.getByTestId('post-id')).toHaveValue('');
+  await page.getByTestId('product-search').fill(product.title.slice(0, 40));
+  await page.getByTestId(`pick-${product.id}`).click();
+  await page.getByTestId('utm-content').fill('e2e_002');
+  await page.getByTestId('link-submit').click();
+  await expect(page.getByTestId('link-sent')).toContainText('Aprove em Decisões');
+
+  await expect
+    .poll(async () => (await latestCard('social.link_post'))?.status, {
+      timeout: BUDGET_MS,
+      intervals: [500],
+      message: 'o cartão do Reel não abriu',
+    })
+    .toBe('awaiting_approval');
+  // O alvo leva o código, não um id inventado (INV-011).
+  const target = await withAdminDb(async (db) => {
+    const { rows } = await db.query<{ target: Record<string, unknown> }>(
+      `SELECT target FROM proposals WHERE action_type = 'social.link_post' ORDER BY created_at DESC LIMIT 1`,
+    );
+    return rows[0]?.target ?? null;
+  });
+  expect(target).toEqual({ type: 'social_post', platform: 'instagram', shortcode: REEL_CODE });
+
+  const card = await latestCard('social.link_post');
+  await page.goto(`/decisions/${card!.short_code}`);
+  await expect(page.getByTestId('decision-approve')).toBeEnabled();
+  await page.keyboard.press('a');
+  await expect(page.getByTestId('decision-confirm')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('decision-outcome')).toHaveAttribute('data-outcome', 'approved');
+
+  await expect
+    .poll(
+      async () =>
+        withAdminDb(async (db) => {
+          const { rows } = await db.query<{ link: string }>(
+            `SELECT link FROM social_post_links WHERE platform = 'instagram' AND post_id = $1 AND unlinked_at IS NULL`,
+            [REEL_POST],
+          );
+          return rows[0]?.link ?? null;
+        }),
+      { timeout: BUDGET_MS, intervals: [1_000], message: 'o X6 não achou o id do Reel' },
+    )
+    .toContain('utm_content=e2e_002');
+  expect((await metaSocialState()).mediaReads).toBeGreaterThan(readsBefore);
+  const linked = await ledgerSince(head, 'social.post.linked');
+  expect(linked).toHaveLength(1);
+  expect(JSON.stringify(linked[0]!.payload)).toContain(REEL_POST);
   expect(problems).toEqual([]);
 });

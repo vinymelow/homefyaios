@@ -12,6 +12,7 @@ import {
   FAKE_META_ACCOUNT,
   FAKE_META_URL,
   FAKE_META_SOCIAL_URL,
+  META_SOCIAL_IG_USER_ID,
   META_SOCIAL_PAGE_ID,
   FAKE_R2_URL,
   FAKE_SHOPIFY_URL,
@@ -81,6 +82,8 @@ export async function startExecutor(): Promise<void> {
       // As DMs (M15; T-1611): o X6 envia pela Meta falsa de rede; o token da Página o dono salva em Conexões (cofre), como no Compose.
       META_SOCIAL_FAKE_URL: FAKE_META_SOCIAL_URL,
       META_SOCIAL_PAGE_ID,
+      // G-243: o X6 acha o id do Reel colado só pelo link, nas mídias desta conta (na Meta falsa).
+      META_SOCIAL_IG_USER_ID,
       // O cofre (M7), como no Compose (executor.env): a chave PRIVADA só deste processo; o vigia só avisa (o teste reinicia o executor).
       VAULT_PRIVATE_KEY_EXECUTOR: VAULT_PRIVATE_KEY('executor'),
       VAULT_ON_CHANGE: 'log',

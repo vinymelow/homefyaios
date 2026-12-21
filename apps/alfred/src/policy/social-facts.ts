@@ -21,15 +21,26 @@ export async function socialLinkFacts(
   const target = SocialPostTarget.safeParse(proposal.target);
   const payload = SocialLinkPayload.safeParse(proposal.payload);
   if (!target.success || !payload.success) return facts;
+  // Alvo só com o código do Reel (G-243): o id ainda não se sabe, então "sem ligação" não se prova (fica AUSENTE, INV-011). Prova-se só o
+  // contrário: uma ligação ativa nascida de um cartão com o MESMO código. O índice único do banco segura o resto quando o X6 achar o id.
+  const byShortcode = 'shortcode' in target.data;
   const { rows } = await db.query<{ linked: boolean; live: boolean | null }>(
-    `SELECT EXISTS (SELECT 1 FROM social_post_links
-                     WHERE platform = $1 AND post_id = $2 AND unlinked_at IS NULL) AS linked,
-            (SELECT shopify_status = 'ACTIVE' AND coalesce(handle, '') <> '' FROM products WHERE id = $3) AS live`,
-    [target.data.platform, target.data.postId, payload.data.productId],
+    byShortcode
+      ? `SELECT EXISTS (SELECT 1 FROM social_post_links l JOIN proposals p ON p.id = l.proposal_id
+                         WHERE l.platform = $1 AND p.target ->> 'shortcode' = $2 AND l.unlinked_at IS NULL) AS linked,
+                (SELECT shopify_status = 'ACTIVE' AND coalesce(handle, '') <> '' FROM products WHERE id = $3) AS live`
+      : `SELECT EXISTS (SELECT 1 FROM social_post_links
+                         WHERE platform = $1 AND post_id = $2 AND unlinked_at IS NULL) AS linked,
+                (SELECT shopify_status = 'ACTIVE' AND coalesce(handle, '') <> '' FROM products WHERE id = $3) AS live`,
+    [
+      target.data.platform,
+      'shortcode' in target.data ? target.data.shortcode : target.data.postId,
+      payload.data.productId,
+    ],
   );
   const row = rows[0];
   if (!row) return facts;
-  facts['social.post_unlinked'] = !row.linked;
+  if (!byShortcode || row.linked) facts['social.post_unlinked'] = !row.linked;
   if (row.live !== null) facts['social.product_live'] = row.live;
   return facts;
 }

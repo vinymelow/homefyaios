@@ -7,6 +7,8 @@
  * interna. Não guarda token: confere a forma do `Bearer` e anota os 4 últimos caracteres (o teste prova que o token do cofre foi o usado).
  *  - `POST /<versão>/<página>/messages`        a resposta privada (a DM);
  *  - `POST /<versão>/<comentário>/replies`     a resposta pública no Instagram (`/comments` na Página);
+ *  - `GET  /<versão>/<conta-ig>/media`         as publicações da conta, paginadas (achar o id de um Reel pelo código do link, G-243);
+ *  - `POST /__fake/media`                      o teste diz quais publicações a conta tem (`{ media: [{ id, shortcode }] }`, mais nova primeiro);
  *  - `POST /__fake/faults`                     a(s) próxima(s) DM(s) ou resposta(s) falha(m) (HTTP de erro ou corpo fora do contrato);
  *  - `POST /__fake/reset`                      volta ao estado de fábrica;
  *  - `GET  /__fake/state`                      as DMs e as respostas que chegaram;
@@ -44,10 +46,12 @@ export interface FakeSocialState {
   replies: FakeSocialReply[];
   /** Pedidos recusados (sem token, versão errada, DM repetida), para o teste ver que nada passou por engano. */
   refused: { path: string; status: number; at: string }[];
+  /** Quantas páginas da lista de publicações foram lidas (G-243). */
+  mediaReads: number;
 }
 
 const Fault = z.strictObject({
-  target: z.enum(['dm', 'reply']),
+  target: z.enum(['dm', 'reply', 'media']),
   kind: z.enum(['http', 'bad_body']),
   status: z.number().int().min(400).max(599).default(400),
   times: z.number().int().min(1).max(50).default(1),
@@ -59,22 +63,84 @@ const DmBody = z.object({
   message: z.object({ text: z.string().min(1).max(2_000) }),
 });
 const ReplyBody = z.object({ message: z.string().min(1).max(2_000) });
+export const FakeMedia = z.strictObject({
+  media: z
+    .array(
+      z.strictObject({
+        id: z.string().regex(ID),
+        shortcode: z.string().regex(/^[A-Za-z0-9_-]{5,64}$/),
+      }),
+    )
+    .max(2_000),
+});
+const PAGE_MAX = 50;
 
 export class FakeMetaSocial {
   #dms: FakeSocialDm[] = [];
   #replies: FakeSocialReply[] = [];
   #refused: FakeSocialState['refused'] = [];
   #faults: Fault[] = [];
+  #media: { id: string; shortcode: string }[] = [];
+  #mediaReads = 0;
 
   reset(): void {
     this.#dms = [];
     this.#replies = [];
     this.#refused = [];
     this.#faults = [];
+    this.#media = [];
+    this.#mediaReads = 0;
   }
 
   state(): FakeSocialState {
-    return { dms: [...this.#dms], replies: [...this.#replies], refused: [...this.#refused] };
+    return {
+      dms: [...this.#dms],
+      replies: [...this.#replies],
+      refused: [...this.#refused],
+      mediaReads: this.#mediaReads,
+    };
+  }
+
+  /** As publicações da conta, mais nova primeiro (as que o teste acrescenta entram na frente). */
+  addMedia(media: { id: string; shortcode: string }[]): void {
+    this.#media = [...media, ...this.#media];
+  }
+
+  /** `GET /<versão>/<conta-ig>/media?fields=id,shortcode&limit=&after=`: uma página, com o cursor da próxima. */
+  listMedia(input: { path: string; authorization: string | undefined; query: URLSearchParams }): {
+    status: number;
+    body: unknown;
+  } {
+    const at = new Date().toISOString();
+    const refuse = (status: number, message: string): { status: number; body: unknown } => {
+      this.#refused.push({ path: input.path, status, at });
+      return { status, body: { error: { message, type: 'FakeMetaSocial' } } };
+    };
+    const parts = input.path.split('/').filter(Boolean);
+    if (parts.length !== 3 || parts[2] !== 'media') return refuse(404, 'rota desconhecida');
+    const [version, node] = parts as [string, string, string];
+    if (version !== META_SOCIAL_GRAPH_VERSION) return refuse(400, 'versão da Graph não fixada');
+    if (BEARER.exec(input.authorization ?? '') === null) return refuse(401, 'sem token da Página');
+    if (!ID.test(node)) return refuse(400, 'id fora da forma');
+    const fault = this.#takeFault('media');
+    if (fault?.kind === 'http') return refuse(fault.status, 'falha injetada');
+    if (fault?.kind === 'bad_body') return { status: 200, body: { ok: true } };
+    this.#mediaReads += 1;
+    const limit = Math.min(Number(input.query.get('limit') ?? '25') || 25, PAGE_MAX);
+    const after = input.query.get('after');
+    const start = after !== null && /^c[0-9]{1,6}$/.test(after) ? Number(after.slice(1)) : 0;
+    const data = this.#media.slice(start, start + limit);
+    const end = start + data.length;
+    return {
+      status: 200,
+      body: {
+        data,
+        paging:
+          end < this.#media.length
+            ? { cursors: { after: `c${end}` }, next: `${input.path}?after=c${end}` }
+            : { cursors: {} },
+      },
+    };
   }
 
   injectFault(fault: Fault): void {
@@ -219,7 +285,23 @@ export async function startFakeMetaSocialService(
       server.injectFault(parsed.data);
       return send(response, 200, { queued: parsed.data.times });
     }
-    if (method !== 'POST') return send(response, 405, { error: 'só POST' });
+    if (method === 'POST' && url.pathname === '/__fake/media') {
+      const raw = await readBody(request);
+      const parsed = FakeMedia.safeParse(raw.trim() === '' ? {} : JSON.parse(raw));
+      if (!parsed.success)
+        return send(response, 422, { errors: parsed.error.issues.map((i) => i.message) });
+      server.addMedia(parsed.data.media);
+      return send(response, 200, { added: parsed.data.media.length });
+    }
+    if (method === 'GET') {
+      const reply = server.listMedia({
+        path: url.pathname,
+        authorization: request.headers.authorization,
+        query: url.searchParams,
+      });
+      return send(response, reply.status, reply.body);
+    }
+    if (method !== 'POST') return send(response, 405, { error: 'só GET e POST' });
     const reply = server.handle({
       path: url.pathname,
       authorization: request.headers.authorization,

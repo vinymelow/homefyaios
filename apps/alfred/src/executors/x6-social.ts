@@ -16,6 +16,7 @@
  */
 import {
   SocialLinkPayload,
+  SocialPostIdTarget,
   SocialPostTarget,
   SocialUnlinkPayload,
 } from '@homefy/contracts/proposals';
@@ -29,6 +30,7 @@ import {
   type PoolClient,
 } from '@homefy/db';
 import { evaluate, judgeExecution, type PolicyConfig, type ReleasedBy } from '@homefy/policy';
+import type { MetaSocialMediaLookup } from '../connectors/meta-social/media';
 import { MetaSocialWriteError, type MetaSocialWriter } from '../connectors/meta-social/writer';
 import { emit } from '../ledger/emit';
 import { noopLogger, type Logger } from '../lib/logger';
@@ -65,6 +67,11 @@ export interface X6ExecutorOptions {
   pool: Pool;
   /** `null`: sem o token da Página (ou modo real ainda travado): toda DM é pulada com `credential_missing` (INV-011). */
   writer: MetaSocialWriter | null;
+  /**
+   * Acha o id de um Reel colado só pelo link (G-243). `null` nas mesmas condições do escritor (sem token, sem a conta do Instagram, ou modo
+   * real travado): o cartão de um Reel sem id falha pedindo o id, e nada é ligado (INV-011).
+   */
+  lookup?: MetaSocialMediaLookup | null;
   /** As regras que decidem (a reavaliação na execução, INV-002). */
   policy: PolicyConfig;
   social: SocialConfig;
@@ -102,6 +109,7 @@ const skipReasonOf = (error: unknown): SocialSkipReason =>
 export class X6Executor {
   readonly #pool: Pool;
   readonly #writer: MetaSocialWriter | null;
+  readonly #lookup: MetaSocialMediaLookup | null;
   readonly #policy: PolicyConfig;
   readonly #social: SocialConfig;
   readonly #tz: string;
@@ -112,6 +120,7 @@ export class X6Executor {
   constructor(options: X6ExecutorOptions) {
     this.#pool = options.pool;
     this.#writer = options.writer;
+    this.#lookup = options.lookup ?? null;
     this.#policy = options.policy;
     this.#social = options.social;
     this.#tz = options.ownerTimeZone;
@@ -191,8 +200,43 @@ export class X6Executor {
     }
 
     if (proposal.actionType === ACTION_SOCIAL_LINK) {
-      const target = SocialPostTarget.parse(proposal.target);
+      const parsedTarget = SocialPostTarget.parse(proposal.target);
       const payload = SocialLinkPayload.parse(proposal.payload);
+      // Reel colado só pelo link (G-243): o id sai da lista de publicações da conta. Só leitura; a gravação é a mesma de sempre.
+      let postId: string;
+      if ('shortcode' in parsedTarget) {
+        const found = await this.#resolveShortcode(parsedTarget.shortcode);
+        if (!found.ok) {
+          await finishFailed(this.#pool, {
+            actionId,
+            proposalId,
+            cause,
+            identity: X6_IDENTITY,
+            message: found.message,
+            response: { failureCode: found.code },
+          });
+          return { outcome: 'failed', actionId };
+        }
+        postId = found.postId;
+        const taken = await this.#pool.query(
+          `SELECT 1 FROM social_post_links WHERE platform = $1 AND post_id = $2 AND unlinked_at IS NULL`,
+          [parsedTarget.platform, postId],
+        );
+        if (taken.rowCount) {
+          await finishFailed(this.#pool, {
+            actionId,
+            proposalId,
+            cause,
+            identity: X6_IDENTITY,
+            message: `O Reel ${parsedTarget.shortcode} (post ${postId}) já está ligado a um produto. Nada foi gravado.`,
+            response: { failureCode: 'already_linked', postId },
+          });
+          return { outcome: 'failed', actionId };
+        }
+      } else {
+        postId = parsedTarget.postId;
+      }
+      const target = { platform: parsedTarget.platform, postId };
       const linkId = uuidv7();
       const rollback = { kind: 'social.unlink_post', linkId };
       await finishSucceeded(this.#pool, {
@@ -230,7 +274,8 @@ export class X6Executor {
       return { outcome: 'succeeded', actionId };
     }
 
-    const target = SocialPostTarget.parse(proposal.target);
+    // Desligar sempre nasce de uma ligação gravada: o alvo tem o id (contrato `SocialPostIdTarget`).
+    const target = SocialPostIdTarget.parse(proposal.target);
     const { linkId } = SocialUnlinkPayload.parse(proposal.payload);
     await finishSucceeded(this.#pool, {
       actionId,
@@ -264,6 +309,50 @@ export class X6Executor {
   }
 
   /** INV-002: a política de agora contra a do pedido. Devolve a frase da recusa, ou `null` se continua valendo. */
+  /** O id do Reel pelo código do link (G-243). A frase é para o dono; o código é estável (Ledger e testes). */
+  async #resolveShortcode(
+    shortcode: string,
+  ): Promise<
+    | { ok: true; postId: string }
+    | {
+        ok: false;
+        code: 'credential_missing' | 'post_not_found' | SocialSkipReason;
+        message: string;
+      }
+  > {
+    if (this.#lookup === null) {
+      return {
+        ok: false,
+        code: 'credential_missing',
+        message:
+          'Para achar o id do Reel pelo link, o Alfred precisa do token da Página e do ID da conta do Instagram no Conexões. ' +
+          'Abra o cartão de novo colando o id do post. Nada foi gravado.',
+      };
+    }
+    try {
+      const postId = await this.#lookup.findByShortcode(shortcode, this.#social.resolve_scan_limit);
+      if (postId !== null) return { ok: true, postId };
+      return {
+        ok: false,
+        code: 'post_not_found',
+        message:
+          `Não achei o Reel ${shortcode} nas ${this.#social.resolve_scan_limit} publicações mais recentes da conta. ` +
+          'Confira o link (é desta conta?) ou cole o id do post. Nada foi gravado.',
+      };
+    } catch (error) {
+      const code = skipReasonOf(error);
+      this.#log.warn({ code }, 'falha ao achar o id do Reel na Meta (X6)');
+      return {
+        ok: false,
+        code,
+        message:
+          code === 'meta_rejected'
+            ? 'A Meta recusou a leitura das publicações da conta (permissão ou token). Nada foi gravado.'
+            : 'A Meta respondeu fora do esperado ao listar as publicações da conta. Nada foi gravado.',
+      };
+    }
+  }
+
   async #reevaluate(proposal: StoredProposal, releasedBy: ReleasedBy): Promise<string | null> {
     const snapshot = await loadSnapshot(this.#pool, proposal, {
       now: this.#clock(),

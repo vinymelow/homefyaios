@@ -153,14 +153,19 @@ export function registerSocialRoutes(api: FastifyInstance, deps: SocialRouteDeps
 
   api.post('/social/links', async (request, reply) => {
     const body = SocialLinkRequest.parse(request.body);
+    // O post é dito pelo id da Meta ou, num Reel do Instagram colado só pelo link, pelo código do link (G-243: o X6 acha o id na aprovação).
+    const key = body.postId ?? body.shortcode ?? '';
     return runIdempotent(pool, request, reply, 'POST /api/social/links', body, async (tx) => {
       // Um pedido por vez para o mesmo post: a trava evita dois cartões abertos ao mesmo tempo.
       await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
-        `social-link:${body.platform}:${body.postId}`,
+        `social-link:${body.platform}:${key}`,
       ]);
       const active = await tx.query(
-        `SELECT 1 FROM social_post_links WHERE platform = $1 AND post_id = $2 AND unlinked_at IS NULL`,
-        [body.platform, body.postId],
+        body.postId !== null
+          ? `SELECT 1 FROM social_post_links WHERE platform = $1 AND post_id = $2 AND unlinked_at IS NULL`
+          : `SELECT 1 FROM social_post_links l JOIN proposals p ON p.id = l.proposal_id
+              WHERE l.platform = $1 AND p.target ->> 'shortcode' = $2 AND l.unlinked_at IS NULL`,
+        [body.platform, key],
       );
       if (active.rowCount) {
         throw new ConflictError(
@@ -171,8 +176,8 @@ export function registerSocialRoutes(api: FastifyInstance, deps: SocialRouteDeps
       const already = await openProposal(
         tx,
         LINK,
-        `target ->> 'platform' = $3 AND target ->> 'postId' = $4`,
-        [body.platform, body.postId],
+        `target ->> 'platform' = $3 AND target ->> '${body.postId !== null ? 'postId' : 'shortcode'}' = $4`,
+        [body.platform, key],
       );
       if (already) return { status: 200, body: SocialLinkRequested.parse({ proposalId: already }) };
 
@@ -193,16 +198,21 @@ export function registerSocialRoutes(api: FastifyInstance, deps: SocialRouteDeps
       const link = productLinkOf(social, {
         handle: product.handle,
         platform: body.platform,
-        postId: body.postId,
+        postId: key,
         utmContent: body.utmContent,
       });
       const proposalId = await insertOperatorProposal(tx, {
         actionType: LINK,
-        target: { type: 'social_post', platform: body.platform, postId: body.postId },
+        target:
+          body.postId !== null
+            ? { type: 'social_post', platform: body.platform, postId: body.postId }
+            : { type: 'social_post', platform: 'instagram', shortcode: key },
         payload: { productId: body.productId, link, postUrl: body.postUrl },
         rationale:
-          `Ligar o post ${body.postId} do ${PLATFORM_LABEL[body.platform]} ao produto "${product.title.slice(0, 120)}". ` +
-          `Quem comentar a palavra recebe por DM: ${link}`,
+          (body.postId !== null
+            ? `Ligar o post ${body.postId} do ${PLATFORM_LABEL[body.platform]}`
+            : `Ligar o Reel ${key} do Instagram (o Alfred acha o id na conta quando você aprovar)`) +
+          ` ao produto "${product.title.slice(0, 120)}". Quem comentar a palavra recebe por DM: ${link}`,
         ttlSeconds: LINK_CARD_TTL_SECONDS,
       });
       return { status: 201, body: SocialLinkRequested.parse({ proposalId }) };

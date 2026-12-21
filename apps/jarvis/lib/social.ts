@@ -81,6 +81,8 @@ export interface ParsedPostLink {
   platform: SocialPlatform | null;
   /** O id do post quando o endereço o traz; `null` quando não traz (o link do Instagram usa um código curto, não o id). */
   postId: string | null;
+  /** Só Instagram: o código do link (`/reel/<código>/`, `/p/<código>/`); o Alfred acha o id na aprovação (G-243). */
+  shortcode: string | null;
   /** O endereço, quando é https; vai para o cartão. */
   url: string | null;
 }
@@ -92,33 +94,43 @@ const FACEBOOK_ID_PATTERNS: readonly RegExp[] = [
   /\/permalink\/([0-9]{1,40})(?:[/?#]|$)/,
 ];
 
+/** O mesmo formato do contrato (`IgShortcode`). */
+export const IG_SHORTCODE = /^[A-Za-z0-9_-]{5,64}$/;
+const INSTAGRAM_CODE = /^\/(?:[^/]+\/)?(?:reel|reels|p|tv)\/([A-Za-z0-9_-]{5,64})(?:\/|$)/;
+
 /**
  * Lê o que o dono colou: um id puro, ou o endereço do post. Do Facebook o id costuma vir no caminho (`/posts/<id>`, `/reel/<id>`,
- * `story_fbid=<id>`); o do Instagram (`/reel/<código>`) não traz o id da Meta, então o dono cola o id à parte (G-243). Nada aqui chama a Meta.
+ * `story_fbid=<id>`); o do Instagram (`/reel/<código>`) traz um código curto, que vai no pedido: o Alfred acha o id na conta quando o dono
+ * aprova o cartão (G-243). Nada aqui chama a Meta.
  */
 export function parsePostLink(raw: string): ParsedPostLink {
   const text = raw.trim();
-  if (POST_ID.test(text)) return { platform: null, postId: text, url: null };
+  const none = { platform: null, postId: null, shortcode: null, url: null };
+  if (POST_ID.test(text)) return { ...none, postId: text };
   let url: URL;
   try {
     url = new URL(text);
   } catch {
-    return { platform: null, postId: null, url: null };
+    return none;
   }
-  if (url.protocol !== 'https:') return { platform: null, postId: null, url: null };
+  if (url.protocol !== 'https:') return none;
   const host = url.hostname.toLowerCase().replace(/^(www|m|web)\./, '');
   const href = url.toString();
-  if (host === 'instagram.com') return { platform: 'instagram', postId: null, url: href };
+  if (host === 'instagram.com') {
+    const code = INSTAGRAM_CODE.exec(url.pathname)?.[1] ?? null;
+    return { platform: 'instagram', postId: null, shortcode: code, url: href };
+  }
   if (host === 'facebook.com' || host === 'fb.watch') {
     for (const key of ['story_fbid', 'fbid', 'v']) {
       const value = url.searchParams.get(key);
-      if (value && POST_ID.test(value)) return { platform: 'facebook', postId: value, url: href };
+      if (value && POST_ID.test(value))
+        return { platform: 'facebook', postId: value, shortcode: null, url: href };
     }
     for (const pattern of FACEBOOK_ID_PATTERNS) {
       const match = pattern.exec(url.pathname);
-      if (match?.[1]) return { platform: 'facebook', postId: match[1], url: href };
+      if (match?.[1]) return { platform: 'facebook', postId: match[1], shortcode: null, url: href };
     }
-    return { platform: 'facebook', postId: null, url: href };
+    return { platform: 'facebook', postId: null, shortcode: null, url: href };
   }
-  return { platform: null, postId: null, url: null };
+  return none;
 }

@@ -11,17 +11,33 @@ describe('parsePostLink', () => {
     expect(parsePostLink(' 17895695668004550 ')).toEqual({
       platform: null,
       postId: '17895695668004550',
+      shortcode: null,
       url: null,
     });
     expect(parsePostLink('1234567890_9876543210').postId).toBe('1234567890_9876543210');
   });
 
-  it('o link do Instagram diz a plataforma, mas não traz o id', () => {
+  it('o link do Instagram diz a plataforma e o código do Reel, mas não traz o id (G-243)', () => {
     expect(parsePostLink('https://www.instagram.com/reel/C9xYz_AbCdE/?igsh=abc')).toEqual({
       platform: 'instagram',
       postId: null,
+      shortcode: 'C9xYz_AbCdE',
       url: 'https://www.instagram.com/reel/C9xYz_AbCdE/?igsh=abc',
     });
+  });
+
+  it.each([
+    ['https://www.instagram.com/p/Cabc-123/', 'Cabc-123'],
+    ['https://www.instagram.com/reels/DXyZ987/', 'DXyZ987'],
+    ['https://instagram.com/homefy/reel/C9xYz_AbCdE', 'C9xYz_AbCdE'],
+    ['https://www.instagram.com/tv/BtvCode1/', 'BtvCode1'],
+  ])('o código do post do Instagram sai do link: %s', (link, code) => {
+    expect(parsePostLink(link)).toMatchObject({ platform: 'instagram', shortcode: code });
+  });
+
+  it('perfil do Instagram ou código curto demais não viram código', () => {
+    expect(parsePostLink('https://www.instagram.com/homefy/').shortcode).toBeNull();
+    expect(parsePostLink('https://www.instagram.com/reel/abc/').shortcode).toBeNull();
   });
 
   it.each([
@@ -42,7 +58,7 @@ describe('parsePostLink', () => {
   });
 
   it('o que não é da Meta, não é https ou não é link fica vazio', () => {
-    const empty = { platform: null, postId: null, url: null };
+    const empty = { platform: null, postId: null, shortcode: null, url: null };
     expect(parsePostLink('https://example.com/posts/123')).toEqual(empty);
     expect(parsePostLink('http://www.facebook.com/reel/123')).toEqual(empty);
     expect(parsePostLink('javascript:alert(1)')).toEqual(empty);
