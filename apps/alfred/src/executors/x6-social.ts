@@ -310,9 +310,7 @@ export class X6Executor {
 
   /** INV-002: a política de agora contra a do pedido. Devolve a frase da recusa, ou `null` se continua valendo. */
   /** O id do Reel pelo código do link (G-243). A frase é para o dono; o código é estável (Ledger e testes). */
-  async #resolveShortcode(
-    shortcode: string,
-  ): Promise<
+  async #resolveShortcode(shortcode: string): Promise<
     | { ok: true; postId: string }
     | {
         ok: false;
