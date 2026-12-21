@@ -274,22 +274,22 @@ A person in a grey t-shirt, face seen from the nose down, lifts the exact portab
 
 **`ped-hero-loop4.mp4` — abertura (4:5)**
 ```
-Close-up of a hand holding the exact electric callus remover from the reference photo and gliding its spinning roller over the heel of a clean, healthy foot resting on a white towel in a bathroom. Slow small circles. The roller visibly spins, the built-in light is on. Same shape and colour as the reference in every frame. Soft window light, static camera, no zoom. No text, no logo. 5 seconds, seamless loop, no sound.
+Close-up of a hand holding the exact electric callus remover from the reference photo and gliding its spinning roller over the heel of a clean, healthy foot resting on a white towel in a bathroom. Slow small circles. The roller visibly spins, the built-in light is on. Same shape and colour as the reference in every frame. Soft window light, static camera, no zoom. Only the front window with the roller touches the skin; the closed pink back of the head never touches the foot and the device is never turned around. No text, no logo. 5 seconds, seamless loop, no sound.
 ```
 
 **`ped-step-1.mp4` — Switch on: ligar (1:1)**
 ```
-Close-up of a hand holding the exact electric callus remover from the reference photo above a white towel. The thumb switches it on: the built-in LED light turns on and the roller starts to spin. The hand holds still. Soft bathroom daylight, static camera, no zoom. No text, no logo. 5 seconds, seamless loop, no sound.
+Close-up of a hand holding the exact electric callus remover from the reference photo above a white towel. The thumb switches it on: the built-in LED light turns on and the roller starts to spin. The hand holds still. Soft bathroom daylight, static camera, no zoom. Only the front window with the roller touches the skin; the closed pink back of the head never touches the foot and the device is never turned around. No text, no logo. 5 seconds, seamless loop, no sound.
 ```
 
 **`ped-step-2.mp4` — Glide: passar no calcanhar (1:1)**
 ```
-Side close-up of a heel resting on a white towel: the spinning roller of the exact electric callus remover from the reference photo moves over the heel in small slow circles. Clean healthy skin, five natural toes, no flakes flying, no redness. The LED light is on. Soft window light, static camera, no zoom. No text, no logo. 5 seconds, seamless loop, no sound.
+Side close-up of a heel resting on a white towel: the spinning roller of the exact electric callus remover from the reference photo moves over the heel in small slow circles. Clean healthy skin, five natural toes, no flakes flying, no redness. The LED light is on. Soft window light, static camera, no zoom. Only the front window with the roller touches the skin; the closed pink back of the head never touches the foot and the device is never turned around. No text, no logo. 5 seconds, seamless loop, no sound.
 ```
 
 **`ped-step-3.mp4` — Clean: limpar e tampar (1:1)**
 ```
-Close-up over a bathroom counter: one hand holds the exact electric callus remover from the reference photo, switched off, while the other brushes the roller with a small cleaning brush, then clicks the clear protective cap back on. Calm movement. Soft daylight, static camera, no zoom. No text, no logo. 5 seconds, seamless loop, no sound.
+Close-up over a bathroom counter: one hand holds the exact electric callus remover from the reference photo, switched off, while the other brushes the roller with a small cleaning brush, then clicks the clear protective cap back on. Calm movement. Soft daylight, static camera, no zoom. Only the front window with the roller touches the skin; the closed pink back of the head never touches the foot and the device is never turned around. No text, no logo. 5 seconds, seamless loop, no sound.
 ```
 
 ---
