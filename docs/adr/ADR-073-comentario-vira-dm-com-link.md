@@ -95,6 +95,8 @@ Duas opções, que o dono escolhe (Q-40):
 - **(a)** Responder à mão com o link da task do dia (vale desde 20/12/2026).
 - **(b)** ManyChat ou ferramenta parecida como ponte paga. Os dados ficam fora do Ledger e a ponte é desligada no dia em que o X6 passar no real.
 
+**Escolha do dono (21/12/2026): (a).** Sem ponte paga. Reabre (b) se os comentários passarem de uns 20 por dia.
+
 ## Consequências
 
 - **Primeiro caminho para escrever a clientes.** É estreito: só em resposta a um comentário, só o link do produto do post, só dentro do limite da Meta.

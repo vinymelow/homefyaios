@@ -47,7 +47,16 @@ Depois de salvar: nada a reiniciar (o cofre recarrega sozinho, `VAULT_ON_CHANGE=
 ## 5. Decisões do dono antes do real
 
 - [x] **Q-40 (c):** teto de 200 DMs por dia e resposta pública "Sent!" ligada (decisão do dono, 20/12/2026).
-- [ ] **Q-40 (a/b) (ponte):** responder à mão até o real ligar, ou pagar uma ponte?
+- [x] **Q-40 (a/b) (ponte):** responder à mão até o real ligar (decisão do dono, 21/12/2026). Sem ponte paga.
+      Se passar de uns 20 comentários por dia, reabrir a opção da ponte.
+
+### Até o real: responder à mão
+
+1. Abrir os comentários do Reel do dia. Quem escreveu "I WANT" recebe a DM.
+2. DM: `Here you go! 👉 <link>`. O link com UTM está na task do dia no ClickUp.
+3. Responder ao comentário: `Sent! Check your DMs 📩`.
+4. Só comentários dos últimos 7 dias (limite da Meta). Uma DM por comentário.
+5. Na DM vai só o link do produto do post, como o X6 fará (ADR-073).
 - [x] **G-243:** o Alfred acha sozinho o id do Reel a partir do link (decisão do dono, 20/12/2026). Ao aprovar o cartão, o executor
       lê as mídias da conta (`instagram_basic`, até 200). Não achou: o cartão falha e pede o id.
 - [ ] **Versão da Graph API:** a fixada é `v24.0`; a mais nova é `v27.0` (04/11/2026). Sugestão: subir para `v27.0` no mesmo PR
