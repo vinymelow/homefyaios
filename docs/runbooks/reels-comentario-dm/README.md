@@ -28,7 +28,7 @@ A frase final é sempre: `Want one? Comment I WANT and I'll send you the link.`
 
 - A palavra é a mesma em todos os produtos (decisão do dono, 20/12/2026). Por isso a automação tem de ser configurada **por publicação**: cada Reel ligado ao link do seu produto.
 - Aceitar variantes na automação: `i want`, `I want it`, `want`, `iwant`.
-- Folha de referência a anexar: `docs/runbooks/anexos/folhas-referencia/<produto>-folha-referencia.jpg` (MixerPro: a `mixerpro-white`). **LiftPro e Pedify são exceção:** 3 imagens, na ordem escrita no topo de cada documento.
+- Folha de referência a anexar: `docs/runbooks/anexos/folhas-referencia/<produto>-folha-referencia.jpg` (MixerPro: a `mixerpro-white`). **LiftPro e Pedify:** também 1 só imagem, a `1-folha-produto.jpg` indicada no topo de cada documento.
 
 ## A forma dos 30 segundos
 
@@ -49,9 +49,9 @@ A frase final é sempre: `Want one? Comment I WANT and I'll send you the link.`
 |---|---|---|---|
 | Curlify | [curlify.md](curlify.md) | 100 | `curlify-folha-referencia.jpg` |
 | Browfy | [browfy.md](browfy.md) | 100 | `browfy-folha-referencia.jpg` |
-| LiftPro (v2) | [liftpro.md](liftpro.md) | 100 | **3 imagens** em `anexos/liftpro-referencias/` |
+| LiftPro (v2) | [liftpro.md](liftpro.md) | 100 | `anexos/liftpro-referencias/1-folha-produto.jpg` |
 | MixerPro | [mixerpro.md](mixerpro.md) | 100 | `mixerpro-white-folha-referencia.jpg` |
-| Pedify (v2) | [pedify.md](pedify.md) | 100 | **3 imagens** em `anexos/pedify-referencias/` |
+| Pedify (v2) | [pedify.md](pedify.md) | 100 | `anexos/pedify-referencias/1-folha-produto.jpg` |
 | Glowfy Ball | [glowfy.md](glowfy.md) | 100 | `glowfy-folha-referencia.jpg` |
 | Sleepfy | [sleepfy.md](sleepfy.md) | 100 | `sleepfy-folha-referencia.jpg` |
 | Musclefy | [musclefy.md](musclefy.md) | 100 | `musclefy-folha-referencia.jpg` |
