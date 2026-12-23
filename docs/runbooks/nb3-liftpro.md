@@ -1,7 +1,7 @@
 # Furniture LiftPro: estáticos com Nano Banana 3
 
 Método e regras: `nb3-estaticos.md`. Produto: LiftPro, $35.99. Fatos da loja: 1 alavanca e 4 plataformas com rodinhas que
-giram 360°, com ponteiras de borracha. **23/12/2026: não usar "360°" até a Q-41 (`docs/RECONCILIATION.md`); a foto mostra rodas fixas.**
+giram 360°, com ponteiras de borracha. Confirmado pelo dono em 23/12/2026.
 
 **Não usar:**
 - limite de peso ou peça pesadíssima, como piano ou geladeira cheia;

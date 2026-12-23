@@ -31,7 +31,7 @@ Pedido do dono em 23/12/2026: nos testes, as bases saíram **sem rodas** e a ala
 
 ## O que mudou no texto
 
-- Saiu a fala "wheels turn in any direction": nas fotos as rodas são fixas e paralelas (ver C-35 em `docs/RECONCILIATION.md`).
+- Rodas a 360° confirmadas pelo dono em 23/12/2026 (C-35 em `docs/RECONCILIATION.md`): a fala continua nos vídeos 2, 5 e 9.
 - Saíram o tapete dos vídeos 3 e 5 (o móvel rola em piso liso) e as mesas altas dos vídeos 9 e 10 (viraram armários baixos, onde a alavanca encaixa na borda de baixo).
 - Continua proibido: peso, costas ou lesão, "no scratches", preço.
 
@@ -49,7 +49,7 @@ REFERENCES
 
 THE SET: one lever and four identical roller pads, bright red and black, the same in every shot.
 LEVER: a slim straight red metal bar about as long as a forearm. Hand end: black ribbed grip with a small black loop. Other end: a bent red lifting plate and, just behind it, a short row of three black rubber wheels on one axle, which stand on the floor as the pivot.
-PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The wheels are fixed and parallel; the pad rolls straight, in the direction of its tab.
+PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The pad rolls smoothly in any direction.
 
 ORDER OF USE
 The lever only lifts one corner slightly so that a pad can go under it. When all four pads are in place, the lever comes out and lies on the floor, away from the furniture. Then one hand pushes the furniture and it rolls on the pads alone.
@@ -66,7 +66,7 @@ SHOT 2 (3.5-7.5 s), close shot, phone low on the floor, his face and hands behin
 
 SHOT 3 (7.5-12 s), close shot at floor level on one front corner of the sofa, his hands and forearms in frame. The lever's red plate is under the bottom edge beside the leg, its three black wheels on the floor, as in @image3. One hand presses the black grip down and the corner rises slightly, the sofa staying level. The other hand rolls one red pad in under that leg on its four black wheels, black disc up. The grip comes up, the leg settles on the centre of the black disc, and the lever slides out. Only the soft clunk of the lever and the light sound of small wheels.
 
-SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole sofa in frame. One red pad stands under each of the four legs, black wheels on the floor, all four tabs pointing the same way. The lever lies on the floor at the edge of the frame, well away from the sofa, for the whole shot. He stands upright and relaxed and pushes with one open hand: the sofa rolls level and smooth, about four feet straight across the floor toward the window wall, the black wheels turning in plain view under each red pad. It glides to a stop. He looks left, then right, across the empty room and shrugs. He says: "Couch moved. Still nobody here. Fine."
+SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole sofa in frame. One red pad stands under each of the four legs, black wheels on the floor. The lever lies on the floor at the edge of the frame, well away from the sofa, for the whole shot. He stands upright and relaxed and pushes with one open hand: the sofa rolls level and smooth, about four feet straight across the floor toward the window wall, the black wheels turning in plain view under each red pad. It glides to a stop. He looks left, then right, across the empty room and shrugs. He says: "Couch moved. Still nobody here. Fine."
 
 SHOT 5 (17-20 s), same framing as shot 1, the sofa in its new spot on the four red pads. He stands beside it, holding the lever upright by its black grip at chest height, and says: "Shop now at Homefy." He ends on a small smile.
 
@@ -75,7 +75,7 @@ Relaxed unhurried speech, lips matching every word. Lighting: flat midday daylig
 ```
 
 ### 2. Corredor do aluguel novo
-**Ficheiro:** `liftpro_moving_rentalhallway_priya_v2` · **Palavras faladas:** 24
+**Ficheiro:** `liftpro_moving_rentalhallway_priya_v2` · **Palavras faladas:** 25
 **Gancho B (trocar só a frase do Shot 1):** "This couch is not staying in the hallway."
 
 ```text
@@ -86,7 +86,7 @@ REFERENCES
 
 THE SET: one lever and four identical roller pads, bright red and black, the same in every shot.
 LEVER: a slim straight red metal bar about as long as a forearm. Hand end: black ribbed grip with a small black loop. Other end: a bent red lifting plate and, just behind it, a short row of three black rubber wheels on one axle, which stand on the floor as the pivot.
-PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The wheels are fixed and parallel; the pad rolls straight, in the direction of its tab.
+PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The pad rolls smoothly in any direction.
 
 ORDER OF USE
 The lever only lifts one corner slightly so that a pad can go under it. When all four pads are in place, the lever comes out and lies on the floor, away from the furniture. Then one hand pushes the furniture and it rolls on the pads alone.
@@ -99,11 +99,11 @@ One voice only, her own: dry, quick, late twenties, natural American English, re
 
 SHOT 1 (0-3.5 s), medium-wide shot, phone on a box at the living-room end, at knee height. She is already squeezing sideways between the loveseat and the wall, back flat to the wall, holding the red lever high above her head. She pops out at the front and lowers the lever to chest height. She looks at the lens and says: "New place. Zero helpers. One couch."
 
-SHOT 2 (3.5-7.5 s), close shot, phone low on the floor, her face and hands behind the product. She holds one red pad close to the lens with its underside facing the camera, exactly like @image2: the red tray and its four black wheels fill the middle of the frame in sharp focus. She rolls one wheel with her thumb, then turns the pad over so the black rubber disc faces up. The lever and the other three pads lie on the floor beside her. She says: "This is LiftPro. Four wheels under every pad."
+SHOT 2 (3.5-7.5 s), close shot, phone low on the floor, her face and hands behind the product. She holds one red pad close to the lens with its underside facing the camera, exactly like @image2: the red tray and its four black wheels fill the middle of the frame in sharp focus. She rolls one wheel with her thumb, then turns the pad over so the black rubber disc faces up. The lever and the other three pads lie on the floor beside her. She says: "This is LiftPro. The wheels turn in any direction."
 
 SHOT 3 (7.5-12 s), close shot at floor level on one front corner of the loveseat, her hands and forearms in frame. The lever's red plate is under the bottom edge beside the leg, its three black wheels on the floor, as in @image3. One hand presses the black grip down and the corner rises slightly, the loveseat staying level. The other hand rolls one red pad in under that leg on its four black wheels, black disc up. The grip comes up, the leg settles on the centre of the black disc, and the lever slides out. Only the soft clunk of the lever and the light sound of small wheels.
 
-SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole loveseat in frame. One red pad stands under each of the four legs, black wheels on the floor, all four tabs pointing the same way. The lever lies on the floor at the edge of the frame, well away from the loveseat, for the whole shot. She stands upright and relaxed and pushes with one open hand: the loveseat rolls level and smooth, about five feet straight down the hallway into the living room, the black wheels turning in plain view under each red pad. It glides to a stop. She sweeps her free palm toward the open hallway. She says: "And it's through. Hallway's clear again."
+SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole loveseat in frame. One red pad stands under each of the four legs, black wheels on the floor. The lever lies on the floor at the edge of the frame, well away from the loveseat, for the whole shot. She stands upright and relaxed and pushes with one open hand: the loveseat rolls level and smooth, about five feet straight down the hallway into the living room, the black wheels turning in plain view under each red pad. It glides to a stop. She sweeps her free palm toward the open hallway. She says: "And it's through. Hallway's clear again."
 
 SHOT 5 (17-20 s), same framing as shot 1, the loveseat in its new spot on the four red pads. She stands beside it, holding the lever upright by its black grip at chest height, and says: "Shop now at Homefy." She ends on a small smile.
 
@@ -123,7 +123,7 @@ REFERENCES
 
 THE SET: one lever and four identical roller pads, bright red and black, the same in every shot.
 LEVER: a slim straight red metal bar about as long as a forearm. Hand end: black ribbed grip with a small black loop. Other end: a bent red lifting plate and, just behind it, a short row of three black rubber wheels on one axle, which stand on the floor as the pivot.
-PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The wheels are fixed and parallel; the pad rolls straight, in the direction of its tab.
+PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The pad rolls smoothly in any direction.
 
 ORDER OF USE
 The lever only lifts one corner slightly so that a pad can go under it. When all four pads are in place, the lever comes out and lies on the floor, away from the furniture. Then one hand pushes the furniture and it rolls on the pads alone.
@@ -140,7 +140,7 @@ SHOT 2 (3.5-7.5 s), close shot, phone low on the floor, her face and hands behin
 
 SHOT 3 (7.5-12 s), close shot at floor level on one front corner of the sofa, her hands and forearms in frame. The lever's red plate is under the bottom edge beside the leg, its three black wheels on the floor, as in @image3. One hand presses the black grip down and the corner rises slightly, the sofa staying level. The other hand rolls one red pad in under that leg on its four black wheels, black disc up. The grip comes up, the leg settles on the centre of the black disc, and the lever slides out. Only the soft clunk of the lever and the light sound of small wheels.
 
-SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole sofa in frame. One red pad stands under each of the four legs, black wheels on the floor, all four tabs pointing the same way. The lever lies on the floor at the edge of the frame, well away from the sofa, for the whole shot. She stands upright and relaxed and pushes with one open hand: the sofa rolls level and smooth, about three feet straight out from the wall, the black wheels turning in plain view under each red pad. It glides to a stop. Where it stood there is a light line of dust and one odd sock; she picks the sock up between two fingers. She says: "Oh. So that's where the socks went."
+SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole sofa in frame. One red pad stands under each of the four legs, black wheels on the floor. The lever lies on the floor at the edge of the frame, well away from the sofa, for the whole shot. She stands upright and relaxed and pushes with one open hand: the sofa rolls level and smooth, about three feet straight out from the wall, the black wheels turning in plain view under each red pad. It glides to a stop. Where it stood there is a light line of dust and one odd sock; she picks the sock up between two fingers. She says: "Oh. So that's where the socks went."
 
 SHOT 5 (17-20 s), same framing as shot 1, the sofa in its new spot on the four red pads. She stands beside it, holding the lever upright by its black grip at chest height, and says: "Shop now at Homefy." She ends on a small smile.
 
@@ -160,7 +160,7 @@ REFERENCES
 
 THE SET: one lever and four identical roller pads, bright red and black, the same in every shot.
 LEVER: a slim straight red metal bar about as long as a forearm. Hand end: black ribbed grip with a small black loop. Other end: a bent red lifting plate and, just behind it, a short row of three black rubber wheels on one axle, which stand on the floor as the pivot.
-PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The wheels are fixed and parallel; the pad rolls straight, in the direction of its tab.
+PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The pad rolls smoothly in any direction.
 
 ORDER OF USE
 The lever only lifts one corner slightly so that a pad can go under it. When all four pads are in place, the lever comes out and lies on the floor, away from the furniture. Then one hand pushes the furniture and it rolls on the pads alone.
@@ -177,7 +177,7 @@ SHOT 2 (3.5-7.5 s), close shot, phone low on the floor, her face and hands behin
 
 SHOT 3 (7.5-12 s), close shot at floor level on one front corner of the dresser, her hands and forearms in frame. The lever's red plate is under the bottom edge beside the leg, its three black wheels on the floor, as in @image3. One hand presses the black grip down and the corner rises slightly, the dresser staying level. The other hand rolls one red pad in under that leg on its four black wheels, black disc up. The grip comes up, the leg settles on the centre of the black disc, and the lever slides out. Only the soft clunk of the lever and the light sound of small wheels.
 
-SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole dresser in frame. One red pad stands under each of the four legs, black wheels on the floor, all four tabs pointing the same way. The lever lies on the floor at the edge of the frame, well away from the dresser, for the whole shot. She stands upright and relaxed and pushes with one open hand: the dresser rolls level and smooth, about three feet straight along the wall, away from the corner, the black wheels turning in plain view under each red pad. It glides to a stop. In the bare corner lies one small gold earring; she picks it up and holds it between two fingers. She says: "Found the corner. And one earring."
+SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole dresser in frame. One red pad stands under each of the four legs, black wheels on the floor. The lever lies on the floor at the edge of the frame, well away from the dresser, for the whole shot. She stands upright and relaxed and pushes with one open hand: the dresser rolls level and smooth, about three feet straight along the wall, away from the corner, the black wheels turning in plain view under each red pad. It glides to a stop. In the bare corner lies one small gold earring; she picks it up and holds it between two fingers. She says: "Found the corner. And one earring."
 
 SHOT 5 (17-20 s), same framing as shot 1, the dresser in its new spot on the four red pads. She stands beside it, holding the lever upright by its black grip at chest height, and says: "Shop now at Homefy." She ends on a small smile.
 
@@ -197,7 +197,7 @@ REFERENCES
 
 THE SET: one lever and four identical roller pads, bright red and black, the same in every shot.
 LEVER: a slim straight red metal bar about as long as a forearm. Hand end: black ribbed grip with a small black loop. Other end: a bent red lifting plate and, just behind it, a short row of three black rubber wheels on one axle, which stand on the floor as the pivot.
-PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The wheels are fixed and parallel; the pad rolls straight, in the direction of its tab.
+PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The pad rolls smoothly in any direction.
 
 ORDER OF USE
 The lever only lifts one corner slightly so that a pad can go under it. When all four pads are in place, the lever comes out and lies on the floor, away from the furniture. Then one hand pushes the furniture and it rolls on the pads alone.
@@ -210,11 +210,11 @@ One voice only, her own: warm, wry, late thirties, natural American English, rec
 
 SHOT 1 (0-3.5 s), medium-wide shot, phone on a low stool at knee height. She is already standing with her head tilted, looking from the sofa to the window and back. She sighs, bends down and picks the red lever up from the floor. She looks at the lens and says: "Third couch layout this week. Still wrong."
 
-SHOT 2 (3.5-7.5 s), close shot, phone low on the floor, her face and hands behind the product. She holds one red pad close to the lens with its underside facing the camera, exactly like @image2: the red tray and its four black wheels fill the middle of the frame in sharp focus. She rolls one wheel with her thumb, then turns the pad over so the black rubber disc faces up. The lever and the other three pads lie on the floor beside her. She says: "This is LiftPro. Every pad rolls on four wheels."
+SHOT 2 (3.5-7.5 s), close shot, phone low on the floor, her face and hands behind the product. She holds one red pad close to the lens with its underside facing the camera, exactly like @image2: the red tray and its four black wheels fill the middle of the frame in sharp focus. She rolls one wheel with her thumb, then turns the pad over so the black rubber disc faces up. The lever and the other three pads lie on the floor beside her. She says: "This is LiftPro. Its wheels turn in any direction."
 
 SHOT 3 (7.5-12 s), close shot at floor level on one front corner of the sofa, her hands and forearms in frame. The lever's red plate is under the bottom edge beside the leg, its three black wheels on the floor, as in @image3. One hand presses the black grip down and the corner rises slightly, the sofa staying level. The other hand rolls one red pad in under that leg on its four black wheels, black disc up. The grip comes up, the leg settles on the centre of the black disc, and the lever slides out. Only the soft clunk of the lever and the light sound of small wheels.
 
-SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole sofa in frame. One red pad stands under each of the four legs, black wheels on the floor, all four tabs pointing the same way. The lever lies on the floor at the edge of the frame, well away from the sofa, for the whole shot. She stands upright and relaxed and pushes with one open hand: the sofa rolls level and smooth, about four feet straight across the bare floor toward the window, the black wheels turning in plain view under each red pad. It glides to a stop. She steps back, one hand on her hip, and tilts her head, not convinced. She says: "New layout. Ask again tomorrow."
+SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole sofa in frame. One red pad stands under each of the four legs, black wheels on the floor. The lever lies on the floor at the edge of the frame, well away from the sofa, for the whole shot. She stands upright and relaxed and pushes with one open hand: the sofa rolls level and smooth, about four feet straight across the bare floor toward the window, the black wheels turning in plain view under each red pad. It glides to a stop. She steps back, one hand on her hip, and tilts her head, not convinced. She says: "New layout. Ask again tomorrow."
 
 SHOT 5 (17-20 s), same framing as shot 1, the sofa in its new spot on the four red pads. She stands beside it, holding the lever upright by its black grip at chest height, and says: "Shop now at Homefy." She ends on a small smile.
 
@@ -234,7 +234,7 @@ REFERENCES
 
 THE SET: one lever and four identical roller pads, bright red and black, the same in every shot.
 LEVER: a slim straight red metal bar about as long as a forearm. Hand end: black ribbed grip with a small black loop. Other end: a bent red lifting plate and, just behind it, a short row of three black rubber wheels on one axle, which stand on the floor as the pivot.
-PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The wheels are fixed and parallel; the pad rolls straight, in the direction of its tab.
+PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The pad rolls smoothly in any direction.
 
 ORDER OF USE
 The lever only lifts one corner slightly so that a pad can go under it. When all four pads are in place, the lever comes out and lies on the floor, away from the furniture. Then one hand pushes the furniture and it rolls on the pads alone.
@@ -251,7 +251,7 @@ SHOT 2 (3.5-7.5 s), close shot, phone low on the floor, her face and hands behin
 
 SHOT 3 (7.5-12 s), close shot at floor level on one front corner of the bookcase, her hands and forearms in frame. The lever's red plate is under the bottom edge beside the leg, its three black wheels on the floor, as in @image3. One hand presses the black grip down and the corner rises slightly, the bookcase staying level. The other hand rolls one red pad in under that leg on its four black wheels, black disc up. The grip comes up, the leg settles on the centre of the black disc, and the lever slides out. Only the soft clunk of the lever and the light sound of small wheels.
 
-SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole bookcase in frame. One red pad stands under each of the four legs, black wheels on the floor, all four tabs pointing the same way. The lever lies on the floor at the edge of the frame, well away from the bookcase, for the whole shot. She stands upright and relaxed and pushes with one open hand: the bookcase rolls level and smooth, about four feet straight along the wall toward the window, the black wheels turning in plain view under each red pad. It glides to a stop. She straightens one basket and steps back to look it over. She says: "Much better wall. For now, anyway."
+SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole bookcase in frame. One red pad stands under each of the four legs, black wheels on the floor. The lever lies on the floor at the edge of the frame, well away from the bookcase, for the whole shot. She stands upright and relaxed and pushes with one open hand: the bookcase rolls level and smooth, about four feet straight along the wall toward the window, the black wheels turning in plain view under each red pad. It glides to a stop. She straightens one basket and steps back to look it over. She says: "Much better wall. For now, anyway."
 
 SHOT 5 (17-20 s), same framing as shot 1, the bookcase in its new spot on the four red pads. She stands beside it, holding the lever upright by its black grip at chest height, and says: "Shop now at Homefy." She ends on a small smile.
 
@@ -271,7 +271,7 @@ REFERENCES
 
 THE SET: one lever and four identical roller pads, bright red and black, the same in every shot.
 LEVER: a slim straight red metal bar about as long as a forearm. Hand end: black ribbed grip with a small black loop. Other end: a bent red lifting plate and, just behind it, a short row of three black rubber wheels on one axle, which stand on the floor as the pivot.
-PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The wheels are fixed and parallel; the pad rolls straight, in the direction of its tab.
+PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The pad rolls smoothly in any direction.
 
 ORDER OF USE
 The lever only lifts one corner slightly so that a pad can go under it. When all four pads are in place, the lever comes out and lies on the floor, away from the furniture. Then one hand pushes the furniture and it rolls on the pads alone.
@@ -288,7 +288,7 @@ SHOT 2 (3.5-7.5 s), close shot, phone low on the floor, his face and hands behin
 
 SHOT 3 (7.5-12 s), close shot at floor level on one front corner of the sideboard, his hands and forearms in frame. The lever's red plate is under the bottom edge beside the leg, its three black wheels on the floor, as in @image3. One hand presses the black grip down and the corner rises slightly, the sideboard staying level. The other hand rolls one red pad in under that leg on its four black wheels, black disc up. The grip comes up, the leg settles on the centre of the black disc, and the lever slides out. Only the soft clunk of the lever and the light sound of small wheels.
 
-SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole sideboard in frame. One red pad stands under each of the four legs, black wheels on the floor, all four tabs pointing the same way. The lever lies on the floor at the edge of the frame, well away from the sideboard, for the whole shot. He stands upright and relaxed and pushes with one open hand: the sideboard rolls level and smooth, about four feet straight out from the wall into the room, the black wheels turning in plain view under each red pad. It glides to a stop. He taps the dry roller once against the bare wall. He says: "Wall's clear. Now, the actual painting."
+SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole sideboard in frame. One red pad stands under each of the four legs, black wheels on the floor. The lever lies on the floor at the edge of the frame, well away from the sideboard, for the whole shot. He stands upright and relaxed and pushes with one open hand: the sideboard rolls level and smooth, about four feet straight out from the wall into the room, the black wheels turning in plain view under each red pad. It glides to a stop. He taps the dry roller once against the bare wall. He says: "Wall's clear. Now, the actual painting."
 
 SHOT 5 (17-20 s), same framing as shot 1, the sideboard in its new spot on the four red pads. He stands beside it, holding the lever upright by its black grip at chest height, and says: "Shop now at Homefy." He ends on a small smile.
 
@@ -308,7 +308,7 @@ REFERENCES
 
 THE SET: one lever and four identical roller pads, bright red and black, the same in every shot.
 LEVER: a slim straight red metal bar about as long as a forearm. Hand end: black ribbed grip with a small black loop. Other end: a bent red lifting plate and, just behind it, a short row of three black rubber wheels on one axle, which stand on the floor as the pivot.
-PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The wheels are fixed and parallel; the pad rolls straight, in the direction of its tab.
+PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The pad rolls smoothly in any direction.
 
 ORDER OF USE
 The lever only lifts one corner slightly so that a pad can go under it. When all four pads are in place, the lever comes out and lies on the floor, away from the furniture. Then one hand pushes the furniture and it rolls on the pads alone.
@@ -325,7 +325,7 @@ SHOT 2 (3.5-7.5 s), close shot, phone low on the floor, his face and hands behin
 
 SHOT 3 (7.5-12 s), close shot at floor level on one front corner of the cabinet, his hands and forearms in frame. The lever's red plate is under the bottom edge beside the leg, its three black wheels on the floor, as in @image3. One hand presses the black grip down and the corner rises slightly, the cabinet staying level. The other hand rolls one red pad in under that leg on its four black wheels, black disc up. The grip comes up, the leg settles on the centre of the black disc, and the lever slides out. Only the soft clunk of the lever and the light sound of small wheels.
 
-SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole cabinet in frame. One red pad stands under each of the four legs, black wheels on the floor, all four tabs pointing the same way. The lever lies on the floor at the edge of the frame, well away from the cabinet, for the whole shot. He stands upright and relaxed and pushes with one open hand: the cabinet rolls level and smooth, about four feet straight out from the wall, the black wheels turning in plain view under each red pad. It glides to a stop. Behind it the wall shows a clean rectangle of older paint; he waves at it with the tape roll. He says: "There's the wall. Hello, old paint."
+SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole cabinet in frame. One red pad stands under each of the four legs, black wheels on the floor. The lever lies on the floor at the edge of the frame, well away from the cabinet, for the whole shot. He stands upright and relaxed and pushes with one open hand: the cabinet rolls level and smooth, about four feet straight out from the wall, the black wheels turning in plain view under each red pad. It glides to a stop. Behind it the wall shows a clean rectangle of older paint; he waves at it with the tape roll. He says: "There's the wall. Hello, old paint."
 
 SHOT 5 (17-20 s), same framing as shot 1, the cabinet in its new spot on the four red pads. He stands beside it, holding the lever upright by its black grip at chest height, and says: "Shop now at Homefy." He ends on a small smile.
 
@@ -334,7 +334,7 @@ Relaxed unhurried speech, lips matching every word. Lighting: cool daylight from
 ```
 
 ### 9. Sala de jogos, cabo caído
-**Ficheiro:** `liftpro_setup_gameroomdesk_kenji_v2` · **Palavras faladas:** 25
+**Ficheiro:** `liftpro_setup_gameroomdesk_kenji_v2` · **Palavras faladas:** 26
 **Gancho B (trocar só a frase do Shot 1):** "Where do cables go behind the cabinet?"
 
 ```text
@@ -345,7 +345,7 @@ REFERENCES
 
 THE SET: one lever and four identical roller pads, bright red and black, the same in every shot.
 LEVER: a slim straight red metal bar about as long as a forearm. Hand end: black ribbed grip with a small black loop. Other end: a bent red lifting plate and, just behind it, a short row of three black rubber wheels on one axle, which stand on the floor as the pivot.
-PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The wheels are fixed and parallel; the pad rolls straight, in the direction of its tab.
+PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The pad rolls smoothly in any direction.
 
 ORDER OF USE
 The lever only lifts one corner slightly so that a pad can go under it. When all four pads are in place, the lever comes out and lies on the floor, away from the furniture. Then one hand pushes the furniture and it rolls on the pads alone.
@@ -358,11 +358,11 @@ One voice only, his own: soft, flat, deadpan, early twenties, natural American E
 
 SHOT 1 (0-3.5 s), medium-wide shot, phone on a shelf at cabinet height. A plain black cable is already sliding off the back edge of the cabinet. He lunges after it and misses; it drops behind with a soft tap. He turns to the lens with a flat face and lifts the red lever. He looks at the lens and says: "Cable fell behind the cabinet. Of course."
 
-SHOT 2 (3.5-7.5 s), close shot, phone low on the floor, his face and hands behind the product. He holds one red pad close to the lens with its underside facing the camera, exactly like @image2: the red tray and its four black wheels fill the middle of the frame in sharp focus. He rolls one wheel with his thumb, then turns the pad over so the black rubber disc faces up. The lever and the other three pads lie on the floor beside him. He says: "This is LiftPro. Four wheels under every pad."
+SHOT 2 (3.5-7.5 s), close shot, phone low on the floor, his face and hands behind the product. He holds one red pad close to the lens with its underside facing the camera, exactly like @image2: the red tray and its four black wheels fill the middle of the frame in sharp focus. He rolls one wheel with his thumb, then turns the pad over so the black rubber disc faces up. The lever and the other three pads lie on the floor beside him. He says: "This is LiftPro. The wheels turn in any direction."
 
 SHOT 3 (7.5-12 s), close shot at floor level on one front corner of the cabinet, his hands and forearms in frame. The lever's red plate is under the bottom edge beside the leg, its three black wheels on the floor, as in @image3. One hand presses the black grip down and the corner rises slightly, the cabinet staying level. The other hand rolls one red pad in under that leg on its four black wheels, black disc up. The grip comes up, the leg settles on the centre of the black disc, and the lever slides out. Only the soft clunk of the lever and the light sound of small wheels.
 
-SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole cabinet in frame. One red pad stands under each of the four legs, black wheels on the floor, all four tabs pointing the same way. The lever lies on the floor at the edge of the frame, well away from the cabinet, for the whole shot. He stands upright and relaxed and pushes with one open hand: the cabinet rolls level and smooth, about two feet straight out from the wall, the black wheels turning in plain view under each red pad. It glides to a stop. He reaches into the open gap and comes up holding the black cable with a small clump of dust on it. He says: "There it is. With some dust."
+SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole cabinet in frame. One red pad stands under each of the four legs, black wheels on the floor. The lever lies on the floor at the edge of the frame, well away from the cabinet, for the whole shot. He stands upright and relaxed and pushes with one open hand: the cabinet rolls level and smooth, about two feet straight out from the wall, the black wheels turning in plain view under each red pad. It glides to a stop. He reaches into the open gap and comes up holding the black cable with a small clump of dust on it. He says: "There it is. With some dust."
 
 SHOT 5 (17-20 s), same framing as shot 1, the cabinet in its new spot on the four red pads. He stands beside it, holding the lever upright by its black grip at chest height, and says: "Shop now at Homefy." He ends on a small smile.
 
@@ -382,7 +382,7 @@ REFERENCES
 
 THE SET: one lever and four identical roller pads, bright red and black, the same in every shot.
 LEVER: a slim straight red metal bar about as long as a forearm. Hand end: black ribbed grip with a small black loop. Other end: a bent red lifting plate and, just behind it, a short row of three black rubber wheels on one axle, which stand on the floor as the pivot.
-PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The wheels are fixed and parallel; the pad rolls straight, in the direction of its tab.
+PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The pad rolls smoothly in any direction.
 
 ORDER OF USE
 The lever only lifts one corner slightly so that a pad can go under it. When all four pads are in place, the lever comes out and lies on the floor, away from the furniture. Then one hand pushes the furniture and it rolls on the pads alone.
@@ -399,7 +399,7 @@ SHOT 2 (3.5-7.5 s), close shot, phone low on the floor, her face and hands behin
 
 SHOT 3 (7.5-12 s), close shot at floor level on one front corner of the cabinet, her hands and forearms in frame. The lever's red plate is under the bottom edge beside the leg, its three black wheels on the floor, as in @image3. One hand presses the black grip down and the corner rises slightly, the cabinet staying level. The other hand rolls one red pad in under that leg on its four black wheels, black disc up. The grip comes up, the leg settles on the centre of the black disc, and the lever slides out. Only the soft clunk of the lever and the light sound of small wheels.
 
-SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole cabinet in frame. One red pad stands under each of the four legs, black wheels on the floor, all four tabs pointing the same way. The lever lies on the floor at the edge of the frame, well away from the cabinet, for the whole shot. She stands upright and relaxed and pushes with one open hand: the cabinet rolls level and smooth, about four feet straight along the wall toward the window, the black wheels turning in plain view under each red pad. It glides to a stop. She picks up a single plain pen from the bare corner and holds it up. She says: "Pen's back. Cabinet gets the window now."
+SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole cabinet in frame. One red pad stands under each of the four legs, black wheels on the floor. The lever lies on the floor at the edge of the frame, well away from the cabinet, for the whole shot. She stands upright and relaxed and pushes with one open hand: the cabinet rolls level and smooth, about four feet straight along the wall toward the window, the black wheels turning in plain view under each red pad. It glides to a stop. She picks up a single plain pen from the bare corner and holds it up. She says: "Pen's back. Cabinet gets the window now."
 
 SHOT 5 (17-20 s), same framing as shot 1, the cabinet in its new spot on the four red pads. She stands beside it, holding the lever upright by its black grip at chest height, and says: "Shop now at Homefy." She ends on a small smile.
 
@@ -419,7 +419,7 @@ REFERENCES
 
 THE SET: one lever and four identical roller pads, bright red and black, the same in every shot.
 LEVER: a slim straight red metal bar about as long as a forearm. Hand end: black ribbed grip with a small black loop. Other end: a bent red lifting plate and, just behind it, a short row of three black rubber wheels on one axle, which stand on the floor as the pivot.
-PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The wheels are fixed and parallel; the pad rolls straight, in the direction of its tab.
+PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The pad rolls smoothly in any direction.
 
 ORDER OF USE
 The lever only lifts one corner slightly so that a pad can go under it. When all four pads are in place, the lever comes out and lies on the floor, away from the furniture. Then one hand pushes the furniture and it rolls on the pads alone.
@@ -436,7 +436,7 @@ SHOT 2 (3.5-7.5 s), close shot, phone low on the floor, his face and hands behin
 
 SHOT 3 (7.5-12 s), close shot at floor level on one front corner of the sofa, his hands and forearms in frame. The lever's red plate is under the bottom edge beside the leg, its three black wheels on the floor, as in @image3. One hand presses the black grip down and the corner rises slightly, the sofa staying level. The other hand rolls one red pad in under that leg on its four black wheels, black disc up. The grip comes up, the leg settles on the centre of the black disc, and the lever slides out. Only the soft clunk of the lever and the light sound of small wheels.
 
-SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole sofa in frame. One red pad stands under each of the four legs, black wheels on the floor, all four tabs pointing the same way. The lever lies on the floor at the edge of the frame, well away from the sofa, for the whole shot. He stands upright and relaxed and pushes with one open hand: the sofa rolls level and smooth, about four feet straight across the floor toward the wall, the black wheels turning in plain view under each red pad. It glides to a stop. He gestures once, palm down, across the clear floor. He says: "Couch moved. No dragging at all."
+SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole sofa in frame. One red pad stands under each of the four legs, black wheels on the floor. The lever lies on the floor at the edge of the frame, well away from the sofa, for the whole shot. He stands upright and relaxed and pushes with one open hand: the sofa rolls level and smooth, about four feet straight across the floor toward the wall, the black wheels turning in plain view under each red pad. It glides to a stop. He gestures once, palm down, across the clear floor. He says: "Couch moved. No dragging at all."
 
 SHOT 5 (17-20 s), same framing as shot 1, the sofa in its new spot on the four red pads. He stands beside it, holding the lever upright by its black grip at chest height, and says: "Shop now at Homefy." He ends on a small smile.
 
@@ -456,7 +456,7 @@ REFERENCES
 
 THE SET: one lever and four identical roller pads, bright red and black, the same in every shot.
 LEVER: a slim straight red metal bar about as long as a forearm. Hand end: black ribbed grip with a small black loop. Other end: a bent red lifting plate and, just behind it, a short row of three black rubber wheels on one axle, which stand on the floor as the pivot.
-PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The wheels are fixed and parallel; the pad rolls straight, in the direction of its tab.
+PAD: a red rectangle about the size of a hand, one rounded tab with a round hole, a round black rubber disc on top. Underneath, an open red tray with four compartments, one black cylindrical wheel on a metal axle in each: FOUR BLACK WHEELS UNDER EVERY PAD, as in @image2. On the floor the pad stands on its wheels, the red body slightly raised, the black wheels showing in the gap below its edge. The pad rolls smoothly in any direction.
 
 ORDER OF USE
 The lever only lifts one corner slightly so that a pad can go under it. When all four pads are in place, the lever comes out and lies on the floor, away from the furniture. Then one hand pushes the furniture and it rolls on the pads alone.
@@ -473,7 +473,7 @@ SHOT 2 (3.5-7.5 s), close shot, phone low on the floor, her face and hands behin
 
 SHOT 3 (7.5-12 s), close shot at floor level on one front corner of the armchair, her hands and forearms in frame. The lever's red plate is under the bottom edge beside the leg, its three black wheels on the floor, as in @image3. One hand presses the black grip down and the corner rises slightly, the armchair staying level. The other hand rolls one red pad in under that leg on its four black wheels, black disc up. The grip comes up, the leg settles on the centre of the black disc, and the lever slides out. Only the soft clunk of the lever and the light sound of small wheels.
 
-SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole armchair in frame. One red pad stands under each of the four legs, black wheels on the floor, all four tabs pointing the same way. The lever lies on the floor at the edge of the frame, well away from the armchair, for the whole shot. She stands upright and relaxed and pushes with one open hand: the armchair rolls level and smooth, about three feet straight across the floor toward the corner, the black wheels turning in plain view under each red pad. It glides to a stop. She flicks the yoga mat flat over the open floor with one hand. She says: "Armchair's over there. Mat fits now."
+SHOT 4 (12-17 s), wide shot, phone low on the floor, the whole armchair in frame. One red pad stands under each of the four legs, black wheels on the floor. The lever lies on the floor at the edge of the frame, well away from the armchair, for the whole shot. She stands upright and relaxed and pushes with one open hand: the armchair rolls level and smooth, about three feet straight across the floor toward the corner, the black wheels turning in plain view under each red pad. It glides to a stop. She flicks the yoga mat flat over the open floor with one hand. She says: "Armchair's over there. Mat fits now."
 
 SHOT 5 (17-20 s), same framing as shot 1, the armchair in its new spot on the four red pads. She stands beside it, holding the lever upright by its black grip at chest height, and says: "Shop now at Homefy." She ends on a small smile.
 
