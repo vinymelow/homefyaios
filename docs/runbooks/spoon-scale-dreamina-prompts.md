@@ -1,5 +1,7 @@
 # Digital Spoon Scale: prompts para o Dreamina
 
+> **Para gerar, usar os documentos únicos:** `paginas-produto-videos.md` e `paginas-produto-imagens.md` (os prompts foram copiados para lá em 19/12/2026). Este ficheiro fica como histórico do estado da página.
+
 Página: `sections/pdp-spoon.liquid` no tema rascunho (ADR-064). Cada asset tem um lugar fixo (slot). Gere, baixe e devolva aqui com o nome do slot.
 
 ## Regras para todos
