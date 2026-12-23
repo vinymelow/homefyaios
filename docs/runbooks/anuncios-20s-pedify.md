@@ -1,4 +1,6 @@
-# Pedify: 13 prompts UGC refeitos (Seedance 2.6, 9:16, 20 s)
+# ANÚNCIOS Pedify: 13 vídeos UGC de 20 s (Seedance 2.6, 9:16)
+
+> **Para anúncios pagos.** 20 s, final "Shop now at Homefy". Os Reels de 30 s para redes sociais ("Comment I WANT") estão em [reels-comentario-dm/pedify.md](reels-comentario-dm/pedify.md) e não servem como anúncio.
 
 Pedido do dono em 23/12/2026: os vídeos encostavam o plástico rosa na pele. Substitui os 12 prompts de Pedify de `anuncios-ugc-videos.md` (branch `claude/keen-wright-9bj7gv`). Fundamento: `knowledge/frameworks/ugc-video-production.md` §9, `knowledge/frameworks/ugc-studio-picsart.md` §3, `knowledge/brand/forbidden_claims.md`.
 
@@ -73,7 +75,7 @@ SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behin
 
 SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the footstool, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
 
-SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the armchair with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Lay the roller on the skin and glide."
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the armchair with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "It smooths rough, dry skin. Heels, meet heels."
 
 SHOT 5 (16-20 s), same framing as shot 1, the gold heels beside her. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
 
@@ -82,7 +84,7 @@ Clean healthy feet with five natural toes, the same skin tone as her hands, the 
 ```
 
 ### 2. Mala de praia
-**Ficheiro:** `pedify_beach_carryon_v2` · **Palavras faladas:** 25
+**Ficheiro:** `pedify_beach_carryon_v2` · **Palavras faladas:** 23
 **Gancho B (trocar só a frase do Shot 1):** "Packing sandals for a beach trip?"
 
 ```text
@@ -110,7 +112,7 @@ SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behin
 
 SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the edge of the bed, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
 
-SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the bed with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Roller on the heel, then along the toe."
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the bed with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Smooths rough, dry skin. Sandals approved."
 
 SHOT 5 (16-20 s), same framing as shot 1, the open carry-on beside her. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
 
@@ -147,7 +149,7 @@ SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behin
 
 SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the footstool, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
 
-SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the wicker chair with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Keep the grey side on the skin."
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the wicker chair with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "It smooths rough, dry skin. Hello, vacation."
 
 SHOT 5 (16-20 s), same framing as shot 1, the flip-flops by the chair. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
 
@@ -184,7 +186,7 @@ SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behin
 
 SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the wide tub edge, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
 
-SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the tub edge with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "First the heel, then around the toe."
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the tub edge with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Smooths rough, dry skin, right at home."
 
 SHOT 5 (16-20 s), same framing as shot 1, the polish bottles beside her. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
 
@@ -221,7 +223,7 @@ SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behin
 
 SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the ottoman, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
 
-SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the couch with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "That's the side that goes on your skin."
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the couch with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "It smooths rough, dry skin. From the couch."
 
 SHOT 5 (16-20 s), same framing as shot 1, the open pouch beside her. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
 
@@ -230,7 +232,7 @@ Clean healthy feet with five natural toes, the same skin tone as her hands, the 
 ```
 
 ### 6. Pós-corrida no degrau
-**Ficheiro:** `pedify_runners_porchstep_v2` · **Palavras faladas:** 25
+**Ficheiro:** `pedify_runners_porchstep_v2` · **Palavras faladas:** 26
 **Gancho B (trocar só a frase do Shot 1):** "Runners, what comes after the cooldown?"
 
 ```text
@@ -258,7 +260,7 @@ SHOT 2 (3.5-7 s), close shot, the device large in the foreground, his face behin
 
 SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. His bare foot rests on the white towel on the step, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
 
-SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. He sits on the top step with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. His voice continues over the picture: "Roller flat on the skin, light pressure."
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. He sits on the top step with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. His voice continues over the picture: "It smooths the rough, dry skin on feet."
 
 SHOT 5 (16-20 s), same framing as shot 1, the water bottle beside him. The roller is still and the light is off. He holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. He says: "Shop now at Homefy." He ends on a small smile.
 
@@ -267,7 +269,7 @@ Clean healthy feet with five natural toes, the same skin tone as his hands, the 
 ```
 
 ### 7. Dia de prova
-**Ficheiro:** `pedify_runners_racedayfloor_v2` · **Palavras faladas:** 25
+**Ficheiro:** `pedify_runners_racedayfloor_v2` · **Palavras faladas:** 26
 **Gancho B (trocar só a frase do Shot 1):** "Race day ends on the floor."
 
 ```text
@@ -295,7 +297,7 @@ SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behin
 
 SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the floor cushion, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
 
-SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the rug with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Heel first, then the toe. Easy."
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the rug with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Smooths rough, dry skin. Easiest lap today."
 
 SHOT 5 (16-20 s), same framing as shot 1, the medal on the table beside her. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
 
@@ -304,7 +306,7 @@ Clean healthy feet with five natural toes, the same skin tone as her hands, the 
 ```
 
 ### 8. Vestiário, pós-turno
-**Ficheiro:** `pedify_shifts_lockerbench_v2` · **Palavras faladas:** 24
+**Ficheiro:** `pedify_shifts_lockerbench_v2` · **Palavras faladas:** 23
 **Gancho B (trocar só a frase do Shot 1):** "On your feet all shift? Sneakers off."
 
 ```text
@@ -332,7 +334,7 @@ SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behin
 
 SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the bench, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
 
-SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the bench with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Roller on the skin. That's the whole job."
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the bench with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "It smooths rough, dry skin. Sitting down."
 
 SHOT 5 (16-20 s), same framing as shot 1, the sneakers under the bench. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
 
@@ -341,7 +343,7 @@ Clean healthy feet with five natural toes, the same skin tone as her hands, the 
 ```
 
 ### 9. Sofá, de uniforme
-**Ficheiro:** `pedify_shifts_scrubscouch_v2` · **Palavras faladas:** 26
+**Ficheiro:** `pedify_shifts_scrubscouch_v2` · **Palavras faladas:** 27
 **Gancho B (trocar só a frase do Shot 1):** "Scrubs still on, shoes off. Now what?"
 
 ```text
@@ -369,7 +371,7 @@ SHOT 2 (3.5-7 s), close shot, the device large in the foreground, his face behin
 
 SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. His bare foot rests on the white towel on the ottoman, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
 
-SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. He sits on the couch with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. His voice continues over the picture: "Just rest it on the skin and glide."
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. He sits on the couch with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. His voice continues over the picture: "It smooths rough, dry skin. No effort left anyway."
 
 SHOT 5 (16-20 s), same framing as shot 1, the mustard pillow beside him. The roller is still and the light is off. He holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. He says: "Shop now at Homefy." He ends on a small smile.
 
@@ -406,7 +408,7 @@ SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behin
 
 SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the wide tub edge, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
 
-SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the tub edge with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Grey roller on the skin, slow strokes."
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the tub edge with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "It smooths rough, dry skin. Candle optional."
 
 SHOT 5 (16-20 s), same framing as shot 1, the candle glowing behind her. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
 
@@ -443,7 +445,7 @@ SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behin
 
 SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the firm cushion, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
 
-SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the bed with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Along the heel, then the big toe."
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the bed with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Smooths rough, dry skin. Stay in bed."
 
 SHOT 5 (16-20 s), same framing as shot 1, the pillows behind her. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
 
@@ -480,7 +482,7 @@ SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behin
 
 SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the low bench, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
 
-SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the low bench with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Lay the roller flat, let it glide."
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the low bench with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "It smooths rough, dry skin before class."
 
 SHOT 5 (16-20 s), same framing as shot 1, the duffel bag at her feet. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
 
@@ -489,7 +491,7 @@ Clean healthy feet with five natural toes, the same skin tone as her hands, the 
 ```
 
 ### 13. Tapete de ioga
-**Ficheiro:** `pedify_barefoot_yogamat_v2` · **Palavras faladas:** 26
+**Ficheiro:** `pedify_barefoot_yogamat_v2` · **Palavras faladas:** 28
 **Gancho B (trocar só a frase do Shot 1):** "Yoga at home, barefoot every day?"
 
 ```text
@@ -517,7 +519,7 @@ SHOT 2 (3.5-7 s), close shot, the device large in the foreground, his face behin
 
 SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. His bare foot rests on the white towel on the bolster, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
 
-SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. He sits on the mat with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. His voice continues over the picture: "Lay it flat, slow and light."
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. He sits on the mat with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. His voice continues over the picture: "It smooths rough, dry skin. Slow and light."
 
 SHOT 5 (16-20 s), same framing as shot 1, the green mat around him. The roller is still and the light is off. He holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. He says: "Shop now at Homefy." He ends on a small smile.
 

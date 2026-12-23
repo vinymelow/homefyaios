@@ -1,4 +1,6 @@
-# LiftPro: 12 prompts UGC refeitos (Seedance 2.6, 9:16, 20 s)
+# ANÚNCIOS LiftPro: 12 vídeos UGC de 20 s (Seedance 2.6, 9:16)
+
+> **Para anúncios pagos.** 20 s, final "Shop now at Homefy". Os Reels de 30 s para redes sociais ("Comment I WANT") estão em [reels-comentario-dm/liftpro.md](reels-comentario-dm/liftpro.md) e não servem como anúncio.
 
 Pedido do dono em 23/12/2026: nos testes, as bases saíram **sem rodas** e a alavanca não estava a ser usada na ordem certa. Substitui os 12 prompts de LiftPro de [anuncios-ugc-videos.md](anuncios-ugc-videos.md). Fundamento: `knowledge/frameworks/ugc-video-production.md` §9, `knowledge/frameworks/ugc-studio-picsart.md` §3, `knowledge/brand/forbidden_claims.md` §8.
 
