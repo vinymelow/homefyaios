@@ -1,0 +1,526 @@
+# Pedify: 13 prompts UGC refeitos (Seedance 2.6, 9:16, 20 s)
+
+Pedido do dono em 23/12/2026: os vídeos encostavam o plástico rosa na pele. Substitui os 12 prompts de Pedify de `anuncios-ugc-videos.md` (branch `claude/keen-wright-9bj7gv`). Fundamento: `knowledge/frameworks/ugc-video-production.md` §9, `knowledge/frameworks/ugc-studio-picsart.md` §3, `knowledge/brand/forbidden_claims.md`.
+
+**Estado:** rascunho. Nenhum vídeo gerado com esta versão e nenhum passou pelo A5.
+
+## Como usar
+
+1. Seedance 2.6 no Dreamina, 9:16, 20 s, áudio ligado.
+2. Anexar as **3 imagens nesta ordem** (`anexos/pedify-referencias/`):
+   - `1-folha-produto.jpg` = `@image1`
+   - `2-uso-calcanhar.jpg` = `@image2`
+   - `3-uso-dedo.jpg` = `@image3`
+3. Colar o prompt inteiro. Se o Dreamina der outro nome às imagens, trocar os `@image`.
+4. Gerar **primeiro só o vídeo 1**. Se o uso sair certo, gerar os outros.
+
+## O produto, da ponta ao cabo
+
+| Parte | O que faz |
+|---|---|
+| Ponta rosa fechada | Nada. Aponta para o ar |
+| **Rolo cinza** | **Lixa. A única parte que toca na pele** |
+| Luz branca | Entre o rolo e o anel. Ilumina a pele ao lado do rolo |
+| Anel rosé | Decoração |
+| Cabo rosa | Onde a mão segura |
+
+## O que mudou
+
+- O rolo encosta **deitado, de lado, como um rolo de massa**, igual às duas fotos de uso.
+- Dois planos de uso em vez de um: calcanhar (Shot 3) e dedo grande (Shot 4).
+- Saíram "shaped like a pen" e "roller end", que sugeriam usar a ponta.
+- Saíram a escova e a tampa: menos plástico em cena para o modelo confundir.
+- O turno longo passou do carro para o vestiário: no banco do condutor não há espaço para mostrar o uso.
+
+## Conferir em cada vídeo
+
+- [ ] Só o cinza toca na pele; a ponta rosa está no ar
+- [ ] O uso é só no pé, nunca na mão
+- [ ] O rolo gira e a luz está entre o rolo e o anel
+- [ ] Um só aparelho, cinco dedos, a mesma pessoa em todos os planos
+- [ ] Etiqueta de IA ligada ao publicar
+
+**Se o Shot 3 ou o 4 falhar:** gerar esse plano sozinho, só com a foto de uso dele como referência, e montar na edição.
+
+## Prompts
+
+### 1. Convidada de casamento (refaz o vídeo do anexo)
+**Ficheiro:** `pedify_wedding_armchair_v2` · **Palavras faladas:** 28
+**Gancho B (trocar só a frase do Shot 1):** "Gold heels tonight? Feet first."
+
+```text
+Vertical 9:16, exactly 20 seconds. A phone-filmed creator video shot in a bright bedroom before a wedding, front camera propped on a side table, edited into five shots with four jump cuts.
+
+REFERENCES
+@image1 is the product sheet of ONE device, the Pedify foot file: use its exact shape, colours and proportions. @image2 shows exactly how the device is held against the heel. @image3 shows exactly how it is held against the big toe. Copy the contact and the angle from @image2 and @image3; the people, feet, skin and backgrounds come only from this text. The sheet layout and the loose accessories stay out of the video.
+
+THE DEVICE
+One slim cordless wand, about as long as a hand, identical in every shot. In order from top to bottom: a small closed pink tip; a long GREY gritty roller sitting in an open window on ONE side of the head; a small white light on the pink body just below the roller, between the roller and the ring; a polished rose-gold ring; a long smooth pink handle.
+The grey roller is the only working part. It lies lengthwise along the head and spins around its own long axis. The pink tip, the pink back, the ring and the handle are plain casing.
+
+HOW IT IS USED
+She grips the pink handle below the rose-gold ring. The side with the roller faces the skin. The long side of the grey roller lies against the skin like a small rolling pin, and that grey surface is the only contact. The closed pink tip points past the foot into open air. The light shines sideways from beside the roller onto the skin right next to it. The device is used only on the foot.
+
+PRESENTER
+A Black woman in her mid thirties with deep-brown skin and short natural curls, an ordinary everyday look, wearing a sleeveless emerald-green dress and small gold stud earrings. She is the only person in the video and looks the same in every shot. Setting: a mustard-yellow armchair beside a pale curtain, a low footstool with a folded white towel, a pair of gold strappy heels on the floor, softly out of focus. Her feet are bare from shot 3 on.
+
+VOICE
+One voice only, her own: warm, brisk, mid thirties, natural American English, recorded on the phone microphone. She says the product name PED-ih-fy.
+
+SHOT 1 (0-3.5 s), medium shot, face and hands. She is already swinging the pair of gold heels by their straps beside her face; she sets them down and lifts the foot file into frame with her other hand. She holds it by the pink handle, tip up, grey roller toward the lens. She says: "Wedding in two hours. Heels are ready."
+
+SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behind it. She holds the device upright and still, tip up, the open window with the grey roller facing the lens. The roller starts spinning and the small white light below it turns on. Her other hand rests in her lap. She says: "This is Pedify. The grey roller does the work."
+
+SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the footstool, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
+
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the armchair with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Lay the roller on the skin and glide."
+
+SHOT 5 (16-20 s), same framing as shot 1, the gold heels beside her. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
+
+LOOK AND SOUND
+Clean healthy feet with five natural toes, the same skin tone as her hands, the skin looking the same from start to end. Relaxed unhurried speech, lips matching every word. Lighting: soft daylight from a window on the right. Ordinary phone image, natural skin texture, slight handheld wobble. Audio: her voice, the roller's hum in shots 2, 3 and 4, and quiet bedroom ambience. A clean picture, free of text, captions, logos and music.
+```
+
+### 2. Mala de praia
+**Ficheiro:** `pedify_beach_carryon_v2` · **Palavras faladas:** 25
+**Gancho B (trocar só a frase do Shot 1):** "Packing sandals for a beach trip?"
+
+```text
+Vertical 9:16, exactly 20 seconds. A phone-filmed creator video shot in a bedroom while packing for a trip, front camera propped on a dresser, edited into five shots with four jump cuts.
+
+REFERENCES
+@image1 is the product sheet of ONE device, the Pedify foot file: use its exact shape, colours and proportions. @image2 shows exactly how the device is held against the heel. @image3 shows exactly how it is held against the big toe. Copy the contact and the angle from @image2 and @image3; the people, feet, skin and backgrounds come only from this text. The sheet layout and the loose accessories stay out of the video.
+
+THE DEVICE
+One slim cordless wand, about as long as a hand, identical in every shot. In order from top to bottom: a small closed pink tip; a long GREY gritty roller sitting in an open window on ONE side of the head; a small white light on the pink body just below the roller, between the roller and the ring; a polished rose-gold ring; a long smooth pink handle.
+The grey roller is the only working part. It lies lengthwise along the head and spins around its own long axis. The pink tip, the pink back, the ring and the handle are plain casing.
+
+HOW IT IS USED
+She grips the pink handle below the rose-gold ring. The side with the roller faces the skin. The long side of the grey roller lies against the skin like a small rolling pin, and that grey surface is the only contact. The closed pink tip points past the foot into open air. The light shines sideways from beside the roller onto the skin right next to it. The device is used only on the foot.
+
+PRESENTER
+A white woman in her early thirties with fair freckled skin and a light-brown chin-length bob, an ordinary everyday look, wearing a plain coral T-shirt and light-grey lounge shorts. She is the only person in the video and looks the same in every shot. Setting: a bed with white bedding, an overfilled navy carry-on, tan sandals on top, a folded white towel at the edge of the bed, softly out of focus. Her feet are bare from shot 3 on.
+
+VOICE
+One voice only, her own: bright, amused, early thirties, natural American English, recorded on the phone microphone. She says the product name PED-ih-fy.
+
+SHOT 1 (0-3.5 s), medium shot, face and hands. She is already pressing the overstuffed carry-on lid down with both hands; it springs back up and one tan sandal slides out. She laughs and picks up the foot file from the bed. She holds it by the pink handle, tip up, grey roller toward the lens. She says: "Beach trip Friday, sandals already packed."
+
+SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behind it. She holds the device upright and still, tip up, the open window with the grey roller facing the lens. The roller starts spinning and the small white light below it turns on. Her other hand rests in her lap. She says: "This is Pedify. It charges by USB."
+
+SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the edge of the bed, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
+
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the bed with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Roller on the heel, then along the toe."
+
+SHOT 5 (16-20 s), same framing as shot 1, the open carry-on beside her. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
+
+LOOK AND SOUND
+Clean healthy feet with five natural toes, the same skin tone as her hands, the skin looking the same from start to end. Relaxed unhurried speech, lips matching every word. Lighting: late-morning daylight from a window on the left. Ordinary phone image, natural skin texture, slight handheld wobble. Audio: her voice, the roller's hum in shots 2, 3 and 4, and quiet bedroom ambience. A clean picture, free of text, captions, logos and music.
+```
+
+### 3. Varanda do hotel
+**Ficheiro:** `pedify_beach_hotelbalcony_v2` · **Palavras faladas:** 27
+**Gancho B (trocar só a frase do Shot 1):** "Flip-flops all week? Start with this."
+
+```text
+Vertical 9:16, exactly 20 seconds. A phone-filmed creator video shot on a hotel balcony on a sunny morning, front camera propped on a small balcony table, edited into five shots with four jump cuts.
+
+REFERENCES
+@image1 is the product sheet of ONE device, the Pedify foot file: use its exact shape, colours and proportions. @image2 shows exactly how the device is held against the heel. @image3 shows exactly how it is held against the big toe. Copy the contact and the angle from @image2 and @image3; the people, feet, skin and backgrounds come only from this text. The sheet layout and the loose accessories stay out of the video.
+
+THE DEVICE
+One slim cordless wand, about as long as a hand, identical in every shot. In order from top to bottom: a small closed pink tip; a long GREY gritty roller sitting in an open window on ONE side of the head; a small white light on the pink body just below the roller, between the roller and the ring; a polished rose-gold ring; a long smooth pink handle.
+The grey roller is the only working part. It lies lengthwise along the head and spins around its own long axis. The pink tip, the pink back, the ring and the handle are plain casing.
+
+HOW IT IS USED
+She grips the pink handle below the rose-gold ring. The side with the roller faces the skin. The long side of the grey roller lies against the skin like a small rolling pin, and that grey surface is the only contact. The closed pink tip points past the foot into open air. The light shines sideways from beside the roller onto the skin right next to it. The device is used only on the foot.
+
+PRESENTER
+An Indian American woman in her late twenties with medium-brown skin and long black hair in a loose side braid, an ordinary everyday look, wearing a loose white linen shirt and plain denim shorts. She is the only person in the video and looks the same in every shot. Setting: a wicker chair, a low footstool with a folded white towel, blue flip-flops on the floor, blurred palm fronds beyond a white railing, softly out of focus. Her feet are bare from shot 3 on.
+
+VOICE
+One voice only, her own: light, playful, late twenties, natural American English, recorded on the phone microphone. She says the product name PED-ih-fy.
+
+SHOT 1 (0-3.5 s), medium shot, face and hands. She is already stepping into one blue flip-flop when the other skids away across the floor; she shrugs, drops into the chair and lifts the foot file. She holds it by the pink handle, tip up, grey roller toward the lens. She says: "Vacation, day one. Flip-flops by the door."
+
+SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behind it. She holds the device upright and still, tip up, the open window with the grey roller facing the lens. The roller starts spinning and the small white light below it turns on. Her other hand rests in her lap. She says: "This is Pedify. The roller spins, you guide it."
+
+SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the footstool, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
+
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the wicker chair with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Keep the grey side on the skin."
+
+SHOT 5 (16-20 s), same framing as shot 1, the flip-flops by the chair. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
+
+LOOK AND SOUND
+Clean healthy feet with five natural toes, the same skin tone as her hands, the skin looking the same from start to end. Relaxed unhurried speech, lips matching every word. Lighting: bright open shade, morning sun behind the railing. Ordinary phone image, natural skin texture, slight handheld wobble. Audio: her voice, the roller's hum in shots 2, 3 and 4, and quiet outdoor ambience. A clean picture, free of text, captions, logos and music.
+```
+
+### 4. Pedicure na borda da banheira
+**Ficheiro:** `pedify_pedicure_bathtubedge_v2` · **Palavras faladas:** 26
+**Gancho B (trocar só a frase do Shot 1):** "Pedicure night at home starts here."
+
+```text
+Vertical 9:16, exactly 20 seconds. A phone-filmed creator video shot in a small bright bathroom on a Sunday, front camera propped on the bathroom counter, edited into five shots with four jump cuts.
+
+REFERENCES
+@image1 is the product sheet of ONE device, the Pedify foot file: use its exact shape, colours and proportions. @image2 shows exactly how the device is held against the heel. @image3 shows exactly how it is held against the big toe. Copy the contact and the angle from @image2 and @image3; the people, feet, skin and backgrounds come only from this text. The sheet layout and the loose accessories stay out of the video.
+
+THE DEVICE
+One slim cordless wand, about as long as a hand, identical in every shot. In order from top to bottom: a small closed pink tip; a long GREY gritty roller sitting in an open window on ONE side of the head; a small white light on the pink body just below the roller, between the roller and the ring; a polished rose-gold ring; a long smooth pink handle.
+The grey roller is the only working part. It lies lengthwise along the head and spins around its own long axis. The pink tip, the pink back, the ring and the handle are plain casing.
+
+HOW IT IS USED
+She grips the pink handle below the rose-gold ring. The side with the roller faces the skin. The long side of the grey roller lies against the skin like a small rolling pin, and that grey surface is the only contact. The closed pink tip points past the foot into open air. The light shines sideways from beside the roller onto the skin right next to it. The device is used only on the foot.
+
+PRESENTER
+A Chinese American woman in her mid thirties with light skin and black hair in a tortoiseshell claw clip, an ordinary everyday look, wearing a soft grey sweatshirt and black joggers rolled to the calf. She is the only person in the video and looks the same in every shot. Setting: a wide white bathtub edge with a folded white towel, white tiles, five small unlabelled polish bottles in a row, softly out of focus. Her feet are bare from shot 3 on.
+
+VOICE
+One voice only, her own: chatty, warm, mid thirties, natural American English, recorded on the phone microphone. She says the product name PED-ih-fy.
+
+SHOT 1 (0-3.5 s), medium shot, face and hands. She is already setting the fifth polish bottle in the row when it tips and the whole row falls like dominoes; she laughs and picks up the foot file. She holds it by the pink handle, tip up, grey roller toward the lens. She says: "Salon pedicure? Booked out for weeks."
+
+SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behind it. She holds the device upright and still, tip up, the open window with the grey roller facing the lens. The roller starts spinning and the small white light below it turns on. Her other hand rests in her lap. She says: "This is Pedify. The grey roller does the smoothing."
+
+SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the wide tub edge, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
+
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the tub edge with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "First the heel, then around the toe."
+
+SHOT 5 (16-20 s), same framing as shot 1, the polish bottles beside her. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
+
+LOOK AND SOUND
+Clean healthy feet with five natural toes, the same skin tone as her hands, the skin looking the same from start to end. Relaxed unhurried speech, lips matching every word. Lighting: soft daylight from a frosted window on the left. Ordinary phone image, natural skin texture, slight handheld wobble. Audio: her voice, the roller's hum in shots 2, 3 and 4, and quiet bathroom ambience. A clean picture, free of text, captions, logos and music.
+```
+
+### 5. Sofá com kit de unhas
+**Ficheiro:** `pedify_pedicure_couch_v2` · **Palavras faladas:** 26
+**Gancho B (trocar só a frase do Shot 1):** "No salon slot? Open the kit."
+
+```text
+Vertical 9:16, exactly 20 seconds. A phone-filmed creator video shot on a living-room couch in the evening, front camera propped on the coffee table, edited into five shots with four jump cuts.
+
+REFERENCES
+@image1 is the product sheet of ONE device, the Pedify foot file: use its exact shape, colours and proportions. @image2 shows exactly how the device is held against the heel. @image3 shows exactly how it is held against the big toe. Copy the contact and the angle from @image2 and @image3; the people, feet, skin and backgrounds come only from this text. The sheet layout and the loose accessories stay out of the video.
+
+THE DEVICE
+One slim cordless wand, about as long as a hand, identical in every shot. In order from top to bottom: a small closed pink tip; a long GREY gritty roller sitting in an open window on ONE side of the head; a small white light on the pink body just below the roller, between the roller and the ring; a polished rose-gold ring; a long smooth pink handle.
+The grey roller is the only working part. It lies lengthwise along the head and spins around its own long axis. The pink tip, the pink back, the ring and the handle are plain casing.
+
+HOW IT IS USED
+She grips the pink handle below the rose-gold ring. The side with the roller faces the skin. The long side of the grey roller lies against the skin like a small rolling pin, and that grey surface is the only contact. The closed pink tip points past the foot into open air. The light shines sideways from beside the roller onto the skin right next to it. The device is used only on the foot.
+
+PRESENTER
+A Latina woman in her mid forties with light-tan skin and shoulder-length curly dark-brown hair, an ordinary everyday look, wearing an olive-green cardigan over a white T-shirt and beige lounge pants. She is the only person in the video and looks the same in every shot. Setting: a beige couch, a knitted throw, a low ottoman with a folded white towel, a plain fabric nail-kit pouch, softly out of focus. Her feet are bare from shot 3 on.
+
+VOICE
+One voice only, her own: dry, friendly, mid forties, natural American English, recorded on the phone microphone. She says the product name PED-ih-fy.
+
+SHOT 1 (0-3.5 s), medium shot, face and hands. She is already tipping the open pouch upside down; cotton pads, a buffer block and the foot file spill onto the cushion. She picks up the foot file. She holds it by the pink handle, tip up, grey roller toward the lens. She says: "Salon's booked for weeks? Couch it is."
+
+SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behind it. She holds the device upright and still, tip up, the open window with the grey roller facing the lens. The roller starts spinning and the small white light below it turns on. Her other hand rests in her lap. She says: "This is Pedify. The grey part spins."
+
+SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the ottoman, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
+
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the couch with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "That's the side that goes on your skin."
+
+SHOT 5 (16-20 s), same framing as shot 1, the open pouch beside her. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
+
+LOOK AND SOUND
+Clean healthy feet with five natural toes, the same skin tone as her hands, the skin looking the same from start to end. Relaxed unhurried speech, lips matching every word. Lighting: warm lamp light from the right. Ordinary phone image, natural skin texture, slight handheld wobble. Audio: her voice, the roller's hum in shots 2, 3 and 4, and quiet living room ambience. A clean picture, free of text, captions, logos and music.
+```
+
+### 6. Pós-corrida no degrau
+**Ficheiro:** `pedify_runners_porchstep_v2` · **Palavras faladas:** 25
+**Gancho B (trocar só a frase do Shot 1):** "Runners, what comes after the cooldown?"
+
+```text
+Vertical 9:16, exactly 20 seconds. A phone-filmed creator video shot on the front-porch steps after a long run, front camera propped low on the porch floor, edited into five shots with four jump cuts.
+
+REFERENCES
+@image1 is the product sheet of ONE device, the Pedify foot file: use its exact shape, colours and proportions. @image2 shows exactly how the device is held against the heel. @image3 shows exactly how it is held against the big toe. Copy the contact and the angle from @image2 and @image3; the people, feet, skin and backgrounds come only from this text. The sheet layout and the loose accessories stay out of the video.
+
+THE DEVICE
+One slim cordless wand, about as long as a hand, identical in every shot. In order from top to bottom: a small closed pink tip; a long GREY gritty roller sitting in an open window on ONE side of the head; a small white light on the pink body just below the roller, between the roller and the ring; a polished rose-gold ring; a long smooth pink handle.
+The grey roller is the only working part. It lies lengthwise along the head and spins around its own long axis. The pink tip, the pink back, the ring and the handle are plain casing.
+
+HOW IT IS USED
+He grips the pink handle below the rose-gold ring. The side with the roller faces the skin. The long side of the grey roller lies against the skin like a small rolling pin, and that grey surface is the only contact. The closed pink tip points past the foot into open air. The light shines sideways from beside the roller onto the skin right next to it. The device is used only on the foot.
+
+PRESENTER
+A Black man in his late thirties with deep-brown skin, short cropped hair and a short beard, an ordinary everyday look, wearing a plain grey running T-shirt and black running shorts. He is the only person in the video and looks the same in every shot. Setting: the top step of a wooden porch, a folded white towel on the step, a steel water bottle, a potted plant, softly out of focus. His feet are bare from shot 3 on.
+
+VOICE
+One voice only, his own: calm, steady, late thirties, natural American English, recorded on the phone microphone. He says the product name PED-ih-fy.
+
+SHOT 1 (0-3.5 s), medium shot, face and hands. He is already pulling one grey running shoe off by the heel; it slips and tumbles down two steps. He watches it go and lifts the foot file. He holds it by the pink handle, tip up, grey roller toward the lens. He says: "Long run done. Feet next."
+
+SHOT 2 (3.5-7 s), close shot, the device large in the foreground, his face behind it. He holds the device upright and still, tip up, the open window with the grey roller facing the lens. The roller starts spinning and the small white light below it turns on. His other hand rests in his lap. He says: "This is Pedify. A built-in light shows the spot."
+
+SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. His bare foot rests on the white towel on the step, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
+
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. He sits on the top step with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. His voice continues over the picture: "Roller flat on the skin, light pressure."
+
+SHOT 5 (16-20 s), same framing as shot 1, the water bottle beside him. The roller is still and the light is off. He holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. He says: "Shop now at Homefy." He ends on a small smile.
+
+LOOK AND SOUND
+Clean healthy feet with five natural toes, the same skin tone as his hands, the skin looking the same from start to end. Relaxed unhurried speech, lips matching every word. Lighting: cool early-morning daylight from the left. Ordinary phone image, natural skin texture, slight handheld wobble. Audio: his voice, the roller's hum in shots 2, 3 and 4, and quiet outdoor morning ambience. A clean picture, free of text, captions, logos and music.
+```
+
+### 7. Dia de prova
+**Ficheiro:** `pedify_runners_racedayfloor_v2` · **Palavras faladas:** 25
+**Gancho B (trocar só a frase do Shot 1):** "Race day ends on the floor."
+
+```text
+Vertical 9:16, exactly 20 seconds. A phone-filmed creator video shot on a living-room floor on race day, front camera propped low against a stack of books, edited into five shots with four jump cuts.
+
+REFERENCES
+@image1 is the product sheet of ONE device, the Pedify foot file: use its exact shape, colours and proportions. @image2 shows exactly how the device is held against the heel. @image3 shows exactly how it is held against the big toe. Copy the contact and the angle from @image2 and @image3; the people, feet, skin and backgrounds come only from this text. The sheet layout and the loose accessories stay out of the video.
+
+THE DEVICE
+One slim cordless wand, about as long as a hand, identical in every shot. In order from top to bottom: a small closed pink tip; a long GREY gritty roller sitting in an open window on ONE side of the head; a small white light on the pink body just below the roller, between the roller and the ring; a polished rose-gold ring; a long smooth pink handle.
+The grey roller is the only working part. It lies lengthwise along the head and spins around its own long axis. The pink tip, the pink back, the ring and the handle are plain casing.
+
+HOW IT IS USED
+She grips the pink handle below the rose-gold ring. The side with the roller faces the skin. The long side of the grey roller lies against the skin like a small rolling pin, and that grey surface is the only contact. The closed pink tip points past the foot into open air. The light shines sideways from beside the roller onto the skin right next to it. The device is used only on the foot.
+
+PRESENTER
+A white woman in her early fifties with fair skin and grey-blonde hair in a low ponytail, an ordinary everyday look, wearing a plain teal long-sleeve running top and black running tights rolled above the ankle. She is the only person in the video and looks the same in every shot. Setting: a cream rug against a grey couch, a firm floor cushion with a folded white towel, a low wooden table, a plain round bronze medal on a blue ribbon, softly out of focus. Her feet are bare from shot 3 on.
+
+VOICE
+One voice only, her own: calm, clear, early fifties, natural American English, recorded on the phone microphone. She says the product name PED-ih-fy.
+
+SHOT 1 (0-3.5 s), medium shot, face and hands. She is already lifting the bronze medal over her head; it lands on the low table with a clunk beside the foot file, and she picks the foot file up. She holds it by the pink handle, tip up, grey roller toward the lens. She says: "Race day. Medal off. Feet next."
+
+SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behind it. She holds the device upright and still, tip up, the open window with the grey roller facing the lens. The roller starts spinning and the small white light below it turns on. Her other hand rests in her lap. She says: "This is Pedify. The roller spins, you guide it."
+
+SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the floor cushion, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
+
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the rug with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Heel first, then the toe. Easy."
+
+SHOT 5 (16-20 s), same framing as shot 1, the medal on the table beside her. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
+
+LOOK AND SOUND
+Clean healthy feet with five natural toes, the same skin tone as her hands, the skin looking the same from start to end. Relaxed unhurried speech, lips matching every word. Lighting: soft afternoon daylight from a window on the right. Ordinary phone image, natural skin texture, slight handheld wobble. Audio: her voice, the roller's hum in shots 2, 3 and 4, and quiet living room ambience. A clean picture, free of text, captions, logos and music.
+```
+
+### 8. Vestiário, pós-turno
+**Ficheiro:** `pedify_shifts_lockerbench_v2` · **Palavras faladas:** 24
+**Gancho B (trocar só a frase do Shot 1):** "On your feet all shift? Sneakers off."
+
+```text
+Vertical 9:16, exactly 20 seconds. A phone-filmed creator video shot in a quiet staff locker room after a long shift, front camera propped on a shelf, edited into five shots with four jump cuts.
+
+REFERENCES
+@image1 is the product sheet of ONE device, the Pedify foot file: use its exact shape, colours and proportions. @image2 shows exactly how the device is held against the heel. @image3 shows exactly how it is held against the big toe. Copy the contact and the angle from @image2 and @image3; the people, feet, skin and backgrounds come only from this text. The sheet layout and the loose accessories stay out of the video.
+
+THE DEVICE
+One slim cordless wand, about as long as a hand, identical in every shot. In order from top to bottom: a small closed pink tip; a long GREY gritty roller sitting in an open window on ONE side of the head; a small white light on the pink body just below the roller, between the roller and the ring; a polished rose-gold ring; a long smooth pink handle.
+The grey roller is the only working part. It lies lengthwise along the head and spins around its own long axis. The pink tip, the pink back, the ring and the handle are plain casing.
+
+HOW IT IS USED
+She grips the pink handle below the rose-gold ring. The side with the roller faces the skin. The long side of the grey roller lies against the skin like a small rolling pin, and that grey surface is the only contact. The closed pink tip points past the foot into open air. The light shines sideways from beside the roller onto the skin right next to it. The device is used only on the foot.
+
+PRESENTER
+A Black woman in her early thirties with medium-brown skin and long braids in a high bun, an ordinary everyday look, wearing a plain dark-green polo shirt and black work trousers rolled above the ankle. She is the only person in the video and looks the same in every shot. Setting: a long wooden bench with a folded white towel, plain grey lockers, white sneakers on the floor, softly out of focus. Her feet are bare from shot 3 on.
+
+VOICE
+One voice only, her own: low, deadpan, early thirties, natural American English, recorded on the phone microphone. She says the product name PED-ih-fy.
+
+SHOT 1 (0-3.5 s), medium shot, face and hands. She is already pulling one white sneaker off by the heel and drops it on the floor with a thud without looking; still deadpan, she lifts the foot file. She holds it by the pink handle, tip up, grey roller toward the lens. She says: "Twelve-hour shift. Shoes finally off."
+
+SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behind it. She holds the device upright and still, tip up, the open window with the grey roller facing the lens. The roller starts spinning and the small white light below it turns on. Her other hand rests in her lap. She says: "This is Pedify. Grey roller, built-in light."
+
+SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the bench, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
+
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the bench with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Roller on the skin. That's the whole job."
+
+SHOT 5 (16-20 s), same framing as shot 1, the sneakers under the bench. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
+
+LOOK AND SOUND
+Clean healthy feet with five natural toes, the same skin tone as her hands, the skin looking the same from start to end. Relaxed unhurried speech, lips matching every word. Lighting: even soft ceiling light. Ordinary phone image, natural skin texture, slight handheld wobble. Audio: her voice, the roller's hum in shots 2, 3 and 4, and quiet room ambience. A clean picture, free of text, captions, logos and music.
+```
+
+### 9. Sofá, de uniforme
+**Ficheiro:** `pedify_shifts_scrubscouch_v2` · **Palavras faladas:** 26
+**Gancho B (trocar só a frase do Shot 1):** "Scrubs still on, shoes off. Now what?"
+
+```text
+Vertical 9:16, exactly 20 seconds. A phone-filmed creator video shot on a living-room couch after a long shift, front camera propped on the coffee table, edited into five shots with four jump cuts.
+
+REFERENCES
+@image1 is the product sheet of ONE device, the Pedify foot file: use its exact shape, colours and proportions. @image2 shows exactly how the device is held against the heel. @image3 shows exactly how it is held against the big toe. Copy the contact and the angle from @image2 and @image3; the people, feet, skin and backgrounds come only from this text. The sheet layout and the loose accessories stay out of the video.
+
+THE DEVICE
+One slim cordless wand, about as long as a hand, identical in every shot. In order from top to bottom: a small closed pink tip; a long GREY gritty roller sitting in an open window on ONE side of the head; a small white light on the pink body just below the roller, between the roller and the ring; a polished rose-gold ring; a long smooth pink handle.
+The grey roller is the only working part. It lies lengthwise along the head and spins around its own long axis. The pink tip, the pink back, the ring and the handle are plain casing.
+
+HOW IT IS USED
+He grips the pink handle below the rose-gold ring. The side with the roller faces the skin. The long side of the grey roller lies against the skin like a small rolling pin, and that grey surface is the only contact. The closed pink tip points past the foot into open air. The light shines sideways from beside the roller onto the skin right next to it. The device is used only on the foot.
+
+PRESENTER
+A Filipino man in his early forties with light-brown skin and short black hair greying at the temples, an ordinary everyday look, wearing plain navy scrubs. He is the only person in the video and looks the same in every shot. Setting: a dark-grey couch with mustard pillows, a low ottoman with a folded white towel, a side table with a lamp, softly out of focus. His feet are bare from shot 3 on.
+
+VOICE
+One voice only, his own: dry, tired, early forties, natural American English, recorded on the phone microphone. He says the product name PED-ih-fy.
+
+SHOT 1 (0-3.5 s), medium shot, face and hands. He is already dropping backwards onto the couch and a mustard pillow bounces onto the floor; he reaches to the side table and lifts the foot file. He holds it by the pink handle, tip up, grey roller toward the lens. He says: "Twelve hours standing. The couch wins."
+
+SHOT 2 (3.5-7 s), close shot, the device large in the foreground, his face behind it. He holds the device upright and still, tip up, the open window with the grey roller facing the lens. The roller starts spinning and the small white light below it turns on. His other hand rests in his lap. He says: "This is Pedify. The roller does the spinning."
+
+SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. His bare foot rests on the white towel on the ottoman, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
+
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. He sits on the couch with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. His voice continues over the picture: "Just rest it on the skin and glide."
+
+SHOT 5 (16-20 s), same framing as shot 1, the mustard pillow beside him. The roller is still and the light is off. He holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. He says: "Shop now at Homefy." He ends on a small smile.
+
+LOOK AND SOUND
+Clean healthy feet with five natural toes, the same skin tone as his hands, the skin looking the same from start to end. Relaxed unhurried speech, lips matching every word. Lighting: warm lamp light from the left. Ordinary phone image, natural skin texture, slight handheld wobble. Audio: his voice, the roller's hum in shots 2, 3 and 4, and quiet living room ambience. A clean picture, free of text, captions, logos and music.
+```
+
+### 10. Noite de spa à luz de vela
+**Ficheiro:** `pedify_spa_candletub_v2` · **Palavras faladas:** 25
+**Gancho B (trocar só a frase do Shot 1):** "Candle lit. What's missing?"
+
+```text
+Vertical 9:16, exactly 20 seconds. A phone-filmed creator video shot in a dim warm bathroom in the evening, front camera propped on the bathroom counter, edited into five shots with four jump cuts.
+
+REFERENCES
+@image1 is the product sheet of ONE device, the Pedify foot file: use its exact shape, colours and proportions. @image2 shows exactly how the device is held against the heel. @image3 shows exactly how it is held against the big toe. Copy the contact and the angle from @image2 and @image3; the people, feet, skin and backgrounds come only from this text. The sheet layout and the loose accessories stay out of the video.
+
+THE DEVICE
+One slim cordless wand, about as long as a hand, identical in every shot. In order from top to bottom: a small closed pink tip; a long GREY gritty roller sitting in an open window on ONE side of the head; a small white light on the pink body just below the roller, between the roller and the ring; a polished rose-gold ring; a long smooth pink handle.
+The grey roller is the only working part. It lies lengthwise along the head and spins around its own long axis. The pink tip, the pink back, the ring and the handle are plain casing.
+
+HOW IT IS USED
+She grips the pink handle below the rose-gold ring. The side with the roller faces the skin. The long side of the grey roller lies against the skin like a small rolling pin, and that grey surface is the only contact. The closed pink tip points past the foot into open air. The light shines sideways from beside the roller onto the skin right next to it. The device is used only on the foot.
+
+PRESENTER
+A Middle Eastern woman in her late thirties with olive skin and dark wavy hair in a loose bun, an ordinary everyday look, wearing a plain cream waffle bathrobe, closed and tied, over a T-shirt. She is the only person in the video and looks the same in every shot. Setting: a wide white bathtub edge with a folded white towel, one plain pillar candle on the counter, a small green plant, softly out of focus. Her feet are bare from shot 3 on.
+
+VOICE
+One voice only, her own: calm, soft, late thirties, natural American English, recorded on the phone microphone. She says the product name PED-ih-fy.
+
+SHOT 1 (0-3.5 s), medium shot, face and hands. She is already touching a long lighter to the pillar candle; the flame catches and warm light spreads over her face. She lifts the foot file. She holds it by the pink handle, tip up, grey roller toward the lens. She says: "Spa night at home, no appointment."
+
+SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behind it. She holds the device upright and still, tip up, the open window with the grey roller facing the lens. The roller starts spinning and the small white light below it turns on. Her other hand rests in her lap. She says: "This is Pedify. It has a built-in light."
+
+SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the wide tub edge, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
+
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the tub edge with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Grey roller on the skin, slow strokes."
+
+SHOT 5 (16-20 s), same framing as shot 1, the candle glowing behind her. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
+
+LOOK AND SOUND
+Clean healthy feet with five natural toes, the same skin tone as her hands, the skin looking the same from start to end. Relaxed unhurried speech, lips matching every word. Lighting: warm candle glow plus a soft ceiling light, face clearly visible. Ordinary phone image, natural skin texture, slight handheld wobble. Audio: her voice, the roller's hum in shots 2, 3 and 4, and quiet bathroom ambience. A clean picture, free of text, captions, logos and music.
+```
+
+### 11. Cama, noite de série
+**Ficheiro:** `pedify_spa_bed_v2` · **Palavras faladas:** 27
+**Gancho B (trocar só a frase do Shot 1):** "Show on, phone down, roller on."
+
+```text
+Vertical 9:16, exactly 20 seconds. A phone-filmed creator video shot on a bed at home in the evening, front camera propped on a pillow at the foot of the bed, edited into five shots with four jump cuts.
+
+REFERENCES
+@image1 is the product sheet of ONE device, the Pedify foot file: use its exact shape, colours and proportions. @image2 shows exactly how the device is held against the heel. @image3 shows exactly how it is held against the big toe. Copy the contact and the angle from @image2 and @image3; the people, feet, skin and backgrounds come only from this text. The sheet layout and the loose accessories stay out of the video.
+
+THE DEVICE
+One slim cordless wand, about as long as a hand, identical in every shot. In order from top to bottom: a small closed pink tip; a long GREY gritty roller sitting in an open window on ONE side of the head; a small white light on the pink body just below the roller, between the roller and the ring; a polished rose-gold ring; a long smooth pink handle.
+The grey roller is the only working part. It lies lengthwise along the head and spins around its own long axis. The pink tip, the pink back, the ring and the handle are plain casing.
+
+HOW IT IS USED
+She grips the pink handle below the rose-gold ring. The side with the roller faces the skin. The long side of the grey roller lies against the skin like a small rolling pin, and that grey surface is the only contact. The closed pink tip points past the foot into open air. The light shines sideways from beside the roller onto the skin right next to it. The device is used only on the foot.
+
+PRESENTER
+A mixed-race woman in her mid twenties with light-brown skin and dark curly hair in a satin scrunchie, an ordinary everyday look, wearing an oversized lavender T-shirt and grey cotton lounge pants rolled above the ankle. She is the only person in the video and looks the same in every shot. Setting: sage-green bedding, two pillows, a folded white towel on a firm cushion at the edge of the bed, softly out of focus. Her feet are bare from shot 3 on.
+
+VOICE
+One voice only, her own: soft, relaxed, mid twenties, natural American English, recorded on the phone microphone. She says the product name PED-ih-fy.
+
+SHOT 1 (0-3.5 s), medium shot, face and hands. She is already falling back into the pillows with a happy sigh, then sits straight up again and lifts the foot file from the duvet. She holds it by the pink handle, tip up, grey roller toward the lens. She says: "Spa night in bed. No appointment needed."
+
+SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behind it. She holds the device upright and still, tip up, the open window with the grey roller facing the lens. The roller starts spinning and the small white light below it turns on. Her other hand rests in her lap. She says: "This is Pedify. The grey roller spins for you."
+
+SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the firm cushion, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
+
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the bed with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Along the heel, then the big toe."
+
+SHOT 5 (16-20 s), same framing as shot 1, the pillows behind her. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
+
+LOOK AND SOUND
+Clean healthy feet with five natural toes, the same skin tone as her hands, the skin looking the same from start to end. Relaxed unhurried speech, lips matching every word. Lighting: warm bedside lamp light from the right. Ordinary phone image, natural skin texture, slight handheld wobble. Audio: her voice, the roller's hum in shots 2, 3 and 4, and quiet bedroom ambience. A clean picture, free of text, captions, logos and music.
+```
+
+### 12. Pós-aula de dança
+**Ficheiro:** `pedify_barefoot_dancebag_v2` · **Palavras faladas:** 24
+**Gancho B (trocar só a frase do Shot 1):** "Bag down, shoes off, roller out."
+
+```text
+Vertical 9:16, exactly 20 seconds. A phone-filmed creator video shot in an apartment entry hall, just home from dance class, front camera propped on a low shelf by the door, edited into five shots with four jump cuts.
+
+REFERENCES
+@image1 is the product sheet of ONE device, the Pedify foot file: use its exact shape, colours and proportions. @image2 shows exactly how the device is held against the heel. @image3 shows exactly how it is held against the big toe. Copy the contact and the angle from @image2 and @image3; the people, feet, skin and backgrounds come only from this text. The sheet layout and the loose accessories stay out of the video.
+
+THE DEVICE
+One slim cordless wand, about as long as a hand, identical in every shot. In order from top to bottom: a small closed pink tip; a long GREY gritty roller sitting in an open window on ONE side of the head; a small white light on the pink body just below the roller, between the roller and the ring; a polished rose-gold ring; a long smooth pink handle.
+The grey roller is the only working part. It lies lengthwise along the head and spins around its own long axis. The pink tip, the pink back, the ring and the handle are plain casing.
+
+HOW IT IS USED
+She grips the pink handle below the rose-gold ring. The side with the roller faces the skin. The long side of the grey roller lies against the skin like a small rolling pin, and that grey surface is the only contact. The closed pink tip points past the foot into open air. The light shines sideways from beside the roller onto the skin right next to it. The device is used only on the foot.
+
+PRESENTER
+A Japanese American woman in her mid twenties with light skin and straight black hair in a high ponytail, an ordinary everyday look, wearing a loose grey sweatshirt and black leggings ending above the ankle. She is the only person in the video and looks the same in every shot. Setting: a low wooden bench with a folded white towel, a white wall with coat hooks, a black duffel bag, softly out of focus. Her feet are bare from shot 3 on.
+
+VOICE
+One voice only, her own: calm, light, mid twenties, natural American English, recorded on the phone microphone. She says the product name PED-ih-fy.
+
+SHOT 1 (0-3.5 s), medium shot, face and hands. She is already letting the duffel bag slide off her shoulder; it thuds onto the floor. She drops onto the bench and lifts the foot file from the open bag. She holds it by the pink handle, tip up, grey roller toward the lens. She says: "Barefoot class tomorrow. Quick foot routine."
+
+SHOT 2 (3.5-7 s), close shot, the device large in the foreground, her face behind it. She holds the device upright and still, tip up, the open window with the grey roller facing the lens. The roller starts spinning and the small white light below it turns on. Her other hand rests in her lap. She says: "This is Pedify. It recharges over USB."
+
+SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. Her bare foot rests on the white towel on the low bench, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
+
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. She sits on the low bench with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. Her voice continues over the picture: "Lay the roller flat, let it glide."
+
+SHOT 5 (16-20 s), same framing as shot 1, the duffel bag at her feet. The roller is still and the light is off. She holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. She says: "Shop now at Homefy." She ends on a small smile.
+
+LOOK AND SOUND
+Clean healthy feet with five natural toes, the same skin tone as her hands, the skin looking the same from start to end. Relaxed unhurried speech, lips matching every word. Lighting: soft evening daylight from a doorway on the left. Ordinary phone image, natural skin texture, slight handheld wobble. Audio: her voice, the roller's hum in shots 2, 3 and 4, and quiet apartment ambience. A clean picture, free of text, captions, logos and music.
+```
+
+### 13. Tapete de ioga
+**Ficheiro:** `pedify_barefoot_yogamat_v2` · **Palavras faladas:** 26
+**Gancho B (trocar só a frase do Shot 1):** "Yoga at home, barefoot every day?"
+
+```text
+Vertical 9:16, exactly 20 seconds. A phone-filmed creator video shot in a living room after a yoga flow, front camera propped low against a floor cushion, edited into five shots with four jump cuts.
+
+REFERENCES
+@image1 is the product sheet of ONE device, the Pedify foot file: use its exact shape, colours and proportions. @image2 shows exactly how the device is held against the heel. @image3 shows exactly how it is held against the big toe. Copy the contact and the angle from @image2 and @image3; the people, feet, skin and backgrounds come only from this text. The sheet layout and the loose accessories stay out of the video.
+
+THE DEVICE
+One slim cordless wand, about as long as a hand, identical in every shot. In order from top to bottom: a small closed pink tip; a long GREY gritty roller sitting in an open window on ONE side of the head; a small white light on the pink body just below the roller, between the roller and the ring; a polished rose-gold ring; a long smooth pink handle.
+The grey roller is the only working part. It lies lengthwise along the head and spins around its own long axis. The pink tip, the pink back, the ring and the handle are plain casing.
+
+HOW IT IS USED
+He grips the pink handle below the rose-gold ring. The side with the roller faces the skin. The long side of the grey roller lies against the skin like a small rolling pin, and that grey surface is the only contact. The closed pink tip points past the foot into open air. The light shines sideways from beside the roller onto the skin right next to it. The device is used only on the foot.
+
+PRESENTER
+A Hispanic man in his mid fifties with tan skin, short grey hair and a trimmed grey beard, an ordinary everyday look, wearing a charcoal T-shirt and dark-blue joggers rolled above the ankle. He is the only person in the video and looks the same in every shot. Setting: a dark-green yoga mat on a light wooden floor, a firm bolster with a folded white towel, a large potted plant, softly out of focus. His feet are bare from shot 3 on.
+
+VOICE
+One voice only, his own: low, slow, warm, mid fifties, natural American English, recorded on the phone microphone. He says the product name PED-ih-fy.
+
+SHOT 1 (0-3.5 s), medium shot, face and hands. He is already rolling the yoga mat up; he lets go and it springs open across the floor. He laughs quietly, sits down on it and lifts the foot file. He holds it by the pink handle, tip up, grey roller toward the lens. He says: "Barefoot flow tomorrow too. Quick foot routine."
+
+SHOT 2 (3.5-7 s), close shot, the device large in the foreground, his face behind it. He holds the device upright and still, tip up, the open window with the grey roller facing the lens. The roller starts spinning and the small white light below it turns on. His other hand rests in his lap. He says: "This is Pedify. Only the grey roller touches skin."
+
+SHOT 3 (7-11.5 s), close-up from the side, foot and hand filling the frame, same contact as @image2. His bare foot rests on the white towel on the bolster, toes pointing right, heel at the left, just past the edge of the towel. The device stands upright behind the heel: pink handle and hand at the top, pink tip pointing down to the floor, the grey roller turned toward the heel. The full length of the spinning grey roller lies against the back of the heel. The hand glides it slowly 3 cm up and 3 cm down, three times, the grey roller staying on the skin the whole time. The white light glows on the heel beside the roller. Only the soft steady hum of the roller is heard.
+
+SHOT 4 (11.5-16 s), close-up from the side, foot and hand filling the frame, same contact as @image3. He sits on the mat with that ankle resting on the opposite knee, one hand steadying the foot. The device is held diagonally: handle at the upper left, pink tip at the lower right, pointing past the toes into the air. The long side of the spinning grey roller lies across the outer edge of the big toe and the ball of the foot and glides slowly along it, back and forth, twice. The grey roller stays between the pink body and the skin. His voice continues over the picture: "Lay it flat, slow and light."
+
+SHOT 5 (16-20 s), same framing as shot 1, the green mat around him. The roller is still and the light is off. He holds the device upright at chest height by the pink handle, tip up, grey roller toward the lens. He says: "Shop now at Homefy." He ends on a small smile.
+
+LOOK AND SOUND
+Clean healthy feet with five natural toes, the same skin tone as his hands, the skin looking the same from start to end. Relaxed unhurried speech, lips matching every word. Lighting: soft morning daylight from a tall window on the left. Ordinary phone image, natural skin texture, slight handheld wobble. Audio: his voice, the roller's hum in shots 2, 3 and 4, and quiet living room ambience. A clean picture, free of text, captions, logos and music.
+```
