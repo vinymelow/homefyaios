@@ -218,11 +218,11 @@ Vertical phone-style shot of a woman in a bedroom holding the exact cordless aut
 4. **Tirar a alavanca** e pô-la de lado. Ela não fica presa ao móvel.
 5. **Empurrar o móvel com as mãos.** Ele rola só sobre as 4 bases.
 
-**Conferir:** o móvel sobe pouco. As 4 bases ficam debaixo dos cantos, com o disco preto para cima. No vídeo de empurrar, a alavanca não toca no móvel. Nenhuma base aparece virada nem com as rodas à mostra (não temos foto real da parte de baixo). O móvel rola, não é arrastado. Lição de 30/11: câmara baixa, no chão, e plano largo no deslize.
+**Conferir:** o móvel sobe pouco. As 4 bases ficam debaixo dos cantos, com o disco preto para cima. No vídeo de empurrar, a alavanca não toca no móvel. Nenhuma base é usada virada. Se a parte de baixo aparecer, tem 4 rodas pretas em 2 eixos, como na folha (montagem em 3D, não é foto real; confirmar com o produto na mão). O móvel rola, não é arrastado. Lição de 30/11: câmara baixa, no chão, e plano largo no deslize.
 
 **`lp-hero-loop.mp4` — abertura (4:5)**
 ```
-Low camera at floor level on an oak floor: the exact furniture lifting lever and four red roller pads from the reference sheet. One hand presses the lever's handle down, its lifting plate under the bottom edge of one corner of a wooden sideboard; the corner rises slightly, and the other hand slides one roller pad, black rubber disc facing up, flat along the floor under that corner. The other three pads wait flat on the floor nearby. No pad is turned over, no underside or wheels shown. Same shape and colour as the reference in every frame. Soft daylight, static camera, no zoom. No text, no logo. 5 seconds, seamless loop, no sound.
+Low camera at floor level on an oak floor: the exact furniture lifting lever and four red roller pads from the reference sheet. One hand presses the lever's handle down, its lifting plate under the bottom edge of one corner of a wooden sideboard; the corner rises slightly, and the other hand slides one roller pad, black rubber disc facing up, flat along the floor under that corner. The other three pads wait flat on the floor nearby. No pad is turned over; the wheels stay underneath, on the floor. If a wheel shows, it matches the underside in the reference sheet: four small black wheels per pad, on two axles. Same shape and colour as the reference in every frame. Soft daylight, static camera, no zoom. No text, no logo. 5 seconds, seamless loop, no sound.
 ```
 
 **`lp-step-1.mp4` — Lift: a alavanca levanta (1:1)**
@@ -232,7 +232,7 @@ Low side view at floor level: the red lifting plate at the end of the exact leve
 
 **`lp-step-2.mp4` — Slide in: base debaixo do canto (1:1)**
 ```
-Low side view at floor level: one corner of a heavy wooden cabinet is held slightly up by the exact lever from the reference sheet. A hand slides one red roller pad from the reference sheet flat along the floor, black rubber disc facing up, until it sits centred under that corner. Then the hand on the lever eases the handle up and the cabinet comes down to rest on the pad. The pad is never turned over, its underside and wheels are never shown. Static camera, no zoom, soft daylight. No text, no logo. 5 seconds, seamless loop, no sound.
+Low side view at floor level: one corner of a heavy wooden cabinet is held slightly up by the exact lever from the reference sheet. A hand slides one red roller pad from the reference sheet flat along the floor, black rubber disc facing up, until it sits centred under that corner. Then the hand on the lever eases the handle up and the cabinet comes down to rest on the pad. The pad is not turned over; its wheels stay underneath, on the floor. If a wheel shows, it matches the underside in the reference sheet: four small black wheels per pad, on two axles. Static camera, no zoom, soft daylight. No text, no logo. 5 seconds, seamless loop, no sound.
 ```
 
 **`lp-step-3.mp4` — Move: empurrar (1:1)**
