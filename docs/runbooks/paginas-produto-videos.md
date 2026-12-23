@@ -218,7 +218,7 @@ Vertical phone-style shot of a woman in a bedroom holding the exact cordless aut
 4. **Tirar a alavanca** e pô-la de lado. Ela não fica presa ao móvel.
 5. **Empurrar o móvel com as mãos.** Ele rola só sobre as 4 bases.
 
-**Conferir:** o móvel sobe pouco. As 4 bases ficam debaixo dos cantos, com o disco preto para cima. No vídeo de empurrar, a alavanca não toca no móvel. Nenhuma base aparece virada nem com as rodas à mostra (não temos foto real da parte de baixo). O móvel rola, não é arrastado. Lição de 30/11: câmara baixa, no chão, e plano largo no deslize.
+**Conferir:** o móvel sobe pouco. As 4 bases ficam debaixo dos cantos, com o disco preto para cima. No vídeo de empurrar, a alavanca não toca no móvel. Cada base tem 4 rodas pretas por baixo, visíveis rente ao chão (foto real desde 23/12/2026: `anexos/liftpro-referencias/2-base-rodas.jpg`; anexá-la junto com a folha). O móvel rola, não é arrastado. Lição de 30/11: câmara baixa, no chão, e plano largo no deslize.
 
 **`lp-hero-loop.mp4` — abertura (4:5)**
 ```

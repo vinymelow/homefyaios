@@ -1109,6 +1109,8 @@ Shot 1 (0-3.5 s): The phone is propped on the desk against the pink pen pot, at 
 
 ## LiftPro: 12 vídeos
 
+> **Substituído em 23/12/2026** por [liftpro-ugc-seedance-prompts.md](liftpro-ugc-seedance-prompts.md): estes prompts escondiam as rodas das bases. Não gerar com os textos abaixo.
+
 Rodada do A6 em 19/12/2026, modo manual. Modelo de formato: `anuncios-ugc-videos.md`. Base: `knowledge/frameworks/ugc-studio-picsart.md` §3, §4 e §7, `knowledge/frameworks/ugc-video-production.md` §3, `knowledge/brand/forbidden_claims.md` §8, `nb3-liftpro.md` (trava do produto).
 
 **Estado: rascunho. Nenhum passou pelo A5 nem foi gerado.**
@@ -2113,6 +2115,8 @@ Shot 1 (0-3.5 s): The phone stays standing on the floor of the open trunk, looki
 ---
 
 ## Pedify: 12 vídeos
+
+> **Substituído em 23/12/2026** por [pedify-ugc-seedance-prompts.md](pedify-ugc-seedance-prompts.md): só o rolo cinza toca a pele. Não gerar com os textos abaixo.
 
 Rodada do A6 em 19/12/2026. Seis conjuntos, dois vídeos cada, **cada vídeo um momento de vida diferente**. Base: `knowledge/frameworks/ugc-studio-picsart.md` §3, §4 e §7, `knowledge/frameworks/ugc-video-production.md` §3 e §9, `knowledge/brand/forbidden_claims.md`, `docs/runbooks/dreamina-ugc.md` (Lições de 28/10/2026), modelo `anuncios-ugc-videos.md`.
 
