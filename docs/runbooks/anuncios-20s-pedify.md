@@ -4,7 +4,7 @@
 
 Pedido do dono em 23/12/2026: os vídeos encostavam o plástico rosa na pele. Substitui os 12 prompts de Pedify de `anuncios-ugc-videos.md` (branch `claude/keen-wright-9bj7gv`). Fundamento: `knowledge/frameworks/ugc-video-production.md` §9, `knowledge/frameworks/ugc-studio-picsart.md` §3, `knowledge/brand/forbidden_claims.md`.
 
-**Estado:** rascunho. Nenhum vídeo gerado com esta versão e nenhum passou pelo A5.
+**Estado (24/12/2026):** o dono gerou o vídeo 1 com esta versão e confirmou que funcionou. Os vídeos 2 a 13 ainda não têm resultado. Nenhum passou pelo A5. **Não mudar os Shots 3 e 4 sem novo teste.**
 
 ## Os 3 primeiros segundos
 
