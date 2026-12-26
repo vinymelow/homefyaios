@@ -3094,6 +3094,8 @@ Shot 1 (0-3.5 s): Close selfie framing under bright ceiling light, the phone hel
 
 ## Browfy: 12 vídeos
 
+> **Substituído em 26/12/2026** por [anuncios-20s-browfy.md](anuncios-20s-browfy.md): caneta fora dos 3 primeiros segundos, tamanho controlado e só a cor castanha. Não gerar com os textos abaixo.
+
 Rodada do A6 em 19/12/2026, modo manual. Seis conjuntos, dois vídeos cada, **cada vídeo é um momento de vida diferente** e abre com o problema acontecendo. Base: `docs/runbooks/`anuncios-ugc-videos.md` (formato), `knowledge/frameworks/ugc-studio-picsart.md` §3, §4 e §7, `knowledge/frameworks/ugc-video-production.md` §3, `knowledge/brand/forbidden_claims.md`, `docs/runbooks/browfy-dreamina-prompts.md` (regras da caneta) e a página viva `homefyshop.online/products/browfy` (lida em 19/12/2026).
 
 **Estado:** rascunho. Nenhum passou pelo A5 nem foi gerado.
