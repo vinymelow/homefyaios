@@ -1,5 +1,7 @@
 # Browfy: 12 anúncios (Seedance 2.6, 20 s, 9:16)
 
+> **Substituído em 26/12/2026** por [anuncios-20s-browfy-3-beneficios.md](anuncios-20s-browfy-3-beneficios.md): gancho, 3 benefícios, uso e CTA em cada vídeo.
+
 **Estado (26/12/2026):** versão 2; nenhum vídeo gerado nem auditado (A5).
 
 **Fundamento:** pedido do dono de 26/12. Substitui a secção Browfy de `anuncios-ugc-videos.md` (versão 1, de 19/12). AGENTS-MANUAL §11 (A6); factos da página `homefyshop.online/products/browfy`.
