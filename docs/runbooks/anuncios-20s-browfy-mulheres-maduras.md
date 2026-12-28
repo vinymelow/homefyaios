@@ -47,7 +47,7 @@ A página não o diz. Uma foto do fornecedor mostra água sobre os traços, mas 
 `browfy_madura_ruth_v4` · Benefício: preenche as zonas com poucos pelos · 29 palavras faladas
 
 ```
-A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, handheld, shot in a home bathroom on an ordinary morning in one session and edited into five jump cuts.
+A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, shot in a home bathroom on an ordinary morning in one session and edited into five jump cuts.
 
 Reference: the attached image is the product sheet of ONE brow pen, Browfy: the open pen, the same pen with its cap on, and a close-up of its tip. Use its exact shape, proportions and colours. The video shows one single pen and never the sheet itself.
 
@@ -59,9 +59,9 @@ REAL SIZE (the sheet is enlarged to show detail; take the size from here): it is
 
 Voice: a calm, warm woman's voice in her late sixties, unhurried, like sharing a small tip with a friend. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as BROW-fy, two syllables.
 
-Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens. Frame 1 is already moving: she holds a big round magnifying glass right in front of one eye, so that eye and its eyebrow look enormous, and moves it slowly along the brow like a detective looking for clues. She stops, leans in, and lowers the glass with a flat look. The brow pen stays out of this shot. She says in American English, calm, dry: "Looking for my eyebrows. Found three hairs."
+Shot 1 (0-3.5 s): Close framing on her face and shoulders, the phone propped in front of her so both hands are free. Frame 1 is already moving: she holds a big round magnifying glass right in front of one eye, so that eye and its eyebrow look enormous, and moves it slowly along the brow like a detective looking for clues. She stops, leans in, and lowers the glass with a flat look. The brow pen stays out of this shot. She says in American English, calm, dry: "Looking for my eyebrows. Found three hairs."
 
-Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone now propped in front of her so both hands are free. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. It draws the look of little hairs."
+Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone still propped in front of her. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. It draws the look of little hairs."
 
 Shot 3 (jump cut, 7.5-13.5 s): Close-up on her eye, one eyebrow and her fingertips. She holds the pen as if writing: the four black prongs touch the front of the brow and the plain brown base points away from her face. She makes three short, light upward flicks in the direction the brow hairs grow, and each flick leaves four fine, separate, hair-like strokes in soft brown, like light makeup on the skin. Between the strokes the natural brow stays visible. Then she lifts the pen away and clicks the black cap back over the prongs. She is silent; the sound is the soft stroke of the tip, three times, and one clear click of the cap.
 
@@ -69,7 +69,7 @@ Shot 4 (jump cut, 13.5-17 s): Back to her face, turned slightly so the brow from
 
 Shot 5 (jump cut, 17-20 s): Same framing as shot 1, eyes to the lens. She holds the capped brown pen upright beside her chin, small in her hand. She says in American English: "Shop now at Homefy." She ends on a small, warm smile.
 
-Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Soft white daylight from a frosted window, bright and even. Ordinary phone image quality, not colour graded, slight handheld shake. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Soft white daylight from a frosted window, bright and even. Ordinary phone image quality, not colour graded. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
 **Legenda para a edição (aos 13,5 s):** "For sparse spots"
@@ -79,7 +79,7 @@ Every shot shows the presenter; no empty establishing shots. Calm energy. She ta
 `browfy_madura_gloria_v4` · Benefício: 4 traços num só toque · 28 palavras faladas
 
 ```
-A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, handheld, shot in a bright kitchen in the morning in one session and edited into five jump cuts.
+A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, shot in a bright kitchen in the morning in one session and edited into five jump cuts.
 
 Reference: the attached image is the product sheet of ONE brow pen, Browfy: the open pen, the same pen with its cap on, and a close-up of its tip. Use its exact shape, proportions and colours. The video shows one single pen and never the sheet itself.
 
@@ -91,9 +91,9 @@ REAL SIZE (the sheet is enlarged to show detail; take the size from here): it is
 
 Voice: a warm, rich, amused woman's voice in her mid sixties, unhurried, like sharing a small tip with a friend. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as BROW-fy, two syllables.
 
-Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens. Frame 1 is already moving: she is very seriously combing the air just above one eyebrow with a huge wooden salad fork with four thick prongs, the fork as long as her forearm. She stops, looks at the fork, then at the lens. The brow pen stays out of this shot. She says in American English, calm, amused: "Four tips. Right idea. Wrong tool."
+Shot 1 (0-3.5 s): Close framing on her face and shoulders, the phone propped in front of her so both hands are free. Frame 1 is already moving: she is very seriously combing the air just above one eyebrow with a huge wooden salad fork with four thick prongs, the fork as long as her forearm. She stops, looks at the fork, then at the lens. The brow pen stays out of this shot. She says in American English, calm, amused: "Four tips. Right idea. Wrong tool."
 
-Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone now propped in front of her so both hands are free. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. Four tiny tips, four fine strokes."
+Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone still propped in front of her. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. Four tiny tips, four fine strokes."
 
 Shot 3 (jump cut, 7.5-13.5 s): Close-up on her eye, one eyebrow and her fingertips. She holds the pen as if writing: the four black prongs touch the front of the brow and the plain brown base points away from her face. She makes three short, light upward flicks in the direction the brow hairs grow, and each flick leaves four fine, separate, hair-like strokes in soft brown, like light makeup on the skin. Between the strokes the natural brow stays visible. Then she lifts the pen away and clicks the black cap back over the prongs. She is silent; the sound is the soft stroke of the tip, three times, and one clear click of the cap.
 
@@ -101,7 +101,7 @@ Shot 4 (jump cut, 13.5-17 s): Back to her face, turned slightly so the brow from
 
 Shot 5 (jump cut, 17-20 s): Same framing as shot 1, eyes to the lens. She holds the capped brown pen upright beside her chin, small in her hand. She says in American English: "Shop now at Homefy." She ends on a small, warm smile.
 
-Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Warm, soft morning light from the kitchen window. Ordinary phone image quality, not colour graded, slight handheld shake. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Warm, soft morning light from the kitchen window. Ordinary phone image quality, not colour graded. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
 **Legenda para a edição (aos 13,5 s):** "4 strokes, 1 flick"
@@ -111,7 +111,7 @@ Every shot shows the presenter; no empty establishing shots. Calm energy. She ta
 `browfy_madura_margaret_v4` · Benefício: não precisa de afiar · 27 palavras faladas
 
 ```
-A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, handheld, shot in a home kitchen table in the afternoon in one session and edited into five jump cuts.
+A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, shot in a home kitchen table in the afternoon in one session and edited into five jump cuts.
 
 Reference: the attached image is the product sheet of ONE brow pen, Browfy: the open pen, the same pen with its cap on, and a close-up of its tip. Use its exact shape, proportions and colours. The video shows one single pen and never the sheet itself.
 
@@ -123,9 +123,9 @@ REAL SIZE (the sheet is enlarged to show detail; take the size from here): it is
 
 Voice: a gentle, dry, good-humoured woman's voice in her early seventies, unhurried, like sharing a small tip with a friend. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as BROW-fy, two syllables.
 
-Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens. Frame 1 is already moving: an avalanche of curly wood shavings is already pouring out of a tiny metal pencil sharpener that she holds upside down at chin height, more and more, impossibly many, while she looks at the lens without blinking. She puts the sharpener down out of frame. The brow pen stays out of this shot. She says in American English, calm, deadpan: "Fifty years of this. That's enough."
+Shot 1 (0-3.5 s): Close framing on her face and shoulders, the phone propped in front of her so both hands are free. Frame 1 is already moving: an avalanche of curly wood shavings is already pouring out of a tiny metal pencil sharpener that she holds upside down at chin height, more and more, impossibly many, while she looks at the lens without blinking. She puts the sharpener down out of frame. The brow pen stays out of this shot. She says in American English, calm, deadpan: "Fifty years of this. That's enough."
 
-Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone now propped in front of her so both hands are free. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. It's a pen, so no sharpening."
+Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone still propped in front of her. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. It's a pen, so no sharpening."
 
 Shot 3 (jump cut, 7.5-13.5 s): Close-up on her eye, one eyebrow and her fingertips. She holds the pen as if writing: the four black prongs touch the front of the brow and the plain brown base points away from her face. She makes three short, light upward flicks in the direction the brow hairs grow, and each flick leaves four fine, separate, hair-like strokes in soft brown, like light makeup on the skin. Between the strokes the natural brow stays visible. Then she lifts the pen away and clicks the black cap back over the prongs. She is silent; the sound is the soft stroke of the tip, three times, and one clear click of the cap.
 
@@ -133,7 +133,7 @@ Shot 4 (jump cut, 13.5-17 s): Back to her face, turned slightly so the brow from
 
 Shot 5 (jump cut, 17-20 s): Same framing as shot 1, eyes to the lens. She holds the capped brown pen upright beside her chin, small in her hand. She says in American English: "Shop now at Homefy." She ends on a small, warm smile.
 
-Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Soft afternoon daylight from a window on her right. Ordinary phone image quality, not colour graded, slight handheld shake. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Soft afternoon daylight from a window on her right. Ordinary phone image quality, not colour graded. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
 **Legenda para a edição (aos 13,5 s):** "No sharpening"
@@ -143,7 +143,7 @@ Every shot shows the presenter; no empty establishing shots. Calm energy. She ta
 `browfy_madura_elena_v4` · Benefício: 5 tons: combina com a sobrancelha · 27 palavras faladas
 
 ```
-A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, handheld, shot in a tidy bedroom in the morning in one session and edited into five jump cuts.
+A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, shot in a tidy bedroom in the morning in one session and edited into five jump cuts.
 
 Reference: the attached image is the product sheet of ONE brow pen, Browfy: the open pen, the same pen with its cap on, and a close-up of its tip. Use its exact shape, proportions and colours. The video shows one single pen and never the sheet itself.
 
@@ -155,9 +155,9 @@ REAL SIZE (the sheet is enlarged to show detail; take the size from here): it is
 
 Voice: a warm, lively woman's voice in her mid sixties, unhurried, like sharing a small tip with a friend. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as BROW-fy, two syllables.
 
-Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens. Frame 1 is already moving: she is holding the end of her own long silver ponytail flat across her forehead, like one huge, bushy silver eyebrow running over both eyes. She looks left, then right, very seriously, and lets it drop. The brow pen stays out of this shot. She says in American English, calm, puzzled, amused: "Too silver. And far too much eyebrow."
+Shot 1 (0-3.5 s): Close framing on her face and shoulders, the phone propped in front of her so both hands are free. Frame 1 is already moving: she is holding the end of her own long silver ponytail flat across her forehead, like one huge, bushy silver eyebrow running over both eyes. She looks left, then right, very seriously, and lets it drop. The brow pen stays out of this shot. She says in American English, calm, puzzled, amused: "Too silver. And far too much eyebrow."
 
-Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone now propped in front of her so both hands are free. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. Match the brows, not the hair."
+Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone still propped in front of her. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. Match the brows, not the hair."
 
 Shot 3 (jump cut, 7.5-13.5 s): Close-up on her eye, one eyebrow and her fingertips. She holds the pen as if writing: the four black prongs touch the front of the brow and the plain brown base points away from her face. She makes three short, light upward flicks in the direction the brow hairs grow, and each flick leaves four fine, separate, hair-like strokes in soft brown, like light makeup on the skin. Between the strokes the natural brow stays visible. Then she lifts the pen away and clicks the black cap back over the prongs. She is silent; the sound is the soft stroke of the tip, three times, and one clear click of the cap.
 
@@ -165,7 +165,7 @@ Shot 4 (jump cut, 13.5-17 s): Back to her face, turned slightly so the brow from
 
 Shot 5 (jump cut, 17-20 s): Same framing as shot 1, eyes to the lens. She holds the capped brown pen upright beside her chin, small in her hand. She says in American English: "Shop now at Homefy." She ends on a small, warm smile.
 
-Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Soft, even daylight through sheer curtains. Ordinary phone image quality, not colour graded, slight handheld shake. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Soft, even daylight through sheer curtains. Ordinary phone image quality, not colour graded. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
 **Legenda para a edição (aos 13,5 s):** "5 shades"
@@ -175,7 +175,7 @@ Every shot shows the presenter; no empty establishing shots. Calm energy. She ta
 `browfy_madura_denise_v4` · Benefício: traço leve, sem bloco de cor · 26 palavras faladas
 
 ```
-A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, handheld, shot in a cosy living room in the early evening in one session and edited into five jump cuts.
+A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, shot in a cosy living room in the early evening in one session and edited into five jump cuts.
 
 Reference: the attached image is the product sheet of ONE brow pen, Browfy: the open pen, the same pen with its cap on, and a close-up of its tip. Use its exact shape, proportions and colours. The video shows one single pen and never the sheet itself.
 
@@ -187,9 +187,9 @@ REAL SIZE (the sheet is enlarged to show detail; take the size from here): it is
 
 Voice: a smooth, playful woman's voice in her early sixties, unhurried, like sharing a small tip with a friend. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as BROW-fy, two syllables.
 
-Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens. Frame 1 is already moving: she is holding two yellow bananas flat above her eyes like two gigantic arched eyebrows, with a very surprised face. She holds the pose for a beat, then lowers both bananas and the expression at once. The brow pen stays out of this shot. She says in American English, calm, mischievous: "Some eyebrows enter the room first."
+Shot 1 (0-3.5 s): Close framing on her face and shoulders, the phone propped in front of her so both hands are free. Frame 1 is already moving: she is holding two yellow bananas flat above her eyes like two gigantic arched eyebrows, with a very surprised face. She holds the pose for a beat, then lowers both bananas and the expression at once. The brow pen stays out of this shot. She says in American English, calm, mischievous: "Some eyebrows enter the room first."
 
-Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone now propped in front of her so both hands are free. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. Fine strokes, not one heavy block."
+Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone still propped in front of her. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. Fine strokes, not one heavy block."
 
 Shot 3 (jump cut, 7.5-13.5 s): Close-up on her eye, one eyebrow and her fingertips. She holds the pen as if writing: the four black prongs touch the front of the brow and the plain brown base points away from her face. She makes three short, light upward flicks in the direction the brow hairs grow, and each flick leaves four fine, separate, hair-like strokes in soft brown, like light makeup on the skin. Between the strokes the natural brow stays visible. Then she lifts the pen away and clicks the black cap back over the prongs. She is silent; the sound is the soft stroke of the tip, three times, and one clear click of the cap.
 
@@ -197,7 +197,7 @@ Shot 4 (jump cut, 13.5-17 s): Back to her face, turned slightly so the brow from
 
 Shot 5 (jump cut, 17-20 s): Same framing as shot 1, eyes to the lens. She holds the capped brown pen upright beside her chin, small in her hand. She says in American English: "Shop now at Homefy." She ends on a small, warm smile.
 
-Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Warm, soft lamp light mixed with the last daylight. Ordinary phone image quality, not colour graded, slight handheld shake. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Warm, soft lamp light mixed with the last daylight. Ordinary phone image quality, not colour graded. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
 **Legenda para a edição (aos 13,5 s):** "Soft, not blocky"
@@ -207,7 +207,7 @@ Every shot shows the presenter; no empty establishing shots. Calm energy. She ta
 `browfy_madura_susan_v4` · Benefício: aspeto de pelo natural · 26 palavras faladas
 
 ```
-A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, handheld, shot in a sunny enclosed porch full of plants in the morning in one session and edited into five jump cuts.
+A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, shot in a sunny enclosed porch full of plants in the morning in one session and edited into five jump cuts.
 
 Reference: the attached image is the product sheet of ONE brow pen, Browfy: the open pen, the same pen with its cap on, and a close-up of its tip. Use its exact shape, proportions and colours. The video shows one single pen and never the sheet itself.
 
@@ -219,9 +219,9 @@ REAL SIZE (the sheet is enlarged to show detail; take the size from here): it is
 
 Voice: a clear, kind, slightly husky woman's voice in her early seventies, unhurried, like sharing a small tip with a friend. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as BROW-fy, two syllables.
 
-Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens. Frame 1 is already moving: she pulls a curtain open and a blaze of daylight hits her face; she drops straight down out of the picture. One second later only her eyes and eyebrows rise back into the bottom of the frame, looking around carefully. The brow pen stays out of this shot. She says in American English, calm, wry: "Daylight. Nobody warned my eyebrows."
+Shot 1 (0-3.5 s): Close framing on her face and shoulders, the phone propped in front of her so both hands are free. Frame 1 is already moving: she pulls a curtain open and a blaze of daylight hits her face; she drops straight down out of the picture. One second later only her eyes and eyebrows rise back into the bottom of the frame, looking around carefully. The brow pen stays out of this shot. She says in American English, calm, wry: "Daylight. Nobody warned my eyebrows."
 
-Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone now propped in front of her so both hands are free. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. Fine strokes that look like hairs."
+Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone still propped in front of her. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. Fine strokes that look like hairs."
 
 Shot 3 (jump cut, 7.5-13.5 s): Close-up on her eye, one eyebrow and her fingertips. She holds the pen as if writing: the four black prongs touch the front of the brow and the plain brown base points away from her face. She makes three short, light upward flicks in the direction the brow hairs grow, and each flick leaves four fine, separate, hair-like strokes in soft brown, like light makeup on the skin. Between the strokes the natural brow stays visible. Then she lifts the pen away and clicks the black cap back over the prongs. She is silent; the sound is the soft stroke of the tip, three times, and one clear click of the cap.
 
@@ -229,7 +229,7 @@ Shot 4 (jump cut, 13.5-17 s): Back to her face, turned slightly so the brow from
 
 Shot 5 (jump cut, 17-20 s): Same framing as shot 1, eyes to the lens. She holds the capped brown pen upright beside her chin, small in her hand. She says in American English: "Shop now at Homefy." She ends on a small, warm smile.
 
-Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Bright, soft natural daylight on her face. Ordinary phone image quality, not colour graded, slight handheld shake. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Bright, soft natural daylight on her face. Ordinary phone image quality, not colour graded. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
 **Legenda para a edição (aos 13,5 s):** "Hair-like strokes"
@@ -239,7 +239,7 @@ Every shot shows the presenter; no empty establishing shots. Calm energy. She ta
 `browfy_madura_patricia_v4` · Benefício: fina, cabe em qualquer mala · 27 palavras faladas
 
 ```
-A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, handheld, shot in a bright hallway at home, just before going out in one session and edited into five jump cuts.
+A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, shot in a bright hallway at home, just before going out in one session and edited into five jump cuts.
 
 Reference: the attached image is the product sheet of ONE brow pen, Browfy: the open pen, the same pen with its cap on, and a close-up of its tip. Use its exact shape, proportions and colours. The video shows one single pen and never the sheet itself.
 
@@ -251,9 +251,9 @@ REAL SIZE (the sheet is enlarged to show detail; take the size from here): it is
 
 Voice: a crisp, friendly, dry woman's voice in her mid sixties, unhurried, like sharing a small tip with a friend. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as BROW-fy, two syllables.
 
-Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens. Frame 1 is already moving: she is already pulling a wooden spoon as long as her forearm out of a tiny handbag; then a ball of green wool, then a whole lemon, each dropped out of frame. She looks at the lemon for a moment, then at the lens. The brow pen stays out of this shot. She says in American English, calm, matter-of-fact: "Everything's in here. Even a lemon."
+Shot 1 (0-3.5 s): Close framing on her face and shoulders, the phone propped in front of her so both hands are free. Frame 1 is already moving: she is already pulling a wooden spoon as long as her forearm out of a tiny handbag; then a ball of green wool, then a whole lemon, each dropped out of frame. She looks at the lemon for a moment, then at the lens. The brow pen stays out of this shot. She says in American English, calm, matter-of-fact: "Everything's in here. Even a lemon."
 
-Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone now propped in front of her so both hands are free. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. Slim enough for any handbag."
+Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone still propped in front of her. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. Slim enough for any handbag."
 
 Shot 3 (jump cut, 7.5-13.5 s): Close-up on her eye, one eyebrow and her fingertips. She holds the pen as if writing: the four black prongs touch the front of the brow and the plain brown base points away from her face. She makes three short, light upward flicks in the direction the brow hairs grow, and each flick leaves four fine, separate, hair-like strokes in soft brown, like light makeup on the skin. Between the strokes the natural brow stays visible. Then she lifts the pen away and clicks the black cap back over the prongs. She is silent; the sound is the soft stroke of the tip, three times, and one clear click of the cap.
 
@@ -261,7 +261,7 @@ Shot 4 (jump cut, 13.5-17 s): Back to her face, turned slightly so the brow from
 
 Shot 5 (jump cut, 17-20 s): Same framing as shot 1, eyes to the lens. She holds the capped brown pen upright beside her chin, small in her hand. She says in American English: "Shop now at Homefy." She ends on a small, warm smile.
 
-Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Even, soft daylight from the open front door beside the camera. Ordinary phone image quality, not colour graded, slight handheld shake. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Even, soft daylight from the open front door beside the camera. Ordinary phone image quality, not colour graded. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
 **Legenda para a edição (aos 13,5 s):** "Slim, fits the bag"
@@ -271,7 +271,7 @@ Every shot shows the presenter; no empty establishing shots. Calm energy. She ta
 `browfy_madura_barbara_v4` · Benefício: segura-se como uma caneta: fácil de usar · 27 palavras faladas
 
 ```
-A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, handheld, shot in a small writing desk by a window at home in one session and edited into five jump cuts.
+A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, shot in a small writing desk by a window at home in one session and edited into five jump cuts.
 
 Reference: the attached image is the product sheet of ONE brow pen, Browfy: the open pen, the same pen with its cap on, and a close-up of its tip. Use its exact shape, proportions and colours. The video shows one single pen and never the sheet itself.
 
@@ -283,9 +283,9 @@ REAL SIZE (the sheet is enlarged to show detail; take the size from here): it is
 
 Voice: a gentle, clear, cheerful woman's voice in her mid seventies, unhurried, like sharing a small tip with a friend. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as BROW-fy, two syllables.
 
-Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens. Frame 1 is already moving: she is writing in the air with a huge, fluffy white feather quill, very grandly; the feather tickles her nose, her face scrunches up, and she sneezes so hard that the feather flies out of her hand. The brow pen stays out of this shot. She says in American English, calm, proud: "Seventy years of pens. None for eyebrows."
+Shot 1 (0-3.5 s): Close framing on her face and shoulders, the phone propped in front of her so both hands are free. Frame 1 is already moving: she is writing in the air with a huge, fluffy white feather quill, very grandly; the feather tickles her nose, her face scrunches up, and she sneezes so hard that the feather flies out of her hand. The brow pen stays out of this shot. She says in American English, calm, dry: "Seventy years of pens. None for eyebrows."
 
-Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone now propped in front of her so both hands are free. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. Hold it just like a pen."
+Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone still propped in front of her. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. Hold it just like a pen."
 
 Shot 3 (jump cut, 7.5-13.5 s): Close-up on her eye, one eyebrow and her fingertips. She holds the pen as if writing: the four black prongs touch the front of the brow and the plain brown base points away from her face. She makes three short, light upward flicks in the direction the brow hairs grow, and each flick leaves four fine, separate, hair-like strokes in soft brown, like light makeup on the skin. Between the strokes the natural brow stays visible. Then she lifts the pen away and clicks the black cap back over the prongs. She is silent; the sound is the soft stroke of the tip, three times, and one clear click of the cap.
 
@@ -293,7 +293,7 @@ Shot 4 (jump cut, 13.5-17 s): Back to her face, turned slightly so the brow from
 
 Shot 5 (jump cut, 17-20 s): Same framing as shot 1, eyes to the lens. She holds the capped brown pen upright beside her chin, small in her hand. She says in American English: "Shop now at Homefy." She ends on a small, warm smile.
 
-Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Soft daylight from the window in front of her. Ordinary phone image quality, not colour graded, slight handheld shake. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Soft daylight from the window in front of her. Ordinary phone image quality, not colour graded. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
 **Legenda para a edição (aos 13,5 s):** "Holds like a pen"
@@ -303,7 +303,7 @@ Every shot shows the presenter; no empty establishing shots. Calm energy. She ta
 `browfy_madura_marisol_v4` · Benefício: é só maquilhagem, não é microblading · 25 palavras faladas
 
 ```
-A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, handheld, shot in a quiet bedroom with a dressing table in the morning in one session and edited into five jump cuts.
+A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, shot in a quiet bedroom with a dressing table in the morning in one session and edited into five jump cuts.
 
 Reference: the attached image is the product sheet of ONE brow pen, Browfy: the open pen, the same pen with its cap on, and a close-up of its tip. Use its exact shape, proportions and colours. The video shows one single pen and never the sheet itself.
 
@@ -315,9 +315,9 @@ REAL SIZE (the sheet is enlarged to show detail; take the size from here): it is
 
 Voice: a bright, warm, frank woman's voice in her late fifties, unhurried, like sharing a small tip with a friend. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as BROW-fy, two syllables.
 
-Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens. Frame 1 is already moving: she is nose to nose with a small round spiky cactus in a plain clay pot that she holds up level with her eyebrows. She slowly leans her whole head away from it, never taking her eyes off it, and moves it out of the picture at arm's length. The brow pen stays out of this shot. She says in American English, calm, firm, amused: "Needles near my eyebrows? No, thank you."
+Shot 1 (0-3.5 s): Close framing on her face and shoulders, the phone propped in front of her so both hands are free. Frame 1 is already moving: she is nose to nose with a small round spiky cactus in a plain clay pot that she holds up level with her eyebrows. She slowly leans her whole head away from it, never taking her eyes off it, and moves it out of the picture at arm's length. The brow pen stays out of this shot. She says in American English, calm, firm, amused: "Needles near my eyebrows? No, thank you."
 
-Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone now propped in front of her so both hands are free. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. It's makeup, not microblading."
+Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone still propped in front of her. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. It's makeup, not microblading."
 
 Shot 3 (jump cut, 7.5-13.5 s): Close-up on her eye, one eyebrow and her fingertips. She holds the pen as if writing: the four black prongs touch the front of the brow and the plain brown base points away from her face. She makes three short, light upward flicks in the direction the brow hairs grow, and each flick leaves four fine, separate, hair-like strokes in soft brown, like light makeup on the skin. Between the strokes the natural brow stays visible. Then she lifts the pen away and clicks the black cap back over the prongs. She is silent; the sound is the soft stroke of the tip, three times, and one clear click of the cap.
 
@@ -325,7 +325,7 @@ Shot 4 (jump cut, 13.5-17 s): Back to her face, turned slightly so the brow from
 
 Shot 5 (jump cut, 17-20 s): Same framing as shot 1, eyes to the lens. She holds the capped brown pen upright beside her chin, small in her hand. She says in American English: "Shop now at Homefy." She ends on a small, warm smile.
 
-Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Soft white morning light from a large window. Ordinary phone image quality, not colour graded, slight handheld shake. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Soft white morning light from a large window. Ordinary phone image quality, not colour graded. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
 **Legenda para a edição (aos 13,5 s):** "Just makeup"
@@ -335,7 +335,7 @@ Every shot shows the presenter; no empty establishing shots. Calm energy. She ta
 `browfy_madura_helen_v4` · Benefício: pouca maquilhagem, constrói-se aos poucos · 26 palavras faladas
 
 ```
-A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, handheld, shot in a front porch with a wooden bench in the late morning in one session and edited into five jump cuts.
+A phone-filmed creator video, vertical 9:16, 20 seconds, front camera, shot in a front porch with a wooden bench in the late morning in one session and edited into five jump cuts.
 
 Reference: the attached image is the product sheet of ONE brow pen, Browfy: the open pen, the same pen with its cap on, and a close-up of its tip. Use its exact shape, proportions and colours. The video shows one single pen and never the sheet itself.
 
@@ -347,9 +347,9 @@ REAL SIZE (the sheet is enlarged to show detail; take the size from here): it is
 
 Voice: a mellow, warm, humorous woman's voice in her late sixties, unhurried, like sharing a small tip with a friend. It is the same single voice in every shot, recorded on the phone microphone, with natural American English pronunciation. She says the product name as BROW-fy, two syllables.
 
-Shot 1 (0-3.5 s): Close selfie framing, eyes to the lens. Frame 1 is already moving: she raises a plain white coffee mug to drink, and the side of the mug facing the lens has two thick, angry black eyebrows drawn on it, exactly where hers are hidden. She lowers the mug, looks at it, offended, and raises one bare eyebrow. The brow pen stays out of this shot. She says in American English, calm, cosy: "Even the coffee has eyebrows. Rude."
+Shot 1 (0-3.5 s): Close framing on her face and shoulders, the phone propped in front of her so both hands are free. Frame 1 is already moving: she raises a plain white coffee mug to drink, and the side of the mug facing the lens has two thick, angry black eyebrows drawn on it, exactly where hers are hidden. She lowers the mug, looks at it, offended, and raises one bare eyebrow. The brow pen stays out of this shot. She says in American English, calm, cosy: "Even the coffee has eyebrows. Rude."
 
-Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone now propped in front of her so both hands are free. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. Just the brows, nothing else."
+Shot 2 (jump cut, 3.5-7.5 s): Same place, chest-up framing, everything from shot 1 put away, the phone still propped in front of her. She pulls the black cap off the pen and holds the pen upright beside her cheek, prongs up, slim and small in her fingers. Her whole face and the whole pen are in focus. She says in American English: "This is Browfy. Just the brows, nothing else."
 
 Shot 3 (jump cut, 7.5-13.5 s): Close-up on her eye, one eyebrow and her fingertips. She holds the pen as if writing: the four black prongs touch the front of the brow and the plain brown base points away from her face. She makes three short, light upward flicks in the direction the brow hairs grow, and each flick leaves four fine, separate, hair-like strokes in soft brown, like light makeup on the skin. Between the strokes the natural brow stays visible. Then she lifts the pen away and clicks the black cap back over the prongs. She is silent; the sound is the soft stroke of the tip, three times, and one clear click of the cap.
 
@@ -357,7 +357,7 @@ Shot 4 (jump cut, 13.5-17 s): Back to her face, turned slightly so the brow from
 
 Shot 5 (jump cut, 17-20 s): Same framing as shot 1, eyes to the lens. She holds the capped brown pen upright beside her chin, small in her hand. She says in American English: "Shop now at Homefy." She ends on a small, warm smile.
 
-Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Soft, open-shade daylight. Ordinary phone image quality, not colour graded, slight handheld shake. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
+Every shot shows the presenter; no empty establishing shots. Calm energy. She talks at a relaxed pace with a short breath between sentences, and the lips match every word. Soft, open-shade daylight. Ordinary phone image quality, not colour graded. Audio is only her voice, the sounds of the scene, the pen's sounds in shot 3 and quiet room tone: one voice, no narrator, no music. No subtitles, no captions, no on-screen text, no logos.
 ```
 
 **Legenda para a edição (aos 13,5 s):** "Build it slowly"
